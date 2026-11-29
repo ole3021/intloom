@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { openKernelData } from "../dist/index.js";
 import { fixture, kernelUrl, prepared } from "./fixtures/data.mjs";
+import { getRuntimeInfo } from "../src/executions/runtime-info.ts";
 
 test("execution records, filtered pagination and event positions survive process reopening", async (t) => {
   const { root, dataDir } = await fixture(t);
@@ -17,10 +18,18 @@ test("execution records, filtered pagination and event positions survive process
   });
   const first = await data.createExecution({
     package: installation.package,
-    kind: "workflow",
+    kind: "code",
     mode: "run",
     runId: randomUUID(),
     input: { prompt: "record fixture" },
+    metadata: {
+      context: {
+        kernel: { version: "0.6.0" },
+        loom: { ...installation.package, schemaVersion: "0.6" },
+        runtime: getRuntimeInfo(),
+      },
+      runtime: getRuntimeInfo(),
+    },
   });
   const child = await data.createExecution({
     package: installation.package,
@@ -31,7 +40,10 @@ test("execution records, filtered pagination and event positions survive process
   assert.equal(child.runId, first.runId);
   assert.equal(child.parentId, first.executionId);
   await data.completeExecution(child.executionId, {
-    result: { status: "rejected", reason: "Evidence failed" },
+    result: {
+      status: "failed",
+      error: { type: "execution", message: "Evidence failed" },
+    },
   });
   await data.completeExecution(first.executionId, {
     result: { status: "succeeded" },
@@ -70,8 +82,8 @@ test("execution records, filtered pagination and event positions survive process
     [later.executionId],
   );
   assert.equal(
-    (await data.listExecutions({ status: "rejected" })).entries[0].completion
-      .result.reason,
+    (await data.listExecutions({ status: "failed" })).entries[0].completion
+      .result.error.message,
     "Evidence failed",
   );
   await assert.rejects(
@@ -92,7 +104,10 @@ test("execution records, filtered pagination and event positions survive process
   );
   await assert.rejects(
     data.completeExecution(first.executionId, {
-      result: { status: "failed", reason: "late change" },
+      result: {
+        status: "failed",
+        error: { type: "execution", message: "late change" },
+      },
     }),
     /already completed/,
   );
@@ -128,6 +143,7 @@ test("execution records, filtered pagination and event positions survive process
   );
   const persisted = JSON.parse(output);
   assert.equal(persisted.record.completion.result.status, "succeeded");
+  assert.deepEqual(persisted.record.metadata, first.metadata);
   assert.deepEqual(persisted.events, completed);
 });
 
@@ -151,7 +167,10 @@ test("state and events roll back together when the event write fails", async (t)
   );
   await assert.rejects(
     data.completeExecution(execution.executionId, {
-      result: { status: "cancelled", reason: "stop" },
+      result: {
+        status: "cancelled",
+        error: { type: "cancelled", message: "stop" },
+      },
     }),
     /injected/,
   );
@@ -178,7 +197,10 @@ test("state and events roll back together when the event write fails", async (t)
   assert.equal((await data.listExecutions()).entries.length, 1);
   database.exec("DROP TRIGGER fail_events");
   await data.completeExecution(execution.executionId, {
-    result: { status: "cancelled", reason: "stop" },
+    result: {
+      status: "cancelled",
+      error: { type: "cancelled", message: "stop" },
+    },
   });
   assert.equal(
     (await data.listEvents(execution.executionId)).entries.length,

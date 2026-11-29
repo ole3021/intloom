@@ -23,6 +23,10 @@
 - Add directories and abstractions as implemented responsibilities require them. Keep cohesive single-use operations together; introduce additional layers, adapters or workspace packages when actual consumers or implementations justify them.
 - Group package tests by capability, with reusable fixtures under the package's `test/fixtures/`. Keep cross-package and archived-consumer verification under the root `test/` hierarchy. Update internal references and verify fresh build output when moving modules.
 
+## Loom authoring documentation
+
+Before authoring or changing a Loom package, read `docs/loom-authoring/SKILL.md` and its implementation-status reference. The human and Agent entries share the canonical contract in that directory. Package descriptions and READMEs address Loom users; author tooling, definitions and technical limitations belong in the authoring documentation. Do not treat an agreed but unsupported contract as runnable or copy legacy tutorials to work around missing framework support.
+
 <!-- BEGIN:turborepo-agent-rules -->
 
 # This is NOT the Turborepo you know

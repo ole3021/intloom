@@ -1,13 +1,9 @@
 # Meeting Notes
 
-A 0.5 Code entry reads one meeting source, invokes a structured Agent, verifies exact one-based source quotations and writes `meeting-notes.md`. Highlights reuse the same statements as the full minutes. The Agent's detailed rules are shipped as `editor.md` and loaded by an asynchronous instructions callback.
+Turn one meeting transcript or set of notes into reviewed Markdown minutes and a short list of highlights.
 
-From the example's source directory, run `bun run typecheck` and `bun run build`. Archive the standalone `dist/` package with `npm pack`.
+- **Input:** Paste the original meeting text or select a single UTF-8 text file. You do not need to supply instructions or choose a minutes format. A configured model is required.
+- **Result:** If the draft passes review, you get a few bullets and a link to the complete Markdown minutes. Meeting Notes revises and reviews a draft at most once if the first review finds problems. Non-meeting material and drafts that do not pass review do not produce a minutes file.
+- **Save location:** Optionally select an output folder. Otherwise the file is saved in Meeting Notes' own workspace. The filename uses the Run's start date and the reviewed title; an existing file is never overwritten.
 
-## Input and output
-
-Supply either `{"prompt":"We agreed to roll out to 10% of users…"}` or `{"files":["/absolute/path/meeting.txt"]}`. `loom.yaml` declares exclusive prompt/file input, one `.txt` or `.md` file, and no folders. Strict UTF-8 file reading uses `context.fs.read`; malformed bytes fail rather than being replaced.
-
-The Agent selects review, sync, exploration or action notes. Agenda-only, unrelated and insufficient sources call `context.reject` with a specific reason. Quotes must occur exactly on their claimed source line; this check establishes textual provenance, while semantic support is part of the Agent's instructions and needs model evaluation.
-
-The declared Markdown `summary` is `meeting-notes.md`. `samples/` contains eight source records and one output illustration, including anonymous notes, mixed topics and a revised rollout proposal. The current CLI checks/builds the package. Archive-consumer tests use scripted Agent results to verify input handling, rejection, citation checking and rendering; they do not evaluate a live model.
+This example uses the IntLoom 0.6 Kernel Workflow runtime. The current CLI author commands check and build the package but do not offer a `run` command.

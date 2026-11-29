@@ -1,5 +1,5 @@
 console.error(
-  "Release preparation is paused during the 0.5.0 rebuild. Use bun run verify to validate the development scaffold.",
+  "Release preparation is paused. Use bun run verify to validate the development workspace.",
 );
 process.exitCode = 1;
 export {};

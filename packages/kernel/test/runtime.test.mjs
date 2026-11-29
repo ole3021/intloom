@@ -11,32 +11,33 @@ import {
 } from "../dist/index.js";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 
-test("entry failure stops unresponsive children and preserves the primary conclusion", {
+test("entry failure cancels an abandoned question and preserves the original cause", {
   timeout: 20_000,
 }, async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     runtime: { cancellationGraceMs: 100 },
-    source: `export default async function main(input, context) {
-      context.exec(async () => new Promise(() => {}), {}).catch(() => {});
-      if (input.prompt === "rejected") context.reject({ reason: "primary rejection" });
+    source: `export default { async fn(_, context) {
+      void context.user.ask({ question: "Abandoned", mode: "text" }).catch(() => {});
       throw new Error("primary failure");
-    }`,
+    } };`,
   });
-  for (const prompt of ["failed", "rejected"]) {
-    const { runId } = await start({ prompt });
-    const result = await kernel.waitRun(runId);
-    assert.deepEqual(result.execution, {
-      status: prompt,
-      reason: prompt === "failed" ? "primary failure" : "primary rejection",
-    });
-    const run = await kernel.getRun(runId);
-    assert.deepEqual(run.processes, []);
-    assert.ok(
-      (await kernel.listExecutions({ runId })).entries.every(
-        (record) => record.completion,
-      ),
-    );
-  }
+  const { runId } = await start();
+  const result = await kernel.waitRun(runId);
+  assert.equal(result.execution.status, "failed");
+  assert.equal(result.execution.error.type, "execution");
+  assert.deepEqual(result.execution.error.cause, {
+    name: "Error",
+    message: "primary failure",
+  });
+  const run = await kernel.getRun(runId);
+  const entry = await kernel.getExecution(run.entryExecutionId);
+  assert.equal(entry.metadata.runtime.nodeVersion, process.versions.node);
+  assert.deepEqual(run.processes, []);
+  assert.ok(
+    (await kernel.listExecutions({ runId })).entries.every(
+      (record) => record.completion,
+    ),
+  );
 });
 
 test("cooperative cancellation preserves finally and forced cancellation stops blocking Code", {
@@ -44,31 +45,33 @@ test("cooperative cancellation preserves finally and forced cancellation stops b
 }, async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     runtime: { cancellationGraceMs: 150 },
-    source: `export default async function main(input, context) {
+    source: `export default { async fn(input, context) {
       try { await context.user.ask({ question: "Waiting", mode: "text" }); }
       finally {
         if (input.prompt === "block") { while (true) {} }
         throw new Error("cooperative finally ran");
       }
-    }`,
+    } };`,
   });
   for (const prompt of ["cooperate", "block"]) {
     const { runId } = await start({ prompt });
     await interaction(kernel, runId);
+    const [before] = (await kernel.listExecutions({ runId })).entries;
+    assert.ok(before.metadata);
     const started = Date.now();
     await kernel.cancelRun(runId, "user stop");
     assert.equal((await kernel.getRun(runId)).phase, "cancelling");
     const result = await kernel.waitRun(runId);
     assert.deepEqual(result.execution, {
       status: "cancelled",
-      reason: "user stop",
+      error: { type: "cancelled", message: "user stop" },
     });
     const run = await kernel.getRun(runId);
     const entry = await kernel.getExecution(run.entryExecutionId);
     assert.equal(run.interactions[0].status, "cancelled");
-    if (prompt === "cooperate")
-      assert.equal(entry.completion.result.reason, "cooperative finally ran");
-    else assert.ok(Date.now() - started >= 140);
+    assert.equal(entry.completion.result.status, "cancelled");
+    assert.deepEqual(entry.metadata, before.metadata);
+    if (prompt === "block") assert.ok(Date.now() - started >= 140);
     await assert.rejects(stat(run.tempDir), { code: "ENOENT" });
     assert.deepEqual(run.processes, []);
   }
@@ -78,14 +81,14 @@ test("cancellation stops approved command processes and closes pending questions
   timeout: 20_000,
 }, async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
-    source: `export default async function main(_, context) {
+    source: `export default { async fn(_, context) {
       await withTempDir(context, async directory => {
         const running = context.process.run({ command: process.execPath, args: ["-e", "setInterval(()=>{},1000)"], cwd: directory });
         running.catch(() => {});
         await context.user.ask({ question: "Command running", mode: "text" });
         await running;
       });
-    }`,
+    } };`,
   });
   const { runId } = await start();
   const authorization = await interaction(
@@ -124,7 +127,7 @@ test("one runtime owns a dataDir; observation closes independently and normal cl
   timeout: 20_000,
 }, async (t) => {
   const { kernel, start, dataDir, installation } = await runtimeFixture(t, {
-    source: `export default async function main(_, context) { await context.user.ask({ question: "Wait", mode: "text" }); }`,
+    source: `export default { async fn(_, context) { await context.user.ask({ question: "Wait", mode: "text" }); } };`,
   });
   await assert.rejects(openKernel({ dataDir }), /already owns/);
   const reader = await openKernelData({ dataDir });
@@ -155,24 +158,27 @@ test("execution crashes preserve failed conclusion and still inspect available o
 }, async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     output: { summary: { type: "markdown", path: "summary.md" } },
-    source: `export default async function main(_, context) {
+    source: `export default { async fn(_, context) {
       await context.fs.write({ path: "summary.md", content: "crash evidence" });
       process.exit(17);
-    }`,
+    } };`,
   });
   const { runId } = await start();
   const result = await kernel.waitRun(runId);
   assert.equal(result.execution.status, "failed");
-  assert.match(result.execution.reason, /17/);
+  assert.match(result.execution.error.message, /17/);
   assert.equal(result.outputs.status, "ready");
   assert.deepEqual(result.outputs.current, {});
+  const [entry] = (await kernel.listExecutions({ runId })).entries;
+  assert.equal(entry.metadata.runtime.nodeVersion, process.versions.node);
+  assert.equal(entry.completion.result.status, "failed");
 });
 
 test("host crash preserves the last phase and requires explicit stopped-process finalization", {
   timeout: 20_000,
 }, async (t) => {
   const { kernel, dataDir, installation } = await runtimeFixture(t, {
-    source: `export default async function main(_, context) { await context.user.ask({ question: "Crash host", mode: "text" }); }`,
+    source: `export default { async fn(_, context) { await context.user.ask({ question: "Crash host", mode: "text" }); } };`,
   });
   await kernel.close();
   const host = fork(
@@ -198,6 +204,9 @@ test("host crash preserves the last phase and requires explicit stopped-process 
     assert.equal(run.phase, "running");
     assert.equal(run.interruption.phase, "running");
     assert.equal(run.result, undefined);
+    const entry = await reopened.getExecution(run.entryExecutionId);
+    assert.ok(entry.metadata);
+    assert.equal(entry.completion, undefined);
     await assert.rejects(reopened.waitRun(run.runId), RunInterruptedError);
     await assert.rejects(
       reopened.finalizeInterruptedRun(run.runId, { processesStopped: false }),
@@ -206,30 +215,33 @@ test("host crash preserves the last phase and requires explicit stopped-process 
       processesStopped: true,
     });
     assert.equal(result.execution.status, "failed");
-    assert.match(result.execution.reason, /host exited/);
+    assert.match(result.execution.error.message, /host exited/);
     const finished = await reopened.getRun(run.runId);
     assert.equal(finished.interruption.detectedAt, run.interruption.detectedAt);
     assert.equal(finished.interactions[0].status, "cancelled");
     assert.deepEqual(await reopened.waitRun(run.runId), result);
+    assert.deepEqual(
+      (await reopened.getExecution(entry.executionId)).metadata,
+      entry.metadata,
+    );
     await assert.rejects(stat(run.tempDir), { code: "ENOENT" });
   } finally {
     await reopened.close();
   }
 });
 
-test("cleanup failures are separate and preserve business rejection and failure", {
+test("cleanup failures are separate and preserve business failure", {
   timeout: 20_000,
   skip: process.getuid?.() === 0,
 }, async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
-    source: `export default async function main(input, context) {
+    source: `export default { async fn(input, context) {
       await context.fs.mkdtemp({ directory: context.tempDir });
       await context.user.ask({ question: "Finish", mode: "confirm" });
-      if (input.prompt === "rejected") context.reject({ reason: "business rejection" });
       if (input.prompt === "failed") throw new Error("business failure");
-    }`,
+    } };`,
   });
-  for (const prompt of ["success", "rejected", "failed"]) {
+  for (const prompt of ["success", "failed"]) {
     const { runId } = await start({ prompt });
     const question = await interaction(kernel, runId);
     const run = await kernel.getRun(runId);
@@ -240,12 +252,11 @@ test("cleanup failures are separate and preserve business rejection and failure"
         value: true,
       });
       const result = await kernel.waitRun(runId);
-      assert.equal(
-        result.execution.status,
-        prompt === "rejected" ? "rejected" : "failed",
-      );
+      assert.equal(result.execution.status, "failed");
       assert.match(
-        result.execution.reason,
+        prompt === "success"
+          ? result.execution.error.message
+          : result.execution.error.cause.message,
         prompt === "success" ? /finalization/ : /business/,
       );
       assert.ok((await kernel.getRun(runId)).cleanupFailures.length >= 1);

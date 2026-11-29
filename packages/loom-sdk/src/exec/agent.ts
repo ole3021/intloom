@@ -9,16 +9,23 @@ import {
 import { relativePathSchema } from "../loom/output.ts";
 import type { AgentContext } from "./context.ts";
 
-export interface AgentDefinition<Result = unknown> {
+export const agentCallSchema = z.strictObject({
+  prompt: z.string(),
+  instructions: z.string().optional(),
+});
+
+export type AgentInput = string | z.infer<typeof agentCallSchema>;
+
+export interface AgentDefinition<Result = unknown, Input = never> {
   readonly kind: "agent";
   readonly instructions:
     | string
     | ((context: AgentContext) => string | Promise<string>);
   readonly model?: string;
-  readonly tools?: Readonly<Record<string, ToolDefinition>>;
+  readonly tools?: readonly ToolDefinition[];
   readonly skills?: readonly string[];
-  readonly loomInput?: (input: LoomInput) => string;
-  readonly returns?: z.ZodType<Result>;
+  readonly inputTrans?: (input: Input) => AgentInput;
+  readonly resultSchema?: z.ZodType<Result>;
 }
 
 export const agentDefinitionSchema = z.strictObject({
@@ -32,27 +39,60 @@ export const agentDefinitionSchema = z.strictObject({
   ]),
   model: z.string().trim().min(1).optional(),
   tools: z
-    .record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_-]*$/), toolDefinitionSchema)
+    .array(toolDefinitionSchema)
+    .superRefine((tools, context) => {
+      const names = new Set<string>();
+      tools.forEach(({ name }, index) => {
+        if (names.has(name))
+          context.addIssue({
+            code: "custom",
+            path: [index, "name"],
+            message: `Duplicate Agent tool name '${name}'`,
+          });
+        names.add(name);
+      });
+    })
     .optional(),
   skills: z.array(relativePathSchema).optional(),
-  loomInput: z
-    .custom<(input: LoomInput) => string>(
+  inputTrans: z
+    .custom<(input: never) => AgentInput>(
       (value) => typeof value === "function",
-      "Expected a LoomInput mapping function",
+      "Expected an Agent input transform",
     )
     .optional(),
-  returns: z.instanceof(z.ZodType).optional(),
+  resultSchema: z.instanceof(z.ZodType).optional(),
 });
+
+type AgentOptions<
+  Result,
+  Tools extends readonly ToolDefinition[],
+  Input,
+> = Omit<AgentDefinition<Result, Input>, "kind" | "tools" | "resultSchema"> & {
+  readonly tools?: Tools & CheckedTools<Tools>;
+  readonly resultSchema?: z.ZodType<Result> &
+    (Result extends JsonData<Result> ? unknown : never);
+};
+
+type AgentInputTransform<Input> = {
+  readonly inputTrans: (input: Input) => AgentInput;
+};
 
 export function agent<
   Result = string,
-  const Tools extends Record<string, ToolDefinition> = Record<never, never>,
+  const Tools extends readonly ToolDefinition[] = readonly [],
+  Input = LoomInput,
 >(
-  definition: Omit<AgentDefinition<Result>, "kind" | "tools" | "returns"> & {
-    readonly tools?: Tools & CheckedTools<Tools>;
-    readonly returns?: z.ZodType<Result> &
-      (Result extends JsonData<Result> ? unknown : never);
-  },
-): AgentDefinition<Result> {
+  definition: AgentOptions<Result, Tools, Input> & AgentInputTransform<Input>,
+): AgentDefinition<Result, Input> & AgentInputTransform<Input>;
+export function agent<
+  Result = string,
+  const Tools extends readonly ToolDefinition[] = readonly [],
+  Input = LoomInput,
+>(
+  definition: AgentOptions<Result, Tools, Input>,
+): AgentDefinition<Result, Input>;
+export function agent<Result, Tools extends readonly ToolDefinition[], Input>(
+  definition: AgentOptions<Result, Tools, Input>,
+): AgentDefinition<Result, Input> {
   return { ...definition, kind: "agent" };
 }

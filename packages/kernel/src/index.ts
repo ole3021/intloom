@@ -27,14 +27,37 @@ export type {
   RunInteraction,
   AuthorizationRequest,
   AuthorizationAnswer,
+  InputResources,
+  WorkflowProgress,
 } from "./runs/contracts.ts";
-export { AuthorizationDeniedError } from "./tools/authorization.ts";
+export {
+  LoomError,
+  type LoomErrorData,
+  type LoomErrorOptions,
+  type LoomErrorType,
+} from "./errors.ts";
+export {
+  runResultSchema,
+  type RunResult,
+  type ArtifactRef,
+  type OutputIssue,
+  type RunFile,
+} from "./runs/result.ts";
 export type { DataOptions } from "./paths.ts";
 export type { StoreHandle } from "./store/contracts.ts";
 export type { PageOptions, Page } from "./persistence/pagination.ts";
 export type {
   InstallationInput,
   Installation,
+  LoomBinding,
+  LocalLoomBinding,
+  NpmLoomBinding,
+  LoomInputDescription,
+  LoadedLocalLoom,
+  LoadedLoom,
+  LoomListEntry,
+  ListLoomsOptions,
+  LoadLoomInput,
 } from "./installations/contracts.ts";
 export type {
   CreateExecution,
@@ -44,4 +67,9 @@ export type {
   ExecutionRecord,
   ExecutionQuery,
   ExecutionEvent,
+  ExecutionResult,
+  ExecutionContextInfo,
+  ExecutionMetadata,
+  AgentFacts,
+  AgentToolCall,
 } from "./executions/contracts.ts";

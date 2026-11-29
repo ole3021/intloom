@@ -1,15 +1,10 @@
 import { z } from "zod";
-import type { AgentDefinition } from "../exec/agent.ts";
-import {
-  getExecKind,
-  type Exec,
-  type ExecInput,
-  type ValidExec,
-} from "../exec/types.ts";
+import { type CodeDefinition, codeDefinitionSchema } from "../exec/code.ts";
+import type { ExecOutput } from "../exec/types.ts";
+import type { JsonData, JsonResult } from "../json.ts";
 import { fileInputs } from "./fs.ts";
 import { processInputSchema } from "./process.ts";
 import { askInputSchema } from "./user.ts";
-import { rejectInputSchema } from "../exec/result.ts";
 
 export const builtinTools = {
   "fs.read": {
@@ -48,57 +43,40 @@ export const builtinTools = {
     description: "Ask the user a question and wait for their answer.",
     input: askInputSchema,
   },
-  "execution.reject": {
-    description: "Reject the current Exec with a readable reason.",
-    input: rejectInputSchema,
-  },
 } as const;
 
 export type BuiltinTool = keyof typeof builtinTools;
-export const agentToolInputSchema = z.strictObject({ prompt: z.string() });
+export const toolNameSchema = z.string().regex(/^[A-Za-z_][A-Za-z0-9_-]*$/);
+export type ToolDefinition = CodeDefinition<never, unknown> & {
+  readonly name: string;
+  readonly description: string;
+};
 
-export type ToolDefinition =
-  | BuiltinTool
-  | {
-      readonly exec: Exec;
-      readonly description: string;
-      readonly input?: z.ZodType;
-    };
+export const toolDefinitionSchema = codeDefinitionSchema.extend({
+  name: toolNameSchema,
+  description: z.string().trim().min(1),
+});
 
-export const toolDefinitionSchema = z.union([
-  z.custom<BuiltinTool>(
-    (value) => typeof value === "string" && Object.hasOwn(builtinTools, value),
-    "Unknown built-in tool",
-  ),
-  z
-    .strictObject({
-      exec: z.custom<Exec>(
-        (value) => getExecKind(value) !== undefined,
-        "Expected a Code, Agent or Workflow",
-      ),
-      description: z.string().trim().min(1),
-      input: z.instanceof(z.ZodType).optional(),
-    })
-    .superRefine((tool, context) => {
-      if (
-        getExecKind(tool.exec) === "agent"
-          ? tool.input !== undefined
-          : tool.input === undefined
-      ) {
-        context.addIssue({
-          code: "custom",
-          path: ["input"],
-          message:
-            "Code/Workflow tools require input; Agent tools use the fixed prompt adapter and omit input",
-        });
-      }
-    }),
-]);
+type ToolInput<T> = T extends {
+  readonly inputSchema: infer S extends z.ZodType;
+}
+  ? z.output<S>
+  : Record<string, never>;
 
-export type CheckedTools<T extends Record<string, ToolDefinition>> = {
-  [K in keyof T]: T[K] extends { exec: infer E extends Exec }
-    ? E extends AgentDefinition
-      ? T[K] & { readonly input?: never } & ValidExec<E>
-      : T[K] & { readonly input: z.ZodType<ExecInput<E>> } & ValidExec<E>
-    : T[K];
+type CheckedTool<T> = [ToolInput<T>] extends [JsonData<ToolInput<T>>]
+  ? T extends CodeDefinition<ToolInput<T>, unknown>
+    ? [ExecOutput<T>] extends [JsonResult<ExecOutput<T>>]
+      ? T extends { readonly outputSchema: infer S extends z.ZodType }
+        ? [ExecOutput<T>] extends [z.input<S>]
+          ? [z.output<S>] extends [JsonResult<z.output<S>>]
+            ? T
+            : never
+          : never
+        : T
+      : never
+    : never
+  : never;
+
+export type CheckedTools<T extends readonly ToolDefinition[]> = {
+  [K in keyof T]: CheckedTool<T[K]>;
 };

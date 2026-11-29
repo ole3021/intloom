@@ -1,4 +1,6 @@
-export function jsonText(value: unknown): string {
+import type { JsonValue } from "@intloom/loom-sdk";
+
+export function assertJsonValue(value: unknown): asserts value is JsonValue {
   const ancestors = new Set<object>();
   function validate(item: unknown): void {
     if (item === null || typeof item === "string" || typeof item === "boolean")
@@ -20,5 +22,9 @@ export function jsonText(value: unknown): string {
     ancestors.delete(item);
   }
   validate(value);
+}
+
+export function jsonText(value: unknown): string {
+  assertJsonValue(value);
   return JSON.stringify(value);
 }

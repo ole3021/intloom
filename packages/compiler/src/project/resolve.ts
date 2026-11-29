@@ -23,6 +23,7 @@ export interface ResolvedReference {
 export async function resolveReference(
   root: string,
   reference: string,
+  field: "entry" | "agent" | "inputSchema",
   diagnostics: Diagnostic[],
 ): Promise<ResolvedReference | undefined> {
   const [local = "", name = "default"] = reference.split("#");
@@ -34,15 +35,17 @@ export async function resolveReference(
     ) {
       diagnostics.push({
         code: "INVALID_REFERENCE",
-        file: source,
-        message: "The module must be a file inside this Loom package",
+        file: resolve(root, "loom.yaml"),
+        path: [field],
+        message: `Module '${local}' must be a file inside this Loom package`,
       });
       return;
     }
   } catch (error) {
     diagnostics.push({
       code: "MISSING_MODULE",
-      file: source,
+      file: resolve(root, "loom.yaml"),
+      path: [field],
       message: error instanceof Error ? error.message : String(error),
     });
     return;

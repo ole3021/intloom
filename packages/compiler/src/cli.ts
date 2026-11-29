@@ -38,6 +38,9 @@ export async function runAuthoringCommand(
   );
   if (flags.includes("--details")) {
     console.log(`Entry: ${result.manifest.entry.kind}`);
+    console.log(
+      `Permissions: ${result.manifest.permissions.join(", ") || "none"}`,
+    );
     for (const component of result.inspection.components)
       console.log(
         `  ${component.kind}: ${component.module}#${component.path.join("/")}`,
@@ -46,9 +49,6 @@ export async function runAuthoringCommand(
       `Skills: ${result.manifest.skills.map((skill) => skill.metadata.name).join(", ") || "none"}`,
     );
     console.log(`Resources: ${result.manifest.resources.join(", ") || "none"}`);
-    console.log(
-      "Code dynamic calls: not statically enumerated; export indirect definitions for inspection.",
-    );
   }
   return 0;
 }

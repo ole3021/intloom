@@ -1,4 +1,5 @@
-import { mkdir, realpath } from "node:fs/promises";
+import { mkdir, realpath, stat } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import {
   basename,
@@ -9,6 +10,8 @@ import {
   resolve,
 } from "node:path";
 import { z } from "zod";
+import type { LoomInput } from "@intloom/loom-sdk";
+import type { LoomBinding } from "./installations/contracts.ts";
 
 export interface DataOptions {
   readonly dataDir?: string;
@@ -24,6 +27,17 @@ export function isWithin(directory: string, path: string): boolean {
   );
 }
 
+export async function resolveWorkDirectory(directory: string, dataDir: string) {
+  const actual = await realpath(resolve(directory));
+  if (!(await stat(actual)).isDirectory() || isWithin(dataDir, actual))
+    throw new Error("Expected a directory outside Kernel data");
+  return actual;
+}
+
+export function projectConfigFile(projectDir: string) {
+  return join(projectDir, "intloom.json");
+}
+
 export async function dataRoot(options: DataOptions): Promise<string> {
   const parsed = z
     .strictObject({ dataDir: z.string().min(1).optional() })
@@ -37,12 +51,46 @@ export function loomDirectory(dataDir: string, loomId: string): string {
   return join(dataDir, "looms", encodeURIComponent(loomId));
 }
 
+export function loomDataKey(loom: LoomBinding): string {
+  if (loom.source === "installed") return loom.name;
+  const location =
+    loom.source === "local-build"
+      ? [loom.directory]
+      : loom.source === "npm-project"
+        ? [loom.projectDir]
+        : [loom.globalModulesDir, loom.projectDir ?? null];
+  // A location-derived directory component keeps long and non-ASCII paths within filesystem limits.
+  const prefix = loom.source === "local-build" ? "local" : loom.source;
+  return `${prefix}:${createHash("sha256")
+    .update(JSON.stringify([loom.name, ...location]))
+    .digest("hex")}`;
+}
+
 export function runDirectory(
   dataDir: string,
   loomId: string,
   runId: string,
 ): string {
   return join(loomDirectory(dataDir, loomId), "runs", runId);
+}
+
+export async function resolveInputPaths(
+  input: LoomInput,
+): Promise<Pick<LoomInput, "files" | "folders">> {
+  const normalized: { files?: string[]; folders?: string[] } = {};
+  for (const field of ["files", "folders"] as const) {
+    if (input[field] === undefined) continue;
+    normalized[field] = await Promise.all(
+      input[field].map(async (path) => {
+        const actual = await realpath(path);
+        const info = await stat(actual);
+        if (field === "files" ? !info.isFile() : !info.isDirectory())
+          throw new Error(`Expected ${field}: ${path}`);
+        return actual;
+      }),
+    );
+  }
+  return normalized;
 }
 
 export async function resolvePath(

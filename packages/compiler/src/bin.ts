@@ -12,10 +12,11 @@ if (args.length === 1 && args[0] === "--version") {
 } else if (args.length === 1 && (args[0] === "--help" || args[0] === "-h")) {
   console.log(`intloom-build ${version} — Loom authoring
 
-Usage: intloom-build <check | build> [directory]
+Usage: intloom-build <check | build> [directory] [--details]
 
   check        Validate a Loom without changing dist/
   build        Check and build a distributable package in dist/
+  --details    List definitions, permissions, Skills and resources
   --help       Show this help
   --version    Show the package version
 

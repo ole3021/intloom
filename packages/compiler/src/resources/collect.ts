@@ -21,13 +21,22 @@ export async function collectResources(
       excluded.some((path) => isWithin(path, real)) ||
       local
         .split("/")
-        .some((part) => part === "node_modules" || part === ".git")
+        .some(
+          (part) =>
+            [
+              "node_modules",
+              ".git",
+              ".npmrc",
+              ".design-notes",
+              ".intloom",
+            ].includes(part) || /^\.env(?:$|\.)/.test(part),
+        )
     ) {
       diagnostics.push({
         code: "INVALID_RESOURCE",
         file: source,
         message:
-          "Resources must stay inside the Loom and cannot include dependencies, repository internals or build directories",
+          "Resources must stay inside the Loom and cannot include dependencies, private configuration, repository internals or build directories",
       });
       return;
     }

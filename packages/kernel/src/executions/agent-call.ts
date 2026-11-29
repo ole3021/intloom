@@ -1,0 +1,295 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import {
+  agentCallSchema,
+  decodeUtf8,
+  type AgentDefinition,
+  type AgentInput,
+  type CompiledTool,
+  type JsonValue,
+  type LoomInput,
+} from "@intloom/loom-sdk";
+import { z } from "zod";
+import { fromErrorData, LoomError } from "../errors.ts";
+import {
+  invokeCode,
+  parseBoundary,
+  prepareCall,
+  validateData,
+} from "./call.ts";
+import { executionContext } from "./context.ts";
+import {
+  agentToolInvocationSchema,
+  type AgentToolResult,
+} from "./contracts.ts";
+import {
+  beginResultSchema,
+  type Peer,
+  type RunProcessBinding,
+} from "./protocol.ts";
+import { captureExecutionResult } from "./result.ts";
+
+export interface WorkerBindings {
+  bindContext(context: ReturnType<typeof executionContext> | undefined): void;
+  bindTool(
+    handler: ((raw: unknown) => Promise<AgentToolResult>) | undefined,
+  ): void;
+}
+
+export async function callAgent(
+  binding: RunProcessBinding,
+  peer: Peer,
+  signal: AbortSignal,
+  worker: WorkerBindings,
+) {
+  let prepared: Awaited<ReturnType<typeof prepareCall>>;
+  try {
+    prepared = await prepareCall(binding);
+  } catch (cause) {
+    throw cause instanceof LoomError
+      ? cause
+      : new LoomError("load", "Could not load the Agent modules", { cause });
+  }
+  if (prepared.entry.kind !== "agent")
+    throw new LoomError("load", "Expected an Agent entry");
+  const input = await parseBoundary(
+    prepared.inputSchema,
+    binding.input,
+    "input",
+  );
+  validateData(input, "input");
+  signal.throwIfAborted();
+
+  const standard = binding.inputSchema ? undefined : (input as LoomInput);
+  if ((standard?.files?.length ?? 0) || (standard?.folders?.length ?? 0))
+    throw new LoomError(
+      "validation",
+      "Agent entries do not accept file or folder inputs",
+      {
+        info: "Pass text, or use a Workflow with a Code Step to read the input.",
+        details: { stage: "input" },
+      },
+    );
+  const definition = prepared.entry.value;
+  const transform = definition.inputTrans as
+    | ((input: JsonValue) => AgentInput)
+    | undefined;
+  let supplied: unknown = standard === undefined ? input : standard.prompt;
+  if (transform) {
+    try {
+      supplied = transform(input);
+    } catch (cause) {
+      throw new LoomError("execution", "Agent input transform failed", {
+        cause,
+        details: { stage: "input" },
+      });
+    }
+  }
+  return (
+    await invokeAgent(definition, supplied, binding, peer, signal, worker, {
+      tools: binding.tools?.entry,
+    })
+  ).completion;
+}
+
+export async function invokeAgent(
+  agent: AgentDefinition,
+  supplied: unknown,
+  binding: RunProcessBinding,
+  peer: Peer,
+  signal: AbortSignal,
+  worker: WorkerBindings,
+  {
+    tools = [],
+    outputSchema,
+  }: {
+    readonly tools?: readonly CompiledTool[] | undefined;
+    readonly outputSchema?: z.ZodType | undefined;
+  },
+) {
+  signal.throwIfAborted();
+  const declared = agent.tools ?? [];
+  if (
+    declared.length !== tools.length ||
+    tools.some((tool, i) => tool.name !== declared[i]?.name)
+  )
+    throw new LoomError(
+      "load",
+      "Agent tools do not match the compiled parameters",
+      {
+        info: "Rebuild the Loom with its current tool declarations.",
+      },
+    );
+  const offered = declared.map(({ name, description }, index) => ({
+    name,
+    description,
+    parameters: tools[index]?.parameters,
+  }));
+  const parsed = agentCallSchema.safeParse(
+    typeof supplied === "string" ? { prompt: supplied } : supplied,
+  );
+  if (
+    !parsed.success ||
+    (binding.entry.kind === "agent" && !parsed.data.prompt.trim())
+  )
+    throw new LoomError(
+      "validation",
+      binding.entry.kind === "agent"
+        ? "An Agent entry requires a non-empty prompt"
+        : "A Workflow Agent requires a prompt string or a prompt object",
+      { details: { stage: "input" } },
+    );
+  const { prompt, instructions } = parsed.data;
+  const resolved =
+    instructions ??
+    (typeof agent.instructions === "function"
+      ? await agent.instructions(
+          Object.freeze({
+            mode: "run",
+            runId: binding.runId,
+            startedAt: binding.startedAt,
+            workDir: binding.workDir,
+            tempDir: binding.tempDir,
+            prompt,
+          }),
+        )
+      : agent.instructions);
+  if (typeof resolved !== "string")
+    throw new LoomError("validation", "Agent instructions must be text");
+  const skills = await Promise.all(
+    (agent.skills ?? []).map(async (path) => {
+      const key = join(path);
+      if (!Object.hasOwn(binding.skills, key))
+        throw new LoomError(
+          "load",
+          "Agent Skill is not present in the compiled manifest",
+        );
+      const file = binding.skills[key];
+      if (!file) throw new LoomError("load", "Agent Skill is unavailable");
+      return decodeUtf8(await readFile(file)).replace(
+        /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/,
+        "",
+      );
+    }),
+  );
+  const modelInstructions = [resolved, ...skills];
+  if (agent.resultSchema) {
+    try {
+      const shape = z.toJSONSchema(agent.resultSchema, {
+        io: "input",
+        target: "draft-7",
+      });
+      validateData(shape, "input");
+      modelInstructions.push(
+        [
+          "Finish any needed tool calls before answering. Return exactly one JSON value matching this JSON Schema, with no Markdown fences or surrounding prose.",
+          "Follow the schema for the applicable result branch. Include its required fields; do not invent values for optional fields.",
+          JSON.stringify(shape),
+        ].join("\n"),
+      );
+    } catch (cause) {
+      throw new LoomError(
+        "validation",
+        "Agent resultSchema cannot be projected as JSON Schema",
+        {
+          cause,
+          info: "Use a result schema with a describable JSON input shape.",
+        },
+      );
+    }
+  }
+  signal.throwIfAborted();
+  const { executionId, metadata } = beginResultSchema.parse(
+    await peer.request("begin", {
+      kind: "agent",
+      input: {
+        prompt,
+        ...(instructions === undefined ? {} : { instructions }),
+      },
+    }),
+  );
+  const completion = await captureExecutionResult(
+    metadata,
+    signal,
+    async () => {
+      if (declared.length) {
+        const byName = new Map(declared.map((tool) => [tool.name, tool]));
+        worker.bindTool(async (raw) => {
+          signal.throwIfAborted();
+          const call = agentToolInvocationSchema.parse(raw);
+          const tool = byName.get(call.name);
+          if (!tool || call.executionId !== executionId)
+            throw new LoomError("execution", "Unknown Agent tool invocation");
+          const args = call.input;
+          if (typeof args !== "object" || args === null || Array.isArray(args))
+            return { status: "rejected" };
+          let input: unknown = args;
+          if (tool.inputSchema) {
+            try {
+              input = await parseBoundary(tool.inputSchema, args, "input");
+            } catch (error) {
+              if (error instanceof LoomError && error.type === "validation")
+                return { status: "rejected" };
+              throw error;
+            }
+          } else if (Object.keys(args).length) return { status: "rejected" };
+          validateData(input, "input");
+          signal.throwIfAborted();
+          const context = executionContext(peer, binding, executionId, signal);
+          worker.bindContext(context);
+          try {
+            const result = await invokeCode(
+              tool,
+              input,
+              context,
+              metadata,
+              signal,
+            );
+            if (result.result.status !== "succeeded")
+              throw fromErrorData(result.result.error);
+            return {
+              status: "succeeded",
+              ...(result.value === undefined ? {} : { value: result.value }),
+            };
+          } finally {
+            worker.bindContext(undefined);
+          }
+        });
+      }
+      let candidate: unknown;
+      try {
+        candidate = await peer.request("agent.generate", {
+          executionId,
+          input: {
+            prompt,
+            instructions: modelInstructions.join("\n\n"),
+            ...(agent.model === undefined ? {} : { model: agent.model }),
+            ...(offered.length ? { tools: offered } : {}),
+          },
+        });
+      } finally {
+        worker.bindTool(undefined);
+      }
+      signal.throwIfAborted();
+      const text = z.string().parse(candidate);
+      let value: unknown = text;
+      if (agent.resultSchema) {
+        try {
+          value = JSON.parse(text);
+        } catch {
+          throw new LoomError("validation", "Agent result is not valid JSON", {
+            details: { stage: "output" },
+            info: "The final reply must contain one JSON value without Markdown fences or surrounding prose.",
+          });
+        }
+        validateData(value, "raw-output");
+        value = await parseBoundary(agent.resultSchema, value, "output");
+      }
+      if (outputSchema && outputSchema !== agent.resultSchema)
+        value = await parseBoundary(outputSchema, value, "output");
+      validateData(value, "output");
+      return value;
+    },
+  );
+  return { executionId, completion };
+}

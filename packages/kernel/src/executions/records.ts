@@ -6,6 +6,7 @@ import {
   completeExecutionSchema,
   executionQuerySchema,
   executionAssociationSchema,
+  type AgentToolCall,
   type CompleteExecution,
   type CreateExecution,
   type ExecutionCompletion,
@@ -15,6 +16,7 @@ import {
 } from "./contracts.ts";
 import { transaction } from "../persistence/database.ts";
 import { jsonText } from "../persistence/json.ts";
+import type { RunRecord } from "../runs/contracts.ts";
 import {
   cursorPosition,
   cursorScope,
@@ -34,13 +36,44 @@ export function records(database: DatabaseSync, dataDir: string) {
       : undefined;
   }
 
+  function appendToolCall(executionId: string, call: AgentToolCall) {
+    database
+      .prepare("INSERT INTO events (execution_id, record) VALUES (?, ?)")
+      .run(
+        executionId,
+        JSON.stringify({
+          type: "tool-call",
+          executionId,
+          at: call.status === "running" ? call.startedAt : call.endedAt,
+          data: call,
+        }),
+      );
+  }
+
   return {
     get(executionId: string) {
       return get(executionIdSchema.parse(executionId));
     },
+    recordToolCall(executionId: string, call: AgentToolCall) {
+      return transaction(database, () => {
+        const existing = get(executionId);
+        if (existing?.kind !== "agent" || existing.completion)
+          throw new Error("Tool calls require an active Agent execution");
+        const calls = [...(existing.toolCalls ?? [])];
+        const position = calls.findIndex(
+          (previous) => previous.callId === call.callId,
+        );
+        if (position === -1) calls.push(call);
+        else calls[position] = call;
+        database
+          .prepare("UPDATE executions SET record = ? WHERE execution_id = ?")
+          .run(JSON.stringify({ ...existing, toolCalls: calls }), executionId);
+        appendToolCall(executionId, call);
+      });
+    },
     create(raw: CreateExecution): ExecutionRecord {
       const input = createExecutionSchema.parse(raw);
-      const value =
+      const value: Pick<ExecutionRecord, "input"> =
         input.input === undefined
           ? {}
           : { input: JSON.parse(jsonText(input.input)) };
@@ -50,7 +83,27 @@ export function records(database: DatabaseSync, dataDir: string) {
             "SELECT record FROM installations WHERE name = ? AND version = ?",
           )
           .get(input.package.name, input.package.version);
-        if (!installation)
+        const association =
+          "mode" in input && input.mode === "run"
+            ? database
+                .prepare("SELECT record FROM runs WHERE run_id = ?")
+                .get(input.runId)
+            : undefined;
+        const bound =
+          association &&
+          (JSON.parse(association.record as string) as RunRecord).loom;
+        if (
+          bound &&
+          (bound.name !== input.package.name ||
+            bound.version !== input.package.version)
+        )
+          throw new Error("Execution must retain its Run's Loom binding");
+        if (
+          !installation &&
+          bound?.source !== "local-build" &&
+          bound?.source !== "npm-project" &&
+          bound?.source !== "npm-global"
+        )
           throw new Error("Execution requires a registered installation");
         const parent =
           input.parentId === undefined ? undefined : get(input.parentId);
@@ -88,6 +141,7 @@ export function records(database: DatabaseSync, dataDir: string) {
           package: input.package,
           kind: input.kind,
           createdAt: new Date().toISOString(),
+          ...(input.metadata === undefined ? {} : { metadata: input.metadata }),
           ...(parent === undefined ? {} : { parentId: parent.executionId }),
           ...value,
         };
@@ -126,6 +180,7 @@ export function records(database: DatabaseSync, dataDir: string) {
       const completion: ExecutionCompletion = {
         result: input.result,
         completedAt: new Date().toISOString(),
+        ...(input.agent === undefined ? {} : { agent: input.agent }),
         ...(input.value === undefined
           ? {}
           : { value: JSON.parse(jsonText(input.value)) }),
@@ -135,7 +190,21 @@ export function records(database: DatabaseSync, dataDir: string) {
         if (!existing) throw new Error("Execution does not exist");
         if (existing.completion)
           throw new Error("Execution is already completed");
-        const record: ExecutionRecord = { ...existing, completion };
+        const toolCalls = existing.toolCalls?.map((call): AgentToolCall => {
+          if (call.status !== "running") return call;
+          const interrupted = {
+            ...call,
+            status: "interrupted",
+            endedAt: completion.completedAt,
+          } as const;
+          appendToolCall(executionId, interrupted);
+          return interrupted;
+        });
+        const record: ExecutionRecord = {
+          ...existing,
+          ...(toolCalls === undefined ? {} : { toolCalls }),
+          completion,
+        };
         database
           .prepare(
             "UPDATE executions SET status = ?, record = ? WHERE execution_id = ?",

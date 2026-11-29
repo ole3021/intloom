@@ -1,12 +1,12 @@
 import {
+  absolutePathSchema,
   askInputSchema,
   loomIdSchema,
-  loomInputSchema,
   packageIdentitySchema,
+  workflowStepResultSchema,
   type AskSubmission,
-  type LoomInput,
-  type PackageIdentity,
-  type RunResult,
+  type DefinitionKind,
+  type JsonValue,
 } from "@intloom/loom-sdk";
 import { z } from "zod";
 import {
@@ -15,6 +15,13 @@ import {
 } from "../persistence/pagination.ts";
 import type { CleanupFailure } from "../tools/fs.ts";
 import type { Interaction, SubmissionResult } from "../tools/interactions.ts";
+import {
+  localLoomBindingSchema,
+  npmLoomBindingSchema,
+  type LoomBinding,
+} from "../installations/contracts.ts";
+import type { RunFile, RunResult } from "./result.ts";
+import type { ExecutionResult } from "../executions/contracts.ts";
 
 export const runIdSchema = z.uuid();
 export const runPhaseSchema = z.enum([
@@ -32,18 +39,40 @@ export const environmentSchema = z.record(
     .refine((key) => !/[=\0]/.test(key)),
   z.string().refine((value) => !value.includes("\0")),
 );
+const inputResourcesSchema = z.strictObject({
+  files: z.array(absolutePathSchema).readonly().optional(),
+  folders: z.array(absolutePathSchema).readonly().optional(),
+});
+export type InputResources = z.infer<typeof inputResourcesSchema>;
+
 export const startRunSchema = z.strictObject({
-  package: packageIdentitySchema,
-  input: loomInputSchema,
+  loom: z.union([
+    localLoomBindingSchema,
+    npmLoomBindingSchema,
+    packageIdentitySchema,
+  ]),
+  input: z.unknown(),
+  inputResources: inputResourcesSchema.optional(),
   workDir: z.string().min(1).optional(),
   env: environmentSchema.optional(),
 });
-export type StartRunInput = z.infer<typeof startRunSchema>;
+export type StartRunInput = Omit<z.infer<typeof startRunSchema>, "input"> & {
+  readonly input: JsonValue;
+};
+
+export const workflowProgressSchema = z.strictObject({
+  input: z.json().transform((value): JsonValue => value),
+  next: z.string().nullable(),
+  previous: z.string().optional(),
+  current: z.string().optional(),
+  steps: z.record(z.string(), workflowStepResultSchema),
+});
+export type WorkflowProgress = z.infer<typeof workflowProgressSchema>;
 export const authorizationRequestSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("path"),
     path: z.string(),
-    operation: z.enum(["read", "write"]),
+    operation: z.enum(["read", "write", "remove"]),
   }),
   z.strictObject({
     kind: z.literal("command"),
@@ -100,9 +129,10 @@ export interface RunProcess {
 }
 export interface RunRecord {
   readonly runId: string;
-  readonly package: PackageIdentity;
-  readonly input: LoomInput;
-  readonly scope: "intloom" | "workspace";
+  readonly loom: LoomBinding;
+  readonly input: JsonValue;
+  readonly inputResources?: InputResources;
+  readonly entryKind: DefinitionKind;
   readonly workDir: string;
   readonly tempDir: string;
   readonly owner: RuntimeOwner;
@@ -112,6 +142,8 @@ export interface RunRecord {
   readonly entryExecutionId?: string;
   readonly processes: readonly RunProcess[];
   readonly interactions: readonly RunInteraction[];
+  readonly files: readonly RunFile[];
+  readonly workflow?: WorkflowProgress;
   readonly cleanupFailures: readonly CleanupFailure[];
   readonly interruption?: {
     readonly detectedAt: string;
@@ -144,6 +176,22 @@ export type RunEvent = {
       };
     }
   | { readonly type: "interaction"; readonly data: RunInteraction }
+  | { readonly type: "storage"; readonly data: RunFile }
+  | {
+      readonly type: "step";
+      readonly data: { readonly name: string } & (
+        | { readonly action: "started" }
+        | { readonly action: "committed"; readonly next: string | null }
+        | { readonly action: "stopped"; readonly result: ExecutionResult }
+      );
+    }
+  | {
+      readonly type: "shared-work-dir";
+      readonly data: {
+        readonly path: string;
+        readonly looms: readonly string[];
+      };
+    }
   | {
       readonly type: "answer";
       readonly data: {

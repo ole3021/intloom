@@ -1,0 +1,19 @@
+{
+  "name": "@intloom-example/trip-planner",
+  "version": "0.6.0",
+  "description": "Turn travel preferences or a draft itinerary into a day-by-day plan with preparation notes.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "intloom build",
+    "typecheck": "intloom check"
+  },
+  "dependencies": {
+    "@intloom/loom-sdk": "0.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@intloom/cli": "0.6.0",
+    "@types/node": "26.6.6"
+  }
+}

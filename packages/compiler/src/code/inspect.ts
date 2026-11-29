@@ -1,25 +1,32 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { access, readFile, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
-  agentDefinitionSchema,
-  getExecKind,
+  type CompiledExport,
+  type CompiledLoom,
+  type CompiledTool,
+  compiledLoomSchema,
+  compiledToolSchema,
+  type DefinitionKind,
   type Diagnostic,
-  workflowDefinitionSchema,
+  getDefinitionKind,
+  packageIdentitySchema,
+  readDefinition,
+  readSchema,
 } from "@intloom/loom-sdk";
-import type { ResolvedReference } from "../project/resolve.ts";
-import { schemaDiagnostics } from "../project/read.ts";
+import { z } from "zod";
 import { runProcess } from "./typescript.ts";
 
 export interface ComponentInspection {
-  readonly kind: "code" | "agent" | "workflow";
+  readonly kind: DefinitionKind;
   readonly module: string;
   readonly path: readonly string[];
 }
 
 export interface Inspection {
   readonly components: readonly ComponentInspection[];
-  readonly entryKind?: "code" | "agent" | "workflow";
+  readonly entryKind?: DefinitionKind;
+  readonly tools?: NonNullable<CompiledLoom["tools"]>;
   readonly skillGroups: readonly {
     readonly file: string;
     readonly paths: readonly string[];
@@ -27,87 +34,205 @@ export interface Inspection {
   readonly diagnostics: readonly Diagnostic[];
 }
 
+export type InspectionRequest =
+  | {
+      readonly entry: CompiledExport;
+      readonly agent: CompiledExport | undefined;
+      readonly inputSchema: CompiledExport | undefined;
+    }
+  | "final";
+
 export async function inspectModules(
   stage: string,
   modules: readonly string[],
-  entry: ResolvedReference,
-  mainAgent: ResolvedReference | undefined,
+  request: InspectionRequest,
 ): Promise<Inspection> {
   const diagnostics: Diagnostic[] = [];
   const skillGroups: { file: string; paths: readonly string[] }[] = [];
   const components: ComponentInspection[] = [];
   const seen = new Set<unknown>();
   const exports = new Map<string, Record<string, unknown>>();
-  const visit = (value: unknown, file: string, path: readonly string[]) => {
-    const kind = getExecKind(value);
-    if (kind)
-      components.push({
-        kind,
-        module: relative(stage, file).replaceAll("\\", "/"),
-        path,
+  let entryTools: CompiledTool[] | undefined;
+  const stepTools = new Map<string, CompiledTool[]>();
+
+  const compiled =
+    request === "final"
+      ? compiledLoomSchema.parse(
+          JSON.parse(await readFile(join(stage, "loom.json"), "utf8")),
+        )
+      : undefined;
+  if (compiled) {
+    const metadata = JSON.parse(
+      await readFile(join(stage, "package.json"), "utf8"),
+    );
+    const identity = packageIdentitySchema.strip().parse(metadata);
+    if (
+      metadata.loom !== "./loom.json" ||
+      metadata.type !== "module" ||
+      identity.name !== compiled.package.name ||
+      identity.version !== compiled.package.version
+    )
+      throw new Error("Compiled manifest and package metadata do not match");
+    for (const resource of [
+      ...compiled.resources,
+      ...compiled.skills.map((skill) => join(skill.path, "SKILL.md")),
+    ])
+      await access(join(stage, resource));
+  }
+  const references = compiled ?? request;
+  if (references === "final") throw new Error("Missing compiled manifest");
+
+  for (const file of modules) {
+    try {
+      exports.set(file, await import(pathToFileURL(file).href));
+    } catch (error) {
+      diagnostics.push({
+        code: "DEFINITION_LOAD",
+        file,
+        message: error instanceof Error ? error.message : String(error),
       });
-    if (seen.has(value)) return;
+    }
+  }
+
+  function visit(
+    namespace: Readonly<Record<string, unknown>>,
+    file: string,
+    path: readonly string[],
+    expectedKind?: DefinitionKind,
+    site?: true | string,
+  ) {
+    const name = path.at(-1) ?? "default";
+    const result = readDefinition(namespace, name, expectedKind);
+    if (!result.ok) {
+      diagnostics.push(
+        ...result.diagnostics.map(({ path: issue, ...diagnostic }) => ({
+          ...diagnostic,
+          file,
+          path: [...path, ...(issue?.slice(1) ?? [])],
+        })),
+      );
+      return;
+    }
+    const { kind, value } = result;
+    if (kind === "agent" && site !== undefined && value.tools?.length) {
+      const tools: CompiledTool[] = [];
+      for (const tool of value.tools) {
+        try {
+          const parameters = tool.inputSchema
+            ? z.toJSONSchema(tool.inputSchema, {
+                io: "input",
+                target: "draft-7",
+              })
+            : { type: "object", properties: {}, additionalProperties: false };
+          tools.push(compiledToolSchema.parse({ name: tool.name, parameters }));
+        } catch {
+          diagnostics.push({
+            code: "INVALID_TOOL_INPUT",
+            file,
+            path: [...path, "tools", tool.name, "inputSchema"],
+            message: "Tool input must project to a JSON Schema object",
+          });
+        }
+      }
+      if (site === true) entryTools = tools;
+      else stepTools.set(site, tools);
+    }
+    components.push({
+      kind,
+      module: relative(stage, file).replaceAll("\\", "/"),
+      path,
+    });
+    if (seen.has(value)) return kind;
     seen.add(value);
     if (kind === "agent") {
-      const parsed = agentDefinitionSchema.safeParse(value);
-      if (!parsed.success) {
-        diagnostics.push(...schemaDiagnostics(parsed.error, file));
-        return;
-      }
-      skillGroups.push({ file, paths: parsed.data.skills ?? [] });
-      for (const [name, tool] of Object.entries(parsed.data.tools ?? {}))
-        if (typeof tool !== "string")
-          visit(tool.exec, file, [...path, "tools", name]);
+      skillGroups.push({ file, paths: value.skills ?? [] });
+      for (const tool of value.tools ?? [])
+        visit(
+          { [tool.name]: tool },
+          file,
+          [...path, "tools", tool.name],
+          "code",
+        );
     } else if (kind === "workflow") {
-      const parsed = workflowDefinitionSchema.safeParse(value);
-      if (!parsed.success) {
-        diagnostics.push(...schemaDiagnostics(parsed.error, file));
-        return;
-      }
-      for (const step of parsed.data.steps)
-        visit(step.exec, file, [...path, "steps", step.name]);
+      for (const step of value.steps)
+        visit(
+          { [step.name]: step.exec },
+          file,
+          [...path, "steps", step.name],
+          undefined,
+          site === true ? step.name : undefined,
+        );
     }
-  };
-  for (const file of modules) {
-    const module: Record<string, unknown> = await import(
-      pathToFileURL(file).href
-    );
-    exports.set(file, module);
-    for (const [name, value] of Object.entries(module))
-      visit(value, file, [name]);
+    return kind;
   }
-  const target = exports.get(join(stage, entry.module))?.[entry.export];
-  const entryKind = getExecKind(target);
-  if (!entryKind)
-    diagnostics.push({
-      code: "INVALID_ENTRY",
-      file: entry.source,
-      message: `Export '${entry.export}' is not a Code, Agent or Workflow`,
-    });
-  if (mainAgent) {
-    const value = exports.get(join(stage, mainAgent.module))?.[
-      mainAgent.export
-    ];
-    const parsed = agentDefinitionSchema.safeParse(value);
-    if (!parsed.success)
-      diagnostics.push({
-        code: "INVALID_MAIN_AGENT",
-        file: mainAgent.source,
-        message: `Export '${mainAgent.export}' must be an Agent definition`,
-      });
-    else
-      for (const name of ["startRun", "startPatch"]) {
-        if (Object.hasOwn(parsed.data.tools ?? {}, name))
+
+  const entryFile = join(stage, references.entry.module);
+  const entryKind = visit(
+    exports.get(entryFile) ?? {},
+    entryFile,
+    [references.entry.export],
+    compiled?.entry.kind,
+    true,
+  );
+  if (references.agent) {
+    const file = join(stage, references.agent.module);
+    const target = exports.get(file) ?? {};
+    const answer = readDefinition(target, references.agent.export, "agent");
+    if (answer.ok && answer.kind === "agent") {
+      for (const name of ["startRun", "startPatch"])
+        if (answer.value.tools?.some((tool) => tool.name === name)) {
           diagnostics.push({
             code: "PLATFORM_TOOL_CONFLICT",
-            file: mainAgent.source,
-            path: ["tools", name],
+            file,
+            path: [references.agent.export, "tools", name],
             message: `Main Agent tool name '${name}' is reserved for the platform`,
           });
-      }
+        }
+    }
+    if (
+      file !== entryFile ||
+      references.agent.export !== references.entry.export
+    )
+      visit(target, file, [references.agent.export], "agent");
+    else if (!answer.ok)
+      diagnostics.push(
+        ...answer.diagnostics.map((item) => ({ ...item, file })),
+      );
   }
+  if (references.inputSchema) {
+    const file = join(stage, references.inputSchema.module);
+    const result = readSchema(
+      exports.get(file) ?? {},
+      references.inputSchema.export,
+    );
+    if (!result.ok)
+      diagnostics.push(
+        ...result.diagnostics.map((item) => ({ ...item, file })),
+      );
+  }
+  for (const [file, namespace] of exports) {
+    for (const [name, value] of Object.entries(namespace)) {
+      if (
+        (file === entryFile && name === references.entry.export) ||
+        (references.agent &&
+          file === join(stage, references.agent.module) &&
+          name === references.agent.export)
+      )
+        continue;
+      if (getDefinitionKind(value)) visit(namespace, file, [name]);
+    }
+  }
+
   return {
     ...(entryKind ? { entryKind } : {}),
+    ...(entryTools === undefined && !stepTools.size
+      ? {}
+      : {
+          tools: {
+            ...(entryTools === undefined ? {} : { entry: entryTools }),
+            ...(stepTools.size ? { steps: Object.fromEntries(stepTools) } : {}),
+          },
+        }),
     components,
     skillGroups,
     diagnostics,
@@ -118,8 +243,7 @@ export async function inspect(
   stage: string,
   scratch: string,
   modules: readonly string[],
-  entry: ResolvedReference,
-  mainAgent: ResolvedReference | undefined,
+  request: InspectionRequest,
 ): Promise<Inspection> {
   const resultFile = join(scratch, "inspection.json");
   const runner = join(scratch, "inspect.mjs");
@@ -128,7 +252,7 @@ export async function inspect(
     [
       `import { inspectModules } from ${JSON.stringify(import.meta.url)};`,
       'import { writeFile } from "node:fs/promises";',
-      `const result = await inspectModules(${JSON.stringify(stage)}, ${JSON.stringify(modules)}, ${JSON.stringify(entry)}, ${JSON.stringify(mainAgent)});`,
+      `const result = await inspectModules(${JSON.stringify(stage)}, ${JSON.stringify(modules)}, ${JSON.stringify(request)});`,
       `await writeFile(${JSON.stringify(resultFile)}, JSON.stringify(result));`,
     ].join("\n"),
   );

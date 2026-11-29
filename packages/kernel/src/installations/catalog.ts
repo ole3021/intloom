@@ -14,10 +14,8 @@ import {
 import { dirname, join, relative, resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import {
-  compiledLoomSchema,
   decodeUtf8,
   packageIdentitySchema,
-  relativePathSchema,
   type PackageIdentity,
 } from "@intloom/loom-sdk";
 import { z } from "zod";
@@ -27,11 +25,8 @@ import {
   type InstallationInput,
 } from "./contracts.ts";
 import { isWithin, loomDirectory } from "../paths.ts";
+import { readCompiledLoom } from "./compiled.ts";
 
-const metadataSchema = packageIdentitySchema.strip().extend({
-  type: z.literal("module"),
-  loom: relativePathSchema,
-});
 const dependencySchema = z.object({
   name: z.string().min(1),
   version: z.string().min(1),
@@ -103,37 +98,12 @@ export function installations(database: DatabaseSync, dataDir: string) {
       );
       if (!isWithin(sourceRoot, packageRoot))
         throw new Error("Package path leaves the prepared installation");
-      const metadata = metadataSchema.parse(
-        JSON.parse(
-          decodeUtf8(await readFile(join(packageRoot, "package.json"))),
-        ),
-      );
-      const identity = { name: metadata.name, version: metadata.version };
+      const { manifest } = await readCompiledLoom(packageRoot);
+      const identity = manifest.package;
       if (get(identity))
         throw new Error(
           `Installation already registered: ${identity.name}@${identity.version}`,
         );
-      const manifestPath = await realpath(join(packageRoot, metadata.loom));
-      if (!isWithin(packageRoot, manifestPath))
-        throw new Error("Compiled manifest leaves the Loom package");
-      const manifest = compiledLoomSchema.parse(
-        JSON.parse(decodeUtf8(await readFile(manifestPath))),
-      );
-      if (
-        manifest.package.name !== identity.name ||
-        manifest.package.version !== identity.version
-      )
-        throw new Error("Compiled Loom identity does not match package.json");
-      const packageFiles = [
-        manifest.entry.module,
-        ...(manifest.agent ? [manifest.agent.module] : []),
-        ...manifest.resources,
-        ...manifest.skills.map((skill) => skill.path),
-      ];
-      for (const file of packageFiles) {
-        if (!isWithin(packageRoot, await realpath(join(packageRoot, file))))
-          throw new Error(`Loom resource leaves its package: ${file}`);
-      }
       const parent = join(
         loomDirectory(dataDir, identity.name),
         "installations",

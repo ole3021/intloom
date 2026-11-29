@@ -4,127 +4,170 @@ import {
   type CodeContext,
   type ExecInput,
   type ExecOutput,
-  type LoomEntry,
+  type CodeDefinition,
+  type CheckedEntry,
   workflow,
 } from "../../src/index.ts";
 
 const reviewer = agent({
   instructions: async (context) => `${context.mode}: ${context.prompt}`,
-  returns: z.object({ passed: z.boolean(), text: z.string() }),
+  resultSchema: z.object({ passed: z.boolean(), text: z.string() }),
 });
 const writer = agent({ instructions: "Write a report." });
-const extract = async (input: { source: string }) => ({ text: input.source });
+const adaptedAgent = agent({
+  instructions: "Plan a visit.",
+  inputTrans: (input: { readonly city: string }) => ({ prompt: input.city }),
+});
+const checkedAgent: CheckedEntry<typeof adaptedAgent, { city: string }> =
+  adaptedAgent;
+// @ts-expect-error The public schema has to supply the Agent adapter's input.
+const invalidAgent: CheckedEntry<typeof adaptedAgent, { city: number }> =
+  adaptedAgent;
+void [checkedAgent, invalidAgent];
+const extract = {
+  name: "extract",
+  fn: (input: { source: string }) => ({ text: input.source }),
+  inputSchema: z.object({ source: z.string() }),
+  description: "Extract text.",
+};
 
 agent({
   instructions: "Delegate work.",
-  tools: {
-    read: "fs.read",
-    review: { exec: reviewer, description: "Review a report." },
-    extract: {
-      exec: extract,
-      description: "Extract text.",
-      input: z.object({ source: z.string() }),
-    },
-  },
-});
-agent({
-  instructions: "Extract.",
-  // @ts-expect-error Code tools require an input schema.
-  tools: { extract: { exec: extract, description: "Extract." } },
-});
-agent({
-  instructions: "Extract.",
-  tools: {
-    extract: {
-      exec: extract,
-      description: "Extract.",
-      // @ts-expect-error A schema's parsed value must match the target input.
-      input: z.object({ source: z.number() }),
-    },
-  },
+  tools: [
+    extract,
+    { name: "ready", description: "Check readiness.", fn: () => true },
+  ],
 });
 agent({
   instructions: "Review.",
-  tools: {
-    // @ts-expect-error Agent tools have the fixed prompt adapter.
-    review: { exec: reviewer, description: "Review.", input: z.string() },
-  },
+  tools: [
+    // @ts-expect-error A Loom Agent cannot delegate to another Agent tool.
+    reviewer,
+  ],
+});
+agent({
+  instructions: "Read.",
+  tools: [
+    // @ts-expect-error Agent tools are Code objects, not string references.
+    "fs.read",
+  ],
+});
+agent({
+  instructions: "Check.",
+  tools: [
+    // @ts-expect-error A Code exposed as a tool needs a description.
+    { name: "no_description", fn: () => true },
+  ],
+});
+agent({
+  instructions: "Check.",
+  tools: [
+    // @ts-expect-error A schema-less tool must accept the empty object.
+    {
+      name: "missing_schema",
+      description: "Required input.",
+      fn: (input: { text: string }) => input.text,
+    },
+  ],
 });
 // @ts-expect-error Structured Agent results must be JSON data.
-agent({ instructions: "Date.", returns: z.date() });
+agent({ instructions: "Date.", resultSchema: z.date() });
 agent({
   instructions: "Optional fields.",
-  returns: z.object({ note: z.string().optional() }),
+  resultSchema: z.object({ note: z.string().optional() }),
 });
 
 const flow = workflow<string>()
-  .step("write", { exec: writer, input: ({ input }) => input })
+  .step("write", { exec: writer })
   .step("review", {
     exec: reviewer,
-    input: ({ steps }) => steps.write,
-    next: [
-      { when: ({ result }) => result.passed, to: "save" },
-      { to: "revise" },
-    ],
+    input: { transform: (_, { steps }) => steps.write?.data ?? "" },
+    output: {
+      transform: (result) => ({
+        data: result,
+        ...(result.passed ? { next: "save" } : {}),
+      }),
+    },
+    next: { save: "save" },
   })
-  .step("revise", { exec: writer, input: ({ steps }) => steps.review.text })
+  .step("revise", {
+    exec: writer,
+    input: { transform: (_, { steps }) => steps.review?.data.text ?? "" },
+  })
   .step("save", {
     exec: writer,
-    input: ({ steps }) => steps.revise ?? steps.write,
+    input: {
+      transform: (_, { steps }) =>
+        steps.revise?.data ?? steps.write?.data ?? "",
+    },
   })
-  .returns(({ steps }) => steps.save ?? steps.write)
-  .build();
-
-const loop = workflow<string>()
-  .repeat("polish", {
-    exec: reviewer,
-    input: ({ input }) => input,
-    until: ({ result, iteration }) => result.passed || iteration > 1,
-    nextInput: ({ result }) => result.text,
-    max: 3,
-  })
-  .returns(({ steps }) => steps.polish.text)
   .build();
 
 workflow<string>()
   .step("optional", {
     exec: writer,
-    input: ({ input }) => input,
-    when: () => false,
+    output: { transform: (value) => ({ data: value, next: "skip" }) },
+    next: { skip: "end" },
   })
   .step("next", {
     exec: writer,
-    // @ts-expect-error A skipped result is not a required string.
-    input: ({ steps }) => steps.optional,
+    // @ts-expect-error An unavailable Step result cannot be assumed to provide a prompt.
+    input: { transform: (_, { steps }) => steps.optional?.data },
   });
 
 workflow<string>().step("write", {
   exec: writer,
-  // @ts-expect-error Input mappings must be synchronous.
-  input: async ({ input }) => input,
+  // @ts-expect-error A Step input mapping must return the execution input.
+  input: { transform: () => 123 },
 });
-// @ts-expect-error Return mappings must be synchronous JSON/void mappings.
-workflow<string>().returns(async () => "text");
 
 workflow<{ values: string[] }>().step("write", {
   exec: writer,
-  input: ({ input }) => {
-    // @ts-expect-error Workflow views are deeply readonly.
-    input.values.push("mutation");
-    return input.values.join(",");
+  input: {
+    transform: (_, { input }) => {
+      // @ts-expect-error Workflow views are deeply readonly.
+      input.values.push("mutation");
+      return input.values.join(",");
+    },
   },
 });
 
-export const main: LoomEntry = async (input, context) => {
-  await context.fs.write({
-    path: `${context.workDir}/summary.md`,
-    content: input.prompt ?? "Hello",
-  });
-};
+export const main = {
+  fn: async (input, context) => {
+    await context.fs.write({
+      path: "summary.md",
+      content: input.prompt ?? "Hello",
+    });
+    return context.kernel.version;
+  },
+  outputSchema: z.string(),
+} satisfies CodeDefinition<import("../../src/index.ts").LoomInput, string>;
+
+const entry: CheckedEntry<typeof main> = main;
+const rawDate = { fn: () => new Date() };
+// @ts-expect-error No native Date can leave Exec, even before output validation.
+const nonJsonEntry: CheckedEntry<typeof rawDate> = rawDate;
+// @ts-expect-error The public schema's parsed input must be accepted by fn.
+const invalidInput: CheckedEntry<typeof extract, { source: number }> = extract;
+const badResult = { fn: () => 123, outputSchema: z.string() };
+// @ts-expect-error The output schema has to accept the raw result.
+const invalidOutput: CheckedEntry<typeof badResult> = badResult;
+const checked: CheckedEntry<typeof extract, { source: string }> = extract;
+void [entry, nonJsonEntry, invalidInput, invalidOutput, checked];
 
 export async function checkContext(context: CodeContext) {
-  // @ts-expect-error Builders must be finalized before execution.
-  await context.exec(workflow<string>(), "text");
+  const runtime: import("../../src/index.ts").ExecutionRuntimeInfo =
+    context.runtime;
+  // @ts-expect-error Runtime information fields are readonly.
+  context.runtime.locale = "en-US";
+  // @ts-expect-error The runtime information reference is readonly.
+  context.runtime = runtime;
+  // @ts-expect-error Plain Code does not schedule another execution.
+  context.exec;
+  // @ts-expect-error Authors throw ordinary errors.
+  context.reject;
+  // @ts-expect-error Source binding is not conveyed by a scope flag.
+  context.scope;
   const answer = await context.user.ask({
     question: "Name?",
     mode: "text",
@@ -161,25 +204,6 @@ export async function checkContext(context: CodeContext) {
   await context.user.ask({ question: "Agree?", mode: "confirm", options: [] });
   // @ts-expect-error Question content is required plain text.
   await context.user.ask({ mode: "text", content: "Markdown" });
-  const review = await context.exec(reviewer, "text");
-  const passed: boolean = review.passed;
-  const text: string = await context.exec(writer, "text");
-  const mapped: string = await context.exec(flow, text);
-  const repeated: string = await context.exec(loop, mapped);
-  const result = await context.exec(extract, { source: repeated });
-  // @ts-expect-error Agent input is always a string.
-  await context.exec(reviewer, { prompt: "text" });
-  // @ts-expect-error Code input is inferred from the target.
-  await context.exec(extract, { source: 123 });
-  // @ts-expect-error Exec results cannot carry Date instances.
-  await context.exec(async (_input: string) => new Date(), "text");
-  // @ts-expect-error Undefined object properties are not JSON values.
-  await context.exec(async (_input: string) => ({ value: undefined }), "text");
-  const empty: Promise<void> = context.exec(
-    async (_input: string) => {},
-    "text",
-  );
-  await empty;
   if (context.mode === "chat") {
     // @ts-expect-error Chat does not have Run directories.
     context.workDir;
@@ -191,9 +215,12 @@ export async function checkContext(context: CodeContext) {
     }
     void path;
   }
-  return { passed, result };
+  return `${runtime.nodeVersion}: ${context.loom.version}`;
 }
 
-const input: ExecInput<typeof flow> = "text";
-const output: ExecOutput<typeof reviewer> = { passed: true, text: input };
-void output;
+const input: ExecInput<typeof extract> = { source: "text" };
+const output: ExecOutput<typeof reviewer> = {
+  passed: true,
+  text: input.source,
+};
+void [output, flow];

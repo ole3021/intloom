@@ -9,22 +9,22 @@ import {
   decodeUtf8,
   describeQuestion,
   encodeUtf8,
-  executionResultSchema,
-  inputDeclarationSchema,
-  createLoomInputSchema,
+  compiledLoomSchema,
+  readDefinition,
+  readSchema,
   loomInputSchema,
   loomManifestSchema,
   skillMetadataSchema,
   workflow,
   workflowDefinitionSchema,
+  workflowStepResultSchema,
   TextEncodingError,
 } from "../dist/index.js";
 
 const manifest = {
-  schemaVersion: "0.5",
+  schemaVersion: "0.6",
   name: "Report",
   entry: "./src/main.ts",
-  execution: { scope: "intloom" },
 };
 
 test("UTF-8 helpers reject invalid input while preserving BOM, Unicode and line endings", () => {
@@ -34,38 +34,27 @@ test("UTF-8 helpers reject invalid input while preserving BOM, Unicode and line 
   assert.throws(() => encodeUtf8("\udfff"), TextEncodingError);
 });
 
-test("input constraints enforce count, extensions and exclusivity while preserving omission", () => {
-  const declaration = inputDeclarationSchema.parse({
-    prompt: {},
-    files: { minItems: 1, maxItems: 1, extensions: [".txt", ".md"] },
-    folders: { maxItems: 0 },
-    exactlyOne: ["prompt", "files"],
+test("shared readers select real definitions and schemas without running callbacks", () => {
+  const schema = z.string().refine(async () => {
+    throw new Error("must not parse");
   });
-  const schema = createLoomInputSchema(declaration);
-  assert.deepEqual(schema.parse({ prompt: "source" }), { prompt: "source" });
+  const code = {
+    fn: () => {
+      throw new Error("must not invoke");
+    },
+    outputSchema: schema,
+  };
+  const namespace = { default: code, input: schema, helper: code.fn };
+  assert.equal(readDefinition(namespace, "default", "code").value, code);
+  assert.equal(readSchema(namespace, "input").value, schema);
+  assert.equal(readDefinition(namespace, "default", "agent").ok, false);
   assert.equal(
-    schema.safeParse({ prompt: "source", files: [] }).success,
-    false,
+    readDefinition(namespace, "missing").diagnostics[0].code,
+    "MISSING_EXPORT",
   );
-  assert.equal(
-    schema.safeParse({ prompt: " ", files: ["/source.MD"] }).success,
-    true,
-  );
-  for (const input of [
-    {},
-    { files: [] },
-    { files: ["/source.pdf"] },
-    { files: ["/a.md", "/b.txt"] },
-    { prompt: "source", files: ["/a.md"] },
-    { prompt: "source", folders: ["/folder"] },
-  ])
-    assert.equal(schema.safeParse(input).success, false);
-  for (const input of [
-    { files: { minItems: 2, maxItems: 1 } },
-    { folders: { required: true, maxItems: 0 } },
-    { prompt: {}, files: {}, exactlyOne: ["prompt", "prompt"] },
-  ])
-    assert.equal(inputDeclarationSchema.safeParse(input).success, false);
+  assert.equal(readDefinition(namespace, "helper").ok, false);
+  assert.equal(readSchema(namespace, "default").ok, false);
+  assert.equal(readDefinition({ invalid: { fn: 1 } }, "invalid").ok, false);
 });
 
 test("questions preserve executable validators and expose only serializable descriptions", () => {
@@ -102,27 +91,34 @@ test("questions preserve executable validators and expose only serializable desc
     },
   ])
     assert.equal(askRequestSchema.safeParse(input).success, false);
-  for (const status of ["failed", "rejected", "cancelled"])
-    assert.equal(
-      executionResultSchema.safeParse({ status, reason: "Explanation" })
-        .success,
-      true,
-    );
 });
 
 test("author declarations normalize defaults while preserving missing and empty inputs", () => {
   assert.deepEqual(loomManifestSchema.parse(manifest).output, {});
+  assert.equal(loomManifestSchema.parse(manifest).usage, "standalone");
+  assert.equal(
+    loomManifestSchema.parse({ ...manifest, usage: "project" }).usage,
+    "project",
+  );
   assert.deepEqual(loomInputSchema.parse({}), {});
   assert.deepEqual(loomInputSchema.parse({ files: [] }), { files: [] });
-  const input = createLoomInputSchema({
-    prompt: { required: true },
-    files: { required: true },
+  const compiled = compiledLoomSchema.parse({
+    ...manifest,
+    package: { name: "report", version: "1.0.0" },
+    entry: { module: "./src/main.js", export: "default", kind: "code" },
   });
-  assert.equal(input.safeParse({ prompt: " \n", files: [] }).success, false);
+  assert.equal(compiled.requireWorkDir, false);
+  assert.equal(compiled.usage, "standalone");
+  assert.deepEqual(compiled.resources, []);
+  assert.deepEqual(compiled.skills, []);
+  assert.equal(Object.hasOwn(compiled, "inputSchema"), false);
   assert.equal(
-    input.safeParse({ prompt: "Report", files: ["/materials/source.md"] })
-      .success,
-    true,
+    loomManifestSchema.safeParse({ ...manifest, schemaVersion: "0.5" }).success,
+    false,
+  );
+  assert.equal(
+    loomManifestSchema.safeParse({ ...manifest, input: {} }).success,
+    false,
   );
   assert.equal(
     loomInputSchema.safeParse({ files: ["relative.txt"] }).success,
@@ -173,23 +169,29 @@ test("Agent definitions retain callbacks and schemas without invoking them", () 
   const instructions = async () => {
     throw new Error("Must not execute");
   };
-  const returns = z.object({ passed: z.boolean() });
-  const reviewer = agent({ instructions, returns });
+  const resultSchema = z.object({ passed: z.boolean() });
+  const reviewer = agent({ instructions, resultSchema });
   assert.equal(reviewer.instructions, instructions);
-  assert.equal(reviewer.returns, returns);
+  assert.equal(reviewer.resultSchema, resultSchema);
   assert.equal(agentDefinitionSchema.safeParse(reviewer).success, true);
   assert.equal(
     agentDefinitionSchema.safeParse(
-      agent({ instructions: " ", tools: { bad: "unknown" } }),
+      agent({ instructions: "Go", tools: ["fs.read"] }),
     ).success,
     false,
   );
-  const code = async (input) => input;
+  const code = { name: "code", fn: (input) => input, description: "Code" };
+  assert.equal(
+    agentDefinitionSchema.safeParse(
+      agent({ instructions: "Go", tools: [code] }),
+    ).success,
+    true,
+  );
   assert.equal(
     agentDefinitionSchema.safeParse(
       agent({
         instructions: "Go",
-        tools: { code: { exec: code, description: "Code" } },
+        tools: { code },
       }),
     ).success,
     false,
@@ -198,64 +200,53 @@ test("Agent definitions retain callbacks and schemas without invoking them", () 
     agentDefinitionSchema.safeParse(
       agent({
         instructions: "Go",
-        tools: {
-          review: { exec: reviewer, description: "Review", input: z.string() },
-        },
+        tools: [reviewer],
       }),
     ).success,
     false,
   );
+  const duplicated = agentDefinitionSchema.safeParse(
+    agent({ instructions: "Go", tools: [code, code] }),
+  );
+  assert.equal(duplicated.success, false);
+  assert.match(duplicated.error.issues[0].message, /Duplicate Agent tool name/);
 });
 
 test("Workflow declarations preserve functions and validate control graphs without executing", () => {
-  const exec = async () => {
-    throw new Error("Must not execute");
+  const exec = {
+    fn: async () => {
+      throw new Error("Must not execute");
+    },
   };
-  const input = () => {
+  const transform = () => {
     throw new Error("Must not map");
   };
+  const input = { transform };
   const base = workflow().step("first", { exec, input });
   const branch = base.step("branch", {
     exec,
     input,
-    next: [{ when: () => true, to: "finish" }, { to: null }],
+    next: { accept: "finish", stop: "_completed_" },
   });
   const flow = branch
-    .repeat("finish", {
+    .step("finish", {
       exec,
       input,
-      until: () => true,
-      nextInput: input,
-      max: 2,
+      output: { transform },
     })
-    .returns(input)
     .build();
-  assert.equal(base.steps.length, 1);
+  assert.equal(base.build().steps.length, 1);
   assert.equal(workflowDefinitionSchema.safeParse(base).success, false);
-  assert.equal(flow.steps[0].input, input);
-  assert.equal(flow.mapResult, input);
+  assert.equal(flow.steps[0].input.transform, transform);
+  assert.equal(flow.steps[2].output.transform, transform);
   assert.equal(workflowDefinitionSchema.safeParse(flow).success, true);
   const invalid = [
     base.step("first", { exec, input }),
-    base.step("back", { exec, input, next: "first" }),
-    base.step("missing", { exec, input, next: "absent" }),
-    base.step("fallback", {
-      exec,
-      input,
-      next: [{ when: () => true, to: null }],
-    }),
-    base.step("earlyFallback", {
-      exec,
-      input,
-      next: [{ to: null }, { to: null }],
-    }),
-    base.repeat("loop", {
-      exec,
-      input,
-      until: () => true,
-      nextInput: input,
-      max: 0,
-    }),
+    base.step("back", { exec, input, next: { retry: "first" } }),
+    base.step("missing", { exec, input, next: { go: "absent" } }),
+    base.step("fallback", { exec, input, next: null }),
+    base.step("legacy", { exec, input, when: () => true }),
+    base.step("_reserved_", { exec, input }),
     base.step("async", { exec, input: async () => "x" }),
   ];
   for (const value of invalid)
@@ -263,6 +254,14 @@ test("Workflow declarations preserve functions and validate control graphs witho
       workflowDefinitionSchema.safeParse(value.build()).success,
       false,
     );
+  assert.equal(
+    workflowStepResultSchema.safeParse({ data: 0, error: false }).success,
+    false,
+  );
+  assert.deepEqual(
+    workflowStepResultSchema.parse({ data: null, next: "_completed_" }),
+    { data: null, next: "_completed_" },
+  );
 });
 
 test("Skills use standard frontmatter metadata limits", () => {

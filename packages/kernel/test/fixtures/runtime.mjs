@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openKernel } from "../../dist/index.js";
+import { openRuntime } from "../../dist/runtime.js";
 import { prepared } from "./data.mjs";
 
 export async function runtimeFixture(t, options = {}) {
@@ -21,19 +22,26 @@ export async function runtimeFixture(t, options = {}) {
   const manifest = JSON.parse(
     await readFile(join(directory, "loom.json"), "utf8"),
   );
-  manifest.execution.scope = options.scope ?? "intloom";
+  if (options.requireWorkDir) manifest.requireWorkDir = true;
+  if (options.entryKind) manifest.entry.kind = options.entryKind;
+  if (options.permissions) manifest.permissions = options.permissions;
+  if (options.tools) manifest.tools = options.tools;
   manifest.output = options.output ?? {};
-  manifest.input = options.input ?? {};
+  if (options.inputSchema)
+    manifest.inputSchema = { module: "main.js", export: "inputSchema" };
   await writeFile(join(directory, "loom.json"), JSON.stringify(manifest));
   await writeFile(
     join(directory, "main.js"),
     `
     import { z } from ${JSON.stringify(import.meta.resolve("zod"))};
     import { withTempDir } from ${JSON.stringify(import.meta.resolve("@intloom/loom-sdk"))};
-    ${options.source ?? "export default async function main() {}"}
+    ${options.source ?? "export default { fn() {} };"}
   `,
   );
-  const kernel = await openKernel({ dataDir, ...options.runtime });
+  const kernel = await openRuntime(
+    { dataDir, ...options.runtime },
+    options.agent,
+  );
   t.after(async () => {
     try {
       await kernel.close();
@@ -41,23 +49,30 @@ export async function runtimeFixture(t, options = {}) {
       await rm(root, { recursive: true, force: true });
     }
   });
-  const installation = await kernel.registerInstallation({
-    directory,
-    packagePath: ".",
-  });
+  const installation = options.local
+    ? undefined
+    : await kernel.registerInstallation({
+        directory,
+        packagePath: ".",
+      });
   const workspace = join(root, "workspace");
   await mkdir(workspace);
+  const loom =
+    installation?.package ?? (await kernel.loadLocalLoom({ directory })).loom;
   return {
     root,
     dataDir,
     kernel,
     installation,
     workspace,
-    start: (input = {}) =>
+    directory,
+    loom,
+    start: (input = {}, optionsForRun = {}) =>
       kernel.startRun({
-        package: installation.package,
+        loom,
         input,
-        ...(options.scope === "workspace" ? { workDir: workspace } : {}),
+        ...(options.useWorkDir ? { workDir: workspace } : {}),
+        ...optionsForRun,
       }),
   };
 }
@@ -88,7 +103,7 @@ if (
 ) {
   const kernel = await openKernel({ dataDir: process.argv[3] });
   const { runId } = await kernel.startRun({
-    package: JSON.parse(process.argv[4]),
+    loom: JSON.parse(process.argv[4]),
     input: {},
   });
   const question = await interaction(kernel, runId);

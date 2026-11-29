@@ -1,8 +1,6 @@
 // biome-ignore-all lint/suspicious/noUndeclaredEnvVars: This test runs directly under Node, outside Turbo tasks and caching.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { createRequire } from "node:module";
 import {
   cpSync,
   mkdirSync,
@@ -11,127 +9,70 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { archiveDependencies, root } from "./fixtures/framework-archives.mjs";
 
-const root = fileURLToPath(new URL("../../../", import.meta.url));
-const packages = [
-  "packages/loom-sdk",
-  "packages/compiler",
-  "packages/kernel",
-  "apps/cli",
-];
-
-test("framework archives build Looms that install and import in an independent npm consumer", (t) => {
+test("the 0.6 framework archives independently run the Loom examples and an installed project Loom", (t) => {
   const scratch = mkdtempSync(join(tmpdir(), "intloom-authoring-"));
   t.after(() => rmSync(scratch, { recursive: true, force: true }));
-  const archives = process.env.INTLOOM_ARCHIVES_DIR
-    ? resolve(process.env.INTLOOM_ARCHIVES_DIR)
-    : join(scratch, "archives");
-
-  if (process.env.INTLOOM_REQUIRE_ARCHIVES !== "1") {
-    mkdirSync(archives, { recursive: true });
-    const launcher = join(scratch, "launcher");
-    execFileSync(
-      process.execPath,
-      [join(root, "apps/cli/scripts/build-npm-launcher.mjs"), launcher],
-      { cwd: root },
-    );
-    const inventory = [];
-    for (const directory of [...packages.map((p) => join(root, p)), launcher]) {
-      const manifest = JSON.parse(
-        readFileSync(join(directory, "package.json"), "utf8"),
-      );
-      const filename = `${manifest.name.replace(/^@/, "").replaceAll("/", "-")}-${manifest.version}.tgz`;
-      execFileSync(
-        "bun",
-        [
-          "--no-env-file",
-          "pm",
-          "pack",
-          "--ignore-scripts",
-          "--quiet",
-          "--filename",
-          join(archives, filename),
-        ],
-        { cwd: directory },
-      );
-      inventory.push({
-        name: manifest.name,
-        version: manifest.version,
-        file: filename,
-        sha256: createHash("sha256")
-          .update(readFileSync(join(archives, filename)))
-          .digest("hex"),
-      });
-    }
-    writeFileSync(
-      join(archives, "packages.json"),
-      `${JSON.stringify({ scope: "authoring", packages: inventory }, null, 2)}\n`,
-    );
-  }
-
-  const inventory = JSON.parse(
-    readFileSync(join(archives, "packages.json"), "utf8"),
+  const { inventory, dependencies } = archiveDependencies(scratch, {
+    retain: true,
+  });
+  const { version } = JSON.parse(
+    readFileSync(join(root, "package.json"), "utf8"),
   );
-  assert.equal(inventory.scope, "authoring");
-  assert.deepEqual(inventory.packages.map((p) => p.name).sort(), [
-    "@intloom/cli",
-    "@intloom/compiler",
-    "@intloom/kernel",
-    "@intloom/loom-sdk",
-    "intloom",
-  ]);
-  const dependencies = {};
-  for (const item of inventory.packages) {
-    const archive = join(archives, item.file);
-    assert.equal(
-      createHash("sha256").update(readFileSync(archive)).digest("hex"),
-      item.sha256,
-      item.name,
-    );
-    dependencies[item.name] = `file:${archive}`;
-  }
-  const consumer = join(scratch, "consumer");
-  mkdirSync(consumer);
-  writeFileSync(
-    join(consumer, "package.json"),
-    JSON.stringify({
-      private: true,
-      type: "module",
-      dependencies,
-      devDependencies: { "@types/node": "26.6.6" },
-    }),
-  );
-  const options = {
-    cwd: consumer,
-    encoding: "utf8",
-    env: { ...process.env, npm_config_cache: join(scratch, "npm-cache") },
+  const env = {
+    ...process.env,
+    npm_config_cache:
+      process.env.npm_config_cache ?? join(scratch, "npm-cache"),
   };
-  execFileSync(
-    "npm",
-    [
-      "install",
-      "--ignore-scripts",
-      "--no-audit",
-      "--no-fund",
-      "--engine-strict",
-    ],
-    options,
+
+  function install(cwd, packages) {
+    mkdirSync(cwd);
+    writeFileSync(
+      join(cwd, "package.json"),
+      JSON.stringify({ private: true, type: "module", dependencies: packages }),
+    );
+    execFileSync(
+      "npm",
+      [
+        "install",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
+        "--engine-strict",
+      ],
+      { cwd, env },
+    );
+  }
+
+  const author = join(scratch, "author");
+  const tripAuthorMetadata = JSON.parse(
+    readFileSync(join(root, "examples/trip-planner/package.json"), "utf8"),
   );
+  install(author, {
+    ...dependencies,
+    "@types/node": tripAuthorMetadata.devDependencies["@types/node"],
+  });
+  const authorOptions = { cwd: author, env, encoding: "utf8" };
   for (const item of inventory.packages) {
-    const directory = join(consumer, "node_modules", item.name);
+    const directory = join(author, "node_modules", item.name);
     const installed = JSON.parse(
       readFileSync(join(directory, "package.json"), "utf8"),
     );
-    assert.equal(installed.version, item.version);
+    assert.equal(item.version, version);
+    assert.equal(installed.version, version);
     if (
       ["@intloom/loom-sdk", "@intloom/compiler", "@intloom/kernel"].includes(
         item.name,
       )
     ) {
+      assert.ok(
+        readFileSync(join(directory, installed.exports["."].types)).length,
+      );
       execFileSync(
         process.execPath,
         [
@@ -139,201 +80,196 @@ test("framework archives build Looms that install and import in an independent n
           "--eval",
           `await import(${JSON.stringify(item.name)});`,
         ],
-        options,
-      );
-      assert.ok(
-        readFileSync(join(directory, installed.exports["."].types)).length,
+        authorOptions,
       );
     }
     if (installed.bin) {
-      const entry = join(directory, Object.values(installed.bin)[0]);
+      const bin = join(directory, Object.values(installed.bin)[0]);
       assert.equal(
-        execFileSync(process.execPath, [entry, "--version"], options).trim(),
-        item.version,
+        execFileSync(
+          process.execPath,
+          [bin, "--version"],
+          authorOptions,
+        ).trim(),
+        version,
       );
       assert.match(
-        execFileSync(process.execPath, [entry, "--help"], options),
+        execFileSync(process.execPath, [bin, "--help"], authorOptions),
         /check.*|build.*/,
       );
-      const unavailable = spawnSync(process.execPath, [entry, "run"], options);
-      assert.notEqual(unavailable.status, 0);
+      assert.equal(
+        spawnSync(process.execPath, [bin, "run"], authorOptions).status,
+        2,
+      );
     }
   }
-  assert.match(
-    execFileSync(
-      join(consumer, "node_modules/.bin/intloom"),
-      ["--help"],
-      options,
-    ),
-    /Usage:/,
-  );
+  const cli = join(author, "node_modules/.bin/intloom");
+  assert.match(execFileSync(cli, ["--help"], authorOptions), /Usage:/);
 
-  const cli = join(consumer, "node_modules/@intloom/cli/dist/bin.js");
-  const compiler = join(consumer, "node_modules/@intloom/compiler/dist/bin.js");
-  const builtPackages = {};
-  for (const name of [
-    "code-report",
-    "code-report-workspace",
-    "agent-research",
-    "workflow-report",
-    "hello-loom",
-    "meeting-notes",
-    "intent-loom",
-  ]) {
-    const project = join(consumer, "projects", name);
-    cpSync(
-      join(
-        root,
-        "examples",
-        name === "code-report-workspace" ? "code-report" : name,
-      ),
-      project,
-      {
-        recursive: true,
-        filter: (source) =>
-          !["node_modules", "dist", ".turbo"].some((part) =>
-            source.split(/[\\/]/).includes(part),
-          ),
-      },
-    );
-    if (name === "code-report-workspace") {
-      const metadata = JSON.parse(
-        readFileSync(join(project, "package.json"), "utf8"),
-      );
-      metadata.name = "@intloom-example/code-report-workspace";
-      writeFileSync(join(project, "package.json"), JSON.stringify(metadata));
-      writeFileSync(
-        join(project, "loom.yaml"),
-        readFileSync(join(project, "loom.yaml"), "utf8").replace(
-          "scope: intloom",
-          "scope: workspace",
-        ),
-      );
-    }
-    assert.match(
+  function packLoom(dist) {
+    const [packed] = JSON.parse(
       execFileSync(
-        process.execPath,
-        [cli, "check", project, "--details"],
-        options,
+        "npm",
+        ["pack", "--json", "--ignore-scripts", "--pack-destination", scratch],
+        { ...authorOptions, cwd: dist },
       ),
-      /Code dynamic calls: not statically enumerated/,
     );
+    return packed;
+  }
+
+  const builtPackages = {};
+  for (const { name, kind, entry, extra } of [
+    { name: "hello-loom", kind: "code", entry: "hello", extra: [] },
+    { name: "trip-planner-simple", kind: "agent", entry: "agent", extra: [] },
+    {
+      name: "trip-planner",
+      kind: "agent",
+      entry: "agent",
+      extra: ["tsconfig.json", "skills"],
+    },
+    {
+      name: "meeting-notes",
+      kind: "workflow",
+      entry: "meeting",
+      extra: ["tsconfig.json", "skills"],
+    },
+  ]) {
+    const project = join(author, name);
+    mkdirSync(project);
+    for (const file of [
+      "package.json",
+      "loom.yaml",
+      "README.md",
+      "src",
+      ...extra,
+    ])
+      cpSync(join(root, "examples", name, file), join(project, file), {
+        recursive: true,
+      });
     assert.match(
-      execFileSync(process.execPath, [compiler, "build", project], options),
-      /Built/,
+      execFileSync(cli, ["check", project, "--details"], authorOptions),
+      new RegExp(`Entry: ${kind}`),
     );
-    const output = join(project, "dist");
+    assert.match(execFileSync(cli, ["build", project], authorOptions), /Built/);
+    const dist = join(project, "dist");
     const metadata = JSON.parse(
-      readFileSync(join(output, "package.json"), "utf8"),
+      readFileSync(join(dist, "package.json"), "utf8"),
     );
+    const manifest = JSON.parse(readFileSync(join(dist, "loom.json"), "utf8"));
+    assert.equal(metadata.name, `@intloom-example/${name}`);
+    assert.equal(metadata.version, version);
     assert.equal(metadata.loom, "./loom.json");
+    assert.equal(metadata.private, true);
     assert.equal(metadata.scripts, undefined);
     assert.equal(metadata.devDependencies, undefined);
+    assert.equal(metadata.dependencies["@intloom/loom-sdk"], version);
     assert.doesNotMatch(
       JSON.stringify(metadata.dependencies),
       /workspace:|file:|link:/,
     );
-    const packed = JSON.parse(
-      execFileSync(
-        "npm",
-        ["pack", "--json", "--ignore-scripts", "--pack-destination", scratch],
-        { ...options, cwd: output },
-      ),
-    );
-    assert.ok(packed[0].files.some((file) => file.path.endsWith(".d.ts")));
+    assert.deepEqual(manifest.package, { name: metadata.name, version });
+    assert.equal(manifest.schemaVersion, "0.6");
+    assert.equal(manifest.usage, "standalone");
+    assert.equal(manifest.entry.kind, kind);
+    const packed = packLoom(dist);
+    const files = packed.files.map(({ path }) => path);
+    for (const file of [
+      "package.json",
+      "loom.json",
+      "README.md",
+      `src/${entry}.js`,
+      `src/${entry}.d.ts`,
+      `src/${entry}.js.map`,
+    ])
+      assert.ok(files.includes(file), `${name}: ${file}`);
     assert.ok(
-      packed[0].files.every(
-        (file) =>
-          !file.path.includes(".intloom-prepare-") &&
-          (!file.path.endsWith(".ts") || file.path.endsWith(".d.ts")),
+      files.every(
+        (path) =>
+          !path.includes(".intloom-prepare-") &&
+          (!path.endsWith(".ts") || path.endsWith(".d.ts")),
       ),
     );
-    builtPackages[metadata.name] = `file:${join(scratch, packed[0].filename)}`;
+    if (kind === "workflow") {
+      assert.deepEqual(manifest.permissions, ["input.read", "storage.create"]);
+      assert.ok(files.includes("skills/meeting-minutes/SKILL.md"));
+    }
+    if (kind === "agent") {
+      assert.equal(manifest.agent, undefined);
+      assert.deepEqual(manifest.permissions, []);
+    }
+    if (name === "trip-planner") {
+      assert.equal(manifest.tools.entry[0].name, "get_pace_guidance");
+      assert.equal(manifest.tools.entry[0].parameters.type, "object");
+      assert.ok(files.includes("skills/trip-planning/SKILL.md"));
+      assert.ok(
+        files.includes("skills/trip-planning/references/relaxed-pace.md"),
+      );
+      assert.equal(metadata.dependencies["@types/node"], undefined);
+    }
+    builtPackages[metadata.name] = `file:${join(scratch, packed.filename)}`;
   }
 
-  const runtime = join(scratch, "runtime-consumer");
-  mkdirSync(runtime);
+  const projectLoom = "@intloom-fixture/project-loom";
+  const projectAuthor = join(author, "project-loom");
+  mkdirSync(join(projectAuthor, "src"), { recursive: true });
   writeFileSync(
-    join(runtime, "package.json"),
+    join(projectAuthor, "package.json"),
     JSON.stringify({
-      private: true,
+      name: projectLoom,
+      version: "1.2.3",
       type: "module",
-      dependencies: {
-        ...builtPackages,
-        "@intloom/loom-sdk": dependencies["@intloom/loom-sdk"],
-        "@intloom/kernel": dependencies["@intloom/kernel"],
-      },
+      private: true,
+      dependencies: { "@intloom/loom-sdk": version },
     }),
   );
-  const runtimeOptions = { ...options, cwd: runtime };
-  execFileSync(
-    "npm",
-    [
-      "install",
-      "--ignore-scripts",
-      "--no-audit",
-      "--no-fund",
-      "--engine-strict",
-    ],
-    runtimeOptions,
+  writeFileSync(
+    join(projectAuthor, "loom.yaml"),
+    'schemaVersion: "0.6"\nname: Project fixture\nentry: ./src/main.ts\nusage: project\n',
   );
-  cpSync(
-    new URL("./fixtures/consume.mjs", import.meta.url),
-    join(runtime, "consume.mjs"),
+  writeFileSync(
+    join(projectAuthor, "src/main.ts"),
+    `
+    import type { CodeContext, LoomInput } from "@intloom/loom-sdk";
+    export default { async fn(input: LoomInput, context: CodeContext) {
+      if (context.mode !== "run") throw new Error("Expected a Run");
+      await context.fs.write({ path: "project-result.txt", content: input.prompt ?? "project" });
+      return context.workDir;
+    } };
+  `,
   );
-  execFileSync(
-    process.execPath,
-    [join(runtime, "consume.mjs")],
-    runtimeOptions,
+  assert.match(
+    execFileSync(cli, ["build", projectAuthor], authorOptions),
+    /Built/,
   );
-  cpSync(
-    new URL("./fixtures/data-consumer.mjs", import.meta.url),
-    join(runtime, "data-consumer.mjs"),
+  const projectDist = join(projectAuthor, "dist");
+  assert.equal(
+    JSON.parse(readFileSync(join(projectDist, "loom.json"), "utf8")).usage,
+    "project",
   );
-  t.diagnostic(
-    execFileSync(
-      process.execPath,
-      [join(runtime, "data-consumer.mjs")],
-      runtimeOptions,
-    ),
-  );
-  cpSync(
-    new URL("./fixtures/run-consumer.mjs", import.meta.url),
-    join(runtime, "run-consumer.mjs"),
-  );
-  t.diagnostic(
-    execFileSync(
-      process.execPath,
-      [join(runtime, "run-consumer.mjs")],
-      runtimeOptions,
-    ),
-  );
-  for (const fixture of [
-    "rich-examples.test.mjs",
-    "definition-driver.mjs",
-    "intent",
-  ]) {
-    cpSync(
-      new URL(`./fixtures/${fixture}`, import.meta.url),
-      join(runtime, fixture),
-      { recursive: true },
-    );
-  }
-  const business = execFileSync(
-    process.execPath,
-    ["--test", "--test-reporter=tap", "rich-examples.test.mjs"],
-    {
-      ...runtimeOptions,
-      env: { ...runtimeOptions.env, NODE_TEST_CONTEXT: undefined },
-    },
-  );
-  assert.match(business, /^# tests [1-9]\d*$/m);
-  assert.match(business, /^# fail 0$/m);
-  t.diagnostic(business);
-  cpSync(
-    new URL("./fixtures/consume.mts", import.meta.url),
-    join(runtime, "consume.mts"),
-  );
+  builtPackages[projectLoom] =
+    `file:${join(scratch, packLoom(projectDist).filename)}`;
+
+  const runtime = join(scratch, "runtime");
+  install(runtime, {
+    ...builtPackages,
+    "@intloom/kernel": dependencies["@intloom/kernel"],
+    "@intloom/loom-sdk": dependencies["@intloom/loom-sdk"],
+  });
+  const typeFixtures = [
+    "hello-consumer.mts",
+    "meeting-consumer.mts",
+    "project-consumer.mts",
+    "trip-planner-simple-consumer.mts",
+    "trip-planner-consumer.mts",
+  ];
+  for (const file of [
+    ...typeFixtures,
+    "data-consumer.mjs",
+    "entry-records.mjs",
+    "run-consumer.mjs",
+    "trip-planner-run.mjs",
+  ])
+    cpSync(new URL(`./fixtures/${file}`, import.meta.url), join(runtime, file));
   writeFileSync(
     join(runtime, "tsconfig.json"),
     JSON.stringify({
@@ -341,20 +277,32 @@ test("framework archives build Looms that install and import in an independent n
         noEmit: true,
         module: "NodeNext",
         target: "ES2022",
+        lib: ["ES2022", "DOM"],
         strict: true,
         exactOptionalPropertyTypes: true,
         types: [],
       },
-      files: ["consume.mts"],
+      files: typeFixtures,
     }),
   );
+  const require = createRequire(
+    join(author, "node_modules/@intloom/compiler/dist/index.js"),
+  );
   const tsc = join(
-    dirname(createRequire(compiler).resolve("typescript/package.json")),
+    dirname(require.resolve("typescript/package.json")),
     "bin/tsc",
   );
-  execFileSync(
-    process.execPath,
-    [tsc, "-p", join(runtime, "tsconfig.json")],
-    runtimeOptions,
-  );
+  const runtimeOptions = { cwd: runtime, env, encoding: "utf8" };
+  execFileSync(process.execPath, [tsc, "-p", "tsconfig.json"], runtimeOptions);
+  for (const args of [
+    ["data-consumer.mjs"],
+    ["run-consumer.mjs", join(author, "trip-planner-simple", "dist")],
+    ["trip-planner-run.mjs", join(author, "trip-planner", "dist")],
+  ])
+    t.diagnostic(
+      execFileSync(process.execPath, args, {
+        ...runtimeOptions,
+        timeout: 30_000,
+      }).trim(),
+    );
 });

@@ -1,26 +1,30 @@
 # @intloom/kernel
 
-Code Run execution, persistent data and managed file, process and feedback capabilities for Intloom 0.5.
+Code, Agent and flat Workflow RUN execution, persistent data, and managed capabilities for IntLoom declaration format `0.6`.
+
+This page documents host APIs. See the [Loom authoring reference](../../docs/loom-authoring/README.md) and its [implementation status](../../docs/loom-authoring/references/status.md) for author contracts and the features that remain pending.
 
 ## Code Runs
 
-`openKernel()` opens a scheduling host on macOS or Linux. Each Code-entry Loom Run uses an independent Node process. Its Code children share that process, closures and directories, with separate Exec records. Agent and Workflow execution are subsequent capabilities.
+`openKernel()` opens a scheduling host on macOS or Linux. Each RUN uses a managed Node process for author definitions, transforms and validation. Code and Agent entries invoke one Code or Agent EXE; flat Workflow entries can combine Code and Agent Steps. A root or Step Agent uses the host's configured `agentModel` (a provider/model identifier) in the Kernel process and can call declared same-Loom Code tools in the managed process. Nested Workflows and cross-Loom execution are not enabled.
 
 ```ts
 import { openKernel } from "@intloom/kernel";
 
 const kernel = await openKernel({ dataDir: "/absolute/intloom-data" });
 try {
-  const installation = await kernel.registerInstallation({
-    directory: "/prepared/npm-project",
-    packagePath: "node_modules/@example/report",
+  const loaded = await kernel.loadLocalLoom({
+    directory: "./examples/hello-loom/dist",
   });
+  // Inspect loaded.input before collecting the actual input in the host or client.
   const { runId } = await kernel.startRun({
-    package: installation.package,
-    input: { prompt: "Write the report" },
-    // workspace Looms require workDir: "/existing/workspace"
+    loom: loaded.loom,
+    input: { nickname: "Ada" },
   });
-  console.log(await kernel.waitRun(runId));
+  const result = await kernel.waitRun(runId);
+  if (result.execution.status === "succeeded") {
+    console.log(result.value);
+  }
 } finally {
   await kernel.close();
 }
@@ -40,22 +44,25 @@ for await (const event of kernel.observeRun(runId)) {
 }
 ```
 
-- `startRun({ package, input, workDir?, env? })` validates installation, Code entry, input declarations and existing material/workspace paths before creating a record. Later loading, binding and business failures produce a recorded result with identity.
+- `loadLocalLoom({ directory })` checks a standalone built package and reads its input description and permission summary without running a task or installing it. Its `input.kind` is `default` or `custom`; `input.schema`, when present, is a serializable input JSON Schema hint. It does not collect input or execute validation callbacks for presentation. The permission summary can also be inspected as data in the compiled manifest.
+- `startRun({ loom, input, inputResources?, workDir?, env? })` accepts an npm or local binding, or a registered package's `{ name, version }`. With a custom schema, Code and Workflow entries can receive user-selected paths separately as `inputResources: { files?, folders? }` to grant their reads. Agent entries do not accept attached input resources. Kernel creates a `preparing` RUN and evaluates its public input schema once; invalid input fails without an EXE. An explicit local rebuild is picked up on the next call without auto-building, renaming or resetting its data.
 - `getRun(runId)` and `listRuns({ loomId?, phase?, limit?, cursor? })` read persisted task facts. Phases are `preparing`, `running`, `cancelling`, `finalizing`, `finished`. Questions are separate records with pending/deferred or resolved status.
 - `observeRun(runId, { cursor?, signal? })` is an async iterator of persisted events. Every event includes a replay cursor; resume after that event on the same Run, including after reopening. The iterator ends after finished/interrupted history is drained. Aborting or returning the iterator stops observation. `listRunEvents` provides paginated history through both runtime and data APIs.
 - `submitAnswer(interactionId, answer)` returns `accepted` or `pending` with retained draft/issues. Executable Zod validators stay in the execution process; questions, retries and accepted answers are persisted by the host. Deferred questions remain waiting.
 - `cancelRun(runId, reason?)` requests cancellation. `waitRun(runId)` resolves only after activities stop, cleanup and output checks finish. The default cooperative grace is 2000 ms, configurable with `openKernel({ cancellationGraceMs })`, followed by forced process termination.
-- Normal completion waits for managed child calls, questions and commands. Caught child failures/rejections can be handled. Ignored failing calls fail the Run. Entry failure/rejection stops remaining activities and uses the same grace period to terminate unresponsive children, retaining the primary conclusion. Ordinary timers and unrelated asynchronous work are not managed activities.
-- Run results use SDK `RunResult`: `execution.status` is independent of `outputs.status` (`none / ready / incomplete`). Issues identify missing, mismatched, empty-directory or inaccessible outputs. `outputs.result` contains available declared artifacts, including partial `files`. `outputs.current` equals available workspace files; an intloom Run adopts its complete outputs on success. Failed intloom results retain available artifacts without adopting them.
-- Cleanup failures are recorded separately. They preserve an existing failure/rejection/cancellation; cleanup failure after business success makes the Run fail finalization. Business Exec return values remain in Exec completion records, separate from `RunResult`.
+- Normal completion waits for managed operations. Code helpers are ordinary function calls inside one EXE. Kernel validates the raw return before delivering an output result. `LoomError` is the Kernel runtime error; recorded failures expose its data form, not a live `Error` instance or raw stack.
+- `RunResult.execution.status` is the technical status. `value` is the direct Code return, an Agent entry's `{ data: validatedResult }`, or a Workflow's terminal `{ data }` / `{ error }`. The Agent EXE keeps the unwrapped validated result. An absent value means no business return. `files` are confirmed Storage writes and remain present on failure or cancellation. The older `outputs` view lists available statically declared Code files and is not a Storage write ledger.
+- With an Agent `resultSchema`, model instructions describe the required JSON shape. The managed process decodes the final answer and validates it; an invalid candidate does not become a RUN value. See the [Agent contract](../../docs/loom-authoring/references/components.md#agent).
+- Cleanup failures preserve an existing failure or cancellation; cleanup failure after business success makes the RUN fail finalization. EXE completion records remain queryable. Agent EXEs record the model and available usage without substituting zero for missing usage.
+- Agent EXEs can contain `toolCalls`, and `listEvents` includes matching `tool-call` events. These record call identities, timing and outcomes, not full tool arguments or returns. Calling Code through an Agent does not create another EXE or grant extra file or command access.
 
 ### Directories, permissions and environment
 
-For intloom scope, Kernel allocates `runs/<runId>/work/`; workspace scope uses an explicitly selected existing directory. The execution process's cwd matches `workDir`. Both scopes allocate managed `temp/`, removed after managed activities stop. Work/history remain. Material inputs retain their resolved original full paths and live contents.
+For a standalone Loom, Kernel uses a stable, private work directory by default, or accepts an explicitly selected existing external directory. `requireWorkDir: true` requires a selected directory. A project Loom uses the real project root; that root satisfies the requirement. The internal data root and its subdirectories cannot be selected as `workDir`. Kernel emits a `shared-work-dir` event when another Loom already used that external path. The process's cwd matches `workDir`; Kernel removes the RUN's `temp/` after finalization.
 
-Managed file tools read/write work/temp, read supplied input files/folders and installation resources, and resolve relative paths against workDir. An input inside writable workspace remains writable. Access outside these defaults prompts with the actual path and read/write operation. Grants may apply once or to that path range for this Run. Installation copies and internal data files cannot be written through business file tools; use `context.store` for business KV.
+Managed file tools read/write the private work and temporary directories and can read caller-selected inputs and own package resources. Selecting an external output directory alone permits only non-overwriting `storage.create`. Confirmed project RUNs use the [project file defaults](../../docs/loom-authoring/references/runtime.md#directories-and-authorization). Authorization interactions identify the actual target and operation; project removal is a separate `remove` action, not an ordinary write. Protected Kernel data is not grantable. Use `context.store` for business KV.
 
-Every managed command requires approval for its command, arguments, cwd and explicit env combination. Denial rejects that tool call with `AuthorizationDeniedError` and can be caught. Command grants may be single-use or reusable within the Run. Changed arguments, cwd or explicit env require a new grant.
+Every managed command requires approval for its command, arguments, cwd and explicit env combination. Denial rejects that tool call with a Kernel error of type `authorization` and can be caught. Command grants may be single-use or reusable within the RUN. Changed arguments, cwd or explicit env require a new grant.
 
 The execution process uses Node built-in permissions: runtime/installation code-loading reads are allowed; direct business file access, child-process creation, Workers and native addons are restricted. This is trusted-code mistake prevention. Approved external commands run with current-user privileges and can access files outside Node's permissions. Ordinary network access remains allowed, including Node versions that require an explicit network permission flag.
 
@@ -63,11 +70,39 @@ The runtime supplies `PATH` and Run-specific `TMPDIR / TMP / TEMP`. `openKernel(
 
 By default the execution Node is `process.execPath`; `nodePath` selects another executable. Development commands use Bun; the execution process requires a supported Node version.
 
+Kernel supplies its own frozen runtime snapshot on [`context.runtime`](../../docs/loom-authoring/references/runtime.md#execution-runtime-information). Each actual invocation separately records `ExecutionRecord.metadata`: `{ context: { kernel, loom, runtime }, runtime }`. The nested context contains the supplied Kernel runtime; the outer runtime is the actual Code worker, or the Kernel host for the current host-side Agent adapter. Both use only locale, timezone, platform, process architecture and Node version. Environment-variable inheritance and client input/presentation behavior are unchanged.
+
+The common [internal EXE result envelope](../../docs/loom-authoring/references/runtime.md#internal-exe-result-envelope) carries technical status, business value and diagnostic metadata without changing author returns. Metadata is stored at EXE creation and remains available through failure/cancellation/crash; completion does not duplicate it. The low-level data API leaves unknown metadata absent rather than claiming it collected an environment.
+
+Separate state snapshots/updates and terminal result reads remain a confirmed direction, not implemented new APIs; see the [runtime contract](../../docs/loom-authoring/references/runtime.md#run-state-updates-and-results) and [implementation status](../../docs/loom-authoring/references/status.md).
+
 ### Ownership and interruption
 
 One scheduling host owns a dataDir. Independently opened `openKernelData` and `openStore` handles remain available. Normal `kernel.close()` cancels owned active Runs, waits for finalization, then closes resources.
 
-A child crash is finalized as failure by the live host. After a scheduling-host crash, reopening records interruption while preserving the last phase, outstanding questions and known process IDs. `waitRun` throws `RunInterruptedError` until disposition. Code is not replayed. Once the host/operator confirms all associated processes stopped, call `finalizeInterruptedRun(runId, { processesStopped: true })` to clean temporary resources, inspect outputs and finish as failed. There is no supervisor guaranteeing child or command termination after host death.
+A child crash is finalized as failure by the live host. After a scheduling-host crash, reopening records interruption while preserving the last phase and process IDs. `waitRun` throws `RunInterruptedError` until disposition. `resumeRun(runId)` explicitly continues a failed Workflow Step using the same RUN and committed progress. For host interruption, use `resumeRun(runId, { processesStopped: true })` only after confirming the old processes stopped. The interrupted Step starts over; existing files are not rolled back. Alternatively, `finalizeInterruptedRun(runId, { processesStopped: true })` finishes an interrupted RUN as failed. Code and Agent entries must start a new RUN rather than continue the original invocation; `getRun` retains the original input. There is no supervisor guaranteeing process termination after host death.
+
+## npm Loom discovery
+
+Pass the chosen npm environment's global `node_modules` directory as `globalModulesDir`. Kernel reads its top-level package metadata at startup without running npm or author modules. Omit the option for local project and explicit-build use without global discovery. The global list is a startup snapshot; reopen to refresh it. Loading a named Loom checks the files currently installed.
+
+```ts
+const kernel = await openKernel({ globalModulesDir });
+try {
+  const global = await kernel.listLooms();
+  const project = await kernel.listLooms({ projectDir });
+  const selected = await kernel.loadLoom({ name: "@example/project-loom", projectDir });
+  // Display the actual source, version, input and permission scope before starting.
+  const { runId } = await kernel.startRun({ loom: selected.loom, input });
+  console.log(await kernel.waitRun(runId));
+} finally {
+  await kernel.close();
+}
+```
+
+`listLooms` returns metadata or an `unavailable` error per candidate. A global entry with `usage: "project"` needs a selected project even if listed as `available`. `loadLoom` without `projectDir` selects a standalone global Loom. With `projectDir`, it selects an enabled project Loom using [the `intloom.json` rules](../../docs/loom-authoring/references/runtime.md#package-discovery-and-dependencies). It describes input after choosing the actual package, without starting a RUN or copying/registering the package. `startRun` refuses a changed binding so the host can present a new selection.
+
+The npm binding records `npm-project` or `npm-global`, the actual package directory and version, and `projectDir` when selected. The host should submit the project RUN after the user reviews the bound project and its default access. Enabling or listing a Loom does not grant access. npm RUNs keep private Store data by source and project, including when several projects use one global package. Swapping between project and global packages does not move project files or merge private Stores.
 
 ## Persistent data
 
@@ -101,7 +136,7 @@ try {
 ### Store
 
 - `openStore()` opens the global KV Store; `openStore(loomId)` opens a Loom's Store. An optional second argument `{ dataDir }` selects a different root, including `openStore(undefined, { dataDir })` for its global Store.
-- The default root is `~/.intloom`. A Loom's identity is its complete npm package name. All its versions share one business Store; the Loom owns the compatibility of its JSON data.
+- The default root is `~/.intloom`. Registered versions share a Store by npm package name. Running a local build uses a different Store bound to the package name and canonical build directory. Rebuilding at that location keeps its Store.
 - `get` returns `undefined` for a missing key and preserves stored `null`. `set` replaces the complete value. `delete` also succeeds for missing keys.
 - Values must be JSON-compatible plain objects, arrays, strings, finite numbers, booleans or null. Unsupported values, including nested `undefined`, are rejected before writing. Keys use valid UTF-8 strings.
 - `list({ prefix?, limit?, cursor? })` returns `{ entries, nextCursor? }`. Prefixes are literal and case-sensitive. Keys sort in UTF-8 binary order; pages default to 100 entries and allow 1–1000. Cursors belong to one Store and prefix, remain usable after reopening, and read current data when each page is requested.
@@ -117,11 +152,11 @@ One `name@version` can be registered once per data root. Registration never over
 The record APIs store facts supplied by a host:
 
 - Root `createExecution` takes `package`, `kind`, optional JSON `input`, and an explicit association: `{ mode: "chat" }`, `{ mode: "run", runId }` or `{ mode: "patch", runId, patchId }`. It allocates only an execution ID. Child creation takes `parentId` instead of association fields and inherits its parent's package/mode/Run/PATCH binding.
-- `completeExecution(id, { result, value? })` records the SDK's `succeeded / failed / rejected / cancelled` result and an optional JSON-compatible internal return value. Each execution completes once.
+- `completeExecution(id, { result, value? })` records a `succeeded / failed / cancelled` fact and an optional JSON-compatible internal return value. Each execution completes once.
 - `getExecution(id)` reads a record; `listExecutions({ loomId?, runId?, mode?, status?, limit?, cursor? })` lists records in registration order. `status: "recorded"` selects records without a completion; it does not imply an active executor.
 - `listEvents(id, { limit?, cursor? })` reads ordered `recorded` and `completed` facts. Each state change and corresponding event commit in one transaction. Cursors are query-specific; list limits match Store limits.
 
-These low-level APIs persist supplied facts. `openKernel` adds the Code executor and task lifecycle; `openKernelData` also provides read-only Run/history queries.
+These low-level APIs persist supplied facts. `openKernel` runs Code and flat Workflows; `openKernelData` provides Run/history queries without scheduling.
 
 ### Layout and retention
 
@@ -129,15 +164,15 @@ These low-level APIs persist supplied facts. `openKernel` adds the Code executor
 <dataDir>/
   store.sqlite
   system.sqlite
-  looms/<encoded-package-name>/
+  looms/<encoded-owner>/
     store.sqlite
     installations/<encoded-version>/
+    work/  # when Kernel allocates the work directory
     runs/<runId>/
-      work/  # intloom scope
-      temp/  # both scopes; removed after finalization
+      temp/  # removed after finalization
 ```
 
-Global KV, system records and each Loom's business KV use separate databases. Package-name/version directory components use percent encoding. System schema v2 transactionally migrates v1 executions/events, retaining IDs, parentage and event positions and adding `mode: "run"` with their original runId. Historical records do not create runtime Runs or fabricate directory/output facts. KV remains schema v1. Migration failure rolls back; newer unsupported schemas are rejected. Data, history and registered installations are retained until explicitly managed.
+Global KV, system records and each Loom's business KV use separate databases. Use a fresh `dataDir` if an older system database is present. The current system record format is 6; incompatible formats are refused without migration or deletion. KV remains schema v1.
 
 ## Execution-scoped tools
 
@@ -156,14 +191,12 @@ try {
 }
 ```
 
-`createToolScope({ tempDir, signal?, onInteraction?, env?, authorizePath?, authorizeCommand?, onProcess? })` returns `fs / process / user / signal / reject`, an interaction collection, `cancel(reason?)`, `cleanupFailures` and idempotent `close()`. The host provides an existing temporary root and closes the scope after use. Only directories created with `fs.mkdtemp` are owned for automatic removal. Bare scopes provide tool primitives; the runtime supplies authorization callbacks and an explicit environment.
+`createToolScope({ tempDir, signal?, onInteraction?, env?, authorizePath?, authorizeCommand?, onProcess? })` returns `fs / process / user / signal`, an interaction collection, `cancel(reason?)`, `cleanupFailures` and idempotent `close()`. The host provides an existing temporary root and closes the scope after use. Only directories created with `fs.mkdtemp` are owned for automatic removal. Bare scopes provide tool primitives; the runtime supplies authorization callbacks and an explicit environment.
 
 - File operations implement the SDK's strict UTF-8 contract. Writes validate before touching the destination and replace from a sibling temporary file. `stat` defaults to inspecting links; missing paths return `null`.
-- Processes execute a command and argument array directly, using scope `env` (or the host environment for a bare scope) plus command overrides. Default combined output capture is 1 MiB. All output is UTF-8 validated, including bytes after truncation. Nonzero exits and launch/timeout/signal outcomes return receipts. Cancellation rejects with `ExecutionCancelledError`. Process groups on POSIX and tree termination on Windows manage descendants; POSIX termination escalates from SIGTERM to SIGKILL after 250 ms. Remaining descendants stop when the command leader exits.
+- Processes execute a command and argument array directly, using scope `env` (or the host environment for a bare scope) plus command overrides. Default combined output capture is 1 MiB. All output is UTF-8 validated, including bytes after truncation. Nonzero exits and launch/timeout/signal outcomes return receipts. Cancellation rejects with a `LoomError` of type `cancelled`. Process groups on POSIX and tree termination on Windows manage descendants; POSIX termination escalates from SIGTERM to SIGKILL after 250 ms. Remaining descendants stop when the command leader exits.
 - `cancel()` or an upstream abort blocks new operations, rejects pending questions and stops managed processes. Closing also waits for in-flight file operations, stops processes and removes registered temporary directories. Cleanup can run after cancellation; failures are recorded and returned without replacing a preceding business error.
 - `interactions.list()` returns pending/deferred questions. `submit(id, submission)` accepts `answered`, `skipped` or `deferred` submissions. Answer validation errors return `pending` with the same ID, retained draft and issues. Deferred submissions retain waiting; only accepted answers or permitted skips resolve `ask`. `onInteraction` receives initial and updated pending records synchronously. Requests and submissions are validated at this boundary.
-- `reject({ reason })` throws `ExecutionRejectedError`; callers can handle it. It does not itself remove business output files or cancel the scope.
-
-Tool scopes keep their interactions and resource bookkeeping in memory. The current CLI exposes authoring commands. See the [SDK contracts](../loom-sdk/README.md) for author-facing types and `withTempDir`.
+Tool scopes keep their interactions and resource bookkeeping in memory. The current CLI exposes authoring commands. See the [SDK implementation](../loom-sdk/README.md) for the public declarations corresponding to these host APIs.
 
 See [development](../../docs/maintainers/development.md) for workspace checks.

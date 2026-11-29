@@ -34,18 +34,17 @@ export async function prepared(
   await writeFile(
     join(directory, "loom.json"),
     JSON.stringify({
-      schemaVersion: "0.5",
+      schemaVersion: "0.6",
       package: { name, version },
       name: "Display name",
       entry: { module: "main.js", export: "default", kind: "code" },
-      execution: { scope: "intloom" },
       resources: ["assets"],
       skills: [],
     }),
   );
   await writeFile(
     join(directory, "main.js"),
-    'export { label } from "fixture-dependency"; export default async function main() {}\n',
+    'export { label } from "fixture-dependency"; export default { fn() {} };\n',
   );
   await writeFile(
     join(directory, "assets/evidence.txt"),

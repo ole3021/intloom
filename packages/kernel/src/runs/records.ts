@@ -1,5 +1,7 @@
 import { EventEmitter } from "node:events";
 import type { DatabaseSync } from "node:sqlite";
+import { loomDataKey } from "../paths.ts";
+import type { LoomBinding } from "../installations/contracts.ts";
 import { transaction } from "../persistence/database.ts";
 import {
   cursorPosition,
@@ -65,6 +67,59 @@ export function runRecords(database: DatabaseSync, dataDir: string) {
     get,
     require: requireRun,
     update,
+    sharedWorkDir(path: string, loom: LoomBinding) {
+      const identity = loomDataKey(loom);
+      const rows = database
+        .prepare(
+          "SELECT record FROM runs WHERE json_extract(record, '$.workDir') = ?",
+        )
+        .all(path);
+      return [
+        ...new Set(
+          rows.flatMap(({ record }) => {
+            const other = (JSON.parse(record as string) as RunRecord).loom;
+            return loomDataKey(other) === identity ? [] : [other.name];
+          }),
+        ),
+      ];
+    },
+    restart(runId: string, owner: RuntimeOwner) {
+      const record = transaction(database, () => {
+        const run = requireRun(runId);
+        const {
+          result,
+          interruption: _interruption,
+          workflow,
+          ...current
+        } = run;
+        if (
+          run.entryKind !== "workflow" ||
+          run.phase !== "finished" ||
+          result?.execution.status !== "failed" ||
+          !workflow?.next
+        )
+          throw new Error("This Run has no failed Workflow Step to continue");
+        const { current: _current, ...checkpoint } = workflow;
+        const resumed: RunRecord = {
+          ...current,
+          owner,
+          phase: "preparing",
+          workflow: checkpoint,
+          updatedAt: new Date().toISOString(),
+        };
+        database
+          .prepare("UPDATE runs SET phase = ?, record = ? WHERE run_id = ?")
+          .run(resumed.phase, JSON.stringify(resumed), runId);
+        append(
+          runId,
+          { type: "phase", data: { phase: "preparing" } },
+          resumed.updatedAt,
+        );
+        return resumed;
+      });
+      changes.emit(runId);
+      return record;
+    },
     create(record: RunRecord) {
       transaction(database, () => {
         database
@@ -73,7 +128,7 @@ export function runRecords(database: DatabaseSync, dataDir: string) {
           )
           .run(
             record.runId,
-            record.package.name,
+            record.loom.name,
             record.phase,
             JSON.stringify(record),
           );

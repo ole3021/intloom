@@ -1,12 +1,14 @@
 import {
   absolutePathSchema,
-  ExecutionCancelledError,
-  ExecutionRejectedError,
-  rejectInputSchema,
   type CodeTools,
   type ProcessInput,
 } from "@intloom/loom-sdk";
-import { createFileTools, type CleanupFailure } from "./fs.ts";
+import { LoomError } from "../errors.ts";
+import {
+  createFileTools,
+  type AuthorizeFile,
+  type CleanupFailure,
+} from "./fs.ts";
 import { Interactions, type Interaction } from "./interactions.ts";
 import { Processes } from "./processes.ts";
 
@@ -25,7 +27,7 @@ export interface ToolScopeOptions {
 }
 
 export interface ToolScope
-  extends Pick<CodeTools, "signal" | "fs" | "process" | "user" | "reject"> {
+  extends Pick<CodeTools, "signal" | "fs" | "process" | "user"> {
   readonly tempDir: string;
   readonly interactions: Interactions;
   readonly cleanupFailures: readonly CleanupFailure[];
@@ -34,11 +36,32 @@ export interface ToolScope
 }
 
 export function createToolScope(options: ToolScopeOptions): ToolScope {
+  const { authorizePath, ...rest } = options;
+  return createBoundToolScope(
+    authorizePath === undefined
+      ? rest
+      : {
+          ...rest,
+          authorizePath: (path, operation, followFinal) =>
+            authorizePath(
+              path,
+              operation === "remove" ? "write" : operation,
+              followFinal,
+            ),
+        },
+  );
+}
+
+export function createBoundToolScope(
+  options: Omit<ToolScopeOptions, "authorizePath"> & {
+    readonly authorizePath?: AuthorizeFile;
+  },
+): ToolScope {
   const tempDir = absolutePathSchema.parse(options.tempDir);
   const controller = new AbortController();
   const { signal } = controller;
   const cancel = (reason = "Execution cancelled") =>
-    controller.abort(new ExecutionCancelledError(reason));
+    controller.abort(new LoomError("cancelled", reason));
   const abort = () =>
     cancel(
       options.signal?.reason instanceof Error
@@ -69,10 +92,6 @@ export function createToolScope(options: ToolScopeOptions): ToolScope {
     cancel,
     get cleanupFailures(): readonly CleanupFailure[] {
       return [...files.cleanupFailures];
-    },
-    reject(input: { readonly reason: string }): never {
-      signal.throwIfAborted();
-      throw new ExecutionRejectedError(rejectInputSchema.parse(input).reason);
     },
     close(): Promise<readonly CleanupFailure[]> {
       closing ??= (async () => {

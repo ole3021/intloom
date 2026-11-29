@@ -8,8 +8,7 @@ export const executionSchema = `
     loom_id TEXT NOT NULL,
     version TEXT NOT NULL,
     status TEXT NOT NULL,
-    record TEXT NOT NULL,
-    FOREIGN KEY (loom_id, version) REFERENCES installations(name, version)
+    record TEXT NOT NULL
   ) STRICT;
   CREATE INDEX executions_loom ON executions(loom_id, position);
   CREATE INDEX executions_run ON executions(run_id, position);

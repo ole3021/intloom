@@ -14,7 +14,7 @@ try {
   try {
     installation = await data.registerInstallation({
       directory: process.cwd(),
-      packagePath: "node_modules/@intloom-example/code-report",
+      packagePath: "node_modules/@intloom-example/hello-loom",
       source: "independent npm archive consumer",
     });
     assert.ok(
@@ -33,7 +33,7 @@ try {
     const module = await import(
       pathToFileURL(resolve(installedPackage, manifest.entry.module)).href
     );
-    assert.equal(typeof module[manifest.entry.export], "function");
+    assert.equal(typeof module[manifest.entry.export].fn, "function");
     const store = await data.getStore(installation.package.name);
     await store.set("", null);
     await store.set("业务/one", { nested: [false, 1, "陈🌍"] });
@@ -52,7 +52,10 @@ try {
     });
     executionId = execution.executionId;
     await data.completeExecution(executionId, {
-      result: { status: "rejected", reason: "Record-only verification" },
+      result: {
+        status: "failed",
+        error: { type: "execution", message: "Record-only verification" },
+      },
     });
     eventCursor = (await data.listEvents(executionId, { limit: 1 })).nextCursor;
     assert.ok(eventCursor);
@@ -67,7 +70,7 @@ try {
     );
     assert.equal(
       (await reopened.getExecution(executionId)).completion.result.status,
-      "rejected",
+      "failed",
     );
     assert.equal(
       (await reopened.listEvents(executionId, { cursor: eventCursor }))
@@ -75,7 +78,7 @@ try {
       "completed",
     );
     assert.equal(
-      (await reopened.listExecutions({ status: "rejected" })).entries.length,
+      (await reopened.listExecutions({ status: "failed" })).entries.length,
       1,
     );
     const store = await openStore(installation.package.name, { dataDir });

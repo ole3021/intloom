@@ -1,31 +1,84 @@
 import { randomUUID } from "node:crypto";
 import {
-  ExecutionCancelledError,
-  ExecutionRejectedError,
-  TextEncodingError,
-  loomInputSchema,
+  absolutePathSchema,
+  compiledToolsSchema,
+  definitionKindSchema,
+  exportNameSchema,
 } from "@intloom/loom-sdk";
 import { z } from "zod";
+import { workflowProgressSchema } from "../runs/contracts.ts";
+import {
+  executionContextInfoSchema,
+  executionMetadataSchema,
+  runtimeInfoSchema,
+} from "./contracts.ts";
 import { jsonText } from "../persistence/json.ts";
+import {
+  fromErrorData,
+  LoomError,
+  loomErrorDataSchema,
+  toErrorData,
+} from "../errors.ts";
 
-export const bindingSchema = z.strictObject({
-  runId: z.uuid(),
-  executionId: z.uuid(),
-  module: z.string(),
-  export: z.string(),
-  scope: z.enum(["intloom", "workspace"]),
-  workDir: z.string(),
-  tempDir: z.string(),
-  input: loomInputSchema,
+const referenceSchema = z.strictObject({
+  module: absolutePathSchema,
+  export: exportNameSchema,
 });
-export type ProcessBinding = z.infer<typeof bindingSchema>;
+const references = {
+  entry: referenceSchema.extend({ kind: definitionKindSchema }),
+  inputSchema: referenceSchema.optional(),
+};
+export const bindingSchema = z.discriminatedUnion("mode", [
+  z.strictObject({ mode: z.literal("inspect"), ...references }),
+  z.strictObject({
+    mode: z.literal("run"),
+    ...references,
+    runId: z.uuid(),
+    startedAt: z.iso.datetime(),
+    workDir: absolutePathSchema,
+    tempDir: absolutePathSchema,
+    input: z.json(),
+    workflow: workflowProgressSchema.optional(),
+    skills: z.record(z.string(), absolutePathSchema),
+    tools: compiledToolsSchema.optional(),
+    ...executionContextInfoSchema.shape,
+  }),
+]);
+export type RunProcessBinding = Extract<
+  z.infer<typeof bindingSchema>,
+  { mode: "run" }
+>;
+export const beginResultSchema = z.strictObject({
+  executionId: z.uuid(),
+  input: z.json(),
+  metadata: executionMetadataSchema,
+});
+export const beginCallSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("code"),
+    input: z.json(),
+    runtime: runtimeInfoSchema,
+  }),
+  z.strictObject({ kind: z.literal("agent"), input: z.json() }),
+]);
+export const inputDescriptionSchema = z.strictObject({
+  kind: z.enum(["default", "custom"]),
+  schema: z.record(z.string(), z.json()).optional(),
+});
 const operationSchema = z.enum([
   "ready",
+  "begin",
+  "execution.complete",
+  "workflow.prepare",
+  "step.start",
+  "step.commit",
+  "agent.generate",
+  "agent.tool",
+  "storage.save",
+  "inspected",
   "done",
   "answer",
-  "exec.create",
-  "exec.complete",
-  "exec.stop",
+  "stop",
   "interaction.update",
   "fs.read",
   "fs.write",
@@ -41,7 +94,6 @@ const operationSchema = z.enum([
   "process.run",
 ]);
 export type Operation = z.infer<typeof operationSchema>;
-const errorSchema = z.strictObject({ name: z.string(), message: z.string() });
 const messageSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("request"),
@@ -53,7 +105,7 @@ const messageSchema = z.discriminatedUnion("type", [
     type: z.literal("response"),
     id: z.uuid(),
     value: z.unknown().optional(),
-    error: errorSchema.optional(),
+    error: loomErrorDataSchema.optional(),
   }),
   z.strictObject({ type: z.literal("cancel"), reason: z.string() }),
 ]);
@@ -114,17 +166,7 @@ export class Peer {
       if (!pending) return;
       this.#pending.delete(message.id);
       if (message.error) {
-        const { name, message: text } = message.error;
-        const error: Error =
-          name === "ExecutionCancelledError"
-            ? new ExecutionCancelledError(text)
-            : name === "ExecutionRejectedError"
-              ? new ExecutionRejectedError(text)
-              : name === "TextEncodingError"
-                ? new TextEncodingError(text)
-                : new Error(text);
-        error.name = name;
-        pending.reject(error);
+        pending.reject(fromErrorData(message.error));
       } else pending.resolve(message.value);
       return;
     }
@@ -143,10 +185,13 @@ export class Peer {
         response = {
           type: "response",
           id: message.id,
-          error: {
-            name: error instanceof Error ? error.name : "Error",
-            message: errorMessage(error),
-          },
+          error: toErrorData(
+            error instanceof LoomError
+              ? error
+              : new LoomError("internal", "Kernel operation failed", {
+                  cause: error,
+                }),
+          ),
         };
       }
       await this.send(response);

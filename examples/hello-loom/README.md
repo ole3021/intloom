@@ -1,9 +1,27 @@
 # Hello Loom
 
-A 0.5 Workflow with three Code steps: ask a name, fetch nearby weather, and write `hello.md`. It needs no model. Ten locale sets cover English, simplified/traditional Chinese, Japanese, Korean, Spanish, French, German, Portuguese and Arabic.
+Hello Loom is IntLoom's welcome Loom. Tell it what to call you, and it gives you a friendly greeting with the current local time and weather, followed by a short introduction to IntLoom.
 
-From the example's source directory, run `bun run typecheck` and `bun run build`. The resulting `dist/` is a standalone npm package; run `npm pack` there to archive it.
+## What you provide
 
-The standard Loom input accepts an optional locale in `prompt` (for example, `{"prompt":"zh-CN"}`). Without it, the runtime locale is used. The name comes from `context.user.ask` in text mode with a Zod answer schema; blank or multiline answers keep the same question pending for retry. Weather comes from wttr.in with a five-second timeout and graceful fallback. Execution cancellation propagates through `context.signal` instead of becoming offline weather. Location is estimated from the runtime's network connection.
+Provide a nickname of up to 50 characters, such as **Ada**. Use one nonblank line; surrounding spaces are ignored. You do not need to provide a file, select a folder or configure an AI model.
 
-The greeting is the declared Markdown `summary`. Its onboarding section includes a localized source text for the Meeting Notes example. The current CLI checks and builds definitions; a runtime must supply user interaction and Workflow execution. The archived-package tests use scripted answers and weather responses.
+## What you receive
+
+- A personalized morning, afternoon or evening greeting in your computer's language.
+- The current time and time zone of the computer running IntLoom.
+- The nearby city and weather, when available.
+- A brief explanation of IntLoom and how Looms help you complete tasks.
+- Version information for IntLoom and Hello Loom.
+
+The result is a text response. Hello Loom does not create or modify files.
+
+## Language and weather
+
+The greeting follows the language of the computer running IntLoom. English, simplified and traditional Chinese, Japanese, Korean, Spanish, French, German, Portuguese and Arabic are supported; other languages use English. The IntLoom introduction uses simplified or traditional Chinese to match Chinese-language settings, and English otherwise.
+
+Weather uses that computer's network connection. If weather is unavailable, you still receive the greeting, local time and introduction.
+
+## Availability
+
+This edition is not yet available for use in a released IntLoom version.

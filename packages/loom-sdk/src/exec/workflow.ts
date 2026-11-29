@@ -1,266 +1,162 @@
-import type { JsonResult, ReadonlyData } from "../json.ts";
 import { z } from "zod";
-import {
-  getExecKind,
-  type Exec,
-  type ExecInput,
-  type ExecOutput,
-  type ValidExec,
-} from "./types.ts";
+import type { JsonValue, ReadonlyData } from "../json.ts";
+import { agentDefinitionSchema } from "./agent.ts";
+import { codeDefinitionSchema } from "./code.ts";
+import type { Exec, ExecInput, ExecOutput, ValidExec } from "./types.ts";
 
-declare const workflowTypes: unique symbol;
+declare const workflowInput: unique symbol;
+
+export const workflowStepNameSchema = z.string().regex(/^[^_\s](?:.*[^_\s])?$/);
+const next = { next: z.string().min(1).optional() };
+export const workflowStepResultSchema: z.ZodType<WorkflowStepResult> = z.union([
+  z.strictObject({ ...next, data: z.json() }),
+  z.strictObject({ ...next, error: z.json() }),
+  z.strictObject(next),
+]);
+
+export type WorkflowStepResult = { readonly next?: string | undefined } & (
+  | { readonly data: JsonValue; readonly error?: never }
+  | { readonly error: JsonValue; readonly data?: never }
+  | { readonly data?: never; readonly error?: never }
+);
 
 export interface WorkflowView<Input, Steps> {
+  readonly name: string;
+  readonly previous?: { readonly name: string };
   readonly input: ReadonlyData<Input>;
-  readonly steps: ReadonlyData<Steps>;
+  readonly steps: ReadonlyData<Partial<Steps>>;
 }
 
-export type WorkflowNext<View> =
-  | string
-  | null
-  | readonly {
-      readonly when?: (view: View) => boolean;
-      readonly to: string | null;
-    }[];
-
-export interface StepOptions<Input, Steps, E extends Exec> {
-  readonly exec: E;
-  readonly input: (view: WorkflowView<Input, Steps>) => ExecInput<E>;
-  readonly when?: (view: WorkflowView<Input, Steps>) => boolean;
-  readonly next?: WorkflowNext<
-    WorkflowView<Input, Steps> & {
-      readonly result: ReadonlyData<ExecOutput<E>>;
-    }
-  >;
-}
-
-export interface RepeatOptions<Input, Steps, E extends Exec>
-  extends StepOptions<Input, Steps, E> {
-  readonly until: (view: {
-    readonly result: ReadonlyData<ExecOutput<E>>;
-    readonly iteration: number;
-  }) => boolean;
-  readonly nextInput: (view: {
-    readonly result: ReadonlyData<ExecOutput<E>>;
-    readonly iteration: number;
-  }) => ExecInput<E>;
-  readonly max: number;
+interface Boundary {
+  readonly schema?: z.ZodType;
+  readonly transform?: (value: never, step: never) => unknown;
 }
 
 export interface WorkflowNode {
   readonly name: string;
-  readonly kind: "step" | "repeat";
   readonly exec: Exec;
-  readonly input: (view: never) => unknown;
-  readonly when?: ((view: never) => boolean) | undefined;
-  readonly next?: WorkflowNext<never> | undefined;
-  readonly until?: (view: never) => boolean;
-  readonly nextInput?: (view: never) => unknown;
-  readonly max?: number;
+  readonly input?: Boundary;
+  readonly output?: Boundary;
+  readonly next?: Readonly<Record<string, string>>;
 }
 
-export interface WorkflowDefinition<Input = unknown, Output = unknown> {
+export interface WorkflowDefinition<Input = unknown> {
   readonly kind: "workflow";
   readonly steps: readonly WorkflowNode[];
-  readonly mapResult?: (view: never) => unknown;
-  readonly [workflowTypes]?: { readonly input: Input; readonly output: Output };
+  readonly [workflowInput]?: Input;
 }
 
-const mappingSchema = z.custom<(view: never) => unknown>(
-  (value) =>
-    typeof value === "function" && value.constructor.name !== "AsyncFunction",
-  "Expected a synchronous mapping function",
-);
-const conditionSchema = z.custom<(view: never) => boolean>(
-  (value) => mappingSchema.safeParse(value).success,
-  "Expected a synchronous condition function",
-);
-const nextSchema = z.union([
-  z.string().min(1),
-  z.null(),
-  z
-    .array(
-      z.strictObject({
-        to: z.string().min(1).nullable(),
-        when: conditionSchema.optional(),
-      }),
+const boundarySchema = z.strictObject({
+  schema: z.instanceof(z.ZodType).optional(),
+  transform: z
+    .custom<NonNullable<Boundary["transform"]>>(
+      (value) => typeof value === "function",
+      "Expected a Step transform",
     )
-    .min(1)
-    .superRefine((rules, context) => {
-      for (const [index, rule] of rules.entries()) {
-        if ((index === rules.length - 1) !== (rule.when === undefined)) {
-          context.addIssue({
-            code: "custom",
-            path: [index],
-            message:
-              "Only the final next rule must be an unconditional fallback",
-          });
-        }
-      }
-    }),
-]);
-const nodeFields = {
-  name: z.string().trim().min(1),
-  exec: z.custom<Exec>(
-    (value) => getExecKind(value) !== undefined,
-    "Expected a Code, Agent or Workflow",
-  ),
-  input: mappingSchema,
-  when: conditionSchema.optional(),
-  next: nextSchema.optional(),
-};
+    .optional(),
+});
+
 export const workflowDefinitionSchema = z
   .strictObject({
     kind: z.literal("workflow"),
-    steps: z.array(
-      z.discriminatedUnion("kind", [
-        z.strictObject({ ...nodeFields, kind: z.literal("step") }),
+    steps: z
+      .array(
         z.strictObject({
-          ...nodeFields,
-          kind: z.literal("repeat"),
-          until: conditionSchema,
-          nextInput: mappingSchema,
-          max: z.number().int().positive(),
+          name: workflowStepNameSchema,
+          exec: z.union([codeDefinitionSchema, agentDefinitionSchema]),
+          input: boundarySchema.optional(),
+          output: boundarySchema.optional(),
+          next: z.record(z.string().min(1), z.string().min(1)).optional(),
         }),
-      ]),
-    ),
-    mapResult: mappingSchema.optional(),
+      )
+      .min(1),
   })
-  .superRefine((definition, context) => {
-    const names = new Map<string, number>();
-    for (const [index, step] of definition.steps.entries()) {
-      if (names.has(step.name))
+  .superRefine(({ steps }, context) => {
+    const positions = new Map<string, number>();
+    for (const [index, step] of steps.entries()) {
+      if (positions.has(step.name))
         context.addIssue({
           code: "custom",
           path: ["steps", index, "name"],
           message: `Duplicate step '${step.name}'`,
         });
-      names.set(step.name, index);
+      positions.set(step.name, index);
     }
-    for (const [index, step] of definition.steps.entries()) {
-      const targets = Array.isArray(step.next)
-        ? step.next.map((rule) => rule.to)
-        : [step.next];
-      for (const target of targets) {
-        if (target == null) continue;
-        const destination = names.get(target);
-        if (destination === undefined || destination <= index) {
+    for (const [index, step] of steps.entries()) {
+      for (const [route, destination] of Object.entries(step.next ?? {})) {
+        if (destination === "_completed_") continue;
+        if ((positions.get(destination) ?? -1) <= index)
           context.addIssue({
             code: "custom",
-            path: ["steps", index, "next"],
-            message: `Target '${target}' must name a later step in this Workflow`,
+            path: ["steps", index, "next", route],
+            message: `Target '${destination}' must name a later step in this Workflow`,
           });
-        }
       }
     }
   });
 
-type AddResult<S, N extends string, R, Optional extends boolean> = S &
-  (Optional extends true ? { [K in N]?: R } : { [K in N]: R });
-type NewName<N extends string, S> = N extends keyof S ? never : N;
-type CheckedStep<I, S, E extends Exec> = StepOptions<I, S, E> & {
-  readonly exec: E & ValidExec<E>;
-};
-type CheckedRepeat<I, S, E extends Exec> = RepeatOptions<I, S, E> & {
-  readonly exec: E & ValidExec<E>;
-};
-type Conditional<I, S> = {
-  readonly when: (view: WorkflowView<I, S>) => boolean;
-};
-type Branch<I, S, E> = {
-  readonly next: WorkflowNext<
-    WorkflowView<I, S> & { readonly result: ReadonlyData<ExecOutput<E>> }
-  >;
-};
+type Schema = z.ZodType | undefined;
+type Before<I, S> = ReadonlyData<[keyof S] extends [never] ? I : S[keyof S]>;
+type EffectiveInput<E, S> = S extends z.ZodType
+  ? z.input<S>
+  : E extends { inputSchema: infer Default extends z.ZodType }
+    ? z.input<Default>
+    : ExecInput<E>;
+type EffectiveOutput<E, S> = S extends z.ZodType
+  ? z.output<S>
+  : E extends { outputSchema: infer Default extends z.ZodType }
+    ? z.output<Default>
+    : ExecOutput<E>;
+type DefaultResult<T> = T extends void
+  ? Record<never, never>
+  : { readonly data: T };
+type StepResult<T, Fallback> = [T] extends [never]
+  ? DefaultResult<Fallback>
+  : T extends void
+    ? Record<never, never>
+    : T;
 
-export class WorkflowBuilder<
-  Input,
-  Steps = Record<never, never>,
-  Branched extends boolean = false,
-> {
-  constructor(readonly steps: readonly WorkflowNode[] = []) {}
+export class WorkflowBuilder<Input, Steps = Record<never, never>> {
+  constructor(private readonly steps: readonly WorkflowNode[] = []) {}
 
-  step<const N extends string, E extends Exec>(
-    name: NewName<N, Steps>,
-    options: CheckedStep<Input, Steps, E> & { when?: never; next?: never },
+  step<
+    const Name extends string,
+    E extends Exec,
+    In extends Schema = undefined,
+    Out extends Schema = undefined,
+    Result extends WorkflowStepResult | undefined = never,
+  >(
+    name: Name extends keyof Steps ? never : Name,
+    options: {
+      readonly exec: E & ValidExec<E>;
+      readonly input?: {
+        readonly schema?: In;
+        readonly transform?: (
+          value: Before<Input, Steps>,
+          step: WorkflowView<Input, Steps>,
+        ) => EffectiveInput<E, In> | Promise<EffectiveInput<E, In>>;
+      };
+      readonly output?: {
+        readonly schema?: Out;
+        readonly transform?: (
+          value: EffectiveOutput<E, Out>,
+          step: WorkflowView<Input, Steps>,
+        ) => Result | Promise<Result>;
+      };
+      readonly next?: Readonly<Record<string, string>>;
+    },
   ): WorkflowBuilder<
     Input,
-    AddResult<Steps, N, ExecOutput<E>, Branched>,
-    Branched
-  >;
-  step<const N extends string, E extends Exec>(
-    name: NewName<N, Steps>,
-    options: CheckedStep<Input, Steps, E> &
-      Conditional<Input, Steps> & { next?: never },
-  ): WorkflowBuilder<Input, AddResult<Steps, N, ExecOutput<E>, true>, Branched>;
-  step<const N extends string, E extends Exec>(
-    name: NewName<N, Steps>,
-    options: CheckedStep<Input, Steps, E> &
-      Branch<Input, Steps, E> & { when?: never },
-  ): WorkflowBuilder<Input, AddResult<Steps, N, ExecOutput<E>, Branched>, true>;
-  step<const N extends string, E extends Exec>(
-    name: NewName<N, Steps>,
-    options: CheckedStep<Input, Steps, E> &
-      Branch<Input, Steps, E> &
-      Conditional<Input, Steps>,
-  ): WorkflowBuilder<Input, AddResult<Steps, N, ExecOutput<E>, true>, true>;
-  step(name: string, options: StepOptions<Input, Steps, Exec>) {
-    return new WorkflowBuilder<Input>([
+    Steps & Record<Name, StepResult<Result, EffectiveOutput<E, Out>>>
+  > {
+    return new WorkflowBuilder([
       ...this.steps,
-      { ...options, name, kind: "step" },
+      { ...options, name } as WorkflowNode,
     ]);
   }
 
-  repeat<const N extends string, E extends Exec>(
-    name: NewName<N, Steps>,
-    options: CheckedRepeat<Input, Steps, E> & { when?: never; next?: never },
-  ): WorkflowBuilder<
-    Input,
-    AddResult<Steps, N, ExecOutput<E>, Branched>,
-    Branched
-  >;
-  repeat<const N extends string, E extends Exec>(
-    name: NewName<N, Steps>,
-    options: CheckedRepeat<Input, Steps, E> &
-      Conditional<Input, Steps> & { next?: never },
-  ): WorkflowBuilder<Input, AddResult<Steps, N, ExecOutput<E>, true>, Branched>;
-  repeat<const N extends string, E extends Exec>(
-    name: NewName<N, Steps>,
-    options: CheckedRepeat<Input, Steps, E> &
-      Branch<Input, Steps, E> & { when?: never },
-  ): WorkflowBuilder<Input, AddResult<Steps, N, ExecOutput<E>, Branched>, true>;
-  repeat<const N extends string, E extends Exec>(
-    name: NewName<N, Steps>,
-    options: CheckedRepeat<Input, Steps, E> &
-      Branch<Input, Steps, E> &
-      Conditional<Input, Steps>,
-  ): WorkflowBuilder<Input, AddResult<Steps, N, ExecOutput<E>, true>, true>;
-  repeat(name: string, options: RepeatOptions<Input, Steps, Exec>) {
-    return new WorkflowBuilder<Input>([
-      ...this.steps,
-      { ...options, name, kind: "repeat" },
-    ]);
-  }
-
-  returns<Result>(
-    map: (view: WorkflowView<Input, Steps>) => Result & JsonResult<Result>,
-  ): WorkflowResultBuilder<Input, Result> {
-    return new WorkflowResultBuilder(this.steps, map);
-  }
-
-  build(): WorkflowDefinition<Input, void> {
+  build(): WorkflowDefinition<Input> {
     return { kind: "workflow", steps: this.steps };
-  }
-}
-
-export class WorkflowResultBuilder<Input, Result> {
-  constructor(
-    readonly steps: readonly WorkflowNode[],
-    private readonly mapResult: (view: never) => Result,
-  ) {}
-
-  build(): WorkflowDefinition<Input, Result> {
-    return { kind: "workflow", steps: this.steps, mapResult: this.mapResult };
   }
 }
 

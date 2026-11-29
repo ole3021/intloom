@@ -18,15 +18,16 @@ export async function writeOutput(
   }
   if (exists) {
     if ((await readdir(output)).length) {
-      let content: string;
+      let manifest: ReturnType<typeof compiledLoomSchema.parse>;
       try {
-        content = await readFile(join(output, "loom.json"), "utf8");
-      } catch {
+        const content = await readFile(join(output, "loom.json"), "utf8");
+        manifest = compiledLoomSchema.parse(JSON.parse(content));
+      } catch (cause) {
         throw new Error(
-          `Refusing to replace '${output}': it is not a previous Loom build`,
+          `Refusing to replace '${output}': it is not a compatible previous Loom build. Move it aside before building.`,
+          { cause },
         );
       }
-      const manifest = compiledLoomSchema.parse(JSON.parse(content));
       if (manifest.package.name !== packageName)
         throw new Error("Output directory belongs to another Loom package");
     }

@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { basename } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { parseDocument } from "yaml";
+import { skillMetadataSchema } from "../../packages/loom-sdk/src/skills.ts";
+
+const authoring = new URL("../../docs/loom-authoring/", import.meta.url);
+const skillFile = new URL("SKILL.md", authoring);
+const referenceFiles = readdirSync(new URL("references/", authoring)).filter(
+  (file) => file.endsWith(".md"),
+);
+
+test("the Loom authoring skill follows Agent Skills metadata and references the shared contract", () => {
+  const skill = readFileSync(skillFile, "utf8");
+  const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(skill);
+  assert.ok(frontmatter);
+  const document = parseDocument(frontmatter[1]);
+  assert.deepEqual(document.errors, []);
+  const metadata = skillMetadataSchema.parse(document.toJS());
+  assert.equal(metadata.name, basename(fileURLToPath(authoring)));
+  assert.match(metadata.description, /Loom/);
+  assert.equal(metadata["allowed-tools"], undefined);
+  assert.ok(skill.split("\n").length < 500);
+  for (const file of referenceFiles) {
+    assert.ok(skill.includes(`](references/${file})`), file);
+  }
+});
+
+test("authoring entry points and references have resolvable public documentation links", () => {
+  const files = [
+    new URL("README.md", authoring),
+    skillFile,
+    ...referenceFiles.map((file) => new URL(`references/${file}`, authoring)),
+    ...[
+      "README.md",
+      "docs/README.md",
+      "docs/maintainers/development.md",
+      "examples/README.md",
+      "examples/hello-loom/README.md",
+      "packages/loom-sdk/README.md",
+      "packages/compiler/README.md",
+      "packages/kernel/README.md",
+    ].map((file) => new URL(`../../${file}`, import.meta.url)),
+  ];
+  for (const file of files) {
+    const text = readFileSync(file, "utf8").replace(/```[\s\S]*?```/g, "");
+    for (const [, href] of text.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)) {
+      assert.doesNotMatch(href, /\.design-notes/);
+      if (/^(?:[a-z][a-z0-9+.-]*:|#)/i.test(href)) continue;
+      const target = new URL(href.split("#")[0], file);
+      assert.ok(existsSync(target), `${fileURLToPath(file)}: ${href}`);
+    }
+  }
+});
+
+test("Hello metadata and README explain the user capability without authoring contracts", () => {
+  const hello = new URL("../../examples/hello-loom/", import.meta.url);
+  const metadata = JSON.parse(
+    readFileSync(new URL("package.json", hello), "utf8"),
+  );
+  const declaration = parseDocument(
+    readFileSync(new URL("loom.yaml", hello), "utf8"),
+  );
+  assert.deepEqual(declaration.errors, []);
+  const authoringDetails =
+    /CodeDefinition|CodeContext|devDependencies|schemaVersion|source-only|@intloom\/|intloom (?:check|build)/;
+  for (const description of [
+    metadata.description,
+    declaration.toJS().description,
+  ]) {
+    assert.ok(description.trim());
+    assert.doesNotMatch(description, authoringDetails);
+  }
+  const readme = readFileSync(new URL("README.md", hello), "utf8");
+  assert.match(readme, /nickname/i);
+  assert.match(readme, /greeting/i);
+  assert.match(readme, /weather/i);
+  assert.doesNotMatch(readme, authoringDetails);
+});

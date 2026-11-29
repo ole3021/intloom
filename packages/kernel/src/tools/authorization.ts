@@ -1,13 +1,10 @@
 import type { LoomInput, ProcessInput } from "@intloom/loom-sdk";
-import { isWithin, resolvePath } from "../paths.ts";
+import { isWithin, projectConfigFile, resolvePath } from "../paths.ts";
+import { LoomError } from "../errors.ts";
 import type {
   AuthorizationAnswer,
   AuthorizationRequest,
 } from "../runs/contracts.ts";
-
-export class AuthorizationDeniedError extends Error {
-  override readonly name = "AuthorizationDeniedError";
-}
 
 export class Authorization {
   readonly #grants: AuthorizationRequest[] = [];
@@ -17,7 +14,8 @@ export class Authorization {
       workDir: string;
       tempDir: string;
       installationDir: string;
-      input: LoomInput;
+      input: Pick<LoomInput, "files" | "folders">;
+      project?: { directory: string; configuration: string };
       ask: (
         executionId: string,
         request: AuthorizationRequest,
@@ -29,36 +27,64 @@ export class Authorization {
   async path(
     executionId: string,
     path: string,
-    operation: "read" | "write",
+    operation: "read" | "write" | "create" | "remove",
     signal: AbortSignal,
     followFinal = true,
   ): Promise<string> {
     signal.throwIfAborted();
-    const { workDir, tempDir, dataDir, installationDir, input } = this.options;
+    const { workDir, tempDir, dataDir, installationDir, input, project } =
+      this.options;
     const target = await resolvePath(path, workDir, followFinal);
-    const writable = [workDir, tempDir].some((root) => isWithin(root, target));
+    const managed =
+      isWithin(tempDir, target) ||
+      (isWithin(dataDir, workDir) && isWithin(workDir, target));
+    const ownPackage = isWithin(installationDir, target);
     if (
-      operation === "write" &&
-      ((isWithin(dataDir, target) && !writable) ||
-        isWithin(target, dataDir) ||
-        isWithin(installationDir, target))
+      (isWithin(dataDir, target) &&
+        !managed &&
+        !(operation === "read" && ownPackage)) ||
+      (operation !== "read" && (isWithin(target, dataDir) || ownPackage)) ||
+      (operation === "create" && !isWithin(workDir, target))
     ) {
-      throw new AuthorizationDeniedError(
-        `Internal data and installations are not writable through file tools: ${target}`,
+      throw new LoomError(
+        "authorization",
+        `File operation is outside the permitted area: ${target}`,
       );
     }
     const readable =
       operation === "read" &&
-      (isWithin(installationDir, target) ||
+      (ownPackage ||
         input.files?.includes(target) ||
         input.folders?.some((root) => isWithin(root, target)));
-    if (!writable && !readable) {
-      const request = { kind: "path", path: target, operation } as const;
+    const projectConfiguration =
+      project !== undefined &&
+      (target === project.configuration ||
+        target === projectConfigFile(project.directory));
+    const projectDefault =
+      project !== undefined &&
+      isWithin(project.directory, target) &&
+      (operation === "read" ||
+        (operation === "write" && !projectConfiguration));
+    if (
+      (operation !== "create" || projectConfiguration) &&
+      !managed &&
+      !readable &&
+      !projectDefault
+    ) {
+      const action =
+        operation === "create" || (operation === "remove" && !project)
+          ? "write"
+          : operation;
+      const request = {
+        kind: "path",
+        path: target,
+        operation: action,
+      } as const;
       if (
         !this.#grants.some(
           (grant) =>
             grant.kind === "path" &&
-            grant.operation === operation &&
+            grant.operation === action &&
             isWithin(grant.path, target),
         )
       ) {
@@ -109,7 +135,8 @@ export class Authorization {
     const answer = await this.options.ask(executionId, request, signal);
     signal.throwIfAborted();
     if (answer === "deny")
-      throw new AuthorizationDeniedError(
+      throw new LoomError(
+        "authorization",
         request.kind === "path"
           ? `Access denied: ${request.operation} ${request.path}`
           : `Command denied: ${request.command}`,

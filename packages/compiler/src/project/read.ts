@@ -43,6 +43,13 @@ const packageSchema = packageIdentitySchema.strip().extend({
     ])
     .optional(),
   homepage: z.string().optional(),
+  keywords: z.array(z.string()).optional(),
+  bugs: z
+    .union([
+      z.string(),
+      z.object({ url: z.string().optional(), email: z.string().optional() }),
+    ])
+    .optional(),
 });
 
 export interface Project {

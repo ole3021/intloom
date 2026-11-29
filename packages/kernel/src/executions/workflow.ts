@@ -1,0 +1,180 @@
+import { workflowStepResultSchema } from "@intloom/loom-sdk";
+import { fromErrorData, LoomError } from "../errors.ts";
+import { workflowProgressSchema } from "../runs/contracts.ts";
+import { invokeAgent, type WorkerBindings } from "./agent-call.ts";
+import {
+  invokeCode,
+  parseBoundary,
+  prepareCall,
+  validateData,
+} from "./call.ts";
+import { executionContext } from "./context.ts";
+import type { CompleteExecution, ExecResult } from "./contracts.ts";
+import { getRuntimeInfo } from "./runtime-info.ts";
+import {
+  beginResultSchema,
+  type Peer,
+  type RunProcessBinding,
+} from "./protocol.ts";
+
+function freezeView<T>(value: T): T {
+  if (typeof value !== "object" || value === null) return value;
+  for (const nested of Object.values(value)) freezeView(nested);
+  return Object.freeze(value);
+}
+
+export async function callWorkflow(
+  binding: RunProcessBinding,
+  peer: Peer,
+  signal: AbortSignal,
+  worker: WorkerBindings,
+): Promise<CompleteExecution> {
+  let prepared: Awaited<ReturnType<typeof prepareCall>>;
+  try {
+    prepared = await prepareCall(binding);
+  } catch (cause) {
+    throw cause instanceof LoomError
+      ? cause
+      : new LoomError("load", "Could not load the Workflow modules", { cause });
+  }
+  if (prepared.entry.kind !== "workflow")
+    throw new LoomError("load", "Expected a Workflow entry");
+  const nodes = prepared.entry.value.steps;
+  let progress = binding.workflow;
+  if (!progress) {
+    const input = await parseBoundary(
+      prepared.inputSchema,
+      binding.input,
+      "input",
+    );
+    validateData(input, "input");
+    signal.throwIfAborted();
+    progress = workflowProgressSchema.parse(
+      await peer.request("workflow.prepare", { input, first: nodes[0]?.name }),
+    );
+  }
+  while (progress.next !== null) {
+    signal.throwIfAborted();
+    const name: string = progress.next;
+    const index = nodes.findIndex((node) => node.name === name);
+    const node = nodes[index];
+    if (!node)
+      throw new LoomError(
+        "load",
+        `Workflow Step '${name}' is not in this build`,
+      );
+    await peer.request("step.start", { name });
+    const view = freezeView(
+      structuredClone({
+        name,
+        input: progress.input,
+        steps: progress.steps,
+        ...(progress.previous === undefined
+          ? {}
+          : { previous: { name: progress.previous } }),
+      }),
+    );
+    const before =
+      view.previous === undefined ? view.input : view.steps[view.previous.name];
+    const transform = node.input?.transform as
+      | ((value: unknown, step: typeof view) => unknown)
+      | undefined;
+    const supplied = transform ? await transform(before, view) : before;
+    const definition = node.exec;
+    const inputSchema =
+      node.input?.schema ??
+      ("fn" in definition ? definition.inputSchema : undefined);
+    const parsed = inputSchema
+      ? await parseBoundary(inputSchema, supplied, "input")
+      : supplied;
+    validateData(parsed, "input");
+    signal.throwIfAborted();
+    let completion: ExecResult;
+    let executionId: string;
+    if ("fn" in definition) {
+      const ready = beginResultSchema.parse(
+        await peer.request("begin", {
+          kind: "code",
+          input: parsed,
+          runtime: getRuntimeInfo(),
+        }),
+      );
+      executionId = ready.executionId;
+      const context = executionContext(peer, binding, executionId, signal);
+      worker.bindContext(context);
+      completion = await invokeCode(
+        definition,
+        ready.input,
+        context,
+        ready.metadata,
+        signal,
+        node.output?.schema ?? definition.outputSchema,
+      );
+    } else {
+      const stepTools = binding.tools?.steps;
+      ({ executionId, completion } = await invokeAgent(
+        definition,
+        parsed,
+        binding,
+        peer,
+        signal,
+        worker,
+        {
+          tools:
+            stepTools && Object.hasOwn(stepTools, name)
+              ? stepTools[name]
+              : undefined,
+          outputSchema: node.output?.schema,
+        },
+      ));
+    }
+    signal.throwIfAborted();
+    await peer.request("execution.complete", {
+      executionId,
+      completion,
+    });
+    worker.bindContext(undefined);
+    if (completion.result.status !== "succeeded")
+      throw fromErrorData(completion.result.error);
+    const value = completion.value;
+    const adapt = node.output?.transform as
+      | ((value: unknown, step: typeof view) => unknown)
+      | undefined;
+    const raw = adapt
+      ? await adapt(value, view)
+      : value === undefined
+        ? {}
+        : { data: value };
+    const checked = workflowStepResultSchema.safeParse(
+      raw === undefined ? {} : raw,
+    );
+    if (!checked.success)
+      throw new LoomError(
+        "validation",
+        `Step '${name}' did not return a Workflow result`,
+        { details: { stage: "step-output" } },
+      );
+    validateData(checked.data, "output");
+    const route = checked.data.next;
+    let next: string | null;
+    if (route === undefined) next = nodes[index + 1]?.name ?? null;
+    else if (route === "_completed_") next = null;
+    else if (node.next && Object.hasOwn(node.next, route)) {
+      const destination = node.next[route];
+      next = destination === "_completed_" ? null : (destination ?? null);
+    } else
+      throw new LoomError(
+        "validation",
+        `Unknown next route '${route}' in Step '${name}'`,
+      );
+    signal.throwIfAborted();
+    await peer.request("step.commit", { name, next, result: checked.data });
+    progress = {
+      input: progress.input,
+      next,
+      previous: name,
+      steps: { ...progress.steps, [name]: checked.data },
+    };
+  }
+  return { result: { status: "succeeded" } };
+}

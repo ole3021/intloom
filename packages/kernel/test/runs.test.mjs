@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, stat, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
-import { runResultSchema } from "@intloom/loom-sdk";
-import { openKernelData } from "../dist/index.js";
+import { LoomError, openKernelData, runResultSchema } from "../dist/index.js";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 
 test("concurrent Runs have distinct processes and cancellation does not stop a sibling", {
@@ -11,10 +10,10 @@ test("concurrent Runs have distinct processes and cancellation does not stop a s
 }, async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     output: { summary: { type: "markdown", path: "summary.md" } },
-    source: `export default async function main(input, context) {
+    source: `export default { async fn(input, context) {
       await context.user.ask({ question: "Ready " + input.prompt, mode: "confirm" });
       await context.fs.write({ path: "summary.md", content: input.prompt });
-    }`,
+    } };`,
   });
   const [first, second] = await Promise.all([
     start({ prompt: "first" }),
@@ -29,7 +28,8 @@ test("concurrent Runs have distinct processes and cancellation does not stop a s
     kernel.getRun(second.runId),
   ]);
   assert.notEqual(a.processes[0].pid, b.processes[0].pid);
-  assert.notEqual(a.workDir, b.workDir);
+  assert.equal(a.workDir, b.workDir);
+  assert.notEqual(a.tempDir, b.tempDir);
   await kernel.cancelRun(first.runId);
   await kernel.submitAnswer(answer.data.id, {
     status: "answered",
@@ -47,72 +47,54 @@ test("concurrent Runs have distinct processes and cancellation does not stop a s
   );
 });
 
-test("loading errors retain task identity and finalize the recorded entry", {
+test("loading errors retain the preparing Run without recording an EXE", {
   timeout: 20_000,
 }, async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
-    source: `throw new Error("module binding failure"); export default async function main() {}`,
+    source: `throw new Error("module binding failure"); export default { fn() {} };`,
   });
   const { runId } = await start();
   const result = await kernel.waitRun(runId);
   assert.equal(result.runId, runId);
-  assert.deepEqual(result.execution, {
-    status: "failed",
-    reason: "module binding failure",
-  });
+  assert.equal(result.execution.status, "failed");
+  assert.equal(result.execution.error.type, "load");
+  assert.equal(result.execution.error.cause.message, "module binding failure");
   const run = await kernel.getRun(runId);
-  assert.equal(
-    (await kernel.getExecution(run.entryExecutionId)).completion.result.status,
-    "failed",
-  );
+  assert.equal(run.entryExecutionId, undefined);
+  assert.deepEqual((await kernel.listExecutions({ runId })).entries, []);
   await assert.rejects(stat(run.tempDir), { code: "ENOENT" });
 });
 
-test("real Code runs share one process, retain closures and separate Exec values", {
+test("ordinary helpers share one Code EXE with context, Store and replayable events", {
   timeout: 20_000,
 }, async (t) => {
   const { kernel, start, dataDir } = await runtimeFixture(t, {
     output: { summary: { type: "markdown", path: "summary.md" } },
-    source: `export default async function main(input, context) {
-      const pid = process.pid;
+    source: `export default { async fn(_, context) {
       const add = 4;
-      const answer = await context.exec(async (value, child) => {
-        if (process.pid !== pid || child.workDir !== context.workDir) throw new Error("binding");
-        await child.store.set("child", value + add);
+      async function helper(value) {
+        await context.store.set("helper", value + add);
         return value + add;
-      }, 3);
-      await context.exec(async () => null, {});
-      await context.exec(async () => {}, {});
-      try { await context.exec(async (_, child) => child.reject({ reason: "caught rejection" }), {}); }
-      catch (error) { if (error.name !== "ExecutionRejectedError") throw error; }
-      context.exec(async (_, child) => {
-        await new Promise(resolve => setTimeout(resolve, 30));
-        await child.fs.write({ path: "summary.md", content: String(answer) });
-      }, {});
-    }`,
+      }
+      const answer = await helper(3);
+      await context.fs.write({ path: "summary.md", content: String(answer) });
+      if ("exec" in context || "reject" in context || "scope" in context) throw new Error("obsolete capability");
+      return answer;
+    } };`,
   });
   const { runId } = await start();
   const result = await kernel.waitRun(runId);
   assert.deepEqual(result.execution, { status: "succeeded" });
+  assert.equal(result.value, 7);
   assert.equal(result.outputs.status, "ready");
   assert.deepEqual(runResultSchema.parse(result), result);
   const run = await kernel.getRun(runId);
   assert.equal(await readFile(join(run.workDir, "summary.md"), "utf8"), "7");
   await assert.rejects(stat(run.tempDir), { code: "ENOENT" });
-  assert.equal(await (await kernel.getStore(run.package.name)).get("child"), 7);
+  assert.equal(await (await kernel.getStore(run.loom.name)).get("helper"), 7);
   const executions = (await kernel.listExecutions({ runId })).entries;
-  assert.equal(executions.length, 6);
-  assert.equal(executions[1].completion.value, 7);
-  assert.equal(executions[2].completion.value, null);
-  assert.equal("value" in executions[3].completion, false);
-  assert.equal(executions[4].completion.result.status, "rejected");
-  assert.ok(
-    executions
-      .slice(1)
-      .every(
-        (item) => item.parentId === run.entryExecutionId && item.mode === "run",
-      ),
-  );
+  assert.equal(executions.length, 1);
+  assert.equal(executions[0].completion.value, 7);
   const events = [];
   for await (const event of kernel.observeRun(runId)) events.push(event);
   assert.equal(events[0].type, "created");
@@ -132,18 +114,18 @@ test("real Code runs share one process, retain closures and separate Exec values
   );
 });
 
-test("workspace uses original resolved input paths, independent cwd and current files", {
+test("selected inputs resolve once and Storage records an exported file in an explicit workspace", {
   timeout: 20_000,
 }, async (t) => {
   const { kernel, start, root, workspace } = await runtimeFixture(t, {
-    scope: "workspace",
-    input: { files: { required: true } },
-    output: { summary: { type: "markdown", path: "summary.md" } },
-    source: `export default async function main(input, context) {
+    useWorkDir: true,
+    requireWorkDir: true,
+    permissions: ["storage.create"],
+    source: `export default { async fn(input, context) {
       if (process.cwd() !== context.workDir) throw new Error("cwd");
-      await context.fs.write({ path: "summary.md", content: await context.fs.read({ path: input.files[0] }) });
+      await context.storage.save({ filename: "summary.md", content: await context.fs.read({ path: input.files[0] }) });
       throw new Error("business failed after writing");
-    }`,
+    } };`,
   });
   const source = join(root, "original.txt");
   const link = join(root, "input-link.txt");
@@ -153,10 +135,15 @@ test("workspace uses original resolved input paths, independent cwd and current 
   const result = await kernel.waitRun(runId);
   const run = await kernel.getRun(runId);
   assert.equal(run.workDir, workspace);
-  assert.deepEqual(run.input, { files: [source], folders: [] });
+  assert.deepEqual(run.input, { files: [link], folders: [] });
+  assert.deepEqual((await kernel.getExecution(run.entryExecutionId)).input, {
+    files: [source],
+    folders: [],
+  });
   assert.equal(result.execution.status, "failed");
-  assert.equal(result.outputs.status, "ready");
-  assert.deepEqual(result.outputs.current, result.outputs.result);
+  assert.deepEqual(result.files, [
+    { path: join(workspace, "summary.md"), change: "created" },
+  ]);
   assert.equal(
     await readFile(join(workspace, "summary.md"), "utf8"),
     "original material",
@@ -167,7 +154,7 @@ test("questions preserve executable refinements, retry, defer and skip through I
   timeout: 20_000,
 }, async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
-    source: `export default async function main(_, context) {
+    source: `export default { async fn(_, context) {
       const secret = "precise answer";
       const response = await context.user.ask({
         question: "Evidence?", mode: "text", allowDefer: true,
@@ -177,7 +164,7 @@ test("questions preserve executable refinements, retry, defer and skip through I
       await context.user.ask({ question: "Optional?", mode: "confirm", allowSkip: true });
       const answer = await context.user.ask({ question: "Continue?", mode: "confirm" });
       if (answer.value !== false) throw new Error("expected false without rejecting");
-    }`,
+    } };`,
   });
   const { runId } = await start();
   const first = await interaction(kernel, runId);
@@ -237,10 +224,10 @@ test("output checks are independent of conclusion and include partial files and 
       files: { type: "files", paths: ["one.txt", "two.txt"] },
       folder: { type: "folder", path: "empty" },
     },
-    source: `export default async function main(_, context) {
+    source: `export default { async fn(_, context) {
       await context.fs.mkdir({ path: "empty" });
       await context.fs.write({ path: "one.txt", content: "" });
-    }`,
+    } };`,
   });
   const { runId } = await start();
   const result = await kernel.waitRun(runId);
@@ -252,33 +239,28 @@ test("output checks are independent of conclusion and include partial files and 
   assert.deepEqual(result.outputs.current, {});
 });
 
-test("validation errors precede records; ignored child failures and invalid results fail recorded Runs", {
+test("request failures precede Runs, invalid business input has no EXE, and raw Date cannot reach output parsing", {
   timeout: 20_000,
 }, async (t) => {
-  const { kernel, installation, start } = await runtimeFixture(t, {
-    input: { prompt: { required: true } },
-    source: `export default async function main(input, context) {
-      if (input.prompt === "bad-json") return new Date();
-      context.exec(async () => { throw new Error("unhandled child"); }, {});
-    }`,
+  const { kernel, loom, start } = await runtimeFixture(t, {
+    inputSchema: true,
+    requireWorkDir: true,
+    useWorkDir: true,
+    source: `export const inputSchema = z.object({ prompt: z.string().min(1) });
+      export default { fn: () => new Date(), outputSchema: z.date().transform(date => date.toISOString()) };`,
   });
-  await assert.rejects(start(), /Required input/);
-  assert.equal((await kernel.listRuns()).entries.length, 0);
   await assert.rejects(
-    kernel.startRun({
-      package: installation.package,
-      input: { prompt: "ok" },
-      workDir: "/unused",
-    }),
-    /own workDir/,
+    kernel.startRun({ loom, input: { prompt: "ok" } }),
+    LoomError,
   );
-  for (const prompt of ["bad-json", "unhandled"]) {
-    const { runId } = await start({ prompt });
-    const result = await kernel.waitRun(runId);
-    assert.equal(result.execution.status, "failed");
-    assert.match(
-      result.execution.reason,
-      prompt === "bad-json" ? /plain JSON/ : /unhandled child/,
-    );
-  }
+  assert.equal((await kernel.listRuns()).entries.length, 0);
+  const rejected = await start({});
+  const failure = (await kernel.waitRun(rejected.runId)).execution;
+  assert.equal(failure.error.type, "validation");
+  assert.deepEqual(failure.error.details.issues[0].path, ["prompt"]);
+  assert.equal((await kernel.listExecutions(rejected)).entries.length, 0);
+  const invoked = await start({ prompt: "ok" });
+  const result = await kernel.waitRun(invoked.runId);
+  assert.equal(result.execution.error.details.stage, "raw-output");
+  assert.equal((await kernel.listExecutions(invoked)).entries.length, 1);
 });

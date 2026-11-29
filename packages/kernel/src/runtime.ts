@@ -1,10 +1,42 @@
 import { randomUUID } from "node:crypto";
-import { realpath, stat } from "node:fs/promises";
+import { readFile, realpath } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { createLoomInputSchema, type RunResult } from "@intloom/loom-sdk";
 import { z } from "zod";
 import { openDataResources, type KernelData } from "./data.ts";
-import { isWithin, runDirectory, type DataOptions } from "./paths.ts";
+import {
+  isWithin,
+  loomDirectory,
+  loomDataKey,
+  resolveWorkDirectory,
+  runDirectory,
+  type DataOptions,
+} from "./paths.ts";
+import { readCompiledLoom, type BoundLoom } from "./installations/compiled.ts";
+import { dependencyReadRoots } from "./installations/dependencies.ts";
+import { openNpmLooms } from "./installations/npm.ts";
+import {
+  listLoomsSchema,
+  loadLoomSchema,
+  type ListLoomsOptions,
+  type LoadedLocalLoom,
+  type LoadedLoom,
+  type LoadLoomInput,
+  type LoomBinding,
+  type LoomInputDescription,
+  type LoomListEntry,
+  type LocalLoomBinding,
+} from "./installations/contracts.ts";
+import { fromErrorData, LoomError, toErrorData } from "./errors.ts";
+import { assertJsonValue } from "./persistence/json.ts";
+import { launchExecution } from "./executions/process.ts";
+import { inputDescriptionSchema } from "./executions/protocol.ts";
+import { createAgentAdapter } from "./executions/agent.ts";
+import { getRuntimeInfo } from "./executions/runtime-info.ts";
+import {
+  completeExecutionSchema,
+  type AgentAdapter,
+} from "./executions/contracts.ts";
+import type { RunResult } from "./runs/result.ts";
 import {
   environmentSchema,
   RunInterruptedError,
@@ -17,16 +49,30 @@ import { finalizeRun, RunLifecycle } from "./runs/lifecycle.ts";
 import type { SubmissionResult } from "./tools/interactions.ts";
 
 export interface RuntimeOptions extends DataOptions {
+  readonly globalModulesDir?: string;
   readonly nodePath?: string;
   readonly env?: Readonly<Record<string, string>>;
   readonly cancellationGraceMs?: number;
+  readonly agentModel?: string;
 }
 export interface ObserveRunOptions {
   readonly cursor?: string;
   readonly signal?: AbortSignal;
 }
 export interface KernelRuntime extends KernelData {
+  listLooms(options?: ListLoomsOptions): Promise<readonly LoomListEntry[]>;
+  loadLoom(input: LoadLoomInput): Promise<LoadedLoom>;
+  loadLocalLoom(input: {
+    readonly directory: string;
+  }): Promise<LoadedLocalLoom>;
   startRun(input: StartRunInput): Promise<{ readonly runId: string }>;
+  resumeRun(
+    runId: string,
+    options?: {
+      readonly processesStopped?: true;
+      readonly env?: Readonly<Record<string, string>>;
+    },
+  ): Promise<void>;
   observeRun(
     runId: string,
     options?: ObserveRunOptions,
@@ -46,12 +92,21 @@ export interface KernelRuntime extends KernelData {
 export async function openKernel(
   options: RuntimeOptions = {},
 ): Promise<KernelRuntime> {
+  return openRuntime(options);
+}
+
+export async function openRuntime(
+  options: RuntimeOptions,
+  adapter?: AgentAdapter,
+): Promise<KernelRuntime> {
   const config = z
     .strictObject({
       dataDir: z.string().optional(),
+      globalModulesDir: z.string().min(1).optional(),
       nodePath: z.string().min(1).default(process.execPath),
       env: environmentSchema.default({}),
       cancellationGraceMs: z.number().int().nonnegative().default(2000),
+      agentModel: z.string().trim().min(1).optional(),
     })
     .parse(options);
   if (process.platform !== "darwin" && process.platform !== "linux")
@@ -60,7 +115,15 @@ export async function openKernel(
     throw new Error(
       "A Node executable is required when the host runs under Bun",
     );
-  const { data, runs } = await openDataResources(
+  const { version: kernelVersion } = z
+    .object({ version: z.string() })
+    .parse(
+      JSON.parse(
+        await readFile(new URL("../package.json", import.meta.url), "utf8"),
+      ),
+    );
+  const npmLooms = await openNpmLooms(config.globalModulesDir);
+  const { data, runs, getLoomStore, recordToolCall } = await openDataResources(
     config.dataDir === undefined ? {} : { dataDir: config.dataDir },
   );
   const owner = { id: randomUUID(), pid: process.pid };
@@ -78,75 +141,34 @@ export async function openKernel(
   const ensureOpen = () => {
     if (closing) throw new Error("Kernel runtime is closed");
   };
+  const agent =
+    adapter ??
+    (config.agentModel === undefined
+      ? undefined
+      : createAgentAdapter(config.agentModel, config.agentModel));
 
-  async function start(raw: StartRunInput): Promise<{ runId: string }> {
-    const request = startRunSchema.parse(raw);
-    const installation = await data.getInstallation(request.package);
-    if (!installation)
-      throw new Error("Run requires a registered installation");
-    if (installation.manifest.entry.kind !== "code")
-      throw new Error("This runtime executes Code entries only");
-    const input = createLoomInputSchema(installation.manifest.input).parse(
-      request.input,
-    );
-    const normalized = { ...input };
-    for (const field of ["files", "folders"] as const) {
-      if (input[field] !== undefined)
-        normalized[field] = await Promise.all(
-          input[field].map(async (path) => {
-            const actual = await realpath(path);
-            const info = await stat(actual);
-            if (field === "files" ? !info.isFile() : !info.isDirectory())
-              throw new Error(`Expected ${field}: ${path}`);
-            return actual;
-          }),
-        );
-    }
-    const scope = installation.manifest.execution.scope;
-    const runId = randomUUID();
-    const directory = runDirectory(
-      data.dataDir,
-      installation.package.name,
-      runId,
-    );
-    let workDir = join(directory, "work");
-    if (scope === "workspace") {
-      if (!request.workDir)
-        throw new Error("Workspace Run requires an existing workDir");
-      workDir = await realpath(resolve(request.workDir));
-      if (!(await stat(workDir)).isDirectory())
-        throw new Error("workDir must be a directory");
-      if (isWithin(data.dataDir, workDir))
-        throw new Error("Workspace workDir must be outside internal data");
-    } else if (request.workDir !== undefined)
-      throw new Error("intloom Run allocates its own workDir");
-    const at = new Date().toISOString();
-    const run: RunRecord = {
-      runId,
-      package: installation.package,
-      input: normalized,
-      owner,
-      scope,
-      workDir,
-      tempDir: join(directory, "temp"),
-      phase: "preparing",
-      createdAt: at,
-      updatedAt: at,
-      processes: [],
-      interactions: [],
-      cleanupFailures: [],
-    };
-    runs.create(run);
-    const lifecycle = new RunLifecycle(data, runs, run, installation, {
+  function launch(
+    run: RunRecord,
+    bound: BoundLoom,
+    env?: Readonly<Record<string, string>>,
+  ) {
+    const { runId, loom } = run;
+    const lifecycle = new RunLifecycle(data, runs, run, bound, {
       nodePath: config.nodePath,
       cancellationGraceMs: config.cancellationGraceMs,
+      kernelVersion,
+      kernelRuntime: getRuntimeInfo(),
+      ...(agent === undefined ? {} : { agent }),
+      getStore: () => getLoomStore(loom),
+      recordToolCall,
+      readRoots: () => dependencyReadRoots(loom.directory),
       env: {
         PATH: process.env.PATH ?? "/usr/bin:/bin",
         TMPDIR: run.tempDir,
         TMP: run.tempDir,
         TEMP: run.tempDir,
         ...config.env,
-        ...request.env,
+        ...env,
       },
     });
     active.set(runId, lifecycle);
@@ -154,19 +176,384 @@ export async function openKernel(
       () => active.delete(runId),
       () => active.delete(runId),
     );
+  }
+
+  function trackStarting<T>(promise: Promise<T>): Promise<T> {
+    starting.add(promise);
+    void promise.then(
+      () => starting.delete(promise),
+      () => starting.delete(promise),
+    );
+    return promise;
+  }
+
+  async function resolveLocal(directory: string) {
+    const root = await realpath(resolve(directory));
+    const bound = await readCompiledLoom(root);
+    const loom: LocalLoomBinding = {
+      ...bound.manifest.package,
+      schemaVersion: bound.manifest.schemaVersion,
+      source: "local-build",
+      directory: root,
+    };
+    return { loom, bound };
+  }
+
+  async function inspectLoom<T extends LoomBinding>(loom: T, bound: BoundLoom) {
+    let input: LoomInputDescription | undefined;
+    let failure: LoomError | undefined;
+    const worker = await launchExecution({
+      nodePath: config.nodePath,
+      workDir: loom.directory,
+      readRoots: await dependencyReadRoots(loom.directory),
+      env: { PATH: process.env.PATH ?? "/usr/bin:/bin", ...config.env },
+      onProcess: () => {},
+      async handle(operation, raw) {
+        if (operation === "ready")
+          return { mode: "inspect", ...bound.references };
+        if (operation === "inspected") {
+          const { kind, schema } = inputDescriptionSchema.parse(raw);
+          input = { kind, ...(schema && { schema }) };
+        } else if (operation === "done") {
+          const { result } = completeExecutionSchema.parse(raw);
+          if (result.status !== "succeeded")
+            failure = fromErrorData(result.error);
+        } else throw new Error(`Unexpected inspection request: ${operation}`);
+      },
+    });
+    const exit = await worker.done;
+    if (failure) throw failure;
+    if (exit.error || !input)
+      throw new Error("Loom inspection did not complete", {
+        cause: exit.error,
+      });
+    const { name, description, requireWorkDir, permissions } = bound.manifest;
+    return {
+      loom,
+      name,
+      ...(description === undefined ? {} : { description }),
+      requireWorkDir,
+      permissions,
+      input,
+    };
+  }
+
+  async function start(raw: StartRunInput): Promise<{ runId: string }> {
+    const request = startRunSchema.safeParse(raw);
+    if (!request.success)
+      throw new LoomError("validation", "Invalid Run request", {
+        cause: request.error,
+      });
+    const {
+      loom: selected,
+      input,
+      inputResources,
+      workDir: requestedWorkDir,
+      env,
+    } = request.data;
+    try {
+      assertJsonValue(input);
+    } catch (cause) {
+      throw new LoomError("validation", "Run input must be JSON data", {
+        cause,
+      });
+    }
+    let binding: {
+      loom: LoomBinding;
+      bound: BoundLoom;
+    };
+    try {
+      if ("source" in selected) {
+        if (selected.source === "local-build") {
+          binding = await resolveLocal(selected.directory);
+          if (binding.loom.name !== selected.name)
+            throw new Error(
+              "The local build no longer has the selected package name",
+            );
+        } else {
+          const current = await npmLooms.bind(
+            selected.name,
+            selected.projectDir,
+            data.dataDir,
+          );
+          if (
+            current.loom.source !== selected.source ||
+            current.loom.version !== selected.version ||
+            current.loom.schemaVersion !== selected.schemaVersion ||
+            current.loom.directory !== selected.directory ||
+            current.loom.projectDir !== selected.projectDir ||
+            (current.loom.source === "npm-global" &&
+              selected.source === "npm-global" &&
+              current.loom.globalModulesDir !== selected.globalModulesDir)
+          )
+            throw new LoomError("load", "The selected npm Loom has changed", {
+              info: "Select it again and review its input and permissions.",
+              details: { name: selected.name },
+            });
+          binding = current;
+        }
+      } else {
+        const installation = await data.getInstallation(selected);
+        if (!installation)
+          throw new Error("Run requires a registered installation");
+        const directory = await realpath(
+          join(installation.directory, installation.packagePath),
+        );
+        if (!isWithin(installation.directory, directory))
+          throw new Error("Package path leaves the registered installation");
+        const bound = await readCompiledLoom(directory);
+        if (
+          bound.manifest.package.name !== selected.name ||
+          bound.manifest.package.version !== selected.version
+        )
+          throw new Error(
+            "Installed Loom no longer matches its registered identity",
+          );
+        binding = {
+          loom: {
+            ...bound.manifest.package,
+            schemaVersion: bound.manifest.schemaVersion,
+            source: "installed",
+            directory,
+          },
+          bound,
+        };
+      }
+    } catch (cause) {
+      if (cause instanceof LoomError) throw cause;
+      throw new LoomError("load", "Could not bind the selected Loom", {
+        cause,
+        info: "Check the selected build or installation.",
+      });
+    }
+    const { loom, bound } = binding;
+    const projectDir = "projectDir" in loom ? loom.projectDir : undefined;
+    if (bound.manifest.usage === "project" && projectDir === undefined)
+      throw new LoomError(
+        "load",
+        "A project Loom requires a project selection",
+        {
+          info: "Use loadLoom with an enabled Loom and its project directory.",
+        },
+      );
+    const entryKind = bound.manifest.entry.kind;
+    if (bound.manifest.requireWorkDir && !requestedWorkDir && !projectDir)
+      throw new LoomError("validation", "This Loom requires a workDir", {
+        info: "Choose a working directory.",
+      });
+    const runId = randomUUID();
+    const loomId = loomDataKey(loom);
+    const directory = runDirectory(data.dataDir, loomId, runId);
+    let workDir =
+      projectDir ?? join(loomDirectory(data.dataDir, loomId), "work");
+    if (requestedWorkDir) {
+      try {
+        workDir = await resolveWorkDirectory(requestedWorkDir, data.dataDir);
+      } catch (cause) {
+        throw new LoomError("validation", "Invalid workDir", {
+          cause,
+          info: "Choose an existing working directory outside Kernel data.",
+        });
+      }
+      if (projectDir !== undefined && workDir !== projectDir)
+        throw new LoomError(
+          "validation",
+          "A project Loom uses its project root as workDir",
+          {
+            details: { projectDir, workDir },
+          },
+        );
+    }
+    const at = new Date().toISOString();
+    const run: RunRecord = {
+      runId,
+      loom,
+      input,
+      ...(inputResources === undefined ? {} : { inputResources }),
+      entryKind,
+      owner,
+      workDir,
+      tempDir: join(directory, "temp"),
+      phase: "preparing",
+      createdAt: at,
+      updatedAt: at,
+      processes: [],
+      interactions: [],
+      files: [],
+      cleanupFailures: [],
+    };
+    runs.create(run);
+    if (requestedWorkDir || projectDir) {
+      const looms = runs.sharedWorkDir(workDir, loom);
+      if (looms.length)
+        runs.update(
+          runId,
+          {},
+          { type: "shared-work-dir", data: { path: workDir, looms } },
+        );
+    }
+    launch(run, bound, env);
     return { runId };
   }
   return {
     ...data,
+    listLooms(options = {}) {
+      ensureOpen();
+      return trackStarting(
+        (async () => {
+          const request = listLoomsSchema.safeParse(options);
+          if (!request.success)
+            throw new LoomError("validation", "Invalid Loom list request", {
+              cause: request.error,
+            });
+          return npmLooms.list(request.data.projectDir, data.dataDir);
+        })(),
+      );
+    },
+    loadLoom(input) {
+      ensureOpen();
+      return trackStarting(
+        (async () => {
+          const request = loadLoomSchema.safeParse(input);
+          if (!request.success)
+            throw new LoomError("validation", "Invalid Loom selection", {
+              cause: request.error,
+            });
+          const { name, projectDir } = request.data;
+          const { loom, bound } = await npmLooms.bind(
+            name,
+            projectDir,
+            data.dataDir,
+          );
+          try {
+            return {
+              ...(await inspectLoom(loom, bound)),
+              usage: bound.manifest.usage,
+            };
+          } catch (cause) {
+            if (cause instanceof LoomError) throw cause;
+            throw new LoomError(
+              "load",
+              "Could not inspect the selected npm Loom",
+              {
+                cause,
+                details: { name, directory: loom.directory },
+                info: "Check the installed Loom's modules and dependencies.",
+              },
+            );
+          }
+        })(),
+      );
+    },
+    loadLocalLoom(input) {
+      ensureOpen();
+      return trackStarting(
+        (async () => {
+          try {
+            const { directory } = z
+              .strictObject({ directory: z.string().min(1) })
+              .parse(input);
+            const { loom, bound } = await resolveLocal(directory);
+            if (bound.manifest.usage === "project")
+              throw new LoomError(
+                "load",
+                "A project Loom requires a project selection",
+                {
+                  info: "Install and enable the Loom in a project, then use loadLoom.",
+                },
+              );
+            return await inspectLoom(loom, bound);
+          } catch (cause) {
+            if (cause instanceof LoomError) throw cause;
+            throw new LoomError("load", "Could not load the local Loom", {
+              cause,
+              info: "Select a successfully built Loom directory with its dependencies in place.",
+            });
+          }
+        })(),
+      );
+    },
     startRun(input) {
       ensureOpen();
-      const promise = start(input);
-      starting.add(promise);
-      void promise.then(
-        () => starting.delete(promise),
-        () => starting.delete(promise),
+      return trackStarting(start(input));
+    },
+    resumeRun(runId, options = {}) {
+      ensureOpen();
+      return trackStarting(
+        (async () => {
+          const { processesStopped, env } = z
+            .strictObject({
+              processesStopped: z.literal(true).optional(),
+              env: environmentSchema.optional(),
+            })
+            .parse(options);
+          const run = runs.require(runId);
+          if (
+            run.entryKind !== "workflow" ||
+            !run.workflow ||
+            active.has(runId) ||
+            finalizing.has(runId) ||
+            (run.phase === "finished"
+              ? run.result?.execution.status !== "failed"
+              : !run.interruption || run.phase === "cancelling")
+          )
+            throw new LoomError(
+              "validation",
+              "This Run has no failed Workflow Step to continue",
+            );
+          if (run.phase !== "finished" && !processesStopped)
+            throw new RunInterruptedError(run);
+          const bound = await readCompiledLoom(run.loom.directory);
+          const projectBound =
+            "projectDir" in run.loom && run.loom.projectDir !== undefined;
+          if (
+            bound.manifest.entry.kind !== "workflow" ||
+            bound.manifest.package.name !== run.loom.name ||
+            bound.manifest.package.version !== run.loom.version ||
+            (bound.manifest.usage === "project") !== projectBound
+          )
+            throw new LoomError(
+              "load",
+              "The original Workflow source is no longer available",
+              { info: "Restore the selected build or start a new Run." },
+            );
+          if (run.phase !== "finished") {
+            if (
+              finalizing.has(runId) ||
+              runs.require(runId).phase !== run.phase
+            )
+              throw new LoomError(
+                "validation",
+                "Workflow Run is already being continued",
+              );
+            const promise = finalizeRun(
+              data,
+              runs,
+              runId,
+              bound.manifest,
+              run.workflow.next === null
+                ? { status: "succeeded" }
+                : {
+                    status: "failed",
+                    error: toErrorData(
+                      new LoomError(
+                        "internal",
+                        run.interruption?.reason ?? "Workflow interrupted",
+                      ),
+                    ),
+                  },
+            );
+            finalizing.set(runId, promise);
+            try {
+              await promise;
+            } finally {
+              finalizing.delete(runId);
+            }
+            if (run.workflow.next === null) return;
+          }
+          launch(runs.restart(runId, owner), bound, env);
+        })(),
       );
-      return promise;
     },
     observeRun(runId, options = {}) {
       ensureOpen();
@@ -257,11 +644,10 @@ export async function openKernel(
       let promise = finalizing.get(runId);
       if (!promise) {
         promise = (async () => {
-          const installation = await data.getInstallation(run.package);
-          if (!installation) throw new Error("Run installation is missing");
-          return finalizeRun(data, runs, runId, installation, {
+          const { manifest } = await readCompiledLoom(run.loom.directory);
+          return finalizeRun(data, runs, runId, manifest, {
             status: "failed",
-            reason: interruption.reason,
+            error: toErrorData(new LoomError("internal", interruption.reason)),
           });
         })();
         finalizing.set(runId, promise);

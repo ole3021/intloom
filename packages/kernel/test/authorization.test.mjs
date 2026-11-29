@@ -9,8 +9,8 @@ test("path authorization uses actual targets, per-Run grants, input reads and pr
   timeout: 20_000,
 }, async (t) => {
   const { kernel, start, root, workspace, dataDir } = await runtimeFixture(t, {
-    scope: "workspace",
-    source: `export default async function main(input, context) {
+    useWorkDir: true,
+    source: `export default { async fn(input, context) {
       const paths = JSON.parse(input.prompt);
       const type = await context.fs.stat({ path: "link" });
       if (type.type !== "symlink") throw new Error("lost symlink");
@@ -21,13 +21,14 @@ test("path authorization uses actual targets, per-Run grants, input reads and pr
       await context.fs.remove({ path: "link" });
       if (await context.fs.read({ path: input.files[0] }) !== "input") throw new Error("input");
       try { await context.fs.write({ path: input.files[0], content: "denied" }); }
-      catch (error) { if (error.name !== "AuthorizationDeniedError") throw error; }
-      await context.fs.write({ path: input.files[1], content: "workspace input remains writable" });
+      catch (error) { if (error.type !== "authorization") throw error; }
+      try { await context.fs.write({ path: input.files[1], content: "denied" }); throw new Error("output selection granted overwrite"); }
+      catch (error) { if (error.type !== "authorization") throw error; }
       for (const path of [paths.internal, new URL("./main.js", import.meta.url).pathname]) {
         try { await context.fs.write({ path, content: "unsafe" }); throw new Error("write escaped"); }
-        catch (error) { if (error.name !== "AuthorizationDeniedError") throw error; }
+        catch (error) { if (error.type !== "authorization") throw error; }
       }
-    }`,
+    } };`,
   });
   const outside = join(root, "outside.txt");
   const input = join(root, "input.txt");
@@ -40,28 +41,24 @@ test("path authorization uses actual targets, per-Run grants, input reads and pr
     prompt: JSON.stringify({ internal: join(dataDir, "system.sqlite") }),
     files: [input, writable],
   });
-  const first = await interaction(kernel, runId);
-  assert.deepEqual(first.data.request, {
-    kind: "path",
-    path: outside,
-    operation: "read",
-  });
-  await kernel.submitAnswer(first.data.id, "run");
-  const second = await interaction(kernel, runId, first.cursor);
-  assert.deepEqual(second.data.request, {
-    kind: "path",
-    path: input,
-    operation: "write",
-  });
-  await kernel.submitAnswer(second.data.id, "deny");
+  let cursor;
+  for (const [path, operation, answer] of [
+    [join(workspace, "link"), "read", "once"],
+    [outside, "read", "run"],
+    [join(workspace, "link"), "write", "once"],
+    [input, "write", "deny"],
+    [writable, "write", "deny"],
+  ]) {
+    const request = await interaction(kernel, runId, cursor);
+    assert.deepEqual(request.data.request, { kind: "path", path, operation });
+    await kernel.submitAnswer(request.data.id, answer);
+    cursor = request.cursor;
+  }
   assert.equal((await kernel.waitRun(runId)).execution.status, "succeeded");
-  assert.equal((await kernel.getRun(runId)).interactions.length, 2);
+  assert.equal((await kernel.getRun(runId)).interactions.length, 5);
   assert.equal(await readFile(outside, "utf8"), "outside");
   assert.equal(await readFile(input, "utf8"), "input");
-  assert.equal(
-    await readFile(writable, "utf8"),
-    "workspace input remains writable",
-  );
+  assert.equal(await readFile(writable, "utf8"), "workspace");
   await assert.rejects(stat(join(workspace, "link")), { code: "ENOENT" });
 });
 
@@ -69,11 +66,11 @@ test("single-use grants prompt again and denied tools can be caught", {
   timeout: 20_000,
 }, async (t) => {
   const { kernel, start, root } = await runtimeFixture(t, {
-    source: `export default async function main(input, context) {
+    source: `export default { async fn(input, context) {
       await context.fs.read({ path: input.prompt });
       try { await context.fs.read({ path: input.prompt }); throw new Error("missing denial"); }
-      catch (error) { if (error.name !== "AuthorizationDeniedError") throw error; }
-    }`,
+      catch (error) { if (error.type !== "authorization") throw error; }
+    } };`,
   });
   const outside = join(root, "external");
   await writeFile(outside, "read once");
@@ -103,7 +100,7 @@ test("Node permissions restrict direct I/O and spawn; approved commands have exp
     },
     source: `import { readFile, writeFile } from "node:fs/promises";
       import { spawn } from "node:child_process";
-      export default async function main(input, context) {
+      export default { async fn(input, context) {
         for (const attempt of [
           () => readFile(input.prompt),
           () => writeFile(context.workDir + "/direct.txt", "blocked"),
@@ -123,7 +120,7 @@ test("Node permissions restrict direct I/O and spawn; approved commands have exp
         await context.process.run({ ...command, env: { EXPLICIT: "two" } });
         await context.process.run({ ...command, cwd: context.tempDir });
         await context.process.run({ ...command, args: ["-e", "console.log('changed args')"] });
-      }`,
+      } };`,
   });
   const previous = process.env.INTLOOM_TEST_SECRET;
   process.env.INTLOOM_TEST_SECRET = "fixture-not-a-real-secret";
@@ -157,10 +154,10 @@ test("authorization of external temporary directories is cleaned after managed a
   timeout: 20_000,
 }, async (t) => {
   const { kernel, start, root } = await runtimeFixture(t, {
-    source: `export default async function main(input, context) {
+    source: `export default { async fn(input, context) {
       const directory = await context.fs.mkdtemp({ directory: input.prompt });
       await context.store.set("temporary", directory);
-    }`,
+    } };`,
   });
   const external = join(root, "external");
   await mkdir(external);
@@ -170,6 +167,6 @@ test("authorization of external temporary directories is cleaned after managed a
   await kernel.submitAnswer(question.data.id, "once");
   assert.equal((await kernel.waitRun(runId)).execution.status, "succeeded");
   const run = await kernel.getRun(runId);
-  const path = await (await kernel.getStore(run.package.name)).get("temporary");
+  const path = await (await kernel.getStore(run.loom.name)).get("temporary");
   await assert.rejects(stat(path), { code: "ENOENT" });
 });

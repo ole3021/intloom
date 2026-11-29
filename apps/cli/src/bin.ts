@@ -20,7 +20,7 @@ Usage: ${name} <check | build> [directory] [--details]
 
   check        Validate a Loom without changing dist/
   build        Check and build a distributable package in dist/
-  --details    List discovered definitions, Skills and resources
+  --details    List definitions, permissions, Skills and resources
   --help       Show this help
   --version    Show the package version
 

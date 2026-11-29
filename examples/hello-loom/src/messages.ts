@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Condition } from "./weather.ts";
+import type { Condition, Weather } from "./weather.ts";
 
 export const languageSchema = z.enum([
   "en",
@@ -24,20 +24,14 @@ export function selectLanguage(tag: string): Language {
 
 export const messages = {
   en: {
-    question: "What should I call you? A nickname is fine.",
-    greeting: "Hello, {name}!",
-    source:
-      "Location estimated from the network connection. Weather from wttr.in.",
-    timeZone: "System time zone",
-    madeCard:
-      "This Loom made a greeting card with your name and the weather near you.",
-    offlineCard:
-      "This Loom made a greeting card with your name. The local weather is unavailable.",
-    next: "Want to try another Loom?",
-    tryMeeting:
-      "Turn a short meeting record into minutes you can share with meeting-notes.",
-    sample:
-      "We agreed to roll out to 10% of users. Lin will share the test results on Thursday. The launch date is still open.",
+    greeting: {
+      morning: "Good morning, {nickname}!",
+      afternoon: "Good afternoon, {nickname}!",
+      evening: "Good evening, {nickname}!",
+    },
+    time: "Local time",
+    weatherLabel: "Weather",
+    unavailable: "Local weather is unavailable.",
     weather: {
       clear: "Clear",
       partlyCloudy: "Partly cloudy",
@@ -53,16 +47,14 @@ export const messages = {
     },
   },
   "zh-Hans": {
-    question: "我该怎么称呼你？昵称也可以。",
-    greeting: "你好，{name}！",
-    source: "地点按运行设备的网络出口估算，天气来自 wttr.in。",
-    timeZone: "系统时区",
-    madeCard: "这个 Loom 用你的称呼和附近的天气做了一张问候卡。",
-    offlineCard: "这个 Loom 用你的称呼做了一张问候卡，本次未能取得附近天气。",
-    next: "想试试其他 Loom？",
-    tryMeeting: "试试 meeting-notes，把一段会议记录整理成可以分享的纪要。",
-    sample:
-      "我们决定先向 10% 的用户开放新功能。小林周四提交测试结果，上线日期待定。",
+    greeting: {
+      morning: "早上好，{nickname}！",
+      afternoon: "下午好，{nickname}！",
+      evening: "晚上好，{nickname}！",
+    },
+    time: "本地时间",
+    weatherLabel: "天气",
+    unavailable: "本次未能取得附近天气。",
     weather: {
       clear: "晴",
       partlyCloudy: "局部多云",
@@ -78,16 +70,14 @@ export const messages = {
     },
   },
   "zh-Hant": {
-    question: "該怎麼稱呼你？暱稱也可以。",
-    greeting: "你好，{name}！",
-    source: "地點依執行裝置的網路出口估算，天氣資料來自 wttr.in。",
-    timeZone: "系統時區",
-    madeCard: "這個 Loom 用你的稱呼和附近的天氣做了一張問候卡。",
-    offlineCard: "這個 Loom 用你的稱呼做了一張問候卡，這次未能取得附近天氣。",
-    next: "想試試其他 Loom 嗎？",
-    tryMeeting: "試試 meeting-notes，把一段會議記錄整理成可以分享的會議摘要。",
-    sample:
-      "我們決定先向 10% 的使用者開放新功能。小林週四提交測試結果，上線日期待定。",
+    greeting: {
+      morning: "早上好，{nickname}！",
+      afternoon: "下午好，{nickname}！",
+      evening: "晚上好，{nickname}！",
+    },
+    time: "本地時間",
+    weatherLabel: "天氣",
+    unavailable: "這次未能取得附近天氣。",
     weather: {
       clear: "晴",
       partlyCloudy: "局部多雲",
@@ -103,20 +93,14 @@ export const messages = {
     },
   },
   ja: {
-    question: "何とお呼びすればいいですか？ ニックネームでも構いません。",
-    greeting: "こんにちは、{name}さん！",
-    source:
-      "場所は実行端末のネットワーク接続から推定しています。気象情報は wttr.in 提供です。",
-    timeZone: "システムのタイムゾーン",
-    madeCard:
-      "この Loom は、あなたのお名前と近くの天気を使って挨拶カードを作りました。",
-    offlineCard:
-      "この Loom はお名前を使って挨拶カードを作りました。近くの天気は取得できませんでした。",
-    next: "別の Loom も試してみませんか？",
-    tryMeeting:
-      "meeting-notes を使うと、短い会議メモから共有用の議事録を作れます。",
-    sample:
-      "新機能をまず利用者の10%に公開することに決めた。林さんが木曜日にテスト結果を共有する。公開日は未定。",
+    greeting: {
+      morning: "おはようございます、{nickname}さん！",
+      afternoon: "こんにちは、{nickname}さん！",
+      evening: "こんばんは、{nickname}さん！",
+    },
+    time: "現地時間",
+    weatherLabel: "天気",
+    unavailable: "近くの天気は取得できませんでした。",
     weather: {
       clear: "晴れ",
       partlyCloudy: "晴れ時々曇り",
@@ -132,19 +116,14 @@ export const messages = {
     },
   },
   ko: {
-    question: "어떻게 불러 드릴까요? 별명도 좋아요.",
-    greeting: "안녕하세요, {name}님!",
-    source:
-      "위치는 실행 기기의 네트워크 연결을 기준으로 추정하며, 날씨는 wttr.in에서 제공합니다.",
-    timeZone: "시스템 시간대",
-    madeCard: "이 Loom은 입력한 이름과 주변 날씨로 인사 카드를 만들었어요.",
-    offlineCard:
-      "이 Loom은 입력한 이름으로 인사 카드를 만들었어요. 주변 날씨는 가져오지 못했어요.",
-    next: "다른 Loom도 사용해 볼까요?",
-    tryMeeting:
-      "meeting-notes로 간단한 회의 메모를 공유할 수 있는 회의록으로 정리해 보세요.",
-    sample:
-      "신기능을 사용자 10%에게 먼저 공개하기로 했다. 민수가 목요일에 테스트 결과를 공유한다. 출시일은 미정이다.",
+    greeting: {
+      morning: "좋은 아침이에요, {nickname}님!",
+      afternoon: "안녕하세요, {nickname}님!",
+      evening: "좋은 저녁이에요, {nickname}님!",
+    },
+    time: "현지 시간",
+    weatherLabel: "날씨",
+    unavailable: "주변 날씨를 가져오지 못했어요.",
     weather: {
       clear: "맑음",
       partlyCloudy: "구름 조금",
@@ -160,20 +139,14 @@ export const messages = {
     },
   },
   es: {
-    question: "¿Cómo te llamas? Puedes usar un apodo.",
-    greeting: "¡Hola, {name}!",
-    source:
-      "Ubicación estimada a partir de la conexión de red del equipo. Datos meteorológicos de wttr.in.",
-    timeZone: "Zona horaria del sistema",
-    madeCard:
-      "Este Loom ha creado una tarjeta de saludo con tu nombre y el tiempo de tu zona.",
-    offlineCard:
-      "Este Loom ha creado una tarjeta con tu nombre. No se ha podido consultar el tiempo de tu zona.",
-    next: "¿Quieres probar otro Loom?",
-    tryMeeting:
-      "Con meeting-notes puedes convertir unas notas de reunión en un acta lista para compartir.",
-    sample:
-      "Acordamos lanzar la función para el 10% de los usuarios. Ana compartirá los resultados de las pruebas el jueves. La fecha de lanzamiento sigue abierta.",
+    greeting: {
+      morning: "¡Buenos días, {nickname}!",
+      afternoon: "¡Buenas tardes, {nickname}!",
+      evening: "¡Buenas noches, {nickname}!",
+    },
+    time: "Hora local",
+    weatherLabel: "Tiempo",
+    unavailable: "No se ha podido consultar el tiempo local.",
     weather: {
       clear: "Despejado",
       partlyCloudy: "Parcialmente nublado",
@@ -189,20 +162,14 @@ export const messages = {
     },
   },
   fr: {
-    question: "Comment puis-je vous appeler ? Un surnom convient aussi.",
-    greeting: "Bonjour, {name} !",
-    source:
-      "Lieu estimé à partir de la connexion réseau de l’appareil. Météo fournie par wttr.in.",
-    timeZone: "Fuseau horaire du système",
-    madeCard:
-      "Ce Loom a créé une carte de bienvenue avec votre nom et la météo près de chez vous.",
-    offlineCard:
-      "Ce Loom a créé une carte de bienvenue avec votre nom. La météo locale est indisponible.",
-    next: "Envie d’essayer un autre Loom ?",
-    tryMeeting:
-      "Avec meeting-notes, transformez quelques notes de réunion en un compte rendu à partager.",
-    sample:
-      "Nous avons décidé de déployer la fonctionnalité auprès de 10 % des utilisateurs. Léa transmettra les résultats des tests jeudi. La date de lancement reste à fixer.",
+    greeting: {
+      morning: "Bonjour, {nickname} !",
+      afternoon: "Bonjour, {nickname} !",
+      evening: "Bonsoir, {nickname} !",
+    },
+    time: "Heure locale",
+    weatherLabel: "Météo",
+    unavailable: "La météo locale est indisponible.",
     weather: {
       clear: "Ciel dégagé",
       partlyCloudy: "Partiellement nuageux",
@@ -218,20 +185,14 @@ export const messages = {
     },
   },
   de: {
-    question: "Wie darf ich dich nennen? Ein Spitzname ist auch gut.",
-    greeting: "Hallo, {name}!",
-    source:
-      "Der Ort wird anhand der Netzwerkverbindung des Geräts geschätzt. Wetterdaten von wttr.in.",
-    timeZone: "Systemzeitzone",
-    madeCard:
-      "Dieses Loom hat aus deinem Namen und dem Wetter in deiner Nähe eine Grußkarte erstellt.",
-    offlineCard:
-      "Dieses Loom hat eine Grußkarte mit deinem Namen erstellt. Das Wetter in deiner Nähe konnte nicht abgerufen werden.",
-    next: "Möchtest du ein weiteres Loom ausprobieren?",
-    tryMeeting:
-      "Mit meeting-notes kannst du aus kurzen Besprechungsnotizen ein Protokoll zum Teilen erstellen.",
-    sample:
-      "Wir haben den Start für 10 % der Nutzer beschlossen. Lena teilt am Donnerstag die Testergebnisse. Der Starttermin ist noch offen.",
+    greeting: {
+      morning: "Guten Morgen, {nickname}!",
+      afternoon: "Guten Tag, {nickname}!",
+      evening: "Guten Abend, {nickname}!",
+    },
+    time: "Ortszeit",
+    weatherLabel: "Wetter",
+    unavailable: "Das örtliche Wetter ist nicht verfügbar.",
     weather: {
       clear: "Klar",
       partlyCloudy: "Leicht bewölkt",
@@ -247,20 +208,14 @@ export const messages = {
     },
   },
   pt: {
-    question: "Como posso chamar você? Pode ser um apelido.",
-    greeting: "Olá, {name}!",
-    source:
-      "Local estimado pela conexão de rede do dispositivo. Dados meteorológicos de wttr.in.",
-    timeZone: "Fuso horário do sistema",
-    madeCard:
-      "Este Loom criou um cartão de boas-vindas com seu nome e o tempo na sua região.",
-    offlineCard:
-      "Este Loom criou um cartão com seu nome. Não foi possível consultar o tempo na sua região.",
-    next: "Quer experimentar outro Loom?",
-    tryMeeting:
-      "Use o meeting-notes para transformar anotações de uma reunião em uma ata que você pode compartilhar.",
-    sample:
-      "Decidimos liberar o recurso para 10% dos usuários. Ana vai compartilhar os resultados dos testes na quinta-feira. A data de lançamento continua em aberto.",
+    greeting: {
+      morning: "Bom dia, {nickname}!",
+      afternoon: "Boa tarde, {nickname}!",
+      evening: "Boa noite, {nickname}!",
+    },
+    time: "Hora local",
+    weatherLabel: "Tempo",
+    unavailable: "O tempo local não está disponível.",
     weather: {
       clear: "Céu limpo",
       partlyCloudy: "Parcialmente nublado",
@@ -276,20 +231,14 @@ export const messages = {
     },
   },
   ar: {
-    question: "بأي اسم تحب أن أناديك؟ يمكنك اختيار اسم مستعار.",
-    greeting: "مرحبًا يا {name}!",
-    source:
-      "الموقع تقريبي ويعتمد على اتصال الجهاز بالشبكة. بيانات الطقس من wttr.in.",
-    timeZone: "المنطقة الزمنية للنظام",
-    madeCard:
-      "أنشأ هذا الـ Loom بطاقة ترحيب باسمك وأضاف إليها حالة الطقس بالقرب منك.",
-    offlineCard:
-      "أنشأ هذا الـ Loom بطاقة ترحيب باسمك. تعذّر الحصول على حالة الطقس بالقرب منك.",
-    next: "هل تود تجربة Loom آخر؟",
-    tryMeeting:
-      "استخدم meeting-notes لتحويل ملاحظات اجتماع قصيرة إلى محضر يمكنك مشاركته.",
-    sample:
-      "قررنا إتاحة الميزة أولًا لعشرة بالمئة من المستخدمين. سترسل ليلى نتائج الاختبارات يوم الخميس. لم يتحدد موعد الإطلاق بعد.",
+    greeting: {
+      morning: "صباح الخير يا {nickname}!",
+      afternoon: "مساء الخير يا {nickname}!",
+      evening: "مساء الخير يا {nickname}!",
+    },
+    time: "الوقت المحلي",
+    weatherLabel: "الطقس",
+    unavailable: "الطقس المحلي غير متاح.",
     weather: {
       clear: "صافٍ",
       partlyCloudy: "غائم جزئيًا",
@@ -307,14 +256,80 @@ export const messages = {
 } satisfies Record<Language, Messages>;
 
 interface Messages {
-  question: string;
-  greeting: string;
-  source: string;
-  timeZone: string;
-  madeCard: string;
-  offlineCard: string;
-  next: string;
-  tryMeeting: string;
-  sample: string;
+  greeting: Record<"morning" | "afternoon" | "evening", string>;
+  time: string;
+  weatherLabel: string;
+  unavailable: string;
   weather: Record<Condition, string>;
+}
+
+export function formatGreeting({
+  nickname,
+  language,
+  hour,
+  weather,
+  time,
+  timeZone,
+}: {
+  nickname: string;
+  language: Language;
+  hour: number;
+  weather: Weather;
+  time: string;
+  timeZone: string;
+}): string {
+  const copy = messages[language];
+  const period =
+    hour >= 6 && hour < 12
+      ? "morning"
+      : hour >= 12 && hour < 18
+        ? "afternoon"
+        : "evening";
+  const available = weather.celsius !== null || weather.sky !== null;
+  const details = [
+    weather.city,
+    weather.sky ? copy.weather[weather.sky] : null,
+    weather.celsius === null
+      ? null
+      : `${new Intl.NumberFormat(language).format(weather.celsius)} °C`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return [
+    copy.greeting[period].replace("{nickname}", () => nickname),
+    `${copy.time}: ${time} (${timeZone})`,
+    available ? `${copy.weatherLabel}: ${details}` : copy.unavailable,
+  ].join("\n");
+}
+
+export function formatUsage(
+  language: Language,
+  versions: { kernel: string; loom: string; declaration: string },
+): string {
+  const chinese = language === "zh-Hans" || language === "zh-Hant";
+  const introduction =
+    language === "zh-Hant"
+      ? `IntLoom 使用說明
+Loom 把一項任務變成可選擇的功能。
+選擇 Loom，提供它需要的內容，再查看文字回覆或檔案結果。
+Hello Loom 無需設定 AI 模型，也不會建立或修改你的檔案。`
+      : language === "zh-Hans"
+        ? `IntLoom 使用说明
+Loom 把一项任务变成可选择的功能。
+选择 Loom，提供它需要的内容，再查看文字回复或文件结果。
+Hello Loom 无需配置 AI 模型，也不会创建或修改你的文件。`
+        : `Using IntLoom
+A Loom helps you complete a task with the input you provide.
+Choose a Loom, supply what it needs, then read its response or file results.
+Hello Loom needs no AI model setup and does not create or change your files.`;
+  const versionTitle =
+    language === "zh-Hant" ? "版本資訊" : chinese ? "版本信息" : "Versions";
+  const formatLabel = chinese ? "包格式" : "Package format";
+  return `${introduction}
+
+${versionTitle}
+IntLoom: ${versions.kernel}
+Hello Loom: ${versions.loom}
+${formatLabel}: ${versions.declaration}`;
 }

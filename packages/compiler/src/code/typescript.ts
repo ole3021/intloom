@@ -42,27 +42,44 @@ export async function compile(
   stage: string,
   entry: ResolvedReference,
   agent: ResolvedReference | undefined,
+  inputSchema: ResolvedReference | undefined,
   diagnostics: Diagnostic[],
 ): Promise<void> {
   const assertion = join(scratch, "entry-check.ts");
   const sourceImport = (ref: ResolvedReference) =>
     JSON.stringify(relative(scratch, ref.source).replaceAll("\\", "/"));
-  await writeFile(
-    assertion,
-    [
-      'import type { AgentDefinition, ExecInput, ExecOutput, JsonResult, LoomEntry, LoomInput, WorkflowDefinition } from "@intloom/loom-sdk";',
-      `import * as entryModule from ${sourceImport(entry)};`,
-      `const entry = entryModule[${JSON.stringify(entry.export)}];`,
-      "type Entry<E> = E extends AgentDefinition ? E : E extends WorkflowDefinition ? LoomInput extends ExecInput<E> ? ExecOutput<E> extends JsonResult<ExecOutput<E>> ? E : never : never : E extends LoomEntry ? E : never;",
-      "const checked: Entry<typeof entry> = entry; void checked;",
-      ...(agent
-        ? [
-            `import * as agentModule from ${sourceImport(agent)};`,
-            `const mainAgent: AgentDefinition = agentModule[${JSON.stringify(agent.export)}]; void mainAgent;`,
-          ]
-        : []),
-    ].join("\n"),
+  const lines = [
+    'import type { AgentDefinition, CheckedEntry, LoomInput, LoomSchema, LoomSchemaOutput } from "@intloom/loom-sdk";',
+  ];
+  const assertionFields = new Map<number, string>();
+  function addAssertion(field: string, ...statements: string[]) {
+    for (const statement of statements) {
+      lines.push(statement);
+      assertionFields.set(lines.length, field);
+    }
+  }
+  if (inputSchema)
+    addAssertion(
+      "inputSchema",
+      `import * as inputModule from ${sourceImport(inputSchema)};`,
+      `const publicSchema = inputModule[${JSON.stringify(inputSchema.export)}];`,
+      "const checkedSchema: LoomSchema = publicSchema; void checkedSchema;",
+      "type PublicInput = LoomSchemaOutput<typeof publicSchema>;",
+    );
+  else lines.push("type PublicInput = LoomInput;");
+  addAssertion(
+    "entry",
+    `import * as entryModule from ${sourceImport(entry)};`,
+    `const entry = entryModule[${JSON.stringify(entry.export)}];`,
+    "const checked: CheckedEntry<typeof entry, PublicInput> = entry; void checked;",
   );
+  if (agent)
+    addAssertion(
+      "agent",
+      `import * as agentModule from ${sourceImport(agent)};`,
+      `const mainAgent: AgentDefinition = agentModule[${JSON.stringify(agent.export)}]; void mainAgent;`,
+    );
+  await writeFile(assertion, lines.join("\n"));
   const authorConfig = join(project.root, "tsconfig.json");
   let hasConfig = true;
   try {
@@ -96,13 +113,22 @@ export async function compile(
         noEmitOnError: true,
         declaration: true,
         declarationMap: false,
-        sourceMap: false,
+        sourceMap: true,
+        inlineSources: true,
         inlineSourceMap: false,
+        sourceRoot: "",
+        mapRoot: "",
         incremental: false,
         composite: false,
         rewriteRelativeImportExtensions: true,
       },
-      files: [entry.source, ...(agent ? [agent.source] : []), assertion],
+      files: [
+        ...new Set(
+          [entry.source, agent?.source, inputSchema?.source, assertion].filter(
+            (file) => file !== undefined,
+          ),
+        ),
+      ],
       include: [],
       exclude: [],
     }),
@@ -130,7 +156,10 @@ export async function compile(
         ...(!generated
           ? { line: Number(match[2]), column: Number(match[3]) }
           : {}),
-        message: `${generated ? "Entry/agent contract: " : ""}${match[5]}`,
+        ...(generated
+          ? { path: [assertionFields.get(Number(match[2])) ?? "entry"] }
+          : {}),
+        message: `${generated ? "Loom declaration contract: " : ""}${match[5]}`,
       });
     } else if (line.trim()) {
       diagnostics.push({ code: "TYPESCRIPT", message: line.trim() });
@@ -159,12 +188,21 @@ export async function checkImports(
     const [imports] = parse(await readFile(file, "utf8"));
     for (const imported of imports) {
       const specifier = imported.specifier;
-      if (
-        specifier == null ||
-        isBuiltin(specifier) ||
-        (imported.type === "dynamic" && imported.glob)
-      )
+      if (specifier == null || (imported.type === "dynamic" && imported.glob))
         continue;
+      if (isBuiltin(specifier)) {
+        if (
+          ["fs", "fs/promises", "child_process"].includes(
+            specifier.replace(/^node:/, ""),
+          )
+        )
+          diagnostics.push({
+            code: "UNMANAGED_CAPABILITY",
+            file: relative(stage, file),
+            message: `Import '${specifier}' must use the corresponding Kernel context capability instead`,
+          });
+        continue;
+      }
       if (specifier.startsWith(".")) {
         const target = resolve(dirname(file), specifier);
         if (!isWithin(stage, target))
@@ -188,7 +226,10 @@ export async function checkImports(
         const name = specifier.startsWith("@")
           ? specifier.split("/").slice(0, 2).join("/")
           : specifier.split("/")[0];
-        if (!name || !Object.hasOwn(dependencies, name))
+        if (
+          !name ||
+          (name !== project.package.name && !Object.hasOwn(dependencies, name))
+        )
           diagnostics.push({
             code: "UNDECLARED_DEPENDENCY",
             file: relative(stage, file),

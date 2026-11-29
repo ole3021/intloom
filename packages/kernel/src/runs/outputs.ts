@@ -1,23 +1,22 @@
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type {
-  ArtifactRef,
-  CompiledLoom,
-  ExecutionResult,
-  OutputIssue,
-  RunResult,
-} from "@intloom/loom-sdk";
+import type { CompiledLoom } from "@intloom/loom-sdk";
 import { isWithin, resolvePath } from "../paths.ts";
 import type { RunRecord } from "./contracts.ts";
+import type { ArtifactRef, OutputIssue, RunResult } from "./result.ts";
+import type { ExecutionResult } from "../executions/contracts.ts";
 
 export async function collectOutputs(
   run: RunRecord,
   manifest: CompiledLoom,
   execution: ExecutionResult,
+  dataDir: string,
 ): Promise<RunResult> {
   const issues: OutputIssue[] = [];
   const result: Record<string, ArtifactRef> = {};
-  const outputs = Object.entries(manifest.output ?? {});
+  const outputs = Object.entries(
+    run.entryKind === "code" ? (manifest.output ?? {}) : {},
+  );
   for (const [name, output] of outputs) {
     const paths = output.type === "files" ? output.paths : [output.path];
     const available: string[] = [];
@@ -69,11 +68,12 @@ export async function collectOutputs(
   return {
     runId: run.runId,
     execution,
+    files: run.files,
     outputs: {
       ...check,
       result,
       current:
-        run.scope === "workspace" ||
+        !isWithin(dataDir, run.workDir) ||
         (execution.status === "succeeded" && check.status === "ready")
           ? result
           : {},

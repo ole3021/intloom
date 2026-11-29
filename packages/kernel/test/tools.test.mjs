@@ -12,13 +12,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import {
-  ExecutionCancelledError,
-  ExecutionRejectedError,
-  TextEncodingError,
-  withTempDir,
-} from "@intloom/loom-sdk";
-import { createToolScope } from "../dist/index.js";
+import { TextEncodingError, withTempDir } from "@intloom/loom-sdk";
+import { createToolScope, LoomError } from "../dist/index.js";
 
 async function scope(t, options = {}) {
   const directory = await mkdtemp(join(tmpdir(), "intloom-tools-"));
@@ -152,21 +147,18 @@ test("cancellation stops a running process before temporary cleanup and blocks n
     });
   });
   await assert.rejects(running, {
-    name: "ExecutionCancelledError",
+    type: "cancelled",
     message: "User stopped validation",
   });
   assert.deepEqual(await readdir(tools.tempDir), []);
-  await assert.rejects(
-    tools.fs.read({ path: temporary }),
-    ExecutionCancelledError,
-  );
+  await assert.rejects(tools.fs.read({ path: temporary }), LoomError);
   await assert.rejects(
     tools.process.run({
       command: process.execPath,
       args: [],
       cwd: tools.tempDir,
     }),
-    ExecutionCancelledError,
+    LoomError,
   );
   assert.deepEqual(await tools.close(), []);
 });
@@ -194,7 +186,7 @@ test("cleanup stops managed process descendants and removes abandoned temporary 
     ],
     cwd: directory,
   });
-  const rejected = assert.rejects(running, ExecutionCancelledError);
+  const rejected = assert.rejects(running, LoomError);
   await ready;
   assert.deepEqual(await tools.close(), []);
   await rejected;
@@ -221,14 +213,17 @@ test("temporary cleanup preserves the primary error and records removal failures
   assert.deepEqual(await readdir(tools.tempDir), []);
 });
 
-test("rejection is catchable by a parent and remains separate from available outputs", async (t) => {
+test("ordinary business errors do not change managed tool state", async (t) => {
   const tools = await scope(t);
   await tools.fs.write({
     path: join(tools.tempDir, "evidence.json"),
     content: '{"passed":false}',
   });
-  const child = async () => tools.reject({ reason: "Evidence did not pass" });
-  await assert.rejects(child(), ExecutionRejectedError);
+  const primary = new Error("Evidence did not pass");
+  const child = async () => {
+    throw primary;
+  };
+  await assert.rejects(child(), (error) => error === primary);
   assert.equal(
     await tools.fs.read({ path: join(tools.tempDir, "evidence.json") }),
     '{"passed":false}',
@@ -238,7 +233,7 @@ test("rejection is catchable by a parent and remains separate from available out
     try {
       await child();
     } catch (error) {
-      if (error instanceof ExecutionRejectedError) return "handled";
+      if (error === primary) return "handled";
       throw error;
     }
   };
@@ -348,6 +343,6 @@ test("choices, custom feedback, skip, false confirmation and cancellation have d
   assert.deepEqual(await skip, { status: "skipped" });
   const cancelled = tools.user.ask({ question: "Waiting", mode: "confirm" });
   tools.cancel();
-  await assert.rejects(cancelled, ExecutionCancelledError);
+  await assert.rejects(cancelled, { type: "cancelled" });
   assert.deepEqual(tools.interactions.list(), []);
 });

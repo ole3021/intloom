@@ -19,9 +19,9 @@ import type { Page, PageOptions } from "./persistence/pagination.ts";
 import type { StoreHandle } from "./store/contracts.ts";
 import { openDatabase } from "./persistence/database.ts";
 import { systemSchema } from "./persistence/schema.ts";
-import { migrateSystem } from "./persistence/migrations.ts";
 import { installations } from "./installations/catalog.ts";
-import { dataRoot, type DataOptions } from "./paths.ts";
+import { dataRoot, loomDataKey, type DataOptions } from "./paths.ts";
+import type { LoomBinding } from "./installations/contracts.ts";
 import { records } from "./executions/records.ts";
 import { openBoundStore } from "./store/sqlite.ts";
 import { runRecords } from "./runs/records.ts";
@@ -60,8 +60,7 @@ export async function openDataResources(options: DataOptions = {}) {
   const database = await openDatabase(
     join(dataDir, "system.sqlite"),
     systemSchema,
-    2,
-    migrateSystem,
+    6,
   );
   const packages = installations(database, dataDir);
   const executions = records(database, dataDir);
@@ -85,6 +84,21 @@ export async function openDataResources(options: DataOptions = {}) {
     }
   }
 
+  function getStore(owner: string | undefined): Promise<KeyValueStorage> {
+    return operation(async () => {
+      let opening = stores.get(owner);
+      if (!opening) {
+        opening = openBoundStore(dataDir, owner).catch((error: unknown) => {
+          stores.delete(owner);
+          throw error;
+        });
+        stores.set(owner, opening);
+      }
+      const { get, set, delete: remove, list } = await opening;
+      return { get, set, delete: remove, list };
+    });
+  }
+
   const data: KernelData = {
     dataDir,
     registerInstallation(input) {
@@ -95,25 +109,7 @@ export async function openDataResources(options: DataOptions = {}) {
       return packages.get(identity);
     },
     getStore(loomId) {
-      return operation(async () => {
-        const owner = loomIdSchema.optional().parse(loomId);
-        let opening = stores.get(owner);
-        if (!opening) {
-          opening = openBoundStore(dataDir, owner).catch((error: unknown) => {
-            stores.delete(owner);
-            throw error;
-          });
-          stores.set(owner, opening);
-        }
-        const handle = await opening;
-        const store: KeyValueStorage = {
-          get: handle.get,
-          set: handle.set,
-          delete: handle.delete,
-          list: handle.list,
-        };
-        return store;
-      });
+      return getStore(loomIdSchema.optional().parse(loomId));
     },
     async createExecution(input) {
       ensureOpen();
@@ -161,5 +157,10 @@ export async function openDataResources(options: DataOptions = {}) {
       return closing;
     },
   };
-  return { data, runs };
+  return {
+    data,
+    runs,
+    recordToolCall: executions.recordToolCall,
+    getLoomStore: (loom: LoomBinding) => getStore(loomDataKey(loom)),
+  };
 }

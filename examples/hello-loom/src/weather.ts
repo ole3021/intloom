@@ -3,8 +3,6 @@ import { z } from "zod";
 const placeName = z.array(z.object({ value: z.string().trim() })).catch([]);
 const area = z.object({
   areaName: placeName,
-  region: placeName,
-  country: placeName,
 });
 const temperature = z
   .string()
@@ -47,17 +45,14 @@ export function readWeather(data: unknown) {
   const sky = (Object.keys(codes) as Condition[]).find((key) =>
     codes[key].includes(code),
   );
-  const place = [
-    ...new Set(
-      [
-        nearby?.areaName[0]?.value,
-        nearby?.region[0]?.value,
-        nearby?.country[0]?.value,
-      ].filter(Boolean),
-    ),
-  ].join(", ");
-  return { place, celsius: current?.temp_C ?? null, sky: sky ?? null };
+  return {
+    city: nearby?.areaName[0]?.value || null,
+    celsius: current?.temp_C ?? null,
+    sky: sky ?? null,
+  };
 }
+
+export type Weather = ReturnType<typeof readWeather>;
 
 export async function localWeather(signal: AbortSignal) {
   signal.throwIfAborted();

@@ -1,6 +1,6 @@
 {
   "name": "intloom-workspace",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "packageManager": "bun@1.4.4",
@@ -21,7 +21,7 @@
     "check": "node scripts/check-dev-toolchain.ts && biome check . && bun run typecheck",
     "lint": "biome lint .",
     "format": "biome format --write .",
-    "test": "turbo run @intloom/cli#build && bun run --workspaces --if-present test && node --test test/engineering/*.test.*",
+    "test": "turbo run @intloom/cli#build && bun run --workspaces --if-present test && node --test test/engineering/*.test.* test/integration/*.test.mjs",
     "test:e2e": "node --test test/e2e/npm/*.test.mjs",
     "verify": "bun run check && bun run build && bun run test && bun run test:e2e",
     "release:prepare": "node scripts/prepare-release-candidate.ts"

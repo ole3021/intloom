@@ -26,6 +26,12 @@ export interface CleanupFailure {
   readonly message: string;
 }
 
+export type AuthorizeFile = (
+  path: string,
+  operation: "read" | "write" | "remove",
+  followFinal?: boolean,
+) => Promise<string>;
+
 function fileType(info: {
   isFile(): boolean;
   isDirectory(): boolean;
@@ -43,11 +49,7 @@ function fileType(info: {
 export function createFileTools(
   signal: AbortSignal,
   processes: Processes,
-  authorize: (
-    path: string,
-    operation: "read" | "write",
-    followFinal?: boolean,
-  ) => Promise<string> = async (path) => path,
+  authorize: AuthorizeFile = async (path) => path,
 ) {
   const directories = new Set<string>();
   const operations = new Set<Promise<unknown>>();
@@ -152,7 +154,7 @@ export function createFileTools(
     remove: (input) =>
       track(async () => {
         const { path: requested, recursive } = fileInputs.remove.parse(input);
-        const path = await authorize(requested, "write", false);
+        const path = await authorize(requested, "remove", false);
         if (directories.has(path) && recursive) return removeTemporary(path);
         signal.throwIfAborted();
         await processes.stop(path);

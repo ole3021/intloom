@@ -1,9 +1,27 @@
-import { pathToFileURL } from "node:url";
-import { bindingSchema, errorMessage, Peer } from "./protocol.ts";
+import { z } from "zod";
+import { fromErrorData, LoomError, toErrorData } from "../errors.ts";
+import { callAgent, type WorkerBindings } from "./agent-call.ts";
+import { callCode, describeInput, prepareCall } from "./call.ts";
 import { executionContext } from "./context.ts";
-import type { CompleteExecution } from "./contracts.ts";
+import { beginResultSchema, bindingSchema, Peer } from "./protocol.ts";
+import { callWorkflow } from "./workflow.ts";
+import { getRuntimeInfo } from "./runtime-info.ts";
+import type { ExecutionMetadata } from "./contracts.ts";
 
+const controller = new AbortController();
+const signal = controller.signal;
 let execution: ReturnType<typeof executionContext> | undefined;
+let invokeTool: Parameters<WorkerBindings["bindTool"]>[0];
+const worker: WorkerBindings = {
+  bindContext: (context) => {
+    execution = context;
+  },
+  bindTool: (handler) => {
+    invokeTool = handler;
+  },
+};
+let metadata: ExecutionMetadata | undefined;
+const answerSchema = z.strictObject({ id: z.uuid(), answer: z.unknown() });
 const peer = new Peer(
   (message) =>
     new Promise<void>((resolve, reject) => {
@@ -16,37 +34,88 @@ const peer = new Peer(
       );
     }),
   async (operation, data) => {
+    if (operation === "agent.tool" && invokeTool) return invokeTool(data);
     if (operation !== "answer" || !execution)
       throw new Error(`Unexpected host request: ${operation}`);
-    return execution.answer(data);
+    const { id, answer } = answerSchema.parse(data);
+    return execution.interactions.submit(id, answer);
   },
-  (error) => {
-    process.stderr.write(errorMessage(error));
-    process.exit(1);
-  },
-  (reason) => execution?.cancel(reason),
+  () => process.exit(1),
+  (reason) => controller.abort(new LoomError("cancelled", reason)),
 );
+
+function unhandled(cause: unknown) {
+  if (signal.aborted) return;
+  const error = new LoomError("execution", "Unhandled Code failure", {
+    cause,
+    details: { stage: "fn" },
+  });
+  controller.abort(error);
+  void peer.request("stop", toErrorData(error)).catch(() => {});
+}
 process.on("message", (message) => peer.receive(message));
 process.on("disconnect", () => {
-  execution?.cancel("Scheduling host disconnected");
+  controller.abort(new LoomError("cancelled", "Scheduling host disconnected"));
   peer.close();
   process.exit(1);
 });
-process.on("unhandledRejection", (error) => execution?.fail(error));
-process.on("uncaughtException", (error) => execution?.fail(error));
+process.on("unhandledRejection", unhandled);
+process.on("uncaughtException", unhandled);
+
 try {
   const binding = bindingSchema.parse(await peer.request("ready", {}));
-  execution = executionContext(peer, binding);
-  let completion: CompleteExecution;
   try {
-    const module = await import(pathToFileURL(binding.module).href);
-    completion = await execution.run(module[binding.export]);
-  } catch (error) {
-    completion = { result: { status: "failed", reason: errorMessage(error) } };
+    signal.throwIfAborted();
+    if (binding.mode === "inspect") {
+      const { inputSchema } = await prepareCall(binding);
+      await peer.request(
+        "inspected",
+        describeInput(inputSchema, binding.inputSchema ? "custom" : "default"),
+      );
+    } else {
+      const completion =
+        binding.entry.kind === "workflow"
+          ? await callWorkflow(binding, peer, signal, worker)
+          : binding.entry.kind === "agent"
+            ? await callAgent(binding, peer, signal, worker)
+            : await callCode(binding, signal, async (input) => {
+                const ready = beginResultSchema.parse(
+                  await peer.request("begin", {
+                    kind: "code",
+                    input,
+                    runtime: getRuntimeInfo(),
+                  }),
+                );
+                metadata = ready.metadata;
+                execution = executionContext(
+                  peer,
+                  binding,
+                  ready.executionId,
+                  signal,
+                );
+                return { input: ready.input, execution, metadata };
+              });
+      if (completion.result.status !== "succeeded")
+        controller.abort(fromErrorData(completion.result.error));
+      await peer.request("done", completion);
+    }
+  } catch (cause) {
+    const error =
+      cause instanceof LoomError
+        ? cause
+        : new LoomError(
+            binding.mode === "inspect" ? "load" : "internal",
+            "Could not prepare or complete the Loom call",
+            { cause },
+          );
+    controller.abort(error);
+    await peer.request("done", {
+      result: { status: "failed", error: toErrorData(error) },
+      ...(metadata === undefined ? {} : { metadata }),
+    });
   }
-  await peer.request("done", completion);
   process.exit(0);
-} catch (error) {
-  process.stderr.write(errorMessage(error));
+} catch {
+  process.stderr.write("Loom execution protocol failed\n");
   process.exit(1);
 }

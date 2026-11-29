@@ -1,34 +1,22 @@
 import { execFile, spawn } from "node:child_process";
-import { realpath } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { Peer, type RequestHandler } from "./protocol.ts";
+import { dependencyReadRoots } from "../installations/dependencies.ts";
 
 export async function launchExecution(options: {
   nodePath: string;
-  installationDir: string;
+  readRoots: readonly string[];
   workDir: string;
   env: Readonly<Record<string, string>>;
   handle: RequestHandler;
   onProcess: (pid: number, active: boolean) => void;
 }) {
   const kernelRoot = fileURLToPath(new URL("../../", import.meta.url));
-  const sdkRoot = dirname(
-    dirname(fileURLToPath(import.meta.resolve("@intloom/loom-sdk"))),
-  );
-  const zodRoot = dirname(fileURLToPath(import.meta.resolve("zod")));
-  const semverRoot = dirname(
-    createRequire(import.meta.resolve("@intloom/loom-sdk")).resolve(
-      "semver/package.json",
-    ),
-  );
-  const roots = await Promise.all(
-    [kernelRoot, sdkRoot, zodRoot, semverRoot, options.installationDir].map(
-      (path) => realpath(path),
-    ),
-  );
+  const roots = new Set([
+    ...(await dependencyReadRoots(kernelRoot, ["@intloom/loom-sdk", "zod"])),
+    ...options.readRoots,
+  ]);
   const allowNet =
     options.nodePath === process.execPath && !process.versions.bun
       ? process.allowedNodeEnvironmentFlags.has("--allow-net")
@@ -44,7 +32,7 @@ export async function launchExecution(options: {
     [
       "--permission",
       ...(allowNet ? ["--allow-net"] : []),
-      ...roots.map((path) => `--allow-fs-read=${path}`),
+      ...[...roots].map((path) => `--allow-fs-read=${path}`),
       fileURLToPath(new URL("./runner.js", import.meta.url)),
     ],
     {
@@ -54,7 +42,6 @@ export async function launchExecution(options: {
     },
   );
   let failure: Error | undefined;
-  let stderr = "";
   let closed = false;
   const peer = new Peer(
     (message) =>
@@ -73,10 +60,7 @@ export async function launchExecution(options: {
   );
   child.on("message", (message) => peer.receive(message));
   child.stdout?.resume();
-  child.stderr?.on("data", (bytes: Buffer) => {
-    if (stderr.length < 16_384)
-      stderr += bytes.toString("utf8").slice(0, 16_384 - stderr.length);
-  });
+  child.stderr?.resume();
   child.on("error", (error) => {
     failure ??= error;
   });
@@ -93,9 +77,7 @@ export async function launchExecution(options: {
       const error =
         failure ??
         (code !== 0
-          ? new Error(
-              `Execution process exited (${signal ?? code}): ${stderr.trim()}`,
-            )
+          ? new Error(`Execution process exited (${signal ?? code})`)
           : undefined);
       resolve({ code, signal, ...(error ? { error } : {}) });
     });
