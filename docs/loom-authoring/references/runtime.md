@@ -131,21 +131,23 @@ An Agent EXE may have several model rounds and Code tool calls. The host model a
 
 ### RUN state, updates and results
 
-The agreed direction separates three responsibilities. The operation names below illustrate the intended boundary; the new state/result contracts are not implemented yet:
+Hosts can read state, follow changes and independently wait for the terminal result:
 
 | Operation | Responsibility |
 | --- | --- |
 | `getRunState(runId)` | Current complete execution-state snapshot and a matching event cursor, for running or terminal RUNs |
-| `observeRun(runId, { cursor })` | Ordered state changes sufficient to update that snapshot without routinely fetching it again |
-| `getRunResult(runId)` | Terminal business result and confirmed file changes, independent of state display |
+| `observeRunState(runId, { cursor, signal? })` | Ordered state changes across explicit continuation of the same RUN; see the [Kernel consumer example](../../../packages/kernel/README.md#following-the-state-of-one-run) |
+| `listRunJournal(runId, options?)`, `getRunJournal(journalId)` | Read ordered facts and open a selected entry's historical detail; see [history and results](../../../packages/kernel/README.md#reading-history-and-results) |
+| `getRunResult(runId)` | Immediately distinguish a missing RUN, a result not yet ready, and a ready result |
+| `waitRun(runId)` | Wait for the terminal result, including business value and confirmed files, independent of state display |
 
 RunState is Kernel execution state, not the author's business `state`. It covers lifecycle/conclusion, source/identity, necessary invocation/progress/interaction/diagnostic information and result availability; it is not a dump of all historical events or business result bodies. The snapshot and cursor must describe the same consistent read point. Clients then resume after that cursor and apply typed changes to the matching part of their local state.
 
-The implemented RUN terminal result already has a task-level `value` and `files`; flat Workflow terminal commits supply that value. A future separate `getRunResult` read should use this RUN result rather than derive a Workflow outcome from an EXE. The new state-only snapshot/update contracts remain pending.
+The RUN terminal result has a task-level `value` and `files`; flat Workflow terminal commits supply that value.
 
 State events need the relevant changed data, not merely an execution ID that forces a refetch. Business result bodies do not travel through the state stream. On completion, a result-available notification enables a separate result read. A reconnect resumes from the last applied cursor; explicit replay gaps may require a fresh snapshot, not every ordinary event.
 
-`getRunResult` is terminal-only. Before completion it reports not-ready explicitly; a legitimate `void` business return cannot be confused with not-ready. Confirmed file changes from a failed/cancelled RUN remain real facts. Workflow business values come from terminal Step commits, not the last EXE; project current outputs are not fabricated as this RUN's writes.
+`resultReady` distinguishes an unfinished RUN from a legitimate `void` business return. Confirmed file changes from a failed/cancelled RUN remain real facts. Workflow business values come from terminal Step commits, not the last EXE; project current outputs are not fabricated as this RUN's writes.
 
 The initial timing choice is T1: derive RUN/phase/EXE-record spans from existing timestamps and phase events, without adding internal fn/schema/tool timing. A recorded EXE span is not pure fn or CPU time. In-progress elapsed display must distinguish an observation time from the last record update, and must not cause a server write/event every second. New timing-read fields remain to be finalized with the state/result projections.
 

@@ -1,0 +1,38 @@
+.viewport {
+  position: relative;
+  overflow: hidden;
+  height: var(--ticker-height);
+  display: flex;
+  align-items: center;
+  background: var(--site-color-accent);
+  color: var(--site-color-background);
+  font: var(--site-type-label);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.track,
+.group {
+  display: flex;
+  width: max-content;
+  align-items: center;
+}
+.track {
+  will-change: transform;
+}
+.group {
+  flex-shrink: 0;
+}
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 36px;
+  padding-right: 36px;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.item::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+}

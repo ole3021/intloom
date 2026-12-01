@@ -18,6 +18,8 @@ Read [Loom implementation status](../loom-authoring/references/status.md) for th
 | `bun run verify` | Run check, build, test and package-consumption checks |
 | `bun run build:dev` | Build the CLI and install the `intloom-dev` development command |
 
+Biome checks the website in `apps/site`. The imported standalone homepage reference, its bundled preview, and the design skill's copy are retained as design snapshots rather than formatted as application sources.
+
 `bun run release:prepare` reports that release preparation is paused and exits unsuccessfully. Release/deployment workflows remain disabled. `Framework CI` runs verification on Linux and macOS, then consumes the same uploaded framework archives on Node 22.22.0, 24.0.0 and 26.0.0. These are engineering checks, not release certification.
 
 On a fresh checkout, prepare the workspace authoring binaries after the first frozen install:
@@ -49,7 +51,7 @@ For an isolated launcher, run `bun run build:dev --bin-dir /path/to/bin`. Add th
 - Native Studio: `bun run --cwd apps/app dev`. Electrobun may need its native platform dependencies.
 - Website: `bun run --cwd apps/site dev`.
 
-Studio is a shell without Kernel integration. The website contains static placeholder pages. Its Cloudflare configuration serves `dist/` as static assets.
+Studio is a shell without Kernel integration. The website renders the English and Chinese homepage and Loom catalog, and reads the English Markdown in this documentation directory. Its Cloudflare configuration serves `dist/` as static assets.
 
 ## Test scope
 

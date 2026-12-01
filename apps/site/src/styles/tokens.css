@@ -1,0 +1,150 @@
+:root {
+  --site-link-color: var(--site-color-accent-light);
+  --site-link-active: var(--site-color-text);
+  --site-link-border: #565656;
+  --site-color-background: #0f0f0f;
+  --site-color-surface: #282828;
+  --site-color-surface-raised: #333;
+  --site-color-text: #ededed;
+  --site-color-muted: #adadad;
+  --site-color-border: #363636;
+  --site-color-accent: #1ed63b;
+  --site-color-accent-light: var(--site-color-accent);
+  --site-icon-stroke: 1.75;
+  --site-font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --site-font-mono:
+    ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono",
+    monospace;
+  --site-spacing-02: 4px;
+  --site-spacing-03: 8px;
+  --site-spacing-04: 12px;
+  --site-spacing-05: 16px;
+  --site-spacing-06: 24px;
+  --site-spacing-07: 32px;
+  --site-spacing-08: 40px;
+  --site-spacing-09: 48px;
+  --site-spacing-10: 64px;
+  --site-spacing-11: 80px;
+  --site-text-display: clamp(2.5rem, 6vw, 6rem);
+  --site-text-section: clamp(2rem, 4.2vw, 4.25rem);
+  --site-text-title: clamp(1.375rem, 2.25vw, 2.125rem);
+  --site-text-lead: clamp(1.125rem, 1.5vw, 1.25rem);
+  --site-text-body: clamp(1rem, 1.3vw, 1.125rem);
+  --site-text-control: 1rem;
+  --site-text-note: 0.875rem;
+  --site-text-label: 0.75rem;
+  --site-text-caption: 0.75rem;
+  --site-text-nav: 0.875rem;
+  --site-weight-normal: 400;
+  --site-weight-heading: 500;
+  --site-weight-emphasis: 600;
+  --site-weight-strong: 700;
+  --site-leading-body: 1.75;
+  --site-leading-heading: 1.12;
+  --site-type-label:
+    var(--site-weight-emphasis) var(--site-text-label) / 1.333333
+    var(--site-font-mono);
+  --site-type-control:
+    var(--site-weight-normal) 0.875rem / 1.285714 var(--site-font-mono);
+  --site-type-note:
+    var(--site-weight-normal) var(--site-text-note) / 1.7 var(--site-font-mono);
+  --site-type-code:
+    var(--site-weight-normal) var(--site-text-note) / 1.75 var(--site-font-mono);
+  --site-header-height: 44px;
+  --site-section-space: clamp(2.5rem, 5vw, 5rem);
+  --site-column-gap: clamp(1.5rem, 4vw, 4rem);
+  --site-panel-inset: clamp(1rem, 2.25vw, 2rem);
+  --site-notice-height: var(--site-spacing-07);
+  --site-ticker-height: 56px;
+  --site-rail-width: var(--site-spacing-06);
+  --site-section-inset: var(--site-spacing-10);
+  --site-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+}
+
+:root:has(.rspress-doc) {
+  --rp-nav-height: var(--site-header-height);
+  --rp-sidebar-width: 272px;
+  --rp-outline-width: 224px;
+  --rp-content-padding-x: clamp(20px, 4vw, 64px);
+  --rp-content-padding-y: var(--site-spacing-08);
+  --rp-code-font-size: var(--site-text-note);
+  --rp-c-brand: var(--site-color-accent);
+  --rp-c-brand-light: var(--site-color-accent-light);
+  --rp-c-brand-lighter: color-mix(
+    in srgb,
+    var(--site-color-accent-light) 75%,
+    white
+  );
+  --rp-c-brand-dark: color-mix(in srgb, var(--site-color-accent) 85%, black);
+  --rp-c-brand-darker: color-mix(in srgb, var(--site-color-accent) 70%, black);
+  --rp-c-brand-tint: color-mix(
+    in srgb,
+    var(--site-color-accent) 14%,
+    transparent
+  );
+  --rp-c-bg: var(--site-color-background);
+  --rp-c-bg-soft: var(--site-color-surface);
+  --rp-c-bg-mute: var(--site-color-surface-raised);
+  --rp-c-divider-light: var(--site-color-border);
+  --rp-c-text-code: var(--site-color-text);
+  --rp-c-text-1: var(--site-color-text);
+  --rp-c-text-2: var(--site-color-muted);
+  --rp-c-link: var(--site-color-accent);
+  --rp-radius: 0px;
+  --rp-radius-small: 0px;
+}
+
+.home-frame {
+  --bg: var(--site-color-background);
+  --text: var(--site-color-text);
+  --surface: var(--site-color-surface);
+  --rule: var(--site-color-border);
+  --gutter: clamp(14px, 2.2vw, 36px);
+  --notice-height: 30px;
+  --ticker-height: 32px;
+  --foot-height: 52px;
+}
+@media (max-width: 640px) {
+  :root {
+    --site-header-height: 88px;
+  }
+}
+@media (max-width: 520px) {
+  .home-frame {
+    --gutter: var(--site-spacing-05);
+    --foot-height: 84px;
+  }
+}
+
+@media (min-width: 1700px) {
+  :root {
+    --site-rail-width: var(--site-spacing-08);
+    --site-section-inset: var(--site-spacing-11);
+  }
+}
+@media (max-width: 1100px) {
+  :root {
+    --site-rail-width: var(--site-spacing-05);
+    --site-section-inset: var(--site-spacing-07);
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --site-text-display: clamp(2rem, 7.5vw, 3.5rem);
+    --site-text-control: 0.9375rem;
+    --site-text-note: 0.8125rem;
+    --site-text-label: 0.75rem;
+    --site-text-caption: 0.6875rem;
+    --site-rail-width: var(--site-spacing-04);
+    --site-section-inset: var(--site-spacing-06);
+  }
+}
+@media (max-width: 480px) {
+  :root {
+    --site-text-display: clamp(1.75rem, 9.5vw, 2.875rem);
+    --site-text-nav: 0.8125rem;
+    --site-rail-width: var(--site-spacing-03);
+    --site-section-inset: var(--site-spacing-05);
+  }
+}

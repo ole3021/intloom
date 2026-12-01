@@ -7,8 +7,10 @@ import {
   parseBoundary,
   prepareCall,
   validateData,
+  validateBoundaryData,
 } from "./call.ts";
 import { executionContext } from "./context.ts";
+import { observeBoundary } from "./boundary.ts";
 import type { CompleteExecution, ExecResult } from "./contracts.ts";
 import { getRuntimeInfo } from "./runtime-info.ts";
 import {
@@ -42,12 +44,10 @@ export async function callWorkflow(
   const nodes = prepared.entry.value.steps;
   let progress = binding.workflow;
   if (!progress) {
-    const input = await parseBoundary(
-      prepared.inputSchema,
-      binding.input,
-      "input",
+    const input = await observeBoundary(peer, "entry.input.schema", () =>
+      parseBoundary(prepared.inputSchema, binding.input, "input"),
     );
-    validateData(input, "input");
+    await validateBoundaryData(peer, input, "input");
     signal.throwIfAborted();
     progress = workflowProgressSchema.parse(
       await peer.request("workflow.prepare", { input, first: nodes[0]?.name }),
@@ -79,15 +79,21 @@ export async function callWorkflow(
     const transform = node.input?.transform as
       | ((value: unknown, step: typeof view) => unknown)
       | undefined;
-    const supplied = transform ? await transform(before, view) : before;
+    const supplied = transform
+      ? await observeBoundary(peer, "step.input.transform", () =>
+          transform(before, view),
+        )
+      : before;
     const definition = node.exec;
     const inputSchema =
       node.input?.schema ??
       ("fn" in definition ? definition.inputSchema : undefined);
     const parsed = inputSchema
-      ? await parseBoundary(inputSchema, supplied, "input")
+      ? await observeBoundary(peer, "step.input.schema", () =>
+          parseBoundary(inputSchema, supplied, "input"),
+        )
       : supplied;
-    validateData(parsed, "input");
+    await validateBoundaryData(peer, parsed, "input");
     signal.throwIfAborted();
     let completion: ExecResult;
     let executionId: string;
@@ -108,6 +114,7 @@ export async function callWorkflow(
         context,
         ready.metadata,
         signal,
+        peer,
         node.output?.schema ?? definition.outputSchema,
       );
     } else {
@@ -141,39 +148,49 @@ export async function callWorkflow(
       | ((value: unknown, step: typeof view) => unknown)
       | undefined;
     const raw = adapt
-      ? await adapt(value, view)
+      ? await observeBoundary(peer, "step.output.transform", () =>
+          adapt(value, view),
+        )
       : value === undefined
         ? {}
         : { data: value };
-    const checked = workflowStepResultSchema.safeParse(
-      raw === undefined ? {} : raw,
+    const result = await observeBoundary(peer, "step.output.validate", () => {
+      const checked = workflowStepResultSchema.safeParse(
+        raw === undefined ? {} : raw,
+      );
+      if (!checked.success)
+        throw new LoomError(
+          "validation",
+          `Step '${name}' did not return a Workflow result`,
+          { details: { stage: "step-output" } },
+        );
+      validateData(checked.data, "output");
+      return checked.data;
+    });
+    const next: string | null = await observeBoundary(
+      peer,
+      "step.route",
+      () => {
+        const route = result.next;
+        if (route === undefined) return nodes[index + 1]?.name ?? null;
+        if (route === "_completed_") return null;
+        if (node.next && Object.hasOwn(node.next, route)) {
+          const destination = node.next[route];
+          return destination === "_completed_" ? null : (destination ?? null);
+        }
+        throw new LoomError(
+          "validation",
+          `Unknown next route '${route}' in Step '${name}'`,
+        );
+      },
     );
-    if (!checked.success)
-      throw new LoomError(
-        "validation",
-        `Step '${name}' did not return a Workflow result`,
-        { details: { stage: "step-output" } },
-      );
-    validateData(checked.data, "output");
-    const route = checked.data.next;
-    let next: string | null;
-    if (route === undefined) next = nodes[index + 1]?.name ?? null;
-    else if (route === "_completed_") next = null;
-    else if (node.next && Object.hasOwn(node.next, route)) {
-      const destination = node.next[route];
-      next = destination === "_completed_" ? null : (destination ?? null);
-    } else
-      throw new LoomError(
-        "validation",
-        `Unknown next route '${route}' in Step '${name}'`,
-      );
     signal.throwIfAborted();
-    await peer.request("step.commit", { name, next, result: checked.data });
+    await peer.request("step.commit", { name, next, result });
     progress = {
       input: progress.input,
       next,
       previous: name,
-      steps: { ...progress.steps, [name]: checked.data },
+      steps: { ...progress.steps, [name]: result },
     };
   }
   return { result: { status: "succeeded" } };

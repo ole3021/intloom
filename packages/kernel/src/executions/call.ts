@@ -16,7 +16,8 @@ import { assertJsonValue } from "../persistence/json.ts";
 import type { ExecResult, ExecutionMetadata } from "./contracts.ts";
 import type { executionContext } from "./context.ts";
 import { executeCode } from "./execute.ts";
-import type { RunProcessBinding } from "./protocol.ts";
+import type { Peer, RunProcessBinding } from "./protocol.ts";
+import { observeBoundary } from "./boundary.ts";
 import { captureExecutionResult } from "./result.ts";
 
 function invalidExport(
@@ -123,6 +124,7 @@ export function validateData(
 
 export async function callCode(
   binding: RunProcessBinding,
+  peer: Peer,
   signal: AbortSignal,
   begin: (input: JsonValue) => Promise<{
     input: JsonValue;
@@ -141,15 +143,31 @@ export async function callCode(
   signal.throwIfAborted();
   if (prepared.entry.kind !== "code")
     throw new LoomError("load", "This runtime executes Code entries only");
-  const parsed = await parseBoundary(
-    prepared.inputSchema,
-    binding.input,
-    "input",
+  const parsed = await observeBoundary(peer, "entry.input.schema", () =>
+    parseBoundary(prepared.inputSchema, binding.input, "input"),
   );
   signal.throwIfAborted();
-  validateData(parsed, "input");
-  const { input, execution, metadata } = await begin(parsed);
-  return invokeCode(prepared.entry.value, input, execution, metadata, signal);
+  const validated = await validateBoundaryData(peer, parsed, "input");
+  const { input, execution, metadata } = await begin(validated);
+  return invokeCode(
+    prepared.entry.value,
+    input,
+    execution,
+    metadata,
+    signal,
+    peer,
+  );
+}
+
+export function validateBoundaryData(
+  peer: Peer,
+  value: unknown,
+  stage: "input" | "raw-output" | "output",
+) {
+  return observeBoundary(peer, `${stage}.json`, () => {
+    validateData(value, stage);
+    return value;
+  });
 }
 
 export async function invokeCode(
@@ -158,15 +176,18 @@ export async function invokeCode(
   execution: ReturnType<typeof executionContext>,
   metadata: ExecutionMetadata,
   signal: AbortSignal,
+  peer: Peer,
   outputSchema = definition.outputSchema,
 ): Promise<ExecResult> {
   return captureExecutionResult(metadata, signal, async () => {
     let raw: unknown;
     try {
-      raw = await executeCode(
-        definition.fn as CodeFn<JsonValue, unknown>,
-        input,
-        execution.context,
+      raw = await observeBoundary(peer, "code.fn", () =>
+        executeCode(
+          definition.fn as CodeFn<JsonValue, unknown>,
+          input,
+          execution.context,
+        ),
       );
     } catch (cause) {
       throw cause instanceof LoomError && cause.type !== "cancelled"
@@ -177,13 +198,21 @@ export async function invokeCode(
           });
     }
     signal.throwIfAborted();
-    if (raw !== undefined) validateData(raw, "raw-output");
-    let value: JsonValue | undefined = raw;
+    let value =
+      raw === undefined
+        ? undefined
+        : await validateBoundaryData(peer, raw, "raw-output");
     if (outputSchema) {
-      const parsedOutput = await parseBoundary(outputSchema, raw, "output");
+      const parsedOutput = await observeBoundary(
+        peer,
+        "component.output.schema",
+        () => parseBoundary(outputSchema, raw, "output"),
+      );
       signal.throwIfAborted();
-      if (parsedOutput !== undefined) validateData(parsedOutput, "output");
-      value = parsedOutput;
+      value =
+        parsedOutput === undefined
+          ? undefined
+          : await validateBoundaryData(peer, parsedOutput, "output");
     }
     await execution.drain();
     return value;

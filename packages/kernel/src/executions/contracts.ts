@@ -120,6 +120,7 @@ export type AgentAdapter = (
   request: AgentRequest,
   signal: AbortSignal,
   invokeTool?: AgentToolInvoker,
+  recordReceipt?: (facts: AgentFacts) => void,
 ) => Promise<{ text: string; facts: AgentFacts }>;
 
 const executionFields = {

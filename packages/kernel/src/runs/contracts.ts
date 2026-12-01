@@ -21,7 +21,8 @@ import {
   type LoomBinding,
 } from "../installations/contracts.ts";
 import type { RunFile, RunResult } from "./result.ts";
-import type { ExecutionResult } from "../executions/contracts.ts";
+import type { AgentFacts, ExecutionResult } from "../executions/contracts.ts";
+import { loomErrorDataSchema } from "../errors.ts";
 
 export const runIdSchema = z.uuid();
 export const runPhaseSchema = z.enum([
@@ -156,6 +157,13 @@ export interface RunQuery extends PageOptions {
   readonly loomId?: string;
   readonly phase?: RunPhase;
 }
+export interface RunSummary
+  extends Pick<
+    RunRecord,
+    "runId" | "loom" | "entryKind" | "phase" | "createdAt" | "updatedAt"
+  > {
+  readonly conclusion?: ExecutionResult["status"];
+}
 export const runQuerySchema = pageOptionsSchema.extend({
   loomId: loomIdSchema.optional(),
   phase: runPhaseSchema.optional(),
@@ -215,6 +223,70 @@ export type RunEventInput = RunEvent extends infer E
     ? Omit<E, "runId" | "sequence" | "cursor" | "at">
     : never
   : never;
+
+export interface JournalDetail<Attempt = number> {
+  readonly executionId?: string;
+  readonly attempt?: Attempt;
+  readonly cancellationReason?: string;
+  readonly continuation?: {
+    readonly reason: "failure" | "interruption";
+    readonly from?: { readonly name: string; readonly attempt?: number };
+    readonly target: string;
+  };
+  readonly internalOnly?: true;
+}
+
+export const boundaryFactSchema = z.strictObject({
+  boundary: z.enum([
+    "entry.input.schema",
+    "agent.input.transform",
+    "agent.input.schema",
+    "agent.output.decode",
+    "component.output.schema",
+    "agent.result.schema",
+    "step.input.transform",
+    "step.input.schema",
+    "step.output.transform",
+    "step.output.validate",
+    "step.route",
+    "input.json",
+    "output.json",
+    "raw-output.json",
+    "code.fn",
+    "agent.generate",
+    "tool.input.schema",
+  ]),
+  outcome: z.discriminatedUnion("status", [
+    z.strictObject({ status: z.enum(["started", "succeeded"]) }),
+    z.strictObject({ status: z.literal("failed"), error: loomErrorDataSchema }),
+  ]),
+});
+export type BoundaryFact = z.infer<typeof boundaryFactSchema>;
+export type BoundaryEntry = {
+  readonly type: "boundary";
+  readonly data: BoundaryFact & { readonly executionId?: string };
+};
+export type AgentReceiptEntry = {
+  readonly type: "agent-receipt";
+  readonly data: { readonly executionId: string; readonly facts: AgentFacts };
+};
+export type ToolCallEntry = {
+  readonly type: "tool-call";
+  readonly data: {
+    readonly executionId: string;
+    readonly call: import("../executions/contracts.ts").AgentToolCall;
+  };
+};
+export type RunFact =
+  | RunEventInput
+  | BoundaryEntry
+  | AgentReceiptEntry
+  | ToolCallEntry;
+export type JournalEntry<Attempt = number> = (
+  | RunEvent
+  | (Pick<RunEvent, "runId" | "sequence" | "cursor" | "at"> &
+      (BoundaryEntry | AgentReceiptEntry | ToolCallEntry))
+) & { readonly journal?: JournalDetail<Attempt> };
 
 export class RunInterruptedError extends Error {
   override readonly name = "RunInterruptedError";

@@ -39,6 +39,12 @@ export function cursorPosition(
   return parsed.position;
 }
 
+export function encodeCursor(scope: string, position: string | number) {
+  return Buffer.from(JSON.stringify({ version: 1, scope, position })).toString(
+    "base64url",
+  );
+}
+
 export function page<T>(
   rows: readonly T[],
   limit: number,
@@ -51,9 +57,7 @@ export function page<T>(
     entries,
     ...(rows.length > limit && last !== undefined
       ? {
-          nextCursor: Buffer.from(
-            JSON.stringify({ version: 1, scope, position: position(last) }),
-          ).toString("base64url"),
+          nextCursor: encodeCursor(scope, position(last)),
         }
       : {}),
   };

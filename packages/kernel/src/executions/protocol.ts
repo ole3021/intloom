@@ -68,6 +68,7 @@ export const inputDescriptionSchema = z.strictObject({
 const operationSchema = z.enum([
   "ready",
   "begin",
+  "journal.boundary",
   "execution.complete",
   "workflow.prepare",
   "step.start",
@@ -78,6 +79,7 @@ const operationSchema = z.enum([
   "inspected",
   "done",
   "answer",
+  "answer.confirm",
   "stop",
   "interaction.update",
   "fs.read",

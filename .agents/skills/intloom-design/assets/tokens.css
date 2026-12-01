@@ -1,0 +1,37 @@
+/* Intloom / portable token starter
+ * Approved primitives + current homepage reference defaults.
+ * Map into the target application's token system; do not import globally
+ * if it would override unrelated product surfaces.
+ */
+:root {
+  /* Approved brand */
+  --intloom-black: #0f0f0f;
+  --intloom-gray: #282828;
+  --intloom-green: #1ed63b;
+  /* Neutral reference defaults */
+  --intloom-background: var(--intloom-black);
+  --intloom-surface: var(--intloom-gray);
+  --intloom-accent: var(--intloom-green);
+  --intloom-text: #ededed;
+  --intloom-text-muted: #a8a8a8;
+  --intloom-text-subtitle: #bcbcbc;
+  --intloom-border: #363636;
+  --intloom-on-accent: var(--intloom-black);
+  --intloom-focus: var(--intloom-green);
+  /* Current homepage type, not locked for all clients */
+  --intloom-font-sans: "Helvetica Neue", Arial, sans-serif;
+  --intloom-font-mono:
+    ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  --intloom-site-gutter: clamp(14px, 2.2vw, 36px);
+  --intloom-site-frame-gap: clamp(0px, 2.2vw, 32px);
+  --intloom-site-nav-height: 36px;
+  --intloom-site-ticker-height: 32px;
+  --intloom-site-rule-width: 1px;
+  /* Approved reference Hero behavior; renderer consumes equivalent values */
+  --intloom-hero-stripe-fill: 0.72;
+  --intloom-hero-assemble-duration: 3100ms;
+  --intloom-hero-release-duration: 2300ms;
+  --intloom-hero-pointer-travel: 3.1%;
+  --intloom-hero-phrase-interval: 2900ms;
+  --intloom-hero-phrase-transition: 520ms;
+}

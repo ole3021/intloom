@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile, realpath } from "node:fs/promises";
 import { join } from "node:path";
-import { runResultSchema } from "@intloom/kernel";
+import { applyRunStateUpdate, runResultSchema } from "@intloom/kernel";
 import { assertEntryRecords } from "./entry-records.mjs";
 
 const kernelModule = import.meta.resolve("@intloom/kernel");
@@ -151,11 +151,41 @@ try {
       loom,
       input: { prompt: "A day in Suzhou with less walking." },
     });
+    let snapshot = await kernel.getRunState(runId);
     const result = runResultSchema.parse(await kernel.waitRun(runId));
+    const finished = await kernel.getRunState(runId);
+    assert.ok(snapshot.revision < finished.revision);
+    for await (const update of kernel.observeRunState(runId, {
+      cursor: snapshot.cursor,
+      signal: AbortSignal.timeout(10000),
+    })) {
+      snapshot = applyRunStateUpdate(snapshot, update);
+      if (snapshot.revision === finished.revision) break;
+    }
+    assert.deepEqual(snapshot, finished);
+    assert.equal(snapshot.state.agentExecutions, 1);
+    assert.deepEqual(snapshot.state.usage.totalTokens, {
+      known: 30,
+      reportedBy: 1,
+    });
+    assert.ok(!JSON.stringify(snapshot).includes(itinerary.plan.title));
+    assert.deepEqual(await kernel.getRunResult(runId), {
+      status: "ready",
+      result,
+    });
     assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
     assert.deepEqual(result.value, { data: itinerary });
     assert.deepEqual(result.files, []);
     const execution = await assertEntryRecords(kernel, "agent", result);
+    const { entries: facts } = await kernel.listRunJournal(runId, {
+      executionId: execution.executionId,
+    });
+    assert.deepEqual(
+      facts
+        .filter((fact) => fact.type === "agent-receipt")
+        .map((fact) => fact.usage.totalTokens),
+      [30],
+    );
     assert.equal(afterTool.executionId, execution.executionId);
     assert.equal(afterTool.completion, undefined);
     assert.deepEqual(afterTool.toolCalls, execution.toolCalls);

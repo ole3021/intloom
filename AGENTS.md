@@ -13,6 +13,14 @@
 - Keep single-use logic at its point of use. Introduce a helper when it earns its place.
 - Use exception handling when recovery or cleanup requires it. Keep a function together when it reads clearly as one operation.
 
+### Module design
+
+- **Module contracts and dependencies.** Give each module a clear contract and pass its dependencies in explicitly.
+- **Logic and effects.** Prefer functions. Keep core logic pure where practical and concentrate side effects at module boundaries.
+- **State and composition.** Prefer composition over inheritance. For stateful modules, favor factory functions that expose operations through a defined interface. Use classes when they are a better fit.
+
+These guidelines apply to IntLoom internals. Loom authors may use any coding style.
+
 ## Code organization
 
 - Keep package responsibilities explicit: `loom-sdk` owns shared author contracts and definitions, `compiler` owns preparation and build output, and `kernel` owns host/runtime capabilities and resources. SDK uses `loom/`, `exec/` and `tools/`; Compiler groups project reading, code inspection, resources and output around its shared preparation flow.

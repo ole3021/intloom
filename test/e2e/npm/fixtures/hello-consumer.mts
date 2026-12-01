@@ -38,6 +38,20 @@ export async function consume(runtime: KernelRuntime) {
     input: { nickname: "Ada" },
   });
   const result = await runtime.waitRun(runId);
+  const current = await runtime.getRunResult(runId);
+  for (const summary of (await runtime.listRuns()).entries) {
+    // @ts-expect-error Business inputs are available on getRun, not list rows.
+    void summary.input;
+  }
+  if (current.status === "ready" && current.result.runId !== runId)
+    throw new Error("Unexpected result identity");
+  const journal = await runtime.listRunJournal(runId);
+  for (const item of journal.entries) {
+    if (item.type !== "boundary" || item.status !== "failed") continue;
+    const detail = await runtime.getRunJournal(item.journalId);
+    if (detail?.type === "boundary" && detail.data.outcome.status === "failed")
+      throw new Error(detail.data.outcome.error.message);
+  }
   const error =
     result.execution.status === "succeeded"
       ? undefined

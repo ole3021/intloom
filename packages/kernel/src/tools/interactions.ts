@@ -26,8 +26,11 @@ export type SubmissionResult =
   | { readonly status: "accepted" }
   | { readonly status: "pending"; readonly interaction: Interaction };
 
-export class Interactions {
-  readonly #pending = new Map<
+export function createQuestionQueue(
+  signal: AbortSignal,
+  notify?: (interaction: Interaction) => void,
+) {
+  const questions = new Map<
     string,
     {
       interaction: Interaction;
@@ -37,24 +40,17 @@ export class Interactions {
     }
   >();
 
-  constructor(
-    private readonly signal: AbortSignal,
-    private readonly notify?: (interaction: Interaction) => void,
-  ) {
-    signal.addEventListener(
-      "abort",
-      () => {
-        for (const pending of this.#pending.values())
-          pending.reject(signal.reason);
-        this.#pending.clear();
-      },
-      { once: true },
-    );
-  }
-
-  readonly user: UserTools = {
+  signal.addEventListener(
+    "abort",
+    () => {
+      for (const pending of questions.values()) pending.reject(signal.reason);
+      questions.clear();
+    },
+    { once: true },
+  );
+  const user: UserTools = {
     ask: <const Q extends AskRequest>(input: Q): Promise<AskResult<Q>> => {
-      this.signal.throwIfAborted();
+      signal.throwIfAborted();
       const request = askRequestSchema.parse(input);
       const schema = createAnswerSchema(request);
       const interaction: Interaction = {
@@ -64,52 +60,60 @@ export class Interactions {
         issues: [],
       };
       return new Promise((resolve, reject) => {
-        this.#pending.set(interaction.id, {
+        questions.set(interaction.id, {
           interaction,
           schema,
           resolve: (result) => resolve(result as AskResult<Q>),
           reject,
         });
         try {
-          this.notify?.(structuredClone(interaction));
+          notify?.(structuredClone(interaction));
         } catch (error) {
-          this.#pending.delete(interaction.id);
+          questions.delete(interaction.id);
           reject(error);
         }
       });
     },
   };
 
-  list(): readonly Interaction[] {
-    return [...this.#pending.values()].map(({ interaction }) =>
+  function list(): readonly Interaction[] {
+    return [...questions.values()].map(({ interaction }) =>
       structuredClone(interaction),
     );
   }
 
-  submit(id: string, input: unknown): SubmissionResult {
-    this.signal.throwIfAborted();
-    const pending = this.#pending.get(id);
+  function prepare(
+    id: string,
+    input: unknown,
+  ): { result: SubmissionResult; apply(): void } {
+    signal.throwIfAborted();
+    const pending = questions.get(id);
     if (!pending) throw new Error(`No pending interaction '${id}'`);
     const submission = askSubmissionSchema.parse(input);
     const { question } = pending.interaction;
+    const accept = (value: unknown) => ({
+      result: { status: "accepted" as const },
+      apply() {
+        signal.throwIfAborted();
+        questions.delete(id);
+        pending.resolve(value);
+      },
+    });
+    let interaction: Interaction;
     if (submission.status === "deferred") {
       if (!question.allowDefer)
         throw new Error("This question does not allow deferring");
-      pending.interaction = { ...pending.interaction, status: "deferred" };
+      interaction = { ...pending.interaction, status: "deferred" };
     } else if (submission.status === "skipped") {
       if (!question.allowSkip)
         throw new Error("This question does not allow skipping");
-      this.#pending.delete(id);
-      pending.resolve(submission);
-      return { status: "accepted" };
+      return accept(submission);
     } else {
       const answer = pending.schema.safeParse(submission.value);
       if (answer.success) {
-        this.#pending.delete(id);
-        pending.resolve({ status: "answered", value: answer.data });
-        return { status: "accepted" };
+        return accept({ status: "answered", value: answer.data });
       }
-      pending.interaction = {
+      interaction = {
         ...pending.interaction,
         status: "pending",
         draft: submission.value,
@@ -121,8 +125,34 @@ export class Interactions {
         })),
       };
     }
-    const interaction = structuredClone(pending.interaction);
-    this.notify?.(interaction);
-    return { status: "pending", interaction };
+    return {
+      result: { status: "pending", interaction: structuredClone(interaction) },
+      apply() {
+        pending.interaction = interaction;
+      },
+    };
+  }
+  return { user, list, prepare };
+}
+
+export class Interactions {
+  readonly #queue: ReturnType<typeof createQuestionQueue>;
+  readonly user: UserTools;
+
+  constructor(
+    signal: AbortSignal,
+    private readonly notify?: (interaction: Interaction) => void,
+  ) {
+    this.#queue = createQuestionQueue(signal, notify);
+    this.user = this.#queue.user;
+  }
+  list(): readonly Interaction[] {
+    return this.#queue.list();
+  }
+  submit(id: string, input: unknown): SubmissionResult {
+    const { result, apply } = this.#queue.prepare(id, input);
+    apply();
+    if (result.status === "pending") this.notify?.(result.interaction);
+    return result;
   }
 }

@@ -2,8 +2,12 @@ import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 
-export function transaction<T>(database: DatabaseSync, operation: () => T): T {
-  database.exec("BEGIN IMMEDIATE");
+export function transaction<T>(
+  database: DatabaseSync,
+  operation: () => T,
+  mode: "read" | "write" = "write",
+): T {
+  database.exec(mode === "read" ? "BEGIN" : "BEGIN IMMEDIATE");
   try {
     const value = operation();
     database.exec("COMMIT");

@@ -33,7 +33,7 @@ For authoring, use the [Loom reference](docs/loom-authoring/README.md) or [Agent
 | `packages/kernel` | Managed Code, Agent and flat Workflow execution, authorization, Storage files, durable RUN/EXE history and SQLite Stores |
 | `apps/cli` | Node CLI and global development launcher tooling |
 | `apps/app` | Electrobun, React, Vite and Tailwind shell |
-| `apps/site` | Rspress website shell with English and Chinese pages |
+| `apps/site` | Bilingual Rspress homepage and Loom catalog, with repository documentation |
 | `examples/*` | Hello Loom, Trip Planner Simple, Trip Planner and Meeting Notes, all using declaration format `0.6` |
 
 See [development and verification](docs/maintainers/development.md) for commands and check coverage. Release and deployment workflows are paused.

@@ -4,7 +4,6 @@ import {
   askSubmissionSchema,
   storageSaveSchema,
   workflowStepResultSchema,
-  type AskSubmission,
   type CompiledLoom,
   type ExecutionRuntimeInfo,
   type KeyValueStorage,
@@ -51,6 +50,7 @@ import type { CleanupFailure } from "../tools/fs.ts";
 import type { SubmissionResult } from "../tools/interactions.ts";
 import {
   authorizationAnswerSchema,
+  boundaryFactSchema,
   interactionSchema,
   type AuthorizationAnswer,
   type AuthorizationRequest,
@@ -81,28 +81,16 @@ export async function finalizeRun(
   data: KernelData,
   records: RunRecords,
   runId: string,
-  manifest: CompiledLoom,
+  declaredOutputs: CompiledLoom["output"] | undefined,
   conclusion: ExecutionResult,
   failures: readonly CleanupFailure[] = [],
   completion?: CompleteExecution,
 ): Promise<RunResult> {
-  records.update(
-    runId,
-    { phase: "finalizing" },
-    { type: "phase", data: { phase: "finalizing" } },
-  );
+  records.update(runId, { type: "phase", data: { phase: "finalizing" } });
   const cleanupFailures = [...failures];
   const run = records.require(runId);
   if (completion && run.entryExecutionId) {
-    await data.completeExecution(run.entryExecutionId, completion);
-    records.update(
-      runId,
-      {},
-      {
-        type: "execution",
-        data: { executionId: run.entryExecutionId, action: "completed" },
-      },
-    );
+    records.completeExecution(runId, run.entryExecutionId, completion);
   }
   try {
     await rm(run.tempDir, { recursive: true, force: true });
@@ -127,8 +115,8 @@ export async function finalizeRun(
       ...(cursor ? { cursor } : {}),
     });
     for (const record of page.entries) {
-      if (!record.completion)
-        await data.completeExecution(record.executionId, {
+      if (!record.completion) {
+        const unfinished: CompleteExecution = {
           result:
             execution.status === "succeeded"
               ? {
@@ -141,7 +129,16 @@ export async function finalizeRun(
                   ),
                 }
               : execution,
-        });
+        };
+        if (run.entryKind === "workflow" && record.mode === "run")
+          records.completeExecution(
+            runId,
+            record.executionId,
+            unfinished,
+            true,
+          );
+        else await data.completeExecution(record.executionId, unfinished);
+      }
     }
     cursor = page.nextCursor;
   } while (cursor);
@@ -155,14 +152,7 @@ export async function finalizeRun(
   }
   const workflow = run.workflow;
   if (workflow?.current && execution.status !== "succeeded")
-    records.update(
-      runId,
-      {},
-      {
-        type: "step",
-        data: { name: workflow.current, action: "stopped", result: execution },
-      },
-    );
+    records.stopCurrentStep(runId, execution);
   const terminal =
     workflow?.next === null && workflow.previous !== undefined
       ? workflow.steps[workflow.previous]
@@ -181,13 +171,13 @@ export async function finalizeRun(
             ? { error: terminal.error }
             : undefined;
   const result = {
-    ...(await collectOutputs(run, manifest, execution, data.dataDir)),
+    ...(await collectOutputs(run, declaredOutputs, execution, data.dataDir)),
     ...(value === undefined ? {} : { value }),
   };
   records.update(
     runId,
-    { phase: "finished", result, cleanupFailures, processes: [] },
     { type: "finished", data: result },
+    { cleanupFailures },
   );
   return result;
 }
@@ -205,6 +195,10 @@ export class RunLifecycle {
   readonly #authorizations = new Map<
     string,
     { resolve: (answer: AuthorizationAnswer) => void }
+  >();
+  readonly #confirmAnswers = new Map<
+    string,
+    (result: SubmissionResult) => void
   >();
   #process: ExecutionProcess | undefined;
   #completion: CompleteExecution | undefined;
@@ -251,16 +245,10 @@ export class RunLifecycle {
   }
 
   private processFact(process: RunProcess, active: boolean) {
-    const run = this.records.require(this.initial.runId);
-    const others = run.processes.filter((item) => item.pid !== process.pid);
-    this.records.update(
-      run.runId,
-      { processes: active ? [...others, process] : others },
-      {
-        type: "process",
-        data: { process, active },
-      },
-    );
+    this.records.update(this.initial.runId, {
+      type: "process",
+      data: { process, active },
+    });
   }
 
   private async bindAuthorization(paths: InputResources) {
@@ -375,34 +363,21 @@ export class RunLifecycle {
       runtime: kind === "code" ? requested.runtime : getRuntimeInfo(),
     };
     signal.throwIfAborted();
-    const { executionId } = await this.data.createExecution({
-      package: this.bound.manifest.package,
-      kind,
-      mode: "run",
-      runId,
-      input,
-      metadata,
-    });
+    const { executionId } = this.records.createExecution(
+      {
+        package: this.bound.manifest.package,
+        kind,
+        mode: "run",
+        runId,
+        input,
+        metadata,
+      },
+      prepared?.paths,
+    );
     this.#invocation = { executionId, kind };
     if (authorization) this.bindToolScope(authorization, executionId);
-    this.records.update(
-      runId,
-      entryKind !== "workflow"
-        ? {
-            entryExecutionId: executionId,
-            ...(prepared === undefined
-              ? {}
-              : { inputResources: prepared.paths }),
-          }
-        : {},
-      { type: "execution", data: { executionId, action: "created" } },
-    );
     if (entryKind !== "workflow" && !signal.aborted) {
-      this.records.update(
-        runId,
-        { phase: "running" },
-        { type: "phase", data: { phase: "running" } },
-      );
+      this.records.update(runId, { type: "phase", data: { phase: "running" } });
     }
     return { executionId, input, metadata };
   }
@@ -559,45 +534,39 @@ export class RunLifecycle {
           !["pending", "deferred"].includes(interaction.status)
         )
           throw new Error(`No pending interaction '${id}'`);
-        let answer: AskSubmission | AuthorizationAnswer;
-        let result: SubmissionResult;
         if (interaction.kind === "authorization") {
-          answer = authorizationAnswerSchema.parse(raw);
+          const answer = authorizationAnswerSchema.parse(raw);
           const pending = this.#authorizations.get(id);
           if (!pending) throw new Error("Authorization is no longer pending");
-          result = { status: "accepted" };
-          this.records.interaction(run.runId, {
-            ...interaction,
-            status: "answered",
-            updatedAt: new Date().toISOString(),
-          });
-          this.records.update(
-            run.runId,
-            {},
-            { type: "answer", data: { id, answer, result } },
-          );
+          const result = { status: "accepted" } as const;
+          this.records.answer(run.runId, { id, answer, result });
           pending.resolve(answer);
-        } else {
-          answer = askSubmissionSchema.parse(raw);
-          if (!this.#process)
-            throw new Error("Execution process is not available");
-          result = submissionResultSchema.parse(
-            await this.#process.peer.request("answer", { id, answer }),
-          ) as SubmissionResult;
-          if (result.status === "accepted") {
-            this.records.interaction(run.runId, {
-              ...interaction,
-              status: answer.status === "skipped" ? "skipped" : "answered",
-              updatedAt: new Date().toISOString(),
-            });
-          }
-          this.records.update(
-            run.runId,
-            {},
-            { type: "answer", data: { id, answer, result } },
-          );
+          return result;
         }
-        return result;
+        const answer = askSubmissionSchema.parse(raw);
+        if (!this.#process)
+          throw new Error("Execution process is not available");
+        const submissionId = randomUUID();
+        let committed: SubmissionResult | undefined;
+        this.#confirmAnswers.set(submissionId, (result) => {
+          this.records.answer(run.runId, { id, answer, result });
+          committed = result;
+          this.#confirmAnswers.delete(submissionId);
+        });
+        try {
+          await this.#process.peer.request("answer", {
+            id,
+            submissionId,
+            answer,
+          });
+        } catch (error) {
+          if (!committed) throw error;
+        } finally {
+          this.#confirmAnswers.delete(submissionId);
+        }
+        if (!committed)
+          throw new Error("Execution process did not confirm the submission");
+        return committed;
       })(),
     );
   }
@@ -608,34 +577,40 @@ export class RunLifecycle {
       return;
     this.records.update(
       this.initial.runId,
-      { phase: "cancelling" },
       { type: "phase", data: { phase: "cancelling" } },
+      undefined,
+      { cancellationReason: reason },
     );
     this.#cancelReason = reason;
     this.#controller.abort(new LoomError("cancelled", reason));
     this.#process?.cancel(reason, this.options.cancellationGraceMs);
   }
 
-  private async completeInvocation(completion: CompleteExecution) {
+  private completeInvocation(completion: CompleteExecution) {
     const invocation = this.#invocation;
     if (!invocation) throw new Error("No active execution");
-    await this.data.completeExecution(invocation.executionId, {
+    this.records.completeExecution(this.initial.runId, invocation.executionId, {
       ...completion,
       ...(invocation.agent === undefined ? {} : { agent: invocation.agent }),
     });
-    this.records.update(
-      this.initial.runId,
-      {},
-      {
-        type: "execution",
-        data: { executionId: invocation.executionId, action: "completed" },
-      },
-    );
     this.#invocation = undefined;
   }
 
   private async handle(operation: Operation, raw: unknown): Promise<unknown> {
     const { runId } = this.initial;
+    if (operation === "answer.confirm") {
+      this.#controller.signal.throwIfAborted();
+      const { submissionId, result } = z
+        .strictObject({
+          submissionId: z.uuid(),
+          result: submissionResultSchema,
+        })
+        .parse(raw);
+      const confirm = this.#confirmAnswers.get(submissionId);
+      if (!confirm) throw new Error("No matching answer submission");
+      confirm(result as SubmissionResult);
+      return;
+    }
     if (operation === "ready") {
       const { workDir, tempDir, input } = this.initial;
       return {
@@ -657,6 +632,20 @@ export class RunLifecycle {
       };
     }
     if (operation === "begin") return this.begin(raw);
+    if (operation === "journal.boundary") {
+      const fact = boundaryFactSchema.parse(raw);
+      if (fact.outcome.status === "started")
+        this.#controller.signal.throwIfAborted();
+      const executionId = this.#invocation?.executionId;
+      this.records.recordFact(runId, {
+        type: "boundary",
+        data: {
+          ...fact,
+          ...(executionId === undefined ? {} : { executionId }),
+        },
+      });
+      return;
+    }
     if (operation === "workflow.prepare") {
       this.#controller.signal.throwIfAborted();
       if (
@@ -677,10 +666,13 @@ export class RunLifecycle {
       };
       this.records.update(
         runId,
-        { workflow, inputResources: prepared.paths, phase: "running" },
         {
           type: "phase",
           data: { phase: "running" },
+        },
+        {
+          prepared: { input: workflow.input, next: first },
+          inputResources: prepared.paths,
         },
       );
       return workflow;
@@ -695,14 +687,10 @@ export class RunLifecycle {
         const { name } = z.strictObject({ name: z.string() }).parse(raw);
         if (progress.next !== name || progress.current !== undefined)
           throw new Error("Unexpected Workflow Step position");
-        this.records.update(
-          runId,
-          { workflow: { ...progress, current: name }, phase: "running" },
-          {
-            type: "step",
-            data: { name, action: "started" },
-          },
-        );
+        this.records.update(runId, {
+          type: "step",
+          data: { name, action: "started" },
+        });
       } else {
         const { name, next, result } = z
           .strictObject({
@@ -715,15 +703,8 @@ export class RunLifecycle {
           throw new Error("Unexpected Workflow Step completion");
         this.records.update(
           runId,
-          {
-            workflow: {
-              input: progress.input,
-              next,
-              previous: name,
-              steps: { ...progress.steps, [name]: result },
-            },
-          },
           { type: "step", data: { name, action: "committed", next } },
+          { stepValue: result },
         );
       }
       return;
@@ -744,7 +725,7 @@ export class RunLifecycle {
         executionId !== this.#invocation?.executionId
       )
         throw new Error("Unknown Workflow execution");
-      await this.completeInvocation({
+      this.completeInvocation({
         result,
         ...(value === undefined ? {} : { value }),
       });
@@ -792,6 +773,13 @@ export class RunLifecycle {
       )
         throw new Error("Unknown Agent execution");
       const request = agentRequestSchema.parse(input);
+      const recordReceipt = (facts: AgentFacts) => {
+        this.records.recordFact(runId, {
+          type: "agent-receipt",
+          data: { executionId, facts },
+        });
+        invocation.agent = facts;
+      };
       const { text, facts } = await this.options.agent(
         request,
         this.#controller.signal,
@@ -801,8 +789,9 @@ export class RunLifecycle {
               new Set(request.tools.map(({ name }) => name)),
             )
           : undefined,
+        recordReceipt,
       );
-      invocation.agent = facts;
+      if (!invocation.agent) recordReceipt(facts);
       return text;
     }
     const scope = this.#scope;
@@ -867,12 +856,7 @@ export class RunLifecycle {
           change: "created" as const,
           ...(description === undefined ? {} : { description }),
         };
-        const files = this.records.require(runId).files;
-        this.records.update(
-          runId,
-          { files: [...files.filter((item) => item.path !== path), file] },
-          { type: "storage", data: file },
-        );
+        this.records.storage(runId, executionId, file);
       }
       return outcome;
     }
@@ -989,14 +973,14 @@ export class RunLifecycle {
         },
       };
     if (entryKind === "workflow" && this.#invocation)
-      await this.completeInvocation({ result: completion.result });
+      this.completeInvocation({ result: completion.result });
     else if (this.#invocation?.agent !== undefined)
       completion = { ...completion, agent: this.#invocation.agent };
     return finalizeRun(
       this.data,
       this.records,
       runId,
-      this.bound.manifest,
+      this.bound.manifest.output,
       completion.result,
       failures,
       completion,

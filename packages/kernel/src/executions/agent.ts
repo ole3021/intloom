@@ -17,7 +17,7 @@ export function createAgentAdapter(
   model: AgentConfig["model"],
   id: string,
 ): AgentAdapter {
-  return async (request, signal, invokeTool) => {
+  return async (request, signal, invokeTool, recordReceipt) => {
     if (request.model !== undefined && request.model !== id)
       throw new LoomError(
         "validation",
@@ -88,6 +88,18 @@ export function createAgentAdapter(
             : AbortSignal.any([signal, toolAbort.signal]),
       };
       const reply = await prepared.generate(request.prompt, options);
+      const { inputTokens, outputTokens, totalTokens } =
+        reply.totalUsage ?? reply.usage ?? {};
+      const usage = {
+        ...(inputTokens === undefined ? {} : { inputTokens }),
+        ...(outputTokens === undefined ? {} : { outputTokens }),
+        ...(totalTokens === undefined ? {} : { totalTokens }),
+      };
+      const facts = agentFactsSchema.parse({
+        model: reply.response?.modelId || id,
+        ...(Object.keys(usage).length ? { usage } : {}),
+      });
+      recordReceipt?.(facts);
       signal.throwIfAborted();
       if (toolFailure) throw toolFailure;
       if (reply.finishReason === "aborted")
@@ -139,20 +151,7 @@ export function createAgentAdapter(
           "Agent did not return a complete final response",
           { details: { stage: "output" } },
         );
-      const { inputTokens, outputTokens, totalTokens } =
-        reply.totalUsage ?? reply.usage ?? {};
-      const usage = {
-        ...(inputTokens === undefined ? {} : { inputTokens }),
-        ...(outputTokens === undefined ? {} : { outputTokens }),
-        ...(totalTokens === undefined ? {} : { totalTokens }),
-      };
-      return {
-        text,
-        facts: agentFactsSchema.parse({
-          model: reply.response?.modelId || id,
-          ...(Object.keys(usage).length ? { usage } : {}),
-        }),
-      };
+      return { text, facts };
     } catch (error) {
       signal.throwIfAborted();
       if (toolFailure) throw toolFailure;

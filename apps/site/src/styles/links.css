@@ -1,0 +1,45 @@
+.site a.site-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--site-link-border);
+  color: var(--site-link-color);
+  font: var(--site-type-label);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.site a.site-link:hover,
+.site a.site-link:focus-visible {
+  border-color: currentColor;
+}
+.site :is(p, dd) a.site-link {
+  min-height: 1.25em;
+  padding-block: 0;
+  vertical-align: baseline;
+}
+.site-link-arrow {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.18em;
+}
+.site-link-arrow[data-external] {
+  transform: rotate(-45deg);
+}
+
+.rp-doc.rspress-doc a:not(.rp-header-anchor) {
+  color: var(--site-link-color);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  text-decoration-color: var(--site-link-border);
+}
+.rp-doc.rspress-doc a:not(.rp-header-anchor):is(:hover, :focus-visible),
+.site a.site-link:is(:hover, :focus-visible) {
+  color: var(--site-link-active);
+  text-decoration-color: currentColor;
+}

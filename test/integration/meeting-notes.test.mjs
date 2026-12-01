@@ -12,11 +12,12 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createAgentAdapter } from "../../packages/kernel/dist/executions/agent.js";
 import { openRuntime } from "../../packages/kernel/dist/runtime.js";
+import { applyRunStateUpdate } from "../../packages/kernel/dist/index.js";
 
 const source = fileURLToPath(
   new URL("../../examples/meeting-notes/", import.meta.url),
@@ -128,28 +129,79 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
   const executions = async (runId) =>
     (await kernel.listExecutions({ runId })).entries;
 
+  async function checkDelivery(snapshot, result) {
+    const { runId } = result;
+    const finished = await kernel.getRunState(runId);
+    let sawFinalCommitBeforeResult = false;
+    for await (const update of kernel.observeRunState(runId, {
+      cursor: snapshot.cursor,
+      signal: AbortSignal.timeout(10_000),
+    })) {
+      snapshot = applyRunStateUpdate(snapshot, update);
+      if (snapshot.state.workflow?.next === null && !snapshot.state.resultReady)
+        sawFinalCommitBeforeResult = true;
+      if (snapshot.revision === finished.revision) break;
+    }
+    assert.ok(sawFinalCommitBeforeResult);
+    assert.deepEqual(snapshot, finished);
+    assert.deepEqual(snapshot.state.files, result.files);
+    assert.deepEqual(await kernel.getRunResult(runId), {
+      status: "ready",
+      result,
+    });
+    const facts = [];
+    let cursor;
+    do {
+      const page = await kernel.listRunJournal(runId, { cursor, limit: 20 });
+      facts.push(...page.entries);
+      cursor = page.nextCursor;
+    } while (cursor);
+    const commit = facts.find(
+      (fact) =>
+        fact.type === "step" &&
+        fact.action === "committed" &&
+        fact.next === null,
+    );
+    assert.equal(commit.name, snapshot.state.workflow.previous);
+    const terminal = facts.at(-1);
+    assert.equal(terminal.type, "finished");
+    assert.ok(commit.journalId < terminal.journalId);
+    assert.deepEqual(
+      (await kernel.getRunJournal(terminal.journalId)).data,
+      result,
+    );
+    assert.deepEqual(
+      facts.filter((fact) => fact.type === "storage").map((fact) => fact.path),
+      result.files.map((file) => file.path),
+    );
+  }
+
   await t.test(
     "original text produces bullets and one persistent Markdown file",
     async () => {
       replies = [analysis, minutes, passed];
       const { runId } = await start();
+      const snapshot = await kernel.getRunState(runId);
       const result = await kernel.waitRun(runId);
+      await checkDelivery(snapshot, result);
       const record = await kernel.getRun(runId);
       assert.deepEqual(result.execution, { status: "succeeded" });
       assert.deepEqual(result.value, { data: "- Start with 10%." });
-      assert.match(
-        result.files[0].path,
-        new RegExp(`${record.createdAt.slice(0, 10)}-Rollout\\.md$`),
-      );
+      const entries = await executions(runId);
+      const date = new Intl.DateTimeFormat("en-CA", {
+        timeZone: entries[0].metadata.context.runtime.timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date(record.createdAt));
+      assert.equal(basename(result.files[0].path), `${date}-Rollout.md`);
       assert.match(
         await readFile(result.files[0].path, "utf8"),
         /# Rollout[\s\S]*## Decisions/,
       );
       assert.equal(result.files.length, 1);
       assert.equal(record.entryExecutionId, undefined);
-      const agents = (await executions(runId)).filter(
-        ({ kind }) => kind === "agent",
-      );
+      const agents = entries.filter(({ kind }) => kind === "agent");
       assert.equal(agents.length, 3);
       assert.equal(agents[0].completion.agent.usage.totalTokens, 15);
       assert.equal(replies.length, 0);
@@ -215,7 +267,9 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       ]) {
         replies = responses;
         const { runId } = await start();
+        const snapshot = await kernel.getRunState(runId);
         const result = await kernel.waitRun(runId);
+        await checkDelivery(snapshot, result);
         assert.equal(result.execution.status, "succeeded");
         assert.equal(typeof result.value.error, "string");
         assert.deepEqual(result.files, []);

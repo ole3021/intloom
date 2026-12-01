@@ -46,9 +46,9 @@ for await (const event of kernel.observeRun(runId)) {
 
 - `loadLocalLoom({ directory })` checks a standalone built package and reads its input description and permission summary without running a task or installing it. Its `input.kind` is `default` or `custom`; `input.schema`, when present, is a serializable input JSON Schema hint. It does not collect input or execute validation callbacks for presentation. The permission summary can also be inspected as data in the compiled manifest.
 - `startRun({ loom, input, inputResources?, workDir?, env? })` accepts an npm or local binding, or a registered package's `{ name, version }`. With a custom schema, Code and Workflow entries can receive user-selected paths separately as `inputResources: { files?, folders? }` to grant their reads. Agent entries do not accept attached input resources. Kernel creates a `preparing` RUN and evaluates its public input schema once; invalid input fails without an EXE. An explicit local rebuild is picked up on the next call without auto-building, renaming or resetting its data.
-- `getRun(runId)` and `listRuns({ loomId?, phase?, limit?, cursor? })` read persisted task facts. Phases are `preparing`, `running`, `cancelling`, `finalizing`, `finished`. Questions are separate records with pending/deferred or resolved status.
+- `listRuns({ loomId?, phase?, limit?, cursor? })` pages through summaries: `runId`, Loom binding, entry kind, phase, creation/update times, and the terminal `conclusion` status when available. Use `getRun(runId)` for the full record, including input, committed Workflow progress and result. Phases are `preparing`, `running`, `cancelling`, `finalizing`, `finished`.
 - `observeRun(runId, { cursor?, signal? })` is an async iterator of persisted events. Every event includes a replay cursor; resume after that event on the same Run, including after reopening. The iterator ends after finished/interrupted history is drained. Aborting or returning the iterator stops observation. `listRunEvents` provides paginated history through both runtime and data APIs.
-- `submitAnswer(interactionId, answer)` returns `accepted` or `pending` with retained draft/issues. Executable Zod validators stay in the execution process; questions, retries and accepted answers are persisted by the host. Deferred questions remain waiting.
+- `submitAnswer(interactionId, answer)` returns `accepted` or `pending` with retained draft/issues. Executable Zod validators stay in the execution process. The host commits the submitted answer and interaction state together before delivering the decision to the waiting question or authorization request. A failed commit leaves the request open. `accepted` confirms the durable decision; it does not prove the subsequent operation ran. Deferred questions remain waiting.
 - `cancelRun(runId, reason?)` requests cancellation. `waitRun(runId)` resolves only after activities stop, cleanup and output checks finish. The default cooperative grace is 2000 ms, configurable with `openKernel({ cancellationGraceMs })`, followed by forced process termination.
 - Normal completion waits for managed operations. Code helpers are ordinary function calls inside one EXE. Kernel validates the raw return before delivering an output result. `LoomError` is the Kernel runtime error; recorded failures expose its data form, not a live `Error` instance or raw stack.
 - `RunResult.execution.status` is the technical status. `value` is the direct Code return, an Agent entry's `{ data: validatedResult }`, or a Workflow's terminal `{ data }` / `{ error }`. The Agent EXE keeps the unwrapped validated result. An absent value means no business return. `files` are confirmed Storage writes and remain present on failure or cancellation. The older `outputs` view lists available statically declared Code files and is not a Storage write ledger.
@@ -74,13 +74,49 @@ Kernel supplies its own frozen runtime snapshot on [`context.runtime`](../../doc
 
 The common [internal EXE result envelope](../../docs/loom-authoring/references/runtime.md#internal-exe-result-envelope) carries technical status, business value and diagnostic metadata without changing author returns. Metadata is stored at EXE creation and remains available through failure/cancellation/crash; completion does not duplicate it. The low-level data API leaves unknown metadata absent rather than claiming it collected an environment.
 
-Separate state snapshots/updates and terminal result reads remain a confirmed direction, not implemented new APIs; see the [runtime contract](../../docs/loom-authoring/references/runtime.md#run-state-updates-and-results) and [implementation status](../../docs/loom-authoring/references/status.md).
+### Following the state of one RUN
+
+Both `openKernel()` and `openKernelData()` support snapshots and state updates. A client can read from an independent data handle while the scheduling host advances the RUN:
+
+```ts
+import { applyRunStateUpdate } from "@intloom/kernel";
+
+let snapshot = await kernel.getRunState(runId);
+render(snapshot.state);
+for await (const update of kernel.observeRunState(runId, {
+  cursor: snapshot.cursor,
+  signal, // abort when the client stops watching
+})) {
+  snapshot = applyRunStateUpdate(snapshot, update);
+  render(snapshot.state);
+}
+```
+
+The snapshot and cursor come from one read transaction. Resume **after the last applied cursor**, including when the RUN changed between reading the snapshot and subscribing. A state subscription follows the RUN across failure, interruption and explicit continuation. It stays open until aborted, returned, disconnected or its data handle closes. `observeRun` remains the finite historical event iterator and has a different cursor scope.
+
+`applyRunStateUpdate` returns a new snapshot, ignores already applied revisions and raises `RunStateGapError` on a missing revision. On a replay gap, take a fresh snapshot; a cursor from a different RUN or view is invalid. Updates carry changed state fields and the affected EXE, not terminal business values. `resultReady` distinguishes an available result from an unfinished RUN, including successful Code with no business return. Read the current result through `getRunResult`, or wait for completion with `waitRun`.
+
+`state.usage` reports known token subtotals per field and how many Agent EXEs reported each field (`reportedBy`); compare with `agentExecutions` to identify incomplete coverage. `elapsedMs` on a finished RUN is wall time since creation, including any interval before continuation.
+
+### Reading history and results
+
+`listRunJournal(runId, { attempt?, executionId?, cursor?, limit? })` pages through committed facts in order. The options are optional. Each summary includes its time and numeric `journalId`. Failures identify the recorded operation and error category; raw inputs, answers, error messages and result bodies are available separately. Filter by a Step attempt (the ID of its start entry) or by EXE to see explicitly linked facts. A continuation can reference its source attempt before a new attempt starts. Old records without links remain in unfiltered history. Use `nextCursor` only with the same RUN, view and filters. `observeRun` and `listRunEvents` retain their existing event format.
+
+`getRunJournal(journalId)` reads the stored detail for one entry, including its `runId`, or returns `undefined` if absent. IDs belong to the data directory. For example, opening an earlier `finished` entry after continuation still returns the result recorded at that time in `detail.data`.
+
+`getRunResult(runId)` does not wait: its `status` is `not-found`, `not-ready`, or `ready` with a `result`. A failed or cancelled RUN has a result after finalization, as does a successful RUN with no business value. Accepting continuation clears the current result until the RUN finishes again. All three reads are available on independent `openKernelData()` handles.
+
+Only Kernel appends execution facts to the RUN Journal. Each fact and its immutable recovery material, current records and state deltas commit in the same transaction; subscribers are notified after commit. New RUNs can be reconstructed from this Journal without executing Loom code. Ordinary reads use the persisted projections. File receipts, interaction requests and answers link to the actual EXE and, when recorded, its Step attempt. Tool call history is scoped to its Agent EXE.
+
+The Journal distinguishes input transforms and schema checks, component calls, Step output handling and routing. A boundary can have a start without a recorded outcome if the process stops. Model usage receipts survive a later rejection of the response, including an incomplete final answer. Missing token counts remain unknown.
 
 ### Ownership and interruption
 
 One scheduling host owns a dataDir. Independently opened `openKernelData` and `openStore` handles remain available. Normal `kernel.close()` cancels owned active Runs, waits for finalization, then closes resources.
 
-A child crash is finalized as failure by the live host. After a scheduling-host crash, reopening records interruption while preserving the last phase and process IDs. `waitRun` throws `RunInterruptedError` until disposition. `resumeRun(runId)` explicitly continues a failed Workflow Step using the same RUN and committed progress. For host interruption, use `resumeRun(runId, { processesStopped: true })` only after confirming the old processes stopped. The interrupted Step starts over; existing files are not rolled back. Alternatively, `finalizeInterruptedRun(runId, { processesStopped: true })` finishes an interrupted RUN as failed. Code and Agent entries must start a new RUN rather than continue the original invocation; `getRun` retains the original input. There is no supervisor guaranteeing process termination after host death.
+A child crash is finalized as failure by the live host. After a scheduling-host crash, reopening records interruption while preserving the last phase and process IDs. `waitRun` throws `RunInterruptedError` until disposition. `resumeRun(runId)` explicitly continues a failed Workflow Step using the same RUN and committed progress. For host interruption, use `resumeRun(runId, { processesStopped: true })` only after confirming the old processes stopped. The interrupted Step starts over; existing files are not rolled back and answers to old requests are not redelivered.
+
+`finalizeInterruptedRun(runId, { processesStopped: true })` closes the interrupted RUN. Closing an interrupted Workflow does not require its original build. A previously accepted cancellation stays `cancelled`. If the Workflow's terminal Step was committed, either command finishes from that value without invoking the Step again; cleanup can still fail. Otherwise explicit interruption finalization records a failure. Continuing into another Step requires the original Workflow build. Code and Agent entries must start a new RUN rather than continue the original invocation; `getRun` retains the original input. There is no supervisor guaranteeing process termination after host death.
 
 ## npm Loom discovery
 
@@ -156,7 +192,7 @@ The record APIs store facts supplied by a host:
 - `getExecution(id)` reads a record; `listExecutions({ loomId?, runId?, mode?, status?, limit?, cursor? })` lists records in registration order. `status: "recorded"` selects records without a completion; it does not imply an active executor.
 - `listEvents(id, { limit?, cursor? })` reads ordered `recorded` and `completed` facts. Each state change and corresponding event commit in one transaction. Cursors are query-specific; list limits match Store limits.
 
-These low-level APIs persist supplied facts. `openKernel` runs Code and flat Workflows; `openKernelData` provides Run/history queries without scheduling.
+These low-level APIs persist supplied facts. EXEs attached to an existing RUN go through Kernel's Journal commit. No execution can be added to a finished RUN; an eligible Workflow must first be explicitly continued. Independent record-only EXEs do not start a RUN. `openKernelData` provides Run/history queries without scheduling.
 
 ### Layout and retention
 
@@ -172,7 +208,7 @@ These low-level APIs persist supplied facts. `openKernel` runs Code and flat Wor
       temp/  # removed after finalization
 ```
 
-Global KV, system records and each Loom's business KV use separate databases. Use a fresh `dataDir` if an older system database is present. The current system record format is 6; incompatible formats are refused without migration or deletion. KV remains schema v1.
+Global KV, system records and each Loom's business KV use separate databases. System format 8 adds immutable Journal recovery material. Close old handles before upgrading. Formats 6 and 7 migrate transactionally: each existing RUN gets a baseline from its current RUN and EXE records. Existing history remains readable; pre-upgrade facts and missing links are not invented. Existing format 7 state cursors are retained. Other incompatible system formats are refused. KV remains schema v1.
 
 ## Execution-scoped tools
 

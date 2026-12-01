@@ -42,6 +42,30 @@ export const runSchema = `
   CREATE INDEX run_events_run ON run_events(run_id, sequence);
 `;
 
+export const stateUpdatesSchema = `
+  CREATE TABLE run_state_updates (
+    run_id TEXT NOT NULL REFERENCES runs(run_id),
+    revision INTEGER NOT NULL,
+    change TEXT NOT NULL,
+    PRIMARY KEY (run_id, revision)
+  ) STRICT;
+`;
+
+// The baseline is immutable recovery material, not a reconstructed pre-upgrade history.
+export const journalMaterialsSchema = `
+  ALTER TABLE run_events ADD COLUMN material TEXT;
+  CREATE TABLE run_journal_baselines (
+    run_id TEXT PRIMARY KEY, through_sequence INTEGER NOT NULL,
+    record TEXT NOT NULL, executions TEXT NOT NULL
+  ) STRICT;
+`;
+export const captureJournalBaselines = `
+  INSERT INTO run_journal_baselines
+  SELECT r.run_id, COALESCE((SELECT MAX(sequence) FROM run_events WHERE run_id=r.run_id),0),
+    r.record, (SELECT json_group_array(json(record) ORDER BY position)
+      FROM executions WHERE run_id=r.run_id AND mode='run') FROM runs r;
+`;
+
 export const systemSchema = `
   CREATE TABLE installations (
     name TEXT NOT NULL,
@@ -51,4 +75,6 @@ export const systemSchema = `
   ) STRICT;
   ${executionSchema}
   ${runSchema}
+  ${stateUpdatesSchema}
+  ${journalMaterialsSchema}
 `;

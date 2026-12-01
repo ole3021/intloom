@@ -1,0 +1,52 @@
+- id: hello-loom
+  title: Hello Loom
+  kind: Code
+  summary:
+    en: A personal greeting in your language with local time and weather.
+    zh: 用你的语言向你问好，告诉你当地时间和天气。
+  input:
+    en: 'A nickname, for example {"nickname":"Ada"}. No model is required.'
+    zh: '输入昵称，例如 {"nickname":"Ada"}。无需配置模型。'
+  output:
+    en: A greeting, local time, nearby weather when available, and a short introduction to Intloom.
+    zh: 一段包含问候、本地时间和 Intloom 简介的文字。能获取天气时，也会带上附近天气。
+  guide: /examples/hello-loom/README
+- id: meeting-notes
+  title: Meeting Notes
+  kind: Workflow
+  summary:
+    en: Turn a meeting transcript into reviewed Markdown minutes.
+    zh: 把会议原文整理成经过复核的 Markdown 纪要。
+  input:
+    en: Paste the meeting text or supply one UTF-8 text file. Requires a configured model.
+    zh: 粘贴会议原文，或提供一个 UTF-8 文本文件。需要配置模型。
+  output:
+    en: A short list of highlights and a minutes file when review passes.
+    zh: 复核通过后交付会议要点和纪要文件。
+  guide: /examples/meeting-notes/README
+- id: trip-planner-simple
+  title: Trip Planner Simple
+  kind: Agent
+  summary:
+    en: Get two ideas for a day out, one for the morning and one for the afternoon.
+    zh: 为一日游准备两条建议，上午和下午各一条。
+  input:
+    en: A destination and preferences in a sentence. Requires a configured model.
+    zh: 用一句话给出目的地和偏好。需要配置模型。
+  output:
+    en: Two suggestions as text, or one question if the destination is missing.
+    zh: 返回两条文字建议。缺少目的地时先询问目的地。
+  guide: /examples/trip-planner-simple/README
+- id: trip-planner
+  title: Trip Planner
+  kind: Agent
+  summary:
+    en: Build a day-by-day itinerary around your pace and existing plans.
+    zh: 按旅行节奏和已订活动安排逐日行程。
+  input:
+    en: A destination, trip length and any fixed bookings. Requires a configured model.
+    zh: 给出目的地、行程天数和已确定的预订。需要配置模型。
+  output:
+    en: A structured itinerary with preparation notes and details to check before leaving.
+    zh: 结构化的逐日安排、准备事项和出发前待核实的信息。
+  guide: /examples/trip-planner/README

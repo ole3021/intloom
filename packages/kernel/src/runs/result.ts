@@ -69,3 +69,8 @@ export const runResultSchema = z.strictObject({
   ),
 });
 export type RunResult = z.infer<typeof runResultSchema>;
+
+export type RunResultRead =
+  | { readonly status: "not-found" }
+  | { readonly status: "not-ready" }
+  | { readonly status: "ready"; readonly result: RunResult };

@@ -106,7 +106,14 @@ if (
     loom: JSON.parse(process.argv[4]),
     input: {},
   });
-  const question = await interaction(kernel, runId);
+  let question = await interaction(kernel, runId);
+  if (process.argv[5] === "answer-first") {
+    await kernel.submitAnswer(question.data.id, {
+      status: "answered",
+      value: true,
+    });
+    question = await interaction(kernel, runId, question.cursor);
+  }
   process.send({
     runId,
     cursor: question.cursor,

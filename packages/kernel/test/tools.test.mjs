@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { watch } from "node:fs";
 import {
   chmod,
   mkdtemp,
@@ -130,13 +129,6 @@ test("cancellation stops a running process before temporary cleanup and blocks n
   let temporary;
   const running = withTempDir(tools, async (directory) => {
     temporary = directory;
-    const watcher = watch(directory, (_event, filename) => {
-      if (String(filename) === "ready") {
-        watcher.close();
-        tools.cancel("User stopped validation");
-      }
-    });
-    t.after(() => watcher.close());
     return tools.process.run({
       command: process.execPath,
       args: [
@@ -146,10 +138,21 @@ test("cancellation stops a running process before temporary cleanup and blocks n
       cwd: directory,
     });
   });
-  await assert.rejects(running, {
-    type: "cancelled",
-    message: "User stopped validation",
-  });
+  await Promise.all([
+    assert.rejects(running, {
+      type: "cancelled",
+      message: "User stopped validation",
+    }),
+    t
+      .waitFor(
+        async () => {
+          assert.ok(temporary);
+          assert.equal(await readFile(join(temporary, "ready"), "utf8"), "yes");
+        },
+        { timeout: 5_000 },
+      )
+      .then(() => tools.cancel("User stopped validation")),
+  ]);
   assert.deepEqual(await readdir(tools.tempDir), []);
   await assert.rejects(tools.fs.read({ path: temporary }), LoomError);
   await assert.rejects(
@@ -168,16 +171,6 @@ test("cleanup stops managed process descendants and removes abandoned temporary 
 }, async (t) => {
   const tools = await scope(t);
   const directory = await tools.fs.mkdtemp({ directory: tools.tempDir });
-  let descendant;
-  const ready = new Promise((resolve) => {
-    const watcher = watch(directory, async (_event, filename) => {
-      if (String(filename) !== "ready") return;
-      watcher.close();
-      descendant = Number(await readFile(join(directory, "ready"), "utf8"));
-      resolve();
-    });
-    t.after(() => watcher.close());
-  });
   const running = tools.process.run({
     command: process.execPath,
     args: [
@@ -187,7 +180,14 @@ test("cleanup stops managed process descendants and removes abandoned temporary 
     cwd: directory,
   });
   const rejected = assert.rejects(running, LoomError);
-  await ready;
+  const descendant = await t.waitFor(
+    async () => {
+      const pid = Number(await readFile(join(directory, "ready"), "utf8"));
+      assert.ok(Number.isSafeInteger(pid) && pid > 0);
+      return pid;
+    },
+    { timeout: 5_000 },
+  );
   assert.deepEqual(await tools.close(), []);
   await rejected;
   assert.deepEqual(await readdir(tools.tempDir), []);

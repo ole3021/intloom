@@ -127,6 +127,30 @@ export async function openRuntime(
     config.dataDir === undefined ? {} : { dataDir: config.dataDir },
   );
   const owner = { id: randomUUID(), pid: process.pid };
+  function interruptedConclusion(run: RunRecord) {
+    const reason = runs.cancellationReason(run);
+    if (reason !== undefined)
+      return {
+        status: "cancelled",
+        error: toErrorData(new LoomError("cancelled", reason)),
+      } as const;
+    const workflow = run.workflow;
+    if (
+      workflow?.next === null &&
+      workflow.previous !== undefined &&
+      Object.hasOwn(workflow.steps, workflow.previous)
+    )
+      return { status: "succeeded" } as const;
+    return {
+      status: "failed",
+      error: toErrorData(
+        new LoomError(
+          "internal",
+          run.interruption?.reason ?? "Run interrupted",
+        ),
+      ),
+    } as const;
+  }
   try {
     runs.claim(owner);
   } catch (error) {
@@ -136,6 +160,26 @@ export async function openRuntime(
   const active = new Map<string, RunLifecycle>();
   const starting = new Set<Promise<unknown>>();
   const finalizing = new Map<string, Promise<RunResult>>();
+  function settleInterruptedRun(run: RunRecord): Promise<RunResult> {
+    const { runId } = run;
+    const pending = finalizing.get(runId);
+    if (pending) return pending;
+    const promise = (async () => {
+      const outputs =
+        run.entryKind === "workflow"
+          ? undefined
+          : (await readCompiledLoom(run.loom.directory)).manifest.output;
+      return finalizeRun(
+        data,
+        runs,
+        runId,
+        outputs,
+        interruptedConclusion(run),
+      );
+    })().finally(() => finalizing.delete(runId));
+    finalizing.set(runId, promise);
+    return promise;
+  }
   const observing = new AbortController();
   let closing: Promise<void> | undefined;
   const ensureOpen = () => {
@@ -386,11 +430,10 @@ export async function openRuntime(
     if (requestedWorkDir || projectDir) {
       const looms = runs.sharedWorkDir(workDir, loom);
       if (looms.length)
-        runs.update(
-          runId,
-          {},
-          { type: "shared-work-dir", data: { path: workDir, looms } },
-        );
+        runs.update(runId, {
+          type: "shared-work-dir",
+          data: { path: workDir, looms },
+        });
     }
     launch(run, bound, env);
     return { runId };
@@ -493,9 +536,10 @@ export async function openRuntime(
             !run.workflow ||
             active.has(runId) ||
             finalizing.has(runId) ||
+            (run.interruption && runs.cancellationReason(run) !== undefined) ||
             (run.phase === "finished"
               ? run.result?.execution.status !== "failed"
-              : !run.interruption || run.phase === "cancelling")
+              : !run.interruption)
           )
             throw new LoomError(
               "validation",
@@ -503,6 +547,10 @@ export async function openRuntime(
             );
           if (run.phase !== "finished" && !processesStopped)
             throw new RunInterruptedError(run);
+          if (run.phase !== "finished" && run.workflow.next === null) {
+            await settleInterruptedRun(run);
+            return;
+          }
           const bound = await readCompiledLoom(run.loom.directory);
           const projectBound =
             "projectDir" in run.loom && run.loom.projectDir !== undefined;
@@ -526,30 +574,7 @@ export async function openRuntime(
                 "validation",
                 "Workflow Run is already being continued",
               );
-            const promise = finalizeRun(
-              data,
-              runs,
-              runId,
-              bound.manifest,
-              run.workflow.next === null
-                ? { status: "succeeded" }
-                : {
-                    status: "failed",
-                    error: toErrorData(
-                      new LoomError(
-                        "internal",
-                        run.interruption?.reason ?? "Workflow interrupted",
-                      ),
-                    ),
-                  },
-            );
-            finalizing.set(runId, promise);
-            try {
-              await promise;
-            } finally {
-              finalizing.delete(runId);
-            }
-            if (run.workflow.next === null) return;
+            await settleInterruptedRun(run);
           }
           launch(runs.restart(runId, owner), bound, env);
         })(),
@@ -641,22 +666,7 @@ export async function openRuntime(
       const interruption = run.interruption;
       if (!interruption) throw new Error("Run is not interrupted");
       if (run.result) return run.result;
-      let promise = finalizing.get(runId);
-      if (!promise) {
-        promise = (async () => {
-          const { manifest } = await readCompiledLoom(run.loom.directory);
-          return finalizeRun(data, runs, runId, manifest, {
-            status: "failed",
-            error: toErrorData(new LoomError("internal", interruption.reason)),
-          });
-        })();
-        finalizing.set(runId, promise);
-        void promise.then(
-          () => finalizing.delete(runId),
-          () => finalizing.delete(runId),
-        );
-      }
-      return promise;
+      return settleInterruptedRun(run);
     },
     close() {
       closing ??= (async () => {

@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openKernel, runResultSchema } from "@intloom/kernel";
+import {
+  applyRunStateUpdate,
+  openKernel,
+  runResultSchema,
+} from "@intloom/kernel";
 import { assertEntryRecords } from "./entry-records.mjs";
 
 const root = await realpath(process.cwd());
@@ -35,7 +39,50 @@ try {
     loom,
     input: { nickname: " Ada " },
   });
+  let snapshot = await hello.getRunState(runId);
   const result = runResultSchema.parse(await hello.waitRun(runId));
+  assert.deepEqual(await hello.getRunResult(runId), {
+    status: "ready",
+    result,
+  });
+  const journal = await hello.listRunJournal(runId);
+  const summaries = await hello.listRuns({ phase: "finished", limit: 1 });
+  const second = await hello.listRuns({
+    phase: "finished",
+    cursor: summaries.nextCursor,
+    limit: 1,
+  });
+  const [summary] = second.entries;
+  assert.equal(summary.runId, runId);
+  assert.equal(summary.conclusion, "succeeded");
+  assert.deepEqual(
+    Object.keys(summary).sort(),
+    [
+      "runId",
+      "loom",
+      "entryKind",
+      "phase",
+      "createdAt",
+      "updatedAt",
+      "conclusion",
+    ].sort(),
+  );
+  assert.ok(!JSON.stringify(second).includes("Ada"));
+  assert.ok(!JSON.stringify(journal).includes("Ada"));
+  const finished = journal.entries.find((entry) => entry.type === "finished");
+  assert.deepEqual(
+    (await hello.getRunJournal(finished.journalId)).data,
+    result,
+  );
+  if (!snapshot.state.resultReady) {
+    for await (const update of hello.observeRunState(runId, {
+      cursor: snapshot.cursor,
+    })) {
+      snapshot = applyRunStateUpdate(snapshot, update);
+      if (snapshot.state.resultReady) break;
+    }
+  }
+  assert.deepEqual(snapshot, await hello.getRunState(runId));
   assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
   assert.equal(result.outputs.status, "none");
   assert.deepEqual(result.files, []);
@@ -220,9 +267,16 @@ try {
   assert.equal(run.phase, "finished");
   assert.deepEqual(run.result, result);
   assert.equal(run.interactions.length, 0);
+  const { entries: executions } = await meeting.listExecutions({ runId });
+  const date = new Intl.DateTimeFormat("en-CA", {
+    timeZone: executions[0].metadata.context.runtime.timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(run.createdAt));
   assert.deepEqual(result.files, [
     {
-      path: join(workDir, `${run.createdAt.slice(0, 10)}-Archive review.md`),
+      path: join(workDir, `${date}-Archive review.md`),
       change: "created",
       description: "Complete meeting minutes",
     },
@@ -236,7 +290,6 @@ try {
     "A previous file",
   );
   const steps = ["prepare", "analyze", "draft", "review", "save"];
-  const { entries: executions } = await meeting.listExecutions({ runId });
   assert.deepEqual(
     executions.map(({ kind }) => kind),
     ["code", "agent", "agent", "agent", "code"],

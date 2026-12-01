@@ -18,9 +18,25 @@ export {
   type ObserveRunOptions,
 } from "./runtime.ts";
 export { RunInterruptedError } from "./runs/contracts.ts";
+export {
+  applyRunStateUpdate,
+  RunStateGapError,
+  type RunState,
+  type RunStateChange,
+  type RunStateSnapshot,
+  type RunStateUpdate,
+  type RunExecutionState,
+} from "./runs/state-view.ts";
+export type { ObserveRunStateOptions } from "./runs/state-view.ts";
+export type {
+  RunJournalDetail,
+  RunJournalQuery,
+  RunJournalSummary,
+} from "./runs/journal-view.ts";
 export type {
   StartRunInput,
   RunRecord,
+  RunSummary,
   RunPhase,
   RunQuery,
   RunEvent,
@@ -39,6 +55,7 @@ export {
 export {
   runResultSchema,
   type RunResult,
+  type RunResultRead,
   type ArtifactRef,
   type OutputIssue,
   type RunFile,

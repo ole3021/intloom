@@ -200,6 +200,7 @@ test("Agent rejects malformed JSON and schema violations without retrying or pub
   });
   for (const [candidate, expected] of [
     ['```json\n{"count":1}\n```\nprivate-candidate', /not valid JSON/],
+    ['<think>private-candidate</think>\n{"count":1}', /not valid JSON/],
     ['{"count":0}', /did not match its schema/],
   ]) {
     text = candidate;
@@ -214,7 +215,7 @@ test("Agent rejects malformed JSON and schema violations without retrying or pub
     assert.equal(Object.hasOwn(execution.completion, "value"), false);
     assert.doesNotMatch(JSON.stringify(execution), /private-candidate/);
   }
-  assert.equal(calls, 2);
+  assert.equal(calls, 3);
 });
 
 test("a length-limited reply is not accepted as a final result even when it contains valid JSON", {
@@ -250,6 +251,8 @@ test("a length-limited reply is not accepted as a final result even when it cont
   assert.equal(result.execution.status, "failed");
   assert.match(result.execution.error.message, /complete final response/);
   assert.equal(Object.hasOwn(result, "value"), false);
+  const [execution] = (await kernel.listExecutions({ runId })).entries;
+  assert.equal(execution.completion.agent.usage.totalTokens, 15);
   assert.equal(calls, 1);
 });
 

@@ -16,6 +16,7 @@ import {
   parseBoundary,
   prepareCall,
   validateData,
+  validateBoundaryData,
 } from "./call.ts";
 import { executionContext } from "./context.ts";
 import {
@@ -28,6 +29,7 @@ import {
   type RunProcessBinding,
 } from "./protocol.ts";
 import { captureExecutionResult } from "./result.ts";
+import { observeBoundary } from "./boundary.ts";
 
 export interface WorkerBindings {
   bindContext(context: ReturnType<typeof executionContext> | undefined): void;
@@ -52,12 +54,10 @@ export async function callAgent(
   }
   if (prepared.entry.kind !== "agent")
     throw new LoomError("load", "Expected an Agent entry");
-  const input = await parseBoundary(
-    prepared.inputSchema,
-    binding.input,
-    "input",
+  const parsedInput = await observeBoundary(peer, "entry.input.schema", () =>
+    parseBoundary(prepared.inputSchema, binding.input, "input"),
   );
-  validateData(input, "input");
+  const input = await validateBoundaryData(peer, parsedInput, "input");
   signal.throwIfAborted();
 
   const standard = binding.inputSchema ? undefined : (input as LoomInput);
@@ -77,7 +77,9 @@ export async function callAgent(
   let supplied: unknown = standard === undefined ? input : standard.prompt;
   if (transform) {
     try {
-      supplied = transform(input);
+      supplied = await observeBoundary(peer, "agent.input.transform", () =>
+        transform(input),
+      );
     } catch (cause) {
       throw new LoomError("execution", "Agent input transform failed", {
         cause,
@@ -125,21 +127,27 @@ export async function invokeAgent(
     description,
     parameters: tools[index]?.parameters,
   }));
-  const parsed = agentCallSchema.safeParse(
-    typeof supplied === "string" ? { prompt: supplied } : supplied,
+  const { prompt, instructions } = await observeBoundary(
+    peer,
+    "agent.input.schema",
+    () => {
+      const parsed = agentCallSchema.safeParse(
+        typeof supplied === "string" ? { prompt: supplied } : supplied,
+      );
+      if (
+        !parsed.success ||
+        (binding.entry.kind === "agent" && !parsed.data.prompt.trim())
+      )
+        throw new LoomError(
+          "validation",
+          binding.entry.kind === "agent"
+            ? "An Agent entry requires a non-empty prompt"
+            : "A Workflow Agent requires a prompt string or a prompt object",
+          { details: { stage: "input" } },
+        );
+      return parsed.data;
+    },
   );
-  if (
-    !parsed.success ||
-    (binding.entry.kind === "agent" && !parsed.data.prompt.trim())
-  )
-    throw new LoomError(
-      "validation",
-      binding.entry.kind === "agent"
-        ? "An Agent entry requires a non-empty prompt"
-        : "A Workflow Agent requires a prompt string or a prompt object",
-      { details: { stage: "input" } },
-    );
-  const { prompt, instructions } = parsed.data;
   const resolved =
     instructions ??
     (typeof agent.instructions === "function"
@@ -183,6 +191,7 @@ export async function invokeAgent(
       modelInstructions.push(
         [
           "Finish any needed tool calls before answering. Return exactly one JSON value matching this JSON Schema, with no Markdown fences or surrounding prose.",
+          'Use standard JSON syntax in every language: delimit keys and strings with double quotes ("). Escape embedded double quotes and line breaks inside strings.',
           "Follow the schema for the applicable result branch. Include its required fields; do not invent values for optional fields.",
           JSON.stringify(shape),
         ].join("\n"),
@@ -226,24 +235,28 @@ export async function invokeAgent(
           let input: unknown = args;
           if (tool.inputSchema) {
             try {
-              input = await parseBoundary(tool.inputSchema, args, "input");
+              const schema = tool.inputSchema;
+              input = await observeBoundary(peer, "tool.input.schema", () =>
+                parseBoundary(schema, args, "input"),
+              );
             } catch (error) {
               if (error instanceof LoomError && error.type === "validation")
                 return { status: "rejected" };
               throw error;
             }
           } else if (Object.keys(args).length) return { status: "rejected" };
-          validateData(input, "input");
+          const validated = await validateBoundaryData(peer, input, "input");
           signal.throwIfAborted();
           const context = executionContext(peer, binding, executionId, signal);
           worker.bindContext(context);
           try {
             const result = await invokeCode(
               tool,
-              input,
+              validated,
               context,
               metadata,
               signal,
+              peer,
             );
             if (result.result.status !== "succeeded")
               throw fromErrorData(result.result.error);
@@ -258,15 +271,17 @@ export async function invokeAgent(
       }
       let candidate: unknown;
       try {
-        candidate = await peer.request("agent.generate", {
-          executionId,
-          input: {
-            prompt,
-            instructions: modelInstructions.join("\n\n"),
-            ...(agent.model === undefined ? {} : { model: agent.model }),
-            ...(offered.length ? { tools: offered } : {}),
-          },
-        });
+        candidate = await observeBoundary(peer, "agent.generate", () =>
+          peer.request("agent.generate", {
+            executionId,
+            input: {
+              prompt,
+              instructions: modelInstructions.join("\n\n"),
+              ...(agent.model === undefined ? {} : { model: agent.model }),
+              ...(offered.length ? { tools: offered } : {}),
+            },
+          }),
+        );
       } finally {
         worker.bindTool(undefined);
       }
@@ -274,21 +289,31 @@ export async function invokeAgent(
       const text = z.string().parse(candidate);
       let value: unknown = text;
       if (agent.resultSchema) {
-        try {
-          value = JSON.parse(text);
-        } catch {
-          throw new LoomError("validation", "Agent result is not valid JSON", {
-            details: { stage: "output" },
-            info: "The final reply must contain one JSON value without Markdown fences or surrounding prose.",
-          });
-        }
-        validateData(value, "raw-output");
-        value = await parseBoundary(agent.resultSchema, value, "output");
+        value = await observeBoundary(peer, "agent.output.decode", () => {
+          try {
+            return JSON.parse(text) as unknown;
+          } catch {
+            throw new LoomError(
+              "validation",
+              "Agent result is not valid JSON",
+              {
+                details: { stage: "output" },
+                info: "The final reply must contain one JSON value without Markdown fences or surrounding prose.",
+              },
+            );
+          }
+        });
+        await validateBoundaryData(peer, value, "raw-output");
+        const schema = agent.resultSchema;
+        value = await observeBoundary(peer, "agent.result.schema", () =>
+          parseBoundary(schema, value, "output"),
+        );
       }
       if (outputSchema && outputSchema !== agent.resultSchema)
-        value = await parseBoundary(outputSchema, value, "output");
-      validateData(value, "output");
-      return value;
+        value = await observeBoundary(peer, "component.output.schema", () =>
+          parseBoundary(outputSchema, value, "output"),
+        );
+      return validateBoundaryData(peer, value, "output");
     },
   );
   return { executionId, completion };

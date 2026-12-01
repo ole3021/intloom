@@ -18,14 +18,37 @@ import type {
 import type { Page, PageOptions } from "./persistence/pagination.ts";
 import type { StoreHandle } from "./store/contracts.ts";
 import { openDatabase } from "./persistence/database.ts";
-import { systemSchema } from "./persistence/schema.ts";
+import {
+  stateUpdatesSchema,
+  systemSchema,
+  journalMaterialsSchema,
+  captureJournalBaselines,
+} from "./persistence/schema.ts";
 import { installations } from "./installations/catalog.ts";
 import { dataRoot, loomDataKey, type DataOptions } from "./paths.ts";
 import type { LoomBinding } from "./installations/contracts.ts";
 import { records } from "./executions/records.ts";
 import { openBoundStore } from "./store/sqlite.ts";
 import { runRecords } from "./runs/records.ts";
-import type { RunRecord, RunQuery, RunEvent } from "./runs/contracts.ts";
+import type {
+  RunRecord,
+  RunSummary,
+  RunQuery,
+  RunEvent,
+} from "./runs/contracts.ts";
+import { runStateStream } from "./runs/state-stream.ts";
+import { getRunJournal, listRunJournal } from "./runs/journal.ts";
+import type {
+  RunJournalDetail,
+  RunJournalQuery,
+  RunJournalSummary,
+} from "./runs/journal-view.ts";
+import type { RunResultRead } from "./runs/result.ts";
+import type {
+  ObserveRunStateOptions,
+  RunStateSnapshot,
+  RunStateUpdate,
+} from "./runs/state-view.ts";
 
 export interface KernelData {
   readonly dataDir: string;
@@ -44,7 +67,18 @@ export interface KernelData {
     options?: PageOptions,
   ): Promise<Page<ExecutionEvent>>;
   getRun(runId: string): Promise<RunRecord | undefined>;
-  listRuns(options?: RunQuery): Promise<Page<RunRecord>>;
+  getRunResult(runId: string): Promise<RunResultRead>;
+  listRunJournal(
+    runId: string,
+    options?: RunJournalQuery,
+  ): Promise<Page<RunJournalSummary>>;
+  getRunJournal(journalId: number): Promise<RunJournalDetail | undefined>;
+  getRunState(runId: string): Promise<RunStateSnapshot>;
+  observeRunState(
+    runId: string,
+    options: ObserveRunStateOptions,
+  ): AsyncIterableIterator<RunStateUpdate>;
+  listRuns(options?: RunQuery): Promise<Page<RunSummary>>;
   listRunEvents(runId: string, options?: PageOptions): Promise<Page<RunEvent>>;
   close(): Promise<void>;
 }
@@ -60,11 +94,20 @@ export async function openDataResources(options: DataOptions = {}) {
   const database = await openDatabase(
     join(dataDir, "system.sqlite"),
     systemSchema,
-    6,
+    8,
+    (db, version) => {
+      if (version !== 6 && version !== 7)
+        throw new Error(`Unsupported database schema version: ${version}`);
+      if (version === 6) db.exec(stateUpdatesSchema);
+      db.exec(journalMaterialsSchema);
+      db.exec(captureJournalBaselines);
+    },
   );
   const packages = installations(database, dataDir);
   const executions = records(database, dataDir);
-  const runs = runRecords(database, dataDir);
+  const runs = runRecords(database, dataDir, executions);
+  const closed = new AbortController();
+  const stream = runStateStream(database, dataDir, runs, closed.signal);
   const stores = new Map<string | undefined, Promise<StoreHandle>>();
   const pending = new Set<Promise<unknown>>();
   let closing: Promise<void> | undefined;
@@ -113,11 +156,11 @@ export async function openDataResources(options: DataOptions = {}) {
     },
     async createExecution(input) {
       ensureOpen();
-      return executions.create(input);
+      return runs.createExecution(input, undefined, false);
     },
     async completeExecution(executionId, completion) {
       ensureOpen();
-      return executions.complete(executionId, completion);
+      return runs.completeExecution(undefined, executionId, completion, true);
     },
     async getExecution(executionId) {
       ensureOpen();
@@ -135,6 +178,30 @@ export async function openDataResources(options: DataOptions = {}) {
       ensureOpen();
       return runs.get(runId);
     },
+    async getRunState(runId) {
+      ensureOpen();
+      return stream.snapshot(runId);
+    },
+    async getRunResult(runId) {
+      ensureOpen();
+      const run = runs.get(runId);
+      if (!run) return { status: "not-found" };
+      return run.result
+        ? { status: "ready", result: run.result }
+        : { status: "not-ready" };
+    },
+    async listRunJournal(runId, options) {
+      ensureOpen();
+      return listRunJournal(database, dataDir, runId, options);
+    },
+    async getRunJournal(journalId) {
+      ensureOpen();
+      return getRunJournal(database, journalId);
+    },
+    observeRunState(runId, options) {
+      ensureOpen();
+      return stream.observe(runId, options);
+    },
     async listRuns(options) {
       ensureOpen();
       return runs.list(options);
@@ -145,6 +212,7 @@ export async function openDataResources(options: DataOptions = {}) {
     },
     close() {
       closing ??= (async () => {
+        closed.abort();
         await Promise.allSettled(pending);
         try {
           await Promise.all(
@@ -160,7 +228,7 @@ export async function openDataResources(options: DataOptions = {}) {
   return {
     data,
     runs,
-    recordToolCall: executions.recordToolCall,
+    recordToolCall: runs.recordToolCall,
     getLoomStore: (loom: LoomBinding) => getStore(loomDataKey(loom)),
   };
 }

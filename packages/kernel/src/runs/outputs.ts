@@ -8,14 +8,14 @@ import type { ExecutionResult } from "../executions/contracts.ts";
 
 export async function collectOutputs(
   run: RunRecord,
-  manifest: CompiledLoom,
+  declaredOutputs: CompiledLoom["output"] | undefined,
   execution: ExecutionResult,
   dataDir: string,
 ): Promise<RunResult> {
   const issues: OutputIssue[] = [];
   const result: Record<string, ArtifactRef> = {};
   const outputs = Object.entries(
-    run.entryKind === "code" ? (manifest.output ?? {}) : {},
+    run.entryKind === "code" ? (declaredOutputs ?? {}) : {},
   );
   for (const [name, output] of outputs) {
     const paths = output.type === "files" ? output.paths : [output.path];

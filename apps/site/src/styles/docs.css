@@ -1,0 +1,61 @@
+/* Keep Rspress responsible for document navigation and responsive drawers. */
+.rp-doc-layout__container {
+  color: var(--site-color-text);
+  font-family: var(--site-font-sans);
+}
+.rp-doc-layout__sidebar .rp-sidebar-group,
+.rp-doc-layout__outline .rp-outline__title,
+.rp-doc-layout__menu .rp-sidebar-menu {
+  font: var(--site-type-label);
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+.rp-doc-layout__sidebar .rp-sidebar-group {
+  margin-top: 16px;
+  border-top: 1px solid var(--site-color-border);
+  padding-top: 14px;
+}
+.rp-doc-layout__sidebar .rp-sidebar-item,
+.rp-doc-footer .rp-prev-next-page__item {
+  border-radius: 0;
+}
+.rp-doc-layout__sidebar .rp-sidebar-item--active {
+  background: var(--site-color-surface);
+  color: var(--site-color-accent);
+}
+.rp-doc-layout__doc .rspress-doc > h1 {
+  margin-top: 0;
+  padding-block: 0 22px;
+  border-bottom: 1px solid var(--site-color-border);
+  font-size: clamp(2.25rem, 4.2vw, 3.75rem);
+  font-weight: var(--site-weight-heading);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+.rp-doc-layout__doc .rspress-doc > h1 + p {
+  font-size: var(--site-text-lead);
+  line-height: 1.65;
+}
+.rp-doc-layout__doc .rspress-doc h2 {
+  border-color: var(--site-color-border);
+  font-weight: var(--site-weight-heading);
+}
+.rp-doc-layout__doc .rspress-doc table {
+  width: 100%;
+}
+.rp-doc-layout__doc .rspress-doc :is(th, td) {
+  border-color: var(--site-color-border);
+  text-align: start;
+  vertical-align: top;
+}
+.rp-doc-layout__doc .rspress-doc th {
+  background: var(--site-color-surface);
+  color: var(--site-color-text);
+  font: var(--site-type-label);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.rp-doc-layout__doc .rspress-doc :is(th, td) code {
+  white-space: normal;
+}

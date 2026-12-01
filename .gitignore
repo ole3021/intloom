@@ -18,6 +18,7 @@ coverage/
 .intloom-prepare-*/
 .intloom-build.lock
 .design-notes/
+/.design-notes.zip
 
 # Local website and delivery artifacts.
 .examples/

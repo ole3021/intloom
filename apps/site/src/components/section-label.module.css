@@ -1,0 +1,25 @@
+.section-label {
+  font: var(--site-type-label);
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 10px var(--gutter);
+  border-bottom: 1px solid var(--site-color-border);
+  color: var(--site-color-muted);
+}
+.section-label > span:first-child {
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: var(--site-color-accent);
+}
+.section-label > span:last-child {
+  margin-left: auto;
+  text-align: end;
+}
+
+@media (max-width: 480px) {
+  .section-label {
+    font-size: var(--site-text-label);
+    gap: var(--site-spacing-03);
+  }
+}

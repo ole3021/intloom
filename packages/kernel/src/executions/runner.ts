@@ -21,7 +21,11 @@ const worker: WorkerBindings = {
   },
 };
 let metadata: ExecutionMetadata | undefined;
-const answerSchema = z.strictObject({ id: z.uuid(), answer: z.unknown() });
+const answerSchema = z.strictObject({
+  id: z.uuid(),
+  submissionId: z.uuid(),
+  answer: z.unknown(),
+});
 const peer = new Peer(
   (message) =>
     new Promise<void>((resolve, reject) => {
@@ -37,8 +41,10 @@ const peer = new Peer(
     if (operation === "agent.tool" && invokeTool) return invokeTool(data);
     if (operation !== "answer" || !execution)
       throw new Error(`Unexpected host request: ${operation}`);
-    const { id, answer } = answerSchema.parse(data);
-    return execution.interactions.submit(id, answer);
+    const { id, submissionId, answer } = answerSchema.parse(data);
+    const { result, apply } = execution.interactions.prepare(id, answer);
+    await peer.request("answer.confirm", { submissionId, result });
+    apply();
   },
   () => process.exit(1),
   (reason) => controller.abort(new LoomError("cancelled", reason)),
@@ -78,7 +84,7 @@ try {
           ? await callWorkflow(binding, peer, signal, worker)
           : binding.entry.kind === "agent"
             ? await callAgent(binding, peer, signal, worker)
-            : await callCode(binding, signal, async (input) => {
+            : await callCode(binding, peer, signal, async (input) => {
                 const ready = beginResultSchema.parse(
                   await peer.request("begin", {
                     kind: "code",

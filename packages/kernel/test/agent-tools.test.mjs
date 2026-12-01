@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { createAgentAdapter } from "../dist/executions/agent.js";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
+import { assertJournalRebuild } from "./fixtures/journal.mjs";
 
 const empty = { type: "object", properties: {}, additionalProperties: false };
 const facts = { model: "offline/tool-fixture" };
@@ -76,6 +77,7 @@ test("Agent tools serialize calls, accept only empty arguments when schema-less,
     events.every(({ data }) => !("input" in data) && !("value" in data)),
   );
   assert.doesNotMatch(JSON.stringify(record), /not-a-record/);
+  await assertJournalRebuild(kernel, runId);
 });
 
 test("an Agent Workflow Step validates a Code tool's actual input and output once", {

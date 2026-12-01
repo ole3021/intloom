@@ -4,7 +4,7 @@ const text = z.string().trim().min(1);
 const activity = z.strictObject({
   kind: z.enum(["place", "meal", "experience", "transport", "lodging", "note"]),
   title: text,
-  description: text,
+  description: text.describe("Briefly explain this activity in one sentence."),
   location: z
     .strictObject({ name: text })
     .optional()
@@ -25,7 +25,12 @@ const day = z.strictObject({
 const plan = z.strictObject({
   title: text,
   destination: text,
-  days: z.array(day).min(1),
+  days: z
+    .array(day)
+    .min(1)
+    .describe(
+      "One item per travel day. Put that day's morning and afternoon activities in the same item, including for a one-day trip.",
+    ),
   preparation: z.array(text),
   verifyBeforeTrip: z.array(text),
   assumptions: z.array(text),

@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import type { CodeContext } from "@intloom/loom-sdk";
-import { Interactions } from "../tools/interactions.ts";
+import { createQuestionQueue } from "../tools/interactions.ts";
 import type { Operation, Peer, RunProcessBinding } from "./protocol.ts";
 
 export function executionContext(
@@ -30,7 +30,7 @@ export function executionContext(
     signal.throwIfAborted();
     return track(peer.request<T>(operation, { executionId, input }));
   };
-  const interactions = new Interactions(signal, (interaction) => {
+  const interactions = createQuestionQueue(signal, (interaction) => {
     void track(
       peer.request("interaction.update", { executionId, interaction }),
     );
