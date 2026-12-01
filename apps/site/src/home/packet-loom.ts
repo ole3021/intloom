@@ -27,6 +27,7 @@ const contours: readonly (readonly Point[])[] = [
   ],
 ];
 const width = 1000;
+const assemblyMs = 3000;
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const mix = (a: number, b: number, ratio: number) => a + (b - a) * ratio;
 const mod = (value: number, period: number) =>
@@ -40,20 +41,33 @@ function reflect(value: number, max: number) {
   const position = mod(value, max * 2);
   return position <= max ? position : max * 2 - position;
 }
+function reversalStrength(
+  target: number,
+  lead: number,
+  position: number,
+  responseMs: number,
+) {
+  const speed = (lead - position) / responseMs;
+  if ((target - lead) * speed >= 0) return 0;
+  // Logical units per millisecond: slow steering keeps the normal response.
+  return clamp((Math.abs(speed) - 0.18) / 0.75);
+}
 function intersections(points: readonly Point[], y: number) {
-  const xs: number[] = [];
+  const crossings: { x: number; slanted: boolean }[] = [];
   let previous = points.at(-1);
   for (const point of points) {
     if (previous && previous[1] > y !== point[1] > y) {
-      xs.push(
-        previous[0] +
+      crossings.push({
+        x:
+          previous[0] +
           ((y - previous[1]) / (point[1] - previous[1])) *
             (point[0] - previous[0]),
-      );
+        slanted: previous[0] !== point[0],
+      });
     }
     previous = point;
   }
-  return xs.sort((a, b) => a - b);
+  return crossings.sort((a, b) => a.x - b.x);
 }
 
 function makeField(height: number, scale: number, subtitleTop: number) {
@@ -106,13 +120,19 @@ function makeField(height: number, scale: number, subtitleTop: number) {
         ((row + 0.5) * 194.667) / stripeRows,
       );
       if (start === undefined || stop === undefined) continue;
-      let x = left + start * logoScale;
-      const end = left + stop * logoScale;
+      const startX = left + start.x * logoScale;
+      const end = left + stop.x * logoScale;
+      let x = startX;
       while (x < end - 0.2) {
         const i: number = fragments.length,
           q = hash(i, 37);
         let span = Math.min(end - x, 12 + q * 40);
         if (end - x - span < 5) span = end - x;
+        const edgeDistance = Math.min(
+          start.slanted ? x - startX : Infinity,
+          stop.slanted ? end - (x + span) : Infinity,
+        );
+        const edgeWeight = 1 - clamp(edgeDistance / (3 * stripePitch));
         const alpha = 0.16 + hash(i, 81) * 0.14;
         fragments.push({
           x,
@@ -122,7 +142,9 @@ function makeField(height: number, scale: number, subtitleTop: number) {
           row,
           q,
           delay: hash(i, 52) * 0.16,
-          responseMs: 65 + hash(i, 97) * 155,
+          arrival: 1 - (135 / assemblyMs) * edgeWeight,
+          responseMs: 75 + hash(i, 97) * (170 - 35 * edgeWeight),
+          turnWeight: clamp((q - 0.35) / 0.65),
           leadX: 0,
           leadY: 0,
           offsetX: 0,
@@ -162,6 +184,7 @@ export function mountPacketLoom(
     height = 0,
     field: ReturnType<typeof makeField>;
   let time = 2.1,
+    ambientTime = time,
     progress = 0,
     hovering = false,
     manual = false;
@@ -193,9 +216,17 @@ export function mountPacketLoom(
         p.leadY = p.offsetY = offsetY;
       } else if (assembling && dt > 0) {
         // Two eased stages let a packet bend its path instead of snapping its heading.
-        const gain = -Math.expm1(-dt / p.responseMs);
-        p.leadX = mix(p.leadX, offsetX, gain);
-        p.leadY = mix(p.leadY, offsetY, gain);
+        const distance = Math.hypot(offsetX - p.offsetX, offsetY - p.offsetY);
+        const responseScale = 0.85 + 1.1 / (1 + distance / 160);
+        const gain = -Math.expm1(-dt / (p.responseMs * responseScale));
+        const brakeX =
+          p.turnWeight *
+          reversalStrength(offsetX, p.leadX, p.offsetX, p.responseMs);
+        const brakeY =
+          p.turnWeight *
+          reversalStrength(offsetY, p.leadY, p.offsetY, p.responseMs);
+        p.leadX = mix(p.leadX, offsetX, gain * (1 - 0.85 * brakeX));
+        p.leadY = mix(p.leadY, offsetY, gain * (1 - 0.3 * brakeY));
         p.offsetX = mix(p.offsetX, p.leadX, gain);
         p.offsetY = mix(p.offsetY, p.leadY, gain);
       }
@@ -204,27 +235,27 @@ export function mountPacketLoom(
         Math.abs(p.offsetY - offsetY) > 0.5
       )
         settled = false;
-      const fraction = clamp((progress - p.delay) / (1 - p.delay)),
-        blend = fraction * fraction * (3 - 2 * fraction);
+      const fraction = clamp((progress - p.delay) / (p.arrival - p.delay));
+      const blend = (fraction * (3 - fraction * fraction)) / 2;
       const freeWidth = p.w * (0.76 + p.q * 0.57);
       const x = reflect(
         p.ax * width +
-          Math.sin(time * p.frequency * 0.72 + p.phase) * p.amp +
-          Math.sin(time * 0.39 + p.phase * 1.8) * 45,
+          Math.sin(ambientTime * p.frequency * 0.72 + p.phase) * p.amp +
+          Math.sin(ambientTime * 0.39 + p.phase * 1.8) * 45,
         width - freeWidth,
       );
       const travel = height - p.h;
       const y = reflect(
         p.ay * travel +
-          Math.cos(time * p.frequency * 0.55 + p.phase) * 24 +
-          Math.sin(time * 0.38 + p.phase * 2) * 16,
+          Math.cos(ambientTime * p.frequency * 0.55 + p.phase) * 24 +
+          Math.sin(ambientTime * 0.38 + p.phase * 2) * 16,
         travel,
       );
       const vibrationPhase = p.phase + time * (2.5 + 2 * p.frequency);
       const microX =
-        Math.sin(vibrationPhase) * Math.min(5, p.w * 0.22) +
+        Math.sin(vibrationPhase) * Math.min(6.5, p.w * 0.28) +
         Math.sin(time * 0.72 + p.row * 0.22) * 1.1;
-      const microY = Math.cos(vibrationPhase) * Math.min(1.5, p.h * 0.16);
+      const microY = Math.cos(vibrationPhase) * Math.min(1.8, p.h * 0.19);
       ctx.fillStyle = p.color;
       ctx.fillRect(
         mix(x, p.x + p.offsetX + driftX + microX, blend),
@@ -265,7 +296,10 @@ export function mountPacketLoom(
     const dt = last ? Math.min(45, Math.max(0, now - last)) : 0;
     last = now;
     time += dt / 1000;
-    progress = clamp(progress + (hovering || manual ? dt / 1500 : -dt / 2300));
+    const assembling = hovering || manual;
+    // Gather from stable departure points; the independent background keeps flowing.
+    if (!assembling) ambientTime += dt / 1000;
+    progress = clamp(progress + (assembling ? dt / assemblyMs : -dt / 2300));
     wordClock += dt;
     if (wordClock >= 2900) {
       wordClock -= 2900;

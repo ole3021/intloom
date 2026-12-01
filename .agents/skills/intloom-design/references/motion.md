@@ -8,7 +8,7 @@ The artwork expresses independent signals organizing into a coherent capability.
 
 - **Ambient:** background packets and dispersed logo packets flow throughout the Hero, including above the subtitle and behind the headline. On release, logo packets return to this same full-height field.
 - **Assembling:** pointer entry starts assembly immediately. Each packet aims at its own place in the silhouette centered on the latest pointer position, anywhere in the Hero. Packets respond at different rates; changing direction bends their paths without restarting assembly or translating an intact mark. Background packets continue flowing with no brightness change.
-- **Assembled:** individual packets oscillate smoothly out of phase around their slots, mostly horizontally. Keep whole-mark drift smaller than the internal motion, and limit vertical displacement so neighboring rows stay distinct. Each stripe fills 72% of its row. Edges of the mark can extend beyond the canvas.
+- **Assembled:** every packet oscillates continuously with its own phase, mostly horizontally. Keep the three silhouettes readable and the rows distinct. Each stripe fills 72% of its row. Edges of the mark can extend beyond the canvas.
 - **Releasing:** leaving the Hero releases into the ambient field unless manual assembly is active. Reentry redirects the existing packets from their current positions.
 - **Accessible alternative:** provide deliberate assemble/release action for keyboard and touch if the interaction is offered. Honor reduced motion with static states or immediate state changes, no automatic subtitle/ticker motion, and a complete static subtitle. Keep a pause/resume mechanism discoverable; no essential information depends on the art.
 
@@ -20,11 +20,13 @@ These values describe the homepage baseline. The standalone reference predates t
 |---|---|
 | Rendering | Canvas 2D, one full-hero canvas; CSS veil beneath content |
 | Logical width | 1000 units; logical height follows aspect ratio |
-| Ambient-to-logo blend | 1500ms from entry; completion also requires the packets to reach their targets |
+| Ambient-to-logo blend | 3000ms from entry; completion also requires the packets to reach their targets |
 | Release duration | 2300ms on exit |
-| Assembly interpolation | Smoothstep `x*x*(3-2*x)` with per-packet stagger up to 0.16 |
-| Pointer target | Update on every pointer move, with no dwell or movement threshold; two easing stages per packet, each with a seeded 65–220ms time constant |
-| Assembled micro motion | Per-packet oscillation at roughly 0.5–0.9 Hz; horizontal amplitude up to 5 logical units or 22% of packet width, whichever is smaller; vertical amplitude up to 1.5 units or 16% of packet height. A quieter row ripple and whole-mark drift remain. |
+| Assembly interpolation | Each packet covers 68.75% of its path halfway through its transition. Its speed falls continuously to zero, most noticeably near arrival, with no separate braking phase. Per-packet stagger is up to 0.16 of the duration. Reversing retraces the same blend curve. |
+| Diagonal contour timing | Packets touching a slanted edge finish the ambient-to-logo blend up to 135ms before the interior and catch up slightly faster when retargeted. The lead tapers inward on each of the three segments; there is no sweep across segments. |
+| Pointer target | Update on every pointer move, with no dwell or movement threshold. Both easing stages use the packet's seeded 75–245ms base time, scaled continuously by remaining distance for a slower final approach. |
+| Sharp turns | When a fast-moving packet needs to reverse, ease its lead back more slowly so it briefly carries on in its old direction. Vary this by packet, with more horizontal than vertical carry. Slow steering uses the normal response. |
+| Assembled micro motion | Independent horizontal oscillation up to 6.5 logical units or 28% of packet width, whichever is smaller; vertical oscillation up to 1.8 units or 19% of packet height. A faint row ripple and whole-mark drift remain. |
 | Stripe count | 29 rows per logo segment |
 | Stripe fill | 72% of each row pitch; 28% gap, for all three segments |
 | Logo target width | `min(1000*0.82, logicalHeight*1.43)` |
