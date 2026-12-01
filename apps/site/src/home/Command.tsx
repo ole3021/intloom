@@ -1,10 +1,15 @@
 import { IconCheck, IconCopy } from "@tabler/icons-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSiteLanguage } from "../site.ts";
 
 export function Command({ value }: { value: string }) {
   const zh = useSiteLanguage() === "zh";
   const [result, setResult] = useState<"copied" | "error" | null>(null);
+  useEffect(() => {
+    if (result !== "copied") return;
+    const timeout = window.setTimeout(() => setResult(null), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [result]);
   const label =
     result === "copied" ? (zh ? "已复制" : "copied") : zh ? "复制" : "copy";
   const Icon = result === "copied" ? IconCheck : IconCopy;
@@ -17,6 +22,8 @@ export function Command({ value }: { value: string }) {
       <button
         type="button"
         className="copy"
+        data-copied={result === "copied" || undefined}
+        title={label}
         aria-label={`${label}: ${value}`}
         onClick={async () => {
           try {
@@ -28,9 +35,11 @@ export function Command({ value }: { value: string }) {
         }}
       >
         <Icon size={16} aria-hidden="true" />
-        <span>{label}</span>
       </button>
-      <span role="status" className={result === "error" ? "micro" : "sr-only"}>
+      <span
+        role="status"
+        className={result === "error" ? "copy-error" : "sr-only"}
+      >
         {result === "error"
           ? zh
             ? "请手动复制命令"

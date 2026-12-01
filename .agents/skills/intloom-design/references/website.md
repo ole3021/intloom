@@ -15,10 +15,10 @@ This specification is grounded in the final approved design conversation and the
    - `packaging capabilities.` / `executing capabilities.` / `sharing capabilities.`
    - Green verb; the whole ending phrase slides vertically as a unit. 2.9s cycle and 520ms slide, no blinking cursor or extra gaps. Reserve sufficient height for longer phrases. Expose the full non-rotating sentence to assistive technology; render it visually under reduced motion.
 4. Left-aligned copyable command below the subtitle:
-   - `$` prompt, `npx intloom run @intloom/hello-loom` command, Tabler copy icon and optional copy label.
+   - `$` prompt, `npx intloom run @intloom/hello-loom` command, icon-only Tabler copy button with an accessible name. On successful copy, briefly show a green check in the same space.
    - Copy exactly the command, without the prompt. Acknowledge actual success or failure. Confirm the package/command against the current repository or registry before calling it verified.
    - Link to the first Loom/CLI section if present (`# meet your first loom`).
-5. Full-field Packet Loom background extends behind title, subtitle and command; lower-half animated brand mark. See motion reference. Dark enough to preserve reading hierarchy. Do not make a separate tall decorative section that pushes useful content below the fold.
+5. Full-field Packet Loom background extends behind title, subtitle and command. Logo packets drift throughout that field and gather around a moving pointer anywhere in the Hero, completing the mark when it rests. See motion reference. Dark enough to preserve reading hierarchy. Do not make a separate tall decorative section that pushes useful content below the fold.
 6. End of Hero: compact metadata/status and optional accessible motion controls. The green capability ticker is the first-screen lower edge on sufficiently tall devices. Its content: `PACKAGE & REUSE ▪ FLEXIBLE EXECUTION ▪ DEFINED OUTCOMES ▪ TRACEABLE RUNS`. Expose a single static accessible text equivalent; support stopping motion and avoid duplicate announcements. Allow short screens to scroll instead of clipping the heading or command.
 
 ## Information architecture

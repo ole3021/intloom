@@ -56,7 +56,7 @@ function intersections(points: readonly Point[], y: number) {
   return xs.sort((a, b) => a - b);
 }
 
-function makeField(height: number, scale: number, fragmentTop: number) {
+function makeField(height: number, scale: number, subtitleTop: number) {
   const background = [];
   const rows = Math.min(95, Math.max(32, Math.round(height / 9.5)));
   const pitch = height / rows;
@@ -88,13 +88,13 @@ function makeField(height: number, scale: number, fragmentTop: number) {
   const logoWidth = Math.min(
       width * 0.82,
       height * 1.43,
-      (Math.max(0, logoBottom - fragmentTop - 1) * 550) / 194.667,
+      (Math.max(0, logoBottom - subtitleTop - 1) * 550) / 194.667,
     ),
     logoScale = logoWidth / 550,
     logoHeight = 194.667 * logoScale;
   const left = (width - logoWidth) / 2,
     top = Math.max(
-      fragmentTop + 1,
+      subtitleTop + 1,
       Math.min(height * 0.7 - logoHeight / 2, logoBottom - logoHeight),
     );
   const stripeRows = 29,
@@ -113,16 +113,20 @@ function makeField(height: number, scale: number, fragmentTop: number) {
           q = hash(i, 37);
         let span = Math.min(end - x, 12 + q * 40);
         if (end - x - span < 5) span = end - x;
-        const alpha = 0.22 + hash(i, 81) * 0.19;
+        const alpha = 0.16 + hash(i, 81) * 0.14;
         fragments.push({
           x,
           y: top + row * stripePitch,
           w: Math.max(0.5, span - Math.min(1.4, span * 0.12)),
           h: stripePitch * 0.72,
-          segment,
           row,
           q,
           delay: hash(i, 52) * 0.16,
+          responseMs: 65 + hash(i, 97) * 155,
+          leadX: 0,
+          leadY: 0,
+          offsetX: 0,
+          offsetY: 0,
           ax: hash(i + 17, 41),
           ay: hash(i + 17, 63),
           phase: hash(i, 23) * Math.PI * 2,
@@ -130,14 +134,18 @@ function makeField(height: number, scale: number, fragmentTop: number) {
           amp: 60 + hash(i, 89) * 160,
           color:
             segment === 0
-              ? `rgba(30,214,59,${alpha + 0.035})`
+              ? `rgba(30,214,59,${alpha + 0.025})`
               : `rgba(224,224,224,${alpha})`,
         });
         x += span;
       }
     }
   }
-  return { background, fragments, fragmentTop };
+  return {
+    background,
+    fragments,
+    logoCenterY: top + logoHeight / 2,
+  };
 }
 
 export function mountPacketLoom(
@@ -155,16 +163,15 @@ export function mountPacketLoom(
     field: ReturnType<typeof makeField>;
   let time = 2.1,
     progress = 0,
-    hover = false,
-    manual = false,
-    followX = 0,
-    targetX = 0;
+    hovering = false,
+    manual = false;
+  let assemblyPoint: Point | null = null;
   let raf = 0,
     last = 0,
     wordClock = 0,
     visible = false,
     paused = true;
-  function paint() {
+  function paint(dt = 0, snap = false) {
     if (!ctx || !field) return;
     ctx.clearRect(0, 0, width, height);
     for (const b of field.background) {
@@ -172,7 +179,31 @@ export function mountPacketLoom(
       ctx.fillStyle = b.color;
       ctx.fillRect(x, b.y + Math.sin(time * 0.65 + b.phase) * 1.25, b.w, b.h);
     }
+    const offsetX = assemblyPoint ? (assemblyPoint[0] - 0.5) * width : 0;
+    const offsetY = assemblyPoint
+      ? assemblyPoint[1] * height - field.logoCenterY
+      : 0;
+    const driftX = Math.sin(time * 0.67) * 1.2;
+    const driftY = Math.sin(time * 0.48) * 0.8;
+    const assembling = hovering || manual;
+    let settled = progress === 1;
     for (const p of field.fragments) {
+      if (snap) {
+        p.leadX = p.offsetX = offsetX;
+        p.leadY = p.offsetY = offsetY;
+      } else if (assembling && dt > 0) {
+        // Two eased stages let a packet bend its path instead of snapping its heading.
+        const gain = -Math.expm1(-dt / p.responseMs);
+        p.leadX = mix(p.leadX, offsetX, gain);
+        p.leadY = mix(p.leadY, offsetY, gain);
+        p.offsetX = mix(p.offsetX, p.leadX, gain);
+        p.offsetY = mix(p.offsetY, p.leadY, gain);
+      }
+      if (
+        Math.abs(p.offsetX - offsetX) > 0.5 ||
+        Math.abs(p.offsetY - offsetY) > 0.5
+      )
+        settled = false;
       const fraction = clamp((progress - p.delay) / (1 - p.delay)),
         blend = fraction * fraction * (3 - 2 * fraction);
       const freeWidth = p.w * (0.76 + p.q * 0.57);
@@ -182,34 +213,33 @@ export function mountPacketLoom(
           Math.sin(time * 0.39 + p.phase * 1.8) * 45,
         width - freeWidth,
       );
-      const travel = height - field.fragmentTop - p.h;
-      const y =
-        field.fragmentTop +
-        reflect(
-          p.ay * travel +
-            Math.cos(time * p.frequency * 0.55 + p.phase) * 24 +
-            Math.sin(time * 0.38 + p.phase * 2) * 16,
-          travel,
-        );
+      const travel = height - p.h;
+      const y = reflect(
+        p.ay * travel +
+          Math.cos(time * p.frequency * 0.55 + p.phase) * 24 +
+          Math.sin(time * 0.38 + p.phase * 2) * 16,
+        travel,
+      );
+      const vibrationPhase = p.phase + time * (2.5 + 2 * p.frequency);
       const microX =
-        Math.sin(time * 0.72 + p.row * 0.22 + p.segment * 0.33) * 2.4 +
-        Math.sin(time * 0.38 + p.row * 0.12) * 1.1;
+        Math.sin(vibrationPhase) * Math.min(5, p.w * 0.22) +
+        Math.sin(time * 0.72 + p.row * 0.22) * 1.1;
+      const microY = Math.cos(vibrationPhase) * Math.min(1.5, p.h * 0.16);
       ctx.fillStyle = p.color;
       ctx.fillRect(
-        mix(x, p.x + followX + microX, blend),
-        mix(y, p.y + Math.sin(time * 0.63 + p.row * 0.16) * 0.45, blend),
+        mix(x, p.x + p.offsetX + driftX + microX, blend),
+        mix(y, p.y + p.offsetY + driftY + microY, blend),
         mix(freeWidth, p.w, blend),
         p.h,
       );
     }
-    const label =
-      hover || manual
-        ? progress >= 0.999
-          ? "ASSEMBLED"
-          : "WEAVING"
-        : progress > 0.001
-          ? "DECONSTRUCTING"
-          : "AMBIENT";
+    const label = assembling
+      ? settled
+        ? "ASSEMBLED"
+        : "WEAVING"
+      : progress > 0.001
+        ? "DECONSTRUCTING"
+        : "AMBIENT";
     if (status.dataset.state !== label) {
       status.dataset.state = label;
       status.textContent = `[ ${label} ]`;
@@ -224,25 +254,24 @@ export function mountPacketLoom(
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
-    const fragmentTop =
+    const subtitleTop =
       (subtitle.getBoundingClientRect().top -
         canvas.getBoundingClientRect().top) /
       scale;
-    field = makeField(height, scale, fragmentTop);
-    paint();
+    field = makeField(height, scale, subtitleTop);
+    paint(0, true);
   }
   function draw(now: number) {
     const dt = last ? Math.min(45, Math.max(0, now - last)) : 0;
     last = now;
     time += dt / 1000;
-    progress = clamp(progress + (hover || manual ? dt / 3100 : -dt / 2300));
-    followX += (targetX - followX) * Math.min(1, dt * 0.0045);
+    progress = clamp(progress + (hovering || manual ? dt / 1500 : -dt / 2300));
     wordClock += dt;
     if (wordClock >= 2900) {
       wordClock -= 2900;
       rotatePhrase();
     }
-    paint();
+    paint(dt);
     raf = requestAnimationFrame(draw);
   }
   function schedule() {
@@ -253,18 +282,19 @@ export function mountPacketLoom(
   }
   function pointer(event: PointerEvent) {
     if (event.pointerType === "touch") return;
-    hover = true;
+    if (hovering && paused && preference.matches) return;
+    hovering = true;
     const bounds = hero.getBoundingClientRect();
-    targetX = (clamp((event.clientX - bounds.left) / bounds.width) - 0.5) * 62;
-    if (paused && preference.matches && progress !== 1) {
+    const x = event.clientX - bounds.left;
+    const y = event.clientY - bounds.top;
+    assemblyPoint = [clamp(x / bounds.width), clamp(y / bounds.height)];
+    if (paused && preference.matches) {
       progress = 1;
-      followX = 0;
-      paint();
+      paint(0, true);
     }
   }
   function leave() {
-    hover = false;
-    targetX = 0;
+    hovering = false;
     if (paused && preference.matches) {
       progress = manual ? 1 : 0;
       paint();
@@ -292,10 +322,10 @@ export function mountPacketLoom(
     },
     setManual(value: boolean) {
       manual = value;
+      if (!hovering && progress === 0) assemblyPoint = null;
       if (paused) {
         progress = manual ? 1 : 0;
-        followX = 0;
-        paint();
+        paint(0, true);
       }
     },
     dispose() {

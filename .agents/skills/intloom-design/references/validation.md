@@ -23,7 +23,7 @@ Use this as a practical checklist, adapting it to the scope. A preview is not pr
 - [ ] Left-aligned command `npx intloom run @intloom/hello-loom`; copy action excludes `$`; no unsupported CLI claims.
 - [ ] First viewport ends at ticker on representative desktop/tall mobile view; shorter viewport scrolls rather than cropping content.
 - [ ] Hero background spans full Hero behind heading, dark/readable at all phases. Idle logo fragments dispersed; no fixed logo overlay. Hover over Hero gradually assembles lower mark; all three segments sliced 72%. Other packets continue moving.
-- [ ] No hover brightness boost. Assembled logo gently follows horizontal pointer and remains subtly in motion. Pointer leave deconstructs; rapid exit/reentry behaves smoothly.
+- [ ] No hover brightness boost. Check that idle and released logo packets cover the full Hero height. Move continuously from entry, then reverse mid-flight: packets should pursue the latest point independently, even behind the headline, without waiting or returning to ambient. Stop to check completion and slight drift. Test edge clipping and rapid exit/reentry.
 - [ ] Verify five feature options and their details; real search and navigation; package/installation selector; copy; inputs and demo output; actual Loom list/details; authoring and Studio links where present.
 
 ## Accessibility, motion, and performance

@@ -6,35 +6,34 @@ The homepage motion was refined through multiple rejected variants and a selecte
 
 The artwork expresses independent signals organizing into a coherent capability. Every animated logo fragment is a real moving horizontal packet. Background and brand packets are visually one material, even if two logical collections are used by the implementation. Do not render a separate filled polygon behind/above them or reveal a fixed logo merely through a mask, opacity, or spotlight.
 
-- **Ambient:** subdued background packets flow throughout the Hero, including behind the main title. Only the packets that form the logo are confined to the area from the actual subtitle top downward. Respect that boundary during assembly and release, including when text wraps or the language changes.
-- **Assembling:** when a pointer enters the Hero (not just a dedicated art box), selected packets interpolate toward the logo's target positions, gradually, with slight stagger. Nonparticipating packets keep flowing uninterrupted. No increase in color/brightness on hover.
-- **Assembled:** preserve the three independent logo silhouettes in the lower part of the Hero. All three, including the green left segment, consist of horizontal slices at 72% row-height fill. Small gaps between adjacent packets and slight horizontal/vertical micro-motion remain. The assembled logo gently follows horizontal pointer position, not vertical position. Background packets continue flowing.
-- **Releasing:** when the pointer leaves, packets move smoothly back into the scattered field. Handle reentry or exit mid-transition continuously rather than jumping, restarting a one-shot sequence, or spawning new particles each time.
+- **Ambient:** background packets and dispersed logo packets flow throughout the Hero, including above the subtitle and behind the headline. On release, logo packets return to this same full-height field.
+- **Assembling:** pointer entry starts assembly immediately. Each packet aims at its own place in the silhouette centered on the latest pointer position, anywhere in the Hero. Packets respond at different rates; changing direction bends their paths without restarting assembly or translating an intact mark. Background packets continue flowing with no brightness change.
+- **Assembled:** individual packets oscillate smoothly out of phase around their slots, mostly horizontally. Keep whole-mark drift smaller than the internal motion, and limit vertical displacement so neighboring rows stay distinct. Each stripe fills 72% of its row. Edges of the mark can extend beyond the canvas.
+- **Releasing:** leaving the Hero releases into the ambient field unless manual assembly is active. Reentry redirects the existing packets from their current positions.
 - **Accessible alternative:** provide deliberate assemble/release action for keyboard and touch if the interaction is offered. Honor reduced motion with static states or immediate state changes, no automatic subtitle/ticker motion, and a complete static subtitle. Keep a pause/resume mechanism discoverable; no essential information depends on the art.
 
 ## Current reference parameters
 
-These values reproduce the accepted reference implementation and should be retained as the homepage baseline. They are not rules for every future app animation. Source: `../assets/homepage-reference/hero-motion.js` and `styles.css`.
+These values describe the homepage baseline. The standalone reference predates the darker logo packets and continuous per-packet pointer tracking.
 
 | Parameter | Reference value |
 |---|---|
 | Rendering | Canvas 2D, one full-hero canvas; CSS veil beneath content |
 | Logical width | 1000 units; logical height follows aspect ratio |
-| Assembly duration | 3100ms |
-| Release duration | 2300ms |
+| Ambient-to-logo blend | 1500ms from entry; completion also requires the packets to reach their targets |
+| Release duration | 2300ms on exit |
 | Assembly interpolation | Smoothstep `x*x*(3-2*x)` with per-packet stagger up to 0.16 |
-| Pointer target | `(clamp(normalizedX,0,1)-0.5)*62` logical units, ±3.1% width |
-| Follow smoothing | `followX += (targetX-followX) * min(1,dt*0.0045)` with dt in ms |
-| Assembled micro motion | Combined horizontal amplitudes 2.4 and 1.1 logical units; vertical 0.45 |
+| Pointer target | Update on every pointer move, with no dwell or movement threshold; two easing stages per packet, each with a seeded 65–220ms time constant |
+| Assembled micro motion | Per-packet oscillation at roughly 0.5–0.9 Hz; horizontal amplitude up to 5 logical units or 22% of packet width, whichever is smaller; vertical amplitude up to 1.5 units or 16% of packet height. A quieter row ripple and whole-mark drift remain. |
 | Stripe count | 29 rows per logo segment |
 | Stripe fill | 72% of each row pitch; 28% gap, for all three segments |
 | Logo target width | `min(1000*0.82, logicalHeight*1.43)` |
-| Logo target placement | Centered horizontally; target centered near 70% of logical Hero height, clamped above bottom controls |
+| Manual placement without a pointer | Centered horizontally, lower in the Hero above the bottom controls |
 | Background rows | 32–95, approximately logicalHeight / 9.5 |
 | Background packets per row | 13–25; different lengths, heights, velocities |
 | Background velocity | 14–89 logical units/sec before per-packet multiplier; occasional reversed lanes |
 | Background palette | Neutral gray RGB(140,140,140); sparse theme green; subdued opacity |
-| Logo packet palette | Green RGB(30,214,59) or neutral RGB(224,224,224), stable per-packet opacity |
+| Logo packet palette | Green RGB(30,214,59) at 18.5–32.5% opacity, or neutral RGB(224,224,224) at 16–30%; stable across hover states |
 | Pixel ratio cap | 1.8 |
 | Frame delta cap | 45ms |
 | Subtitle | 2900ms per phrase, 520ms transition; no cursor |
