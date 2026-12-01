@@ -44,8 +44,7 @@
   color: var(--site-color-accent);
 }
 .site-header .terminal-link > [aria-hidden="true"],
-.site-header a:hover,
-.site-header .rp-search-button:hover .rp-search-button__word {
+.site-header :is(a, .rp-search-button):hover {
   color: var(--site-color-accent);
 }
 .site-header [aria-current] .nav-label {

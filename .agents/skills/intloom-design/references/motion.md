@@ -9,8 +9,8 @@ The artwork expresses independent signals organizing into a coherent capability.
 - **Ambient:** background packets and dispersed logo packets flow throughout the Hero, including above the subtitle and behind the headline. On release, logo packets return to this same full-height field.
 - **Assembling:** pointer entry starts assembly immediately. Each packet aims at its own place in the silhouette centered on the latest pointer position, anywhere in the Hero. Packets respond at different rates; changing direction bends their paths without restarting assembly or translating an intact mark. Background packets continue flowing with no brightness change.
 - **Assembled:** every packet oscillates continuously with its own phase, mostly horizontally. Keep the three silhouettes readable and the rows distinct. Each stripe fills 72% of its row. Edges of the mark can extend beyond the canvas.
-- **Releasing:** leaving the Hero releases into the ambient field unless manual assembly is active. Reentry redirects the existing packets from their current positions.
-- **Accessible alternative:** provide deliberate assemble/release action for keyboard and touch if the interaction is offered. Honor reduced motion with static states or immediate state changes, no automatic subtitle/ticker motion, and a complete static subtitle. Keep a pause/resume mechanism discoverable; no essential information depends on the art.
+- **Releasing:** leaving the Hero releases into the ambient field. Reentry redirects the existing packets from their current positions.
+- **Accessible alternative:** honor reduced motion with static states or immediate state changes, no automatic subtitle/ticker motion, and a complete static subtitle. Keep the pause/resume button accessible to keyboard and touch; no essential information depends on the art.
 
 ## Current reference parameters
 

@@ -22,12 +22,12 @@ export default defineConfig({
     {
       lang: "en",
       label: "English",
-      description: subtitleText("en"),
+      description: `${homeCopy.en.headline} ${subtitleText("en")}`,
     },
     {
       lang: "zh",
       label: "简体中文",
-      description: subtitleText("zh"),
+      description: `${homeCopy.zh.headline}${subtitleText("zh")}`,
     },
   ],
   icon: new URL("./assets/favicon.svg", import.meta.url).href,
@@ -107,7 +107,7 @@ export default defineConfig({
               : "Loom 目录";
           const sections = home
             ? ([
-                ["main", copy.headline.join(" "), subtitleText(lang)],
+                ["main", copy.headline, subtitleText(lang)],
                 [
                   "principle",
                   copy.principleLabel,

@@ -96,7 +96,7 @@ test("both homepages preserve section order and mark the proposed CLI command", 
       "client",
     ]);
     for (const string of [
-      ...homeCopy[lang].headline,
+      homeCopy[lang].headline,
       homeCopy[lang].proposed,
       helloCommand,
     ])

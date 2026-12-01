@@ -186,8 +186,7 @@ export function mountPacketLoom(
   let time = 2.1,
     ambientTime = time,
     progress = 0,
-    hovering = false,
-    manual = false;
+    hovering = false;
   let assemblyPoint: Point | null = null;
   let raf = 0,
     last = 0,
@@ -208,13 +207,12 @@ export function mountPacketLoom(
       : 0;
     const driftX = Math.sin(time * 0.67) * 1.2;
     const driftY = Math.sin(time * 0.48) * 0.8;
-    const assembling = hovering || manual;
     let settled = progress === 1;
     for (const p of field.fragments) {
       if (snap) {
         p.leadX = p.offsetX = offsetX;
         p.leadY = p.offsetY = offsetY;
-      } else if (assembling && dt > 0) {
+      } else if (hovering && dt > 0) {
         // Two eased stages let a packet bend its path instead of snapping its heading.
         const distance = Math.hypot(offsetX - p.offsetX, offsetY - p.offsetY);
         const responseScale = 0.85 + 1.1 / (1 + distance / 160);
@@ -264,7 +262,7 @@ export function mountPacketLoom(
         p.h,
       );
     }
-    const label = assembling
+    const label = hovering
       ? settled
         ? "ASSEMBLED"
         : "WEAVING"
@@ -296,10 +294,9 @@ export function mountPacketLoom(
     const dt = last ? Math.min(45, Math.max(0, now - last)) : 0;
     last = now;
     time += dt / 1000;
-    const assembling = hovering || manual;
     // Gather from stable departure points; the independent background keeps flowing.
-    if (!assembling) ambientTime += dt / 1000;
-    progress = clamp(progress + (assembling ? dt / assemblyMs : -dt / 2300));
+    if (!hovering) ambientTime += dt / 1000;
+    progress = clamp(progress + (hovering ? dt / assemblyMs : -dt / 2300));
     wordClock += dt;
     if (wordClock >= 2900) {
       wordClock -= 2900;
@@ -330,7 +327,7 @@ export function mountPacketLoom(
   function leave() {
     hovering = false;
     if (paused && preference.matches) {
-      progress = manual ? 1 : 0;
+      progress = 0;
       paint();
     }
   }
@@ -353,14 +350,6 @@ export function mountPacketLoom(
     setPaused(value: boolean) {
       paused = value;
       schedule();
-    },
-    setManual(value: boolean) {
-      manual = value;
-      if (!hovering && progress === 0) assemblyPoint = null;
-      if (paused) {
-        progress = manual ? 1 : 0;
-        paint(0, true);
-      }
     },
     dispose() {
       cancelAnimationFrame(raf);

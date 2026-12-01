@@ -110,7 +110,6 @@ body:has(.home-frame) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home .motion-toggle,
   .home-frame .site-footer button {
     display: none;
   }
@@ -155,16 +154,6 @@ body:has(.home-frame) {
   }
   .copy[data-copied] {
     color: var(--green);
-  }
-  .copy-error {
-    position: absolute;
-    z-index: 1;
-    inset-block-start: 100%;
-    inset-inline-start: 0;
-    max-width: 100%;
-    padding: 4px 8px;
-    background: var(--surface);
-    font: var(--site-type-label);
   }
   .chapter {
     border-top: 1px solid var(--rule);

@@ -1,52 +1,48 @@
-import { IconCheck, IconCopy } from "@tabler/icons-react";
-import { useEffect, useState } from "react";
+import { IconCopy, IconCopyCheck } from "@tabler/icons-react";
+import { useEffect, useRef, useState } from "react";
 import { useSiteLanguage } from "../site.ts";
 
 export function Command({ value }: { value: string }) {
   const zh = useSiteLanguage() === "zh";
-  const [result, setResult] = useState<"copied" | "error" | null>(null);
-  useEffect(() => {
-    if (result !== "copied") return;
-    const timeout = window.setTimeout(() => setResult(null), 2000);
-    return () => window.clearTimeout(timeout);
-  }, [result]);
-  const label =
-    result === "copied" ? (zh ? "已复制" : "copied") : zh ? "复制" : "copy";
-  const Icon = result === "copied" ? IconCheck : IconCopy;
+  const [copied, setCopied] = useState(false);
+  const code = useRef<HTMLElement>(null);
+  const timeout = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(timeout.current), []);
+  const label = copied ? (zh ? "已复制" : "copied") : zh ? "复制" : "copy";
+  const Icon = copied ? IconCopyCheck : IconCopy;
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      const selection = window.getSelection();
+      if (!selection || !code.current) return;
+      selection.selectAllChildren(code.current);
+      // Embedded browsers may allow a user-initiated copy but not Clipboard API writes.
+      if (!document.execCommand("copy")) return;
+      selection.removeAllRanges();
+    }
+    window.clearTimeout(timeout.current);
+    setCopied(true);
+    timeout.current = window.setTimeout(() => setCopied(false), 2000);
+  }
   return (
     <div className="command">
       <span className="accent" aria-hidden="true">
         $
       </span>
-      <code>{value}</code>
+      <code ref={code}>{value}</code>
       <button
         type="button"
         className="copy"
-        data-copied={result === "copied" || undefined}
+        data-copied={copied || undefined}
         title={label}
         aria-label={`${label}: ${value}`}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(value);
-            setResult("copied");
-          } catch {
-            setResult("error");
-          }
-        }}
+        onClick={copy}
       >
         <Icon size={16} aria-hidden="true" />
       </button>
-      <span
-        role="status"
-        className={result === "error" ? "copy-error" : "sr-only"}
-      >
-        {result === "error"
-          ? zh
-            ? "请手动复制命令"
-            : "Select the command to copy manually."
-          : result === "copied"
-            ? label
-            : ""}
+      <span role="status" className="sr-only">
+        {copied ? label : ""}
       </span>
     </div>
   );

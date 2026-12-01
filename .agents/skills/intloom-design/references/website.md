@@ -7,17 +7,14 @@ This specification is grounded in the final approved design conversation and the
 ## First viewport
 
 1. Use the same header and outer rails as the catalog and docs, without an extra homepage frame. Include the original logo, [ looms ], [ docs ], search, a language button and github ↗. A thin green underline identifies the current section. On bilingual pages the button shows the language it will switch to: `{中}` on English pages and `{EN}` on Chinese pages. Switch in place and keep the braces stationary. On English-only docs show a disabled `EN`. Use truthful release/development status beneath the nav only if current source warrants it.
-2. Large, left-aligned headline with two semantic lines:
-   - `Expert-level AI capabilities.` (`Expert-level` green)
-   - `Without the complexity.`
-3. Large left-aligned secondary headline, roughly 74% of the main desktop font size:
-   - `An AI-native framework for`
-   - `packaging capabilities.` / `executing capabilities.` / `sharing capabilities.`
+2. One large, left-aligned headline: `An AI-native framework for`. Allow it to wrap naturally on narrow screens.
+3. A flush-left continuation at the same size and color, with a deliberate two-line break for each rotating ending:
+   - Use the localized phrases in `apps/site/content/home.ts` for the three rotating endings.
    - Green verb; the whole ending phrase slides vertically as a unit. 2.9s cycle and 520ms slide, no blinking cursor or extra gaps. Reserve sufficient height for longer phrases. Expose the full non-rotating sentence to assistive technology; render it visually under reduced motion.
 4. Left-aligned copyable command below the subtitle:
    - `$` prompt, `npx intloom run @intloom/hello-loom` command, icon-only Tabler copy button with an accessible name. On successful copy, briefly show a green check in the same space.
-   - Copy exactly the command, without the prompt. Acknowledge actual success or failure. Confirm the package/command against the current repository or registry before calling it verified.
-   - Link to the first Loom/CLI section if present (`# meet your first loom`).
+   - Copy exactly the command, without the prompt. Show the checked icon only after success, with no error popup. Confirm the package/command against the current repository or registry before calling it verified.
+   - Place the first Loom/CLI link directly above the command. Place the supporting two-line subtitle at the lower right. The metadata row begins with a green square followed by `FIG.01 /` and the current kernel version and ends with the animation status. The green ticker follows this row directly.
 5. Full-field Packet Loom background extends behind title, subtitle and command. Logo packets drift throughout that field and gather around a moving pointer anywhere in the Hero, completing the mark when it rests. See motion reference. Dark enough to preserve reading hierarchy. Do not make a separate tall decorative section that pushes useful content below the fold.
 6. End of Hero: compact metadata/status and optional accessible motion controls. The green capability ticker is the first-screen lower edge on sufficiently tall devices. Its content: `PACKAGE & REUSE ▪ FLEXIBLE EXECUTION ▪ DEFINED OUTCOMES ▪ TRACEABLE RUNS`. Expose a single static accessible text equivalent; support stopping motion and avoid duplicate announcements. Allow short screens to scroll instead of clipping the heading or command.
 

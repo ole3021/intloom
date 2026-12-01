@@ -2,8 +2,8 @@ export const helloCommand = "npx intloom run @intloom/hello-loom";
 
 export const homeCopy = {
   en: {
-    headline: ["Expert-level AI capabilities.", "Without the complexity."],
-    highlight: "Expert-level",
+    headline: "An AI-native framework for",
+    signature: ["Expert-level AI capabilities.", "Without the complexity."],
     ticker: [
       "Package & reuse",
       "Flexible execution",
@@ -11,9 +11,12 @@ export const homeCopy = {
       "Traceable runs",
     ],
     subtitle: {
-      before: "An AI-native framework for ",
-      verbs: ["packaging", "executing", "sharing"],
-      after: " capabilities.",
+      phrases: [
+        ["packaging", " reusable", " agent capabilities"],
+        ["running", " packaged", " expert-level agents"],
+        ["observing", " agent runs", " with control"],
+      ],
+      punctuation: ".",
     },
     proposed: "Planned CLI command · not available yet",
     seeExample: "Meet your first Loom",
@@ -109,13 +112,16 @@ export const homeCopy = {
     catalogHeading: "Expertise you can reuse.",
   },
   zh: {
-    headline: ["轻松使用专业级 AI 能力，", "无需复杂操作。"],
-    highlight: "专业级",
+    headline: "一个 AI 原生框架，让你可以",
+    signature: ["轻松使用专业级 AI 能力，", "无需复杂操作。"],
     ticker: ["封装与复用", "灵活执行", "明确交付", "运行可追溯"],
     subtitle: {
-      before: "一个用于",
-      verbs: ["封装", "执行", "分发"],
-      after: " AI 驱动能力的 AI 原生框架。",
+      phrases: [
+        ["封装", "可复用的", " Agent 能力"],
+        ["运行", "已封装的", "专家级 Agent"],
+        ["观察", "并掌控", " Agent 的执行过程"],
+      ],
+      punctuation: "。",
     },
     proposed: "规划中的 CLI 命令 · 尚未开放",
     seeExample: "查看 Hello Loom 示例",
@@ -205,6 +211,7 @@ export const homeCopy = {
 export type HomeCopy = (typeof homeCopy)[keyof typeof homeCopy];
 
 export function subtitleText(lang: keyof typeof homeCopy) {
-  const { before, verbs, after } = homeCopy[lang].subtitle;
-  return before + new Intl.ListFormat(lang).format(verbs) + after;
+  const { phrases, punctuation } = homeCopy[lang].subtitle;
+  const endings = phrases.map((phrase) => phrase.join(""));
+  return endings.join(lang === "en" ? "; " : "；") + punctuation;
 }

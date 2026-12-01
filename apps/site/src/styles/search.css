@@ -43,19 +43,17 @@
 .rp-search-button__hotkey {
   display: inline-flex;
   align-items: center;
+  box-sizing: border-box;
+  height: 21px;
+  padding: 0 5px;
+  gap: var(--site-spacing-02);
   font: inherit;
+  font-size: var(--site-text-label);
   line-height: 1;
-  gap: 2px;
-  min-width: 26px;
-  height: 20px;
-  border: 1px solid var(--site-color-border);
+  background: var(--site-color-surface);
+  color: var(--site-color-text);
+  border: 0;
   border-radius: 0;
-  background: transparent;
-  color: var(--site-color-muted);
-  padding: 0 4px;
-}
-.rp-search-button:active {
-  background: var(--site-color-surface-raised);
 }
 .rp-search-button__hotkey > span {
   font: inherit;

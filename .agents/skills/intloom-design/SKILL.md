@@ -9,7 +9,7 @@ description: Design, implement, review, and evolve Intloom's website, documentat
 
 Create distinctive, clear, production-quality Intloom experiences. The design identity is **Minimal Modern Terminal**: the precision and semantic language of a terminal, the clarity of modern editorial typography, and the controlled motion of a running digital system. It is not a literal terminal emulator, a retro hacker theme, or a generic AI SaaS template.
 
-Intloom is an AI-native framework for packaging, executing, and sharing capabilities. The Loom, not an individual agent or workflow, is the capability users receive. Communicate expertise, repeatability, observable execution, and meaningful outcomes. Lead with what a user can accomplish; reveal technical implementation progressively.
+Intloom is an AI-native framework for packaging reusable agent capabilities, running packaged expert-level agents, and observing runs the user can control. The Loom, not an individual agent or workflow, is the capability users receive. Communicate expertise, repeatability, observable execution, and meaningful outcomes. Lead with what a user can accomplish; reveal technical implementation progressively.
 
 ## Design authority and workflow
 
@@ -52,8 +52,7 @@ The primary palette is not a restriction to literally three RGB values. Use neut
 When working on the website homepage, read [website.md](references/website.md) and [motion.md](references/motion.md). Use the included actual reference code and screenshots rather than redesigning from memory.
 
 - Compact framed navigation, original logo, Docs/Looms/search/GitHub, truthful development or release status.
-- Headline: **Expert-level AI capabilities.** / **Without the complexity.** Highlight `Expert-level` with the brand green. Large regular-weight sans-serif, left-aligned.
-- Subtitle: `An AI-native framework for` followed by a large rotating phrase `packaging capabilities.` / `executing capabilities.` / `sharing capabilities.` Green verb only; no blinking cursor or artificial fixed-width word gap. Supply the complete static statement for reduced motion and accessibility.
+- Hero: keep `for` in the fixed headline. Set each rotating phrase on two lines in the same display type, using the localized line breaks in `apps/site/content/home.ts`. Highlight only the action verb. Keep the command stable during rotation and supply all three endings for reduced motion and accessibility. Place the supporting statement at the lower right above the controls.
 - Copyable command, left-aligned under the subtitle: `npx intloom run @intloom/hello-loom`. Verify actual execution and package availability separately; do not invent installation or release information.
 - Preserve the approved Packet Loom Hero: background signals and idle logo packets drift across the full Hero, including behind the headline. Packets begin gathering on pointer entry anywhere in the Hero. Each continuously adjusts its path as the pointer moves; faster and slower packets catch up to form the complete three-part logo when the pointer rests. Keep slight drift after assembly. **No hover brightness boost, no independent overlaid or permanently visible Hero logo.**
 - First viewport should end at the green `PACKAGE & REUSE ▪ FLEXIBLE EXECUTION ▪ DEFINED OUTCOMES ▪ TRACEABLE RUNS` band on suitable screens. Short viewports may scroll rather than clip content.

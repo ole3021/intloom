@@ -19,7 +19,7 @@ Use this as a practical checklist, adapting it to the scope. A preview is not pr
 
 ## Homepage-specific
 
-- [ ] Exact approved headline, green `Expert-level`, prominent rotating subtitle ending, no cursor in subtitle, complete accessible/static wording.
+- [ ] One stable localized category headline; the smaller rotating continuation highlights its action verb. No cursor or layout jump; complete accessible/static wording.
 - [ ] Left-aligned command `npx intloom run @intloom/hello-loom`; copy action excludes `$`; no unsupported CLI claims.
 - [ ] First viewport ends at ticker on representative desktop/tall mobile view; shorter viewport scrolls rather than cropping content.
 - [ ] Hero background spans full Hero behind heading, dark/readable at all phases. Idle logo fragments dispersed; no fixed logo overlay. Hover over Hero gradually assembles lower mark; all three segments sliced 72%. Other packets continue moving.

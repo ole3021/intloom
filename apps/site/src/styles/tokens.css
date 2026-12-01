@@ -102,8 +102,6 @@
   --rule: var(--site-color-border);
   --gutter: clamp(14px, 2.2vw, 36px);
   --notice-height: 30px;
-  --ticker-height: 32px;
-  --foot-height: 52px;
 }
 @media (max-width: 640px) {
   :root {
@@ -113,7 +111,6 @@
 @media (max-width: 520px) {
   .home-frame {
     --gutter: var(--site-spacing-05);
-    --foot-height: 84px;
   }
 }
 

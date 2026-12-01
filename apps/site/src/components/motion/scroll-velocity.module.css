@@ -1,11 +1,12 @@
 .viewport {
   position: relative;
   overflow: hidden;
-  height: var(--ticker-height);
+  flex: 0 0 var(--site-ticker-height);
+  height: var(--site-ticker-height);
   display: flex;
   align-items: center;
   background: var(--site-color-accent);
-  color: var(--site-color-background);
+  color: #081408;
   font: var(--site-type-label);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -32,7 +33,18 @@
 }
 .item::before {
   content: "";
-  width: 4px;
-  height: 4px;
+  width: 8px;
+  height: 8px;
   background: currentColor;
+}
+.item:first-child::before,
+.item:nth-child(4)::before {
+  width: 29px;
+  height: 15px;
+  background: repeating-linear-gradient(
+    to right,
+    currentColor 0 6px,
+    transparent 6px 10px
+  );
+  transform: skew(-28deg);
 }
