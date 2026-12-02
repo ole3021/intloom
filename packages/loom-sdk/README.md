@@ -1,17 +1,23 @@
 # @intloom/loom-sdk
 
-Shared author definitions, types and declaration contracts for IntLoom. The SDK owns the author contract; it does not compile projects, execute Loom business functions, manage Kernel resources or publish npm packages.
+The SDK defines the contracts shared by Loom authors, Compiler and Kernel. For writing a Loom, see the [authoring reference](../../docs/loom-authoring/README.md).
 
-## Authoring documentation
+## `loom/`: packages and entry points
 
-Use the [Loom package definition and authoring reference](../../docs/loom-authoring/README.md) for the current contract. Coding agents can use its [Agent Skills entry](../../docs/loom-authoring/SKILL.md), which reads the same reference files.
+In `src/loom/`, `manifest.ts` describes `loom.yaml`; `compiled.ts` describes the delivered `loom.json`. `entry.ts` relates the entry's accepted input to the public package input. `skills.ts` owns Skill metadata.
 
-The current checkout exports the `0.6` Code, Agent-definition and flat Workflow contracts, along with shared definition readers. See [implementation status](../../docs/loom-authoring/references/status.md) for runtime and compatibility limits. RUN results and errors belong to Kernel, not the author SDK.
+Given an already imported module namespace, `read.ts` selects and validates a tagged definition or schema. A failure reports `issues` with `code`, `message` and a logical `path`. The host owns file resolution, module loading and source locations.
 
-## Implementation interfaces
+## `exec/`: component definitions and context
 
-Import public SDK APIs from `@intloom/loom-sdk`, not its internal source paths. `src/index.ts` owns the source exports; a build emits the corresponding public declarations at `dist/index.d.ts`. Inspect the declarations for the installed version before using an API.
+`code.ts`, `agent.ts` and `workflow.ts` own the author constructors and validation rules for the three definition kinds. Constructors preserve executable callbacks without invoking them. Each `.step()` infers its committed result before the next call. `.build()` delivers an ordered array of named `exec` definitions and their boundaries to the framework. `context.ts` describes the capabilities Kernel injects and the information available in each mode.
 
-The package's [metadata](package.json) owns its version, exports, dependencies, scripts and supported Node.js range. SDK dependency placement in a Loom is defined in the [package reference](../../docs/loom-authoring/references/package.md#sdk-dependency), including dependencies required only by public `.d.ts` files.
+## `tools/`: managed capabilities
 
-See [Compiler](../compiler/README.md) for project preparation and [Kernel](../kernel/README.md) for implemented host capabilities. [Development and verification](../../docs/maintainers/development.md) describes workspace commands and coverage boundaries.
+This directory owns file, process, business-question and KV contracts. `fs.ts` includes `fs.save`; `storage.ts` describes the Run and Loom KV scopes. `definition.ts` describes Code used as an Agent tool. Kernel implements these capabilities and owns their lifetimes.
+
+## Public entry points and tests
+
+- `@intloom/loom-sdk` (`src/index.ts`) exports `code`, `agent`, `workflow` and the types `LoomInput`, `CodeContext`, `AgentContext`.
+- `@intloom/loom-sdk/framework` (`src/framework.ts`) exposes contracts needed by framework consumers and emitted declarations. Both entry points are explicitly mapped in [package.json](package.json).
+- `bun run typecheck` checks author inference and expected type errors. `bun run build && bun run test` exercises the emitted JavaScript, including reading definitions without running business callbacks. From the workspace root, `bun run test:e2e` checks Node and TypeScript consumption outside the workspace.

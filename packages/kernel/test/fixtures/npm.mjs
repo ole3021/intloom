@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openKernel } from "../../dist/index.js";
+import { startServer } from "../../dist/index.js";
 
 export const projectLoom = "@fixture/project-loom";
 
@@ -17,7 +17,7 @@ export async function npmFixture(t) {
   let kernel;
   t.after(async () => {
     try {
-      await kernel?.close();
+      await kernel?.stop();
     } finally {
       await rm(root, { force: true, recursive: true });
     }
@@ -27,7 +27,7 @@ export async function npmFixture(t) {
     dataDir,
     globalModulesDir,
     async open(options = {}) {
-      kernel = await openKernel({ dataDir, globalModulesDir, ...options });
+      kernel = await startServer({ dataDir, globalModulesDir, ...options });
       return kernel;
     },
   };
@@ -55,6 +55,7 @@ export async function npmLoom(modules, options = {}) {
     requireWorkDir,
     permissions,
     source,
+    entryKind = "code",
   } = options;
   const directory = join(modules, name);
   await mkdir(directory, { recursive: true });
@@ -72,7 +73,7 @@ export async function npmLoom(modules, options = {}) {
     usage,
     requireWorkDir,
     permissions,
-    entry: { module: "main.js", export: "default", kind: "code" },
+    entry: { module: "main.js", export: "default", kind: entryKind },
     ...(schema
       ? { inputSchema: { module: "main.js", export: "inputSchema" } }
       : {}),
@@ -83,7 +84,7 @@ export async function npmLoom(modules, options = {}) {
     ${schema ? `import { z } from ${JSON.stringify(import.meta.resolve("zod"))}; export const inputSchema = z.object(${schema});` : ""}
     ${
       source ??
-      `export default { async fn(input, context) {
+      `export default { kind: "code", async fn(input, context) {
       const count = (await context.store.get("count") ?? 0) + 1;
       await context.store.set("count", count);
       return { input, count, workDir: context.workDir, version: context.loom.version };

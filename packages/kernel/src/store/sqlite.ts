@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { loomIdSchema, type JsonValue } from "@intloom/loom-sdk";
+import { loomIdSchema, type JsonValue } from "@intloom/loom-sdk/framework";
 import { keySchema, listSchema, type StoreHandle } from "./contracts.ts";
 import { openDatabase } from "../persistence/database.ts";
 import { jsonText } from "../persistence/json.ts";
@@ -22,10 +22,11 @@ export async function openStore(
 export async function openBoundStore(
   root: string,
   owner: string | undefined,
+  runId?: string,
 ): Promise<StoreHandle> {
   const file = join(
     owner === undefined ? root : loomDirectory(root, owner),
-    "store.sqlite",
+    runId === undefined ? "store.sqlite" : join("storage", `${runId}.sqlite`),
   );
   const database = await openDatabase(
     file,

@@ -1,5 +1,8 @@
-import { compiledLoomSchema, type CompiledLoom } from "@intloom/loom-sdk";
-import type { Inspection } from "../code/inspect.ts";
+import {
+  compiledLoomSchema,
+  type CompiledLoom,
+} from "@intloom/loom-sdk/framework";
+import type { Inspection } from "../components/inspect.ts";
 import type { Project } from "../project/read.ts";
 import type { ResolvedReference } from "../project/resolve.ts";
 
@@ -7,7 +10,8 @@ export function createManifest(
   project: Project,
   entry: ResolvedReference,
   agent: ResolvedReference | undefined,
-  inputSchema: ResolvedReference | undefined,
+  fromEntryInput: ResolvedReference | undefined,
+  inputSchema: CompiledLoom["inputSchema"],
   kind: NonNullable<Inspection["entryKind"]>,
   skills: CompiledLoom["skills"],
   resources: string[],
@@ -16,7 +20,7 @@ export function createManifest(
   const {
     entry: _entry,
     agent: _agent,
-    inputSchema: _inputSchema,
+    fromEntryInput: _fromEntryInput,
     ...declaration
   } = project.manifest;
   return compiledLoomSchema.parse({
@@ -40,11 +44,12 @@ export function createManifest(
           },
         }
       : {}),
-    ...(inputSchema
+    ...(inputSchema && { inputSchema }),
+    ...(fromEntryInput
       ? {
-          inputSchema: {
-            module: inputSchema.module,
-            export: inputSchema.export,
+          fromEntryInput: {
+            module: fromEntryInput.module,
+            export: fromEntryInput.export,
           },
         }
       : {}),

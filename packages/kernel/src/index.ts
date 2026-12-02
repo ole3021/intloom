@@ -1,46 +1,36 @@
-export {
-  createToolScope,
-  type ToolScope,
-  type ToolScopeOptions,
-} from "./tools/scope.ts";
 export type { CleanupFailure } from "./tools/fs.ts";
+export type { SubmissionResult } from "./tools/interactions.ts";
 export {
-  Interactions,
-  type Interaction,
-  type SubmissionResult,
-} from "./tools/interactions.ts";
-export { openStore } from "./store/sqlite.ts";
-export { openKernelData, type KernelData } from "./data.ts";
-export {
-  openKernel,
-  type KernelRuntime,
-  type RuntimeOptions,
-  type ObserveRunOptions,
+  startServer,
+  type KernelServer,
+  type ServerOptions,
 } from "./runtime.ts";
+export type { LlmModel, ModelSettings, LoomSettings } from "./settings.ts";
 export { RunInterruptedError } from "./runs/contracts.ts";
 export {
-  applyRunStateUpdate,
+  mergeRunStateUpdate,
   RunStateGapError,
   type RunState,
   type RunStateChange,
   type RunStateSnapshot,
   type RunStateUpdate,
-  type RunExecutionState,
-} from "./runs/state-view.ts";
-export type { ObserveRunStateOptions } from "./runs/state-view.ts";
+  type ExeState,
+} from "./runs/state/view.ts";
 export type {
-  RunJournalDetail,
-  RunJournalQuery,
-  RunJournalSummary,
-} from "./runs/journal-view.ts";
+  SubscribeRunStateOptions,
+  RunStateEvent,
+} from "./runs/state/view.ts";
+export type {
+  HistoryEntry,
+  HistorySummary,
+} from "./runs/history/view.ts";
 export type {
   StartRunInput,
   RunRecord,
   RunSummary,
   RunPhase,
   RunQuery,
-  RunEvent,
-  RunInteraction,
+  Question,
   AuthorizationRequest,
   AuthorizationAnswer,
   InputResources,
@@ -61,11 +51,8 @@ export {
   type RunFile,
 } from "./runs/result.ts";
 export type { DataOptions } from "./paths.ts";
-export type { StoreHandle } from "./store/contracts.ts";
 export type { PageOptions, Page } from "./persistence/pagination.ts";
 export type {
-  InstallationInput,
-  Installation,
   LoomBinding,
   LocalLoomBinding,
   NpmLoomBinding,
@@ -77,16 +64,13 @@ export type {
   LoadLoomInput,
 } from "./installations/contracts.ts";
 export type {
-  CreateExecution,
-  ExecutionAssociation,
-  CompleteExecution,
-  ExecutionCompletion,
-  ExecutionRecord,
-  ExecutionQuery,
-  ExecutionEvent,
-  ExecutionResult,
-  ExecutionContextInfo,
-  ExecutionMetadata,
+  ExeAssociation,
+  ExeCompletion,
+  ExeRecord,
+  ExeQuery,
+  ExeResult,
+  ExeContextInfo,
+  ExeMetadata,
   AgentFacts,
   AgentToolCall,
 } from "./executions/contracts.ts";

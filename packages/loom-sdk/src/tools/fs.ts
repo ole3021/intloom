@@ -5,6 +5,12 @@ const path = { path: absolutePathSchema };
 export const fileInputs = {
   read: z.strictObject(path),
   write: z.strictObject({ ...path, content: z.string() }),
+  save: z.strictObject({
+    ...path,
+    content: z.string(),
+    description: z.string().optional(),
+    overwrite: z.boolean().optional(),
+  }),
   mkdir: z.strictObject(path),
   stat: z.strictObject({ ...path, followSymlinks: z.boolean().optional() }),
   list: z.strictObject(path),
@@ -28,6 +34,7 @@ export interface DirectoryEntry {
 }
 
 export interface FileTools {
+  save(input: Readonly<z.input<typeof fileInputs.save>>): Promise<void>;
   read(input: { readonly path: string }): Promise<string>;
   write(input: {
     readonly path: string;
@@ -47,21 +54,4 @@ export interface FileTools {
     readonly directory: string;
     readonly prefix?: string;
   }): Promise<string>;
-}
-
-export async function withTempDir<T>(
-  context: { readonly fs: FileTools; readonly tempDir: string },
-  use: (directory: string) => Promise<T>,
-): Promise<T> {
-  const path = await context.fs.mkdtemp({ directory: context.tempDir });
-  let result: T;
-  try {
-    result = await use(path);
-  } catch (error) {
-    // The binding records cleanup failures; preserve the business error.
-    await context.fs.remove({ path, recursive: true }).catch(() => {});
-    throw error;
-  }
-  await context.fs.remove({ path, recursive: true });
-  return result;
 }

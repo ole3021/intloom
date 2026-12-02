@@ -1,11 +1,12 @@
+import type { CompilerIssue } from "./contracts.ts";
 import { spawn } from "node:child_process";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { createRequire, isBuiltin } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
-import type { Diagnostic } from "@intloom/loom-sdk";
+
 import { init, parse } from "es-module-lexer";
-import type { Project } from "../project/read.ts";
-import { isWithin, type ResolvedReference } from "../project/resolve.ts";
+import type { Project } from "./project/read.ts";
+import { isWithin, type ResolvedReference } from "./project/resolve.ts";
 
 export async function runProcess(
   file: string,
@@ -42,14 +43,14 @@ export async function compile(
   stage: string,
   entry: ResolvedReference,
   agent: ResolvedReference | undefined,
-  inputSchema: ResolvedReference | undefined,
-  diagnostics: Diagnostic[],
+  fromEntryInput: ResolvedReference | undefined,
+  diagnostics: CompilerIssue[],
 ): Promise<void> {
   const assertion = join(scratch, "entry-check.ts");
   const sourceImport = (ref: ResolvedReference) =>
     JSON.stringify(relative(scratch, ref.source).replaceAll("\\", "/"));
   const lines = [
-    'import type { AgentDefinition, CheckedEntry, LoomInput, LoomSchema, LoomSchemaOutput } from "@intloom/loom-sdk";',
+    'import type { AgentDefinition, CheckedEntry, LoomInput, LoomSchema, LoomSchemaOutput, WorkflowDefinition } from "@intloom/loom-sdk/framework";',
   ];
   const assertionFields = new Map<number, string>();
   function addAssertion(field: string, ...statements: string[]) {
@@ -58,21 +59,19 @@ export async function compile(
       assertionFields.set(lines.length, field);
     }
   }
-  if (inputSchema)
-    addAssertion(
-      "inputSchema",
-      `import * as inputModule from ${sourceImport(inputSchema)};`,
-      `const publicSchema = inputModule[${JSON.stringify(inputSchema.export)}];`,
-      "const checkedSchema: LoomSchema = publicSchema; void checkedSchema;",
-      "type PublicInput = LoomSchemaOutput<typeof publicSchema>;",
-    );
-  else lines.push("type PublicInput = LoomInput;");
   addAssertion(
     "entry",
     `import * as entryModule from ${sourceImport(entry)};`,
     `const entry = entryModule[${JSON.stringify(entry.export)}];`,
-    "const checked: CheckedEntry<typeof entry, PublicInput> = entry; void checked;",
+    "type PublicInput = typeof entry extends WorkflowDefinition<infer I> ? I : typeof entryModule extends { inputSchema: infer S extends LoomSchema } ? LoomSchemaOutput<S> : LoomInput;",
+    `const checked: CheckedEntry<typeof entry, PublicInput, ${Boolean(fromEntryInput)}> = entry; void checked;`,
   );
+  if (fromEntryInput)
+    addAssertion(
+      "fromEntryInput",
+      `import * as adapter from ${sourceImport(fromEntryInput)};`,
+      `const transform: (...args: never[]) => unknown = adapter[${JSON.stringify(fromEntryInput.export)}]; void transform;`,
+    );
   if (agent)
     addAssertion(
       "agent",
@@ -124,9 +123,12 @@ export async function compile(
       },
       files: [
         ...new Set(
-          [entry.source, agent?.source, inputSchema?.source, assertion].filter(
-            (file) => file !== undefined,
-          ),
+          [
+            entry.source,
+            agent?.source,
+            fromEntryInput?.source,
+            assertion,
+          ].filter((file) => file !== undefined),
         ),
       ],
       include: [],
@@ -176,7 +178,8 @@ export async function checkImports(
   project: Project,
   stage: string,
   modules: readonly string[],
-  diagnostics: Diagnostic[],
+  sourceFiles: ReadonlyMap<string, string>,
+  diagnostics: CompilerIssue[],
 ): Promise<void> {
   await init;
   const dependencies = {
@@ -185,6 +188,7 @@ export async function checkImports(
     ...project.package.peerDependencies,
   };
   for (const file of modules) {
+    const source = sourceFiles.get(file) ?? relative(stage, file);
     const [imports] = parse(await readFile(file, "utf8"));
     for (const imported of imports) {
       const specifier = imported.specifier;
@@ -198,7 +202,7 @@ export async function checkImports(
         )
           diagnostics.push({
             code: "UNMANAGED_CAPABILITY",
-            file: relative(stage, file),
+            file: source,
             message: `Import '${specifier}' must use the corresponding Kernel context capability instead`,
           });
         continue;
@@ -208,7 +212,7 @@ export async function checkImports(
         if (!isWithin(stage, target))
           diagnostics.push({
             code: "EXTERNAL_MODULE",
-            file: relative(stage, file),
+            file: source,
             message: `Local import '${specifier}' escapes the built package`,
           });
         else {
@@ -217,7 +221,7 @@ export async function checkImports(
           } catch {
             diagnostics.push({
               code: "MISSING_IMPORT",
-              file: relative(stage, file),
+              file: source,
               message: `Local import '${specifier}' is missing from the built package`,
             });
           }
@@ -232,7 +236,7 @@ export async function checkImports(
         )
           diagnostics.push({
             code: "UNDECLARED_DEPENDENCY",
-            file: relative(stage, file),
+            file: source,
             message: `Import '${specifier}' must be declared as a runtime package dependency`,
           });
       }

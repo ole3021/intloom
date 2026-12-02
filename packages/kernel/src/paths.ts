@@ -10,7 +10,7 @@ import {
   resolve,
 } from "node:path";
 import { z } from "zod";
-import type { LoomInput } from "@intloom/loom-sdk";
+import type { LoomInput } from "@intloom/loom-sdk/framework";
 import type { LoomBinding } from "./installations/contracts.ts";
 
 export interface DataOptions {

@@ -6,7 +6,7 @@ import {
   packageIdentitySchema,
   relativePathSchema,
   type CompiledExport,
-} from "@intloom/loom-sdk";
+} from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import { isWithin } from "../paths.ts";
 
@@ -55,6 +55,8 @@ export async function readCompiledLoom(
   if (manifest.agent) await resolveExport(manifest.agent);
   const inputSchema =
     manifest.inputSchema && (await resolveExport(manifest.inputSchema));
+  const fromEntryInput =
+    manifest.fromEntryInput && (await resolveExport(manifest.fromEntryInput));
   for (const resource of [
     ...manifest.resources,
     ...manifest.skills.map((skill) => skill.path),
@@ -73,7 +75,11 @@ export async function readCompiledLoom(
   );
   return {
     manifest,
-    references: { entry, ...(inputSchema && { inputSchema }) },
+    references: {
+      entry,
+      ...(inputSchema && { inputSchema }),
+      ...(fromEntryInput && { fromEntryInput }),
+    },
     skills,
   };
 }

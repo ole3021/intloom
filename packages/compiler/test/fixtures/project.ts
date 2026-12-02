@@ -57,7 +57,7 @@ export async function fixture(
     await mkdir(join(root, "assets"));
     await writeFile(
       join(root, "src/assistant.ts"),
-      `import { agent } from "@intloom/loom-sdk"; export const researcher = agent({ instructions: "Research", skills: ["./skills/research"], tools: [{ name: "read", description: "Read fixture guidance.", fn() { return "evidence"; } }] });`,
+      `import { agent, code } from "@intloom/loom-sdk"; export const researcher = agent({ instructions: "Research", skills: ["./skills/research"], tools: [code({ name: "read", description: "Read fixture guidance.", fn() { return "evidence"; } })] });`,
     );
     await writeFile(
       join(root, "skills/research/SKILL.md"),
@@ -71,17 +71,17 @@ export async function fixture(
   } else if (kind === "workflow") {
     await writeFile(
       join(root, "src/report.ts"),
-      `import { agent, workflow, type LoomInput } from "@intloom/loom-sdk";
+      `import { agent, workflow, code } from "@intloom/loom-sdk";
       const worker = agent({ instructions: "Work." });
-      export default workflow<LoomInput>()
+      export default workflow()
          .step("draft", { exec: worker, input: { transform: () => "draft" } })
          .step("polish", { exec: worker, input: { transform: () => "polish" }, next: { publish: "save" } })
-         .step("save", { exec: { fn: (_input: Record<string, never>) => {} }, input: { transform: () => ({}) } }).build();`,
+         .step("save", { exec: code({ fn: (_input: Record<string, never>) => {} }), input: { transform: () => ({}) } }).build();`,
     );
   } else {
     await writeFile(
       join(root, "src/main.ts"),
-      "export default { fn: () => 'ok' };\n",
+      `import { code } from "@intloom/loom-sdk"; export default code({ fn: () => "ok" });\n`,
     );
   }
   return root;

@@ -90,10 +90,10 @@ test("both homepages preserve section order and mark the proposed CLI command", 
     assert.deepEqual(page.sections, [
       "principle",
       "features",
+      "example",
       "cli",
-      "looms",
-      "author",
       "client",
+      "faq",
     ]);
     for (const string of [
       homeCopy[lang].headline,
@@ -104,8 +104,8 @@ test("both homepages preserve section order and mark the proposed CLI command", 
         page.html.replace(/<!--.*?-->|<\/?em>/g, "").includes(string),
         string,
       );
-    for (const entry of entries)
-      assert.ok(page.urls.includes(entry.guide), entry.guide);
+    assert.ok(page.urls.includes(`${path}looms`));
+    assert.ok(page.urls.includes("/docs/"));
   }
 });
 
@@ -123,6 +123,13 @@ test("repository documents and YAML catalog entries are readable and searchable"
       cwd: fileURLToPath(dist),
     });
     const index = JSON.parse(read(filename));
+    const homePath = lang === "en" ? "/" : "/zh/";
+    assert.deepEqual(
+      index
+        .find((item) => item.routePath === homePath)
+        .toc.map((item) => item.id),
+      ["main", ...pages.get(homePath).sections],
+    );
     const catalog = index.find((item) => item.routePath === path);
     assert.deepEqual(
       catalog.toc.map((item) => item.id),

@@ -3,25 +3,22 @@ import { mkdir, readFile, rename } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import {
-  applyRunStateUpdate,
-  openKernel,
-  openKernelData,
-} from "../dist/index.js";
+import { openKernelData } from "../dist/data.js";
+import { mergeRunStateUpdate, startServer } from "../dist/index.js";
 import { fixture } from "./fixtures/data.mjs";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
-import { assertJournalRebuild } from "./fixtures/journal.mjs";
+import { assertHistoryRebuild } from "./fixtures/history.mjs";
 
 test("Run phase and event roll back together if an event write fails", {
   timeout: 20_000,
 }, async (t) => {
   const { dataDir, kernel, start } = await runtimeFixture(t, {
-    source: `export default { async fn(_, context) { await context.user.ask({ question: "Wait", mode: "confirm" }); } };`,
+    source: `export default { kind: "code", async fn(_, context) { await context.user.ask({ question: "Wait", mode: "confirm" }); } };`,
   });
   const { runId } = await start();
   await interaction(kernel, runId);
   const before = await kernel.getRun(runId);
-  const events = await kernel.listRunEvents(runId);
+  const events = await kernel.listHistory(runId);
   const database = new DatabaseSync(join(dataDir, "system.sqlite"));
   try {
     database.exec(
@@ -29,7 +26,7 @@ test("Run phase and event roll back together if an event write fails", {
     );
     await assert.rejects(kernel.cancelRun(runId), /injected Run event/);
     assert.deepEqual(await kernel.getRun(runId), before);
-    assert.deepEqual(await kernel.listRunEvents(runId), events);
+    assert.deepEqual(await kernel.listHistory(runId), events);
     database.exec("DROP TRIGGER fail_run_events");
     await kernel.cancelRun(runId);
     assert.equal((await kernel.waitRun(runId)).execution.status, "cancelled");
@@ -59,16 +56,15 @@ test("old system databases are refused without modifying user records or schema"
   }
 });
 
-test("a rejected answer commit neither delivers the answer nor grants the requested operation", {
+test("a rejected answer commit does not deliver the answer or run the subsequent write", {
   timeout: 20_000,
 }, async (t) => {
   const { dataDir, kernel, root, start } = await runtimeFixture(t, {
-    source: `export default { async fn(input, ctx) {
+    source: `export default { kind: "code", async fn(input, ctx) {
       let validations = 0;
       const answer = await ctx.user.ask({mode:"text",question:"Name?",
         schema:z.string().transform(v => v.trim() + ":" + ++validations)});
-      try { await ctx.fs.write({path:input.prompt, content:answer.value}); }
-      catch (error) { if (error.type !== "authorization") throw error; }
+      await ctx.fs.write({path:input.prompt, content:answer.value});
       return answer.value;
     } };`,
   });
@@ -79,27 +75,27 @@ test("a rejected answer commit neither delivers the answer nor grants the reques
   try {
     async function rejectCommit(id, answer) {
       const before = await kernel.getRunState(runId);
-      const history = await kernel.listRunEvents(runId);
+      const history = await kernel.listHistory(runId);
       db.exec(`CREATE TRIGGER fail_answer BEFORE INSERT ON run_events
         WHEN json_extract(NEW.record,'$.type') = 'answer' BEGIN SELECT RAISE(FAIL, 'answer not committed'); END`);
       try {
         await assert.rejects(kernel.submitAnswer(id, answer));
         assert.deepEqual(await kernel.getRunState(runId), before);
-        assert.deepEqual(await kernel.listRunEvents(runId), history);
+        assert.deepEqual(await kernel.listHistory(runId), history);
       } finally {
         db.exec("DROP TRIGGER fail_answer");
       }
     }
-    await rejectCommit(question.data.id, {
+    await rejectCommit(question.data.questionId, {
       status: "answered",
       value: "wrong",
     });
     const submissions = await Promise.allSettled([
-      kernel.submitAnswer(question.data.id, {
+      kernel.submitAnswer(question.data.questionId, {
         status: "answered",
         value: " first ",
       }),
-      kernel.submitAnswer(question.data.id, {
+      kernel.submitAnswer(question.data.questionId, {
         status: "answered",
         value: " second ",
       }),
@@ -108,29 +104,21 @@ test("a rejected answer commit neither delivers the answer nor grants the reques
       submissions.filter((item) => item.status === "fulfilled").length,
       1,
     );
-    const authorization = await interaction(
-      kernel,
-      runId,
-      question.cursor,
-      (item) => item.kind === "authorization",
-    );
-    await rejectCommit(authorization.data.id, "once");
-    await kernel.submitAnswer(authorization.data.id, "deny");
     const result = await kernel.waitRun(runId);
     assert.equal(result.execution.status, "succeeded");
     assert.equal(
       result.value,
       submissions[0].status === "fulfilled" ? "first:2" : "second:3",
     );
-    await assert.rejects(readFile(outside), { code: "ENOENT" });
-    const answers = (await kernel.listRunEvents(runId)).entries.filter(
+    assert.equal(await readFile(outside, "utf8"), result.value);
+    const answers = (await kernel.listHistory(runId)).filter(
       (item) => item.type === "answer",
     );
     assert.deepEqual(
-      answers.map((item) => item.data.id),
-      [question.data.id, authorization.data.id],
+      answers.map((item) => item.questionId),
+      [question.data.questionId],
     );
-    assert.ok(answers[0].sequence < authorization.sequence);
+    assert.equal((await kernel.getRun(runId)).questions.length, 1);
   } finally {
     db.close();
   }
@@ -140,9 +128,8 @@ test("interruption during finalization retains the committed cancellation and ca
   timeout: 20_000,
 }, async (t) => {
   const { dataDir, directory, kernel, start } = await runtimeFixture(t, {
-    local: true,
     entryKind: "workflow",
-    source: `export default {kind:"workflow", steps:[{name:"decide",exec:{async fn(_,ctx){ await ctx.user.ask({mode:"confirm",question:"Continue?"}); }}}]};`,
+    source: `export default {kind:"workflow", steps:[{name:"decide",exec:{kind: "code", async fn(_,ctx){ await ctx.user.ask({mode:"confirm",question:"Continue?"}); }}}]};`,
   });
   const { runId } = await start();
   const question = await interaction(kernel, runId);
@@ -156,10 +143,10 @@ test("interruption during finalization retains the committed cancellation and ca
   } finally {
     db.exec("DROP TRIGGER IF EXISTS stop_before_terminal");
     db.close();
-    await kernel.close();
+    await kernel.stop();
   }
   await rename(directory, `${directory}-moved`);
-  const reopened = await openKernel({ dataDir });
+  const reopened = await startServer({ dataDir });
   try {
     const interrupted = await reopened.getRun(runId);
     assert.equal(interrupted.interruption.phase, "finalizing");
@@ -177,19 +164,19 @@ test("interruption during finalization retains the committed cancellation and ca
     const finished = await reopened.getRun(runId);
     assert.deepEqual(finished.interruption, interrupted.interruption);
     assert.equal(
-      finished.interactions.find((item) => item.id === question.data.id).status,
+      finished.questions.find(
+        (item) => item.questionId === question.data.questionId,
+      ).status,
       "cancelled",
     );
-    assert.equal((await reopened.listExecutions({ runId })).entries.length, 1);
-    const { entries } = await reopened.listRunEvents(runId);
+    assert.equal((await reopened.listExes({ runId })).entries.length, 1);
+    const entries = await reopened.listHistory(runId);
     assert.deepEqual(
-      entries
-        .filter((item) => item.type === "step")
-        .map((item) => item.data.action),
+      entries.filter((item) => item.type === "step").map((item) => item.action),
       ["started", "stopped"],
     );
   } finally {
-    await reopened.close();
+    await reopened.stop();
   }
 });
 
@@ -198,9 +185,8 @@ for (const command of ["resumeRun", "finalizeInterruptedRun"]) {
     timeout: 20_000,
   }, async (t) => {
     const { dataDir, directory, kernel, start } = await runtimeFixture(t, {
-      local: true,
       entryKind: "workflow",
-      source: `export default {kind:"workflow",steps:[{name:"end",exec:{async fn(_,ctx){await ctx.user.ask({mode:"confirm",question:"Finish?"});return "approved"}}}]};`,
+      source: `export default {kind:"workflow",steps:[{name:"end",exec:{kind: "code", async fn(_,ctx){await ctx.user.ask({mode:"confirm",question:"Finish?"});return "approved"}}}]};`,
     });
     const { runId } = await start();
     const question = await interaction(kernel, runId);
@@ -211,47 +197,51 @@ for (const command of ["resumeRun", "finalizeInterruptedRun"]) {
         "CREATE TRIGGER fail_terminal BEFORE UPDATE ON runs WHEN NEW.phase='finished' BEGIN SELECT RAISE(FAIL,'hold terminal'); END",
       );
       const waiting = assert.rejects(kernel.waitRun(runId), /hold terminal/);
-      await kernel.submitAnswer(question.data.id, {
+      await kernel.submitAnswer(question.data.questionId, {
         status: "answered",
         value: true,
       });
       await waiting;
       assert.equal((await kernel.getRun(runId)).workflow.next, null);
       snapshot = await kernel.getRunState(runId);
-      await kernel.close();
+      await kernel.stop();
       db.exec("DROP TRIGGER fail_terminal");
       // Exercise a v7 baseline at an unfinished Run, then append native facts after upgrading.
       if (command === "resumeRun")
         db.exec(
-          "DROP TABLE run_journal_baselines; ALTER TABLE run_events DROP COLUMN material; PRAGMA user_version=7",
+          "DROP TABLE settings; DROP INDEX state_update_fact; ALTER TABLE run_state_updates DROP COLUMN history_id; DROP TABLE run_journal_baselines; ALTER TABLE run_events DROP COLUMN material; PRAGMA user_version=7",
         );
     } finally {
       db.close();
     }
     await rename(directory, `${directory}-moved`);
-    const recovered = await openKernel({ dataDir });
+    const recovered = await startServer({ dataDir });
     try {
       await recovered[command](runId, { processesStopped: true });
       const { result } = await recovered.getRunResult(runId);
       assert.equal(result.execution.status, "succeeded");
       assert.deepEqual(result.value, { data: "approved" });
       const finished = await recovered.getRunState(runId);
-      for await (const update of recovered.observeRunState(runId, {
-        cursor: snapshot.cursor,
-        signal: AbortSignal.timeout(10_000),
-      })) {
-        snapshot = applyRunStateUpdate(snapshot, update);
+      for await (const { updateState: update } of recovered.subscribeRunState(
+        runId,
+        {
+          cursor: snapshot.cursor,
+          signal: AbortSignal.timeout(10_000),
+        },
+      )) {
+        if (!update) continue;
+        snapshot = mergeRunStateUpdate(snapshot, update);
         if (snapshot.revision === finished.revision) break;
       }
       assert.deepEqual(snapshot, finished);
-      const { entries } = await recovered.listRunJournal(runId);
+      const entries = await recovered.listHistory(runId);
       assert.deepEqual(
         entries.filter((f) => f.type === "step").map((f) => f.action),
         ["started", "committed"],
       );
-      await assertJournalRebuild(recovered, runId);
+      await assertHistoryRebuild(recovered, runId);
     } finally {
-      await recovered.close();
+      await recovered.stop();
     }
   });
 }

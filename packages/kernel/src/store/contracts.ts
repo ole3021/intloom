@@ -1,4 +1,4 @@
-import { encodeUtf8, type KeyValueStorage } from "@intloom/loom-sdk";
+import { encodeUtf8, type KeyValueStorage } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import { pageOptionsSchema } from "../persistence/pagination.ts";
 

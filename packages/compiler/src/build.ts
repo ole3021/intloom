@@ -1,16 +1,17 @@
-import { join, resolve } from "node:path";
-import { writeOutput } from "./output/write.ts";
-import { type CompilerOptions, prepare } from "./prepare.ts";
-
-export async function build(options: CompilerOptions = {}) {
-  const outputDir = resolve(options.projectDir ?? ".", "dist");
-  const result = await prepare(options, (stage, scratch, manifest) =>
-    writeOutput(
-      stage,
-      outputDir,
-      join(scratch, "previous"),
-      manifest.package.name,
-    ),
-  );
-  return result.ok ? { ...result, outputDir } : result;
+import { resolve } from "node:path";
+import type { BuildOptions, BuildResult } from "./contracts.ts";
+import { prepare } from "./prepare.ts";
+import { writeOutput } from "./write-output.ts";
+export async function build(
+  projectDir: string,
+  _options?: BuildOptions,
+): Promise<BuildResult> {
+  const outputDir = resolve(projectDir, "dist");
+  const result = await prepare(projectDir, async (packageDir, loomJson) => {
+    await writeOutput(packageDir, outputDir);
+    return { built: true, outputDir, loomJson } as const;
+  });
+  return "issues" in result
+    ? { built: false, issues: result.issues }
+    : result.value;
 }

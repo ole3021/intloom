@@ -9,10 +9,10 @@ import {
   type AskResult,
   type JsonValue,
   type UserTools,
-} from "@intloom/loom-sdk";
+} from "@intloom/loom-sdk/framework";
 
-export interface Interaction {
-  readonly id: string;
+export interface PendingQuestion {
+  readonly questionId: string;
   readonly question: AskInput;
   readonly status: "pending" | "deferred";
   readonly draft?: JsonValue;
@@ -24,16 +24,16 @@ export interface Interaction {
 
 export type SubmissionResult =
   | { readonly status: "accepted" }
-  | { readonly status: "pending"; readonly interaction: Interaction };
+  | { readonly status: "pending"; readonly question: PendingQuestion };
 
 export function createQuestionQueue(
   signal: AbortSignal,
-  notify?: (interaction: Interaction) => void,
+  notify?: (interaction: PendingQuestion) => void,
 ) {
   const questions = new Map<
     string,
     {
-      interaction: Interaction;
+      interaction: PendingQuestion;
       schema: ReturnType<typeof createAnswerSchema>;
       resolve: (result: unknown) => void;
       reject: (error: unknown) => void;
@@ -53,14 +53,14 @@ export function createQuestionQueue(
       signal.throwIfAborted();
       const request = askRequestSchema.parse(input);
       const schema = createAnswerSchema(request);
-      const interaction: Interaction = {
-        id: randomUUID(),
+      const interaction: PendingQuestion = {
+        questionId: randomUUID(),
         question: describeQuestion(request),
         status: "pending",
         issues: [],
       };
       return new Promise((resolve, reject) => {
-        questions.set(interaction.id, {
+        questions.set(interaction.questionId, {
           interaction,
           schema,
           resolve: (result) => resolve(result as AskResult<Q>),
@@ -69,14 +69,14 @@ export function createQuestionQueue(
         try {
           notify?.(structuredClone(interaction));
         } catch (error) {
-          questions.delete(interaction.id);
+          questions.delete(interaction.questionId);
           reject(error);
         }
       });
     },
   };
 
-  function list(): readonly Interaction[] {
+  function list(): readonly PendingQuestion[] {
     return [...questions.values()].map(({ interaction }) =>
       structuredClone(interaction),
     );
@@ -88,7 +88,7 @@ export function createQuestionQueue(
   ): { result: SubmissionResult; apply(): void } {
     signal.throwIfAborted();
     const pending = questions.get(id);
-    if (!pending) throw new Error(`No pending interaction '${id}'`);
+    if (!pending) throw new Error(`No pending question '${id}'`);
     const submission = askSubmissionSchema.parse(input);
     const { question } = pending.interaction;
     const accept = (value: unknown) => ({
@@ -99,7 +99,7 @@ export function createQuestionQueue(
         pending.resolve(value);
       },
     });
-    let interaction: Interaction;
+    let interaction: PendingQuestion;
     if (submission.status === "deferred") {
       if (!question.allowDefer)
         throw new Error("This question does not allow deferring");
@@ -126,7 +126,7 @@ export function createQuestionQueue(
       };
     }
     return {
-      result: { status: "pending", interaction: structuredClone(interaction) },
+      result: { status: "pending", question: structuredClone(interaction) },
       apply() {
         pending.interaction = interaction;
       },
@@ -141,18 +141,18 @@ export class Interactions {
 
   constructor(
     signal: AbortSignal,
-    private readonly notify?: (interaction: Interaction) => void,
+    private readonly notify?: (interaction: PendingQuestion) => void,
   ) {
     this.#queue = createQuestionQueue(signal, notify);
     this.user = this.#queue.user;
   }
-  list(): readonly Interaction[] {
+  list(): readonly PendingQuestion[] {
     return this.#queue.list();
   }
   submit(id: string, input: unknown): SubmissionResult {
     const { result, apply } = this.#queue.prepare(id, input);
     apply();
-    if (result.status === "pending") this.notify?.(result.interaction);
+    if (result.status === "pending") this.notify?.(result.question);
     return result;
   }
 }

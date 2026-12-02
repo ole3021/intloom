@@ -1,4 +1,4 @@
-import type { JsonValue } from "@intloom/loom-sdk";
+import type { JsonValue } from "@intloom/loom-sdk/framework";
 
 export function assertJsonValue(value: unknown): asserts value is JsonValue {
   const ancestors = new Set<object>();

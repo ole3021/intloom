@@ -12,12 +12,12 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { createAgentAdapter } from "../../packages/kernel/dist/executions/agent.js";
+import { createAgentAdapter } from "../../packages/kernel/dist/executions/agent/model.js";
 import { openRuntime } from "../../packages/kernel/dist/runtime.js";
-import { applyRunStateUpdate } from "../../packages/kernel/dist/index.js";
+import { mergeRunStateUpdate } from "../../packages/kernel/dist/index.js";
 
 const source = fileURLToPath(
   new URL("../../examples/meeting-notes/", import.meta.url),
@@ -58,7 +58,7 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
   let kernel;
   t.after(async () => {
     try {
-      await kernel?.close();
+      await kernel?.stop();
     } finally {
       await rm(root, { force: true, recursive: true });
     }
@@ -81,14 +81,18 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       join(project, "node_modules", dependency),
       "junction",
     );
-  const details = execFileSync(
-    process.execPath,
-    [cli, "check", project, "--details"],
-    { encoding: "utf8" },
+  assert.equal(
+    execFileSync(process.execPath, [cli, "check", project], {
+      encoding: "utf8",
+    }).trim(),
+    `Checked ${project}`,
   );
-  assert.match(details, /Entry: workflow/);
-  assert.match(details, /Permissions: input\.read, storage\.create/);
   execFileSync(process.execPath, [cli, "build", project]);
+  const manifest = JSON.parse(
+    await readFile(join(project, "dist/loom.json"), "utf8"),
+  );
+  assert.equal(manifest.entry.kind, "workflow");
+  assert.deepEqual(manifest.permissions, ["input.read", "storage.create"]);
   let replies = [];
   const calls = [];
   const model = {
@@ -120,24 +124,28 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
     { dataDir: join(root, "kernel"), env: { TZ: "UTC" } },
     createAgentAdapter(model, "offline/meeting-fixture"),
   );
-  const { loom, permissions } = await kernel.loadLocalLoom({
+  const { loom, permissions } = await kernel.loadLoom({
     directory: join(project, "dist"),
   });
   assert.deepEqual(permissions, ["input.read", "storage.create"]);
   const start = (input = { prompt }, options = {}) =>
     kernel.startRun({ loom, input, ...options });
   const executions = async (runId) =>
-    (await kernel.listExecutions({ runId })).entries;
+    (await kernel.listExes({ runId })).entries;
 
   async function checkDelivery(snapshot, result) {
     const { runId } = result;
     const finished = await kernel.getRunState(runId);
     let sawFinalCommitBeforeResult = false;
-    for await (const update of kernel.observeRunState(runId, {
-      cursor: snapshot.cursor,
-      signal: AbortSignal.timeout(10_000),
-    })) {
-      snapshot = applyRunStateUpdate(snapshot, update);
+    for await (const { updateState: update } of kernel.subscribeRunState(
+      runId,
+      {
+        cursor: snapshot.cursor,
+        signal: AbortSignal.timeout(10_000),
+      },
+    )) {
+      if (!update) continue;
+      snapshot = mergeRunStateUpdate(snapshot, update);
       if (snapshot.state.workflow?.next === null && !snapshot.state.resultReady)
         sawFinalCommitBeforeResult = true;
       if (snapshot.revision === finished.revision) break;
@@ -149,13 +157,7 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       status: "ready",
       result,
     });
-    const facts = [];
-    let cursor;
-    do {
-      const page = await kernel.listRunJournal(runId, { cursor, limit: 20 });
-      facts.push(...page.entries);
-      cursor = page.nextCursor;
-    } while (cursor);
+    const facts = await kernel.listHistory(runId);
     const commit = facts.find(
       (fact) =>
         fact.type === "step" &&
@@ -165,9 +167,9 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
     assert.equal(commit.name, snapshot.state.workflow.previous);
     const terminal = facts.at(-1);
     assert.equal(terminal.type, "finished");
-    assert.ok(commit.journalId < terminal.journalId);
+    assert.ok(commit.historyId < terminal.historyId);
     assert.deepEqual(
-      (await kernel.getRunJournal(terminal.journalId)).data,
+      (await kernel.getHistoryEntry(terminal.historyId)).data,
       result,
     );
     assert.deepEqual(
@@ -184,6 +186,7 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       const snapshot = await kernel.getRunState(runId);
       const result = await kernel.waitRun(runId);
       await checkDelivery(snapshot, result);
+      assert.ok((await kernel.listHistory(runId)).length > 100);
       const record = await kernel.getRun(runId);
       assert.deepEqual(result.execution, { status: "succeeded" });
       assert.deepEqual(result.value, { data: "- Start with 10%." });
@@ -200,7 +203,7 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
         /# Rollout[\s\S]*## Decisions/,
       );
       assert.equal(result.files.length, 1);
-      assert.equal(record.entryExecutionId, undefined);
+      assert.equal(record.entryExeId, undefined);
       const agents = entries.filter(({ kind }) => kind === "agent");
       assert.equal(agents.length, 3);
       assert.equal(agents[0].completion.agent.usage.totalTokens, 15);
@@ -214,7 +217,8 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       const file = join(root, "original.txt");
       const output = join(root, "output");
       await mkdir(output);
-      await writeFile(file, prompt);
+      const original = `\n${prompt}\n`;
+      await writeFile(file, original);
       await writeFile(join(output, "meeting-notes.md"), "old file");
       const modified = {
         ...minutes,
@@ -233,7 +237,9 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
         (await executions(runId)).filter(({ kind }) => kind === "agent").length,
         5,
       );
-      assert.equal((await kernel.getRun(runId)).interactions.length, 0);
+      const run = await kernel.getRun(runId);
+      assert.equal(run.workflow.steps.prepare.data.source, original);
+      assert.equal(run.questions.length, 0);
       assert.equal(result.files.length, 1);
       assert.match(
         await readFile(result.files[0].path, "utf8"),
@@ -259,24 +265,68 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
   );
 
   await t.test(
-    "non-meeting and unsuccessful review outcomes have no files",
+    "blank source files stop at prepare without calling the model",
     async () => {
-      for (const [responses, count] of [
-        [[{ valid: false, type: null, reason: "Agenda only" }], 1],
-        [[analysis, minutes, feedback, minutes, feedback], 5],
+      const file = join(root, "blank.txt");
+      const startCalls = calls.length;
+      for (const content of ["", " \t\n\u3000"]) {
+        await writeFile(file, content);
+        const { runId } = await start({ files: [file] });
+        const result = await kernel.waitRun(runId);
+        assert.equal(result.execution.status, "succeeded");
+        assert.deepEqual(result.value, {
+          error: "The selected file contains no meeting text.",
+        });
+        assert.deepEqual(result.files, []);
+        assert.equal((await kernel.getRun(runId)).workflow.previous, "prepare");
+        assert.deepEqual(
+          (await executions(runId)).map((exe) => exe.kind),
+          ["code"],
+        );
+      }
+      assert.equal(calls.length, startCalls);
+    },
+  );
+
+  await t.test(
+    "non-meeting material and failed rechecks return their reasons without files",
+    async () => {
+      const recheck = {
+        passed: false,
+        issues: [
+          {
+            problem: "Missing owner",
+            basis: "Lee volunteered",
+            revision: "Name Lee",
+          },
+          {
+            problem: "Missing deadline",
+            basis: "The check is due on Friday",
+            revision: "Include Friday",
+          },
+        ],
+      };
+      for (const [responses, expectedError] of [
+        [[{ valid: false, type: null, reason: "Agenda only" }], "Agenda only"],
+        [
+          [analysis, minutes, feedback, minutes, recheck],
+          "- Missing owner — Name Lee\n- Missing deadline — Include Friday",
+        ],
       ]) {
-        replies = responses;
+        replies = [...responses];
+        const startCalls = calls.length;
         const { runId } = await start();
         const snapshot = await kernel.getRunState(runId);
         const result = await kernel.waitRun(runId);
         await checkDelivery(snapshot, result);
         assert.equal(result.execution.status, "succeeded");
-        assert.equal(typeof result.value.error, "string");
+        assert.deepEqual(result.value, { error: expectedError });
         assert.deepEqual(result.files, []);
+        assert.equal(calls.length - startCalls, responses.length);
         assert.equal(
           (await executions(runId)).filter(({ kind }) => kind === "agent")
             .length,
-          count,
+          responses.length,
         );
       }
     },
@@ -321,31 +371,12 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
   );
 
   await t.test(
-    "custom business values are not input-file authorization",
+    "a custom input may read a file without an authorization question",
     async () => {
-      const count = calls.length;
-      const path = join(root, "original.txt");
-      const { runId } = await start({ files: [path] });
-      for await (const event of kernel.observeRun(runId, {
-        signal: AbortSignal.timeout(10_000),
-      })) {
-        if (
-          event.type === "interaction" &&
-          event.data.kind === "authorization"
-        ) {
-          assert.deepEqual(event.data.request, {
-            kind: "path",
-            path,
-            operation: "read",
-          });
-          await kernel.submitAnswer(event.data.id, "deny");
-          break;
-        }
-      }
-      const result = await kernel.waitRun(runId);
-      assert.equal(result.execution.error.type, "authorization");
-      assert.deepEqual(result.files, []);
-      assert.equal(calls.length, count);
+      replies = [analysis, minutes, passed];
+      const { runId } = await start({ files: [join(root, "original.txt")] });
+      assert.equal((await kernel.waitRun(runId)).execution.status, "succeeded");
+      assert.deepEqual((await kernel.getRun(runId)).questions, []);
     },
   );
 
@@ -364,7 +395,8 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       ];
       const { runId } = await start({ prompt }, { workDir });
       const result = await kernel.waitRun(runId);
-      assert.equal(result.execution.error.details.stage, "storage");
+      assert.equal(result.execution.error.type, "execution");
+      assert.equal(dirname(result.execution.error.details.path), workDir);
       assert.deepEqual(result.files, []);
       const run = await kernel.getRun(runId);
       assert.equal(run.workflow.next, "save");
@@ -412,32 +444,25 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       const run = await kernel.getRun(runId);
       assert.deepEqual(run.workflow.steps, active.workflow.steps);
       assert.equal(run.workflow.next, "analyze");
-      const completed = await kernel.getExecution(analyst.executionId);
+      const completed = await kernel.getExe(analyst.exeId);
       assert.deepEqual(completed.completion.result, result.execution);
       assert.equal(Object.hasOwn(completed.completion, "value"), false);
-      const { entries: executionEvents } = await kernel.listEvents(
-        analyst.executionId,
-      );
-      assert.deepEqual(
-        executionEvents.map(({ type }) => type),
-        ["recorded", "completed"],
-      );
-      assert.deepEqual(executionEvents[1].data, completed.completion);
-
-      const events = await Array.fromAsync(kernel.observeRun(runId));
+      const events = await kernel.listHistory(runId);
       assert.deepEqual(
         events
           .filter(
-            ({ type, data }) =>
-              (type === "step" && data.name === "analyze") ||
-              (type === "execution" &&
-                data.executionId === analyst.executionId),
+            (data) =>
+              (data.type === "step" && data.name === "analyze") ||
+              (data.type === "exe" && data.exeId === analyst.exeId),
           )
-          .map(({ data }) => data.action),
+          .map((data) => data.action),
         ["started", "created", "completed", "stopped"],
       );
       assert.equal(events.at(-1).type, "finished");
-      assert.deepEqual(events.at(-1).data, result);
+      assert.deepEqual(
+        (await kernel.getHistoryEntry(events.at(-1).historyId)).data,
+        result,
+      );
     },
   );
 });

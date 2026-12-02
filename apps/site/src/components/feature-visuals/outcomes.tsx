@@ -6,12 +6,12 @@ export function OutcomeVisual({ zh }: { zh: boolean }) {
       <path className={s.plate} d="M48 36h117l27 27v139H48z" />
       <path className={s.guide} d="M165 36v27h27M59 81h122M59 156h122" />
       <text className={s.small} x="61" y="53">
-        {zh ? "交付物" : "DELIVERABLE"}
+        {zh ? "验证" : "VALIDATION"}
       </text>
       <text className={s.name} x="61" y="72">
         minutes.md
       </text>
-      {(zh ? ["会议要点", "纪要文件"] : ["Highlights", "Minutes file"]).map(
+      {(zh ? ["忠实于原文", "要点齐全"] : ["Accurate", "Complete"]).map(
         (criterion, i) => (
           <g key={criterion} transform={`translate(0 ${i * 31})`}>
             <rect

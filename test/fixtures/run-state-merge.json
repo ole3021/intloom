@@ -1,0 +1,451 @@
+{
+  "snapshots": {
+    "firstInvocationBefore": {
+      "state": {
+        "runId": "00000000-0000-4000-8000-000000000001",
+        "entryKind": "workflow",
+        "loom": {
+          "name": "@fixture/report",
+          "version": "1.0.0",
+          "schemaVersion": "0.6",
+          "source": "local-build",
+          "directory": "/examples/fixture/dist"
+        },
+        "createdAt": "2026-01-01T00:00:00.000Z",
+        "phase": "running",
+        "updatedAt": "2026-01-01T00:00:00.082Z",
+        "questions": [],
+        "cleanupFailures": [],
+        "files": [],
+        "resultReady": false,
+        "exes": [],
+        "agentExes": 0,
+        "usage": {},
+        "workflow": {
+          "current": "draft",
+          "next": "draft"
+        }
+      },
+      "revision": 3,
+      "cursor": "cursor-3:8"
+    },
+    "firstInvocationAfter": {
+      "state": {
+        "runId": "00000000-0000-4000-8000-000000000001",
+        "entryKind": "workflow",
+        "loom": {
+          "name": "@fixture/report",
+          "version": "1.0.0",
+          "schemaVersion": "0.6",
+          "source": "local-build",
+          "directory": "/examples/fixture/dist"
+        },
+        "createdAt": "2026-01-01T00:00:00.000Z",
+        "phase": "running",
+        "updatedAt": "2026-01-01T00:00:00.085Z",
+        "workflow": {
+          "current": "draft",
+          "next": "draft"
+        },
+        "questions": [],
+        "cleanupFailures": [],
+        "files": [],
+        "resultReady": false,
+        "exes": [
+          {
+            "exeId": "00000000-0000-4000-8000-000000000002",
+            "kind": "agent",
+            "createdAt": "2026-01-01T00:00:00.085Z"
+          }
+        ],
+        "agentExes": 1,
+        "usage": {}
+      },
+      "revision": 4,
+      "cursor": "cursor-4:15"
+    },
+    "continueBefore": {
+      "state": {
+        "runId": "00000000-0000-4000-8000-000000000001",
+        "entryKind": "workflow",
+        "loom": {
+          "name": "@fixture/report",
+          "version": "1.0.0",
+          "schemaVersion": "0.6",
+          "source": "local-build",
+          "directory": "/examples/fixture/dist"
+        },
+        "createdAt": "2026-01-01T00:00:00.000Z",
+        "phase": "finished",
+        "updatedAt": "2026-01-01T00:00:00.093Z",
+        "questions": [],
+        "cleanupFailures": [],
+        "files": [],
+        "resultReady": true,
+        "exes": [
+          {
+            "exeId": "00000000-0000-4000-8000-000000000002",
+            "kind": "agent",
+            "createdAt": "2026-01-01T00:00:00.085Z",
+            "completedAt": "2026-01-01T00:00:00.089Z",
+            "result": {
+              "status": "failed",
+              "error": {
+                "type": "validation",
+                "message": "Agent result is not valid JSON",
+                "details": {
+                  "stage": "output"
+                },
+                "info": "The final reply must contain one JSON value without Markdown fences or surrounding prose."
+              }
+            }
+          }
+        ],
+        "agentExes": 1,
+        "usage": {},
+        "workflow": {
+          "current": "draft",
+          "next": "draft"
+        },
+        "elapsedMs": 93,
+        "conclusion": {
+          "status": "failed",
+          "error": {
+            "type": "validation",
+            "message": "Agent result is not valid JSON",
+            "details": {
+              "stage": "output"
+            },
+            "info": "The final reply must contain one JSON value without Markdown fences or surrounding prose."
+          }
+        },
+        "outputStatus": "none"
+      },
+      "revision": 10,
+      "cursor": "cursor-10:25"
+    },
+    "continueAfter": {
+      "state": {
+        "runId": "00000000-0000-4000-8000-000000000001",
+        "entryKind": "workflow",
+        "loom": {
+          "name": "@fixture/report",
+          "version": "1.0.0",
+          "schemaVersion": "0.6",
+          "source": "local-build",
+          "directory": "/examples/fixture/dist"
+        },
+        "createdAt": "2026-01-01T00:00:00.000Z",
+        "phase": "preparing",
+        "updatedAt": "2026-01-01T00:00:00.094Z",
+        "workflow": {
+          "next": "draft"
+        },
+        "questions": [],
+        "cleanupFailures": [],
+        "files": [],
+        "resultReady": false,
+        "exes": [
+          {
+            "exeId": "00000000-0000-4000-8000-000000000002",
+            "kind": "agent",
+            "createdAt": "2026-01-01T00:00:00.085Z",
+            "completedAt": "2026-01-01T00:00:00.089Z",
+            "result": {
+              "status": "failed",
+              "error": {
+                "type": "validation",
+                "message": "Agent result is not valid JSON",
+                "details": {
+                  "stage": "output"
+                },
+                "info": "The final reply must contain one JSON value without Markdown fences or surrounding prose."
+              }
+            }
+          }
+        ],
+        "agentExes": 1,
+        "usage": {}
+      },
+      "revision": 11,
+      "cursor": "cursor-11:26"
+    },
+    "reportedZeroBefore": {
+      "state": {
+        "runId": "00000000-0000-4000-8000-000000000001",
+        "entryKind": "workflow",
+        "loom": {
+          "name": "@fixture/report",
+          "version": "1.0.0",
+          "schemaVersion": "0.6",
+          "source": "local-build",
+          "directory": "/examples/fixture/dist"
+        },
+        "createdAt": "2026-01-01T00:00:00.000Z",
+        "phase": "running",
+        "updatedAt": "2026-01-01T00:00:00.154Z",
+        "questions": [],
+        "cleanupFailures": [],
+        "files": [],
+        "resultReady": false,
+        "exes": [
+          {
+            "exeId": "00000000-0000-4000-8000-000000000002",
+            "kind": "agent",
+            "createdAt": "2026-01-01T00:00:00.085Z",
+            "completedAt": "2026-01-01T00:00:00.089Z",
+            "result": {
+              "status": "failed",
+              "error": {
+                "type": "validation",
+                "message": "Agent result is not valid JSON",
+                "details": {
+                  "stage": "output"
+                },
+                "info": "The final reply must contain one JSON value without Markdown fences or surrounding prose."
+              }
+            }
+          },
+          {
+            "exeId": "00000000-0000-4000-8000-000000000003",
+            "kind": "agent",
+            "createdAt": "2026-01-01T00:00:00.154Z"
+          }
+        ],
+        "agentExes": 2,
+        "usage": {},
+        "workflow": {
+          "current": "draft",
+          "next": "draft"
+        }
+      },
+      "revision": 14,
+      "cursor": "cursor-14:35"
+    },
+    "reportedZeroAfter": {
+      "state": {
+        "runId": "00000000-0000-4000-8000-000000000001",
+        "entryKind": "workflow",
+        "loom": {
+          "name": "@fixture/report",
+          "version": "1.0.0",
+          "schemaVersion": "0.6",
+          "source": "local-build",
+          "directory": "/examples/fixture/dist"
+        },
+        "createdAt": "2026-01-01T00:00:00.000Z",
+        "phase": "running",
+        "updatedAt": "2026-01-01T00:00:00.154Z",
+        "workflow": {
+          "current": "draft",
+          "next": "draft"
+        },
+        "questions": [],
+        "cleanupFailures": [],
+        "files": [],
+        "resultReady": false,
+        "exes": [
+          {
+            "exeId": "00000000-0000-4000-8000-000000000002",
+            "kind": "agent",
+            "createdAt": "2026-01-01T00:00:00.085Z",
+            "completedAt": "2026-01-01T00:00:00.089Z",
+            "result": {
+              "status": "failed",
+              "error": {
+                "type": "validation",
+                "message": "Agent result is not valid JSON",
+                "details": {
+                  "stage": "output"
+                },
+                "info": "The final reply must contain one JSON value without Markdown fences or surrounding prose."
+              }
+            }
+          },
+          {
+            "exeId": "00000000-0000-4000-8000-000000000003",
+            "kind": "agent",
+            "createdAt": "2026-01-01T00:00:00.154Z",
+            "usage": {
+              "inputTokens": 0
+            }
+          }
+        ],
+        "agentExes": 2,
+        "usage": {
+          "inputTokens": {
+            "known": 0,
+            "reportedBy": 1
+          }
+        }
+      },
+      "revision": 15,
+      "cursor": "cursor-15:37"
+    }
+  },
+  "updates": {
+    "firstInvocation": {
+      "runId": "00000000-0000-4000-8000-000000000001",
+      "previousCursor": "cursor-3:8",
+      "cursor": "cursor-4:15",
+      "revision": 4,
+      "change": {
+        "set": {
+          "updatedAt": "2026-01-01T00:00:00.085Z",
+          "agentExes": 1,
+          "usage": {}
+        },
+        "removed": [],
+        "exe": {
+          "exeId": "00000000-0000-4000-8000-000000000002",
+          "kind": "agent",
+          "createdAt": "2026-01-01T00:00:00.085Z"
+        }
+      }
+    },
+    "continue": {
+      "runId": "00000000-0000-4000-8000-000000000001",
+      "previousCursor": "cursor-10:25",
+      "cursor": "cursor-11:26",
+      "revision": 11,
+      "change": {
+        "set": {
+          "phase": "preparing",
+          "updatedAt": "2026-01-01T00:00:00.094Z",
+          "workflow": {
+            "next": "draft"
+          },
+          "resultReady": false
+        },
+        "removed": ["elapsedMs", "conclusion", "outputStatus"]
+      }
+    },
+    "reportedZero": {
+      "runId": "00000000-0000-4000-8000-000000000001",
+      "previousCursor": "cursor-14:35",
+      "cursor": "cursor-15:37",
+      "revision": 15,
+      "change": {
+        "set": {
+          "agentExes": 2,
+          "usage": {
+            "inputTokens": {
+              "known": 0,
+              "reportedBy": 1
+            }
+          }
+        },
+        "removed": [],
+        "exe": {
+          "exeId": "00000000-0000-4000-8000-000000000003",
+          "kind": "agent",
+          "usage": {
+            "inputTokens": 0
+          },
+          "createdAt": "2026-01-01T00:00:00.154Z"
+        }
+      }
+    },
+    "wrongRun": {
+      "runId": "00000000-0000-4000-8000-000000000099",
+      "previousCursor": "cursor-10:25",
+      "cursor": "cursor-11:26",
+      "revision": 11,
+      "change": {
+        "set": {
+          "phase": "preparing",
+          "updatedAt": "2026-01-01T00:00:00.094Z",
+          "workflow": {
+            "next": "draft"
+          },
+          "resultReady": false
+        },
+        "removed": ["elapsedMs", "conclusion", "outputStatus"]
+      }
+    },
+    "missingRevision": {
+      "runId": "00000000-0000-4000-8000-000000000001",
+      "previousCursor": "cursor-10:25",
+      "cursor": "cursor-11:26",
+      "revision": 12,
+      "change": {
+        "set": {
+          "phase": "preparing",
+          "updatedAt": "2026-01-01T00:00:00.094Z",
+          "workflow": {
+            "next": "draft"
+          },
+          "resultReady": false
+        },
+        "removed": ["elapsedMs", "conclusion", "outputStatus"]
+      }
+    },
+    "wrongCursor": {
+      "runId": "00000000-0000-4000-8000-000000000001",
+      "previousCursor": "another cursor",
+      "cursor": "cursor-11:26",
+      "revision": 11,
+      "change": {
+        "set": {
+          "phase": "preparing",
+          "updatedAt": "2026-01-01T00:00:00.094Z",
+          "workflow": {
+            "next": "draft"
+          },
+          "resultReady": false
+        },
+        "removed": ["elapsedMs", "conclusion", "outputStatus"]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "firstInvocation",
+      "snapshot": "firstInvocationBefore",
+      "update": "firstInvocation",
+      "expected": "firstInvocationAfter"
+    },
+    {
+      "name": "continue",
+      "snapshot": "continueBefore",
+      "update": "continue",
+      "expected": "continueAfter"
+    },
+    {
+      "name": "reportedZero",
+      "snapshot": "reportedZeroBefore",
+      "update": "reportedZero",
+      "expected": "reportedZeroAfter"
+    },
+    {
+      "name": "repeat",
+      "snapshot": "reportedZeroAfter",
+      "update": "reportedZero",
+      "expected": "reportedZeroAfter"
+    },
+    {
+      "name": "older",
+      "snapshot": "reportedZeroAfter",
+      "update": "continue",
+      "expected": "reportedZeroAfter"
+    },
+    {
+      "name": "wrongRun",
+      "snapshot": "reportedZeroAfter",
+      "update": "wrongRun",
+      "error": "wrong-run"
+    },
+    {
+      "name": "missingRevision",
+      "snapshot": "continueBefore",
+      "update": "missingRevision",
+      "error": "gap"
+    },
+    {
+      "name": "wrongCursor",
+      "snapshot": "continueBefore",
+      "update": "wrongCursor",
+      "error": "gap"
+    }
+  ]
+}

@@ -39,8 +39,6 @@
       },
       "dependencies": {
         "@intloom/compiler": "workspace:*",
-        "@intloom/kernel": "workspace:*",
-        "@intloom/loom-sdk": "workspace:*",
       },
     },
     "apps/site": {
@@ -107,9 +105,6 @@
     "packages/compiler": {
       "name": "@intloom/compiler",
       "version": "0.6.0",
-      "bin": {
-        "intloom-build": "./dist/bin.js",
-      },
       "dependencies": {
         "@intloom/loom-sdk": "workspace:*",
         "es-module-lexer": "^3.0.4",

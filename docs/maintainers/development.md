@@ -30,7 +30,7 @@ bun install --frozen-lockfile
 bun run verify
 ```
 
-Bun creates the `intloom` and `intloom-build` workspace links once their declared binaries exist. The filtered build prepares the CLI and its framework dependencies; CI uses this same preparation. Subsequent `clean` operations retain those links while removing build output.
+Bun creates the `intloom` workspace link once the declared binary exists. The filtered build prepares the CLI and its framework dependencies; CI uses this same preparation. Subsequent `clean` operations retain that link while removing build output.
 
 ## Development CLI
 
@@ -59,16 +59,18 @@ SDK tests cover Code, Agent and flat Workflow contracts, shared definition readi
 
 Hello has three focused business tests in `test/integration/hello-loom.test.mjs`: public nickname constraints, timed greeting/user introduction, and weather success/failure/cancellation. They use a controlled clock/weather and a test context, not a test framework packaged inside the example. They do not replace the actual Kernel archive-consumer check below.
 
-The archive test installs framework archives in a temporary author project, builds the examples and a project Loom fixture, and installs the packed outputs in an independent runtime project. It checks public declarations and exercises both project npm bindings, Hello as Code, the two Trip Planner Agent examples, and Meeting Notes as a Workflow. Both Trip Planner examples run from a fresh build and from their npm-installed packages. The tests relate RUN results to EXE and Step history, check the managed Trip Planner tool call while generation is still active, and distinguish confirmed Storage writes from other files. Model-backed tests use scripted responses at the host adapter boundary. The data consumer also verifies registered installations, Store and execution history across reopen. Third-party dependencies come from npm; these tests do not log in, publish or alter the user's global npm prefix.
+The archive test installs the `intloom` launcher in an isolated tools directory, resolves its framework dependencies from local archives and checks that Kernel is absent. The installed CLI checks and builds the examples in a separate author directory. Their packed outputs and a project Loom fixture are then installed with Kernel in an independent runtime project. The consumer type-checks the public declarations and runs Hello as Code, both Trip Planner Agents and the Meeting Notes Workflow. Both Trip Planners run from a fresh build and an npm installation. The tests relate results to EXEs and committed Steps, observe an active Agent tool call and check the delivered minutes. Model responses are scripted.
 
-To run the focused consumer after building the CLI and its framework dependencies:
+The data consumer starts and stops the archived server twice against one data directory. A project Loom writes keys in both storage scopes on its first Run and reads them on its second. The consumer checks the old Run, EXE and History after reopening and verifies that removed host methods are absent. Third-party dependencies come from npm; the fixture does not publish or alter the user's global npm prefix.
+
+To run the focused consumer after building the CLI, its dependencies and Kernel:
 
 ```sh
 node --test test/e2e/npm/authoring.test.mjs
 ```
 
-Kernel package tests exercise RUN/EXE state, local source and Store isolation, input description and async schema boundaries, default and explicit working directories, questions/authorization, Node permissions, cooperative/forced cancellation, managed cleanup, crashes and interruption finalization. Persistence tests verify transaction rollback and that incompatible system databases are refused without modifying user records. Permission-based cleanup-failure tests require a non-root user.
+`bun run --cwd packages/kernel test` builds Kernel and exercises loading, Run/EXE boundaries, model and directory settings, KV isolation, file conflicts and overwrites, questions, cancellation and cleanup. Fault injection tests restart the server after an interruption with the original package changed or removed. Persistence tests cover rollback, migration of historical questions and authorizations, and History reconstruction. The state tests apply `test/fixtures/run-state-merge.json`, including continued, repeated and missing revisions. Permission-based cleanup-failure tests require a non-root user.
 
 Set `INTLOOM_ARCHIVES_DIR` to retain the tested framework archives. Set `INTLOOM_REQUIRE_ARCHIVES=1` with that directory to consume existing archives without Bun or a workspace build. Each archive's SHA-256 is checked before installation. `TURBO_FORCE=true` reruns build and type tasks; test results are not cached by Turbo.
 
-The focused Meeting Notes integration builds the example and executes its Workflow in Kernel with scripted model responses through the configured adapter. It checks branches, Storage writes and continuation without live model requests. The Agent checks distinguish plain text, malformed JSON and JSON that fails the author's schema; they also check that the final structured candidate does not include earlier tool-round text. Live provider evaluation, native desktop interaction and deployment are outside these checks. Report local macOS and Linux/container results separately, with Node versions and whether archives or workspace builds were consumed. Local checks do not establish that the remote CI matrix or a registry release passed.
+The focused Meeting Notes integration builds the example and runs its Workflow through the configured adapter. It checks branches, file delivery, name conflicts and continuation. Agent checks distinguish text, malformed JSON and JSON that fails the author's schema; the final structured candidate excludes earlier tool-round text. `test/live/agent-examples.mjs` is separate from `verify` and uses a configured provider and synthetic inputs. Report its business assertions and HTTP responses separately from offline checks, and local macOS results separately from Linux or remote CI.

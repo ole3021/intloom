@@ -1,102 +1,74 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { openKernelData, openStore } from "@intloom/kernel";
+import { join } from "node:path";
+import * as kernel from "@intloom/kernel";
 
 const dataDir = await mkdtemp(join(tmpdir(), "intloom-data-consumer-"));
+const projectDir = await realpath(process.cwd());
+const globalModulesDir = join(projectDir, "node_modules");
+const name = "@intloom-fixture/project-loom";
+let run, exe, history;
 try {
-  const data = await openKernelData({ dataDir });
-  let executionId;
-  let eventCursor;
-  let installation;
-  try {
-    installation = await data.registerInstallation({
-      directory: process.cwd(),
-      packagePath: "node_modules/@intloom-example/hello-loom",
-      source: "independent npm archive consumer",
-    });
-    assert.ok(
-      installation.dependencies.some(
-        (entry) => entry.name === "@intloom/loom-sdk",
-      ),
-    );
-    const installedPackage = resolve(
-      installation.directory,
-      installation.packagePath,
-    );
-    const manifest = JSON.parse(
-      await readFile(join(installedPackage, "loom.json"), "utf8"),
-    );
-    assert.deepEqual(manifest.package, installation.package);
-    const module = await import(
-      pathToFileURL(resolve(installedPackage, manifest.entry.module)).href
-    );
-    assert.equal(typeof module[manifest.entry.export].fn, "function");
-    const store = await data.getStore(installation.package.name);
-    await store.set("", null);
-    await store.set("业务/one", { nested: [false, 1, "陈🌍"] });
-    await assert.rejects(store.set("业务/one", new Date()));
-    const firstPage = await store.list({ limit: 1 });
-    assert.deepEqual(firstPage.entries, [{ key: "", value: null }]);
-    assert.equal(
-      (await store.list({ cursor: firstPage.nextCursor })).entries[0].key,
-      "业务/one",
-    );
-    const execution = await data.createExecution({
-      package: installation.package,
-      kind: "code",
-      mode: "chat",
-      input: { prompt: "Persistence fixture" },
-    });
-    executionId = execution.executionId;
-    await data.completeExecution(executionId, {
-      result: {
-        status: "failed",
-        error: { type: "execution", message: "Record-only verification" },
-      },
-    });
-    eventCursor = (await data.listEvents(executionId, { limit: 1 })).nextCursor;
-    assert.ok(eventCursor);
-  } finally {
-    await data.close();
-  }
-  const reopened = await openKernelData({ dataDir });
-  try {
-    assert.deepEqual(
-      await reopened.getInstallation(installation.package),
-      installation,
-    );
-    assert.equal(
-      (await reopened.getExecution(executionId)).completion.result.status,
-      "failed",
-    );
-    assert.equal(
-      (await reopened.listEvents(executionId, { cursor: eventCursor }))
-        .entries[0].type,
-      "completed",
-    );
-    assert.equal(
-      (await reopened.listExecutions({ status: "failed" })).entries.length,
-      1,
-    );
-    const store = await openStore(installation.package.name, { dataDir });
-    const global = await openStore(undefined, { dataDir });
+  for (const removed of [
+    "openKernel",
+    "openKernelData",
+    "openStore",
+    "createToolScope",
+    "applyRunStateUpdate",
+  ])
+    assert.equal(removed in kernel, false, removed);
+  await writeFile(
+    join(projectDir, "intloom.json"),
+    JSON.stringify({ schemaVersion: "0.6", looms: { [name]: "1.2.3" } }),
+  );
+  for (const prompt of ["remember", "recall"]) {
+    const server = await kernel.startServer({ dataDir, globalModulesDir });
     try {
-      assert.equal(await store.get(""), null);
-      assert.deepEqual(await store.get("业务/one"), {
-        nested: [false, 1, "陈🌍"],
-      });
-      assert.equal(await global.get("业务/one"), undefined);
+      for (const removed of [
+        "close",
+        "registerInstallation",
+        "getInstallation",
+        "createExe",
+        "completeExe",
+        "getStore",
+        "listEvents",
+        "listRunEvents",
+        "observeRun",
+        "observeRunState",
+        "loadLocalLoom",
+      ])
+        assert.equal(removed in server, false, removed);
+      if (run) {
+        assert.deepEqual(await server.getRun(run.runId), run);
+        assert.deepEqual(await server.getExe(exe.exeId), exe);
+        assert.deepEqual(await server.listHistory(run.runId), history);
+      }
+      const { loom } = await server.loadLoom({ name, projectDir });
+      assert.equal(
+        loom.directory,
+        await realpath(join(globalModulesDir, name)),
+      );
+      const { runId } = await server.startRun({ loom, input: { prompt } });
+      const result = await server.waitRun(runId);
+      assert.equal(
+        result.execution.status,
+        "succeeded",
+        JSON.stringify(result),
+      );
+      assert.equal(
+        result.value,
+        prompt === "remember" ? "remembered" : JSON.stringify([null, "纪要"]),
+      );
+      run = await server.getRun(runId);
+      [exe] = (await server.listExes({ runId })).entries;
+      history = await server.listHistory(runId);
     } finally {
-      await Promise.all([store.close(), global.close()]);
+      await server.stop();
     }
-  } finally {
-    await reopened.close();
   }
   console.log(
-    "Kernel data archive consumer passed: installation binding, SQLite Store, records, events and reopen.",
+    "Archived server: removed host APIs, Run-scoped and Loom-scoped KV, EXE and History across restart passed.",
   );
 } finally {
   await rm(dataDir, { recursive: true, force: true });

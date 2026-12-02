@@ -1,19 +1,21 @@
 import type { DatabaseSync } from "node:sqlite";
-import { transaction } from "../persistence/database.ts";
+import { transaction } from "../../persistence/database.ts";
 import {
   cursorPosition,
   cursorScope,
   encodeCursor,
-} from "../persistence/pagination.ts";
-import type { RunRecords } from "./records.ts";
-import { readRunState } from "./state.ts";
+} from "../../persistence/pagination.ts";
+import type { RunRecords } from "../records.ts";
+import { readRunState } from "./projection.ts";
+import { historyDetail } from "../history/query.ts";
+import { historySummary } from "../history/view.ts";
 import {
   RunStateGapError,
-  type ObserveRunStateOptions,
+  type SubscribeRunStateOptions,
   type RunStateChange,
   type RunStateSnapshot,
-  type RunStateUpdate,
-} from "./state-view.ts";
+  type RunStateEvent,
+} from "./view.ts";
 
 export function runStateStream(
   database: DatabaseSync,
@@ -22,13 +24,17 @@ export function runStateStream(
   closed: AbortSignal,
 ) {
   const head = database.prepare(
-    "SELECT COALESCE(MAX(revision), 0) AS revision FROM run_state_updates WHERE run_id = ?",
+    `SELECT (SELECT COALESCE(MAX(revision),0) FROM run_state_updates WHERE run_id=?) AS revision,
+      (SELECT COALESCE(MAX(sequence),0) FROM run_events WHERE run_id=?) AS sequence`,
   );
   const updates = database.prepare(
-    "SELECT revision, change FROM run_state_updates WHERE run_id = ? AND revision > ? ORDER BY revision LIMIT 100",
+    `SELECT e.sequence,e.record,u.revision,u.change FROM run_events e
+      LEFT JOIN run_state_updates u ON u.history_id=e.sequence
+      WHERE e.run_id=? AND e.sequence>? ORDER BY e.sequence LIMIT 100`,
   );
-  function revision(runId: string) {
-    return Number(head.get(runId)?.revision);
+  function position(runId: string) {
+    const row = head.get(runId, runId);
+    return { revision: Number(row?.revision), sequence: Number(row?.sequence) };
   }
 
   return {
@@ -37,13 +43,13 @@ export function runStateStream(
         database,
         () => {
           const state = readRunState(database, runs.require(runId));
-          const current = revision(runId);
+          const current = position(runId);
           return {
             state,
-            revision: current,
+            revision: current.revision,
             cursor: encodeCursor(
               cursorScope([dataDir, "run-state", runId]),
-              current,
+              `${current.revision}:${current.sequence}`,
             ),
           };
         },
@@ -52,36 +58,54 @@ export function runStateStream(
     },
     observe(
       runId: string,
-      options: ObserveRunStateOptions,
-    ): AsyncIterableIterator<RunStateUpdate> {
+      options: SubscribeRunStateOptions,
+    ): AsyncIterableIterator<RunStateEvent> {
       runs.require(runId);
       const scope = cursorScope([dataDir, "run-state", runId]);
       const from = cursorPosition(options.cursor, scope);
-      if (typeof from !== "number")
+      if (typeof from === "number") throw new RunStateGapError(runId);
+      if (typeof from !== "string" || !/^\d+:\d+$/.test(from))
         throw new Error("A Run state snapshot cursor is required");
-      if (from > revision(runId)) throw new RunStateGapError(runId);
+      const [revision, sequence] = from.split(":").map(Number) as [
+        number,
+        number,
+      ];
+      const current = position(runId);
+      if (revision > current.revision || sequence > current.sequence)
+        throw new RunStateGapError(runId);
       const controller = new AbortController();
       const signal = AbortSignal.any([
         closed,
         controller.signal,
         ...(options.signal ? [options.signal] : []),
       ]);
-      async function* follow(position: number) {
+      async function* follow(position: number, applied: number) {
+        let previousCursor = options.cursor;
         while (!signal.aborted) {
           const rows = updates.all(runId, position);
           for (const row of rows) {
             if (signal.aborted) return;
+            position = Number(row.sequence);
+            const entry = historySummary(
+              historyDetail(position, String(row.record)),
+            );
+            if (row.revision === null) {
+              yield { entry };
+              continue;
+            }
             const next = Number(row.revision);
-            if (next !== position + 1) throw new RunStateGapError(runId);
-            const previousCursor = encodeCursor(scope, position);
-            position = next;
-            yield {
+            if (next !== applied + 1) throw new RunStateGapError(runId);
+            applied = next;
+            const cursor = encodeCursor(scope, `${next}:${position}`);
+            const updateState = {
               runId,
               previousCursor,
-              cursor: encodeCursor(scope, next),
+              cursor,
               revision: next,
               change: JSON.parse(row.change as string) as RunStateChange,
             };
+            previousCursor = cursor;
+            yield { entry, updateState };
           }
           if (rows.length) continue;
           // Local commits wake immediately; other processes do not share this emitter.
@@ -98,7 +122,7 @@ export function runStateStream(
           });
         }
       }
-      const iterator = follow(from);
+      const iterator = follow(sequence, revision);
       return {
         [Symbol.asyncIterator]() {
           return this;

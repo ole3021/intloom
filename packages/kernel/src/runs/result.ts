@@ -1,6 +1,9 @@
-import { absolutePathSchema, type JsonValue } from "@intloom/loom-sdk";
+import {
+  absolutePathSchema,
+  type JsonValue,
+} from "@intloom/loom-sdk/framework";
 import { z } from "zod";
-import { executionResultSchema } from "../executions/contracts.ts";
+import { exeResultSchema } from "../executions/contracts.ts";
 
 const outputIssue = z.strictObject({
   name: z.string().min(1),
@@ -46,14 +49,14 @@ export type ArtifactRef = z.infer<typeof artifactRef>;
 
 export const runFileSchema = z.strictObject({
   path: absolutePathSchema,
-  change: z.literal("created"),
+  change: z.enum(["created", "overwritten"]),
   description: z.string().optional(),
 });
 export type RunFile = z.infer<typeof runFileSchema>;
 
 export const runResultSchema = z.strictObject({
   runId: z.uuid(),
-  execution: executionResultSchema,
+  execution: exeResultSchema,
   value: z
     .json()
     .transform((value): JsonValue => value)

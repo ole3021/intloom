@@ -30,7 +30,7 @@ Keep each input schema with the code that owns it, or in a shared module when se
 
 Use the SDK's public types rather than copying local versions of them. An SDK dependency belongs in `dependencies` when emitted JavaScript or `.d.ts` files reference it. It can be development-only when it is used solely while authoring and neither kind of published file references it. A Loom with no SDK references need not install it merely to receive Kernel capabilities.
 
-Type-only imports disappear from JavaScript, but not necessarily from declarations. For example, an exported function accepting `CodeContext` still needs that type to be resolvable by a TypeScript consumer. The CLI's separate SDK installation does not satisfy that public package contract.
+Type-only imports disappear from JavaScript, but not necessarily from declarations. For example, an exported function accepting `CodeContext` still needs that type to be resolvable by a TypeScript consumer. The SDK installed with Compiler does not satisfy the Loom's own dependency contract.
 
 Do not add Kernel, a model framework or a Compiler to a Loom's runtime dependencies merely because IntLoom uses them internally. Declare a package only when the Loom actually depends on it.
 
@@ -42,12 +42,12 @@ Do not add Kernel, a model framework or a Compiler to a Loom's runtime dependenc
 | `name` | Yes | User-facing display name, not the npm identity |
 | `entry` | Yes | Package-local module reference selecting the public Code, Agent or Workflow definition |
 | `description` | No | User-facing capability summary |
-| `inputSchema` | No | Package-local reference to the public Zod input schema; omission uses `LoomInput` |
+| `fromEntryInput` | No | Package-local module reference to a function adapting the parsed public input for the selected entry |
 | `agent` | No | Optional conversational Agent definition; runtime availability is covered by the status reference |
 | `usage` | No | `standalone` (default), or `project` to require an enabled [IntLoom project](runtime.md#package-discovery-and-dependencies) even when the package is installed globally |
 | `requireWorkDir` | No | Boolean; omission/`false` does not require the user to select a working directory |
 | `permissions` | No | Capability summary; currently `input.read` and `storage.create`. Declared needs are not runtime grants. |
-| `output` | No | Existing static output declarations for Code. Workflow files created through `context.storage` do not need a path declaration here. |
+| `output` | No | Static output declarations for Code, saved with the Run when accepted. Files delivered via `context.fs.save` do not need a path declaration here. |
 | `resources` | No | Additional package-local files or directories needed at runtime |
 
 The new declaration has no old `execution.scope` or YAML `input` block. The new implementation targets this contract without `0.5` compatibility, migration or old-output recognition. Do not silently ignore or translate old fields. The repository's existing implementation and generated files are not compatibility requirements or templates for this format.
@@ -61,7 +61,6 @@ schemaVersion: "0.6"
 name: Personal welcome
 description: Receive a friendly greeting and a short IntLoom introduction.
 entry: ./src/main.ts
-inputSchema: ./src/main.ts#welcomeInputSchema
 ```
 
 References must resolve to actual files and exports inside the package. They are not URLs or third-party package references. A schema imported from a library may be re-exported by a package-local module. Modules referenced only by YAML must still be included in the Compiler's module graph.
@@ -70,11 +69,11 @@ The compiled `loom.json` includes the permission summary for inspection before e
 
 ## Public input
 
-With no `inputSchema`, the public input is `LoomInput`, containing optional `prompt`, `files` and `folders`. File and folder inputs identify execution-environment paths. Additional business constraints belong in a referenced Zod schema, not in an alternative YAML input DSL.
+For a Code or Agent entry, export a Zod schema named `inputSchema` from the entry module (a re-export is sufficient). For a Workflow, pass the schema to `workflow(schema)`; no separate schema export is needed. Without a public schema the input is `LoomInput`, containing optional `prompt`, `files` and `folders`. File and folder inputs identify execution-environment paths.
 
 With `inputSchema`, its input replaces the default structure completely. There is no `fnInput` wrapper, merging with default fields or automatic unwrapping.
 
-The caller submits `z.input<typeof schema>`. The Kernel validates using the selected public schema and passes `z.output<typeof schema>` to the entry or its Agent input adapter. The Compiler checks that these types fit. Public Code input is **not** parsed again through `Code.inputSchema`.
+The caller submits `z.input<typeof schema>`. Kernel validates it once. With `fromEntryInput: ./src/adapt.ts#adapt`, Kernel then calls the exported function with the parsed value and awaits its JSON result. Code receives that result, an Agent expects a string or `{ prompt, instructions? }`, and a Workflow uses it as the first Step's incoming value. Its `step.input` still exposes the parsed public input. Reusing a component as a Step or tool does not run its package adapter. Compiler checks the adapter reference and callability, without invoking it or proving that the returned value fits the target. Test that connection in a Run. Public Code input is **not** parsed again through `Code.inputSchema`.
 
 The same public input contract applies to client invocations and cross-Loom calls. Do not create a private cross-package input protocol or import another Loom's internal functions instead of its public entry.
 
@@ -101,7 +100,7 @@ Compiler emits separate JavaScript source maps with the corresponding TypeScript
 
 ### Compiled references and defaults
 
-The compiled Loom manifest uses declaration format `0.6` and the package's actual name/version. Its public entry has an explicit package-relative `module`, `export` and `kind` (`code`, `agent` or `workflow`). A custom public `inputSchema` has a module/export reference, not a serialized schema or another execution kind. Kernel consumes those compiled references rather than interpreting source TypeScript paths or guessing exports again.
+The compiled Loom manifest uses declaration format `0.6` and the package's actual name/version. Its public entry has an explicit package-relative `module`, `export` and `kind` (`code`, `agent` or `workflow`). A custom public `inputSchema` and optional `fromEntryInput` use module/export references. For a Workflow schema the reference additionally selects the entry's `inputSchema` property. Kernel consumes these compiled references directly.
 
 The optional compiled `tools` metadata contains model-facing parameter projections for the Agent `entry` or individual named Workflow `steps`. The Compiler supplies an empty object schema with no additional properties for a tool without an input schema. This does not modify the underlying Code definition or serialize its executable Zod schema.
 

@@ -21,6 +21,12 @@
 
 These guidelines apply to IntLoom internals. Loom authors may use any coding style.
 
+## Framework package reviews
+
+- Review each package independently: its domain, public API, internal responsibilities, file and directory layout, naming, and how to verify compatibility. Use concrete cases to discuss and confirm one topic at a time. Record proposals separately from decisions and implement agreed changes together after design confirmation.
+- Once the individual reviews are complete, summarize their confirmed conclusions. Then check the handoffs between packages: what each produces, what the next accepts, and where their contracts differ.
+- Keep each framework package's maintainer guide in its own `README.md`. Include only what helps maintainers understand a contract, locate a change or verify it. Keep Loom authoring instructions and IntLoom end-user guidance in their respective documentation.
+
 ## Code organization
 
 - Keep package responsibilities explicit: `loom-sdk` owns shared author contracts and definitions, `compiler` owns preparation and build output, and `kernel` owns host/runtime capabilities and resources. SDK uses `loom/`, `exec/` and `tools/`; Compiler groups project reading, code inspection, resources and output around its shared preparation flow.

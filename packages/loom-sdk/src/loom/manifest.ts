@@ -24,7 +24,7 @@ export const loomManifestSchema = z.strictObject({
   description: z.string().optional(),
   entry: moduleReferenceSchema,
   agent: moduleReferenceSchema.optional(),
-  inputSchema: moduleReferenceSchema.optional(),
+  fromEntryInput: moduleReferenceSchema.optional(),
   usage: loomUsageSchema.default("standalone"),
   requireWorkDir: z.boolean().default(false),
   permissions: z.array(loomPermissionSchema).default([]),

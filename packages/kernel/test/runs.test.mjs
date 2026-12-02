@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFile, stat, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
-import { LoomError, openKernelData, runResultSchema } from "../dist/index.js";
+import { openKernelData } from "../dist/data.js";
+import { LoomError, runResultSchema } from "../dist/index.js";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 
 test("concurrent Runs have distinct processes and cancellation does not stop a sibling", {
@@ -10,7 +11,7 @@ test("concurrent Runs have distinct processes and cancellation does not stop a s
 }, async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     output: { summary: { type: "markdown", path: "summary.md" } },
-    source: `export default { async fn(input, context) {
+    source: `export default { kind: "code", async fn(input, context) {
       await context.user.ask({ question: "Ready " + input.prompt, mode: "confirm" });
       await context.fs.write({ path: "summary.md", content: input.prompt });
     } };`,
@@ -28,10 +29,10 @@ test("concurrent Runs have distinct processes and cancellation does not stop a s
     kernel.getRun(second.runId),
   ]);
   assert.notEqual(a.processes[0].pid, b.processes[0].pid);
-  assert.equal(a.workDir, b.workDir);
+  assert.notEqual(a.workDir, b.workDir);
   assert.notEqual(a.tempDir, b.tempDir);
   await kernel.cancelRun(first.runId);
-  await kernel.submitAnswer(answer.data.id, {
+  await kernel.submitAnswer(answer.data.questionId, {
     status: "answered",
     value: true,
   });
@@ -50,9 +51,11 @@ test("concurrent Runs have distinct processes and cancellation does not stop a s
 test("loading errors retain the preparing Run without recording an EXE", {
   timeout: 20_000,
 }, async (t) => {
-  const { kernel, start } = await runtimeFixture(t, {
-    source: `throw new Error("module binding failure"); export default { fn() {} };`,
-  });
+  const { kernel, start, directory } = await runtimeFixture(t);
+  await writeFile(
+    join(directory, "main.js"),
+    'throw new Error("module binding failure");',
+  );
   const { runId } = await start();
   const result = await kernel.waitRun(runId);
   assert.equal(result.runId, runId);
@@ -60,8 +63,8 @@ test("loading errors retain the preparing Run without recording an EXE", {
   assert.equal(result.execution.error.type, "load");
   assert.equal(result.execution.error.cause.message, "module binding failure");
   const run = await kernel.getRun(runId);
-  assert.equal(run.entryExecutionId, undefined);
-  assert.deepEqual((await kernel.listExecutions({ runId })).entries, []);
+  assert.equal(run.entryExeId, undefined);
+  assert.deepEqual((await kernel.listExes({ runId })).entries, []);
   await assert.rejects(stat(run.tempDir), { code: "ENOENT" });
 });
 
@@ -70,11 +73,11 @@ test("ordinary helpers share one Code EXE with context, Store and replayable eve
 }, async (t) => {
   const { kernel, start, dataDir } = await runtimeFixture(t, {
     output: { summary: { type: "markdown", path: "summary.md" } },
-    source: `export default { async fn(_, context) {
+    source: `export default { kind: "code", async fn(_, context) {
       const add = 4;
       async function helper(value) {
         await context.store.set("helper", value + add);
-        return value + add;
+        return context.store.get("helper");
       }
       const answer = await helper(3);
       await context.fs.write({ path: "summary.md", content: String(answer) });
@@ -91,27 +94,18 @@ test("ordinary helpers share one Code EXE with context, Store and replayable eve
   const run = await kernel.getRun(runId);
   assert.equal(await readFile(join(run.workDir, "summary.md"), "utf8"), "7");
   await assert.rejects(stat(run.tempDir), { code: "ENOENT" });
-  assert.equal(await (await kernel.getStore(run.loom.name)).get("helper"), 7);
-  const executions = (await kernel.listExecutions({ runId })).entries;
+  assert.equal("getStore" in kernel, false);
+  const executions = (await kernel.listExes({ runId })).entries;
   assert.equal(executions.length, 1);
   assert.equal(executions[0].completion.value, 7);
-  const events = [];
-  for await (const event of kernel.observeRun(runId)) events.push(event);
-  assert.equal(events[0].type, "created");
-  assert.equal(events.at(-1).type, "finished");
-  const cursor = events[2].cursor;
-  const replay = [];
-  for await (const event of kernel.observeRun(runId, { cursor }))
-    replay.push(event);
-  assert.deepEqual(replay, events.slice(3));
-  await kernel.close();
+  const history = await kernel.listHistory(runId);
+  assert.equal(history[0].type, "created");
+  assert.equal(history.at(-1).type, "finished");
+  await kernel.stop();
   const data = await openKernelData({ dataDir });
   t.after(() => data.close());
   assert.deepEqual(await data.getRun(runId), run);
-  assert.deepEqual(
-    (await data.listRunEvents(runId, { cursor })).entries,
-    replay,
-  );
+  assert.deepEqual(await data.listHistory(runId), history);
 });
 
 test("selected inputs resolve once and Storage records an exported file in an explicit workspace", {
@@ -121,7 +115,7 @@ test("selected inputs resolve once and Storage records an exported file in an ex
     useWorkDir: true,
     requireWorkDir: true,
     permissions: ["storage.create"],
-    source: `export default { async fn(input, context) {
+    source: `export default { kind: "code", async fn(input, context) {
       if (process.cwd() !== context.workDir) throw new Error("cwd");
       await context.storage.save({ filename: "summary.md", content: await context.fs.read({ path: input.files[0] }) });
       throw new Error("business failed after writing");
@@ -136,7 +130,7 @@ test("selected inputs resolve once and Storage records an exported file in an ex
   const run = await kernel.getRun(runId);
   assert.equal(run.workDir, workspace);
   assert.deepEqual(run.input, { files: [link], folders: [] });
-  assert.deepEqual((await kernel.getExecution(run.entryExecutionId)).input, {
+  assert.deepEqual((await kernel.getExe(run.entryExeId)).input, {
     files: [source],
     folders: [],
   });
@@ -154,7 +148,7 @@ test("questions preserve executable refinements, retry, defer and skip through I
   timeout: 20_000,
 }, async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
-    source: `export default { async fn(_, context) {
+    source: `export default { kind: "code", async fn(_, context) {
       const secret = "precise answer";
       const response = await context.user.ask({
         question: "Evidence?", mode: "text", allowDefer: true,
@@ -168,19 +162,19 @@ test("questions preserve executable refinements, retry, defer and skip through I
   });
   const { runId } = await start();
   const first = await interaction(kernel, runId);
-  const deferred = await kernel.submitAnswer(first.data.id, {
+  const deferred = await kernel.submitAnswer(first.data.questionId, {
     status: "deferred",
   });
-  assert.equal(deferred.interaction.status, "deferred");
-  const invalid = await kernel.submitAnswer(first.data.id, {
+  assert.equal(deferred.question.status, "deferred");
+  const invalid = await kernel.submitAnswer(first.data.questionId, {
     status: "answered",
     value: "wrong",
   });
   assert.equal(invalid.status, "pending");
-  assert.match(invalid.interaction.issues[0].message, /precise/);
-  assert.equal(invalid.interaction.draft, "wrong");
+  assert.match(invalid.question.issues[0].message, /precise/);
+  assert.equal(invalid.question.draft, "wrong");
   assert.deepEqual(
-    await kernel.submitAnswer(first.data.id, {
+    await kernel.submitAnswer(first.data.questionId, {
       status: "answered",
       value: "precise answer",
     }),
@@ -190,26 +184,26 @@ test("questions preserve executable refinements, retry, defer and skip through I
     kernel,
     runId,
     first.cursor,
-    (item) => item.id !== first.data.id,
+    (item) => item.questionId !== first.data.questionId,
   );
-  await kernel.submitAnswer(second.data.id, { status: "skipped" });
+  await kernel.submitAnswer(second.data.questionId, { status: "skipped" });
   const third = await interaction(
     kernel,
     runId,
     second.cursor,
-    (item) => item.id !== second.data.id,
+    (item) => item.questionId !== second.data.questionId,
   );
-  await kernel.submitAnswer(third.data.id, {
+  await kernel.submitAnswer(third.data.questionId, {
     status: "answered",
     value: false,
   });
   assert.equal((await kernel.waitRun(runId)).execution.status, "succeeded");
   const run = await kernel.getRun(runId);
   assert.deepEqual(
-    run.interactions.map((item) => item.status),
+    run.questions.map((item) => item.status),
     ["answered", "skipped", "answered"],
   );
-  const answers = (await kernel.listRunEvents(runId)).entries.filter(
+  const answers = (await kernel.listHistory(runId)).filter(
     (event) => event.type === "answer",
   );
   assert.equal(answers.length, 5);
@@ -224,7 +218,7 @@ test("output checks are independent of conclusion and include partial files and 
       files: { type: "files", paths: ["one.txt", "two.txt"] },
       folder: { type: "folder", path: "empty" },
     },
-    source: `export default { async fn(_, context) {
+    source: `export default { kind: "code", async fn(_, context) {
       await context.fs.mkdir({ path: "empty" });
       await context.fs.write({ path: "one.txt", content: "" });
     } };`,
@@ -247,7 +241,7 @@ test("request failures precede Runs, invalid business input has no EXE, and raw 
     requireWorkDir: true,
     useWorkDir: true,
     source: `export const inputSchema = z.object({ prompt: z.string().min(1) });
-      export default { fn: () => new Date(), outputSchema: z.date().transform(date => date.toISOString()) };`,
+      export default { kind: "code", fn: () => new Date(), outputSchema: z.date().transform(date => date.toISOString()) };`,
   });
   await assert.rejects(
     kernel.startRun({ loom, input: { prompt: "ok" } }),
@@ -258,9 +252,9 @@ test("request failures precede Runs, invalid business input has no EXE, and raw 
   const failure = (await kernel.waitRun(rejected.runId)).execution;
   assert.equal(failure.error.type, "validation");
   assert.deepEqual(failure.error.details.issues[0].path, ["prompt"]);
-  assert.equal((await kernel.listExecutions(rejected)).entries.length, 0);
+  assert.equal((await kernel.listExes(rejected)).entries.length, 0);
   const invoked = await start({ prompt: "ok" });
   const result = await kernel.waitRun(invoked.runId);
   assert.equal(result.execution.error.details.stage, "raw-output");
-  assert.equal((await kernel.listExecutions(invoked)).entries.length, 1);
+  assert.equal((await kernel.listExes(invoked)).entries.length, 1);
 });

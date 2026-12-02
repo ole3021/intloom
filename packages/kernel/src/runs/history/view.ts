@@ -1,71 +1,84 @@
-import type { AgentFacts, ExecutionResult } from "../executions/contracts.ts";
-import type { LoomErrorType } from "../errors.ts";
-import type { PageOptions } from "../persistence/pagination.ts";
+import type { AgentFacts, ExeResult } from "../../executions/contracts.ts";
+import type { LoomErrorType } from "../../errors.ts";
 import type {
   AgentReceiptEntry,
   BoundaryEntry,
   BoundaryFact,
-  JournalDetail,
+  HistoryLinks,
   RunEventInput,
   ToolCallEntry,
   RunRecord,
-  RunInteraction,
+  Question,
   AuthorizationAnswer,
-} from "./contracts.ts";
-import type { AskSubmission } from "@intloom/loom-sdk";
+} from "../contracts.ts";
+import type { AskSubmission } from "@intloom/loom-sdk/framework";
 
-export interface RunJournalQuery extends PageOptions {
-  readonly attempt?: number;
-  readonly executionId?: string;
-}
-
-interface JournalIdentity {
-  readonly executionId?: string;
-  readonly journalId: number;
+interface HistoryIdentity {
+  readonly exeId?: string;
+  readonly historyId: number;
   readonly runId: string;
   readonly at: string;
   readonly attempt?: number;
-  readonly continuation?: JournalDetail["continuation"];
+  readonly continuation?: HistoryLinks["continuation"];
 }
 
-export type RunJournalDetail = JournalIdentity &
+export type HistoryEntry = HistoryIdentity &
   (RunEventInput | BoundaryEntry | AgentReceiptEntry | ToolCallEntry) & {
     readonly cancellationReason?: string;
   };
 
-type JournalFact =
+type HistoryFact =
   | {
       type: "tool-call";
-      executionId: string;
+      exeId: string;
       callId: string;
       name: string;
       status: ToolCallEntry["data"]["call"]["status"];
     }
   | { type: "created"; entryKind: RunRecord["entryKind"] }
   | { type: "phase" | "interrupted"; phase: RunRecord["phase"] }
-  | { type: "execution"; executionId: string; action: "created" | "completed" }
+  | { type: "exe"; exeId: string; action: "created" | "completed" }
   | {
-      type: "interaction";
-      interactionId: string;
-      executionId: string;
-      kind: RunInteraction["kind"];
-      status: RunInteraction["status"];
+      type: "question";
+      questionId: string;
+      exeId: string;
+      status: Question["status"];
     }
-  | { type: "storage"; change: "created"; path: string }
+  | {
+      type: "storage";
+      change: RunRecord["files"][number]["change"];
+      path: string;
+    }
+  | {
+      type: "authorization";
+      id: string;
+      exeId: string;
+      status: Question["status"];
+    }
+  | {
+      type: "authorization-answer";
+      id: string;
+      submission: AuthorizationAnswer;
+      status: "accepted";
+    }
+  | ({ type: "model-warning" } & Extract<
+      RunEventInput,
+      { type: "model-warning" }
+    >["data"])
   | { type: "step"; name: string; action: "started" }
   | { type: "step"; name: string; action: "committed"; next: string | null }
   | {
       type: "step";
       name: string;
       action: "stopped";
-      status: ExecutionResult["status"];
+      status: ExeResult["status"];
       errorType?: LoomErrorType;
     }
   | { type: "shared-work-dir"; path: string }
   | {
       type: "answer";
-      interactionId: string;
-      submission: AskSubmission["status"] | AuthorizationAnswer;
+      questionId: string;
+      submission: AskSubmission["status"];
       status: "pending" | "accepted";
     }
   | {
@@ -75,26 +88,26 @@ type JournalFact =
     }
   | {
       type: "finished";
-      status: ExecutionResult["status"];
+      status: ExeResult["status"];
       errorType?: LoomErrorType;
     }
   | {
       type: "boundary";
       boundary: BoundaryFact["boundary"];
-      executionId?: string;
+      exeId?: string;
       status: BoundaryFact["outcome"]["status"];
       errorType?: LoomErrorType;
     }
   | {
       type: "agent-receipt";
-      executionId: string;
+      exeId: string;
       model: string;
       usage?: AgentFacts["usage"];
     };
 
-export type RunJournalSummary = JournalIdentity & Readonly<JournalFact>;
+export type HistorySummary = HistoryIdentity & Readonly<HistoryFact>;
 
-function outcome<T extends ExecutionResult | BoundaryFact["outcome"]>(
+function outcome<T extends ExeResult | BoundaryFact["outcome"]>(
   result: T,
 ): { status: T["status"]; errorType?: LoomErrorType } {
   return "error" in result
@@ -102,13 +115,13 @@ function outcome<T extends ExecutionResult | BoundaryFact["outcome"]>(
     : { status: result.status };
 }
 
-function fact(detail: RunJournalDetail): JournalFact {
+function fact(detail: HistoryEntry): HistoryFact {
   const { type, data } = detail;
   switch (type) {
     case "tool-call":
       return {
         type,
-        executionId: data.executionId,
+        exeId: data.exeId,
         callId: data.call.callId,
         name: data.call.name,
         status: data.call.status,
@@ -117,18 +130,28 @@ function fact(detail: RunJournalDetail): JournalFact {
       return { type, entryKind: data.entryKind } as const;
     case "phase":
       return { type, phase: data.phase } as const;
-    case "execution":
+    case "exe":
       return {
         type,
-        executionId: data.executionId,
+        exeId: data.exeId,
         action: data.action,
       } as const;
-    case "interaction":
+    case "authorization":
+      return { type, id: data.id, exeId: data.exeId, status: data.status };
+    case "authorization-answer":
       return {
         type,
-        interactionId: data.id,
-        executionId: data.executionId,
-        kind: data.kind,
+        id: data.id,
+        submission: data.answer,
+        status: data.result.status,
+      };
+    case "model-warning":
+      return { type, ...data };
+    case "question":
+      return {
+        type,
+        questionId: data.questionId,
+        exeId: data.exeId,
         status: data.status,
       } as const;
     case "storage":
@@ -149,10 +172,9 @@ function fact(detail: RunJournalDetail): JournalFact {
     case "answer":
       return {
         type,
-        interactionId: data.id,
+        questionId: data.questionId,
         status: data.result.status,
-        submission:
-          typeof data.answer === "string" ? data.answer : data.answer.status,
+        submission: data.answer.status,
       } as const;
     case "process":
       return { type, process: data.process, active: data.active } as const;
@@ -164,24 +186,24 @@ function fact(detail: RunJournalDetail): JournalFact {
       return {
         type,
         boundary: data.boundary,
-        ...(data.executionId && { executionId: data.executionId }),
+        ...(data.exeId && { exeId: data.exeId }),
         ...outcome(data.outcome),
       } as const;
     case "agent-receipt":
       return {
         type,
-        executionId: data.executionId,
+        exeId: data.exeId,
         model: data.facts.model,
         ...(data.facts.usage && { usage: data.facts.usage }),
       } as const;
   }
 }
 
-export function journalSummary(detail: RunJournalDetail): RunJournalSummary {
-  const { journalId, runId, at, attempt, continuation, executionId } = detail;
+export function historySummary(detail: HistoryEntry): HistorySummary {
+  const { historyId, runId, at, attempt, continuation, exeId } = detail;
   return {
-    journalId,
-    ...(executionId && { executionId }),
+    historyId,
+    ...(exeId && { exeId }),
     runId,
     at,
     ...(attempt !== undefined && { attempt }),

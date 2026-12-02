@@ -1,5 +1,4 @@
 import type { FileTools } from "../tools/fs.ts";
-import type { KeyValueStorage } from "../tools/store.ts";
 import type { UserTools } from "../tools/user.ts";
 import type { ProcessTools } from "../tools/process.ts";
 import type { StorageTools } from "../tools/storage.ts";
@@ -48,7 +47,6 @@ export interface CodeTools {
   readonly fs: FileTools;
   readonly process: ProcessTools;
   readonly user: UserTools;
-  readonly store: KeyValueStorage;
   readonly storage: StorageTools;
 }
 
@@ -58,4 +56,3 @@ export type CodeContext = ExecutionInfo &
     readonly loom: LoomInfo;
     readonly runtime: ExecutionRuntimeInfo;
   };
-export type RunContext = Extract<CodeContext, { mode: "run" }>;

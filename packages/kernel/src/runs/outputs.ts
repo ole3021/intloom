@@ -1,15 +1,15 @@
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { CompiledLoom } from "@intloom/loom-sdk";
+import type { CompiledLoom } from "@intloom/loom-sdk/framework";
 import { isWithin, resolvePath } from "../paths.ts";
 import type { RunRecord } from "./contracts.ts";
 import type { ArtifactRef, OutputIssue, RunResult } from "./result.ts";
-import type { ExecutionResult } from "../executions/contracts.ts";
+import type { ExeResult } from "../executions/contracts.ts";
 
 export async function collectOutputs(
   run: RunRecord,
   declaredOutputs: CompiledLoom["output"] | undefined,
-  execution: ExecutionResult,
+  execution: ExeResult,
   dataDir: string,
 ): Promise<RunResult> {
   const issues: OutputIssue[] = [];
@@ -26,6 +26,8 @@ export async function collectOutputs(
         const actual = await resolvePath(path, run.workDir);
         if (!isWithin(run.workDir, actual))
           throw new Error("Output leaves the work directory");
+        if (isWithin(run.tempDir, actual))
+          throw new Error("Output is temporary");
         const info = await stat(actual);
         if (output.type === "folder" ? !info.isDirectory() : !info.isFile())
           throw new Error(

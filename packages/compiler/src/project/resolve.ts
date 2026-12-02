@@ -1,6 +1,6 @@
+import type { CompilerIssue } from "../contracts.ts";
 import { realpath, stat } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import type { Diagnostic } from "@intloom/loom-sdk";
 
 export function isWithin(root: string, path: string): boolean {
   const local = relative(root, path);
@@ -23,8 +23,8 @@ export interface ResolvedReference {
 export async function resolveReference(
   root: string,
   reference: string,
-  field: "entry" | "agent" | "inputSchema",
-  diagnostics: Diagnostic[],
+  field: "entry" | "agent" | "fromEntryInput",
+  diagnostics: CompilerIssue[],
 ): Promise<ResolvedReference | undefined> {
   const [local = "", name = "default"] = reference.split("#");
   const source = resolve(root, local);
@@ -44,6 +44,7 @@ export async function resolveReference(
   } catch (error) {
     diagnostics.push({
       code: "MISSING_MODULE",
+      suggestion: "Check the module path in loom.yaml.",
       file: resolve(root, "loom.yaml"),
       path: [field],
       message: error instanceof Error ? error.message : String(error),

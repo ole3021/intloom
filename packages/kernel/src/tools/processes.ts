@@ -4,8 +4,7 @@ import {
   TextEncodingError,
   type ProcessTools,
   type ProcessReceipt,
-  type ProcessInput,
-} from "@intloom/loom-sdk";
+} from "@intloom/loom-sdk/framework";
 import { isWithin } from "../paths.ts";
 
 export class Processes {
@@ -19,17 +18,13 @@ export class Processes {
     private readonly signal: AbortSignal,
     private readonly options: {
       env?: Readonly<Record<string, string>>;
-      authorize?: (input: ProcessInput) => Promise<ProcessInput>;
       onProcess?: (pid: number, active: boolean) => void;
     } = {},
   ) {}
 
   readonly tools: ProcessTools = {
     run: async (input) => {
-      const parsed = processInputSchema.parse(input);
-      const request = this.options.authorize
-        ? await this.options.authorize(parsed)
-        : parsed;
+      const request = processInputSchema.parse(input);
       this.signal.throwIfAborted();
       const start = Date.now();
       const startedAt = new Date(start).toISOString();

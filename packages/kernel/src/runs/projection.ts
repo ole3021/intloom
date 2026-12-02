@@ -1,26 +1,23 @@
-import type {
-  ExecutionCompletion,
-  ExecutionRecord,
-} from "../executions/contracts.ts";
+import type { ExeCompletion, ExeRecord } from "../executions/contracts.ts";
 import type { RunFact, RunRecord, WorkflowProgress } from "./contracts.ts";
 
 // Fields not present in the public event, persisted with that fact for recovery.
-export interface JournalMaterial {
-  readonly prepared?: Pick<WorkflowProgress, "input" | "next">;
+export interface HistoryMaterial {
+  readonly prepared?: Pick<WorkflowProgress, "input" | "next" | "firstInput">;
   readonly stepValue?: WorkflowProgress["steps"][string];
   readonly owner?: RunRecord["owner"];
-  readonly entryExecutionId?: string;
+  readonly entryExeId?: string;
   readonly inputResources?: RunRecord["inputResources"];
   readonly cleanupFailures?: RunRecord["cleanupFailures"];
-  readonly createdExecution?: ExecutionRecord;
-  readonly completion?: ExecutionCompletion;
+  readonly createdExe?: ExeRecord;
+  readonly completion?: ExeCompletion;
 }
 
 export function projectRun(
   before: RunRecord,
   fact: RunFact,
   at: string,
-  material: JournalMaterial,
+  material: HistoryMaterial,
 ): RunRecord {
   const { type, data } = fact;
   const record = { ...before, updatedAt: at };
@@ -72,11 +69,23 @@ export function projectRun(
         },
       };
     }
-    case "interaction":
+    case "question":
       return {
         ...record,
-        interactions: [
-          ...before.interactions.filter((item) => item.id !== data.id),
+        questions: [
+          ...before.questions.filter(
+            (item) => item.questionId !== data.questionId,
+          ),
+          data,
+        ],
+      };
+    case "authorization":
+      return {
+        ...record,
+        authorizations: [
+          ...(before.authorizations ?? []).filter(
+            (item) => item.id !== data.id,
+          ),
           data,
         ],
       };
@@ -97,11 +106,11 @@ export function projectRun(
         processes: data.active ? [...others, data.process] : others,
       };
     }
-    case "execution":
+    case "exe":
       return {
         ...record,
-        ...(material.entryExecutionId && {
-          entryExecutionId: material.entryExecutionId,
+        ...(material.entryExeId && {
+          entryExeId: material.entryExeId,
         }),
         ...(material.inputResources && {
           inputResources: material.inputResources,
@@ -121,6 +130,8 @@ export function projectRun(
       return record;
     case "tool-call":
     case "answer":
+    case "authorization-answer":
+    case "model-warning":
     case "boundary":
     case "agent-receipt":
       return before;

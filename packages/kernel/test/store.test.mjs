@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { openStore } from "../dist/index.js";
+import { openStore } from "../dist/store/sqlite.js";
 import { fixture, kernelUrl } from "./fixtures/data.mjs";
 
 test("Store values persist across processes, owners and independently closed handles", async (t) => {
@@ -39,7 +39,7 @@ test("Store values persist across processes, owners and independently closed han
     [
       "--input-type=module",
       "--eval",
-      `import { openStore } from ${JSON.stringify(kernelUrl)};
+      `import { openStore } from ${JSON.stringify(new URL("./store/sqlite.js", kernelUrl).href)};
        const store = await openStore("@fixture/a", { dataDir: process.argv[1] });
        console.log(JSON.stringify(await store.get("persisted")));
        await store.close();`,

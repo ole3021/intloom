@@ -2,4 +2,3 @@ schemaVersion: "0.6"
 name: Hello Loom
 description: A personal welcome to IntLoom, with local time, weather and a short introduction.
 entry: ./src/hello.ts
-inputSchema: ./src/hello.ts#helloInputSchema

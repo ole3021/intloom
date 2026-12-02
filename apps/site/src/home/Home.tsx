@@ -1,15 +1,15 @@
 import { useScrollAfterNav } from "@rspress/core/theme-original";
 import {
-  IconComponents,
+  IconBrain,
+  IconChecklist,
+  IconClick,
   IconRepeat,
-  IconTargetArrow,
 } from "@tabler/icons-react";
 import { homeCopy } from "../../content/home.ts";
-import entries from "../../data/looms.yaml";
 import { SectionLabel } from "../components/section-label.tsx";
 import { TerminalLink } from "../components/terminal-link.tsx";
 import { ScrollVelocity } from "../components/motion/scroll-velocity.tsx";
-import { useSiteLanguage, authoringUrl } from "../site.ts";
+import { useSiteLanguage } from "../site.ts";
 import { Hero } from "./Hero.tsx";
 import { CliSetup } from "./CliSetup.tsx";
 import { FeatureExplorer } from "./FeatureExplorer.tsx";
@@ -33,31 +33,27 @@ export default function Home() {
           {copy.principleLabel}
         </SectionLabel>
         <div className="section-body principle">
-          <h2>
-            {copy.principleHeading.slice(0, 3).map((line) => (
-              <span className="headline-line" key={line}>
-                {line}
-              </span>
-            ))}
-            <em>{copy.principleHeading[3]}</em>
-          </h2>
-          <div className="principle-copy">
-            <div className="feature-symbol" aria-hidden="true">
-              [ → ]
-            </div>
-            <span className="micro accent">FROM INTENTION TO OUTCOME</span>
-            <p>{copy.principleNote}</p>
-            <TerminalLink href="#features">{copy.featuresLabel}</TerminalLink>
+          <div className="principle-statement">
+            <span aria-hidden="true">[</span>
+            <h2>
+              {copy.principleHeading[0]}
+              <br />
+              <em>{copy.principleHeading[1]}</em>
+              <br />
+              {copy.principleHeading[2]}
+              <br />
+              <em>{copy.principleHeading[3]}</em>
+            </h2>
+            <span aria-hidden="true">]</span>
           </div>
+          <p>{copy.principleNote}</p>
         </div>
         <div className="symbolbar">
           {[
-            { Icon: IconComponents, label: zh ? "可组合" : "COMPOSABLE" },
-            {
-              Icon: IconTargetArrow,
-              label: zh ? "结果驱动" : "OUTCOME-DRIVEN",
-            },
-            { Icon: IconRepeat, label: zh ? "可复用" : "REUSABLE" },
+            { Icon: IconClick, label: zh ? "简单" : "SIMPLICITY" },
+            { Icon: IconBrain, label: zh ? "专业" : "EXPERTISE" },
+            { Icon: IconRepeat, label: zh ? "复用" : "REUSE" },
+            { Icon: IconChecklist, label: zh ? "验证" : "VALIDATION" },
           ].map(({ Icon, label }) => (
             <div key={label}>
               <Icon size={24} aria-hidden="true" />
@@ -67,89 +63,57 @@ export default function Home() {
         </div>
       </section>
       <FeatureExplorer copy={copy} />
+      <section
+        id="example"
+        className="chapter section-body run-example"
+        aria-labelledby="example-title"
+      >
+        <div className="split">
+          <h2 id="example-title">{copy.example.title}</h2>
+          <p>{copy.example.intro}</p>
+        </div>
+        <div className="example-runs">
+          {copy.example.runs.map((run, i) => (
+            <article key={run.input}>
+              <span className="eyebrow">
+                {zh ? "输入" : "Input"} / 0{i + 1}
+              </span>
+              <h3>{run.input}</h3>
+              <p>{run.finding}</p>
+              <div className="example-result">
+                <span>{zh ? "交付" : "Delivery"}</span>
+                {run.result}
+              </div>
+            </article>
+          ))}
+        </div>
+        <TerminalLink href="/examples/meeting-notes/README">
+          {copy.example.guide}
+        </TerminalLink>
+      </section>
       <CliSetup />
-      <section className="chapter" id="looms">
-        <SectionLabel number="04" meta="[ EXAMPLE INDEX ]">
-          {copy.looms}
-        </SectionLabel>
-        <div className="section-body">
-          <div className="split">
-            <h2>{copy.catalogHeading}</h2>
-            <p>
-              {zh
-                ? "选择一个示例，查看所需输入和交付结果。"
-                : "Choose an example to see the input it needs and the outcome it delivers."}
-            </p>
-          </div>
-          <div className="loom-list">
-            {entries.map((item, i) => (
-              <details key={item.id}>
-                <summary>
-                  <span className="micro">
-                    {String(i + 1).padStart(3, "0")}
-                  </span>
-                  <span className="loom-symbol">{item.kind}</span>
-                  <strong className="loom-title">{item.title}</strong>
-                  <span>{item.summary[lang]}</span>
-                  <span className="expand" aria-hidden="true" />
-                </summary>
-                <div className="detail">
-                  <p>
-                    <em>{zh ? "输入" : "INPUT"}</em> {item.input[lang]}
-                  </p>
-                  <p>
-                    <em>{zh ? "结果" : "OUTCOME"}</em> {item.output[lang]}
-                  </p>
-                  <TerminalLink href={item.guide}>
-                    {zh ? "示例指南" : "Example guide"}
-                  </TerminalLink>
-                </div>
-              </details>
-            ))}
-          </div>
-          <div className="textlinks">
-            <TerminalLink href={looms}>{copy.looms}</TerminalLink>
-          </div>
-        </div>
-      </section>
-      <section className="chapter" id="author">
-        <SectionLabel number="05" meta="[ FOR DEVELOPERS ]">
-          {copy.authorLabel}
-        </SectionLabel>
-        <div className="section-body author">
-          <div>
-            <h2>
-              {copy.authorHeading[0]}
-              <br />
-              {copy.authorHeading[1]}
-            </h2>
-            <p>{copy.authorBody}</p>
-            <div className="textlinks">
-              <TerminalLink href={authoringUrl}>
-                {copy.authorGuide}
-              </TerminalLink>
-              <TerminalLink href="/docs/loom-authoring/SKILL">
-                {copy.agentGuide}
-              </TerminalLink>
-            </div>
-          </div>
-          <pre className="code">
-            <em>examples/hello-loom/</em>
-            {
-              "\n├─ loom.yaml\n├─ package.json\n├─ src/\n│  ├─ hello.ts\n│  ├─ messages.ts\n│  └─ weather.ts\n└─ README.md"
-            }
-          </pre>
-        </div>
-      </section>
       <StudioPreview copy={copy} />
+      <section
+        id="faq"
+        className="chapter section-body faq"
+        aria-labelledby="faq-title"
+      >
+        <h2 id="faq-title">{copy.faqTitle}</h2>
+        <div>
+          {copy.faq.map(({ question, answer }) => (
+            <details key={question}>
+              <summary>
+                {question}
+                <span className="faq-toggle" aria-hidden="true" />
+              </summary>
+              <p>{answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
       <section className="closing">
-        <span className="micro">
-          <i className="hatch" /> INTLOOM / OUTCOME FIRST
-        </span>
-        <h2>
-          {copy.closing[0]}
-          <br />
-          <em>{copy.closing[1]}</em>
+        <h2 lang="en">
+          Stay in <em>the loom</em>
         </h2>
         <div className="textlinks">
           <TerminalLink href={looms}>{copy.looms}</TerminalLink>

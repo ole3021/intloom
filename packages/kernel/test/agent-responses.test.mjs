@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createAgentAdapter } from "../dist/executions/agent.js";
+import { createAgentAdapter } from "../dist/executions/agent/model.js";
 import { runtimeFixture } from "./fixtures/runtime.mjs";
 
 const parameters = {
@@ -61,7 +61,7 @@ test("Responses commentary is not part of the structured Agent result", {
     source: `export default {
       kind: "agent", instructions: "Plan a visit.",
       resultSchema: z.strictObject({ count: z.number() }),
-      tools: [{ name: "pace", description: "Check the pace.", fn() { return "checked-pace"; } }],
+      tools: [{ name: "pace", description: "Check the pace.", kind: "code", fn() { return "checked-pace"; } }],
     };`,
     agent: createAgentAdapter(
       { id, url, api: "responses", apiKey: "offline-placeholder" },
@@ -99,7 +99,7 @@ test("Responses commentary is not part of the structured Agent result", {
       assert.equal(result.execution.status, "failed");
       assert.match(result.execution.error.message, /complete final response/);
     } else assert.equal(result.execution.status, "succeeded");
-    const { entries } = await kernel.listExecutions({ runId });
+    const { entries } = await kernel.listExes({ runId });
     assert.equal(entries.length, 1);
     assert.deepEqual(
       entries[0].toolCalls.map(({ name, status }) => ({ name, status })),

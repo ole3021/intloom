@@ -8,6 +8,7 @@ export type CodeFn<Input = LoomInput, Output = void> = (
 ) => Output | Promise<Output>;
 
 export interface CodeDefinition<Input = LoomInput, Output = void> {
+  readonly kind: "code";
   readonly fn: CodeFn<Input, Output>;
   readonly name?: string;
   readonly description?: string;
@@ -16,6 +17,7 @@ export interface CodeDefinition<Input = LoomInput, Output = void> {
 }
 
 export const codeDefinitionSchema = z.strictObject({
+  kind: z.literal("code"),
   fn: z.custom<CodeFn<never, unknown>>(
     (value) => typeof value === "function",
     "Expected a Code function",
@@ -25,3 +27,23 @@ export const codeDefinitionSchema = z.strictObject({
   inputSchema: z.instanceof(z.ZodType).optional(),
   outputSchema: z.instanceof(z.ZodType).optional(),
 });
+
+export function code<
+  const Definition extends object,
+  In extends z.ZodType | undefined = undefined,
+  Out extends z.ZodType | undefined = undefined,
+  Input = LoomInput,
+>(
+  options: Definition & {
+    readonly name?: string;
+    readonly description?: string;
+    readonly inputSchema?: In;
+    readonly outputSchema?: Out;
+    readonly fn: CodeFn<
+      In extends z.ZodType ? z.output<In> : Input,
+      Out extends z.ZodType ? z.input<Out> : unknown
+    >;
+  },
+): Definition & { readonly kind: "code" } {
+  return { ...options, kind: "code" };
+}

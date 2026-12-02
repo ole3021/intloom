@@ -3,55 +3,133 @@ import {
   type CodeFn,
   type CodeDefinition,
   type JsonValue,
-  type Diagnostic,
+  type ReadIssue,
   type LoomSchema,
   loomInputSchema,
   readDefinition,
+  readEntryTransform,
   readSchema,
-} from "@intloom/loom-sdk";
+} from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import { LoomError } from "../errors.ts";
 import type { LoomInputDescription } from "../installations/contracts.ts";
 import { assertJsonValue } from "../persistence/json.ts";
-import type { ExecResult, ExecutionMetadata } from "./contracts.ts";
+import type { ExecResult, ExeMetadata } from "./contracts.ts";
 import type { executionContext } from "./context.ts";
 import { executeCode } from "./execute.ts";
-import type { Peer, RunProcessBinding } from "./protocol.ts";
+import type { Peer, RunProcessBinding } from "./process/protocol.ts";
 import { observeBoundary } from "./boundary.ts";
-import { captureExecutionResult } from "./result.ts";
+import { captureExecResult } from "./result.ts";
 
-function invalidExport(
-  diagnostics: readonly Diagnostic[],
-  module: string,
-): never {
+function invalidExport(issues: readonly ReadIssue[], module: string): never {
   throw new LoomError("load", "Could not read the Loom definition", {
     details: {
       module,
-      issues: diagnostics.map(({ code, message, path }) => ({
+      issues: issues.map(({ code, message, path }) => ({
         code,
         message,
-        path: path ?? [],
+        path,
       })),
     },
     info: "Check the Loom declarations and build the package again.",
   });
 }
 
+export async function transformEntryInput(
+  reference: NonNullable<RunProcessBinding["fromEntryInput"]>,
+  input: JsonValue,
+  peer: Peer,
+) {
+  return observeBoundary(peer, "entry.input.transform", async () => {
+    const location = `${reference.module}#${reference.export}`;
+    try {
+      const adapter = readEntryTransform(
+        await import(pathToFileURL(reference.module).href),
+        reference.export,
+      );
+      if (!adapter.ok) invalidExport(adapter.issues, reference.module);
+      const result = await adapter.value(structuredClone(input));
+      validateData(result, "input");
+      return result;
+    } catch (cause) {
+      throw new LoomError(
+        cause instanceof LoomError ? cause.type : "execution",
+        `fromEntryInput failed at ${location}`,
+        { cause, details: { stage: "entry.input.transform" } },
+      );
+    }
+  });
+}
+
+// Earlier 0.6 artifacts have untagged Code in entry, Step and Agent-tool slots.
+// The compiled reference selects the entry; ordinary module exports are never scanned.
+function tagCompiledCode(value: unknown): unknown {
+  if (value && typeof value === "object" && !("kind" in value) && "fn" in value)
+    return { ...value, kind: "code" };
+  return value;
+}
+
+function compiledExec(value: unknown): unknown {
+  if (
+    value &&
+    typeof value === "object" &&
+    "kind" in value &&
+    value.kind === "agent" &&
+    "tools" in value &&
+    Array.isArray(value.tools)
+  )
+    return { ...value, tools: value.tools.map(tagCompiledCode) };
+  return tagCompiledCode(value);
+}
+
 export async function prepareCall(
   binding: Pick<RunProcessBinding, "entry" | "inputSchema">,
 ) {
+  const namespace = await import(pathToFileURL(binding.entry.module).href);
+  const name = binding.entry.export;
+  const selected: unknown = namespace[name];
+  let definition = compiledExec(selected);
+  if (
+    binding.entry.kind === "workflow" &&
+    selected &&
+    typeof selected === "object" &&
+    "steps" in selected &&
+    Array.isArray(selected.steps)
+  ) {
+    definition = {
+      ...selected,
+      steps: selected.steps.map((step: unknown) =>
+        step && typeof step === "object" && "exec" in step
+          ? { ...step, exec: compiledExec(step.exec) }
+          : step,
+      ),
+    };
+  }
   const entry = readDefinition(
-    await import(pathToFileURL(binding.entry.module).href),
-    binding.entry.export,
+    Object.hasOwn(namespace, name) ? { [name]: definition } : namespace,
+    name,
     binding.entry.kind,
   );
-  if (!entry.ok) invalidExport(entry.diagnostics, binding.entry.module);
+  if (!entry.ok) invalidExport(entry.issues, binding.entry.module);
   if (!binding.inputSchema) return { entry, inputSchema: loomInputSchema };
+  if (binding.inputSchema.property) {
+    if (
+      entry.kind !== "workflow" ||
+      !entry.value.inputSchema ||
+      binding.inputSchema.module !== binding.entry.module ||
+      binding.inputSchema.export !== binding.entry.export
+    )
+      throw new LoomError(
+        "load",
+        "The compiled input schema does not match the Workflow entry",
+      );
+    return { entry, inputSchema: entry.value.inputSchema };
+  }
   const schema = readSchema(
     await import(pathToFileURL(binding.inputSchema.module).href),
     binding.inputSchema.export,
   );
-  if (!schema.ok) invalidExport(schema.diagnostics, binding.inputSchema.module);
+  if (!schema.ok) invalidExport(schema.issues, binding.inputSchema.module);
   return { entry, inputSchema: schema.value };
 }
 
@@ -126,10 +204,13 @@ export async function callCode(
   binding: RunProcessBinding,
   peer: Peer,
   signal: AbortSignal,
-  begin: (input: JsonValue) => Promise<{
+  begin: (
+    input: JsonValue,
+    publicInput?: JsonValue,
+  ) => Promise<{
     input: JsonValue;
     execution: ReturnType<typeof executionContext>;
-    metadata: ExecutionMetadata;
+    metadata: ExeMetadata;
   }>,
 ): Promise<ExecResult> {
   let prepared: Awaited<ReturnType<typeof prepareCall>>;
@@ -148,8 +229,13 @@ export async function callCode(
   );
   signal.throwIfAborted();
   const validated = await validateBoundaryData(peer, parsed, "input");
-  const { input, execution, metadata } = await begin(validated);
-  return invokeCode(
+  const { input, execution, metadata } = binding.fromEntryInput
+    ? await begin(
+        await transformEntryInput(binding.fromEntryInput, validated, peer),
+        validated,
+      )
+    : await begin(validated);
+  return execCode(
     prepared.entry.value,
     input,
     execution,
@@ -170,16 +256,16 @@ export function validateBoundaryData(
   });
 }
 
-export async function invokeCode(
+export async function execCode(
   definition: CodeDefinition<never, unknown>,
   input: JsonValue,
   execution: ReturnType<typeof executionContext>,
-  metadata: ExecutionMetadata,
+  metadata: ExeMetadata,
   signal: AbortSignal,
   peer: Peer,
   outputSchema = definition.outputSchema,
 ): Promise<ExecResult> {
-  return captureExecutionResult(metadata, signal, async () => {
+  return captureExecResult(metadata, signal, async () => {
     let raw: unknown;
     try {
       raw = await observeBoundary(peer, "code.fn", () =>

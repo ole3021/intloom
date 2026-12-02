@@ -1,13 +1,18 @@
 import { z } from "zod";
-import type { Diagnostic } from "../diagnostic.ts";
+
 import { type AgentDefinition, agentDefinitionSchema } from "../exec/agent.ts";
 import { type CodeDefinition, codeDefinitionSchema } from "../exec/code.ts";
-import { getExecKind } from "../exec/types.ts";
 import {
   type WorkflowDefinition,
   workflowDefinitionSchema,
 } from "../exec/workflow.ts";
-import type { DefinitionKind } from "./compiled.ts";
+import { definitionKindSchema, type DefinitionKind } from "./compiled.ts";
+
+export interface ReadIssue {
+  readonly code: string;
+  readonly message: string;
+  readonly path: readonly (string | number)[];
+}
 
 type Definition =
   | { readonly kind: "code"; readonly value: CodeDefinition<never, unknown> }
@@ -16,13 +21,13 @@ type Definition =
 
 type ReadFailure = {
   readonly ok: false;
-  readonly diagnostics: readonly Diagnostic[];
+  readonly issues: readonly ReadIssue[];
 };
 
 function missingExport(name: string): ReadFailure {
   return {
     ok: false,
-    diagnostics: [
+    issues: [
       {
         code: "MISSING_EXPORT",
         path: [name],
@@ -33,12 +38,8 @@ function missingExport(name: string): ReadFailure {
 }
 
 export function getDefinitionKind(value: unknown): DefinitionKind | undefined {
-  return typeof value === "object" &&
-    value !== null &&
-    "kind" in value &&
-    value.kind === "workflow"
-    ? "workflow"
-    : getExecKind(value);
+  if (typeof value === "object" && value !== null && "kind" in value)
+    return definitionKindSchema.safeParse(value.kind).data;
 }
 
 export function readDefinition(
@@ -52,7 +53,7 @@ export function readDefinition(
   if (!kind || (expectedKind && kind !== expectedKind)) {
     return {
       ok: false,
-      diagnostics: [
+      issues: [
         {
           code: "INVALID_DEFINITION",
           path: [exportName],
@@ -72,7 +73,7 @@ export function readDefinition(
   if (!parsed.success) {
     return {
       ok: false,
-      diagnostics: parsed.error.issues.map(({ path, message }) => ({
+      issues: parsed.error.issues.map(({ path, message }) => ({
         code: "INVALID_DEFINITION",
         path: [
           exportName,
@@ -97,7 +98,7 @@ export function readSchema(
     ? { ok: true, value }
     : {
         ok: false,
-        diagnostics: [
+        issues: [
           {
             code: "INVALID_SCHEMA",
             path: [exportName],
@@ -105,4 +106,26 @@ export function readSchema(
           },
         ],
       };
+}
+
+export function readEntryTransform(
+  namespace: Readonly<Record<string, unknown>>,
+  name: string,
+):
+  | { readonly ok: true; readonly value: (input: unknown) => unknown }
+  | ReadFailure {
+  if (!Object.hasOwn(namespace, name)) return missingExport(name);
+  const value = namespace[name];
+  if (typeof value === "function")
+    return { ok: true, value: value as (input: unknown) => unknown };
+  return {
+    ok: false,
+    issues: [
+      {
+        code: "INVALID_TRANSFORM",
+        path: [name],
+        message: "fromEntryInput must reference a function",
+      },
+    ],
+  };
 }

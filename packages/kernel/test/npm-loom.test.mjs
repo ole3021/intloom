@@ -10,7 +10,7 @@ import {
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { openKernel } from "../dist/index.js";
+import { startServer } from "../dist/index.js";
 import {
   npmFixture,
   npmLoom,
@@ -25,7 +25,7 @@ test("global discovery exposes both uses without importing package code", async 
   const ordinary = await npmLoom(join(root, "builds"), {
     name: "ordinary-loom",
     source:
-      'throw new Error("imported only on selection"); export default { fn() {} };',
+      'throw new Error("imported only on selection"); export default { kind: "code", fn() {} };',
   });
   await symlink(ordinary, join(globalModulesDir, "ordinary-loom"));
   await mkdir(join(globalModulesDir, "not-a-loom"));
@@ -64,7 +64,7 @@ test("global discovery exposes both uses without importing package code", async 
     (error) => error.cause?.message === "imported only on selection",
   );
   await assert.rejects(
-    kernel.loadLocalLoom({ directory: global }),
+    kernel.loadLoom({ directory: global }),
     /requires a project selection/,
   );
   await assert.rejects(
@@ -81,11 +81,44 @@ test("global discovery exposes both uses without importing package code", async 
     /requires a project selection/,
   );
   assert.deepEqual((await kernel.listRuns()).entries, []);
-  assert.deepEqual((await kernel.listExecutions()).entries, []);
+  assert.deepEqual((await kernel.listExes()).entries, []);
   await assert.rejects(
-    openKernel({ dataDir, globalModulesDir: join(root, "absent") }),
+    startServer({ dataDir, globalModulesDir: join(root, "absent") }),
     /discover npm global Looms/,
   );
+});
+
+test("targeted reload updates one package; global refresh discovers the rest without running their entry", async (t) => {
+  const { globalModulesDir, open } = await npmFixture(t);
+  const name = "first-loom";
+  await npmLoom(globalModulesDir, { name, schema: "{first:z.string()}" });
+  const server = await open();
+  const original = await server.loadLoom({ name });
+  assert.ok(original.input.schema.properties.first);
+  await npmLoom(globalModulesDir, {
+    name,
+    schema: "{second:z.number()}",
+    version: "2.0.0",
+  });
+  await npmLoom(globalModulesDir, {
+    name: "second-loom",
+    source: `throw Error("enumeration imported code");`,
+  });
+  const refreshed = await server.loadLoom({ name });
+  assert.ok(refreshed.input.schema.properties.second);
+  assert.deepEqual(
+    (await server.listLooms()).map(({ packageName, version }) => [
+      packageName,
+      version,
+    ]),
+    [[name, "2.0.0"]],
+  );
+  assert.deepEqual(
+    (await server.loadLoom()).map((entry) => entry.packageName),
+    [name, "second-loom"],
+  );
+  assert.deepEqual((await server.listRuns()).entries, []);
+  assert.deepEqual((await server.listExes()).entries, []);
 });
 
 test("the actual npm source owns the input preview, Run binding and isolated Store", {
@@ -138,7 +171,7 @@ test("the actual npm source owns the input preview, Run binding and isolated Sto
     const record = await kernel.getRun(runId);
     assert.deepEqual(record.loom, loaded.loom);
     assert.equal(record.workDir, workDir);
-    const [execution] = (await kernel.listExecutions({ runId })).entries;
+    const [execution] = (await kernel.listExes({ runId })).entries;
     assert.deepEqual(execution.package, {
       name: projectLoom,
       version: loaded.loom.version,
@@ -175,18 +208,6 @@ test("the actual npm source owns the input preview, Run binding and isolated Sto
   await run(fallback, { globalText: "first" }, project, 1);
   await run(await select(other), { globalText: "other" }, other, 1);
   await run(fallback, { globalText: "first again" }, project, 2);
-  assert.equal(
-    await kernel.getInstallation({ name: projectLoom, version: "1.2.3" }),
-    undefined,
-  );
-  await assert.rejects(
-    kernel.createExecution({
-      package: { name: projectLoom, version: "1.2.3" },
-      mode: "chat",
-      kind: "code",
-    }),
-    /registered installation/,
-  );
 });
 
 test("only absent project packages can fall back and both version requirements apply", async (t) => {
@@ -307,7 +328,7 @@ test("project identity stays at the selected root, even for an installed hoisted
   }
 });
 
-test("project defaults allow ordinary managed edits, not removal, config edits, commands or root escapes", {
+test("project Runs use their project root for files and commands without authorization questions", {
   timeout: 20_000,
 }, async (t) => {
   const { root, globalModulesDir, open } = await npmFixture(t);
@@ -325,11 +346,7 @@ test("project defaults allow ordinary managed edits, not removal, config edits, 
   await npmLoom(globalModulesDir, {
     usage: "project",
     permissions: ["input.read", "storage.create"],
-    source: `export default { async fn(input, ctx) {
-      const denied = async (call) => {
-        try { await call(); } catch (error) { if (error.type === "authorization") return; throw error; }
-        throw new Error("Expected denial");
-      };
+    source: `export default { kind: "code", async fn(input, ctx) {
       const old = await ctx.fs.read({ path: "existing.md" });
       await ctx.fs.mkdir({ path: "results" });
       await ctx.fs.write({ path: "results/new.md", content: old });
@@ -337,11 +354,8 @@ test("project defaults allow ordinary managed edits, not removal, config edits, 
       const saved = await ctx.storage.save({ filename: "result.md", content: old });
       const exists = await ctx.storage.save({ filename: "existing.md", content: "overwrite" });
       const supplied = await ctx.fs.read({ path: input.files[0] });
-      await denied(() => ctx.fs.remove({ path: "existing.md" }));
-      await denied(() => ctx.fs.write({ path: "intloom.json", content: "invalid" }));
-      await denied(() => ctx.storage.save({ filename: "intloom.json", content: "invalid" }));
-      await denied(() => ctx.fs.read({ path: "outside-link" }));
-      await denied(() => ctx.process.run({ command: process.execPath, args: [], cwd: ctx.workDir }));
+       if (await ctx.fs.read({path:"outside-link"}) !== "outside") throw new Error("wrong target");
+       await ctx.process.run({ command:process.execPath, args:["-e",""], cwd:ctx.workDir });
       await ctx.fs.write({ path: "remove-me.md", content: "temporary project content" });
       await ctx.fs.remove({ path: "remove-me.md" });
       return { saved, exists, supplied };
@@ -350,20 +364,7 @@ test("project defaults allow ordinary managed edits, not removal, config edits, 
   const kernel = await open();
   const { loom } = await kernel.loadLoom({ name: projectLoom, projectDir });
   const { runId } = await kernel.startRun({ loom, input: { files: [input] } });
-  const requests = [];
-  for await (const event of kernel.observeRun(runId, {
-    signal: AbortSignal.timeout(10_000),
-  })) {
-    if (event.type !== "interaction" || event.data.status !== "pending")
-      continue;
-    requests.push(event.data.request);
-    await kernel.submitAnswer(
-      event.data.id,
-      event.data.request.path === join(projectDir, "remove-me.md")
-        ? "once"
-        : "deny",
-    );
-  }
+  assert.deepEqual((await kernel.getRun(runId)).questions, []);
   const result = await kernel.waitRun(runId);
   assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
   assert.deepEqual(result.value, {
@@ -371,22 +372,7 @@ test("project defaults allow ordinary managed edits, not removal, config edits, 
     exists: "exists",
     supplied: "explicit input",
   });
-  assert.deepEqual(requests, [
-    {
-      kind: "path",
-      path: join(projectDir, "existing.md"),
-      operation: "remove",
-    },
-    { kind: "path", path: alternate, operation: "write" },
-    { kind: "path", path: config, operation: "write" },
-    { kind: "path", path: outside, operation: "read" },
-    { kind: "command", command: process.execPath, args: [], cwd: projectDir },
-    {
-      kind: "path",
-      path: join(projectDir, "remove-me.md"),
-      operation: "remove",
-    },
-  ]);
+  assert.deepEqual((await kernel.getRun(runId)).questions, []);
   assert.equal(
     await readFile(join(projectDir, "existing.md"), "utf8"),
     "after",

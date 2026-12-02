@@ -1,28 +1,19 @@
 import {
   absolutePathSchema,
   type CodeTools,
-  type ProcessInput,
-} from "@intloom/loom-sdk";
+} from "@intloom/loom-sdk/framework";
 import { LoomError } from "../errors.ts";
-import {
-  createFileTools,
-  type AuthorizeFile,
-  type CleanupFailure,
-} from "./fs.ts";
-import { Interactions, type Interaction } from "./interactions.ts";
+import { createFileTools, type CleanupFailure } from "./fs.ts";
+import { Interactions, type PendingQuestion } from "./interactions.ts";
 import { Processes } from "./processes.ts";
+import type { RunFile } from "../runs/result.ts";
 
 export interface ToolScopeOptions {
   readonly tempDir: string;
   readonly signal?: AbortSignal;
-  readonly onInteraction?: (interaction: Interaction) => void;
+  readonly onInteraction?: (question: PendingQuestion) => void;
   readonly env?: Readonly<Record<string, string>>;
-  readonly authorizePath?: (
-    path: string,
-    operation: "read" | "write",
-    followFinal?: boolean,
-  ) => Promise<string>;
-  readonly authorizeCommand?: (input: ProcessInput) => Promise<ProcessInput>;
+  readonly onSave?: (file: RunFile) => void;
   readonly onProcess?: (pid: number, active: boolean) => void;
 }
 
@@ -35,28 +26,7 @@ export interface ToolScope
   close(): Promise<readonly CleanupFailure[]>;
 }
 
-export function createToolScope(options: ToolScopeOptions): ToolScope {
-  const { authorizePath, ...rest } = options;
-  return createBoundToolScope(
-    authorizePath === undefined
-      ? rest
-      : {
-          ...rest,
-          authorizePath: (path, operation, followFinal) =>
-            authorizePath(
-              path,
-              operation === "remove" ? "write" : operation,
-              followFinal,
-            ),
-        },
-  );
-}
-
-export function createBoundToolScope(
-  options: Omit<ToolScopeOptions, "authorizePath"> & {
-    readonly authorizePath?: AuthorizeFile;
-  },
-): ToolScope {
+export function createBoundToolScope(options: ToolScopeOptions): ToolScope {
   const tempDir = absolutePathSchema.parse(options.tempDir);
   const controller = new AbortController();
   const { signal } = controller;
@@ -72,15 +42,12 @@ export function createBoundToolScope(
   else options.signal?.addEventListener("abort", abort, { once: true });
   const processes = new Processes(signal, {
     ...(options.env === undefined ? {} : { env: options.env }),
-    ...(options.authorizeCommand === undefined
-      ? {}
-      : { authorize: options.authorizeCommand }),
     ...(options.onProcess === undefined
       ? {}
       : { onProcess: options.onProcess }),
   });
   const interactions = new Interactions(signal, options.onInteraction);
-  const files = createFileTools(signal, processes, options.authorizePath);
+  const files = createFileTools(signal, processes, options.onSave);
   let closing: Promise<readonly CleanupFailure[]> | undefined;
   return {
     signal,

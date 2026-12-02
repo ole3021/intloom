@@ -2,7 +2,6 @@ schemaVersion: "0.6"
 name: Meeting Notes
 description: Turn meeting text into reviewed Markdown minutes and a short summary.
 entry: ./src/meeting.ts
-inputSchema: ./src/meeting.ts#inputSchema
 permissions:
   - input.read
   - storage.create

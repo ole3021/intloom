@@ -33,24 +33,21 @@ Add SDK/Zod dependencies and a CLI development dependency using actual versions 
 Design example for `src/main.ts`:
 
 ```ts
-import type { CodeContext, CodeDefinition } from "@intloom/loom-sdk";
+import { code } from "@intloom/loom-sdk";
 import { z } from "zod";
 
-export const welcomeInputSchema = z.object({
+export const inputSchema = z.object({
   nickname: z.string().trim().min(1),
 });
 
-type WelcomeInput = z.output<typeof welcomeInputSchema>;
-
-function welcome(input: WelcomeInput, context: CodeContext): string {
-  context.signal.throwIfAborted();
-  return `Hello, ${input.nickname}! Welcome to IntLoom ${context.kernel.version}.`;
-}
-
-export default {
-  fn: welcome,
+export default code({
+  inputSchema,
+  fn({ nickname }, context) {
+    context.signal.throwIfAborted();
+    return `Hello, ${nickname}! Welcome to IntLoom ${context.kernel.version}.`;
+  },
   outputSchema: z.string(),
-} satisfies CodeDefinition<WelcomeInput, string>;
+});
 ```
 
 Design example for `loom.yaml`:
@@ -60,12 +57,11 @@ schemaVersion: "0.6"
 name: Personal welcome
 description: Receive a friendly greeting and a short IntLoom introduction.
 entry: ./src/main.ts
-inputSchema: ./src/main.ts#welcomeInputSchema
 ```
 
 The public input is `{ "nickname": "Ada" }`. The selected public schema parses it once before `fn`; the function returns a string directly. It needs neither a Workflow result wrapper nor a file artifact declaration. Async business work may use an async `fn` without changing the definition form.
 
-Keep task I/O inside `fn`, not at module top level. Export any schema referenced by YAML, including schemas in separate modules. Use declared dependencies for external imports and ordinary relative imports for same-package helpers.
+Keep task I/O inside `fn`, not at module top level. A Code entry may re-export `inputSchema` from another module. Use declared dependencies for external imports and ordinary relative imports for same-package helpers.
 
 The repository's `examples/hello-loom/` source demonstrates this shape with weather, localization and an IntLoom introduction. Its README is for users. Do not treat stale `dist/` or other legacy example directories as proof that this edition is buildable.
 
@@ -75,11 +71,10 @@ With compatible tools, the author entry points are:
 
 ```sh
 intloom check ./my-loom
-intloom check ./my-loom --details
 intloom build ./my-loom
 ```
 
-`check` and `build` share preparation. Check validates definitions/types/resources but does not replace formal output. A failed preparation preserves previous successful output; a successful build replaces the same Loom's output. Compiler does not proactively invoke task functions, schema refinements/transforms or models to certify business behavior.
+`check` and `build` share preparation. Check validates definitions/types/resources without writing to `dist/`. Failed preparation preserves existing output. Once preparation succeeds, build replaces the entire contents of `dist/`. Compiler does not proactively invoke task functions, schema refinements/transforms or models to certify business behavior.
 
 The preparation sequence is:
 

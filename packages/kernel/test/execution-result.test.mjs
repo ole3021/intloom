@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { captureExecutionResult } from "../dist/executions/result.js";
+import { captureExecResult } from "../dist/executions/result.js";
 import { execResultSchema } from "../dist/executions/contracts.js";
 import { getRuntimeInfo } from "../dist/executions/runtime-info.js";
 import { LoomError } from "../dist/index.js";
@@ -16,7 +16,7 @@ const metadata = {
 
 test("one Exec result envelope preserves business values without changing the author's return", async () => {
   for (const value of [undefined, null, false, 0, "", "Hello"]) {
-    const result = await captureExecutionResult(
+    const result = await captureExecResult(
       metadata,
       new AbortController().signal,
       async () => value,
@@ -30,7 +30,7 @@ test("one Exec result envelope preserves business values without changing the au
 });
 
 test("the same envelope carries failure or cancellation, never a partial success value", async () => {
-  const failed = await captureExecutionResult(
+  const failed = await captureExecResult(
     metadata,
     new AbortController().signal,
     async () => {
@@ -42,7 +42,7 @@ test("the same envelope carries failure or cancellation, never a partial success
   assert.equal(failed.metadata, metadata);
   assert.equal(Object.hasOwn(failed, "value"), false);
   const controller = new AbortController();
-  const cancelled = await captureExecutionResult(
+  const cancelled = await captureExecResult(
     metadata,
     controller.signal,
     async () => {

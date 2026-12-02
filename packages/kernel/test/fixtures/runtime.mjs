@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openKernel } from "../../dist/index.js";
+import { startServer } from "../../dist/index.js";
 import { openRuntime } from "../../dist/runtime.js";
 import { prepared } from "./data.mjs";
 
@@ -29,13 +29,14 @@ export async function runtimeFixture(t, options = {}) {
   manifest.output = options.output ?? {};
   if (options.inputSchema)
     manifest.inputSchema = { module: "main.js", export: "inputSchema" };
+  if (options.fromEntryInput)
+    manifest.fromEntryInput = { module: "main.js", export: "adapt" };
   await writeFile(join(directory, "loom.json"), JSON.stringify(manifest));
   await writeFile(
     join(directory, "main.js"),
     `
     import { z } from ${JSON.stringify(import.meta.resolve("zod"))};
-    import { withTempDir } from ${JSON.stringify(import.meta.resolve("@intloom/loom-sdk"))};
-    ${options.source ?? "export default { fn() {} };"}
+    ${options.source ?? 'export default { kind: "code", fn() {} };'}
   `,
   );
   const kernel = await openRuntime(
@@ -44,26 +45,18 @@ export async function runtimeFixture(t, options = {}) {
   );
   t.after(async () => {
     try {
-      await kernel.close();
+      await kernel.stop();
     } finally {
       await rm(root, { recursive: true, force: true });
     }
   });
-  const installation = options.local
-    ? undefined
-    : await kernel.registerInstallation({
-        directory,
-        packagePath: ".",
-      });
   const workspace = join(root, "workspace");
   await mkdir(workspace);
-  const loom =
-    installation?.package ?? (await kernel.loadLocalLoom({ directory })).loom;
+  const { loom } = await kernel.loadLoom({ directory });
   return {
     root,
     dataDir,
     kernel,
-    installation,
     workspace,
     directory,
     loom,
@@ -83,16 +76,18 @@ export async function interaction(
   cursor,
   predicate = () => true,
 ) {
-  for await (const event of kernel.observeRun(runId, {
-    ...(cursor ? { cursor } : {}),
+  const snapshot = await kernel.getRunState(runId);
+  if (!cursor) {
+    const current = snapshot.state.questions.find(predicate);
+    if (current) return { data: current, cursor: snapshot.cursor };
+  }
+  for await (const { entry, updateState } of kernel.subscribeRunState(runId, {
+    cursor: cursor ?? snapshot.cursor,
     signal: AbortSignal.timeout(10_000),
   })) {
-    if (
-      event.type === "interaction" &&
-      ["pending", "deferred"].includes(event.data.status) &&
-      predicate(event.data)
-    )
-      return event;
+    if (entry.type === "finished" && !cursor) break;
+    const data = updateState?.change.set.questions?.find(predicate);
+    if (data) return { data, cursor: updateState.cursor };
   }
   throw new Error("Run ended before the expected interaction");
 }
@@ -101,14 +96,14 @@ if (
   process.argv[1] === fileURLToPath(import.meta.url) &&
   process.argv[2] === "host"
 ) {
-  const kernel = await openKernel({ dataDir: process.argv[3] });
+  const kernel = await startServer({ dataDir: process.argv[3] });
   const { runId } = await kernel.startRun({
     loom: JSON.parse(process.argv[4]),
     input: {},
   });
   let question = await interaction(kernel, runId);
   if (process.argv[5] === "answer-first") {
-    await kernel.submitAnswer(question.data.id, {
+    await kernel.submitAnswer(question.data.questionId, {
       status: "answered",
       value: true,
     });

@@ -4,12 +4,13 @@ import { rename } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { openKernel, openKernelData } from "../dist/index.js";
+import { openKernelData } from "../dist/data.js";
+import { startServer } from "../dist/index.js";
 import { openDataResources } from "../dist/data.js";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
-import { assertJournalRebuild } from "./fixtures/journal.mjs";
+import { assertHistoryRebuild } from "./fixtures/history.mjs";
 
-test("continuing a failed Agent Step links both attempts and preserves the public event stream", async (t) => {
+test("continuing a failed Agent Step links both attempts and preserves the complete history", async (t) => {
   const replies = ["not JSON", '{"text":"new draft"}'];
   const { dataDir, kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
@@ -35,79 +36,66 @@ test("continuing a failed Agent Step links both attempts and preserves the publi
   assert.equal((await kernel.waitRun(runId)).execution.status, "failed");
   await kernel.resumeRun(runId);
   assert.equal((await kernel.waitRun(runId)).execution.status, "succeeded");
-  const events = await Array.fromAsync(kernel.observeRun(runId));
-  const { entries: executions } = await kernel.listExecutions({ runId });
-  await kernel.close();
-  const { data, runs } = await openDataResources({ dataDir });
+  const events = await kernel.listHistory(runId);
+  const { entries: executions } = await kernel.listExes({ runId });
+  await kernel.stop();
+  const data = await openKernelData({ dataDir });
   try {
-    const { entries } = runs.journal(runId);
+    const entries = await data.listHistory(runId);
     const steps = entries.filter((entry) => entry.type === "step");
     const [first, stopped, second, committed] = steps;
     assert.deepEqual(
-      steps.map((entry) => entry.data.action),
+      steps.map((entry) => entry.action),
       ["started", "stopped", "started", "committed"],
     );
     assert.deepEqual(
-      steps.map((entry) => entry.journal.attempt),
-      [first.sequence, first.sequence, second.sequence, second.sequence],
+      steps.map((entry) => entry.attempt),
+      [first.historyId, first.historyId, second.historyId, second.historyId],
     );
-    const resumed = entries.find((entry) => entry.journal?.continuation);
-    assert.deepEqual(resumed.journal.continuation, {
+    const resumed = entries.find((entry) => entry.continuation);
+    assert.deepEqual(resumed.continuation, {
       reason: "failure",
-      from: { name: "draft", attempt: first.sequence },
+      from: { name: "draft", attempt: first.historyId },
       target: "draft",
     });
     assert.ok(
-      stopped.sequence < resumed.sequence && resumed.sequence < second.sequence,
+      stopped.historyId < resumed.historyId &&
+        resumed.historyId < second.historyId,
     );
-    assert.equal(stopped.data.result.status, "failed");
-    assert.equal(committed.data.next, null);
-    assert.notEqual(executions[0].executionId, executions[1].executionId);
+    assert.equal(stopped.status, "failed");
+    assert.equal(committed.next, null);
+    assert.notEqual(executions[0].exeId, executions[1].exeId);
     for (const [index, attempt] of [
-      first.sequence,
-      second.sequence,
+      first.historyId,
+      second.historyId,
     ].entries()) {
       const facts = entries.filter(
-        (entry) =>
-          entry.type === "execution" && entry.journal?.attempt === attempt,
+        (entry) => entry.type === "exe" && entry.attempt === attempt,
       );
       assert.deepEqual(
-        facts.map((entry) => entry.data.action),
+        facts.map((entry) => entry.action),
         ["created", "completed"],
       );
       assert.ok(
-        facts.every(
-          (entry) => entry.data.executionId === executions[index].executionId,
-        ),
+        facts.every((entry) => entry.exeId === executions[index].exeId),
       );
     }
-    assert.deepEqual(executions[0].completion.result, stopped.data.result);
+    assert.deepEqual(
+      executions[0].completion.result,
+      (await data.getHistoryEntry(stopped.historyId)).data.result,
+    );
     assert.deepEqual(executions[1].completion.value, { text: "new draft" });
     const { state } = await data.getRunState(runId);
-    assert.equal(state.agentExecutions, 2);
+    assert.equal(state.agentExes, 2);
     assert.deepEqual(state.usage, {
       totalTokens: { known: 1400, reportedBy: 2 },
       outputTokens: { known: 0, reportedBy: 1 },
     });
     assert.deepEqual(state.workflow, { previous: "draft", next: null });
     assert.equal(state.resultReady, true);
-    await assertJournalRebuild(data, runId);
+    await assertHistoryRebuild(data, runId);
     assert.equal(Object.hasOwn(state, "value"), false);
-    assert.deepEqual(
-      events.map((entry) => entry.sequence),
-      entries
-        .filter((entry) => !entry.journal?.internalOnly)
-        .map((entry) => entry.sequence),
-    );
-    assert.ok(events.every((entry) => !Object.hasOwn(entry, "journal")));
-    assert.deepEqual(
-      (await data.listRunEvents(runId, { cursor: events[0].cursor })).entries,
-      events.slice(1),
-    );
-    assert.deepEqual(
-      runs.journal(runId, { cursor: entries[0].cursor }).entries,
-      entries.slice(1),
-    );
+    assert.deepEqual(entries, events);
   } finally {
     await data.close();
   }
@@ -118,20 +106,20 @@ test("Step failure before and after invocation records only the EXE that actuall
     await t.test(boundary, async (t) => {
       const { kernel, start } = await runtimeFixture(t, {
         entryKind: "workflow",
-        source: `export default {kind:"workflow",steps:[{name:"draft",exec:{fn:()=>"draft"},
+        source: `export default {kind:"workflow",steps:[{name:"draft",exec:{kind: "code", fn:()=>"draft"},
           ${boundary}:{transform:()=>{throw new Error("stop in ${boundary} transform")}}
         }]};`,
       });
       const { runId } = await start();
       assert.equal((await kernel.waitRun(runId)).execution.status, "failed");
-      const { entries } = await kernel.listRunJournal(runId);
+      const entries = await kernel.listHistory(runId);
       const steps = entries.filter((entry) => entry.type === "step");
       const [started, stopped] = steps;
       assert.deepEqual(
         steps.map((item) => item.action),
         ["started", "stopped"],
       );
-      assert.equal(stopped.attempt, started.journalId);
+      assert.equal(stopped.attempt, started.historyId);
       const facts = entries.filter(
         (entry) =>
           entry.type === "boundary" &&
@@ -144,32 +132,30 @@ test("Step failure before and after invocation records only the EXE that actuall
       assert.ok(
         facts.every(
           (entry) =>
-            entry.attempt === started.journalId &&
-            entry.journalId > started.journalId &&
-            entry.journalId < stopped.journalId,
+            entry.attempt === started.historyId &&
+            entry.historyId > started.historyId &&
+            entry.historyId < stopped.historyId,
         ),
       );
       const calls = entries.filter(
-        (entry) =>
-          entry.type === "execution" && entry.attempt === started.journalId,
+        (entry) => entry.type === "exe" && entry.attempt === started.historyId,
       );
       assert.equal(calls.length, boundary === "input" ? 0 : 2);
       if (calls.length)
         assert.equal(
-          (await kernel.getExecution(calls[0].executionId)).completion.result
-            .status,
+          (await kernel.getExe(calls[0].exeId)).completion.result.status,
           "succeeded",
         );
     });
   }
 });
 
-test("a public Journal lists facts, scopes filtered pages and reads historical bodies by id", {
+test("History provides complete summaries with Step and EXE links and historical bodies by id", {
   timeout: 20000,
 }, async (t) => {
   const { kernel, dataDir, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[{name:"review",exec:{async fn(_,ctx){
+    source: `export default {kind:"workflow",steps:[{name:"review",exec:{kind: "code", async fn(_,ctx){
       const answer = await ctx.user.ask({mode:"text",question:"private question"});
       if(answer.value === "private answer") throw new Error("private diagnostic");
       return answer.value;
@@ -182,25 +168,25 @@ test("a public Journal lists facts, scopes filtered pages and reads historical b
   const { runId } = await start({ prompt: "private source" });
   const question = await interaction(kernel, runId);
   assert.deepEqual(await reader.getRunResult(runId), { status: "not-ready" });
-  await kernel.submitAnswer(question.data.id, {
+  await kernel.submitAnswer(question.data.questionId, {
     status: "answered",
     value: "private answer",
   });
   const failure = await kernel.waitRun(runId);
   assert.equal(failure.execution.status, "failed");
-  const { entries } = await reader.listRunJournal(runId);
+  const entries = await reader.listHistory(runId);
   assert.doesNotMatch(
     JSON.stringify(entries),
     /private (answer|question|diagnostic|source)/,
   );
   const created = entries.find((item) => item.type === "created");
   assert.equal(
-    (await reader.getRunJournal(created.journalId)).data.input.prompt,
+    (await reader.getHistoryEntry(created.historyId)).data.input.prompt,
     "private source",
   );
   const answer = entries.find((item) => item.type === "answer");
   assert.equal(
-    (await reader.getRunJournal(answer.journalId)).data.answer.value,
+    (await reader.getHistoryEntry(answer.historyId)).data.answer.value,
     "private answer",
   );
   const boundary = entries.find(
@@ -209,8 +195,8 @@ test("a public Journal lists facts, scopes filtered pages and reads historical b
       item.boundary === "code.fn" &&
       item.status === "failed",
   );
-  const diagnostic = await reader.getRunJournal(boundary.journalId);
-  assert.equal(answer.executionId, boundary.executionId);
+  const diagnostic = await reader.getHistoryEntry(boundary.historyId);
+  assert.equal(answer.exeId, boundary.exeId);
   assert.equal(answer.attempt, boundary.attempt);
   assert.equal(diagnostic.data.outcome.error.type, boundary.errorType);
   assert.match(
@@ -223,10 +209,10 @@ test("a public Journal lists facts, scopes filtered pages and reads historical b
     kernel,
     runId,
     question.cursor,
-    (item) => item.id !== question.data.id,
+    (item) => item.questionId !== question.data.questionId,
   );
   assert.deepEqual(await reader.getRunResult(runId), { status: "not-ready" });
-  await kernel.submitAnswer(next.data.id, {
+  await kernel.submitAnswer(next.data.questionId, {
     status: "answered",
     value: "private result",
   });
@@ -236,72 +222,51 @@ test("a public Journal lists facts, scopes filtered pages and reads historical b
     status: "ready",
     result,
   });
-  const detail = await reader.getRunJournal(terminal.journalId);
+  const detail = await reader.getHistoryEntry(terminal.historyId);
   assert.equal(detail.runId, runId);
   assert.deepEqual(detail.data, failure);
-  const all = (await reader.listRunJournal(runId)).entries;
+  const all = await reader.listHistory(runId);
   const byAttempt = all.filter(
     (item) =>
       item.attempt === boundary.attempt ||
       item.continuation?.from?.attempt === boundary.attempt,
   );
-  const { entries: first, nextCursor } = await reader.listRunJournal(runId, {
-    attempt: boundary.attempt,
-    limit: 1,
-  });
-  const rest = await reader.listRunJournal(runId, {
-    attempt: boundary.attempt,
-    cursor: nextCursor,
-  });
-  assert.deepEqual([...first, ...rest.entries], byAttempt);
-  assert.deepEqual(
-    (await reader.listRunJournal(runId, { executionId: boundary.executionId }))
-      .entries,
-    all.filter((item) => item.executionId === boundary.executionId),
+  assert.ok(byAttempt.some((item) => item.type === "step"));
+  assert.ok(
+    all
+      .filter((item) => item.exeId === boundary.exeId)
+      .every((item) => item.attempt === boundary.attempt),
   );
-  await assert.rejects(
-    reader.listRunJournal(runId, { cursor: nextCursor }),
-    /cursor/i,
+  assert.equal(
+    await reader.getHistoryEntry(Number.MAX_SAFE_INTEGER),
+    undefined,
   );
-  await assert.rejects(
-    reader.listRunJournal(other, {
-      attempt: boundary.attempt,
-      cursor: nextCursor,
-    }),
-    /cursor/i,
-  );
-  await assert.rejects(
-    reader.listRunEvents(runId, { cursor: nextCursor }),
-    /cursor/i,
-  );
-  assert.equal(await reader.getRunJournal(Number.MAX_SAFE_INTEGER), undefined);
 });
 
 test("interruption between committed and unstarted Steps resumes from the checkpoint, including legacy history", async (t) => {
-  const { kernel, dataDir, root, workspace, installation } =
-    await runtimeFixture(t, {
-      entryKind: "workflow",
-      source: `export default {kind:"workflow",steps:[
-      {name:"prepare",exec:{fn:()=>{throw new Error("must not repeat")}}},
-      {name:"draft",exec:{fn:input=>input.data}}
+  const { kernel, dataDir, root, workspace, loom } = await runtimeFixture(t, {
+    entryKind: "workflow",
+    source: `export default {kind:"workflow",steps:[
+      {name:"prepare",exec:{kind: "code", fn:()=>{throw new Error("must not repeat")}}},
+      {name:"draft",exec:{kind: "code", fn:input=>input.data}}
     ]};`,
-    });
-  await kernel.close();
+  });
+  await kernel.stop();
   const { data, runs } = await openDataResources({ dataDir });
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
   const ids = [randomUUID(), randomUUID()];
+  const legacyBinding = { ...loom, source: "installed" };
+  const registration = JSON.stringify({
+    directory: loom.directory,
+    packagePath: ".",
+  });
   const at = new Date().toISOString();
   try {
     // Persist two checkpoints exactly between Steps, without racing a live worker.
     for (const runId of ids) {
       runs.create({
         runId,
-        loom: {
-          ...installation.package,
-          source: "installed",
-          schemaVersion: "0.6",
-          directory: installation.directory,
-        },
+        loom: runId === ids[0] ? loom : legacyBinding,
         owner: { id: randomUUID(), pid: process.pid },
         workDir: workspace,
         tempDir: join(root, runId),
@@ -311,7 +276,7 @@ test("interruption between committed and unstarted Steps resumes from the checkp
         createdAt: at,
         updatedAt: at,
         processes: [],
-        interactions: [],
+        questions: [],
         files: [],
         cleanupFailures: [],
       });
@@ -339,16 +304,47 @@ test("interruption between committed and unstarted Steps resumes from the checkp
       "UPDATE run_events SET record = json_set(record, '$.at', ?)",
     ).run(at);
     db.prepare(
-      "UPDATE run_events SET record = json_remove(record,'$.journal') WHERE run_id = ?",
+      "UPDATE run_events SET record = json_remove(record,'$.history') WHERE run_id = ?",
     ).run(ids[1]);
+    // A v9 database may still contain the old catalog and a Run bound to one of its directories.
+    db.exec(`CREATE TABLE installations (name TEXT, version TEXT, record TEXT, PRIMARY KEY (name, version)) STRICT;
+      DROP TABLE settings; DROP INDEX state_update_fact; ALTER TABLE run_state_updates DROP COLUMN history_id; PRAGMA user_version = 9`);
+    db.prepare("INSERT INTO installations VALUES (?, ?, ?)").run(
+      loom.name,
+      loom.version,
+      registration,
+    );
   } finally {
     db.close();
     await data.close();
   }
-  const reopened = await openKernel({ dataDir });
+  const reopened = await startServer({ dataDir });
   const reader = await openKernelData({ dataDir });
   try {
-    const directory = installation.directory;
+    const directory = loom.directory;
+    const upgraded = new DatabaseSync(join(dataDir, "system.sqlite"), {
+      readOnly: true,
+    });
+    try {
+      assert.equal(
+        upgraded
+          .prepare(
+            "SELECT record FROM installations WHERE name = ? AND version = ?",
+          )
+          .get(loom.name, loom.version).record,
+        registration,
+      );
+    } finally {
+      upgraded.close();
+    }
+    assert.deepEqual((await reopened.getRun(ids[1])).loom, legacyBinding);
+    for (const reference of [
+      { name: loom.name, version: loom.version },
+      legacyBinding,
+    ])
+      await assert.rejects(reopened.startRun({ loom: reference, input: {} }), {
+        type: "validation",
+      });
     await rename(directory, `${directory}-moved`);
     const before = await reopened.getRunState(ids[0]);
     await assert.rejects(
@@ -364,7 +360,7 @@ test("interruption between committed and unstarted Steps resumes from the checkp
       );
       await reopened.resumeRun(runId, { processesStopped: true });
       assert.deepEqual((await reopened.waitRun(runId)).value, { data: "kept" });
-      const { entries } = await reader.listRunJournal(runId);
+      const entries = await reader.listHistory(runId);
       const [prepare, draft] = entries.filter(
         (entry) => entry.type === "step" && entry.action === "started",
       );
@@ -375,14 +371,10 @@ test("interruption between committed and unstarted Steps resumes from the checkp
         false,
       );
       if (runId === ids[1]) {
-        const old = await reader.getRunJournal(prepare.journalId);
+        const old = await reader.getHistoryEntry(prepare.historyId);
         assert.equal(old.attempt, undefined);
         assert.deepEqual(
-          (
-            await reader.listRunJournal(runId, {
-              attempt: prepare.journalId,
-            })
-          ).entries,
+          entries.filter((item) => item.attempt === prepare.historyId),
           [],
         );
       }
@@ -392,68 +384,63 @@ test("interruption between committed and unstarted Steps resumes from the checkp
         reason: "interruption",
         from:
           runId === ids[0]
-            ? { name: "prepare", attempt: prepare.journalId }
+            ? { name: "prepare", attempt: prepare.historyId }
             : { name: "prepare" },
         target: "draft",
       });
       assert.equal(accepted.attempt, undefined);
-      assert.ok(accepted.journalId < draft.journalId);
+      assert.ok(accepted.historyId < draft.historyId);
       assert.ok(
         entries.every(
           (entry, index) =>
             entry.runId === runId &&
-            (!index || entries[index - 1].journalId < entry.journalId),
+            (!index || entries[index - 1].historyId < entry.historyId),
         ),
       );
-      assert.equal(
-        (await reopened.listExecutions({ runId })).entries.length,
-        1,
-      );
+      assert.equal((await reopened.listExes({ runId })).entries.length, 1);
     }
   } finally {
     await reader.close();
-    await reopened.close();
+    await reopened.stop();
   }
 });
 
 test("accepting continuation creates no attempt if the next Step never starts", async (t) => {
   const { kernel, dataDir, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[{name:"draft",exec:{fn:()=>{throw new Error("first failure")}}}]};`,
+    source: `export default {kind:"workflow",steps:[{name:"draft",exec:{kind: "code", fn:()=>{throw new Error("first failure")}}}]};`,
   });
   const { runId } = await start();
   assert.equal((await kernel.waitRun(runId)).execution.status, "failed");
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
-  const { data, runs } = await openDataResources({ dataDir });
   try {
     db.exec(`CREATE TRIGGER stop_before_start BEFORE INSERT ON run_events
       WHEN json_extract(NEW.record,'$.type') = 'step' AND json_extract(NEW.record,'$.data.action') = 'started'
       BEGIN SELECT RAISE(FAIL, 'cannot start Step'); END`);
     await kernel.resumeRun(runId);
     assert.equal((await kernel.waitRun(runId)).execution.status, "failed");
-    const { entries } = runs.journal(runId);
+    const entries = await kernel.listHistory(runId);
     const starts = entries.filter(
-      (entry) => entry.type === "step" && entry.data.action === "started",
+      (entry) => entry.type === "step" && entry.action === "started",
     );
     assert.equal(starts.length, 1);
-    const accepted = entries.find((entry) => entry.journal?.continuation);
-    assert.deepEqual(accepted.journal.continuation, {
+    const accepted = entries.find((entry) => entry.continuation);
+    assert.deepEqual(accepted.continuation, {
       reason: "failure",
-      from: { name: "draft", attempt: starts[0].sequence },
+      from: { name: "draft", attempt: starts[0].historyId },
       target: "draft",
     });
-    assert.equal((await kernel.listExecutions({ runId })).entries.length, 1);
+    assert.equal((await kernel.listExes({ runId })).entries.length, 1);
   } finally {
     db.close();
-    await data.close();
   }
 });
 
-test("a rejected Journal append rolls back the EXE, its events and the Run update", async (t) => {
-  const { kernel, dataDir, start, installation } = await runtimeFixture(t, {
+test("a rejected History append rolls back the EXE, its events and the Run update", async (t) => {
+  const { kernel, dataDir, start } = await runtimeFixture(t, {
     entryKind: "workflow",
     source: `export default {kind:"workflow",steps:[{name:"wait",
-      exec:{async fn(_,ctx){await ctx.user.ask({question:"Wait?",mode:"confirm"})}}
+      exec:{kind: "code", async fn(_,ctx){await ctx.user.ask({question:"Wait?",mode:"confirm"})}}
     }]};`,
   });
   const { runId } = await start();
@@ -462,32 +449,23 @@ test("a rejected Journal append rolls back the EXE, its events and the Run updat
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
   try {
     const run = await data.getRun(runId);
-    const executions = await data.listExecutions({ runId });
-    const id = executions.entries[0].executionId;
-    const events = await data.listEvents(id);
-    const journal = runs.journal(runId);
+    const executions = await data.listExes({ runId });
+    const id = executions.entries[0].exeId;
+    const history = await data.listHistory(runId);
     db.exec(`CREATE TRIGGER reject_append BEFORE INSERT ON run_events
-      WHEN json_extract(NEW.record,'$.type') = 'execution'
-      BEGIN SELECT RAISE(FAIL, 'rejected Journal append'); END`);
+      WHEN json_extract(NEW.record,'$.type') = 'exe'
+      BEGIN SELECT RAISE(FAIL, 'rejected History append'); END`);
     assert.throws(
-      () =>
-        runs.createExecution({
-          runId,
-          mode: "run",
-          kind: "code",
-          package: installation.package,
-        }),
-      /rejected Journal append/,
+      () => runs.createExe(runId, { kind: "code" }),
+      /rejected History append/,
     );
     assert.throws(
-      () =>
-        runs.completeExecution(runId, id, { result: { status: "succeeded" } }),
-      /rejected Journal append/,
+      () => runs.completeExe(runId, id, { result: { status: "succeeded" } }),
+      /rejected History append/,
     );
-    assert.deepEqual(await data.listExecutions({ runId }), executions);
-    assert.deepEqual(await data.listEvents(id), events);
+    assert.deepEqual(await data.listExes({ runId }), executions);
     assert.deepEqual(await data.getRun(runId), run);
-    assert.deepEqual(runs.journal(runId), journal);
+    assert.deepEqual(await data.listHistory(runId), history);
   } finally {
     db.exec("DROP TRIGGER IF EXISTS reject_append");
     db.close();

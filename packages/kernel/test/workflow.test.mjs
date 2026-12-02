@@ -4,17 +4,52 @@ import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
+import { openKernelData } from "../dist/data.js";
 import {
-  applyRunStateUpdate,
-  openKernel,
-  openKernelData,
+  mergeRunStateUpdate,
+  startServer,
   RunInterruptedError,
 } from "../dist/index.js";
-import { openDataResources } from "../dist/data.js";
 import { prepared } from "./fixtures/data.mjs";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 import { getRuntimeInfo } from "../src/executions/runtime-info.ts";
-import { assertJournalRebuild } from "./fixtures/journal.mjs";
+import { assertHistoryRebuild } from "./fixtures/history.mjs";
+
+test("package conversion feeds only the first Step and survives a failed first attempt", async (t) => {
+  const { kernel, start } = await runtimeFixture(t, {
+    entryKind: "workflow",
+    inputSchema: true,
+    fromEntryInput: true,
+    source: `
+      export const inputSchema = z.object({city: z.string().trim()});
+      export function adapt(input) { input.city = "changed"; return null; }
+      export default {kind: "workflow", steps: [
+        {name:"first", input:{transform:(value, step) => [value, step.input.city]}, exec:{kind:"code", async fn(value, context) {
+          if (!await context.store.get("retried")) { await context.store.set("retried", true); throw new Error("retry"); }
+          return value;
+        }}},
+        {name:"second", input:{transform:(prev, step) => ({prev, city:step.input.city})}, exec:{kind:"code",fn:value=>value}}
+      ]};`,
+  });
+  const { runId } = await start({ city: " Suzhou " });
+  assert.equal((await kernel.waitRun(runId)).execution.status, "failed");
+  await kernel.resumeRun(runId);
+  const result = await kernel.waitRun(runId);
+  assert.deepEqual(result.value, {
+    data: { prev: { data: [null, "Suzhou"] }, city: "Suzhou" },
+  });
+  const history = await kernel.listHistory(runId);
+  assert.equal(
+    history.filter(
+      (item) =>
+        item.type === "boundary" &&
+        item.boundary === "entry.input.transform" &&
+        item.status === "started",
+    ).length,
+    1,
+  );
+  await assertHistoryRebuild(kernel, runId);
+});
 
 test("continuing a failed Step preserves committed data and earlier writes", {
   timeout: 20_000,
@@ -23,8 +58,8 @@ test("continuing a failed Step preserves committed data and earlier writes", {
     entryKind: "workflow",
     permissions: ["storage.create"],
     source: `export default { kind: "workflow", steps: [
-      { name: "prepare", exec: { fn: input => input.prompt } },
-      { name: "save", exec: { async fn(input, context) {
+      { name: "prepare", exec: { kind: "code", fn: input => input.prompt } },
+      { name: "save", exec: { kind: "code", async fn(input, context) {
         if (await context.storage.save({ filename: "notes.md", content: input.data }) === "saved") throw new Error("stop after writing");
         await context.storage.save({ filename: "notes-2.md", content: input.data });
         return input.data;
@@ -42,25 +77,25 @@ test("continuing a failed Step preserves committed data and earlier writes", {
   assert.deepEqual(checkpoint.workflow.steps, {
     prepare: { data: "original" },
   });
-  const { entries: before } = await kernel.listExecutions({ runId });
+  const { entries: before } = await kernel.listExes({ runId });
   assert.equal(before.length, 2);
-  await assertJournalRebuild(kernel, runId);
-  const failedCall = before[1].executionId;
-  const failedFacts = (
-    await kernel.listRunJournal(runId, { executionId: failedCall })
-  ).entries;
+  await assertHistoryRebuild(kernel, runId);
+  const failedCall = before[1].exeId;
+  const failedFacts = (await kernel.listHistory(runId)).filter(
+    (item) => item.exeId === failedCall,
+  );
   const receipt = failedFacts.find((item) => item.type === "storage");
   assert.equal(receipt.path, first.files[0].path);
   assert.ok(receipt.attempt);
   assert.equal(
     receipt.attempt,
-    failedFacts.find((item) => item.type === "execution").attempt,
+    failedFacts.find((item) => item.type === "exe").attempt,
   );
   await kernel.resumeRun(runId);
   const result = await kernel.waitRun(runId);
   assert.equal(result.execution.status, "succeeded");
   assert.equal(result.runId, runId);
-  await assertJournalRebuild(kernel, runId);
+  await assertHistoryRebuild(kernel, runId);
   assert.deepEqual(result.value, { data: "original" });
   assert.equal((await kernel.getRun(runId)).workDir, checkpoint.workDir);
   assert.deepEqual(result.files, [
@@ -69,17 +104,17 @@ test("continuing a failed Step preserves committed data and earlier writes", {
   ]);
   for (const file of result.files)
     assert.equal(await readFile(file.path, "utf8"), "original");
-  const { entries: after } = await kernel.listExecutions({ runId });
+  const { entries: after } = await kernel.listExes({ runId });
   assert.deepEqual(after.slice(0, 2), before);
   assert.deepEqual(
     after.map(({ completion }) => completion.result.status),
     ["succeeded", "failed", "succeeded"],
   );
-  const events = await Array.fromAsync(kernel.observeRun(runId));
+  const events = await kernel.listHistory(runId);
   assert.deepEqual(
     events
       .filter(({ type }) => type === "step")
-      .map(({ data }) => [data.name, data.action]),
+      .map((item) => [item.name, item.action]),
     [
       ["prepare", "started"],
       ["prepare", "committed"],
@@ -90,7 +125,9 @@ test("continuing a failed Step preserves committed data and earlier writes", {
     ],
   );
   assert.deepEqual(
-    events.filter(({ type }) => type === "storage").map(({ data }) => data),
+    events
+      .filter(({ type }) => type === "storage")
+      .map(({ change, path }) => ({ change, path })),
     result.files,
   );
 });
@@ -102,39 +139,43 @@ test("cancel after Storage keeps the receipt, stops the Step, and does not conti
     entryKind: "workflow",
     permissions: ["storage.create"],
     source: `export default { kind: "workflow", steps: [
-      { name: "save", exec: { async fn(_, context) {
+      { name: "save", exec: { kind: "code", async fn(_, context) {
         await context.storage.save({ filename: "notes.md", content: "saved", description: "Minutes" });
         await context.user.ask({ question: "Wait", mode: "confirm" });
       } } },
-      { name: "next", exec: { fn: () => { throw new Error("must not run"); } } }
+      { name: "next", exec: { kind: "code", fn: () => { throw new Error("must not run"); } } }
     ] };`,
   });
   const { runId } = await start();
   await interaction(kernel, runId);
   let snapshot = await kernel.getRunState(runId);
-  const [waiting] = snapshot.state.interactions;
+  const [waiting] = snapshot.state.questions;
   await kernel.cancelRun(runId);
   const result = await kernel.waitRun(runId);
   const finished = await kernel.getRunState(runId);
   const phases = [];
-  for await (const update of kernel.observeRunState(runId, {
+  for await (const { updateState: update } of kernel.subscribeRunState(runId, {
     cursor: snapshot.cursor,
     signal: AbortSignal.timeout(10_000),
   })) {
-    snapshot = applyRunStateUpdate(snapshot, update);
+    if (!update) continue;
+    snapshot = mergeRunStateUpdate(snapshot, update);
     if (update.change.set.phase) phases.push(snapshot.state.phase);
     if (snapshot.revision === finished.revision) break;
   }
   assert.deepEqual(phases, ["cancelling", "finalizing", "finished"]);
   assert.deepEqual(snapshot, finished);
-  assert.deepEqual(snapshot.state.interactions, []);
+  assert.deepEqual(snapshot.state.questions, []);
   assert.deepEqual(snapshot.state.files, result.files);
   assert.deepEqual(await kernel.getRunResult(runId), {
     status: "ready",
     result,
   });
   await assert.rejects(
-    kernel.submitAnswer(waiting.id, { status: "answered", value: true }),
+    kernel.submitAnswer(waiting.questionId, {
+      status: "answered",
+      value: true,
+    }),
   );
   const run = await kernel.getRun(runId);
   assert.equal(result.execution.status, "cancelled");
@@ -146,7 +187,7 @@ test("cancel after Storage keeps the receipt, stops the Step, and does not conti
     },
   ]);
   assert.deepEqual(run.workflow.steps, {});
-  assert.equal((await kernel.listExecutions({ runId })).entries.length, 1);
+  assert.equal((await kernel.listExes({ runId })).entries.length, 1);
   await assert.rejects(kernel.resumeRun(runId), /no failed Workflow Step/);
 });
 
@@ -166,7 +207,7 @@ test("shared external workspaces are noticed but not claimed by one Loom", {
     "1.0.0",
     "@fixture/other",
   );
-  const { loom } = await kernel.loadLocalLoom({ directory: otherDirectory });
+  const { loom } = await kernel.loadLoom({ directory: otherDirectory });
   await assert.rejects(
     kernel.startRun({ loom, input: {}, workDir: dataDir }),
     /Invalid workDir/,
@@ -177,10 +218,10 @@ test("shared external workspaces are noticed but not claimed by one Loom", {
     workDir: workspace,
   });
   assert.equal((await kernel.waitRun(runId)).execution.status, "succeeded");
-  const notice = (await kernel.listRunEvents(runId)).entries.find(
+  const notice = (await kernel.listHistory(runId)).find(
     ({ type }) => type === "shared-work-dir",
   );
-  assert.deepEqual(notice.data, {
+  assert.deepEqual((await kernel.getHistoryEntry(notice.historyId)).data, {
     path: workspace,
     looms: ["@fixture/report"],
   });
@@ -212,7 +253,7 @@ test("Agent JSON guidance is data and an identical Step schema never repeats the
   const { runId } = await start();
   const result = await kernel.waitRun(runId);
   assert.deepEqual(result.value, { data: { checks: 1, text: "draft" } });
-  const [record] = (await kernel.listExecutions({ runId })).entries;
+  const [record] = (await kernel.listExes({ runId })).entries;
   assert.deepEqual(record.completion.agent, { model: "fixture" });
   assert.deepEqual(record.metadata.context.runtime, hostRuntime);
   assert.deepEqual(record.metadata.runtime, hostRuntime);
@@ -221,12 +262,12 @@ test("Agent JSON guidance is data and an identical Step schema never repeats the
 test("reopening Kernel can continue the interrupted Step from durable progress", {
   timeout: 20_000,
 }, async (t) => {
-  const { kernel, dataDir, installation } = await runtimeFixture(t, {
+  const { kernel, dataDir, loom } = await runtimeFixture(t, {
     entryKind: "workflow",
     permissions: ["storage.create"],
     source: `export default { kind: "workflow", steps: [
-      { name: "prepare", exec: { fn: (_, context) => context.startedAt } },
-      { name: "save", exec: { async fn({ data }, context) {
+      { name: "prepare", exec: { kind: "code", fn: (_, context) => context.startedAt } },
+      { name: "save", exec: { kind: "code", async fn({ data }, context) {
         const answer = await context.user.ask({question:"Save?",mode:"confirm"});
         if (!answer.value) throw new Error("not confirmed");
         if (await context.storage.save({ filename: "notes.md", content: data }) === "saved")
@@ -236,10 +277,10 @@ test("reopening Kernel can continue the interrupted Step from durable progress",
       } } }
     ] };`,
   });
-  await kernel.close();
+  await kernel.stop();
   const host = fork(
     new URL("./fixtures/runtime.mjs", import.meta.url),
-    ["host", dataDir, JSON.stringify(installation.package), "answer-first"],
+    ["host", dataDir, JSON.stringify(loom), "answer-first"],
     { stdio: ["ignore", "ignore", "inherit", "ipc"] },
   );
   t.after(() => host.kill("SIGKILL"));
@@ -247,11 +288,11 @@ test("reopening Kernel can continue the interrupted Step from durable progress",
   const observer = await openKernelData({ dataDir });
   t.after(() => observer.close());
   let snapshot = await observer.getRunState(message.runId);
-  const updates = observer.observeRunState(message.runId, {
+  const updates = observer.subscribeRunState(message.runId, {
     cursor: snapshot.cursor,
   });
-  assert.equal(snapshot.state.interactions.length, 1);
-  const prior = (await observer.listRunJournal(message.runId)).entries.find(
+  assert.equal(snapshot.state.questions.length, 1);
+  const prior = (await observer.listHistory(message.runId)).find(
     (item) => item.type === "answer",
   );
   assert.equal(prior.status, "accepted");
@@ -265,7 +306,7 @@ test("reopening Kernel can continue the interrupted Step from durable progress",
       if (error.code !== "ESRCH") throw error;
     }
   }
-  const reopened = await openKernel({ dataDir });
+  const reopened = await startServer({ dataDir });
   try {
     await assert.rejects(
       reopened.resumeRun(message.runId),
@@ -274,9 +315,10 @@ test("reopening Kernel can continue the interrupted Step from durable progress",
     const interrupted = await reopened.getRun(message.runId);
     assert.equal(interrupted.files.length, 1);
     assert.equal(interrupted.interruption.phase, "running");
-    await assertJournalRebuild(reopened, message.runId);
+    await assertHistoryRebuild(reopened, message.runId);
     while (!snapshot.state.interruption) {
-      snapshot = applyRunStateUpdate(snapshot, (await updates.next()).value);
+      const { updateState } = (await updates.next()).value;
+      if (updateState) snapshot = mergeRunStateUpdate(snapshot, updateState);
     }
     assert.deepEqual(snapshot, await reopened.getRunState(message.runId));
     await reopened.resumeRun(message.runId, { processesStopped: true });
@@ -286,21 +328,21 @@ test("reopening Kernel can continue the interrupted Step from durable progress",
       message.cursor,
       (item) => item.kind === "question" && item.question.question === "Save?",
     );
-    assert.notEqual(fresh.data.id, prior.interactionId);
+    assert.notEqual(fresh.data.questionId, prior.questionId);
     await assert.rejects(
-      reopened.submitAnswer(prior.interactionId, {
+      reopened.submitAnswer(prior.questionId, {
         status: "answered",
         value: true,
       }),
     );
     assert.equal(
-      (await observer.getRunState(message.runId)).state.interactions[0].id,
-      fresh.data.id,
+      (await observer.getRunState(message.runId)).state.questions[0].questionId,
+      fresh.data.questionId,
     );
     assert.deepEqual(await observer.getRunResult(message.runId), {
       status: "not-ready",
     });
-    await reopened.submitAnswer(fresh.data.id, {
+    await reopened.submitAnswer(fresh.data.questionId, {
       status: "answered",
       value: true,
     });
@@ -310,52 +352,39 @@ test("reopening Kernel can continue the interrupted Step from durable progress",
     assert.equal(result.files.length, 2);
     const finished = await reopened.getRunState(message.runId);
     while (snapshot.revision < finished.revision) {
-      snapshot = applyRunStateUpdate(snapshot, (await updates.next()).value);
+      const { updateState } = (await updates.next()).value;
+      if (updateState) snapshot = mergeRunStateUpdate(snapshot, updateState);
     }
     await updates.return();
     assert.deepEqual(snapshot, finished);
     assert.equal(snapshot.state.interruption, undefined);
-    assert.equal(snapshot.state.interactions.length, 0);
+    assert.equal(snapshot.state.questions.length, 0);
     assert.deepEqual(snapshot.state.files, result.files);
     assert.deepEqual(
-      (await reopened.listExecutions({ runId: message.runId })).entries.map(
+      (await reopened.listExes({ runId: message.runId })).entries.map(
         ({ completion }) => completion.result.status,
       ),
       ["succeeded", "failed", "succeeded"],
     );
-    const { data, runs } = await openDataResources({ dataDir });
-    try {
-      const { entries } = runs.journal(message.runId);
-      const settled = entries.find(
-        (entry) => entry.type === "execution" && entry.journal?.internalOnly,
-      );
-      assert.equal(settled.data.action, "completed");
-      const attempt = settled.journal.attempt;
-      const started = entries.find((entry) => entry.sequence === attempt);
-      assert.deepEqual(started.data, { name: "save", action: "started" });
-      assert.deepEqual(
-        entries.find((entry) => entry.journal?.continuation).journal
-          .continuation,
-        {
-          reason: "interruption",
-          from: { name: "save", attempt },
-          target: "save",
-        },
-      );
-      const publicEntries = await Array.fromAsync(
-        reopened.observeRun(message.runId),
-      );
-      assert.ok(
-        publicEntries.every(
-          (entry) =>
-            entry.sequence !== settled.sequence &&
-            !Object.hasOwn(entry, "journal"),
-        ),
-      );
-    } finally {
-      await data.close();
-    }
+    const entries = await reopened.listHistory(message.runId);
+    const settled = entries.find(
+      (entry) =>
+        entry.type === "exe" &&
+        entry.action === "completed" &&
+        entry.exeId === prior.exeId,
+    );
+    const attempt = settled.attempt;
+    assert.deepEqual((await reopened.getHistoryEntry(attempt)).data, {
+      name: "save",
+      action: "started",
+    });
+    assert.deepEqual(entries.find((entry) => entry.continuation).continuation, {
+      reason: "interruption",
+      from: { name: "save", attempt },
+      target: "save",
+    });
+    assert.ok(entries.every((item) => !Object.hasOwn(item, "history")));
   } finally {
-    await reopened.close();
+    await reopened.stop();
   }
 });

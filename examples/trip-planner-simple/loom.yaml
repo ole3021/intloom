@@ -2,4 +2,3 @@ schemaVersion: "0.6"
 name: Trip Planner Simple
 description: Get two short activity suggestions for one day at a destination.
 entry: ./src/agent.ts
-inputSchema: ./src/agent.ts#inputSchema

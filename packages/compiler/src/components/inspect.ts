@@ -1,3 +1,4 @@
+import type { CompilerIssue } from "../contracts.ts";
 import { access, readFile, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -6,39 +7,40 @@ import {
   type CompiledLoom,
   type CompiledTool,
   compiledLoomSchema,
-  compiledToolSchema,
   type DefinitionKind,
-  type Diagnostic,
   getDefinitionKind,
   packageIdentitySchema,
   readDefinition,
+  readEntryTransform,
   readSchema,
-} from "@intloom/loom-sdk";
-import { z } from "zod";
-import { runProcess } from "./typescript.ts";
+} from "@intloom/loom-sdk/framework";
+import { agentTools } from "./agent.ts";
+import { visitSteps } from "./workflow.ts";
+import { runProcess } from "../typescript.ts";
 
-export interface ComponentInspection {
+export interface LoomComponent {
   readonly kind: DefinitionKind;
   readonly module: string;
   readonly path: readonly string[];
 }
 
 export interface Inspection {
-  readonly components: readonly ComponentInspection[];
+  readonly components: readonly LoomComponent[];
   readonly entryKind?: DefinitionKind;
+  readonly inputSchema?: NonNullable<CompiledLoom["inputSchema"]>;
   readonly tools?: NonNullable<CompiledLoom["tools"]>;
   readonly skillGroups: readonly {
     readonly file: string;
     readonly paths: readonly string[];
   }[];
-  readonly diagnostics: readonly Diagnostic[];
+  readonly diagnostics: readonly CompilerIssue[];
 }
 
 export type InspectionRequest =
   | {
       readonly entry: CompiledExport;
       readonly agent: CompiledExport | undefined;
-      readonly inputSchema: CompiledExport | undefined;
+      readonly fromEntryInput: CompiledExport | undefined;
     }
   | "final";
 
@@ -47,12 +49,13 @@ export async function inspectModules(
   modules: readonly string[],
   request: InspectionRequest,
 ): Promise<Inspection> {
-  const diagnostics: Diagnostic[] = [];
+  const diagnostics: CompilerIssue[] = [];
   const skillGroups: { file: string; paths: readonly string[] }[] = [];
-  const components: ComponentInspection[] = [];
+  const components: LoomComponent[] = [];
   const seen = new Set<unknown>();
   const exports = new Map<string, Record<string, unknown>>();
   let entryTools: CompiledTool[] | undefined;
+  let inputSchema: Inspection["inputSchema"];
   const stepTools = new Map<string, CompiledTool[]>();
 
   const compiled =
@@ -81,6 +84,7 @@ export async function inspectModules(
   }
   const references = compiled ?? request;
   if (references === "final") throw new Error("Missing compiled manifest");
+  const { entry } = references;
 
   for (const file of modules) {
     try {
@@ -105,7 +109,7 @@ export async function inspectModules(
     const result = readDefinition(namespace, name, expectedKind);
     if (!result.ok) {
       diagnostics.push(
-        ...result.diagnostics.map(({ path: issue, ...diagnostic }) => ({
+        ...result.issues.map(({ path: issue, ...diagnostic }) => ({
           ...diagnostic,
           file,
           path: [...path, ...(issue?.slice(1) ?? [])],
@@ -114,26 +118,22 @@ export async function inspectModules(
       return;
     }
     const { kind, value } = result;
+    if (site === true && kind === "workflow" && value.inputSchema)
+      inputSchema = {
+        module: entry.module,
+        export: name,
+        property: "inputSchema",
+      };
+    if (kind === "agent" && "fromEntryInput" in value)
+      diagnostics.push({
+        code: "INVALID_DEFINITION",
+        file,
+        path: [...path, "fromEntryInput"],
+        message:
+          "Export the transform and reference it with fromEntryInput in loom.yaml",
+      });
     if (kind === "agent" && site !== undefined && value.tools?.length) {
-      const tools: CompiledTool[] = [];
-      for (const tool of value.tools) {
-        try {
-          const parameters = tool.inputSchema
-            ? z.toJSONSchema(tool.inputSchema, {
-                io: "input",
-                target: "draft-7",
-              })
-            : { type: "object", properties: {}, additionalProperties: false };
-          tools.push(compiledToolSchema.parse({ name: tool.name, parameters }));
-        } catch {
-          diagnostics.push({
-            code: "INVALID_TOOL_INPUT",
-            file,
-            path: [...path, "tools", tool.name, "inputSchema"],
-            message: "Tool input must project to a JSON Schema object",
-          });
-        }
-      }
+      const tools = agentTools(value.tools, file, path, diagnostics);
       if (site === true) entryTools = tools;
       else stepTools.set(site, tools);
     }
@@ -154,14 +154,15 @@ export async function inspectModules(
           "code",
         );
     } else if (kind === "workflow") {
-      for (const step of value.steps)
+      visitSteps(value, (exec, name) =>
         visit(
-          { [step.name]: step.exec },
+          { [name]: exec },
           file,
-          [...path, "steps", step.name],
+          [...path, "steps", name],
           undefined,
-          site === true ? step.name : undefined,
-        );
+          site === true ? name : undefined,
+        ),
+      );
     }
     return kind;
   }
@@ -195,20 +196,28 @@ export async function inspectModules(
     )
       visit(target, file, [references.agent.export], "agent");
     else if (!answer.ok)
-      diagnostics.push(
-        ...answer.diagnostics.map((item) => ({ ...item, file })),
-      );
+      diagnostics.push(...answer.issues.map((item) => ({ ...item, file })));
   }
-  if (references.inputSchema) {
-    const file = join(stage, references.inputSchema.module);
-    const result = readSchema(
-      exports.get(file) ?? {},
-      references.inputSchema.export,
-    );
+  const entryNamespace = exports.get(entryFile) ?? {};
+  if (
+    entryKind !== "workflow" &&
+    Object.hasOwn(entryNamespace, "inputSchema")
+  ) {
+    inputSchema = { module: references.entry.module, export: "inputSchema" };
+    const result = readSchema(entryNamespace, inputSchema.export);
     if (!result.ok)
       diagnostics.push(
-        ...result.diagnostics.map((item) => ({ ...item, file })),
+        ...result.issues.map((item) => ({ ...item, file: entryFile })),
       );
+  }
+  if (references.fromEntryInput) {
+    const file = join(stage, references.fromEntryInput.module);
+    const result = readEntryTransform(
+      exports.get(file) ?? {},
+      references.fromEntryInput.export,
+    );
+    if (!result.ok)
+      diagnostics.push(...result.issues.map((item) => ({ ...item, file })));
   }
   for (const [file, namespace] of exports) {
     for (const [name, value] of Object.entries(namespace)) {
@@ -225,6 +234,7 @@ export async function inspectModules(
 
   return {
     ...(entryKind ? { entryKind } : {}),
+    ...(inputSchema && { inputSchema }),
     ...(entryTools === undefined && !stepTools.size
       ? {}
       : {

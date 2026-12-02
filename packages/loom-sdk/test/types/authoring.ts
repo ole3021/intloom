@@ -1,41 +1,29 @@
 import { z } from "zod";
-import {
-  agent,
-  type CodeContext,
-  type ExecInput,
-  type ExecOutput,
-  type CodeDefinition,
-  type CheckedEntry,
-  workflow,
-} from "../../src/index.ts";
-
+import { code, agent, workflow, type CodeContext } from "../../src/index.ts";
+import type {
+  ExecInput,
+  ExecOutput,
+  CheckedEntry,
+} from "../../src/framework.ts";
 const reviewer = agent({
   instructions: async (context) => `${context.mode}: ${context.prompt}`,
   resultSchema: z.object({ passed: z.boolean(), text: z.string() }),
 });
 const writer = agent({ instructions: "Write a report." });
-const adaptedAgent = agent({
-  instructions: "Plan a visit.",
-  inputTrans: (input: { readonly city: string }) => ({ prompt: input.city }),
-});
-const checkedAgent: CheckedEntry<typeof adaptedAgent, { city: string }> =
-  adaptedAgent;
-// @ts-expect-error The public schema has to supply the Agent adapter's input.
-const invalidAgent: CheckedEntry<typeof adaptedAgent, { city: number }> =
-  adaptedAgent;
-void [checkedAgent, invalidAgent];
-const extract = {
+// @ts-expect-error A Workflow must have at least one Step.
+workflow().build();
+const extract = code({
   name: "extract",
   fn: (input: { source: string }) => ({ text: input.source }),
   inputSchema: z.object({ source: z.string() }),
   description: "Extract text.",
-};
+});
 
 agent({
   instructions: "Delegate work.",
   tools: [
     extract,
-    { name: "ready", description: "Check readiness.", fn: () => true },
+    code({ name: "ready", description: "Check readiness.", fn: () => true }),
   ],
 });
 agent({
@@ -56,18 +44,18 @@ agent({
   instructions: "Check.",
   tools: [
     // @ts-expect-error A Code exposed as a tool needs a description.
-    { name: "no_description", fn: () => true },
+    code({ name: "no_description", fn: () => true }),
   ],
 });
 agent({
   instructions: "Check.",
   tools: [
     // @ts-expect-error A schema-less tool must accept the empty object.
-    {
+    code({
       name: "missing_schema",
       description: "Required input.",
       fn: (input: { text: string }) => input.text,
-    },
+    }),
   ],
 });
 // @ts-expect-error Structured Agent results must be JSON data.
@@ -77,7 +65,7 @@ agent({
   resultSchema: z.object({ note: z.string().optional() }),
 });
 
-const flow = workflow<string>()
+const flow = workflow()
   .step("write", { exec: writer })
   .step("review", {
     exec: reviewer,
@@ -92,7 +80,15 @@ const flow = workflow<string>()
   })
   .step("revise", {
     exec: writer,
-    input: { transform: (_, { steps }) => steps.review?.data.text ?? "" },
+    input: {
+      transform: (_, { steps }) => {
+        // @ts-expect-error Only earlier steps are visible.
+        steps.save;
+        // @ts-expect-error Branches can skip a previous step.
+        steps.review.data;
+        return steps.review?.data.text ?? "";
+      },
+    },
   })
   .step("save", {
     exec: writer,
@@ -102,37 +98,29 @@ const flow = workflow<string>()
     },
   })
   .build();
-
-workflow<string>()
-  .step("optional", {
+workflow()
+  .step("write", {
     exec: writer,
-    output: { transform: (value) => ({ data: value, next: "skip" }) },
-    next: { skip: "end" },
+    // @ts-expect-error A Step input mapping must return a valid Agent input.
+    input: { transform: () => 123 },
   })
-  .step("next", {
+  .build();
+workflow(z.object({ values: z.array(z.string()) }))
+  .step("start", {
+    exec: code({ fn: (input: { values: string[] }) => input.values.length }),
+  })
+  .step("write", {
     exec: writer,
-    // @ts-expect-error An unavailable Step result cannot be assumed to provide a prompt.
-    input: { transform: (_, { steps }) => steps.optional?.data },
-  });
-
-workflow<string>().step("write", {
-  exec: writer,
-  // @ts-expect-error A Step input mapping must return the execution input.
-  input: { transform: () => 123 },
-});
-
-workflow<{ values: string[] }>().step("write", {
-  exec: writer,
-  input: {
-    transform: (_, { input }) => {
-      // @ts-expect-error Workflow views are deeply readonly.
-      input.values.push("mutation");
-      return input.values.join(",");
+    input: {
+      transform: (_, { input }) => {
+        // @ts-expect-error Workflow views are deeply readonly.
+        input.values.push("mutation");
+        return input.values.join(",");
+      },
     },
-  },
-});
-
-export const main = {
+  })
+  .build();
+export const main = code({
   fn: async (input, context) => {
     await context.fs.write({
       path: "summary.md",
@@ -141,23 +129,36 @@ export const main = {
     return context.kernel.version;
   },
   outputSchema: z.string(),
-} satisfies CodeDefinition<import("../../src/index.ts").LoomInput, string>;
+});
 
 const entry: CheckedEntry<typeof main> = main;
-const rawDate = { fn: () => new Date() };
+const rawDate = code({ fn: () => new Date() });
+workflow()
+  .step("ready", { exec: code({ fn: () => true }) })
+  .build();
+workflow()
+  .step("date", {
+    // @ts-expect-error Raw results must cross the JSON boundary before a Step transform.
+    exec: rawDate,
+  })
+  .build();
 // @ts-expect-error No native Date can leave Exec, even before output validation.
 const nonJsonEntry: CheckedEntry<typeof rawDate> = rawDate;
 // @ts-expect-error The public schema's parsed input must be accepted by fn.
 const invalidInput: CheckedEntry<typeof extract, { source: number }> = extract;
-const badResult = { fn: () => 123, outputSchema: z.string() };
 // @ts-expect-error The output schema has to accept the raw result.
-const invalidOutput: CheckedEntry<typeof badResult> = badResult;
+code({ fn: () => 123, outputSchema: z.string() });
+const converted = code({
+  inputSchema: z.string().transform(Number),
+  outputSchema: z.string().transform(Number),
+  fn: (value) => value.toFixed(2),
+});
+void converted;
 const checked: CheckedEntry<typeof extract, { source: string }> = extract;
-void [entry, nonJsonEntry, invalidInput, invalidOutput, checked];
+void [entry, nonJsonEntry, invalidInput, checked];
 
 export async function checkContext(context: CodeContext) {
-  const runtime: import("../../src/index.ts").ExecutionRuntimeInfo =
-    context.runtime;
+  const runtime: CodeContext["runtime"] = context.runtime;
   // @ts-expect-error Runtime information fields are readonly.
   context.runtime.locale = "en-US";
   // @ts-expect-error The runtime information reference is readonly.
@@ -224,3 +225,16 @@ const output: ExecOutput<typeof reviewer> = {
   text: input.source,
 };
 void [output, flow];
+
+workflow()
+  .step("measure", {
+    exec: writer,
+    output: { transform: async (value) => ({ data: value.length }) },
+  })
+  .step("report", {
+    exec: writer,
+    input: {
+      transform: (_, { steps }) => steps.measure?.data.toFixed() ?? "",
+    },
+  })
+  .build();

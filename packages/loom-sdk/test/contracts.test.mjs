@@ -1,9 +1,8 @@
+import { agent, code, workflow } from "../dist/index.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { z } from "zod";
 import {
-  agent,
-  agentDefinitionSchema,
   askRequestSchema,
   createAnswerSchema,
   decodeUtf8,
@@ -15,11 +14,11 @@ import {
   loomInputSchema,
   loomManifestSchema,
   skillMetadataSchema,
-  workflow,
-  workflowDefinitionSchema,
   workflowStepResultSchema,
   TextEncodingError,
-} from "../dist/index.js";
+} from "../dist/framework.js";
+import { agentDefinitionSchema } from "../dist/exec/agent.js";
+import { workflowDefinitionSchema } from "../dist/exec/workflow.js";
 
 const manifest = {
   schemaVersion: "0.6",
@@ -39,22 +38,34 @@ test("shared readers select real definitions and schemas without running callbac
     throw new Error("must not parse");
   });
   const code = {
+    kind: "code",
     fn: () => {
       throw new Error("must not invoke");
     },
     outputSchema: schema,
   };
+  assert.equal(readDefinition({ helper: { fn: code.fn } }, "helper").ok, false);
   const namespace = { default: code, input: schema, helper: code.fn };
   assert.equal(readDefinition(namespace, "default", "code").value, code);
   assert.equal(readSchema(namespace, "input").value, schema);
   assert.equal(readDefinition(namespace, "default", "agent").ok, false);
   assert.equal(
-    readDefinition(namespace, "missing").diagnostics[0].code,
+    readDefinition(namespace, "missing").issues[0].code,
     "MISSING_EXPORT",
   );
   assert.equal(readDefinition(namespace, "helper").ok, false);
   assert.equal(readSchema(namespace, "default").ok, false);
-  assert.equal(readDefinition({ invalid: { fn: 1 } }, "invalid").ok, false);
+  const invalid = readDefinition(
+    { invalid: { kind: "code", fn: 1 } },
+    "invalid",
+  );
+  assert.equal(invalid.ok, false);
+  assert.deepEqual(invalid.issues[0].path, ["invalid", "fn"]);
+  assert.deepEqual(Object.keys(invalid.issues[0]).sort(), [
+    "code",
+    "message",
+    "path",
+  ]);
 });
 
 test("questions preserve executable validators and expose only serializable descriptions", () => {
@@ -180,7 +191,12 @@ test("Agent definitions retain callbacks and schemas without invoking them", () 
     ).success,
     false,
   );
-  const code = { name: "code", fn: (input) => input, description: "Code" };
+  const code = {
+    kind: "code",
+    name: "code",
+    fn: (input) => input,
+    description: "Code",
+  };
   assert.equal(
     agentDefinitionSchema.safeParse(
       agent({ instructions: "Go", tools: [code] }),
@@ -213,45 +229,41 @@ test("Agent definitions retain callbacks and schemas without invoking them", () 
 });
 
 test("Workflow declarations preserve functions and validate control graphs without executing", () => {
-  const exec = {
+  const exec = code({
     fn: async () => {
       throw new Error("Must not execute");
     },
-  };
+  });
   const transform = () => {
     throw new Error("Must not map");
   };
   const input = { transform };
-  const base = workflow().step("first", { exec, input });
-  const branch = base.step("branch", {
-    exec,
-    input,
-    next: { accept: "finish", stop: "_completed_" },
-  });
-  const flow = branch
-    .step("finish", {
+  const first = { name: "first", exec, input };
+  const flow = workflow()
+    .step(first.name, first)
+    .step("branch", {
       exec,
       input,
-      output: { transform },
+      next: { accept: "finish", stop: "_completed_" },
     })
+    .step("finish", { exec, input, output: { transform } })
     .build();
-  assert.equal(base.build().steps.length, 1);
-  assert.equal(workflowDefinitionSchema.safeParse(base).success, false);
   assert.equal(flow.steps[0].input.transform, transform);
   assert.equal(flow.steps[2].output.transform, transform);
   assert.equal(workflowDefinitionSchema.safeParse(flow).success, true);
-  const invalid = [
-    base.step("first", { exec, input }),
-    base.step("back", { exec, input, next: { retry: "first" } }),
-    base.step("missing", { exec, input, next: { go: "absent" } }),
-    base.step("fallback", { exec, input, next: null }),
-    base.step("legacy", { exec, input, when: () => true }),
-    base.step("_reserved_", { exec, input }),
-    base.step("async", { exec, input: async () => "x" }),
-  ];
-  for (const value of invalid)
+  for (const step of [
+    first,
+    { name: "first", exec, next: { retry: "first" } },
+    { name: "missing", exec, next: { go: "absent" } },
+    { name: "fallback", exec, next: null },
+    { name: "legacy", exec, when: () => true },
+    { name: "_reserved_", exec },
+    { name: "async", exec, input: async () => "x" },
+  ])
     assert.equal(
-      workflowDefinitionSchema.safeParse(value.build()).success,
+      workflowDefinitionSchema.safeParse(
+        workflow().step(first.name, first).step(step.name, step).build(),
+      ).success,
       false,
     );
   assert.equal(

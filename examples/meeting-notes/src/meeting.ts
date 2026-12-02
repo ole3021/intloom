@@ -1,12 +1,16 @@
-import {
-  absolutePathSchema,
-  agent,
-  workflow,
-  type CodeDefinition,
-  type ReadonlyData,
-} from "@intloom/loom-sdk";
+import { code, agent, workflow } from "@intloom/loom-sdk";
 import { z } from "zod";
 
+const absolutePathSchema = z
+  .string()
+  .refine(
+    (path) =>
+      !path.includes("\0") &&
+      (path.startsWith("/") ||
+        /^[A-Za-z]:[\\/]/.test(path) ||
+        /^\\\\[^\\]+\\[^\\]+/.test(path)),
+    "Expected an absolute path",
+  );
 const text = z.string().trim().min(1);
 export const inputSchema = z.union([
   z.strictObject({ prompt: text.describe("Original meeting text") }),
@@ -66,15 +70,16 @@ const reviewer = agent({
   resultSchema: reviewSchema,
 });
 
-type Input = z.output<typeof inputSchema>;
 type Draft = z.output<typeof draftSchema>;
-const prepare: CodeDefinition<Input, { source: string; date: string }> = {
+const prepare = code({
+  inputSchema,
   async fn(input, context) {
     if (context.mode !== "run") throw new Error("Meeting notes require a Run");
     const source =
       "prompt" in input
         ? input.prompt
         : await context.fs.read({ path: input.files[0] });
+    if (!source.trim()) return null;
     const parts = new Intl.DateTimeFormat("en-CA", {
       timeZone: context.runtime.timeZone,
       year: "numeric",
@@ -86,7 +91,7 @@ const prepare: CodeDefinition<Input, { source: string; date: string }> = {
       .join("-");
     return { source, date };
   },
-};
+});
 
 function inline(value: string) {
   return value
@@ -97,14 +102,8 @@ function inline(value: string) {
     .replace(/[\\`*_[\]|>]/gu, "\\$&");
 }
 
-const save: CodeDefinition<
-  {
-    date: string;
-    draft: ReadonlyData<Draft>;
-  },
-  string
-> = {
-  async fn({ date, draft }, context) {
+const save = code({
+  async fn({ date, draft }: { date: string; draft: Draft }, context) {
     const title = Array.from(
       draft.title
         .normalize("NFC")
@@ -131,17 +130,30 @@ const save: CodeDefinition<
     ].join("\n");
     for (let index = 1; ; index++) {
       const filename = `${base}${index === 1 ? "" : `-${index}`}.md`;
-      if (
-        (await context.storage.save({
-          filename,
+      try {
+        await context.fs.save({
+          path: filename,
           content,
           description: "Complete meeting minutes",
-        })) === "saved"
-      )
+        });
         return bullets;
+      } catch (error) {
+        if (
+          !(
+            error instanceof Error &&
+            error.name === "LoomError" &&
+            "details" in error &&
+            error.details &&
+            typeof error.details === "object" &&
+            "code" in error.details &&
+            error.details.code === "EEXIST"
+          )
+        )
+          throw error;
+      }
     }
   },
-};
+});
 
 function data<T>(result: { readonly data?: T } | undefined): T {
   if (result?.data === undefined)
@@ -149,8 +161,19 @@ function data<T>(result: { readonly data?: T } | undefined): T {
   return result.data;
 }
 
-export default workflow<Input>()
-  .step("prepare", { exec: prepare })
+export default workflow(inputSchema)
+  .step("prepare", {
+    exec: prepare,
+    output: {
+      transform: (material) =>
+        material
+          ? { data: material }
+          : {
+              error: "The selected file contains no meeting text.",
+              next: "_completed_",
+            },
+    },
+  })
   .step("analyze", {
     exec: analyst,
     input: {
@@ -215,8 +238,9 @@ export default workflow<Input>()
         verdict.passed
           ? { data: verdict }
           : {
-              error:
-                "The revised minutes did not pass review. No file was saved.",
+              error: verdict.issues
+                .map(({ problem, revision }) => `- ${problem} — ${revision}`)
+                .join("\n"),
               next: "_completed_",
             },
     },

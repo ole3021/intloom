@@ -30,11 +30,16 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
       process.env.npm_config_cache ?? join(scratch, "npm-cache"),
   };
 
-  function install(cwd, packages) {
+  function install(cwd, packages, overrides) {
     mkdirSync(cwd);
     writeFileSync(
       join(cwd, "package.json"),
-      JSON.stringify({ private: true, type: "module", dependencies: packages }),
+      JSON.stringify({
+        private: true,
+        type: "module",
+        dependencies: packages,
+        overrides,
+      }),
     );
     execFileSync(
       "npm",
@@ -49,27 +54,49 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     );
   }
 
+  const tools = join(scratch, "tools");
+  // Resolve unpublished transitive versions from the same archives as CI.
+  install(
+    tools,
+    { intloom: dependencies.intloom },
+    {
+      "@intloom/cli": dependencies["@intloom/cli"],
+      "@intloom/compiler": dependencies["@intloom/compiler"],
+      "@intloom/loom-sdk": dependencies["@intloom/loom-sdk"],
+    },
+  );
+  const lock = JSON.parse(
+    readFileSync(join(tools, "package-lock.json"), "utf8"),
+  );
+  assert.ok(
+    !Object.keys(lock.packages).some((path) =>
+      path.endsWith("node_modules/@intloom/kernel"),
+    ),
+  );
   const author = join(scratch, "author");
   const tripAuthorMetadata = JSON.parse(
     readFileSync(join(root, "examples/trip-planner/package.json"), "utf8"),
   );
   install(author, {
-    ...dependencies,
+    "@intloom/loom-sdk": dependencies["@intloom/loom-sdk"],
+    zod: tripAuthorMetadata.dependencies.zod,
     "@types/node": tripAuthorMetadata.devDependencies["@types/node"],
   });
   const authorOptions = { cwd: author, env, encoding: "utf8" };
-  for (const item of inventory.packages) {
-    const directory = join(author, "node_modules", item.name);
+  for (const item of inventory.packages.filter(
+    ({ name }) => name !== "@intloom/kernel",
+  )) {
+    const directory = join(tools, "node_modules", item.name);
     const installed = JSON.parse(
       readFileSync(join(directory, "package.json"), "utf8"),
     );
     assert.equal(item.version, version);
     assert.equal(installed.version, version);
-    if (
-      ["@intloom/loom-sdk", "@intloom/compiler", "@intloom/kernel"].includes(
-        item.name,
-      )
-    ) {
+    if (item.name === "@intloom/cli")
+      assert.deepEqual(installed.dependencies, {
+        "@intloom/compiler": version,
+      });
+    if (["@intloom/loom-sdk", "@intloom/compiler"].includes(item.name)) {
       assert.ok(
         readFileSync(join(directory, installed.exports["."].types)).length,
       );
@@ -80,7 +107,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
           "--eval",
           `await import(${JSON.stringify(item.name)});`,
         ],
-        authorOptions,
+        { ...authorOptions, cwd: tools },
       );
     }
     if (installed.bin) {
@@ -103,8 +130,40 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
       );
     }
   }
-  const cli = join(author, "node_modules/.bin/intloom");
+  execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "--eval",
+      `import assert from "node:assert/strict";import * as sdk from "@intloom/loom-sdk";import {readDefinition} from "@intloom/loom-sdk/framework";assert.deepEqual(Object.keys(sdk).sort(),["agent","code","workflow"]);assert.equal(readDefinition({main:sdk.code({fn(){}})},"main").kind,"code");`,
+    ],
+    authorOptions,
+  );
+  const cli = join(tools, "node_modules/.bin/intloom");
   assert.match(execFileSync(cli, ["--help"], authorOptions), /Usage:/);
+  const invalidProject = join(author, "invalid");
+  mkdirSync(invalidProject);
+  writeFileSync(
+    join(invalidProject, "package.json"),
+    JSON.stringify({ name: "invalid-loom", version: "1.0.0", type: "module" }),
+  );
+  writeFileSync(
+    join(invalidProject, "loom.yaml"),
+    'schemaVersion: "0.6"\nname: Invalid\nentry: ./missing.ts\nfromEntryInput: ./missing-input.ts\n',
+  );
+  for (const command of ["check", "build"]) {
+    const invalid = spawnSync(cli, [command, "--details"], authorOptions);
+    assert.equal(invalid.status, 2);
+    assert.equal(invalid.stdout, "");
+    const failed = spawnSync(cli, [command, invalidProject], authorOptions);
+    assert.equal(failed.status, 1);
+    assert.equal(failed.stdout, "");
+    const lines = failed.stderr.trim().split("\n");
+    assert.equal(lines.length, 4);
+    assert.match(lines[0], /^loom\.yaml: MISSING_MODULE \(entry\):/);
+    assert.match(lines[2], /^loom\.yaml: MISSING_MODULE \(fromEntryInput\):/);
+    for (const hint of [lines[1], lines[3]]) assert.match(hint, /^Hint: .+/);
+  }
 
   function packLoom(dist) {
     const [packed] = JSON.parse(
@@ -146,12 +205,15 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
       cpSync(join(root, "examples", name, file), join(project, file), {
         recursive: true,
       });
-    assert.match(
-      execFileSync(cli, ["check", project, "--details"], authorOptions),
-      new RegExp(`Entry: ${kind}`),
+    assert.equal(
+      execFileSync(cli, ["check", project], authorOptions).trim(),
+      `Checked ${project}`,
     );
-    assert.match(execFileSync(cli, ["build", project], authorOptions), /Built/);
     const dist = join(project, "dist");
+    assert.equal(
+      execFileSync(cli, ["build", project], authorOptions),
+      `Built ${dist}\n`,
+    );
     const metadata = JSON.parse(
       readFileSync(join(dist, "package.json"), "utf8"),
     );
@@ -224,17 +286,30 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
   );
   writeFileSync(
     join(projectAuthor, "loom.yaml"),
-    'schemaVersion: "0.6"\nname: Project fixture\nentry: ./src/main.ts\nusage: project\n',
+    'schemaVersion: "0.6"\nname: Project fixture\nentry: ./src/main.ts\nfromEntryInput: ./src/adapt.ts\nusage: project\n',
+  );
+  writeFileSync(
+    join(projectAuthor, "src/adapt.ts"),
+    `import type { LoomInput } from "@intloom/loom-sdk";
+    export default function adapt(input: LoomInput) { return input.prompt ?? "project"; }`,
   );
   writeFileSync(
     join(projectAuthor, "src/main.ts"),
     `
-    import type { CodeContext, LoomInput } from "@intloom/loom-sdk";
-    export default { async fn(input: LoomInput, context: CodeContext) {
+    import { code } from "@intloom/loom-sdk";
+    export default code({ async fn(text: string, context) {
       if (context.mode !== "run") throw new Error("Expected a Run");
-      await context.fs.write({ path: "project-result.txt", content: input.prompt ?? "project" });
+      if (text === "remember") {
+        await context.storage.set("draft", "this Run");
+        await context.storage.set("format", "纪要", {scope:"loom"});
+        return "remembered";
+      }
+      if (text === "recall") return JSON.stringify([
+        await context.storage.get("draft"), await context.storage.get("format", {scope:"loom"})
+      ]);
+      await context.fs.write({ path: "project-result.txt", content: text });
       return context.workDir;
-    } };
+    } });
   `,
   );
   assert.match(
@@ -286,7 +361,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     }),
   );
   const require = createRequire(
-    join(author, "node_modules/@intloom/compiler/dist/index.js"),
+    join(tools, "node_modules/@intloom/compiler/dist/index.js"),
   );
   const tsc = join(
     dirname(require.resolve("typescript/package.json")),

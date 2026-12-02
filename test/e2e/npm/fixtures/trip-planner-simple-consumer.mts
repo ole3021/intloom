@@ -1,7 +1,7 @@
 import type trip from "@intloom-example/trip-planner-simple";
 import { inputSchema } from "@intloom-example/trip-planner-simple";
-import type { KernelRuntime, NpmLoomBinding } from "@intloom/kernel";
-import type { ExecOutput } from "@intloom/loom-sdk";
+import type { KernelServer, NpmLoomBinding } from "@intloom/kernel";
+import type { ExecOutput } from "@intloom/loom-sdk/framework";
 
 const text: ExecOutput<typeof trip> =
   "Morning: a garden. Afternoon: a gallery.";
@@ -9,7 +9,7 @@ const text: ExecOutput<typeof trip> =
 const structured: ExecOutput<typeof trip> = { morning: "A garden" };
 void [text, structured];
 
-export async function plan(runtime: KernelRuntime) {
+export async function plan(runtime: KernelServer) {
   const { loom }: { loom: NpmLoomBinding } = await runtime.loadLoom({
     name: "@intloom-example/trip-planner-simple",
   });

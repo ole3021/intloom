@@ -36,10 +36,10 @@ export function StudioPreview({ copy }: { copy: HomeCopy }) {
   const Icon = icons[scene] ?? IconLibrary;
   return (
     <section id="client" className="chapter">
-      <SectionLabel number="06" meta="[ EXECUTION ENVIRONMENTS ]">
+      <SectionLabel number="04" meta="[ EXECUTION ENVIRONMENTS ]">
         {copy.studioLabel}
       </SectionLabel>
-      <div className="section-body author">
+      <div className="section-body studio">
         <div className={styles.introduction}>
           <h2>
             Intloom <em>Studio.</em>

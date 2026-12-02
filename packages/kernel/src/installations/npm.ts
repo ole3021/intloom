@@ -1,6 +1,6 @@
 import { lstat, readdir, realpath } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { loomIdSchema } from "@intloom/loom-sdk";
+import { loomIdSchema } from "@intloom/loom-sdk/framework";
 import { satisfies, validRange } from "semver";
 import { LoomError, toErrorData } from "../errors.ts";
 import {
@@ -233,8 +233,20 @@ export async function openNpmLooms(globalModulesDir: string | undefined) {
   }
 
   return {
+    async refresh() {
+      globalList = globalRoot ? await discoverGlobal(globalRoot) : [];
+      return structuredClone(globalList);
+    },
+    remember(name: string, bound: BoundLoom) {
+      globalList = [
+        ...globalList.filter((item) => item.packageName !== name),
+        listed(name, bound, "npm-global"),
+      ].sort((left, right) =>
+        left.packageName.localeCompare(right.packageName),
+      );
+    },
     async list(projectDir: string | undefined, dataDir: string) {
-      if (projectDir === undefined) return globalList;
+      if (projectDir === undefined) return structuredClone(globalList);
       const project = await readLoomProject(projectDir, dataDir);
       return Promise.all(
         Object.keys(project.looms)

@@ -29,9 +29,7 @@
     "node": "^22.22.0 || ^24.0.0 || ^26.0.0"
   },
   "dependencies": {
-    "@intloom/compiler": "workspace:*",
-    "@intloom/kernel": "workspace:*",
-    "@intloom/loom-sdk": "workspace:*"
+    "@intloom/compiler": "workspace:*"
   },
   "bin": {
     "intloom": "./dist/bin.js"

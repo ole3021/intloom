@@ -1,43 +1,15 @@
 import {
-  relativePathSchema,
   absolutePathSchema,
   compiledLoomSchema,
   loomIdSchema,
   packageIdentitySchema,
-  type CompiledLoom,
   type JsonValue,
   type LoomPermission,
   type LoomUsage,
   type PackageIdentity,
-} from "@intloom/loom-sdk";
+} from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import type { LoomErrorData } from "../errors.ts";
-
-export interface InstallationInput {
-  readonly directory: string;
-  readonly packagePath: string;
-  readonly source?: string;
-}
-
-export const installationInputSchema = z.strictObject({
-  directory: z.string().min(1),
-  packagePath: z.union([z.literal("."), relativePathSchema]),
-  source: z.string().min(1).optional(),
-});
-
-export interface Installation {
-  readonly package: PackageIdentity;
-  readonly directory: string;
-  readonly packagePath: string;
-  readonly manifest: CompiledLoom;
-  readonly source?: string;
-  readonly registeredAt: string;
-  readonly dependencies: readonly {
-    readonly path: string;
-    readonly name: string;
-    readonly version: string;
-  }[];
-}
 
 const bindingFields = {
   directory: absolutePathSchema,
@@ -69,6 +41,7 @@ export type NpmLoomBinding = z.infer<typeof npmLoomBindingSchema>;
 export type LoomBinding =
   | LocalLoomBinding
   | NpmLoomBinding
+  // Historical Runs retain the source and directory recorded when they started.
   | (PackageIdentity & {
       readonly source: "installed";
       readonly directory: string;

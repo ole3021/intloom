@@ -1,13 +1,14 @@
 import type project from "@intloom-fixture/project-loom";
 import type {
-  KernelRuntime,
+  KernelServer,
   LoomListEntry,
   NpmLoomBinding,
 } from "@intloom/kernel";
-import type { ExecInput } from "@intloom/loom-sdk";
+import type { ExecInput } from "@intloom/loom-sdk/framework";
+import type { LoomInput } from "@intloom/loom-sdk";
 
 export async function consumeProject(
-  runtime: KernelRuntime,
+  runtime: KernelServer,
   projectDir: string,
 ) {
   const candidates: readonly LoomListEntry[] = await runtime.listLooms({
@@ -22,9 +23,9 @@ export async function consumeProject(
     projectDir,
     name: eligible.packageName,
   });
-  const input = { prompt: "Archive fixture" } satisfies ExecInput<
-    typeof project
-  >;
+  const input = { prompt: "Archive fixture" } satisfies LoomInput;
+  const converted: ExecInput<typeof project> = input.prompt;
+  void converted;
   const { runId } = await runtime.startRun({ loom, input });
   return (await runtime.getRun(runId))?.loom;
 }

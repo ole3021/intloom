@@ -1,19 +1,19 @@
+import type { CompilerIssue } from "../contracts.ts";
 import { readFile, realpath } from "node:fs/promises";
 import { basename, join, relative, resolve } from "node:path";
 import {
-  type Diagnostic,
   type SkillMetadata,
   skillMetadataSchema,
-} from "@intloom/loom-sdk";
+} from "@intloom/loom-sdk/framework";
 import { parseDocument } from "yaml";
-import type { Inspection } from "../code/inspect.ts";
+import type { Inspection } from "../components/inspect.ts";
 import { schemaDiagnostics } from "../project/read.ts";
 import { isWithin, packagePath } from "../project/resolve.ts";
 
 export async function collectSkills(
   root: string,
   groups: Inspection["skillGroups"],
-  diagnostics: Diagnostic[],
+  diagnostics: CompilerIssue[],
 ): Promise<{ path: string; metadata: SkillMetadata }[]> {
   const skills = new Map<string, { path: string; metadata: SkillMetadata }>();
   for (const group of groups) {

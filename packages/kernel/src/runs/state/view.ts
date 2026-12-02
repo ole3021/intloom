@@ -1,13 +1,14 @@
-import type { AgentFacts, ExecutionResult } from "../executions/contracts.ts";
-import type { RunRecord } from "./contracts.ts";
-import type { RunResult } from "./result.ts";
+import type { AgentFacts, ExeResult } from "../../executions/contracts.ts";
+import type { RunRecord } from "../contracts.ts";
+import type { RunResult } from "../result.ts";
+import type { HistorySummary } from "../history/view.ts";
 
-export interface RunExecutionState {
-  readonly executionId: string;
+export interface ExeState {
+  readonly exeId: string;
   readonly kind: "code" | "agent";
   readonly createdAt: string;
   readonly completedAt?: string;
-  readonly result?: ExecutionResult;
+  readonly result?: ExeResult;
   readonly usage?: NonNullable<AgentFacts["usage"]>;
 }
 
@@ -16,7 +17,7 @@ export interface RunStateFields
     RunRecord,
     | "phase"
     | "updatedAt"
-    | "interactions"
+    | "questions"
     | "files"
     | "cleanupFailures"
     | "interruption"
@@ -26,7 +27,7 @@ export interface RunStateFields
     "previous" | "current" | "next"
   >;
   readonly elapsedMs?: number;
-  readonly conclusion?: ExecutionResult;
+  readonly conclusion?: ExeResult;
   readonly resultReady: boolean;
   readonly outputStatus?: RunResult["outputs"]["status"];
 }
@@ -34,8 +35,8 @@ export interface RunStateFields
 export interface RunState
   extends RunStateFields,
     Pick<RunRecord, "runId" | "loom" | "entryKind" | "createdAt"> {
-  readonly executions: readonly RunExecutionState[];
-  readonly agentExecutions: number;
+  readonly exes: readonly ExeState[];
+  readonly agentExes: number;
   readonly usage: Partial<
     Record<
       keyof NonNullable<AgentFacts["usage"]>,
@@ -50,13 +51,13 @@ export interface RunStateSnapshot {
   readonly cursor: string;
 }
 
-export interface ObserveRunStateOptions {
+export interface SubscribeRunStateOptions {
   readonly cursor: string;
   readonly signal?: AbortSignal;
 }
 
 export interface RunStateChange {
-  readonly set: Partial<RunStateFields>;
+  readonly set: Partial<RunStateFields & Pick<RunState, "agentExes" | "usage">>;
   readonly removed: readonly (
     | "workflow"
     | "elapsedMs"
@@ -64,7 +65,7 @@ export interface RunStateChange {
     | "outputStatus"
     | "interruption"
   )[];
-  readonly execution?: RunExecutionState;
+  readonly exe?: ExeState;
 }
 
 export interface RunStateUpdate {
@@ -73,6 +74,11 @@ export interface RunStateUpdate {
   readonly previousCursor: string;
   readonly cursor: string;
   readonly change: RunStateChange;
+}
+
+export interface RunStateEvent {
+  readonly entry: HistorySummary;
+  readonly updateState?: RunStateUpdate;
 }
 
 export class RunStateGapError extends Error {
@@ -84,18 +90,18 @@ export class RunStateGapError extends Error {
   }
 }
 
-export function summarizeExecutions(executions: readonly RunExecutionState[]) {
+export function summarizeExes(exes: readonly ExeState[]) {
   const usage: RunState["usage"] = {};
-  let agentExecutions = 0;
-  for (const execution of executions) {
-    if (execution.kind !== "agent") continue;
-    agentExecutions++;
+  let agentExes = 0;
+  for (const exe of exes) {
+    if (exe.kind !== "agent") continue;
+    agentExes++;
     for (const field of [
       "inputTokens",
       "outputTokens",
       "totalTokens",
     ] as const) {
-      const count = execution.usage?.[field];
+      const count = exe.usage?.[field];
       if (count === undefined) continue;
       const previous = usage[field];
       usage[field] = {
@@ -104,10 +110,10 @@ export function summarizeExecutions(executions: readonly RunExecutionState[]) {
       };
     }
   }
-  return { executions, agentExecutions, usage };
+  return { exes, agentExes, usage };
 }
 
-export function applyRunStateUpdate(
+export function mergeRunStateUpdate(
   snapshot: RunStateSnapshot,
   update: RunStateUpdate,
 ): RunStateSnapshot {
@@ -121,15 +127,13 @@ export function applyRunStateUpdate(
     throw new RunStateGapError(update.runId);
   const state = { ...snapshot.state, ...update.change.set };
   for (const key of update.change.removed) delete state[key];
-  const execution = update.change.execution;
-  if (execution) {
-    const executions = [...state.executions];
-    const index = executions.findIndex(
-      (item) => item.executionId === execution.executionId,
-    );
-    if (index < 0) executions.push(execution);
-    else executions[index] = execution;
-    Object.assign(state, summarizeExecutions(executions));
+  const exe = update.change.exe;
+  if (exe) {
+    const exes = [...state.exes];
+    const index = exes.findIndex((item) => item.exeId === exe.exeId);
+    if (index < 0) exes.push(exe);
+    else exes[index] = exe;
+    state.exes = exes;
   }
   return { state, revision: update.revision, cursor: update.cursor };
 }

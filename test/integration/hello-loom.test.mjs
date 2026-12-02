@@ -20,8 +20,21 @@ test("Hello accepts a trimmed, nonblank, single-line nickname of at most 50 char
     helloInputSchema.parse({ nickname: ` ${nickname} ` }).nickname,
     nickname,
   );
-  for (const nickname of ["", "Ada\nLovelace", "😀".repeat(51)]) {
-    assert.equal(helloInputSchema.safeParse({ nickname }).success, false);
+  for (const [nickname, message] of [
+    [42, "Enter your nickname as text."],
+    [" \t ", "Your nickname cannot be blank."],
+    [
+      "Ada\nLovelace",
+      "Use one line without control characters for your nickname.",
+    ],
+    ["😀".repeat(51), "Use at most 50 characters for your nickname."],
+  ]) {
+    const result = helloInputSchema.safeParse({ nickname });
+    assert.equal(result.success, false);
+    assert.deepEqual(
+      result.error.issues.map((issue) => issue.message),
+      [message],
+    );
   }
 });
 

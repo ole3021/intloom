@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { JsonValue, ReadonlyData } from "../json.ts";
+import type { LoomInput } from "../loom/input.ts";
 import { agentDefinitionSchema } from "./agent.ts";
 import { codeDefinitionSchema } from "./code.ts";
 import type { Exec, ExecInput, ExecOutput, ValidExec } from "./types.ts";
@@ -42,6 +43,7 @@ export interface WorkflowNode {
 
 export interface WorkflowDefinition<Input = unknown> {
   readonly kind: "workflow";
+  readonly inputSchema?: z.ZodType;
   readonly steps: readonly WorkflowNode[];
   readonly [workflowInput]?: Input;
 }
@@ -59,6 +61,7 @@ const boundarySchema = z.strictObject({
 export const workflowDefinitionSchema = z
   .strictObject({
     kind: z.literal("workflow"),
+    inputSchema: z.instanceof(z.ZodType).optional(),
     steps: z
       .array(
         z.strictObject({
@@ -96,7 +99,7 @@ export const workflowDefinitionSchema = z
   });
 
 type Schema = z.ZodType | undefined;
-type Before<I, S> = ReadonlyData<[keyof S] extends [never] ? I : S[keyof S]>;
+type Before<S> = ReadonlyData<[keyof S] extends [never] ? unknown : S[keyof S]>;
 type EffectiveInput<E, S> = S extends z.ZodType
   ? z.input<S>
   : E extends { inputSchema: infer Default extends z.ZodType }
@@ -116,8 +119,15 @@ type StepResult<T, Fallback> = [T] extends [never]
     ? Record<never, never>
     : T;
 
-export class WorkflowBuilder<Input, Steps = Record<never, never>> {
-  constructor(private readonly steps: readonly WorkflowNode[] = []) {}
+type PublicInput<S extends Schema> = S extends z.ZodType
+  ? z.output<S>
+  : LoomInput;
+
+class WorkflowBuilder<S extends Schema, Steps = Record<never, never>> {
+  constructor(
+    private readonly schema: S,
+    private readonly steps: readonly WorkflowNode[] = [],
+  ) {}
 
   step<
     const Name extends string,
@@ -132,34 +142,46 @@ export class WorkflowBuilder<Input, Steps = Record<never, never>> {
       readonly input?: {
         readonly schema?: In;
         readonly transform?: (
-          value: Before<Input, Steps>,
-          step: WorkflowView<Input, Steps>,
-        ) => EffectiveInput<E, In> | Promise<EffectiveInput<E, In>>;
+          value: Before<Steps>,
+          step: WorkflowView<PublicInput<S>, Steps>,
+        ) =>
+          | ReadonlyData<EffectiveInput<E, In>>
+          | Promise<ReadonlyData<EffectiveInput<E, In>>>;
       };
       readonly output?: {
         readonly schema?: Out;
         readonly transform?: (
           value: EffectiveOutput<E, Out>,
-          step: WorkflowView<Input, Steps>,
+          step: WorkflowView<PublicInput<S>, Steps>,
         ) => Result | Promise<Result>;
       };
       readonly next?: Readonly<Record<string, string>>;
     },
   ): WorkflowBuilder<
-    Input,
+    S,
     Steps & Record<Name, StepResult<Result, EffectiveOutput<E, Out>>>
   > {
-    return new WorkflowBuilder([
+    return new WorkflowBuilder(this.schema, [
       ...this.steps,
       { ...options, name } as WorkflowNode,
     ]);
   }
 
-  build(): WorkflowDefinition<Input> {
-    return { kind: "workflow", steps: this.steps };
+  build(
+    this: keyof Steps extends never ? never : WorkflowBuilder<S, Steps>,
+  ): WorkflowDefinition<PublicInput<S>> {
+    return {
+      kind: "workflow",
+      steps: this.steps,
+      ...(this.schema && { inputSchema: this.schema }),
+    };
   }
 }
 
-export function workflow<Input>() {
-  return new WorkflowBuilder<Input>();
+export function workflow(): WorkflowBuilder<undefined>;
+export function workflow<S extends z.ZodType>(
+  inputSchema: S,
+): WorkflowBuilder<S>;
+export function workflow(inputSchema?: z.ZodType) {
+  return new WorkflowBuilder(inputSchema);
 }

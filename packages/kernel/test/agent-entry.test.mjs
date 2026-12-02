@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
-import { createAgentAdapter } from "../dist/executions/agent.js";
+import { createAgentAdapter } from "../dist/executions/agent/model.js";
 import { runtimeFixture } from "./fixtures/runtime.mjs";
 
 const textAgent =
@@ -15,7 +15,6 @@ test("an Agent entry creates one observable Agent EXE and returns its terminal v
   const finish = Promise.withResolvers();
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "agent",
-    local: true,
     source: textAgent,
     async agent(request) {
       requested.resolve(request);
@@ -24,7 +23,7 @@ test("an Agent entry creates one observable Agent EXE and returns its terminal v
     },
   });
   const { runId } = await start({ prompt: "Two ideas for Suzhou." });
-  let executionId;
+  let exeId;
   try {
     assert.deepEqual(
       await Promise.race([
@@ -39,9 +38,9 @@ test("an Agent entry creates one observable Agent EXE and returns its terminal v
     assert.equal(active.entryKind, "agent");
     assert.equal(active.phase, "running");
     assert.equal(active.workflow, undefined);
-    executionId = active.entryExecutionId;
-    const [execution] = (await kernel.listExecutions({ runId })).entries;
-    assert.equal(execution.executionId, executionId);
+    exeId = active.entryExeId;
+    const [execution] = (await kernel.listExes({ runId })).entries;
+    assert.equal(execution.exeId, exeId);
     assert.equal(execution.kind, "agent");
     assert.deepEqual(execution.input, { prompt: "Two ideas for Suzhou." });
     assert.equal(execution.completion, undefined);
@@ -55,19 +54,17 @@ test("an Agent entry creates one observable Agent EXE and returns its terminal v
     data: "Morning: a garden. Afternoon: a gallery.",
   });
   assert.deepEqual(result.files, []);
-  const completed = await kernel.getExecution(executionId);
+  const completed = await kernel.getExe(exeId);
   assert.equal(completed.completion.value, result.value.data);
   assert.deepEqual(completed.completion.agent, facts);
-  assert.equal((await kernel.listExecutions({ runId })).entries.length, 1);
-  const events = (await kernel.listRunEvents(runId)).entries;
+  assert.equal((await kernel.listExes({ runId })).entries.length, 1);
+  const events = await kernel.listHistory(runId);
   assert.equal(
     events.some(({ type }) => type === "step"),
     false,
   );
   assert.deepEqual(
-    events
-      .filter(({ type }) => type === "execution")
-      .map(({ data }) => data.action),
+    events.filter(({ type }) => type === "exe").map(({ action }) => action),
     ["created", "completed"],
   );
   await assert.rejects(kernel.resumeRun(runId), /no failed Workflow Step/);
@@ -80,14 +77,15 @@ test("Agent entry adapts the parsed public input and validates the structured re
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "agent",
     inputSchema: true,
+    fromEntryInput: true,
     source: `
       let passes = 0;
       export const inputSchema = z.strictObject({ city: z.string().trim() })
         .transform(({ city }) => ({ city, pass: ++passes }));
+      export function adapt(input) { return { prompt: input.city + ":" + input.pass, instructions: "Use a single activity." }; }
       export default {
         kind: "agent",
         instructions() { throw new Error("the invocation override should win"); },
-        inputTrans(input) { return { prompt: input.city + ":" + input.pass, instructions: "Use a single activity." }; },
         resultSchema: z.strictObject({ count: z.number() })
           .transform(({ count }) => ({ count: count + 1 })),
       };
@@ -106,7 +104,7 @@ test("Agent entry adapts the parsed public input and validates the structured re
   assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
   assert.deepEqual(result.value, { data: { count: 3 } });
   const run = await kernel.getRun(runId);
-  const execution = await kernel.getExecution(run.entryExecutionId);
+  const execution = await kernel.getExe(run.entryExeId);
   assert.deepEqual(run.input, { city: " Suzhou " });
   assert.deepEqual(execution.input, {
     prompt: "Suzhou:1",
@@ -142,8 +140,8 @@ test("Agent input failures do not call the model or create EXEs", {
     const result = await kernel.waitRun(runId);
     assert.equal(result.execution.error.type, "validation");
     assert.match(result.execution.error.message, expected);
-    assert.equal((await kernel.getRun(runId)).entryExecutionId, undefined);
-    assert.deepEqual((await kernel.listExecutions({ runId })).entries, []);
+    assert.equal((await kernel.getRun(runId)).entryExeId, undefined);
+    assert.deepEqual((await kernel.listExes({ runId })).entries, []);
   }
   assert.equal(calls, 0);
 });
@@ -154,7 +152,7 @@ test("missing models, missing compiled tools and unprojectable results fail in A
   for (const [source, adapter, expected] of [
     [textAgent, false, /No Agent model is configured/],
     [
-      'export default { kind: "agent", instructions: "Plan.", tools: [{ name: "read", description: "Read text.", fn() {} }] };',
+      'export default { kind: "agent", instructions: "Plan.", tools: [{ name: "read", description: "Read text.", kind: "code", fn() {} }] };',
       true,
       /Agent tools do not match/,
     ],
@@ -179,7 +177,7 @@ test("missing models, missing compiled tools and unprojectable results fail in A
     const result = await kernel.waitRun(runId);
     assert.equal(result.execution.status, "failed");
     assert.match(result.execution.error.message, expected);
-    assert.deepEqual((await kernel.listExecutions({ runId })).entries, []);
+    assert.deepEqual((await kernel.listExes({ runId })).entries, []);
     assert.equal(calls, 0);
   }
 });
@@ -210,7 +208,7 @@ test("Agent rejects malformed JSON and schema violations without retrying or pub
     assert.equal(result.execution.error.details.stage, "output");
     assert.match(result.execution.error.message, expected);
     assert.equal(Object.hasOwn(result, "value"), false);
-    const [execution] = (await kernel.listExecutions({ runId })).entries;
+    const [execution] = (await kernel.listExes({ runId })).entries;
     assert.deepEqual(execution.completion.agent, facts);
     assert.equal(Object.hasOwn(execution.completion, "value"), false);
     assert.doesNotMatch(JSON.stringify(execution), /private-candidate/);
@@ -251,7 +249,7 @@ test("a length-limited reply is not accepted as a final result even when it cont
   assert.equal(result.execution.status, "failed");
   assert.match(result.execution.error.message, /complete final response/);
   assert.equal(Object.hasOwn(result, "value"), false);
-  const [execution] = (await kernel.listExecutions({ runId })).entries;
+  const [execution] = (await kernel.listExes({ runId })).entries;
   assert.equal(execution.completion.agent.usage.totalTokens, 15);
   assert.equal(calls, 1);
 });
@@ -287,7 +285,7 @@ test("cancelling an Agent entry aborts the host call and never publishes a late 
   assert.equal(result.execution.status, "cancelled");
   assert.equal(result.execution.error.message, "stop planning");
   assert.equal(Object.hasOwn(result, "value"), false);
-  const [execution] = (await kernel.listExecutions({ runId })).entries;
+  const [execution] = (await kernel.listExes({ runId })).entries;
   assert.equal(execution.completion.result.status, "cancelled");
   assert.equal(Object.hasOwn(execution.completion, "value"), false);
 });

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { readFile, realpath } from "node:fs/promises";
 import { join } from "node:path";
-import { applyRunStateUpdate, runResultSchema } from "@intloom/kernel";
+import { mergeRunStateUpdate, runResultSchema } from "@intloom/kernel";
 import { assertEntryRecords } from "./entry-records.mjs";
 
 const kernelModule = import.meta.resolve("@intloom/kernel");
 const { createAgentAdapter } = await import(
-  new URL("./executions/agent.js", kernelModule)
+  new URL("./executions/agent/model.js", kernelModule)
 );
 const { openRuntime } = await import(new URL("./runtime.js", kernelModule));
 const root = await realpath(process.cwd());
@@ -105,8 +105,8 @@ const kernel = await openRuntime(
             toolResults++;
             const {
               entries: [active],
-            } = await kernel.listExecutions({ status: "recorded" });
-            afterTool = await kernel.getExecution(active.executionId);
+            } = await kernel.listExes({ status: "recorded" });
+            afterTool = await kernel.getExe(active.exeId);
           }
           return {
             finishReason: "stop",
@@ -144,7 +144,7 @@ const kernel = await openRuntime(
 );
 try {
   assert.ok(process.argv[2]);
-  const local = await kernel.loadLocalLoom({ directory: process.argv[2] });
+  const local = await kernel.loadLoom({ directory: process.argv[2] });
   const installed = await kernel.loadLoom({ name });
   for (const { loom } of [local, installed]) {
     const { runId } = await kernel.startRun({
@@ -155,15 +155,19 @@ try {
     const result = runResultSchema.parse(await kernel.waitRun(runId));
     const finished = await kernel.getRunState(runId);
     assert.ok(snapshot.revision < finished.revision);
-    for await (const update of kernel.observeRunState(runId, {
-      cursor: snapshot.cursor,
-      signal: AbortSignal.timeout(10000),
-    })) {
-      snapshot = applyRunStateUpdate(snapshot, update);
+    for await (const { updateState: update } of kernel.subscribeRunState(
+      runId,
+      {
+        cursor: snapshot.cursor,
+        signal: AbortSignal.timeout(10000),
+      },
+    )) {
+      if (!update) continue;
+      snapshot = mergeRunStateUpdate(snapshot, update);
       if (snapshot.revision === finished.revision) break;
     }
     assert.deepEqual(snapshot, finished);
-    assert.equal(snapshot.state.agentExecutions, 1);
+    assert.equal(snapshot.state.agentExes, 1);
     assert.deepEqual(snapshot.state.usage.totalTokens, {
       known: 30,
       reportedBy: 1,
@@ -177,16 +181,16 @@ try {
     assert.deepEqual(result.value, { data: itinerary });
     assert.deepEqual(result.files, []);
     const execution = await assertEntryRecords(kernel, "agent", result);
-    const { entries: facts } = await kernel.listRunJournal(runId, {
-      executionId: execution.executionId,
-    });
+    const facts = (await kernel.listHistory(runId)).filter(
+      (item) => item.exeId === execution.exeId,
+    );
     assert.deepEqual(
       facts
         .filter((fact) => fact.type === "agent-receipt")
         .map((fact) => fact.usage.totalTokens),
       [30],
     );
-    assert.equal(afterTool.executionId, execution.executionId);
+    assert.equal(afterTool.exeId, execution.exeId);
     assert.equal(afterTool.completion, undefined);
     assert.deepEqual(afterTool.toolCalls, execution.toolCalls);
     assert.equal(execution.toolCalls.length, 1);
@@ -195,14 +199,19 @@ try {
     const identity = { callId, startedAt, name: "get_pace_guidance" };
     const settled = { ...identity, endedAt, status: "succeeded" };
     assert.deepEqual(execution.toolCalls, [settled]);
-    const { entries: events } = await kernel.listEvents(execution.executionId);
+    const events = facts.filter((item) => item.type === "tool-call");
     assert.deepEqual(
-      events.map(({ type }) => type),
-      ["recorded", "tool-call", "tool-call", "completed"],
+      events.map((item) => item.status),
+      ["running", "succeeded"],
     );
-    assert.deepEqual(events[1].data, { ...identity, status: "running" });
-    assert.deepEqual(events[2].data, settled);
-    assert.deepEqual(events[3].data, execution.completion);
+    assert.deepEqual(
+      (await kernel.getHistoryEntry(events[0].historyId)).data.call,
+      { ...identity, status: "running" },
+    );
+    assert.deepEqual(
+      (await kernel.getHistoryEntry(events[1].historyId)).data.call,
+      settled,
+    );
   }
   assert.equal(toolResults, 2);
   for (const [prompt, expected] of scriptedReplies.slice(0, 2)) {
@@ -242,14 +251,14 @@ try {
     );
     assert.equal(Object.hasOwn(result, "value"), false);
     assert.deepEqual(result.files, []);
-    const { entries } = await kernel.listExecutions({ runId });
+    const { entries } = await kernel.listExes({ runId });
     assert.equal(entries.length, 1);
     assert.equal(entries[0].toolCalls, undefined);
     assert.equal(Object.hasOwn(entries[0].completion, "value"), false);
   }
   assert.equal(requests, 8);
 } finally {
-  await kernel.close();
+  await kernel.stop();
 }
 console.log(
   "Trip Planner passed: installed Skill, managed Code tool, validated itinerary, and one Agent EXE per RUN.",

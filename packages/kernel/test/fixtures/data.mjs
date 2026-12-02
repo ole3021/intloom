@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -20,7 +20,6 @@ export async function prepared(
   await mkdir(join(directory, "node_modules/fixture-dependency"), {
     recursive: true,
   });
-  await mkdir(join(directory, "node_modules/.bin"), { recursive: true });
   await writeFile(
     join(directory, "package.json"),
     JSON.stringify({
@@ -44,7 +43,7 @@ export async function prepared(
   );
   await writeFile(
     join(directory, "main.js"),
-    'export { label } from "fixture-dependency"; export default { fn() {} };\n',
+    'export { label } from "fixture-dependency"; export default { kind: "code", fn() {} };\n',
   );
   await writeFile(
     join(directory, "assets/evidence.txt"),
@@ -62,11 +61,6 @@ export async function prepared(
   await writeFile(
     join(directory, "node_modules/fixture-dependency/index.js"),
     `export const label = ${JSON.stringify(version)};\n`,
-  );
-  await symlink(
-    "../fixture-dependency/index.js",
-    join(directory, "node_modules/.bin/fixture"),
-    "file",
   );
   return directory;
 }

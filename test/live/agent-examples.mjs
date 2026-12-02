@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
-import { createAgentAdapter } from "../../packages/kernel/dist/executions/agent.js";
+import { createAgentAdapter } from "../../packages/kernel/dist/executions/agent/model.js";
 import { openRuntime } from "../../packages/kernel/dist/runtime.js";
 import { tripChecks } from "./trip-checks.mjs";
 
@@ -198,24 +198,27 @@ try {
     receipt.status = res.status;
     return res;
   };
-  kernel = await openRuntime({ dataDir, agentModel: id }, async (...args) => {
-    const reply = await generate(...args);
-    const candidate = { ...reply.facts };
-    if (current.name !== "text") {
-      try {
-        JSON.parse(reply.text);
-        candidate.json = true;
-      } catch (error) {
-        candidate.json = false;
-        candidate.fenced = reply.text.trimStart().startsWith("```");
-        candidate.thinkTag = /<think>/i.test(reply.text);
-        candidate.jsonErrorPosition =
-          Number(error.message.match(/at position (\d+)/)?.[1]) || undefined;
+  kernel = await openRuntime(
+    { dataDir, modelOverrides: { default: { id } } },
+    async (...args) => {
+      const reply = await generate(...args);
+      const candidate = { ...reply.facts };
+      if (current.name !== "text") {
+        try {
+          JSON.parse(reply.text);
+          candidate.json = true;
+        } catch (error) {
+          candidate.json = false;
+          candidate.fenced = reply.text.trimStart().startsWith("```");
+          candidate.thinkTag = /<think>/i.test(reply.text);
+          candidate.jsonErrorPosition =
+            Number(error.message.match(/at position (\d+)/)?.[1]) || undefined;
+        }
       }
-    }
-    current.candidates.push(candidate);
-    return reply;
-  });
+      current.candidates.push(candidate);
+      return reply;
+    },
+  );
   for (const sample of cases.filter(
     (c) => !selected.length || selected.includes(c.name),
   )) {
@@ -226,7 +229,7 @@ try {
       http: [],
       candidates: [],
     };
-    const loaded = await kernel.loadLocalLoom({
+    const loaded = await kernel.loadLoom({
       directory: fileURLToPath(new URL(`${sample.loom}/dist/`, examples)),
     });
     const { runId } = await kernel.startRun({
@@ -242,7 +245,7 @@ try {
     } finally {
       clearTimeout(timeout);
     }
-    const agents = (await kernel.listExecutions({ runId })).entries.filter(
+    const agents = (await kernel.listExes({ runId })).entries.filter(
       (e) => e.kind === "agent",
     );
     const checks = await businessChecks(
@@ -280,7 +283,7 @@ try {
 } finally {
   globalThis.fetch = originalFetch;
   try {
-    await kernel?.close();
+    await kernel?.stop();
   } finally {
     await rm(dataDir, { recursive: true, force: true });
   }

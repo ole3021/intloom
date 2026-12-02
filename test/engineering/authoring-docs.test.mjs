@@ -4,7 +4,7 @@ import { basename } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parseDocument } from "yaml";
-import { skillMetadataSchema } from "../../packages/loom-sdk/src/skills.ts";
+import { skillMetadataSchema } from "../../packages/loom-sdk/src/loom/skills.ts";
 
 const authoring = new URL("../../docs/loom-authoring/", import.meta.url);
 const skillFile = new URL("SKILL.md", authoring);

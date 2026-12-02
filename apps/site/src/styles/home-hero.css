@@ -76,7 +76,7 @@
     padding-inline-start: 16px;
     border-inline-start: 1px solid var(--site-color-border);
     color: var(--site-color-muted);
-    font-size: clamp(24px, 2.7vw, 42px);
+    font-size: clamp(32px, 3.4vw, 54px);
     line-height: 1.22;
     letter-spacing: -0.025em;
     text-shadow: 0 1px 8px var(--bg);
@@ -205,7 +205,7 @@
       font-size: clamp(30px, 10.8cqi, 40px);
     }
     .hero-signature {
-      font-size: clamp(22px, 8cqi, 24px);
+      font-size: clamp(22px, 8.3cqi, 32px);
       padding-inline-start: 12px;
     }
     .hero-command {

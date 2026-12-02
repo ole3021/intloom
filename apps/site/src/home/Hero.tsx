@@ -77,7 +77,7 @@ export function Hero() {
             </span>
           </p>
           <div className="hero-command">
-            <TerminalLink href="#cli">{copy.seeExample}</TerminalLink>
+            <TerminalLink href="#cli">{copy.cliLink}</TerminalLink>
             <Command value={helloCommand} />
           </div>
           <p className="micro planned">{copy.proposed}</p>

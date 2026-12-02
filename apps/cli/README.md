@@ -1,10 +1,9 @@
 # IntLoom CLI
 
-The IntLoom CLI checks and builds Loom packages through `@intloom/compiler`. It does not expose a run command.
+The IntLoom CLI checks and builds Loom packages through its only direct framework dependency, `@intloom/compiler`. Looms that import `@intloom/loom-sdk` declare it in their own dependencies. Installing the CLI does not install Kernel.
 
 ```sh
 intloom check ./my-loom
-intloom check ./my-loom --details
 intloom build ./my-loom
 ```
 

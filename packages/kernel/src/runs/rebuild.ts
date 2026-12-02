@@ -1,12 +1,12 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { AgentFacts, ExecutionRecord } from "../executions/contracts.ts";
+import type { AgentFacts, ExeRecord } from "../executions/contracts.ts";
 import { withCompletion, withToolCall } from "../executions/records.ts";
 import { transaction } from "../persistence/database.ts";
 import type { RunFact, RunRecord } from "./contracts.ts";
-import { projectRun, type JournalMaterial } from "./projection.ts";
-import { projectRunState } from "./state.ts";
+import { projectRun, type HistoryMaterial } from "./projection.ts";
+import { projectRunState } from "./state/projection.ts";
 
-// Reads only the Journal and immutable migration material. Never invokes Loom code.
+// Reads only the History and immutable migration material. Never invokes Loom code.
 export function rebuildRun(database: DatabaseSync, runId: string) {
   return transaction(
     database,
@@ -15,14 +15,14 @@ export function rebuildRun(database: DatabaseSync, runId: string) {
         .prepare("SELECT * FROM run_journal_baselines WHERE run_id=?")
         .get(runId);
       let run: RunRecord | undefined;
-      const calls = new Map<string, ExecutionRecord>();
+      const calls = new Map<string, ExeRecord>();
       const receipts = new Map<string, AgentFacts>();
       if (baseline) {
         run = JSON.parse(baseline.record as string) as RunRecord;
         for (const exe of JSON.parse(
           baseline.executions as string,
-        ) as ExecutionRecord[])
-          calls.set(exe.executionId, exe);
+        ) as ExeRecord[])
+          calls.set(exe.exeId, exe);
       }
       const rows = database
         .prepare(`SELECT sequence,record,material FROM run_events WHERE run_id=? AND
@@ -33,28 +33,27 @@ export function rebuildRun(database: DatabaseSync, runId: string) {
           at: string;
         };
         if (fact.type === "agent-receipt")
-          receipts.set(fact.data.executionId, fact.data.facts);
+          receipts.set(fact.data.exeId, fact.data.facts);
         if (
           baseline &&
           Number(row.sequence) <= Number(baseline.through_sequence)
         )
           continue;
-        const material: JournalMaterial =
+        const material: HistoryMaterial =
           row.material === null ? {} : JSON.parse(row.material as string);
         if (fact.type === "created") run = fact.data;
         if (!run)
-          throw new Error("Journal is missing its Run creation or baseline");
+          throw new Error("History is missing its Run creation or baseline");
         run = projectRun(run, fact, fact.at, material);
-        if (fact.type === "execution" || fact.type === "tool-call") {
-          const id = fact.data.executionId;
+        if (fact.type === "exe" || fact.type === "tool-call") {
+          const id = fact.data.exeId;
           const existing = calls.get(id);
           if (fact.type === "tool-call" && existing)
             calls.set(id, withToolCall(existing, fact.data.call));
-          else if (material.createdExecution)
-            calls.set(id, material.createdExecution);
+          else if (material.createdExe) calls.set(id, material.createdExe);
           else if (material.completion && existing)
             calls.set(id, withCompletion(existing, material.completion));
-          else throw new Error("Journal is missing execution material");
+          else throw new Error("History is missing execution material");
         }
       }
       if (!run) throw new Error(`Run does not exist: ${runId}`);
@@ -62,10 +61,10 @@ export function rebuildRun(database: DatabaseSync, runId: string) {
       const state = projectRunState(
         run,
         executions.map((exe) => {
-          const usage = (receipts.get(exe.executionId) ?? exe.completion?.agent)
+          const usage = (receipts.get(exe.exeId) ?? exe.completion?.agent)
             ?.usage;
           return {
-            executionId: exe.executionId,
+            exeId: exe.exeId,
             kind: exe.kind,
             createdAt: exe.createdAt,
             ...(exe.completion && {
@@ -76,7 +75,7 @@ export function rebuildRun(database: DatabaseSync, runId: string) {
           };
         }),
       );
-      return { run, executions, state };
+      return { run, exes: executions, state };
     },
     "read",
   );

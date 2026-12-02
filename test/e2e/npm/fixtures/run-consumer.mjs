@@ -1,10 +1,11 @@
+// biome-ignore-all lint/suspicious/noUndeclaredEnvVars: The standalone consumer supplies an offline provider key in this process only.
 import assert from "node:assert/strict";
 import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  applyRunStateUpdate,
-  openKernel,
+  mergeRunStateUpdate,
+  startServer,
   runResultSchema,
 } from "@intloom/kernel";
 import { assertEntryRecords } from "./entry-records.mjs";
@@ -18,9 +19,9 @@ const kernelModule = import.meta.resolve("@intloom/kernel");
 const { version } = JSON.parse(
   await readFile(new URL("../package.json", kernelModule), "utf8"),
 );
-const hello = await openKernel({ dataDir: join(root, "hello-data") });
+const hello = await startServer({ dataDir: join(root, "hello-data") });
 try {
-  const { loom, input } = await hello.loadLocalLoom({
+  const { loom, input } = await hello.loadLoom({
     directory: directory("hello-loom"),
   });
   assert.equal(loom.version, version);
@@ -29,9 +30,9 @@ try {
   const invalid = await hello.startRun({ loom, input: { nickname: " " } });
   const rejected = await hello.waitRun(invalid.runId);
   assert.equal(rejected.execution.error.type, "validation");
-  assert.equal((await hello.getRun(invalid.runId)).entryExecutionId, undefined);
+  assert.equal((await hello.getRun(invalid.runId)).entryExeId, undefined);
   assert.deepEqual(
-    (await hello.listExecutions({ runId: invalid.runId })).entries,
+    (await hello.listExes({ runId: invalid.runId })).entries,
     [],
   );
 
@@ -45,7 +46,7 @@ try {
     status: "ready",
     result,
   });
-  const journal = await hello.listRunJournal(runId);
+  const history = await hello.listHistory(runId);
   const summaries = await hello.listRuns({ phase: "finished", limit: 1 });
   const second = await hello.listRuns({
     phase: "finished",
@@ -68,17 +69,18 @@ try {
     ].sort(),
   );
   assert.ok(!JSON.stringify(second).includes("Ada"));
-  assert.ok(!JSON.stringify(journal).includes("Ada"));
-  const finished = journal.entries.find((entry) => entry.type === "finished");
+  assert.ok(!JSON.stringify(history).includes("Ada"));
+  const finished = history.find((entry) => entry.type === "finished");
   assert.deepEqual(
-    (await hello.getRunJournal(finished.journalId)).data,
+    (await hello.getHistoryEntry(finished.historyId)).data,
     result,
   );
   if (!snapshot.state.resultReady) {
-    for await (const update of hello.observeRunState(runId, {
+    for await (const { updateState: update } of hello.subscribeRunState(runId, {
       cursor: snapshot.cursor,
     })) {
-      snapshot = applyRunStateUpdate(snapshot, update);
+      if (!update) continue;
+      snapshot = mergeRunStateUpdate(snapshot, update);
       if (snapshot.state.resultReady) break;
     }
   }
@@ -96,56 +98,55 @@ try {
   assert.equal(execution.metadata.runtime.nodeVersion, process.versions.node);
   assert.equal(execution.metadata.context.kernel.version, version);
   assert.equal(execution.metadata.context.loom.name, loom.name);
-  const { entries: events } = await hello.listEvents(execution.executionId);
   assert.deepEqual(
-    events.map(({ type }) => type),
-    ["recorded", "completed"],
+    history.filter((item) => item.type === "exe").map((item) => item.action),
+    ["created", "completed"],
   );
-  assert.deepEqual(events[1].data, execution.completion);
   assert.ok(result.value.includes("Ada"));
   assert.ok(result.value.includes(`Hello Loom: ${version}`));
 } finally {
-  await hello.close();
+  await hello.stop();
 }
 
 // Exercise the installed adapter and worker with an offline provider at the host boundary.
 const { createAgentAdapter } = await import(
-  new URL("./executions/agent.js", kernelModule)
+  new URL("./executions/agent/model.js", kernelModule)
 );
 const { openRuntime } = await import(new URL("./runtime.js", kernelModule));
 const tripName = "@intloom-example/trip-planner-simple";
 const tripPrompt = "Two ideas for Suzhou.";
 const tripText = "Morning: a garden. Afternoon: a gallery.";
 let tripCalls = 0;
-const planner = await openRuntime(
-  {
-    dataDir: join(root, "planner-data"),
-    globalModulesDir: join(root, "node_modules"),
-  },
-  createAgentAdapter(
-    {
-      specificationVersion: "v2",
-      provider: "offline",
-      modelId: "archived-trip-fixture",
-      supportedUrls: {},
-      async doGenerate(request) {
-        tripCalls++;
-        assert.notEqual(request.responseFormat?.type, "json");
-        assert.ok(JSON.stringify(request.prompt).includes(tripPrompt));
-        return {
-          finishReason: "stop",
-          content: [{ type: "text", text: tripText }],
-          usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
-          warnings: [],
-        };
+const planner = await startServer({
+  dataDir: join(root, "planner-data"),
+  globalModulesDir: join(root, "node_modules"),
+  modelOverrides: { default: { id: "openai/gpt-4o" } },
+});
+const fetchFromHost = globalThis.fetch;
+const previousKey = process.env.OPENAI_API_KEY;
+process.env.OPENAI_API_KEY = "offline-fixture";
+globalThis.fetch = async (input, init) => {
+  const request = new Request(input, init);
+  assert.equal(request.url, "https://api.openai.com/v1/responses");
+  const body = await request.json();
+  assert.equal(body.model, "gpt-4o");
+  assert.ok(JSON.stringify(body.input).includes(tripPrompt));
+  tripCalls++;
+  return Response.json({
+    id: `resp_${tripCalls}`,
+    model: body.model,
+    status: "completed",
+    output: [
+      {
+        type: "message",
+        role: "assistant",
+        id: `msg_${tripCalls}`,
+        content: [{ type: "output_text", text: tripText, annotations: [] }],
       },
-      doStream() {
-        throw new Error("Unexpected stream");
-      },
-    },
-    "offline/archived-trip-fixture",
-  ),
-);
+    ],
+    usage: { input_tokens: 10, output_tokens: 5 },
+  });
+};
 try {
   const [, , localBuild] = process.argv;
   assert.ok(localBuild);
@@ -155,7 +156,7 @@ try {
     )?.status,
     "available",
   );
-  const local = await planner.loadLocalLoom({ directory: localBuild });
+  const local = await planner.loadLoom({ directory: localBuild });
   const installed = await planner.loadLoom({ name: tripName });
   assert.equal(tripCalls, 0);
   assert.equal(local.loom.source, "local-build");
@@ -169,7 +170,7 @@ try {
     "validation",
   );
   assert.deepEqual(
-    (await planner.listExecutions({ runId: invalid.runId })).entries,
+    (await planner.listExes({ runId: invalid.runId })).entries,
     [],
   );
   assert.equal(tripCalls, 0);
@@ -188,15 +189,19 @@ try {
     assert.deepEqual(execution.input, { prompt: tripPrompt });
     assert.equal(execution.completion.agent.usage.totalTokens, 15);
     assert.equal(execution.toolCalls, undefined);
-    const { entries: events } = await planner.listEvents(execution.executionId);
-    assert.deepEqual(
-      events.map(({ type }) => type),
-      ["recorded", "completed"],
+    assert.equal(
+      (await planner.listHistory(runId)).filter(
+        (item) => item.exeId === execution.exeId && item.type === "exe",
+      ).length,
+      2,
     );
   }
   assert.equal(tripCalls, 2);
 } finally {
-  await planner.close();
+  globalThis.fetch = fetchFromHost;
+  if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
+  else process.env.OPENAI_API_KEY = previousKey;
+  await planner.stop();
 }
 
 const responses = [
@@ -239,7 +244,7 @@ const meeting = await openRuntime(
   createAgentAdapter(provider, "offline/archived-meeting-fixture"),
 );
 try {
-  const { loom, permissions } = await meeting.loadLocalLoom({
+  const { loom, permissions } = await meeting.loadLoom({
     directory: directory("meeting-notes"),
   });
   assert.equal(loom.version, version);
@@ -263,11 +268,11 @@ try {
   assert.deepEqual(result.value, { data: "- Confirm the rollout on Friday." });
   const run = await meeting.getRun(runId);
   assert.equal(run.entryKind, "workflow");
-  assert.equal(run.entryExecutionId, undefined);
+  assert.equal(run.entryExeId, undefined);
   assert.equal(run.phase, "finished");
   assert.deepEqual(run.result, result);
-  assert.equal(run.interactions.length, 0);
-  const { entries: executions } = await meeting.listExecutions({ runId });
+  assert.equal(run.questions.length, 0);
+  const { entries: executions } = await meeting.listExes({ runId });
   const date = new Intl.DateTimeFormat("en-CA", {
     timeZone: executions[0].metadata.context.runtime.timeZone,
     year: "numeric",
@@ -306,22 +311,26 @@ try {
   assert.equal(run.workflow.next, null);
   assert.deepEqual(run.workflow.steps.save, result.value);
 
-  const events = await Array.fromAsync(meeting.observeRun(runId));
+  const events = await Promise.all(
+    (await meeting.listHistory(runId)).map((item) =>
+      meeting.getHistoryEntry(item.historyId),
+    ),
+  );
   const trace = events.flatMap(({ type, data }) => {
     if (type === "step") return [[data.name, data.action]];
-    if (type === "execution") return [[data.executionId, data.action]];
+    if (type === "exe") return [[data.exeId, data.action]];
     if (type === "storage") return [["storage", data]];
     return [];
   });
   assert.deepEqual(
     trace,
     steps.flatMap((step, index) => {
-      const { executionId } = executions[index];
+      const { exeId } = executions[index];
       return [
         [step, "started"],
-        [executionId, "created"],
+        [exeId, "created"],
         ...(step === "save" ? [["storage", result.files[0]]] : []),
-        [executionId, "completed"],
+        [exeId, "completed"],
         [step, "committed"],
       ];
     }),
@@ -333,13 +342,13 @@ try {
   assert.equal(agents[0].metadata.runtime.nodeVersion, process.versions.node);
   assert.equal(responses.length, 0);
 } finally {
-  await meeting.close();
+  await meeting.stop();
 }
 
 const projectLoom = "@intloom-fixture/project-loom";
 const fallbackRoot = join(root, "global-use");
 await mkdir(fallbackRoot);
-const projectKernel = await openKernel({
+const projectKernel = await startServer({
   dataDir: join(root, "project-data"),
   globalModulesDir: join(root, "node_modules"),
 });
@@ -379,13 +388,10 @@ try {
       source,
     );
     assert.deepEqual(result.files, []);
-    assert.equal(
-      (await projectKernel.listExecutions({ runId })).entries.length,
-      1,
-    );
+    assert.equal((await projectKernel.listExes({ runId })).entries.length, 1);
   }
 } finally {
-  await projectKernel.close();
+  await projectKernel.stop();
 }
 console.log(
   `Archived ${version} Hello Code and Trip Planner Simple records, Meeting Step and Storage records, and project Loom bindings passed. Models were scripted.`,

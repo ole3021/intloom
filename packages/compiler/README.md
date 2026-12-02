@@ -1,45 +1,28 @@
 # @intloom/compiler
 
-The checking and build backend used by IntLoom authoring commands. It prepares project code, definitions, metadata and resources for distributable npm packages. The installed backend runs on the Node.js releases supported in [package.json](package.json); consumers do not need Bun to invoke it.
+## Check and build
 
-## Contract support
+`check(projectDir, options?)` and `build(projectDir, options?)` share one preparation pipeline. Both require a project directory; neither currently takes any option fields. Argument parsing, presentation and exit status belong to the [author CLI](../../docs/loom-authoring/references/authoring.md#4-check-and-build).
 
-The [Loom authoring reference](../../docs/loom-authoring/README.md) owns the package contract. Compiler accepts declaration format `0.6` without upgrading legacy declarations or output. The [implementation-status reference](../../docs/loom-authoring/references/status.md) distinguishes build checks from runtime support.
+`check` returns `{ passed: true }`; `build` returns `{ built: true, outputDir, loomJson }`, where `outputDir` is absolute and `loomJson` is the content of the emitted `loom.json`. A failure returns the corresponding flag set to `false` and a nonempty `issues` array. Each issue has a code and message, plus a location or suggestion when known. The public types are in `src/contracts.ts`.
 
-## Commands and library
+## Compilation stages
 
-Prefer the CLI's author entry points:
+`src/prepare.ts` owns the lifetime of a temporary working directory. No stage calls the Loom's business callbacks to check their results.
 
-```sh
-intloom check ./my-loom
-intloom check ./my-loom --details
-intloom build ./my-loom
-```
+| Stage | Input → result |
+| --- | --- |
+| `src/resolve.ts` | Project directory → validated package metadata, `loom.yaml` and resolved source references |
+| `src/analyze-source.ts` | Source package → compiled ESM, declarations and maps, checked runtime imports, component findings and file locations |
+| `src/assemble.ts` | Source and analysis → complete temporary package, including referenced Skills and `loom.json` |
+| `src/verify.ts` | Temporary package and analysis → check result from independently loading the delivered package |
 
-Compiler also provides `intloom-build check` and `intloom-build build` for direct use. With no arguments, `intloom-build` builds the current directory. Check/build accept an optional directory, defaulting to `.`. Both CLIs use the same command implementation; exit codes are 0 for success, 1 for project/check/build failures and 2 for usage errors.
+`src/typescript.ts` checks the entry against the source's public schema, or `LoomInput` when omitted. An optional manifest adapter is a compile root: check its callability without invoking it or requiring its return type to match the target. Analysis prepares metadata and ordinary resources before loading modules. Both loads start a fresh Node process and use the same traversal in `src/components/inspect.ts` and SDK readers. Verification reads the on-disk manifests and compares schema references, Skill references and Agent tool parameters across loads.
 
-```ts
-import { build, check } from "@intloom/compiler";
+## Writing dist/
 
-const result = await check({ projectDir: "./my-loom" });
-if (!result.ok) console.error(result.diagnostics);
+`check` never writes to `dist/`. Failures in any of the four stages preserve existing output. Only after verification does `build` call `writeOutput` in `src/write-output.ts`: it clears the output directory, even when the previous package had a different identity, and copies in the complete prepared package. A failure during this write is reported; previous files are not restored.
 
-const built = await build({ projectDir: "./my-loom" });
-if (built.ok) console.log(built.outputDir);
-```
+## Testing
 
-Library results are discriminated by `ok`. Success includes the manifest/inspection and empty diagnostics; failure includes diagnostics with a code, message and available file/field/line location. `--details` displays discovered definitions, the permission summary, Skills and resources. A check result does not certify business behavior.
-
-## Preparation and output
-
-Check and build share preparation. Compiler type-checks and emits the referenced module graph, including modules referenced only by `inputSchema`. It discovers definitions in a fresh process, prepares remaining materials and loads the completed package in a second fresh process.
-
-Compiler rejects direct native filesystem and child-process imports in emitted Loom modules before inspection. **Both inspections still execute module top-level code.** This is a static check and the processes are lifecycle/cache boundaries, not security sandboxes or Kernel RUNs. Compiler does not proactively invoke business functions, dynamic task instructions, schema callbacks or models; authors must keep business I/O inside execution functions.
-
-The optional project `tsconfig.json` is inherited. Current compilation enforces strict NodeNext/ES2022 checking, declaration emission, checked JavaScript and relative TypeScript import rewriting. Definitions/resources outside the referenced graph need explicit preparation; arbitrary business behavior is not statically evaluated.
-
-Check prepares temporary output and removes it without replacing `dist/`. Failed preparation preserves previous formal output. A successful build replaces compatible output from the same Loom and removes stale artifacts. Move an incompatible or unrelated nonempty `dist/` aside before building; Compiler does not overwrite it or upgrade it in place.
-
-Build output contains package metadata, `loom.json`, ESM, public declarations and prepared resources. Dependencies are not bundled; runtime, optional and peer dependencies remain in package metadata, while author scripts and development dependencies are omitted. Only installable dependency specs belong in distributable output. Functions and schemas stay in executable modules rather than being serialized into JSON.
-
-See the [package reference](../../docs/loom-authoring/references/package.md#distribution) and [verification guide](../../docs/loom-authoring/references/authoring.md#5-verify-what-will-be-delivered) for references, source maps and output metadata. Pack the successfully built output, not author source; independent installation and Kernel execution are not steps of Compiler preparation.
+Build the SDK dependency first. From this package, `bun run typecheck`, `bun run build` and `bun run test` check the public types, emit the library and exercise real projects through `check` and `build`. From the workspace root, `bun run test:e2e` checks the installed CLI and compiler, delivered declarations and installed Looms. Runtime behavior belongs to Kernel and the [authoring contract](../../docs/loom-authoring/README.md).

@@ -11,12 +11,13 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { TextEncodingError, withTempDir } from "@intloom/loom-sdk";
-import { createToolScope, LoomError } from "../dist/index.js";
+import { TextEncodingError } from "@intloom/loom-sdk/framework";
+import { createBoundToolScope } from "../dist/tools/scope.js";
+import { LoomError } from "../dist/index.js";
 
 async function scope(t, options = {}) {
   const directory = await mkdtemp(join(tmpdir(), "intloom-tools-"));
-  const tools = createToolScope({ tempDir: directory, ...options });
+  const tools = createBoundToolScope({ tempDir: directory, ...options });
   t.after(async () => {
     await tools.close();
     await rm(directory, { recursive: true, force: true });
@@ -126,17 +127,14 @@ test("cancellation stops a running process before temporary cleanup and blocks n
   timeout: 10_000,
 }, async (t) => {
   const tools = await scope(t);
-  let temporary;
-  const running = withTempDir(tools, async (directory) => {
-    temporary = directory;
-    return tools.process.run({
-      command: process.execPath,
-      args: [
-        "-e",
-        "process.on('SIGTERM',()=>{});require('node:fs').writeFileSync('ready','yes');setInterval(()=>{},1000)",
-      ],
-      cwd: directory,
-    });
+  const temporary = await tools.fs.mkdtemp({ directory: tools.tempDir });
+  const running = tools.process.run({
+    command: process.execPath,
+    args: [
+      "-e",
+      "process.on('SIGTERM',()=>{});require('node:fs').writeFileSync('ready','yes');setInterval(()=>{},1000)",
+    ],
+    cwd: temporary,
   });
   await Promise.all([
     assert.rejects(running, {
@@ -153,6 +151,7 @@ test("cancellation stops a running process before temporary cleanup and blocks n
       )
       .then(() => tools.cancel("User stopped validation")),
   ]);
+  assert.deepEqual(await tools.close(), []);
   assert.deepEqual(await readdir(tools.tempDir), []);
   await assert.rejects(tools.fs.read({ path: temporary }), LoomError);
   await assert.rejects(
@@ -194,23 +193,16 @@ test("cleanup stops managed process descendants and removes abandoned temporary 
   assert.throws(() => process.kill(descendant, 0), { code: "ESRCH" });
 });
 
-test("temporary cleanup preserves the primary error and records removal failures", {
+test("temporary cleanup records removal failures", {
   skip: process.getuid?.() === 0,
 }, async (t) => {
   const tools = await scope(t);
-  const primary = new Error("business failure");
   t.after(() => chmod(tools.tempDir, 0o700).catch(() => {}));
-  await assert.rejects(
-    withTempDir(tools, async () => {
-      await chmod(tools.tempDir, 0o500);
-      throw primary;
-    }),
-    (error) => error === primary,
-  );
-  assert.equal(tools.cleanupFailures.length, 1);
+  await tools.fs.mkdtemp({ directory: tools.tempDir });
+  await chmod(tools.tempDir, 0o500);
+  const failures = await tools.close();
+  assert.equal(failures.length, 1);
   await chmod(tools.tempDir, 0o700);
-  await tools.close();
-  assert.deepEqual(await readdir(tools.tempDir), []);
 });
 
 test("ordinary business errors do not change managed tool state", async (t) => {
@@ -257,20 +249,20 @@ test("interaction retries and deferrals retain identity and draft without resolv
     return answer;
   };
   const waiting = business();
-  const id = tools.interactions.list()[0].id;
+  const id = tools.interactions.list()[0].questionId;
   const invalid = tools.interactions.submit(id, {
     status: "answered",
     value: "a",
   });
   assert.equal(invalid.status, "pending");
-  assert.ok(invalid.interaction.issues.length);
+  assert.ok(invalid.question.issues.length);
   const deferred = tools.interactions.submit(id, { status: "deferred" });
-  assert.equal(deferred.interaction.status, "deferred");
-  assert.equal(deferred.interaction.draft, "a");
+  assert.equal(deferred.question.status, "deferred");
+  assert.equal(deferred.question.draft, "a");
   await Promise.resolve();
   assert.equal(preceding, 1);
   assert.equal(following, 0);
-  assert.equal(tools.interactions.list()[0].id, id);
+  assert.equal(tools.interactions.list()[0].questionId, id);
   assert.deepEqual(
     tools.interactions.submit(id, { status: "answered", value: "Ada" }),
     { status: "accepted" },
@@ -288,7 +280,7 @@ test("choices, custom feedback, skip, false confirmation and cancellation have d
     mode: "single",
     options,
   });
-  let id = tools.interactions.list()[0].id;
+  let id = tools.interactions.list()[0].questionId;
   for (const value of [
     { kind: "option", value: "unknown" },
     { kind: "custom", text: "other" },
@@ -310,7 +302,7 @@ test("choices, custom feedback, skip, false confirmation and cancellation have d
     options,
     allowCustom: true,
   });
-  id = tools.interactions.list()[0].id;
+  id = tools.interactions.list()[0].questionId;
   const values = [
     { kind: "option", value: "yes" },
     { kind: "custom", text: "other" },
@@ -325,7 +317,7 @@ test("choices, custom feedback, skip, false confirmation and cancellation have d
   tools.interactions.submit(id, { status: "answered", value: values });
   assert.deepEqual((await multiple).value, values);
   const confirmation = tools.user.ask({ question: "Agree?", mode: "confirm" });
-  tools.interactions.submit(tools.interactions.list()[0].id, {
+  tools.interactions.submit(tools.interactions.list()[0].questionId, {
     status: "answered",
     value: false,
   });
@@ -337,7 +329,7 @@ test("choices, custom feedback, skip, false confirmation and cancellation have d
     allowSkip: true,
     schema: { type: "string", minLength: 100 },
   });
-  tools.interactions.submit(tools.interactions.list()[0].id, {
+  tools.interactions.submit(tools.interactions.list()[0].questionId, {
     status: "skipped",
   });
   assert.deepEqual(await skip, { status: "skipped" });

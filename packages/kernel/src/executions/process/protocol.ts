@@ -4,21 +4,22 @@ import {
   compiledToolsSchema,
   definitionKindSchema,
   exportNameSchema,
-} from "@intloom/loom-sdk";
+} from "@intloom/loom-sdk/framework";
 import { z } from "zod";
-import { workflowProgressSchema } from "../runs/contracts.ts";
+import { thinkingSchema } from "@intloom/loom-sdk/framework";
+import { workflowProgressSchema } from "../../runs/contracts.ts";
 import {
-  executionContextInfoSchema,
-  executionMetadataSchema,
+  exeContextInfoSchema,
+  exeMetadataSchema,
   runtimeInfoSchema,
-} from "./contracts.ts";
-import { jsonText } from "../persistence/json.ts";
+} from "../contracts.ts";
+import { jsonText } from "../../persistence/json.ts";
 import {
   fromErrorData,
   LoomError,
   loomErrorDataSchema,
   toErrorData,
-} from "../errors.ts";
+} from "../../errors.ts";
 
 const referenceSchema = z.strictObject({
   module: absolutePathSchema,
@@ -26,7 +27,10 @@ const referenceSchema = z.strictObject({
 });
 const references = {
   entry: referenceSchema.extend({ kind: definitionKindSchema }),
-  inputSchema: referenceSchema.optional(),
+  inputSchema: referenceSchema
+    .extend({ property: z.literal("inputSchema").optional() })
+    .optional(),
+  fromEntryInput: referenceSchema.optional(),
 };
 export const bindingSchema = z.discriminatedUnion("mode", [
   z.strictObject({ mode: z.literal("inspect"), ...references }),
@@ -41,7 +45,7 @@ export const bindingSchema = z.discriminatedUnion("mode", [
     workflow: workflowProgressSchema.optional(),
     skills: z.record(z.string(), absolutePathSchema),
     tools: compiledToolsSchema.optional(),
-    ...executionContextInfoSchema.shape,
+    ...exeContextInfoSchema.shape,
   }),
 ]);
 export type RunProcessBinding = Extract<
@@ -49,17 +53,24 @@ export type RunProcessBinding = Extract<
   { mode: "run" }
 >;
 export const beginResultSchema = z.strictObject({
-  executionId: z.uuid(),
+  exeId: z.uuid(),
   input: z.json(),
-  metadata: executionMetadataSchema,
+  metadata: exeMetadataSchema,
 });
 export const beginCallSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("code"),
+    publicInput: z.json().optional(),
     input: z.json(),
     runtime: runtimeInfoSchema,
   }),
-  z.strictObject({ kind: z.literal("agent"), input: z.json() }),
+  z.strictObject({
+    kind: z.literal("agent"),
+    input: z.json(),
+    thinking: thinkingSchema.optional(),
+    json: z.boolean(),
+    tools: z.boolean(),
+  }),
 ]);
 export const inputDescriptionSchema = z.strictObject({
   kind: z.enum(["default", "custom"]),
@@ -68,8 +79,8 @@ export const inputDescriptionSchema = z.strictObject({
 const operationSchema = z.enum([
   "ready",
   "begin",
-  "journal.boundary",
-  "execution.complete",
+  "history.boundary",
+  "exe.complete",
   "workflow.prepare",
   "step.start",
   "step.commit",
@@ -81,7 +92,8 @@ const operationSchema = z.enum([
   "answer",
   "answer.confirm",
   "stop",
-  "interaction.update",
+  "question.update",
+  "fs.save",
   "fs.read",
   "fs.write",
   "fs.mkdir",

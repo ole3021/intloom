@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { JsonValue } from "../json.ts";
+import type { KeyValueStorage } from "./store.ts";
 
 export const storageSaveSchema = z.strictObject({
   filename: z
@@ -12,8 +14,16 @@ export const storageSaveSchema = z.strictObject({
   description: z.string().optional(),
 });
 
+interface StorageOptions {
+  readonly scope?: "run" | "loom";
+}
+
 export interface StorageTools {
-  save(
-    input: Readonly<z.input<typeof storageSaveSchema>>,
-  ): Promise<"saved" | "exists">;
+  get(key: string, options?: StorageOptions): Promise<JsonValue | undefined>;
+  set(key: string, value: JsonValue, options?: StorageOptions): Promise<void>;
+  delete(key: string, options?: StorageOptions): Promise<void>;
+  list(
+    options?: StorageOptions &
+      NonNullable<Parameters<KeyValueStorage["list"]>[0]>,
+  ): ReturnType<KeyValueStorage["list"]>;
 }

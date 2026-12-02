@@ -1,6 +1,7 @@
+import type { CompilerIssue } from "../contracts.ts";
 import { cp, lstat, mkdir, readdir, realpath } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
-import type { Diagnostic } from "@intloom/loom-sdk";
+
 import { isWithin, packagePath } from "../project/resolve.ts";
 
 export async function collectResources(
@@ -8,7 +9,7 @@ export async function collectResources(
   stage: string,
   paths: readonly string[],
   excluded: readonly string[],
-  diagnostics: Diagnostic[],
+  diagnostics: CompilerIssue[],
   copied = new Set<string>(),
 ): Promise<string[]> {
   const collected: string[] = [];

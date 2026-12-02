@@ -32,7 +32,7 @@ Check the installed SDK declarations and CLI/Kernel support against the status r
 
 Use Code for ordinary business logic, Agent for model work and Workflow for orchestration. Keep helpers inside the owning execution. Do not add an Agent/Skill, extra tools, schemas or demonstration scripts solely to show framework features.
 
-Declare public input once and reference its exported Zod schema. Use SDK public types without forcing a Code factory. Return Code business values directly; adapt Workflow results at Step boundaries. Leave host model/framework binding and runtime facts to Kernel.
+Declare public input in the entry source: export `inputSchema` for Code or Agent, or pass it to `workflow(schema)`. Select an optional package input adapter with `fromEntryInput` in `loom.yaml`. Return Code business values directly; adapt Workflow results at Step boundaries. Leave host model/framework binding and runtime facts to Kernel.
 
 Before Agent or Workflow work, read their agreed semantics and unresolved interface boundaries. Do not invent construction functions, callback signatures, error envelopes or compiled-manifest fields that are not finalized.
 

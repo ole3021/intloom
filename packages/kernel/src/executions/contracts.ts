@@ -8,7 +8,7 @@ import {
   type KernelInfo,
   type LoomInfo,
   type PackageIdentity,
-} from "@intloom/loom-sdk";
+} from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import { loomErrorDataSchema } from "../errors.ts";
 import {
@@ -16,16 +16,16 @@ import {
   type PageOptions,
 } from "../persistence/pagination.ts";
 
-export const executionIdSchema = z.uuid();
+export const exeIdSchema = z.uuid();
 
-export const executionResultSchema = z.discriminatedUnion("status", [
+export const exeResultSchema = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("succeeded") }),
   z.strictObject({
     status: z.enum(["failed", "cancelled"]),
     error: loomErrorDataSchema,
   }),
 ]);
-export type ExecutionResult = z.infer<typeof executionResultSchema>;
+export type ExeResult = z.infer<typeof exeResultSchema>;
 
 export const runtimeInfoSchema = z.strictObject({
   locale: z.string(),
@@ -35,23 +35,23 @@ export const runtimeInfoSchema = z.strictObject({
   nodeVersion: z.string(),
 });
 
-export const executionContextInfoSchema = z.strictObject({
+export const exeContextInfoSchema = z.strictObject({
   kernel: z.strictObject({ version: z.string() }),
   loom: packageIdentitySchema.extend({ schemaVersion: z.string() }),
   runtime: runtimeInfoSchema,
 });
-export interface ExecutionContextInfo {
+export interface ExeContextInfo {
   readonly kernel: KernelInfo;
   readonly loom: LoomInfo;
   readonly runtime: ExecutionRuntimeInfo;
 }
 
-export const executionMetadataSchema = z.strictObject({
-  context: executionContextInfoSchema,
+export const exeMetadataSchema = z.strictObject({
+  context: exeContextInfoSchema,
   runtime: runtimeInfoSchema,
 });
-export interface ExecutionMetadata {
-  readonly context: ExecutionContextInfo;
+export interface ExeMetadata {
+  readonly context: ExeContextInfo;
   readonly runtime: ExecutionRuntimeInfo;
 }
 
@@ -66,7 +66,7 @@ export const agentRequestSchema = z.strictObject({
 export type AgentRequest = z.infer<typeof agentRequestSchema>;
 
 export const agentToolInvocationSchema = z.strictObject({
-  executionId: executionIdSchema,
+  exeId: exeIdSchema,
   name: toolNameSchema,
   input: z.json(),
 });
@@ -123,97 +123,56 @@ export type AgentAdapter = (
   recordReceipt?: (facts: AgentFacts) => void,
 ) => Promise<{ text: string; facts: AgentFacts }>;
 
-const executionFields = {
-  package: packageIdentitySchema,
-  kind: z.enum(["code", "agent"]),
-  input: z.unknown().optional(),
-  parentId: executionIdSchema.optional(),
-  metadata: executionMetadataSchema.optional(),
-};
-export const executionAssociationSchema = z.discriminatedUnion("mode", [
-  z.strictObject({ mode: z.literal("chat") }),
-  z.strictObject({ mode: z.literal("run"), runId: executionIdSchema }),
-  z.strictObject({
-    mode: z.literal("patch"),
-    runId: executionIdSchema,
-    patchId: z.string().regex(/^PCH-\d{4,}$/),
-  }),
-]);
-export type ExecutionAssociation = z.infer<typeof executionAssociationSchema>;
-export type CreateExecution = {
-  readonly package: PackageIdentity;
-  readonly kind: "code" | "agent";
-  readonly input?: JsonValue;
-  readonly metadata?: ExecutionMetadata;
-} & (
-  | (ExecutionAssociation & { readonly parentId?: never })
-  | { readonly parentId: string; readonly mode?: never }
-);
-export const createExecutionSchema = z.union([
-  ...executionAssociationSchema.options.map((schema) =>
-    schema.extend({ ...executionFields, parentId: z.never().optional() }),
-  ),
-  z.strictObject({
-    ...executionFields,
-    parentId: executionIdSchema,
-  }),
-]);
+export type ExeAssociation =
+  | { mode: "run"; runId: string }
+  | { mode: "chat" }
+  | { mode: "patch"; runId: string; patchId: string };
 
-export interface CompleteExecution {
-  readonly result: ExecutionResult;
+export interface CompleteExe {
+  readonly result: ExeResult;
   readonly value?: JsonValue;
   readonly agent?: AgentFacts;
 }
 
-export const completeExecutionSchema = z.strictObject({
-  result: executionResultSchema,
+export const completeExeSchema = z.strictObject({
+  result: exeResultSchema,
   value: z.json().optional(),
   agent: agentFactsSchema.optional(),
 });
 
-export interface ExecResult extends CompleteExecution {
-  readonly metadata: ExecutionMetadata;
+export interface ExecResult extends CompleteExe {
+  readonly metadata: ExeMetadata;
 }
-export const execResultSchema = completeExecutionSchema.extend({
-  metadata: executionMetadataSchema,
+export const execResultSchema = completeExeSchema.extend({
+  metadata: exeMetadataSchema,
 });
 
-export interface ExecutionCompletion extends CompleteExecution {
+export interface ExeCompletion extends CompleteExe {
   readonly completedAt: string;
 }
 
-export type ExecutionRecord = ExecutionAssociation & {
+export type ExeRecord = ExeAssociation & {
   readonly package: PackageIdentity;
   readonly kind: "code" | "agent";
   readonly input?: JsonValue;
   readonly parentId?: string;
-  readonly executionId: string;
+  readonly exeId: string;
   readonly createdAt: string;
-  readonly metadata?: ExecutionMetadata;
+  readonly metadata?: ExeMetadata;
   readonly toolCalls?: readonly AgentToolCall[];
-  readonly completion?: ExecutionCompletion;
+  readonly completion?: ExeCompletion;
 };
 
-export interface ExecutionQuery extends PageOptions {
+export interface ExeQuery extends PageOptions {
   readonly loomId?: string;
   readonly runId?: string;
-  readonly mode?: ExecutionAssociation["mode"];
-  readonly status?: "recorded" | ExecutionResult["status"];
+  readonly mode?: ExeAssociation["mode"];
+  readonly status?: "recorded" | ExeResult["status"];
 }
 
-export const executionQuerySchema = pageOptionsSchema.extend({
+export const exeQuerySchema = pageOptionsSchema.extend({
   loomId: loomIdSchema.optional(),
-  runId: executionIdSchema.optional(),
+  runId: exeIdSchema.optional(),
   mode: z.enum(["chat", "run", "patch"]).optional(),
   status: z.enum(["recorded", "succeeded", "failed", "cancelled"]).optional(),
 });
-
-export type ExecutionEvent = {
-  readonly sequence: number;
-  readonly executionId: string;
-  readonly at: string;
-} & (
-  | { readonly type: "recorded"; readonly data: ExecutionRecord }
-  | { readonly type: "completed"; readonly data: ExecutionCompletion }
-  | { readonly type: "tool-call"; readonly data: AgentToolCall }
-);

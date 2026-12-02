@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   lstat,
+  link,
   stat,
   readFile,
   writeFile,
@@ -17,20 +18,16 @@ import {
   fileInputs,
   type FileInfo,
   type FileTools,
-} from "@intloom/loom-sdk";
-import { isWithin } from "../paths.ts";
+} from "@intloom/loom-sdk/framework";
+import { isWithin, resolvePath } from "../paths.ts";
+import { LoomError } from "../errors.ts";
+import type { RunFile } from "../runs/result.ts";
 import type { Processes } from "./processes.ts";
 
 export interface CleanupFailure {
   readonly path: string;
   readonly message: string;
 }
-
-export type AuthorizeFile = (
-  path: string,
-  operation: "read" | "write" | "remove",
-  followFinal?: boolean,
-) => Promise<string>;
 
 function fileType(info: {
   isFile(): boolean;
@@ -49,7 +46,7 @@ function fileType(info: {
 export function createFileTools(
   signal: AbortSignal,
   processes: Processes,
-  authorize: AuthorizeFile = async (path) => path,
+  onSave?: (file: RunFile) => void,
 ) {
   const directories = new Set<string>();
   const operations = new Set<Promise<unknown>>();
@@ -82,17 +79,70 @@ export function createFileTools(
     }
   };
   const tools: FileTools = {
+    save: (input) =>
+      track(async () => {
+        const {
+          path: target,
+          content,
+          overwrite,
+          description,
+        } = fileInputs.save.parse(input);
+        const temporary = join(
+          dirname(target),
+          `.intloom-save-${randomUUID()}`,
+        );
+        let change: RunFile["change"] = "created";
+        try {
+          const path = await resolvePath(target, dirname(target), false);
+          await writeFile(temporary, encodeUtf8(content), {
+            flag: "wx",
+            signal,
+          });
+          signal.throwIfAborted();
+          try {
+            await link(temporary, path);
+          } catch (cause) {
+            if ((cause as NodeJS.ErrnoException).code !== "EEXIST") throw cause;
+            if (!overwrite)
+              throw new LoomError(
+                "execution",
+                "The target file already exists",
+                {
+                  details: { code: "EEXIST", path },
+                },
+              );
+            await rename(temporary, path);
+            change = "overwritten";
+          }
+          if (![...directories].some((directory) => isWithin(directory, path)))
+            onSave?.({
+              path,
+              change,
+              ...(description !== undefined && { description }),
+            });
+        } catch (cause) {
+          if (cause instanceof LoomError) throw cause;
+          const code = (cause as NodeJS.ErrnoException).code;
+          throw new LoomError(
+            "execution",
+            "Could not save the requested file",
+            { cause, details: { path: target, ...(code && { code }) } },
+          );
+        } finally {
+          await rm(temporary, { force: true }).catch((error) =>
+            record(temporary, error),
+          );
+        }
+      }),
     read: (input) =>
       track(async () => {
-        const request = fileInputs.read.parse(input);
-        const path = await authorize(request.path, "read");
+        const { path } = fileInputs.read.parse(input);
         signal.throwIfAborted();
         return decodeUtf8(await readFile(path, { signal }));
       }),
     write: (input) =>
       track(async () => {
-        const { path: requested, content } = fileInputs.write.parse(input);
-        const path = await authorize(requested, "write");
+        const { path, content } = fileInputs.write.parse(input);
         signal.throwIfAborted();
         const bytes = encodeUtf8(content);
         const temporary = join(dirname(path), `.intloom-write-${randomUUID()}`);
@@ -108,20 +158,13 @@ export function createFileTools(
       }),
     mkdir: (input) =>
       track(async () => {
-        const request = fileInputs.mkdir.parse(input);
-        const path = await authorize(request.path, "write");
+        const { path } = fileInputs.mkdir.parse(input);
         signal.throwIfAborted();
         await mkdir(path, { recursive: true });
       }),
     stat: (input) =>
       track(async () => {
-        const { path: requested, followSymlinks } =
-          fileInputs.stat.parse(input);
-        const path = await authorize(
-          requested,
-          "read",
-          followSymlinks ?? false,
-        );
+        const { path, followSymlinks } = fileInputs.stat.parse(input);
         signal.throwIfAborted();
         try {
           const info = await (followSymlinks ? stat : lstat)(path);
@@ -133,8 +176,7 @@ export function createFileTools(
       }),
     list: (input) =>
       track(async () => {
-        const request = fileInputs.list.parse(input);
-        const path = await authorize(request.path, "read");
+        const { path } = fileInputs.list.parse(input);
         signal.throwIfAborted();
         return (await readdir(path, { withFileTypes: true })).map((entry) => ({
           name: entry.name,
@@ -143,9 +185,7 @@ export function createFileTools(
       }),
     mkdtemp: (input) =>
       track(async () => {
-        const { directory: requested, prefix } =
-          fileInputs.mkdtemp.parse(input);
-        const directory = await authorize(requested, "write");
+        const { directory, prefix } = fileInputs.mkdtemp.parse(input);
         signal.throwIfAborted();
         const path = await mkdtemp(join(directory, prefix ?? "loom-"));
         directories.add(path);
@@ -153,8 +193,7 @@ export function createFileTools(
       }),
     remove: (input) =>
       track(async () => {
-        const { path: requested, recursive } = fileInputs.remove.parse(input);
-        const path = await authorize(requested, "remove", false);
+        const { path, recursive } = fileInputs.remove.parse(input);
         if (directories.has(path) && recursive) return removeTemporary(path);
         signal.throwIfAborted();
         await processes.stop(path);

@@ -1,40 +1,17 @@
-import { execFile, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { Peer, type RequestHandler } from "./protocol.ts";
-import { dependencyReadRoots } from "../installations/dependencies.ts";
 
 export async function launchExecution(options: {
   nodePath: string;
-  readRoots: readonly string[];
   workDir: string;
   env: Readonly<Record<string, string>>;
   handle: RequestHandler;
   onProcess: (pid: number, active: boolean) => void;
 }) {
-  const kernelRoot = fileURLToPath(new URL("../../", import.meta.url));
-  const roots = new Set([
-    ...(await dependencyReadRoots(kernelRoot, ["@intloom/loom-sdk", "zod"])),
-    ...options.readRoots,
-  ]);
-  const allowNet =
-    options.nodePath === process.execPath && !process.versions.bun
-      ? process.allowedNodeEnvironmentFlags.has("--allow-net")
-      : (
-          await promisify(execFile)(
-            options.nodePath,
-            ["-p", "process.allowedNodeEnvironmentFlags.has('--allow-net')"],
-            { env: options.env },
-          )
-        ).stdout.trim() === "true";
   const child = spawn(
     options.nodePath,
-    [
-      "--permission",
-      ...(allowNet ? ["--allow-net"] : []),
-      ...[...roots].map((path) => `--allow-fs-read=${path}`),
-      fileURLToPath(new URL("./runner.js", import.meta.url)),
-    ],
+    [fileURLToPath(new URL("./runner.js", import.meta.url))],
     {
       cwd: options.workDir,
       env: options.env,

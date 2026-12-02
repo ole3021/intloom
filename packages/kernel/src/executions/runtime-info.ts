@@ -1,4 +1,4 @@
-import type { ExecutionRuntimeInfo } from "@intloom/loom-sdk";
+import type { ExecutionRuntimeInfo } from "@intloom/loom-sdk/framework";
 
 export function getRuntimeInfo(): ExecutionRuntimeInfo {
   const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();

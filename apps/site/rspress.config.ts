@@ -5,7 +5,7 @@ import { defineConfig } from "@rspress/core";
 import { parseCatalog } from "./config/catalog.ts";
 import { documentation, readingFiles, repository } from "./config/docs.ts";
 
-import { homeCopy, helloCommand, subtitleText } from "./content/home.ts";
+import { cliRelease, homeCopy, subtitleText } from "./content/home.ts";
 
 const site = fileURLToPath(new URL("./", import.meta.url));
 const docs = documentation();
@@ -115,19 +115,28 @@ export default defineConfig({
                 ],
                 ["features", copy.featureHeading, copy.featureIntro],
                 [
-                  "cli",
-                  copy.cliLabel,
-                  `${copy.cliIntro} ${helloCommand} · intloom-dev check · intloom-dev build`,
+                  "example",
+                  copy.example.title,
+                  [
+                    copy.example.intro,
+                    ...copy.example.runs.map(
+                      (run) => `${run.input} ${run.finding} ${run.result}`,
+                    ),
+                  ].join(" "),
                 ],
                 [
-                  "looms",
-                  copy.catalogHeading,
-                  catalog
-                    .map((item) => `${item.title} ${item.summary[lang]}`)
+                  "cli",
+                  copy.cliLabel,
+                  `${copy.cliTitle} ${cliRelease} ${copy.cliInstall} ${copy.cliInstallNote} ${copy.cliStart} · intloom startup · ${copy.cliRun} ${copy.cliRunNote} ${copy.cliDevNote}`,
+                ],
+                ["client", "Intloom Studio", copy.studioIntro],
+                [
+                  "faq",
+                  copy.faqTitle,
+                  copy.faq
+                    .map(({ question, answer }) => `${question} ${answer}`)
                     .join(" "),
                 ],
-                ["author", copy.authorLabel, copy.authorBody],
-                ["client", "Intloom Studio", copy.studioIntro],
               ] as const)
             : catalog.map(
                 (item) =>

@@ -1,6 +1,5 @@
 import {
   IconRobot as Bot,
-  IconCode as Code,
   IconNotebook as Notebook,
   IconTools as ToolKit,
 } from "@tabler/icons-react";
@@ -8,10 +7,8 @@ import type { CSSProperties } from "react";
 import s from "./visuals.module.css";
 
 const parts = [
-  { label: "Agent", Icon: Bot, x: 52, y: 57, dx: -16, dy: -12 },
-  { label: "Skill", Icon: Notebook, x: 123, y: 57, dx: 16, dy: -12 },
-  { label: "Tool", Icon: ToolKit, x: 52, y: 108, dx: -16, dy: 12 },
-  { label: "Code", Icon: Code, x: 123, y: 108, dx: 16, dy: 12 },
+  { label: "Skill", Icon: Notebook, x: 52, dx: -12 },
+  { label: "Tool", Icon: ToolKit, x: 123, dx: 12 },
 ] as const;
 
 export function CompositionVisual({ zh }: { zh: boolean }) {
@@ -21,11 +18,16 @@ export function CompositionVisual({ zh }: { zh: boolean }) {
       <path className={s.guide} d="M42 161h156M31 100h11m156 0h11" />
       <circle className={s.contact} cx="30" cy="100" r="2.5" />
       <circle className={s.contact} cx="210" cy="100" r="2.5" />
-      {parts.map(({ label, Icon, x, y, dx, dy }) => (
-        <g key={label} transform={`translate(${x} ${y})`}>
+      <Bot className={s.glyph} x="88" y="59" size={22} />
+      <text className={s.name} x="115" y="75">
+        Agent
+      </text>
+      <path className={s.guide} d="M120 84v12M84 108V96h72v12" />
+      {parts.map(({ label, Icon, x, dx }) => (
+        <g key={label} transform={`translate(${x} 108)`}>
           <g
             className={s.assemble}
-            style={{ "--dx": `${dx}px`, "--dy": `${dy}px` } as CSSProperties}
+            style={{ "--dx": `${dx}px`, "--dy": "8px" } as CSSProperties}
           >
             <rect className={s.tile} width="65" height="45" rx="2" />
             <Icon className={s.glyph} x="23" y="4" size={19} />

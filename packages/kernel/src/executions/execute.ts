@@ -1,4 +1,4 @@
-import type { CodeContext, CodeFn } from "@intloom/loom-sdk";
+import type { CodeContext, CodeFn } from "@intloom/loom-sdk/framework";
 
 export async function executeCode<Input, Output>(
   fn: CodeFn<Input, Output>,

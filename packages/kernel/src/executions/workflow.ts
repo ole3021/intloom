@@ -1,23 +1,24 @@
-import { workflowStepResultSchema } from "@intloom/loom-sdk";
+import { workflowStepResultSchema } from "@intloom/loom-sdk/framework";
 import { fromErrorData, LoomError } from "../errors.ts";
 import { workflowProgressSchema } from "../runs/contracts.ts";
-import { invokeAgent, type WorkerBindings } from "./agent-call.ts";
+import { execAgent, type WorkerBindings } from "./agent/call.ts";
 import {
-  invokeCode,
+  execCode,
   parseBoundary,
   prepareCall,
+  transformEntryInput,
   validateData,
   validateBoundaryData,
 } from "./call.ts";
 import { executionContext } from "./context.ts";
 import { observeBoundary } from "./boundary.ts";
-import type { CompleteExecution, ExecResult } from "./contracts.ts";
+import type { CompleteExe, ExecResult } from "./contracts.ts";
 import { getRuntimeInfo } from "./runtime-info.ts";
 import {
   beginResultSchema,
   type Peer,
   type RunProcessBinding,
-} from "./protocol.ts";
+} from "./process/protocol.ts";
 
 function freezeView<T>(value: T): T {
   if (typeof value !== "object" || value === null) return value;
@@ -30,7 +31,7 @@ export async function callWorkflow(
   peer: Peer,
   signal: AbortSignal,
   worker: WorkerBindings,
-): Promise<CompleteExecution> {
+): Promise<CompleteExe> {
   let prepared: Awaited<ReturnType<typeof prepareCall>>;
   try {
     prepared = await prepareCall(binding);
@@ -47,10 +48,17 @@ export async function callWorkflow(
     const input = await observeBoundary(peer, "entry.input.schema", () =>
       parseBoundary(prepared.inputSchema, binding.input, "input"),
     );
-    await validateBoundaryData(peer, input, "input");
+    const validated = await validateBoundaryData(peer, input, "input");
+    const firstInput = binding.fromEntryInput
+      ? await transformEntryInput(binding.fromEntryInput, validated, peer)
+      : undefined;
     signal.throwIfAborted();
     progress = workflowProgressSchema.parse(
-      await peer.request("workflow.prepare", { input, first: nodes[0]?.name }),
+      await peer.request("workflow.prepare", {
+        input,
+        first: nodes[0]?.name,
+        ...(firstInput === undefined ? {} : { firstInput }),
+      }),
     );
   }
   while (progress.next !== null) {
@@ -75,19 +83,34 @@ export async function callWorkflow(
       }),
     );
     const before =
-      view.previous === undefined ? view.input : view.steps[view.previous.name];
+      view.previous === undefined
+        ? progress.firstInput === undefined
+          ? view.input
+          : freezeView(progress.firstInput)
+        : view.steps[view.previous.name];
     const transform = node.input?.transform as
       | ((value: unknown, step: typeof view) => unknown)
       | undefined;
     const supplied = transform
-      ? await observeBoundary(peer, "step.input.transform", () =>
-          transform(before, view),
-        )
+      ? await observeBoundary(peer, "step.input.transform", async () => {
+          try {
+            return await transform(before, view);
+          } catch (cause) {
+            throw new LoomError(
+              "execution",
+              `Step '${name}' input.transform failed`,
+              {
+                cause,
+                details: { step: name, stage: "step.input.transform" },
+              },
+            );
+          }
+        })
       : before;
     const definition = node.exec;
     const inputSchema =
       node.input?.schema ??
-      ("fn" in definition ? definition.inputSchema : undefined);
+      (definition.kind === "code" ? definition.inputSchema : undefined);
     const parsed = inputSchema
       ? await observeBoundary(peer, "step.input.schema", () =>
           parseBoundary(inputSchema, supplied, "input"),
@@ -96,8 +119,8 @@ export async function callWorkflow(
     await validateBoundaryData(peer, parsed, "input");
     signal.throwIfAborted();
     let completion: ExecResult;
-    let executionId: string;
-    if ("fn" in definition) {
+    let exeId: string;
+    if (definition.kind === "code") {
       const ready = beginResultSchema.parse(
         await peer.request("begin", {
           kind: "code",
@@ -105,10 +128,10 @@ export async function callWorkflow(
           runtime: getRuntimeInfo(),
         }),
       );
-      executionId = ready.executionId;
-      const context = executionContext(peer, binding, executionId, signal);
+      exeId = ready.exeId;
+      const context = executionContext(peer, binding, exeId, signal);
       worker.bindContext(context);
-      completion = await invokeCode(
+      completion = await execCode(
         definition,
         ready.input,
         context,
@@ -119,7 +142,7 @@ export async function callWorkflow(
       );
     } else {
       const stepTools = binding.tools?.steps;
-      ({ executionId, completion } = await invokeAgent(
+      ({ exeId, completion } = await execAgent(
         definition,
         parsed,
         binding,
@@ -127,6 +150,7 @@ export async function callWorkflow(
         signal,
         worker,
         {
+          stepName: name,
           tools:
             stepTools && Object.hasOwn(stepTools, name)
               ? stepTools[name]
@@ -136,8 +160,8 @@ export async function callWorkflow(
       ));
     }
     signal.throwIfAborted();
-    await peer.request("execution.complete", {
-      executionId,
+    await peer.request("exe.complete", {
+      exeId,
       completion,
     });
     worker.bindContext(undefined);

@@ -1,18 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import {
-  executionIdSchema,
-  createExecutionSchema,
-  completeExecutionSchema,
-  executionQuerySchema,
-  executionAssociationSchema,
+  exeIdSchema,
+  completeExeSchema,
+  exeQuerySchema,
   type AgentToolCall,
-  type CompleteExecution,
-  type CreateExecution,
-  type ExecutionCompletion,
-  type ExecutionEvent,
-  type ExecutionQuery,
-  type ExecutionRecord,
+  type CompleteExe,
+  type ExeCompletion,
+  type ExeQuery,
+  type ExeRecord,
 } from "./contracts.ts";
 import { jsonText } from "../persistence/json.ts";
 import type { RunRecord } from "../runs/contracts.ts";
@@ -20,15 +16,13 @@ import {
   cursorPosition,
   cursorScope,
   page,
-  pageOptionsSchema,
   type Page,
-  type PageOptions,
 } from "../persistence/pagination.ts";
 
 export function withToolCall(
-  existing: ExecutionRecord,
+  existing: ExeRecord,
   call: AgentToolCall,
-): ExecutionRecord {
+): ExeRecord {
   const calls = [...(existing.toolCalls ?? [])];
   const position = calls.findIndex(
     (previous) => previous.callId === call.callId,
@@ -38,10 +32,7 @@ export function withToolCall(
   return { ...existing, toolCalls: calls };
 }
 
-export function withCompletion(
-  existing: ExecutionRecord,
-  completion: ExecutionCompletion,
-) {
+export function withCompletion(existing: ExeRecord, completion: ExeCompletion) {
   const toolCalls = existing.toolCalls?.map(
     (call): AgentToolCall =>
       call.status !== "running"
@@ -52,23 +43,21 @@ export function withCompletion(
 }
 
 export function records(database: DatabaseSync, dataDir: string) {
-  function get(executionId: string): ExecutionRecord | undefined {
+  function get(exeId: string): ExeRecord | undefined {
     const row = database
       .prepare("SELECT record FROM executions WHERE execution_id = ?")
-      .get(executionId);
-    return row
-      ? (JSON.parse(row.record as string) as ExecutionRecord)
-      : undefined;
+      .get(exeId);
+    return row ? (JSON.parse(row.record as string) as ExeRecord) : undefined;
   }
 
-  function appendToolCall(executionId: string, call: AgentToolCall) {
+  function appendToolCall(exeId: string, call: AgentToolCall) {
     database
       .prepare("INSERT INTO events (execution_id, record) VALUES (?, ?)")
       .run(
-        executionId,
+        exeId,
         JSON.stringify({
           type: "tool-call",
-          executionId,
+          exeId,
           at: call.status === "running" ? call.startedAt : call.endedAt,
           data: call,
         }),
@@ -76,106 +65,42 @@ export function records(database: DatabaseSync, dataDir: string) {
   }
 
   return {
-    get(executionId: string) {
-      return get(executionIdSchema.parse(executionId));
+    get(exeId: string) {
+      return get(exeIdSchema.parse(exeId));
     },
-    recordToolCall(executionId: string, call: AgentToolCall) {
-      const existing = get(executionId);
+    recordToolCall(exeId: string, call: AgentToolCall) {
+      const existing = get(exeId);
       if (existing?.kind !== "agent" || existing.completion)
         throw new Error("Tool calls require an active Agent execution");
       const record = withToolCall(existing, call);
       database
         .prepare("UPDATE executions SET record = ? WHERE execution_id = ?")
-        .run(JSON.stringify(record), executionId);
-      appendToolCall(executionId, call);
+        .run(JSON.stringify(record), exeId);
+      appendToolCall(exeId, call);
     },
-    prepareCreation(raw: CreateExecution): ExecutionRecord {
-      const input = createExecutionSchema.parse(raw);
-      const value: Pick<ExecutionRecord, "input"> =
-        input.input === undefined
-          ? {}
-          : { input: JSON.parse(jsonText(input.input)) };
-      const installation = database
-        .prepare(
-          "SELECT record FROM installations WHERE name = ? AND version = ?",
-        )
-        .get(input.package.name, input.package.version);
-      const association =
-        "mode" in input && input.mode === "run"
-          ? database
-              .prepare("SELECT record FROM runs WHERE run_id = ?")
-              .get(input.runId)
-          : undefined;
-      const bound =
-        association &&
-        (JSON.parse(association.record as string) as RunRecord).loom;
-      if (
-        bound &&
-        (bound.name !== input.package.name ||
-          bound.version !== input.package.version)
-      )
-        throw new Error("Execution must retain its Run's Loom binding");
-      if (
-        !installation &&
-        bound?.source !== "local-build" &&
-        bound?.source !== "npm-project" &&
-        bound?.source !== "npm-global"
-      )
-        throw new Error("Execution requires a registered installation");
-      const parent =
-        input.parentId === undefined ? undefined : get(input.parentId);
-      if (input.parentId !== undefined && !parent)
-        throw new Error("Parent execution does not exist");
-      if (
-        parent &&
-        (parent.package.name !== input.package.name ||
-          parent.package.version !== input.package.version)
-      )
-        throw new Error(
-          "Child execution must retain its parent's package binding",
-        );
-      const record: ExecutionRecord = {
-        executionId: randomUUID(),
-        ...executionAssociationSchema.parse(
-          parent
-            ? parent.mode === "chat"
-              ? { mode: "chat" }
-              : {
-                  mode: parent.mode,
-                  runId: parent.runId,
-                  ...(parent.mode === "patch"
-                    ? { patchId: parent.patchId }
-                    : {}),
-                }
-            : "mode" in input
-              ? {
-                  mode: input.mode,
-                  ...("runId" in input ? { runId: input.runId } : {}),
-                  ...("patchId" in input ? { patchId: input.patchId } : {}),
-                }
-              : {},
-        ),
-        package: input.package,
-        kind: input.kind,
+    prepareCreation(
+      run: RunRecord,
+      invocation: Pick<ExeRecord, "kind" | "input" | "metadata">,
+    ) {
+      return {
+        ...invocation,
+        exeId: randomUUID(),
+        mode: "run" as const,
+        runId: run.runId,
+        package: { name: run.loom.name, version: run.loom.version },
         createdAt: new Date().toISOString(),
-        ...(input.metadata === undefined ? {} : { metadata: input.metadata }),
-        ...(parent === undefined ? {} : { parentId: parent.executionId }),
-        ...value,
       };
-      return record;
     },
-    insert(record: ExecutionRecord) {
+    insert(record: Extract<ExeRecord, { mode: "run" }>) {
       database
         .prepare(
           `INSERT INTO executions
-             (execution_id, mode, run_id, parent_id, loom_id, version, status, record)
-             VALUES (?, ?, ?, ?, ?, ?, 'recorded', ?)`,
+             (execution_id, mode, run_id, loom_id, version, status, record)
+             VALUES (?, 'run', ?, ?, ?, 'recorded', ?)`,
         )
         .run(
-          record.executionId,
-          record.mode,
-          record.mode === "chat" ? null : record.runId,
-          record.parentId ?? null,
+          record.exeId,
+          record.runId,
           record.package.name,
           record.package.version,
           JSON.stringify(record),
@@ -183,19 +108,19 @@ export function records(database: DatabaseSync, dataDir: string) {
       database
         .prepare("INSERT INTO events (execution_id, record) VALUES (?, ?)")
         .run(
-          record.executionId,
+          record.exeId,
           JSON.stringify({
             type: "recorded",
-            executionId: record.executionId,
+            exeId: record.exeId,
             at: record.createdAt,
             data: record,
           }),
         );
     },
-    prepareCompletion(executionId: string, raw: CompleteExecution) {
-      executionIdSchema.parse(executionId);
-      const input = completeExecutionSchema.parse(raw);
-      const completion: ExecutionCompletion = {
+    prepareCompletion(exeId: string, raw: CompleteExe) {
+      exeIdSchema.parse(exeId);
+      const input = completeExeSchema.parse(raw);
+      const completion: ExeCompletion = {
         result: input.result,
         completedAt: new Date().toISOString(),
         ...(input.agent === undefined ? {} : { agent: input.agent }),
@@ -203,7 +128,7 @@ export function records(database: DatabaseSync, dataDir: string) {
           ? {}
           : { value: JSON.parse(jsonText(input.value)) }),
       };
-      const existing = get(executionId);
+      const existing = get(exeId);
       if (!existing) throw new Error("Execution does not exist");
       if (existing.completion)
         throw new Error("Execution is already completed");
@@ -211,34 +136,34 @@ export function records(database: DatabaseSync, dataDir: string) {
       return { existing, record };
     },
     finish(
-      existing: ExecutionRecord,
-      record: ExecutionRecord & { completion: ExecutionCompletion },
+      existing: ExeRecord,
+      record: ExeRecord & { completion: ExeCompletion },
     ) {
-      const { executionId, completion } = record;
+      const { exeId, completion } = record;
       record.toolCalls?.forEach((call, index) => {
         if (existing.toolCalls?.[index]?.status === "running")
-          appendToolCall(executionId, call);
+          appendToolCall(exeId, call);
       });
       database
         .prepare(
           "UPDATE executions SET status = ?, record = ? WHERE execution_id = ?",
         )
-        .run(completion.result.status, JSON.stringify(record), executionId);
+        .run(completion.result.status, JSON.stringify(record), exeId);
       database
         .prepare("INSERT INTO events (execution_id, record) VALUES (?, ?)")
         .run(
-          executionId,
+          exeId,
           JSON.stringify({
             type: "completed",
-            executionId,
+            exeId,
             at: completion.completedAt,
             data: completion,
           }),
         );
     },
-    list(raw: ExecutionQuery = {}): Page<ExecutionRecord> {
+    list(raw: ExeQuery = {}): Page<ExeRecord> {
       const { limit, cursor, loomId, status, runId, mode } =
-        executionQuerySchema.parse(raw);
+        exeQuerySchema.parse(raw);
       const scope = cursorScope([
         dataDir,
         "executions",
@@ -273,34 +198,9 @@ export function records(database: DatabaseSync, dataDir: string) {
       return {
         ...result,
         entries: result.entries.map(
-          (row) => JSON.parse(row.record as string) as ExecutionRecord,
+          (row) => JSON.parse(row.record as string) as ExeRecord,
         ),
       };
-    },
-    events(executionId: string, raw: PageOptions = {}): Page<ExecutionEvent> {
-      executionIdSchema.parse(executionId);
-      const { limit, cursor } = pageOptionsSchema.parse(raw);
-      const scope = cursorScope([dataDir, "events", executionId]);
-      const position = cursorPosition(cursor, scope) ?? 0;
-      if (typeof position !== "number")
-        throw new Error("Invalid event cursor position");
-      const rows = database
-        .prepare(
-          `SELECT sequence, record FROM events
-           WHERE execution_id = ? AND sequence > ? ORDER BY sequence LIMIT ?`,
-        )
-        .all(executionId, position, limit + 1)
-        .map(
-          (row) =>
-            ({
-              ...(JSON.parse(row.record as string) as Omit<
-                ExecutionEvent,
-                "sequence"
-              >),
-              sequence: row.sequence as number,
-            }) as ExecutionEvent,
-        );
-      return page(rows, limit, scope, (row) => row.sequence);
     },
   };
 }

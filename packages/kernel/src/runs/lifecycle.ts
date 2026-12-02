@@ -1,71 +1,60 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, rm } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import {
   askSubmissionSchema,
   storageSaveSchema,
   workflowStepResultSchema,
-  type CompiledLoom,
   type ExecutionRuntimeInfo,
   type KeyValueStorage,
   type JsonValue,
   type LoomInput,
-} from "@intloom/loom-sdk";
+} from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import type { KernelData } from "../data.ts";
 import {
   agentRequestSchema,
   agentToolResultSchema,
-  completeExecutionSchema,
+  completeExeSchema,
   execResultSchema,
   type AgentAdapter,
   type AgentFacts,
   type AgentToolCall,
   type AgentToolInvoker,
-  type CompleteExecution,
-  type ExecutionResult,
-  type ExecutionContextInfo,
+  type CompleteExe,
+  type ExeContextInfo,
 } from "../executions/contracts.ts";
 import {
   launchExecution,
   type ExecutionProcess,
-} from "../executions/process.ts";
+} from "../executions/process/launch.ts";
 import {
   beginCallSchema,
-  errorMessage,
   type Operation,
-} from "../executions/protocol.ts";
+} from "../executions/process/protocol.ts";
 import type { BoundLoom } from "../installations/compiled.ts";
 import { LoomError, loomErrorDataSchema, toErrorData } from "../errors.ts";
 import type { RunResult } from "./result.ts";
-import {
-  isWithin,
-  projectConfigFile,
-  resolveInputPaths,
-  resolvePath,
-} from "../paths.ts";
-import { Authorization } from "../tools/authorization.ts";
+import { isWithin, resolveInputPaths } from "../paths.ts";
+import { join } from "node:path";
+import { createAgentAdapter } from "../executions/agent/model.ts";
+import type { LlmModel, ModelSettings } from "../settings.ts";
 import { createBoundToolScope, type ToolScope } from "../tools/scope.ts";
-import { createStoredFile } from "../tools/storage.ts";
-import type { CleanupFailure } from "../tools/fs.ts";
 import type { SubmissionResult } from "../tools/interactions.ts";
 import {
-  authorizationAnswerSchema,
   boundaryFactSchema,
-  interactionSchema,
-  type AuthorizationAnswer,
-  type AuthorizationRequest,
+  pendingQuestionSchema,
   type InputResources,
-  type RunInteraction,
+  type Question,
   type RunProcess,
   type RunRecord,
   type WorkflowProgress,
 } from "./contracts.ts";
 import type { RunRecords } from "./records.ts";
-import { collectOutputs } from "./outputs.ts";
+import { finalizeRun } from "./finalize.ts";
 import { getRuntimeInfo } from "../executions/runtime-info.ts";
 
 const callSchema = z.strictObject({
-  executionId: z.uuid(),
+  exeId: z.uuid(),
   input: z.unknown(),
 });
 const maxToolCalls = 8;
@@ -73,137 +62,33 @@ const submissionResultSchema = z.union([
   z.strictObject({ status: z.literal("accepted") }),
   z.strictObject({
     status: z.literal("pending"),
-    interaction: interactionSchema,
+    question: pendingQuestionSchema,
   }),
 ]);
-
-export async function finalizeRun(
-  data: KernelData,
-  records: RunRecords,
-  runId: string,
-  declaredOutputs: CompiledLoom["output"] | undefined,
-  conclusion: ExecutionResult,
-  failures: readonly CleanupFailure[] = [],
-  completion?: CompleteExecution,
-): Promise<RunResult> {
-  records.update(runId, { type: "phase", data: { phase: "finalizing" } });
-  const cleanupFailures = [...failures];
-  const run = records.require(runId);
-  if (completion && run.entryExecutionId) {
-    records.completeExecution(runId, run.entryExecutionId, completion);
-  }
-  try {
-    await rm(run.tempDir, { recursive: true, force: true });
-  } catch (error) {
-    cleanupFailures.push({ path: run.tempDir, message: errorMessage(error) });
-  }
-  const execution: ExecutionResult =
-    conclusion.status === "succeeded" && cleanupFailures.length
-      ? {
-          status: "failed",
-          error: toErrorData(
-            new LoomError("internal", "Run finalization failed", {
-              details: { stage: "cleanup" },
-            }),
-          ),
-        }
-      : conclusion;
-  let cursor: string | undefined;
-  do {
-    const page = await data.listExecutions({
-      runId,
-      ...(cursor ? { cursor } : {}),
-    });
-    for (const record of page.entries) {
-      if (!record.completion) {
-        const unfinished: CompleteExecution = {
-          result:
-            execution.status === "succeeded"
-              ? {
-                  status: "failed",
-                  error: toErrorData(
-                    new LoomError(
-                      "internal",
-                      "Execution process exited before recording completion",
-                    ),
-                  ),
-                }
-              : execution,
-        };
-        if (run.entryKind === "workflow" && record.mode === "run")
-          records.completeExecution(
-            runId,
-            record.executionId,
-            unfinished,
-            true,
-          );
-        else await data.completeExecution(record.executionId, unfinished);
-      }
-    }
-    cursor = page.nextCursor;
-  } while (cursor);
-  for (const interaction of records.require(runId).interactions) {
-    if (interaction.status === "pending" || interaction.status === "deferred")
-      records.interaction(runId, {
-        ...interaction,
-        status: "cancelled",
-        updatedAt: new Date().toISOString(),
-      });
-  }
-  const workflow = run.workflow;
-  if (workflow?.current && execution.status !== "succeeded")
-    records.stopCurrentStep(runId, execution);
-  const terminal =
-    workflow?.next === null && workflow.previous !== undefined
-      ? workflow.steps[workflow.previous]
-      : undefined;
-  const rawValue = completion?.value;
-  const value =
-    run.entryKind === "code"
-      ? rawValue
-      : run.entryKind === "agent"
-        ? execution.status === "succeeded" && rawValue !== undefined
-          ? { data: rawValue }
-          : undefined
-        : terminal?.data !== undefined
-          ? { data: terminal.data }
-          : terminal?.error !== undefined
-            ? { error: terminal.error }
-            : undefined;
-  const result = {
-    ...(await collectOutputs(run, declaredOutputs, execution, data.dataDir)),
-    ...(value === undefined ? {} : { value }),
-  };
-  records.update(
-    runId,
-    { type: "finished", data: result },
-    { cleanupFailures },
-  );
-  return result;
-}
 
 export class RunLifecycle {
   readonly done: Promise<RunResult>;
   readonly #controller = new AbortController();
   #invocation:
-    | { executionId: string; kind: "code" | "agent"; agent?: AgentFacts }
+    | {
+        exeId: string;
+        kind: "code" | "agent";
+        agent?: AgentFacts;
+        adapter?: AgentAdapter;
+        model?: LlmModel;
+      }
     | undefined;
-  #authorization: Authorization | undefined;
   #callingTool = false;
   #scope: ToolScope | undefined;
   readonly #pending = new Set<Promise<unknown>>();
-  readonly #authorizations = new Map<
-    string,
-    { resolve: (answer: AuthorizationAnswer) => void }
-  >();
   readonly #confirmAnswers = new Map<
     string,
     (result: SubmissionResult) => void
   >();
   #process: ExecutionProcess | undefined;
-  #completion: CompleteExecution | undefined;
+  #completion: CompleteExe | undefined;
   #cancelReason: string | undefined;
-  readonly #contextInfo: ExecutionContextInfo;
+  readonly #contextInfo: ExeContextInfo;
 
   constructor(
     private readonly data: KernelData,
@@ -214,11 +99,11 @@ export class RunLifecycle {
       nodePath: string;
       env: Readonly<Record<string, string>>;
       cancellationGraceMs: number;
-      readRoots: () => Promise<readonly string[]>;
+      models: ModelSettings;
+      closeRunStore: () => Promise<void>;
       kernelVersion: string;
       kernelRuntime: ExecutionRuntimeInfo;
-      getStore: () => Promise<KeyValueStorage>;
-      recordToolCall: (executionId: string, call: AgentToolCall) => void;
+      getStore: (scope: "run" | "loom") => Promise<KeyValueStorage>;
       agent?: AgentAdapter;
     },
   ) {
@@ -231,7 +116,7 @@ export class RunLifecycle {
       },
       runtime: options.kernelRuntime,
     };
-    this.done = this.execute();
+    this.done = this.execute().finally(options.closeRunStore);
     void this.done.catch(() => {});
   }
 
@@ -251,45 +136,11 @@ export class RunLifecycle {
     });
   }
 
-  private async bindAuthorization(paths: InputResources) {
-    const { loom, workDir, tempDir } = this.initial;
-    const projectDir = "projectDir" in loom ? loom.projectDir : undefined;
-    const project =
-      projectDir === undefined
-        ? undefined
-        : {
-            directory: projectDir,
-            configuration: await resolvePath(
-              projectConfigFile(projectDir),
-              projectDir,
-            ),
-          };
-    this.#authorization = new Authorization({
-      dataDir: this.data.dataDir,
-      workDir,
-      tempDir,
-      installationDir: loom.directory,
-      input: paths,
-      ...(project === undefined ? {} : { project }),
-      ask: (id, request, signal) => this.authorize(id, request, signal),
-    });
-    return this.#authorization;
-  }
-
   private async prepareInput(input: JsonValue) {
     const standard = this.bound.manifest.inputSchema
       ? undefined
       : (input as LoomInput);
     const selected = this.initial.inputResources ?? {};
-    if (
-      this.bound.manifest.inputSchema &&
-      ((selected.files?.length ?? 0) || (selected.folders?.length ?? 0)) &&
-      !this.bound.manifest.permissions.includes("input.read")
-    )
-      throw new LoomError(
-        "authorization",
-        "This Loom does not declare input.read",
-      );
     let paths: InputResources;
     try {
       paths = await resolveInputPaths({
@@ -317,7 +168,6 @@ export class RunLifecycle {
       );
     }
     this.#controller.signal.throwIfAborted();
-    await this.bindAuthorization(paths);
     if (standard)
       input = {
         ...(standard.prompt === undefined ? {} : { prompt: standard.prompt }),
@@ -346,69 +196,94 @@ export class RunLifecycle {
         : kind !== entryKind
     )
       throw new Error("No matching execution position");
-    if (kind === "agent" && !this.options.agent)
-      throw new LoomError("load", "No Agent model is configured", {
-        info: "Set an Agent model in the Kernel configuration.",
-      });
+    let model: LlmModel | undefined;
+    let adapter: AgentAdapter | undefined;
+    if (requested.kind === "agent") {
+      const uses = {
+        low: "thinkingLow",
+        medium: "thinkingMedium",
+        high: "thinkingHigh",
+      } as const;
+      model =
+        this.options.models[
+          requested.thinking ? uses[requested.thinking] : "default"
+        ];
+      adapter =
+        this.options.agent ?? (model && createAgentAdapter(model.id, model.id));
+      if (!adapter)
+        throw new LoomError("load", "No Agent model is configured", {
+          info: "Configure a model for the requested thinking level.",
+        });
+    }
+    const publicInput =
+      requested.kind === "code" ? requested.publicInput : undefined;
     const prepared =
       entryKind === "code"
-        ? await this.prepareInput(requested.input)
+        ? await this.prepareInput(
+            publicInput === undefined ? requested.input : publicInput,
+          )
         : undefined;
-    const input = prepared?.input ?? requested.input;
-    const authorization = kind === "code" ? this.#authorization : undefined;
-    if (kind === "code" && !authorization)
-      throw new Error("Run input has not been prepared");
+    const input =
+      prepared && publicInput === undefined ? prepared.input : requested.input;
     const metadata = {
       context: this.#contextInfo,
       runtime: kind === "code" ? requested.runtime : getRuntimeInfo(),
     };
     signal.throwIfAborted();
-    const { executionId } = this.records.createExecution(
-      {
-        package: this.bound.manifest.package,
-        kind,
-        mode: "run",
-        runId,
-        input,
-        metadata,
-      },
+    const { exeId } = this.records.createExe(
+      runId,
+      { kind, input, metadata },
       prepared?.paths,
     );
-    this.#invocation = { executionId, kind };
-    if (authorization) this.bindToolScope(authorization, executionId);
+    this.#invocation = {
+      exeId,
+      kind,
+      ...(adapter && { adapter }),
+      ...(model && { model }),
+    };
+    if (requested.kind === "agent" && model?.capabilities) {
+      const needs = {
+        json: requested.json,
+        tools: requested.tools,
+        toolsWithJson: requested.tools && requested.json,
+      };
+      for (const capability of ["json", "tools", "toolsWithJson"] as const) {
+        if (needs[capability] && model.capabilities[capability] === false)
+          this.records.update(runId, {
+            type: "model-warning",
+            data: { exeId, model: model.id, capability },
+          });
+      }
+    }
+    if (kind === "code") this.bindToolScope();
     if (entryKind !== "workflow" && !signal.aborted) {
       this.records.update(runId, { type: "phase", data: { phase: "running" } });
     }
-    return { executionId, input, metadata };
+    return { exeId, input, metadata };
   }
 
-  private bindToolScope(authorization: Authorization, executionId: string) {
+  private bindToolScope() {
     const signal = this.#controller.signal;
     this.#scope ??= createBoundToolScope({
       tempDir: this.initial.tempDir,
       signal,
       env: this.options.env,
-      authorizePath: (path, operation, followFinal) =>
-        authorization.path(
-          this.#invocation?.executionId ?? executionId,
-          path,
-          operation,
-          signal,
-          followFinal,
-        ),
-      authorizeCommand: (input) =>
-        authorization.command(
-          this.#invocation?.executionId ?? executionId,
-          input,
-          signal,
-        ),
+      onSave: (file) => {
+        const { runId, workDir, tempDir } = this.initial;
+        if (
+          this.#invocation &&
+          isWithin(workDir, file.path) &&
+          !isWithin(tempDir, file.path)
+        )
+          this.records.storage(runId, this.#invocation.exeId, file);
+      },
       onProcess: (pid, active) =>
         this.processFact({ pid, kind: "command" }, active),
     });
   }
 
   private toolInvoker(
-    executionId: string,
+    exeId: string,
     names: ReadonlySet<string>,
   ): AgentToolInvoker {
     const signal = this.#controller.signal;
@@ -418,7 +293,7 @@ export class RunLifecycle {
     return (name, input) => {
       const call = tail.then(async () => {
         signal.throwIfAborted();
-        if (this.#invocation?.executionId !== executionId)
+        if (this.#invocation?.exeId !== exeId)
           throw new LoomError(
             "execution",
             "Agent execution is no longer active",
@@ -440,7 +315,7 @@ export class RunLifecycle {
           name,
           startedAt: new Date().toISOString(),
         };
-        this.options.recordToolCall(executionId, {
+        this.records.recordToolCall(exeId, {
           ...fact,
           status: "running",
         });
@@ -448,14 +323,11 @@ export class RunLifecycle {
         try {
           if (!this.#process)
             throw new Error("Execution process is not available");
-          const authorization =
-            this.#authorization ?? (await this.bindAuthorization({}));
-          signal.throwIfAborted();
-          this.bindToolScope(authorization, executionId);
+          this.bindToolScope();
           this.#callingTool = true;
           const result = agentToolResultSchema.parse(
             await this.#process.peer.request("agent.tool", {
-              executionId,
+              exeId,
               name,
               input,
             }),
@@ -473,7 +345,7 @@ export class RunLifecycle {
           throw failure;
         } finally {
           this.#callingTool = false;
-          this.options.recordToolCall(executionId, {
+          this.records.recordToolCall(exeId, {
             ...fact,
             status,
             endedAt: new Date().toISOString(),
@@ -485,77 +357,28 @@ export class RunLifecycle {
     };
   }
 
-  private async authorize(
-    executionId: string,
-    request: AuthorizationRequest,
-    signal: AbortSignal,
-  ): Promise<AuthorizationAnswer> {
-    signal.throwIfAborted();
-    const id = randomUUID();
-    const at = new Date().toISOString();
-    return new Promise((resolve, reject) => {
-      const abort = () => {
-        this.#authorizations.delete(id);
-        reject(signal.reason);
-      };
-      this.#authorizations.set(id, {
-        resolve: (answer) => {
-          signal.removeEventListener("abort", abort);
-          this.#authorizations.delete(id);
-          resolve(answer);
-        },
-      });
-      signal.addEventListener("abort", abort, { once: true });
-      try {
-        this.records.interaction(this.initial.runId, {
-          id,
-          executionId,
-          createdAt: at,
-          updatedAt: at,
-          status: "pending",
-          kind: "authorization",
-          request,
-        });
-      } catch (error) {
-        signal.removeEventListener("abort", abort);
-        this.#authorizations.delete(id);
-        reject(error);
-      }
-    });
-  }
-
-  submitAnswer(id: string, raw: unknown): Promise<SubmissionResult> {
+  submitAnswer(questionId: string, raw: unknown): Promise<SubmissionResult> {
     return this.track(
       (async () => {
         const run = this.records.require(this.initial.runId);
-        const interaction = run.interactions.find((item) => item.id === id);
-        if (
-          !interaction ||
-          !["pending", "deferred"].includes(interaction.status)
-        )
-          throw new Error(`No pending interaction '${id}'`);
-        if (interaction.kind === "authorization") {
-          const answer = authorizationAnswerSchema.parse(raw);
-          const pending = this.#authorizations.get(id);
-          if (!pending) throw new Error("Authorization is no longer pending");
-          const result = { status: "accepted" } as const;
-          this.records.answer(run.runId, { id, answer, result });
-          pending.resolve(answer);
-          return result;
-        }
+        const question = run.questions.find(
+          (item) => item.questionId === questionId,
+        );
+        if (!question || !["pending", "deferred"].includes(question.status))
+          throw new Error(`No pending question '${questionId}'`);
         const answer = askSubmissionSchema.parse(raw);
         if (!this.#process)
           throw new Error("Execution process is not available");
         const submissionId = randomUUID();
         let committed: SubmissionResult | undefined;
         this.#confirmAnswers.set(submissionId, (result) => {
-          this.records.answer(run.runId, { id, answer, result });
+          this.records.answer(run.runId, { questionId, answer, result });
           committed = result;
           this.#confirmAnswers.delete(submissionId);
         });
         try {
           await this.#process.peer.request("answer", {
-            id,
+            questionId,
             submissionId,
             answer,
           });
@@ -586,10 +409,10 @@ export class RunLifecycle {
     this.#process?.cancel(reason, this.options.cancellationGraceMs);
   }
 
-  private completeInvocation(completion: CompleteExecution) {
+  private completeInvocation(completion: CompleteExe) {
     const invocation = this.#invocation;
     if (!invocation) throw new Error("No active execution");
-    this.records.completeExecution(this.initial.runId, invocation.executionId, {
+    this.records.completeExe(this.initial.runId, invocation.exeId, {
       ...completion,
       ...(invocation.agent === undefined ? {} : { agent: invocation.agent }),
     });
@@ -632,16 +455,16 @@ export class RunLifecycle {
       };
     }
     if (operation === "begin") return this.begin(raw);
-    if (operation === "journal.boundary") {
+    if (operation === "history.boundary") {
       const fact = boundaryFactSchema.parse(raw);
       if (fact.outcome.status === "started")
         this.#controller.signal.throwIfAborted();
-      const executionId = this.#invocation?.executionId;
+      const exeId = this.#invocation?.exeId;
       this.records.recordFact(runId, {
         type: "boundary",
         data: {
           ...fact,
-          ...(executionId === undefined ? {} : { executionId }),
+          ...(exeId === undefined ? {} : { exeId }),
         },
       });
       return;
@@ -655,13 +478,18 @@ export class RunLifecycle {
         throw new Error(
           "Workflow has already been prepared or is not the entry",
         );
-      const { input, first } = z
-        .strictObject({ input: z.json(), first: z.string() })
+      const { input, first, firstInput } = z
+        .strictObject({
+          input: z.json(),
+          first: z.string(),
+          firstInput: z.json().optional(),
+        })
         .parse(raw);
       const prepared = await this.prepareInput(input);
       const workflow: WorkflowProgress = {
         input: prepared.input,
         next: first,
+        ...(firstInput === undefined ? {} : { firstInput }),
         steps: {},
       };
       this.records.update(
@@ -671,7 +499,7 @@ export class RunLifecycle {
           data: { phase: "running" },
         },
         {
-          prepared: { input: workflow.input, next: first },
+          prepared: workflow,
           inputResources: prepared.paths,
         },
       );
@@ -709,20 +537,20 @@ export class RunLifecycle {
       }
       return;
     }
-    if (operation === "execution.complete") {
+    if (operation === "exe.complete") {
       this.#controller.signal.throwIfAborted();
       const {
-        executionId,
+        exeId,
         completion: { result, value },
       } = z
         .strictObject({
-          executionId: z.uuid(),
+          exeId: z.uuid(),
           completion: execResultSchema,
         })
         .parse(raw);
       if (
         this.initial.entryKind !== "workflow" ||
-        executionId !== this.#invocation?.executionId
+        exeId !== this.#invocation?.exeId
       )
         throw new Error("Unknown Workflow execution");
       this.completeInvocation({
@@ -735,9 +563,7 @@ export class RunLifecycle {
       if (!this.#cancelReason) {
         const workflow = this.initial.entryKind === "workflow";
         const { result, value } = (
-          !workflow && this.#invocation
-            ? execResultSchema
-            : completeExecutionSchema
+          !workflow && this.#invocation ? execResultSchema : completeExeSchema
         ).parse(raw);
         if (
           result.status === "succeeded" &&
@@ -765,27 +591,31 @@ export class RunLifecycle {
     const invocation = this.#invocation;
     if (!invocation) throw new Error("Execution has not started");
     if (operation === "agent.generate") {
-      const { executionId, input } = callSchema.parse(raw);
+      const { exeId, input } = callSchema.parse(raw);
       if (
         invocation.kind !== "agent" ||
-        executionId !== invocation.executionId ||
-        !this.options.agent
+        exeId !== invocation.exeId ||
+        !invocation.adapter
       )
         throw new Error("Unknown Agent execution");
       const request = agentRequestSchema.parse(input);
       const recordReceipt = (facts: AgentFacts) => {
         this.records.recordFact(runId, {
           type: "agent-receipt",
-          data: { executionId, facts },
+          data: { exeId, facts },
         });
         invocation.agent = facts;
       };
-      const { text, facts } = await this.options.agent(
-        request,
+      const { text, facts } = await invocation.adapter(
+        {
+          ...request,
+          ...(invocation.model &&
+            request.model === undefined && { model: invocation.model.id }),
+        },
         this.#controller.signal,
         request.tools?.length
           ? this.toolInvoker(
-              executionId,
+              exeId,
               new Set(request.tools.map(({ name }) => name)),
             )
           : undefined,
@@ -797,68 +627,43 @@ export class RunLifecycle {
     const scope = this.#scope;
     if ((invocation.kind !== "code" && !this.#callingTool) || !scope)
       throw new Error("Code tools are not available");
-    if (operation === "interaction.update") {
-      const { executionId, interaction } = z
-        .strictObject({ executionId: z.uuid(), interaction: interactionSchema })
+    if (operation === "question.update") {
+      const { exeId, question } = z
+        .strictObject({ exeId: z.uuid(), question: pendingQuestionSchema })
         .parse(raw);
-      if (executionId !== invocation.executionId)
-        throw new Error("Unknown execution");
+      if (exeId !== invocation.exeId) throw new Error("Unknown execution");
       scope.signal.throwIfAborted();
       const previous = this.records
         .require(runId)
-        .interactions.find((item) => item.id === interaction.id);
+        .questions.find((item) => item.questionId === question.questionId);
       const at = new Date().toISOString();
-      const record: RunInteraction = {
-        ...interaction,
+      const record: Question = {
+        ...question,
         kind: "question",
-        executionId,
+        exeId,
         createdAt: previous?.createdAt ?? at,
         updatedAt: at,
       };
-      this.records.interaction(runId, record);
+      this.records.question(runId, record);
       return;
     }
-    const { executionId, input } = callSchema.parse(raw);
-    if (executionId !== invocation.executionId)
-      throw new Error("Unknown execution");
+    const { exeId, input } = callSchema.parse(raw);
+    if (exeId !== invocation.exeId) throw new Error("Unknown execution");
     scope.signal.throwIfAborted();
     if (operation === "storage.save") {
-      const authorization = this.#authorization;
-      if (
-        !authorization ||
-        !this.bound.manifest.permissions.includes("storage.create")
-      )
-        throw new LoomError(
-          "authorization",
-          "This Loom does not declare storage.create",
-        );
       const { filename, content, description } = storageSaveSchema.parse(input);
-      const path = await authorization.path(
-        executionId,
-        filename,
-        "create",
-        scope.signal,
-        false,
-      );
-      let outcome: Awaited<ReturnType<typeof createStoredFile>>;
       try {
-        outcome = await createStoredFile(path, content, scope.signal);
-      } catch (cause) {
-        if (cause instanceof LoomError) throw cause;
-        throw new LoomError("execution", "Could not save the requested file", {
-          cause,
-          details: { stage: "storage", path },
+        await scope.fs.save({
+          path: join(this.initial.workDir, filename),
+          content,
+          description,
         });
+        return "saved";
+      } catch (error) {
+        if (error instanceof LoomError && error.details?.code === "EEXIST")
+          return "exists";
+        throw error;
       }
-      if (outcome === "saved") {
-        const file = {
-          path,
-          change: "created" as const,
-          ...(description === undefined ? {} : { description }),
-        };
-        this.records.storage(runId, executionId, file);
-      }
-      return outcome;
     }
     if (operation.startsWith("fs.")) {
       const name = operation.slice(3) as keyof ToolScope["fs"];
@@ -867,11 +672,14 @@ export class RunLifecycle {
     if (operation === "process.run") return scope.process.run(input as never);
     if (!operation.startsWith("store."))
       throw new Error(`Unexpected execution request: ${operation}`);
-    const store = await this.options.getStore();
-    if (operation === "store.list") return store.list(input as never);
+    const { scope: selected, ...args } = z
+      .looseObject({ scope: z.enum(["run", "loom"]).default("run") })
+      .parse(input);
+    const store = await this.options.getStore(selected);
+    if (operation === "store.list") return store.list(args);
     const item = z
       .strictObject({ key: z.string(), value: z.unknown().optional() })
-      .parse(input);
+      .parse(args);
     if (operation === "store.get") return store.get(item.key);
     if (operation === "store.delete") return store.delete(item.key);
     if (operation === "store.set")
@@ -881,7 +689,7 @@ export class RunLifecycle {
 
   private async execute(): Promise<RunResult> {
     const { runId, entryKind, inputResources } = this.initial;
-    let completion: CompleteExecution;
+    let completion: CompleteExe;
     try {
       if (
         entryKind === "agent" &&
@@ -896,15 +704,12 @@ export class RunLifecycle {
             details: { stage: "input" },
           },
         );
-      if (this.initial.workflow)
-        await this.bindAuthorization(inputResources ?? {});
       await mkdir(this.initial.tempDir, { recursive: true });
       if (isWithin(this.data.dataDir, this.initial.workDir))
         await mkdir(this.initial.workDir, { recursive: true });
       this.#controller.signal.throwIfAborted();
       this.#process = await launchExecution({
         nodePath: this.options.nodePath,
-        readRoots: await this.options.readRoots(),
         workDir: this.initial.workDir,
         env: this.options.env,
         handle: (operation, data) => this.track(this.handle(operation, data)),
@@ -980,7 +785,7 @@ export class RunLifecycle {
       this.data,
       this.records,
       runId,
-      this.bound.manifest.output,
+      this.initial.declaredOutputs,
       completion.result,
       failures,
       completion,

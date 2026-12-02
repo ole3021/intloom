@@ -1,36 +1,34 @@
 import { EventEmitter } from "node:events";
+import { resolve } from "node:path";
+import { compiledLoomSchema } from "@intloom/loom-sdk/framework";
 import type { DatabaseSync } from "node:sqlite";
 import { loomDataKey } from "../paths.ts";
 import type { LoomBinding } from "../installations/contracts.ts";
 import type { records } from "../executions/records.ts";
 import type {
-  CompleteExecution,
-  CreateExecution,
-  ExecutionResult,
+  CompleteExe,
+  ExeResult,
   AgentToolCall,
-  ExecutionRecord,
+  ExeRecord,
 } from "../executions/contracts.ts";
-import { readJournal } from "./journal.ts";
-import { recordStateChange } from "./state.ts";
-import { projectRun, type JournalMaterial } from "./projection.ts";
+import { recordStateChange } from "./state/projection.ts";
+import { projectRun, type HistoryMaterial } from "./projection.ts";
 import { transaction } from "../persistence/database.ts";
 import {
   cursorPosition,
   cursorScope,
   page,
   type Page,
-  type PageOptions,
 } from "../persistence/pagination.ts";
 import {
   runIdSchema,
   runQuerySchema,
   type InputResources,
-  type JournalDetail,
+  type HistoryLinks,
   type BoundaryEntry,
   type AgentReceiptEntry,
-  type RunEvent,
   type RunEventInput,
-  type RunInteraction,
+  type Question,
   type RunQuery,
   type RunRecord,
   type RuntimeOwner,
@@ -60,23 +58,24 @@ export function runRecords(
     runId: string,
     event: RunFact,
     at: string,
-    journal?: JournalDetail<number | "self">,
-    material?: JournalMaterial,
+    history?: HistoryLinks<number | "self">,
+    material?: HistoryMaterial,
   ) {
-    database
+    const inserted = database
       .prepare(
         "INSERT INTO run_events (run_id, record, material) VALUES (?, ?, ?)",
       )
       .run(
         runId,
-        JSON.stringify({ ...event, at, runId, journal }),
+        JSON.stringify({ ...event, at, runId, history }),
         material ? JSON.stringify(material) : null,
       );
+    return Number(inserted.lastInsertRowid);
   }
   function stepAttempt(runId: string, name: string): number | undefined {
     const start = database
       .prepare(
-        `SELECT sequence, json_extract(record, '$.journal.attempt') AS attempt FROM run_events
+        `SELECT sequence, json_extract(record, '$.history.attempt') AS attempt FROM run_events
        WHERE run_id = ? AND json_extract(record, '$.type') = 'step'
        AND json_extract(record, '$.data.action') = 'started'
        AND json_extract(record, '$.data.name') = ? ORDER BY sequence DESC LIMIT 1`,
@@ -88,7 +87,8 @@ export function runRecords(
     existing: RunRecord,
     event: RunFact,
     at: string,
-    material: JournalMaterial = {},
+    historyId: number,
+    material: HistoryMaterial = {},
   ) {
     const record = projectRun(existing, event, at, material);
     const { runId } = record;
@@ -100,28 +100,29 @@ export function runRecords(
       database,
       existing,
       record,
-      event.type === "execution" || event.type === "agent-receipt"
-        ? event.data.executionId
+      historyId,
+      event.type === "exe" || event.type === "agent-receipt"
+        ? event.data.exeId
         : undefined,
     );
     return record;
   }
-  function executionLink(runId: string, executionId: string): JournalDetail {
+  function exeLink(runId: string, exeId: string): HistoryLinks {
     const created = database
-      .prepare(`SELECT json_extract(record,'$.journal.attempt') AS attempt FROM run_events
-      WHERE run_id=? AND json_extract(record,'$.type')='execution' AND json_extract(record,'$.data.action')='created'
-      AND json_extract(record,'$.data.executionId')=? ORDER BY sequence DESC LIMIT 1`)
-      .get(runId, executionId);
+      .prepare(`SELECT json_extract(record,'$.history.attempt') AS attempt FROM run_events
+      WHERE run_id=? AND json_extract(record,'$.type')='exe' AND json_extract(record,'$.data.action')='created'
+      AND json_extract(record,'$.data.exeId')=? ORDER BY sequence DESC LIMIT 1`)
+      .get(runId, exeId);
     return {
-      executionId,
+      exeId,
       ...(typeof created?.attempt === "number" && { attempt: created.attempt }),
     };
   }
   function writeUpdate(
     existing: RunRecord,
     event: RunEventInput,
-    material?: JournalMaterial,
-    journal?: JournalDetail<number | "self">,
+    material?: HistoryMaterial,
+    history?: HistoryLinks<number | "self">,
   ) {
     const { runId } = existing;
     if (existing.phase === "finished")
@@ -131,37 +132,64 @@ export function runRecords(
         event.data.action === "started"
           ? "self"
           : stepAttempt(runId, event.data.name);
-      if (attempt !== undefined) journal = { attempt };
+      if (attempt !== undefined) history = { attempt };
     }
     const at = new Date().toISOString();
-    append(runId, event, at, journal, material);
-    return saveProjection(existing, event, at, material);
+    const historyId = append(runId, event, at, history, material);
+    return saveProjection(existing, event, at, historyId, material);
   }
   function update(
     runId: string,
     event: RunEventInput,
-    material?: JournalMaterial,
-    journal?: JournalDetail,
+    material?: HistoryMaterial,
+    history?: HistoryLinks,
   ) {
     const record = transaction(database, () =>
-      writeUpdate(requireRun(runId), event, material, journal),
+      writeUpdate(requireRun(runId), event, material, history),
     );
     changes.emit(runId);
     return record;
   }
-  function executionRun(exe: ExecutionRecord, expected?: string) {
-    if (expected && (exe.mode !== "run" || exe.runId !== expected))
-      throw new Error("Execution belongs to another Run");
-    if (exe.mode === "chat") return;
-    const run = expected ? requireRun(expected) : get(exe.runId);
-    if (run?.phase === "finished") throw new Error("Run is already finished");
-    return exe.mode === "run" ? run : undefined;
+  function unfinishedRun(runId: string) {
+    const run = requireRun(runId);
+    if (run.phase === "finished") throw new Error("Run is already finished");
+    return run;
   }
   return {
     get,
     require: requireRun,
+    legacyOutputs(run: RunRecord) {
+      if (run.entryKind !== "code" || run.loom.source !== "installed") return;
+      if (
+        !database
+          .prepare(
+            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='installations'",
+          )
+          .get()
+      )
+        return;
+      const row = database
+        .prepare("SELECT record FROM installations WHERE name=? AND version=?")
+        .get(run.loom.name, run.loom.version);
+      if (!row) return;
+      const { directory, packagePath, manifest } = JSON.parse(
+        String(row.record),
+      );
+      const parsed = compiledLoomSchema.safeParse(manifest);
+      if (
+        parsed.success &&
+        typeof directory === "string" &&
+        typeof packagePath === "string" &&
+        resolve(directory, packagePath) === run.loom.directory &&
+        parsed.data.entry.kind === "code" &&
+        parsed.data.package.name === run.loom.name &&
+        parsed.data.package.version === run.loom.version &&
+        parsed.data.schemaVersion === run.loom.schemaVersion
+      )
+        return parsed.data.output ?? {};
+    },
     update,
-    stopCurrentStep(runId: string, result: ExecutionResult) {
+    stopCurrentStep(runId: string, result: ExeResult) {
       const stopped = transaction(database, () => {
         const run = requireRun(runId);
         const name = run.workflow?.current;
@@ -186,7 +214,7 @@ export function runRecords(
       const decision = database
         .prepare(
           `SELECT json_extract(record, '$.data.phase') AS phase,
-                json_extract(record, '$.journal.cancellationReason') AS reason
+                json_extract(record, '$.history.cancellationReason') AS reason
            FROM run_events WHERE run_id = ? AND json_extract(record, '$.type') = 'phase'
             AND json_extract(record, '$.data.phase') IN ('cancelling', 'preparing')
           ORDER BY sequence DESC LIMIT 1`,
@@ -204,117 +232,105 @@ export function runRecords(
     },
     recordFact(runId: string, event: BoundaryEntry | AgentReceiptEntry) {
       transaction(database, () => {
-        const run = requireRun(runId);
-        if (run.phase === "finished")
-          throw new Error("Run is already finished");
+        const run = unfinishedRun(runId);
         const step = run.workflow?.current;
         const attempt =
           step === undefined ? undefined : stepAttempt(runId, step);
-        const journal = {
-          internalOnly: true as const,
-          ...(attempt === undefined ? {} : { attempt }),
-        };
+        const history = attempt === undefined ? undefined : { attempt };
         const at = new Date().toISOString();
-        append(runId, event, at, journal);
-        if (event.type === "agent-receipt") saveProjection(run, event, at);
+        const historyId = append(runId, event, at, history);
+        if (event.type === "agent-receipt")
+          saveProjection(run, event, at, historyId);
       });
-      if (event.type === "agent-receipt") changes.emit(runId);
+      changes.emit(runId);
     },
-    createExecution(
-      input: CreateExecution,
+    createExe(
+      runId: string,
+      invocation: Pick<ExeRecord, "kind" | "input" | "metadata">,
       paths?: InputResources,
-      scheduled = true,
     ) {
-      const execution = transaction(database, () => {
-        const exe = executions.prepareCreation(input);
-        const run = executionRun(
-          exe,
-          scheduled && "runId" in input ? input.runId : undefined,
-        );
-        if (!run) {
-          executions.insert(exe);
-          return exe;
-        }
-        const { runId } = run;
-        const name = scheduled ? run.workflow?.current : undefined;
+      const exeRecord = transaction(database, () => {
+        const run = unfinishedRun(runId);
+        const exe = executions.prepareCreation(run, invocation);
+        const name = run.workflow?.current;
         const attempt =
           name === undefined ? undefined : stepAttempt(runId, name);
-        const material: JournalMaterial = {
-          createdExecution: exe,
-          ...(scheduled &&
-            run.entryKind !== "workflow" && {
-              entryExecutionId: exe.executionId,
-            }),
+        const material: HistoryMaterial = {
+          createdExe: exe,
+          ...(run.entryKind !== "workflow" && { entryExeId: exe.exeId }),
           ...(paths && { inputResources: paths }),
         };
         const event = {
-          type: "execution",
-          data: { executionId: exe.executionId, action: "created" },
+          type: "exe",
+          data: { exeId: exe.exeId, action: "created" },
         } as const;
-        append(
+        const historyId = append(
           runId,
           event,
           exe.createdAt,
-          {
-            ...(attempt !== undefined && { attempt }),
-            ...(!scheduled && { internalOnly: true }),
-          },
+          attempt === undefined ? undefined : { attempt },
           material,
         );
         executions.insert(exe);
-        saveProjection(run, event, exe.createdAt, material);
+        saveProjection(run, event, exe.createdAt, historyId, material);
         return exe;
       });
-      if (execution.mode === "run") changes.emit(execution.runId);
-      return execution;
+      changes.emit(runId);
+      return exeRecord;
     },
-    completeExecution(
-      runId: string | undefined,
-      executionId: string,
-      completion: CompleteExecution,
-      internalOnly = false,
-    ) {
+    completeExe(runId: string, exeId: string, completion: CompleteExe) {
       const completed = transaction(database, () => {
+        const run = unfinishedRun(runId);
         const { existing, record: exe } = executions.prepareCompletion(
-          executionId,
+          exeId,
           completion,
         );
-        const run = executionRun(exe, runId);
-        if (!run) {
-          executions.finish(existing, exe);
-          return exe;
+        if (exe.mode !== "run" || exe.runId !== runId)
+          throw new Error("Execution belongs to another Run");
+        const detail = exeLink(run.runId, exeId);
+        for (const [index, call] of (exe.toolCalls ?? []).entries()) {
+          if (
+            call.status === "interrupted" &&
+            existing.toolCalls?.[index]?.status === "running"
+          )
+            append(
+              runId,
+              { type: "tool-call", data: { exeId, call } },
+              call.endedAt,
+              detail,
+            );
         }
-        const detail = {
-          ...executionLink(run.runId, executionId),
-          ...(internalOnly && { internalOnly: true as const }),
-        };
         const event = {
-          type: "execution",
-          data: { executionId, action: "completed" },
+          type: "exe",
+          data: { exeId, action: "completed" },
         } as const;
         const at = exe.completion.completedAt;
-        append(run.runId, event, at, detail, { completion: exe.completion });
+        const historyId = append(run.runId, event, at, detail, {
+          completion: exe.completion,
+        });
         executions.finish(existing, exe);
-        saveProjection(run, event, at);
+        saveProjection(run, event, at, historyId);
         return exe;
       });
-      if (completed.mode === "run") changes.emit(completed.runId);
+      changes.emit(runId);
       return completed;
     },
-    recordToolCall(executionId: string, call: AgentToolCall) {
-      transaction(database, () => {
-        const exe = executions.get(executionId);
+    recordToolCall(exeId: string, call: AgentToolCall) {
+      const runId = transaction(database, () => {
+        const exe = executions.get(exeId);
         if (exe?.mode !== "run")
           throw new Error("Tool call requires a Run execution");
-        executionRun(exe, exe.runId);
+        unfinishedRun(exe.runId);
         append(
           exe.runId,
-          { type: "tool-call", data: { executionId, call } },
+          { type: "tool-call", data: { exeId, call } },
           call.status === "running" ? call.startedAt : call.endedAt,
-          { ...executionLink(exe.runId, executionId), internalOnly: true },
+          exeLink(exe.runId, exeId),
         );
-        executions.recordToolCall(executionId, call);
+        executions.recordToolCall(exeId, call);
+        return exe.runId;
       });
+      changes.emit(runId);
     },
     sharedWorkDir(path: string, loom: LoomBinding) {
       const identity = loomDataKey(loom);
@@ -348,7 +364,7 @@ export function runRecords(
           from === undefined ? undefined : stepAttempt(runId, from);
         const at = new Date().toISOString();
         const event = { type: "phase", data: { phase: "preparing" } } as const;
-        append(
+        const historyId = append(
           runId,
           event,
           at,
@@ -363,7 +379,7 @@ export function runRecords(
           },
           { owner },
         );
-        return saveProjection(run, event, at, { owner });
+        return saveProjection(run, event, at, historyId, { owner });
       });
       changes.emit(runId);
       return record;
@@ -391,24 +407,20 @@ export function runRecords(
       changes.emit(record.runId);
       return record;
     },
-    interaction(runId: string, interaction: RunInteraction) {
+    question(runId: string, question: Question) {
       return update(
         runId,
-        { type: "interaction", data: interaction },
+        { type: "question", data: question },
         undefined,
-        executionLink(runId, interaction.executionId),
+        exeLink(runId, question.exeId),
       );
     },
-    storage(
-      runId: string,
-      executionId: string,
-      file: RunRecord["files"][number],
-    ) {
+    storage(runId: string, exeId: string, file: RunRecord["files"][number]) {
       return update(
         runId,
         { type: "storage", data: file },
         undefined,
-        executionLink(runId, executionId),
+        exeLink(runId, exeId),
       );
     },
     answer(
@@ -417,25 +429,27 @@ export function runRecords(
     ) {
       transaction(database, () => {
         const run = requireRun(runId);
-        const { id, result, answer } = data;
-        const current = run.interactions.find((item) => item.id === id);
+        const { questionId, result, answer } = data;
+        const current = run.questions.find(
+          (item) => item.questionId === questionId,
+        );
         if (
           run.phase !== "running" ||
           !current ||
           (current.status !== "pending" && current.status !== "deferred")
         )
-          throw new Error(`No pending interaction '${id}'`);
+          throw new Error(`No pending question '${questionId}'`);
         if (
           result.status === "pending" &&
-          (current.kind !== "question" || result.interaction.id !== id)
+          result.question.questionId !== questionId
         )
           throw new Error(
             "Submission result does not match the pending question",
           );
         const at = new Date().toISOString();
-        const interaction: RunInteraction =
+        const question: Question =
           result.status === "pending"
-            ? { ...current, ...result.interaction, updatedAt: at }
+            ? { ...current, ...result.question, updatedAt: at }
             : {
                 ...current,
                 updatedAt: at,
@@ -444,11 +458,11 @@ export function runRecords(
                     ? "skipped"
                     : "answered",
               };
-        const link = executionLink(runId, current.executionId);
-        const event = { type: "interaction", data: interaction } as const;
-        append(runId, event, at, link);
+        const link = exeLink(runId, current.exeId);
+        const event = { type: "question", data: question } as const;
+        const historyId = append(runId, event, at, link);
+        saveProjection(run, event, at, historyId);
         append(runId, { type: "answer", data }, at, link);
-        saveProjection(run, event, at);
       });
       changes.emit(runId);
     },
@@ -483,18 +497,10 @@ export function runRecords(
           createdAt: row.createdAt as string,
           updatedAt: row.updatedAt as string,
           ...(row.conclusion !== null && {
-            conclusion: row.conclusion as ExecutionResult["status"],
+            conclusion: row.conclusion as ExeResult["status"],
           }),
         })),
       };
-    },
-    journal(runId: string, raw: PageOptions = {}) {
-      requireRun(runId);
-      return readJournal(database, dataDir, runId, raw, "journal");
-    },
-    events(runId: string, raw: PageOptions = {}): Page<RunEvent> {
-      requireRun(runId);
-      return readJournal(database, dataDir, runId, raw, "run-events");
     },
     subscribe(runId: string, listener: () => void) {
       changes.on(runId, listener);
@@ -538,8 +544,8 @@ export function runRecords(
             reason: "Scheduling host exited before finalization",
           };
           const event = { type: "interrupted", data: interruption } as const;
-          append(run.runId, event, interruption.detectedAt);
-          saveProjection(run, event, interruption.detectedAt);
+          const historyId = append(run.runId, event, interruption.detectedAt);
+          saveProjection(run, event, interruption.detectedAt, historyId);
         }
       });
     },

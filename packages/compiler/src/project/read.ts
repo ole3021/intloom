@@ -1,11 +1,11 @@
+import type { CompilerIssue } from "../contracts.ts";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  type Diagnostic,
   loomManifestSchema,
   type LoomManifest,
   packageIdentitySchema,
-} from "@intloom/loom-sdk";
+} from "@intloom/loom-sdk/framework";
 import { parseDocument } from "yaml";
 import { z } from "zod";
 
@@ -61,7 +61,7 @@ export interface Project {
 export function schemaDiagnostics(
   error: z.ZodError,
   file: string,
-): Diagnostic[] {
+): CompilerIssue[] {
   return error.issues.map((issue) => ({
     code: "INVALID_DECLARATION",
     file,
@@ -69,12 +69,18 @@ export function schemaDiagnostics(
       typeof part === "symbol" ? String(part) : part,
     ),
     message: issue.message,
+    ...(issue.code === "unrecognized_keys" && issue.keys.includes("inputSchema")
+      ? {
+          suggestion:
+            "Declare the schema in the entry source: use workflow(schema), or export inputSchema for a Code or Agent.",
+        }
+      : {}),
   }));
 }
 
 export async function readProject(
   root: string,
-  diagnostics: Diagnostic[],
+  diagnostics: CompilerIssue[],
 ): Promise<Project | undefined> {
   const manifestFile = join(root, "loom.yaml");
   const document = parseDocument(await readFile(manifestFile, "utf8"));

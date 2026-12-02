@@ -1,9 +1,9 @@
-import type { JsonValue } from "@intloom/loom-sdk";
+import type { JsonValue } from "@intloom/loom-sdk/framework";
 import { LoomError, toErrorData } from "../errors.ts";
-import type { ExecResult, ExecutionMetadata } from "./contracts.ts";
+import type { ExecResult, ExeMetadata } from "./contracts.ts";
 
-export async function captureExecutionResult(
-  metadata: ExecutionMetadata,
+export async function captureExecResult(
+  metadata: ExeMetadata,
   signal: AbortSignal,
   invoke: () => Promise<JsonValue | undefined>,
 ): Promise<ExecResult> {

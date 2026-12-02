@@ -4,15 +4,18 @@ import { join, resolve } from "node:path";
 import { z } from "zod";
 import { openDataResources, type KernelData } from "./data.ts";
 import {
-  isWithin,
-  loomDirectory,
   loomDataKey,
   resolveWorkDirectory,
   runDirectory,
   type DataOptions,
 } from "./paths.ts";
 import { readCompiledLoom, type BoundLoom } from "./installations/compiled.ts";
-import { dependencyReadRoots } from "./installations/dependencies.ts";
+import {
+  modelSettingsSchema,
+  type LoomSettings,
+  type ModelSettings,
+  type ServerSettings,
+} from "./settings.ts";
 import { openNpmLooms } from "./installations/npm.ts";
 import {
   listLoomsSchema,
@@ -21,19 +24,17 @@ import {
   type LoadedLocalLoom,
   type LoadedLoom,
   type LoadLoomInput,
-  type LoomBinding,
   type LoomInputDescription,
   type LoomListEntry,
   type LocalLoomBinding,
 } from "./installations/contracts.ts";
-import { fromErrorData, LoomError, toErrorData } from "./errors.ts";
+import { fromErrorData, LoomError } from "./errors.ts";
 import { assertJsonValue } from "./persistence/json.ts";
-import { launchExecution } from "./executions/process.ts";
-import { inputDescriptionSchema } from "./executions/protocol.ts";
-import { createAgentAdapter } from "./executions/agent.ts";
+import { launchExecution } from "./executions/process/launch.ts";
+import { inputDescriptionSchema } from "./executions/process/protocol.ts";
 import { getRuntimeInfo } from "./executions/runtime-info.ts";
 import {
-  completeExecutionSchema,
+  completeExeSchema,
   type AgentAdapter,
 } from "./executions/contracts.ts";
 import type { RunResult } from "./runs/result.ts";
@@ -41,30 +42,28 @@ import {
   environmentSchema,
   RunInterruptedError,
   startRunSchema,
-  type RunEvent,
   type RunRecord,
   type StartRunInput,
 } from "./runs/contracts.ts";
-import { finalizeRun, RunLifecycle } from "./runs/lifecycle.ts";
+import { finalizeInterrupted } from "./runs/finalize.ts";
+import { RunLifecycle } from "./runs/lifecycle.ts";
 import type { SubmissionResult } from "./tools/interactions.ts";
 
-export interface RuntimeOptions extends DataOptions {
+export interface ServerOptions extends DataOptions {
   readonly globalModulesDir?: string;
   readonly nodePath?: string;
   readonly env?: Readonly<Record<string, string>>;
   readonly cancellationGraceMs?: number;
-  readonly agentModel?: string;
+  readonly modelOverrides?: ModelSettings;
 }
-export interface ObserveRunOptions {
-  readonly cursor?: string;
-  readonly signal?: AbortSignal;
-}
-export interface KernelRuntime extends KernelData {
+export interface KernelServer
+  extends Omit<KernelData, "close">,
+    ServerSettings {
+  stop(): Promise<void>;
   listLooms(options?: ListLoomsOptions): Promise<readonly LoomListEntry[]>;
   loadLoom(input: LoadLoomInput): Promise<LoadedLoom>;
-  loadLocalLoom(input: {
-    readonly directory: string;
-  }): Promise<LoadedLocalLoom>;
+  loadLoom(): Promise<readonly LoomListEntry[]>;
+  loadLoom(input: { readonly directory: string }): Promise<LoadedLocalLoom>;
   startRun(input: StartRunInput): Promise<{ readonly runId: string }>;
   resumeRun(
     runId: string,
@@ -73,15 +72,12 @@ export interface KernelRuntime extends KernelData {
       readonly env?: Readonly<Record<string, string>>;
     },
   ): Promise<void>;
-  observeRun(
-    runId: string,
-    options?: ObserveRunOptions,
-  ): AsyncIterableIterator<RunEvent>;
-  submitAnswer(
-    interactionId: string,
-    answer: unknown,
-  ): Promise<SubmissionResult>;
+  submitAnswer(questionId: string, answer: unknown): Promise<SubmissionResult>;
   cancelRun(runId: string, reason?: string): Promise<void>;
+  /**
+   * Test helper for awaiting the finalized Run result.
+   * Clients follow Run state and call `getRunResult(runId)` when `resultReady` is true.
+   */
   waitRun(runId: string): Promise<RunResult>;
   finalizeInterruptedRun(
     runId: string,
@@ -89,16 +85,16 @@ export interface KernelRuntime extends KernelData {
   ): Promise<RunResult>;
 }
 
-export async function openKernel(
-  options: RuntimeOptions = {},
-): Promise<KernelRuntime> {
+export async function startServer(
+  options: ServerOptions = {},
+): Promise<KernelServer> {
   return openRuntime(options);
 }
 
 export async function openRuntime(
-  options: RuntimeOptions,
+  options: ServerOptions,
   adapter?: AgentAdapter,
-): Promise<KernelRuntime> {
+): Promise<KernelServer> {
   const config = z
     .strictObject({
       dataDir: z.string().optional(),
@@ -106,7 +102,7 @@ export async function openRuntime(
       nodePath: z.string().min(1).default(process.execPath),
       env: environmentSchema.default({}),
       cancellationGraceMs: z.number().int().nonnegative().default(2000),
-      agentModel: z.string().trim().min(1).optional(),
+      modelOverrides: modelSettingsSchema.optional(),
     })
     .parse(options);
   if (process.platform !== "darwin" && process.platform !== "linux")
@@ -123,34 +119,11 @@ export async function openRuntime(
       ),
     );
   const npmLooms = await openNpmLooms(config.globalModulesDir);
-  const { data, runs, getLoomStore, recordToolCall } = await openDataResources(
-    config.dataDir === undefined ? {} : { dataDir: config.dataDir },
-  );
+  const { data, runs, settings, getStore, closeRunStore } =
+    await openDataResources(
+      config.dataDir === undefined ? {} : { dataDir: config.dataDir },
+    );
   const owner = { id: randomUUID(), pid: process.pid };
-  function interruptedConclusion(run: RunRecord) {
-    const reason = runs.cancellationReason(run);
-    if (reason !== undefined)
-      return {
-        status: "cancelled",
-        error: toErrorData(new LoomError("cancelled", reason)),
-      } as const;
-    const workflow = run.workflow;
-    if (
-      workflow?.next === null &&
-      workflow.previous !== undefined &&
-      Object.hasOwn(workflow.steps, workflow.previous)
-    )
-      return { status: "succeeded" } as const;
-    return {
-      status: "failed",
-      error: toErrorData(
-        new LoomError(
-          "internal",
-          run.interruption?.reason ?? "Run interrupted",
-        ),
-      ),
-    } as const;
-  }
   try {
     runs.claim(owner);
   } catch (error) {
@@ -164,36 +137,35 @@ export async function openRuntime(
     const { runId } = run;
     const pending = finalizing.get(runId);
     if (pending) return pending;
-    const promise = (async () => {
-      const outputs =
-        run.entryKind === "workflow"
-          ? undefined
-          : (await readCompiledLoom(run.loom.directory)).manifest.output;
-      return finalizeRun(
-        data,
-        runs,
-        runId,
-        outputs,
-        interruptedConclusion(run),
-      );
-    })().finally(() => finalizing.delete(runId));
+    const promise = finalizeInterrupted(data, runs, run).finally(() =>
+      finalizing.delete(runId),
+    );
     finalizing.set(runId, promise);
     return promise;
   }
-  const observing = new AbortController();
   let closing: Promise<void> | undefined;
   const ensureOpen = () => {
     if (closing) throw new Error("Kernel runtime is closed");
   };
-  const agent =
-    adapter ??
-    (config.agentModel === undefined
-      ? undefined
-      : createAgentAdapter(config.agentModel, config.agentModel));
+  async function settingsFor(loom: RunRecord["loom"]) {
+    const global = await settings.getGlobalSettings();
+    const local: LoomSettings =
+      "projectDir" in loom && loom.projectDir
+        ? await settings.getProjectSettings(loom.projectDir)
+        : loom.source === "installed"
+          ? {}
+          : await settings.getLoomSettings(loom);
+    const { workDir, ...overrides } = local;
+    return {
+      workDir,
+      models: { ...global, ...overrides, ...config.modelOverrides },
+    };
+  }
 
   function launch(
     run: RunRecord,
     bound: BoundLoom,
+    models: ModelSettings,
     env?: Readonly<Record<string, string>>,
   ) {
     const { runId, loom } = run;
@@ -202,10 +174,10 @@ export async function openRuntime(
       cancellationGraceMs: config.cancellationGraceMs,
       kernelVersion,
       kernelRuntime: getRuntimeInfo(),
-      ...(agent === undefined ? {} : { agent }),
-      getStore: () => getLoomStore(loom),
-      recordToolCall,
-      readRoots: () => dependencyReadRoots(loom.directory),
+      models,
+      ...(adapter && { agent: adapter }),
+      getStore: (scope) => getStore(loom, scope === "run" ? runId : undefined),
+      closeRunStore: () => closeRunStore(runId),
       env: {
         PATH: process.env.PATH ?? "/usr/bin:/bin",
         TMPDIR: run.tempDir,
@@ -243,13 +215,15 @@ export async function openRuntime(
     return { loom, bound };
   }
 
-  async function inspectLoom<T extends LoomBinding>(loom: T, bound: BoundLoom) {
+  async function inspectLoom<T extends StartRunInput["loom"]>(
+    loom: T,
+    bound: BoundLoom,
+  ) {
     let input: LoomInputDescription | undefined;
     let failure: LoomError | undefined;
     const worker = await launchExecution({
       nodePath: config.nodePath,
       workDir: loom.directory,
-      readRoots: await dependencyReadRoots(loom.directory),
       env: { PATH: process.env.PATH ?? "/usr/bin:/bin", ...config.env },
       onProcess: () => {},
       async handle(operation, raw) {
@@ -259,7 +233,7 @@ export async function openRuntime(
           const { kind, schema } = inputDescriptionSchema.parse(raw);
           input = { kind, ...(schema && { schema }) };
         } else if (operation === "done") {
-          const { result } = completeExecutionSchema.parse(raw);
+          const { result } = completeExeSchema.parse(raw);
           if (result.status !== "succeeded")
             failure = fromErrorData(result.error);
         } else throw new Error(`Unexpected inspection request: ${operation}`);
@@ -303,65 +277,40 @@ export async function openRuntime(
       });
     }
     let binding: {
-      loom: LoomBinding;
+      loom: StartRunInput["loom"];
       bound: BoundLoom;
     };
     try {
-      if ("source" in selected) {
-        if (selected.source === "local-build") {
-          binding = await resolveLocal(selected.directory);
-          if (binding.loom.name !== selected.name)
-            throw new Error(
-              "The local build no longer has the selected package name",
-            );
-        } else {
-          const current = await npmLooms.bind(
-            selected.name,
-            selected.projectDir,
-            data.dataDir,
-          );
-          if (
-            current.loom.source !== selected.source ||
-            current.loom.version !== selected.version ||
-            current.loom.schemaVersion !== selected.schemaVersion ||
-            current.loom.directory !== selected.directory ||
-            current.loom.projectDir !== selected.projectDir ||
-            (current.loom.source === "npm-global" &&
-              selected.source === "npm-global" &&
-              current.loom.globalModulesDir !== selected.globalModulesDir)
-          )
-            throw new LoomError("load", "The selected npm Loom has changed", {
-              info: "Select it again and review its input and permissions.",
-              details: { name: selected.name },
-            });
-          binding = current;
-        }
-      } else {
-        const installation = await data.getInstallation(selected);
-        if (!installation)
-          throw new Error("Run requires a registered installation");
-        const directory = await realpath(
-          join(installation.directory, installation.packagePath),
-        );
-        if (!isWithin(installation.directory, directory))
-          throw new Error("Package path leaves the registered installation");
-        const bound = await readCompiledLoom(directory);
+      if (selected.source === "local-build") {
+        binding = await resolveLocal(selected.directory);
         if (
-          bound.manifest.package.name !== selected.name ||
-          bound.manifest.package.version !== selected.version
+          binding.loom.name !== selected.name ||
+          binding.loom.version !== selected.version ||
+          binding.loom.schemaVersion !== selected.schemaVersion ||
+          binding.loom.directory !== selected.directory
         )
-          throw new Error(
-            "Installed Loom no longer matches its registered identity",
-          );
-        binding = {
-          loom: {
-            ...bound.manifest.package,
-            schemaVersion: bound.manifest.schemaVersion,
-            source: "installed",
-            directory,
-          },
-          bound,
-        };
+          throw new Error("The selected local Loom has changed");
+      } else {
+        const current = await npmLooms.bind(
+          selected.name,
+          selected.projectDir,
+          data.dataDir,
+        );
+        if (
+          current.loom.source !== selected.source ||
+          current.loom.version !== selected.version ||
+          current.loom.schemaVersion !== selected.schemaVersion ||
+          current.loom.directory !== selected.directory ||
+          current.loom.projectDir !== selected.projectDir ||
+          (current.loom.source === "npm-global" &&
+            selected.source === "npm-global" &&
+            current.loom.globalModulesDir !== selected.globalModulesDir)
+        )
+          throw new LoomError("load", "The selected npm Loom has changed", {
+            info: "Select it again and review its input and permissions.",
+            details: { name: selected.name },
+          });
+        binding = current;
       }
     } catch (cause) {
       if (cause instanceof LoomError) throw cause;
@@ -381,18 +330,19 @@ export async function openRuntime(
         },
       );
     const entryKind = bound.manifest.entry.kind;
-    if (bound.manifest.requireWorkDir && !requestedWorkDir && !projectDir)
+    const settings = await settingsFor(loom);
+    const explicitWorkDir = requestedWorkDir ?? settings.workDir;
+    if (bound.manifest.requireWorkDir && !explicitWorkDir && !projectDir)
       throw new LoomError("validation", "This Loom requires a workDir", {
         info: "Choose a working directory.",
       });
     const runId = randomUUID();
     const loomId = loomDataKey(loom);
     const directory = runDirectory(data.dataDir, loomId, runId);
-    let workDir =
-      projectDir ?? join(loomDirectory(data.dataDir, loomId), "work");
-    if (requestedWorkDir) {
+    let workDir = projectDir ?? directory;
+    if (explicitWorkDir) {
       try {
-        workDir = await resolveWorkDirectory(requestedWorkDir, data.dataDir);
+        workDir = await resolveWorkDirectory(explicitWorkDir, data.dataDir);
       } catch (cause) {
         throw new LoomError("validation", "Invalid workDir", {
           cause,
@@ -422,12 +372,15 @@ export async function openRuntime(
       createdAt: at,
       updatedAt: at,
       processes: [],
-      interactions: [],
+      questions: [],
+      ...(entryKind === "code" && {
+        declaredOutputs: bound.manifest.output ?? {},
+      }),
       files: [],
       cleanupFailures: [],
     };
     runs.create(run);
-    if (requestedWorkDir || projectDir) {
+    if (explicitWorkDir || projectDir) {
       const looms = runs.sharedWorkDir(workDir, loom);
       if (looms.length)
         runs.update(runId, {
@@ -435,63 +388,22 @@ export async function openRuntime(
           data: { path: workDir, looms },
         });
     }
-    launch(run, bound, env);
+    launch(run, bound, settings.models, env);
     return { runId };
   }
-  return {
-    ...data,
-    listLooms(options = {}) {
-      ensureOpen();
-      return trackStarting(
-        (async () => {
-          const request = listLoomsSchema.safeParse(options);
-          if (!request.success)
-            throw new LoomError("validation", "Invalid Loom list request", {
-              cause: request.error,
-            });
-          return npmLooms.list(request.data.projectDir, data.dataDir);
-        })(),
-      );
-    },
-    loadLoom(input) {
-      ensureOpen();
-      return trackStarting(
-        (async () => {
-          const request = loadLoomSchema.safeParse(input);
-          if (!request.success)
-            throw new LoomError("validation", "Invalid Loom selection", {
-              cause: request.error,
-            });
-          const { name, projectDir } = request.data;
-          const { loom, bound } = await npmLooms.bind(
-            name,
-            projectDir,
-            data.dataDir,
-          );
-          try {
-            return {
-              ...(await inspectLoom(loom, bound)),
-              usage: bound.manifest.usage,
-            };
-          } catch (cause) {
-            if (cause instanceof LoomError) throw cause;
-            throw new LoomError(
-              "load",
-              "Could not inspect the selected npm Loom",
-              {
-                cause,
-                details: { name, directory: loom.directory },
-                info: "Check the installed Loom's modules and dependencies.",
-              },
-            );
-          }
-        })(),
-      );
-    },
-    loadLocalLoom(input) {
-      ensureOpen();
-      return trackStarting(
-        (async () => {
+  function loadLoom(): Promise<readonly LoomListEntry[]>;
+  function loadLoom(input: LoadLoomInput): Promise<LoadedLoom>;
+  function loadLoom(input: {
+    readonly directory: string;
+  }): Promise<LoadedLocalLoom>;
+  function loadLoom(
+    input?: LoadLoomInput | { readonly directory: string },
+  ): Promise<readonly LoomListEntry[] | LoadedLoom | LoadedLocalLoom> {
+    ensureOpen();
+    return trackStarting(
+      (async () => {
+        if (input === undefined) return npmLooms.refresh();
+        if (input && typeof input === "object" && "directory" in input) {
           try {
             const { directory } = z
               .strictObject({ directory: z.string().min(1) })
@@ -513,9 +425,58 @@ export async function openRuntime(
               info: "Select a successfully built Loom directory with its dependencies in place.",
             });
           }
+        }
+        const request = loadLoomSchema.safeParse(input);
+        if (!request.success)
+          throw new LoomError("validation", "Invalid Loom selection", {
+            cause: request.error,
+          });
+        const { name, projectDir } = request.data;
+        const { loom, bound } = await npmLooms.bind(
+          name,
+          projectDir,
+          data.dataDir,
+        );
+        try {
+          const preview = await inspectLoom(loom, bound);
+          if (loom.source === "npm-global") npmLooms.remember(name, bound);
+          return {
+            ...preview,
+            usage: bound.manifest.usage,
+          };
+        } catch (cause) {
+          if (cause instanceof LoomError) throw cause;
+          throw new LoomError(
+            "load",
+            "Could not inspect the selected npm Loom",
+            {
+              cause,
+              details: { name, directory: loom.directory },
+              info: "Check the installed Loom's modules and dependencies.",
+            },
+          );
+        }
+      })(),
+    );
+  }
+  const { close: closeData, ...queries } = data;
+  return {
+    ...queries,
+    ...settings,
+    listLooms(options = {}) {
+      ensureOpen();
+      return trackStarting(
+        (async () => {
+          const request = listLoomsSchema.safeParse(options);
+          if (!request.success)
+            throw new LoomError("validation", "Invalid Loom list request", {
+              cause: request.error,
+            });
+          return npmLooms.list(request.data.projectDir, data.dataDir);
         })(),
       );
     },
+    loadLoom,
     startRun(input) {
       ensureOpen();
       return trackStarting(start(input));
@@ -576,71 +537,23 @@ export async function openRuntime(
               );
             await settleInterruptedRun(run);
           }
-          launch(runs.restart(runId, owner), bound, env);
+          const { models } = await settingsFor(run.loom);
+          launch(runs.restart(runId, owner), bound, models, env);
         })(),
       );
     },
-    observeRun(runId, options = {}) {
+    async submitAnswer(questionId, answer) {
       ensureOpen();
-      runs.require(runId);
-      const controller = new AbortController();
-      const abort = () => controller.abort();
-      async function* events() {
-        options.signal?.addEventListener("abort", abort, { once: true });
-        observing.signal.addEventListener("abort", abort, { once: true });
-        if (options.signal?.aborted || observing.signal.aborted) abort();
-        let cursor = options.cursor;
-        let wake = () => {};
-        const unsubscribe = runs.subscribe(runId, () => wake());
-        controller.signal.addEventListener("abort", () => wake(), {
-          once: true,
-        });
-        try {
-          while (!controller.signal.aborted) {
-            const changed = new Promise<void>((resolve) => {
-              wake = resolve;
-            });
-            const page = runs.events(runId, cursor ? { cursor } : {});
-            for (const event of page.entries) {
-              if (controller.signal.aborted) return;
-              cursor = event.cursor;
-              yield event;
-            }
-            if (page.entries.length) continue;
-            const run = runs.require(runId);
-            if (run.phase === "finished" || run.interruption) return;
-            await changed;
-          }
-        } finally {
-          unsubscribe();
-          options.signal?.removeEventListener("abort", abort);
-          observing.signal.removeEventListener("abort", abort);
-        }
-      }
-      const iterator = events();
-      return {
-        [Symbol.asyncIterator]() {
-          return this;
-        },
-        next: () => iterator.next(),
-        return: async () => {
-          abort();
-          return iterator.return();
-        },
-        throw: async (error) => {
-          abort();
-          return iterator.throw(error);
-        },
-      };
-    },
-    async submitAnswer(id, answer) {
-      ensureOpen();
-      z.uuid().parse(id);
+      z.uuid().parse(questionId);
       for (const [runId, lifecycle] of active) {
-        if (runs.require(runId).interactions.some((item) => item.id === id))
-          return lifecycle.submitAnswer(id, answer);
+        if (
+          runs
+            .require(runId)
+            .questions.some((item) => item.questionId === questionId)
+        )
+          return lifecycle.submitAnswer(questionId, answer);
       }
-      throw new Error(`No active interaction '${id}'`);
+      throw new Error(`No active question '${questionId}'`);
     },
     async cancelRun(runId, reason) {
       ensureOpen();
@@ -668,7 +581,7 @@ export async function openRuntime(
       if (run.result) return run.result;
       return settleInterruptedRun(run);
     },
-    close() {
+    stop() {
       closing ??= (async () => {
         await Promise.allSettled(starting);
         for (const lifecycle of active.values())
@@ -678,11 +591,10 @@ export async function openRuntime(
             .map((lifecycle) => lifecycle.done)
             .concat([...finalizing.values()]),
         );
-        observing.abort();
         try {
           runs.release(owner);
         } finally {
-          await data.close();
+          await closeData();
         }
         const failed = results.find((result) => result.status === "rejected");
         if (failed?.status === "rejected") throw failed.reason;

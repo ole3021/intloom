@@ -2,26 +2,29 @@ import {
   absolutePathSchema,
   askInputSchema,
   loomIdSchema,
-  packageIdentitySchema,
   workflowStepResultSchema,
   type AskSubmission,
+  type CompiledLoom,
   type DefinitionKind,
   type JsonValue,
-} from "@intloom/loom-sdk";
+} from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import {
   pageOptionsSchema,
   type PageOptions,
 } from "../persistence/pagination.ts";
 import type { CleanupFailure } from "../tools/fs.ts";
-import type { Interaction, SubmissionResult } from "../tools/interactions.ts";
+import type {
+  PendingQuestion,
+  SubmissionResult,
+} from "../tools/interactions.ts";
 import {
   localLoomBindingSchema,
   npmLoomBindingSchema,
   type LoomBinding,
 } from "../installations/contracts.ts";
 import type { RunFile, RunResult } from "./result.ts";
-import type { AgentFacts, ExecutionResult } from "../executions/contracts.ts";
+import type { AgentFacts, ExeResult } from "../executions/contracts.ts";
 import { loomErrorDataSchema } from "../errors.ts";
 
 export const runIdSchema = z.uuid();
@@ -47,11 +50,7 @@ const inputResourcesSchema = z.strictObject({
 export type InputResources = z.infer<typeof inputResourcesSchema>;
 
 export const startRunSchema = z.strictObject({
-  loom: z.union([
-    localLoomBindingSchema,
-    npmLoomBindingSchema,
-    packageIdentitySchema,
-  ]),
+  loom: z.union([localLoomBindingSchema, npmLoomBindingSchema]),
   input: z.unknown(),
   inputResources: inputResourcesSchema.optional(),
   workDir: z.string().min(1).optional(),
@@ -62,6 +61,7 @@ export type StartRunInput = Omit<z.infer<typeof startRunSchema>, "input"> & {
 };
 
 export const workflowProgressSchema = z.strictObject({
+  firstInput: z.json().optional(),
   input: z.json().transform((value): JsonValue => value),
   next: z.string().nullable(),
   previous: z.string().optional(),
@@ -86,8 +86,8 @@ export const authorizationRequestSchema = z.discriminatedUnion("kind", [
 export type AuthorizationRequest = z.infer<typeof authorizationRequestSchema>;
 export const authorizationAnswerSchema = z.enum(["once", "run", "deny"]);
 export type AuthorizationAnswer = z.infer<typeof authorizationAnswerSchema>;
-export const interactionSchema = z.strictObject({
-  id: z.uuid(),
+export const pendingQuestionSchema = z.strictObject({
+  questionId: z.uuid(),
   question: askInputSchema,
   status: z.enum(["pending", "deferred"]),
   draft: z.json().optional(),
@@ -100,9 +100,8 @@ export const interactionSchema = z.strictObject({
     )
     .readonly(),
 });
-export type RunInteraction = {
-  readonly id: string;
-  readonly executionId: string;
+interface QuestionRecord {
+  readonly exeId: string;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly status:
@@ -111,15 +110,19 @@ export type RunInteraction = {
     | "answered"
     | "skipped"
     | "cancelled";
-} & (
-  | {
-      readonly kind: "question";
-      readonly question: Interaction["question"];
-      readonly issues: Interaction["issues"];
-      readonly draft?: Interaction["draft"];
-    }
-  | { readonly kind: "authorization"; readonly request: AuthorizationRequest }
-);
+}
+export interface Question extends QuestionRecord {
+  readonly questionId: string;
+  readonly kind: "question";
+  readonly question: PendingQuestion["question"];
+  readonly issues: PendingQuestion["issues"];
+  readonly draft?: PendingQuestion["draft"];
+}
+export interface HistoricalAuthorization extends QuestionRecord {
+  readonly id: string;
+  readonly kind: "authorization";
+  readonly request: AuthorizationRequest;
+}
 export interface RuntimeOwner {
   readonly id: string;
   readonly pid: number;
@@ -134,15 +137,17 @@ export interface RunRecord {
   readonly input: JsonValue;
   readonly inputResources?: InputResources;
   readonly entryKind: DefinitionKind;
+  readonly declaredOutputs?: NonNullable<CompiledLoom["output"]>;
   readonly workDir: string;
   readonly tempDir: string;
   readonly owner: RuntimeOwner;
   readonly phase: RunPhase;
   readonly createdAt: string;
   readonly updatedAt: string;
-  readonly entryExecutionId?: string;
+  readonly entryExeId?: string;
   readonly processes: readonly RunProcess[];
-  readonly interactions: readonly RunInteraction[];
+  readonly questions: readonly Question[];
+  readonly authorizations?: readonly HistoricalAuthorization[];
   readonly files: readonly RunFile[];
   readonly workflow?: WorkflowProgress;
   readonly cleanupFailures: readonly CleanupFailure[];
@@ -162,35 +167,47 @@ export interface RunSummary
     RunRecord,
     "runId" | "loom" | "entryKind" | "phase" | "createdAt" | "updatedAt"
   > {
-  readonly conclusion?: ExecutionResult["status"];
+  readonly conclusion?: ExeResult["status"];
 }
 export const runQuerySchema = pageOptionsSchema.extend({
   loomId: loomIdSchema.optional(),
   phase: runPhaseSchema.optional(),
 });
-export type RunEvent = {
-  readonly runId: string;
-  readonly sequence: number;
-  readonly cursor: string;
-  readonly at: string;
-} & (
+export type RunEventInput =
   | { readonly type: "created"; readonly data: RunRecord }
   | { readonly type: "phase"; readonly data: { readonly phase: RunPhase } }
   | {
-      readonly type: "execution";
+      readonly type: "exe";
       readonly data: {
-        readonly executionId: string;
+        readonly exeId: string;
         readonly action: "created" | "completed";
       };
     }
-  | { readonly type: "interaction"; readonly data: RunInteraction }
+  | { readonly type: "question"; readonly data: Question }
+  | { readonly type: "authorization"; readonly data: HistoricalAuthorization }
+  | {
+      readonly type: "authorization-answer";
+      readonly data: {
+        readonly id: string;
+        readonly answer: AuthorizationAnswer;
+        readonly result: { readonly status: "accepted" };
+      };
+    }
+  | {
+      readonly type: "model-warning";
+      readonly data: {
+        readonly exeId: string;
+        readonly model: string;
+        readonly capability: "json" | "tools" | "toolsWithJson";
+      };
+    }
   | { readonly type: "storage"; readonly data: RunFile }
   | {
       readonly type: "step";
       readonly data: { readonly name: string } & (
         | { readonly action: "started" }
         | { readonly action: "committed"; readonly next: string | null }
-        | { readonly action: "stopped"; readonly result: ExecutionResult }
+        | { readonly action: "stopped"; readonly result: ExeResult }
       );
     }
   | {
@@ -203,8 +220,8 @@ export type RunEvent = {
   | {
       readonly type: "answer";
       readonly data: {
-        readonly id: string;
-        readonly answer: AskSubmission | AuthorizationAnswer;
+        readonly questionId: string;
+        readonly answer: AskSubmission;
         readonly result: SubmissionResult;
       };
     }
@@ -216,16 +233,10 @@ export type RunEvent = {
       readonly type: "interrupted";
       readonly data: NonNullable<RunRecord["interruption"]>;
     }
-  | { readonly type: "finished"; readonly data: RunResult }
-);
-export type RunEventInput = RunEvent extends infer E
-  ? E extends RunEvent
-    ? Omit<E, "runId" | "sequence" | "cursor" | "at">
-    : never
-  : never;
+  | { readonly type: "finished"; readonly data: RunResult };
 
-export interface JournalDetail<Attempt = number> {
-  readonly executionId?: string;
+export interface HistoryLinks<Attempt = number> {
+  readonly exeId?: string;
   readonly attempt?: Attempt;
   readonly cancellationReason?: string;
   readonly continuation?: {
@@ -233,13 +244,13 @@ export interface JournalDetail<Attempt = number> {
     readonly from?: { readonly name: string; readonly attempt?: number };
     readonly target: string;
   };
-  readonly internalOnly?: true;
 }
 
 export const boundaryFactSchema = z.strictObject({
   boundary: z.enum([
     "entry.input.schema",
     "agent.input.transform",
+    "entry.input.transform",
     "agent.input.schema",
     "agent.output.decode",
     "component.output.schema",
@@ -264,16 +275,16 @@ export const boundaryFactSchema = z.strictObject({
 export type BoundaryFact = z.infer<typeof boundaryFactSchema>;
 export type BoundaryEntry = {
   readonly type: "boundary";
-  readonly data: BoundaryFact & { readonly executionId?: string };
+  readonly data: BoundaryFact & { readonly exeId?: string };
 };
 export type AgentReceiptEntry = {
   readonly type: "agent-receipt";
-  readonly data: { readonly executionId: string; readonly facts: AgentFacts };
+  readonly data: { readonly exeId: string; readonly facts: AgentFacts };
 };
 export type ToolCallEntry = {
   readonly type: "tool-call";
   readonly data: {
-    readonly executionId: string;
+    readonly exeId: string;
     readonly call: import("../executions/contracts.ts").AgentToolCall;
   };
 };
@@ -282,11 +293,11 @@ export type RunFact =
   | BoundaryEntry
   | AgentReceiptEntry
   | ToolCallEntry;
-export type JournalEntry<Attempt = number> = (
-  | RunEvent
-  | (Pick<RunEvent, "runId" | "sequence" | "cursor" | "at"> &
-      (BoundaryEntry | AgentReceiptEntry | ToolCallEntry))
-) & { readonly journal?: JournalDetail<Attempt> };
+export type StoredHistoryEntry = RunFact & {
+  readonly runId: string;
+  readonly at: string;
+  readonly history?: HistoryLinks<number | "self">;
+};
 
 export class RunInterruptedError extends Error {
   override readonly name = "RunInterruptedError";

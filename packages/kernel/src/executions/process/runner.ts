@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { fromErrorData, LoomError, toErrorData } from "../errors.ts";
-import { callAgent, type WorkerBindings } from "./agent-call.ts";
-import { callCode, describeInput, prepareCall } from "./call.ts";
-import { executionContext } from "./context.ts";
+import { fromErrorData, LoomError, toErrorData } from "../../errors.ts";
+import { callAgent, type WorkerBindings } from "../agent/call.ts";
+import { callCode, describeInput, prepareCall } from "../call.ts";
+import { executionContext } from "../context.ts";
 import { beginResultSchema, bindingSchema, Peer } from "./protocol.ts";
-import { callWorkflow } from "./workflow.ts";
-import { getRuntimeInfo } from "./runtime-info.ts";
-import type { ExecutionMetadata } from "./contracts.ts";
+import { callWorkflow } from "../workflow.ts";
+import { getRuntimeInfo } from "../runtime-info.ts";
+import type { ExeMetadata } from "../contracts.ts";
 
 const controller = new AbortController();
 const signal = controller.signal;
@@ -20,9 +20,9 @@ const worker: WorkerBindings = {
     invokeTool = handler;
   },
 };
-let metadata: ExecutionMetadata | undefined;
+let metadata: ExeMetadata | undefined;
 const answerSchema = z.strictObject({
-  id: z.uuid(),
+  questionId: z.uuid(),
   submissionId: z.uuid(),
   answer: z.unknown(),
 });
@@ -41,8 +41,8 @@ const peer = new Peer(
     if (operation === "agent.tool" && invokeTool) return invokeTool(data);
     if (operation !== "answer" || !execution)
       throw new Error(`Unexpected host request: ${operation}`);
-    const { id, submissionId, answer } = answerSchema.parse(data);
-    const { result, apply } = execution.interactions.prepare(id, answer);
+    const { questionId, submissionId, answer } = answerSchema.parse(data);
+    const { result, apply } = execution.questions.prepare(questionId, answer);
     await peer.request("answer.confirm", { submissionId, result });
     apply();
   },
@@ -84,23 +84,29 @@ try {
           ? await callWorkflow(binding, peer, signal, worker)
           : binding.entry.kind === "agent"
             ? await callAgent(binding, peer, signal, worker)
-            : await callCode(binding, peer, signal, async (input) => {
-                const ready = beginResultSchema.parse(
-                  await peer.request("begin", {
-                    kind: "code",
-                    input,
-                    runtime: getRuntimeInfo(),
-                  }),
-                );
-                metadata = ready.metadata;
-                execution = executionContext(
-                  peer,
-                  binding,
-                  ready.executionId,
-                  signal,
-                );
-                return { input: ready.input, execution, metadata };
-              });
+            : await callCode(
+                binding,
+                peer,
+                signal,
+                async (input, publicInput) => {
+                  const ready = beginResultSchema.parse(
+                    await peer.request("begin", {
+                      kind: "code",
+                      input,
+                      ...(publicInput === undefined ? {} : { publicInput }),
+                      runtime: getRuntimeInfo(),
+                    }),
+                  );
+                  metadata = ready.metadata;
+                  execution = executionContext(
+                    peer,
+                    binding,
+                    ready.exeId,
+                    signal,
+                  );
+                  return { input: ready.input, execution, metadata };
+                },
+              );
       if (completion.result.status !== "succeeded")
         controller.abort(fromErrorData(completion.result.error));
       await peer.request("done", completion);

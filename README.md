@@ -29,8 +29,8 @@ For authoring, use the [Loom reference](docs/loom-authoring/README.md) or [Agent
 | Workspace | Current contents |
 | --- | --- |
 | `packages/loom-sdk` | Loom schemas, Agent/Workflow builders, contexts and tool contracts |
-| `packages/compiler` | Shared checking/build pipeline and `intloom-build` CLI |
-| `packages/kernel` | Managed Code, Agent and flat Workflow execution, authorization, Storage files, durable RUN/EXE history and SQLite Stores |
+| `packages/compiler` | Shared Loom checking and build pipeline |
+| `packages/kernel` | Local Run scheduling, Code and Agent execution, business questions, file delivery, History and scoped SQLite storage |
 | `apps/cli` | Node CLI and global development launcher tooling |
 | `apps/app` | Electrobun, React, Vite and Tailwind shell |
 | `apps/site` | Bilingual Rspress homepage and Loom catalog, with repository documentation |

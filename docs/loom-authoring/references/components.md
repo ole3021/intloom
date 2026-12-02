@@ -4,7 +4,7 @@ See [implementation status](status.md) for the available Code, Agent and flat Wo
 
 ## Code
 
-A Code is an ordinary definition object:
+Declare a Code with `code({ fn, ... })`. The constructor adds `kind: "code"` and preserves the function without calling it.
 
 | Field | Required | Meaning |
 | --- | --- | --- |
@@ -23,11 +23,11 @@ type CodeFn<Input, Output> = (
 
 The execution boundary awaits both synchronous and asynchronous functions. `fn` returns its business value directly, such as a string or object, or `void`. It does not have to return Workflow `{ data }` or Kernel task metadata.
 
-An optional `CodeDefinition<Input, Output>` annotation or `satisfies` check expresses the public contract without requiring a factory. Ordinary helper functions remain ordinary calls inside the same EXE; they are not separate Code definitions merely because they are callable.
+An inline `fn` receives an inferred context. When extracting it to a separate function, use `CodeContext` to annotate the context parameter. Ordinary helper functions remain ordinary calls inside the same EXE.
 
 ### Context
 
-The Kernel supplies execution identity, bound directories, cancellation and managed capabilities such as files, processes, user interaction and Store access. The SDK owns their types, not their implementation. The full execution-boundary API must not be guessed from legacy declarations.
+Kernel supplies execution identity, bound directories, cancellation, files, processes, business questions and SQLite-backed storage. The SDK owns the corresponding Context types.
 
 The confirmed readonly information groups are:
 
@@ -55,7 +55,17 @@ The new context has no `scope`, `exec` or `reject`. Use ordinary errors for fail
 
 A RUN Code context provides the readonly `startedAt` ISO timestamp. It is the original RUN's start, not the current Step's start, and stays unchanged on continuation. Use `context.runtime.timeZone` to format it when the application needs a date in the execution environment.
 
-For files delivered by the RUN, `context.storage.save({ filename, content, description? })` creates a UTF-8 text file under the bound `workDir`. It requires `storage.create` in the declaration, takes a single filename, and returns `"saved"` or `"exists"` without overwriting. Other failures reject. Kernel records successful files; Code does not return their paths to register them. Ordinary `fs` writes do not enter this list.
+Narrow with `context.mode === "run"` to use Run-specific fields. For temporary files use `context.fs` under `context.tempDir`; Kernel allocates that directory for the Run and cleans it up when the Run closes.
+
+To deliver a UTF-8 file, `await context.fs.save({ path, content, description?, overwrite? })`. Relative paths resolve against `workDir`. Success returns `void`. If the target exists, saving fails with a `LoomError` whose `details.code` is `"EEXIST"` unless `overwrite: true` was requested. The Loom decides whether to choose another name, retry or fail. Kernel records each successful delivery under `workDir`; the result lists the latest write per path. Scratch files and ordinary `fs.write` operations do not register deliveries.
+
+`context.storage` stores JSON values by key. Its `get`, `set`, `delete` and `list` methods default to the current Run. Pass `{ scope: "loom" }` to share values between Runs of this Loom. A missing key returns `undefined` without trying the other scope; stored `null` remains `null`.
+
+```ts
+await context.storage.set("draft", draft);
+await context.storage.set("format", "bullets", { scope: "loom" });
+const format = await context.storage.get("format", { scope: "loom" });
+```
 
 ## Schemas
 
@@ -112,11 +122,11 @@ In-memory `cause` and an IPC/database record are not the same object. Transfer a
 
 ## Agent
 
-An Agent definition describes behavior, tools, skills, optional host model selection, and an optional `resultSchema` for its original business result. Without `resultSchema`, the result is text. Agent definitions and result contracts do not import model-framework-specific types; Kernel owns framework/model binding.
+An Agent definition describes behavior, tools, skills and an optional `resultSchema`. Without `resultSchema`, the result is text. Set `thinking: "low" | "medium" | "high"` when the task needs a particular thinking level, or omit it for the default model. The host configures the actual model for each purpose. A compatibility warning leaves that choice in effect.
 
 Agent invocation accepts a prompt string or `{ prompt, instructions? }`. A string is equivalent to `{ prompt }`. Instructions supplied in the call override only that invocation, not the shared definition. Without an override, definition instructions are resolved using the final prompt. Keep task material separate from trusted behavior and tool configuration.
 
-An optional `inputTrans` adapts parsed public Loom input to that invocation format for an Agent entry. A custom input may already be a string or the call object; otherwise it needs an adapter. Without a custom schema or adapter, a root Agent uses `LoomInput.prompt`. Its prepared prompt cannot be blank, and it does not accept files or folders in the default `LoomInput` or attached `inputResources`. The Kernel does not silently stringify arbitrary data or send attachments to the model. A Workflow's Agent Step uses that Step's input adaptation, not the root `inputTrans`.
+The package's optional `loom.yaml` `fromEntryInput` adapts parsed public Loom input to that invocation format for an Agent entry. A custom input may already be a string or the call object; otherwise it needs an adapter. Without a custom schema or adapter, a root Agent uses `LoomInput.prompt`. Its prepared prompt cannot be blank, and it does not accept files or folders in the default `LoomInput` or attached `inputResources`. The Kernel does not silently stringify arbitrary data or send attachments to the model.
 
 One Agent invocation is one EXE, whether as an entry or a flat Workflow Step. Model rounds and tool calls belong to that Agent execution, not separate Workflow Steps or child EXEs.
 
@@ -128,13 +138,25 @@ Schema descriptions can tell the model when to include an optional field or choo
 
 `skills` lists explicit Loom-relative directories using the [Agent Skills format](https://agentskills.io/specification): a matching directory/name, `SKILL.md` YAML metadata and task instructions. The Compiler packages the selected directories, including their `references/` or `assets/`. Kernel supplies the selected `SKILL.md` bodies, not every resource file. A declared Code tool can read its own packaged references when needed. Skill instructions and `allowed-tools` do not grant capabilities, and packaged scripts are not executed automatically.
 
-Declare `tools` as a list of same-Loom Code objects, for example `tools: [readGuidance]`. Each requires a non-blank `description` and an explicit `name` unique in that Agent. There is no inferred tool name, name-to-Code map or built-in string reference. The same definition can be used as a Workflow Code Step when its schemas fit. Code tools use the existing managed `CodeContext` and its authorization, not framework-specific tool contexts.
+Declare `tools` as a list of same-Loom Code objects, for example `tools: [readGuidance]`. Each requires a non-blank `description` and an explicit `name` unique in that Agent. There is no inferred tool name, name-to-Code map or built-in string reference. The same definition can be used as a Workflow Code Step when its schemas fit. Each tool receives the Run's `CodeContext`.
 
 For a parameterized tool, declare an `inputSchema` that projects to an object JSON Schema. Without it, Compiler supplies a schema that accepts only `{}` and the tool receives `fn({}, context)`. It cannot silently discard arguments. The actual Code input and optional output schemas are applied by the managed execution boundary; the adapter receives only a JSON Schema projection and ordinary JSON results. A tool with no result can acknowledge completion to the model without inventing a business value. Tool execution is bounded and serial; failure, denial and cancellation do not masquerade as an Agent result.
 
 ## Workflow and Step
 
-A Workflow coordinates named Steps. Use `workflow<Input>().step(name, options)…build()`. The implemented flat path uses `exec`; the other targets describe the planned contract, not runnable options.
+A Workflow coordinates named Steps. Each `.step()` makes its name and committed result type available to the steps that follow. For example, when `prepare` returns text:
+
+```ts
+export default workflow()
+  .step("prepare", { exec: prepare })
+  .step("write", {
+    exec: writer,
+    input: { transform: (_, step) => step.steps.prepare?.data ?? "" },
+  })
+  .build();
+```
+
+Use `workflow(schema)` for custom public input. The implemented flat path uses `exec`; the other targets describe the planned contract, not runnable options.
 
 | Target | Meaning | Execution boundary |
 | --- | --- | --- |
@@ -155,7 +177,7 @@ first Workflow input / previous actual Step result
 → next position
 ```
 
-The first Step receives Workflow input. Later Steps receive the previous **actually executed** Step's complete result, not merely its `data` and not a skipped declaration's value. Transformations adapt data; business I/O belongs in Code/Agent.
+The first Step receives the package adapter's result, or the parsed public input if no adapter was selected. Because a YAML reference supplies no contextual TypeScript type, the first `input.transform` value is `unknown`; `step.input` always has the parsed public input type. Later Steps receive the previous **actually executed** Step's complete result, not merely its `data` and not a skipped declaration's value. Transformations adapt data; business I/O belongs in Code/Agent.
 
 The optional `input.transform(value, step)` and `output.transform(value, step)` callbacks receive a readonly view: `step.name`, `step.previous?.name`, `step.input` and `step.steps`. Unexecuted positions have no result. Callbacks can be asynchronous; they adapt data and do not receive Kernel tools. The optional schema at each boundary is declared alongside its transform.
 

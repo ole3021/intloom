@@ -18,14 +18,10 @@ export type ExecOutput<E> =
       : never;
 
 export type ValidExec<E> =
-  ExecInput<E> extends JsonData<ExecInput<E>>
-    ? ExecOutput<E> extends JsonResult<ExecOutput<E>>
+  ExecOutput<E> extends JsonResult<ExecOutput<E>>
+    ? E extends { fn: () => unknown }
       ? unknown
-      : never
+      : ExecInput<E> extends JsonData<ExecInput<E>>
+        ? unknown
+        : never
     : never;
-
-export function getExecKind(value: unknown): "code" | "agent" | undefined {
-  if (typeof value !== "object" || value === null) return;
-  if ("kind" in value && value.kind === "agent") return "agent";
-  if ("fn" in value) return "code";
-}

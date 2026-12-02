@@ -1,13 +1,13 @@
 import { LoomError, toErrorData } from "../errors.ts";
 import type { BoundaryFact } from "../runs/contracts.ts";
-import type { Peer } from "./protocol.ts";
+import type { Peer } from "./process/protocol.ts";
 
 export async function observeBoundary<T>(
   peer: Peer,
   boundary: BoundaryFact["boundary"],
   perform: () => T | Promise<T>,
 ): Promise<T> {
-  await peer.request("journal.boundary", {
+  await peer.request("history.boundary", {
     boundary,
     outcome: { status: "started" },
   });
@@ -19,13 +19,13 @@ export async function observeBoundary<T>(
       cause instanceof LoomError
         ? cause
         : new LoomError("execution", `${boundary} failed`, { cause });
-    await peer.request("journal.boundary", {
+    await peer.request("history.boundary", {
       boundary,
       outcome: { status: "failed", error: toErrorData(error) },
     });
     throw cause;
   }
-  await peer.request("journal.boundary", {
+  await peer.request("history.boundary", {
     boundary,
     outcome: { status: "succeeded" },
   });

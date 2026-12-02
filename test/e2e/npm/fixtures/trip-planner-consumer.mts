@@ -1,7 +1,7 @@
 import type trip from "@intloom-example/trip-planner";
 import { tripInput } from "@intloom-example/trip-planner";
-import type { AgentToolCall, KernelRuntime } from "@intloom/kernel";
-import type { ExecOutput } from "@intloom/loom-sdk";
+import type { AgentToolCall, KernelServer } from "@intloom/kernel";
+import type { ExecOutput } from "@intloom/loom-sdk/framework";
 
 const needsInfo: ExecOutput<typeof trip> = {
   status: "needs_info",
@@ -12,7 +12,7 @@ const text: ExecOutput<typeof trip> = "Ready";
 void [needsInfo, text];
 
 export async function plan(
-  runtime: KernelRuntime,
+  runtime: KernelServer,
 ): Promise<readonly AgentToolCall[] | undefined> {
   const { loom } = await runtime.loadLoom({
     name: "@intloom-example/trip-planner",
@@ -22,5 +22,5 @@ export async function plan(
     input: tripInput.parse({ prompt: "A day in Suzhou." }),
   });
   await runtime.waitRun(runId);
-  return (await runtime.listExecutions({ runId })).entries[0]?.toolCalls;
+  return (await runtime.listExes({ runId })).entries[0]?.toolCalls;
 }

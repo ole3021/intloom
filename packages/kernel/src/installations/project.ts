@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { decodeUtf8, loomIdSchema } from "@intloom/loom-sdk";
+import { decodeUtf8, loomIdSchema } from "@intloom/loom-sdk/framework";
 import { validRange } from "semver";
 import { z } from "zod";
 import { LoomError } from "../errors.ts";
