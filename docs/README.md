@@ -5,6 +5,7 @@ Choose the documentation for your task:
 | Audience | Entry |
 | --- | --- |
 | Loom users | [Hello Loom](../examples/hello-loom/README.md) or [Meeting Notes](../examples/meeting-notes/README.md) |
+| CLI users | [Check, build and run Looms](../apps/cli/README.md) |
 | Loom developers | [Loom package definition and authoring](loom-authoring/README.md) |
 | Coding agents | [Loom authoring skill](loom-authoring/SKILL.md), in the Agent Skills format |
 | Framework maintainers | [Development and verification](maintainers/development.md) |

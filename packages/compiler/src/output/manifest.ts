@@ -70,7 +70,6 @@ export function createPackage(project: Project, entry: ResolvedReference) {
         import: entry.module,
       },
       "./loom.json": "./loom.json",
-      "./*": "./*",
     },
   };
 }

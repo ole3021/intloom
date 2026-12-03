@@ -1,6 +1,7 @@
 {
   "name": "@intloom/cli",
   "version": "0.6.0",
+  "description": "Check, build and run IntLoom packages.",
   "type": "module",
   "license": "Apache-2.0",
   "repository": {
@@ -29,7 +30,8 @@
     "node": "^22.22.0 || ^24.0.0 || ^26.0.0"
   },
   "dependencies": {
-    "@intloom/compiler": "workspace:*"
+    "@intloom/compiler": "workspace:*",
+    "@intloom/kernel": "workspace:*"
   },
   "bin": {
     "intloom": "./dist/bin.js"

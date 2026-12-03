@@ -1,5 +1,11 @@
 import { resolve } from "node:path";
-import type { CodeContext, KeyValueStorage } from "@intloom/loom-sdk/framework";
+import {
+  fileInputs,
+  processInputSchema,
+  type CodeContext,
+  type KeyValueStorage,
+} from "@intloom/loom-sdk/framework";
+import { parseToolInput } from "../tools/input.ts";
 import { createQuestionQueue } from "../tools/interactions.ts";
 import type { Operation, Peer, RunProcessBinding } from "./process/protocol.ts";
 
@@ -33,10 +39,26 @@ export function executionContext(
   const questions = createQuestionQueue(signal, (question) => {
     void track(peer.request("question.update", { exeId, question }));
   });
-  const pathInput = <T extends { readonly path: string }>(input: T): T => ({
-    ...input,
-    path: resolve(binding.workDir, input.path),
-  });
+  const tool = async <T>(
+    name: keyof typeof fileInputs | "process.run",
+    input: Readonly<Record<string, unknown>>,
+    field: "path" | "directory" | "cwd" = "path",
+  ): Promise<T> => {
+    signal.throwIfAborted();
+    const operation = name === "process.run" ? name : (`fs.${name}` as const);
+    const path = input?.[field];
+    const parsed = parseToolInput(
+      operation,
+      name === "process.run" ? processInputSchema : fileInputs[name],
+      typeof path === "string"
+        ? { ...input, [field]: resolve(binding.workDir, path) }
+        : input,
+    );
+    const request = Object.fromEntries(
+      Object.entries(parsed).filter(([, value]) => value !== undefined),
+    );
+    return call(operation, request);
+  };
   const context: CodeContext & {
     store: KeyValueStorage;
     storage: CodeContext["storage"] & {
@@ -53,25 +75,17 @@ export function executionContext(
     runtime: Object.freeze(binding.runtime),
     signal,
     fs: {
-      save: (input) => call("fs.save", pathInput(input)),
-      read: (input) => call("fs.read", pathInput(input)),
-      write: (input) => call("fs.write", pathInput(input)),
-      mkdir: (input) => call("fs.mkdir", pathInput(input)),
-      stat: (input) => call("fs.stat", pathInput(input)),
-      list: (input) => call("fs.list", pathInput(input)),
-      remove: (input) => call("fs.remove", pathInput(input)),
-      mkdtemp: (input) =>
-        call("fs.mkdtemp", {
-          ...input,
-          directory: resolve(binding.workDir, input.directory),
-        }),
+      save: (input) => tool("save", input),
+      read: (input) => tool("read", input),
+      write: (input) => tool("write", input),
+      mkdir: (input) => tool("mkdir", input),
+      stat: (input) => tool("stat", input),
+      list: (input) => tool("list", input),
+      remove: (input) => tool("remove", input),
+      mkdtemp: (input) => tool("mkdtemp", input, "directory"),
     },
     process: {
-      run: (input) =>
-        call("process.run", {
-          ...input,
-          cwd: resolve(binding.workDir, input.cwd),
-        }),
+      run: (input) => tool("process.run", input, "cwd"),
     },
     store: {
       get: (key) => call("store.get", { key, scope: "loom" }),

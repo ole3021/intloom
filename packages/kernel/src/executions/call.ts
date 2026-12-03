@@ -48,7 +48,8 @@ export async function transformEntryInput(
         reference.export,
       );
       if (!adapter.ok) invalidExport(adapter.issues, reference.module);
-      const result = await adapter.value(structuredClone(input));
+      const transform = adapter.value;
+      const result = await transform(structuredClone(input));
       validateData(result, "input");
       return result;
     } catch (cause) {
@@ -61,53 +62,13 @@ export async function transformEntryInput(
   });
 }
 
-// Earlier 0.6 artifacts have untagged Code in entry, Step and Agent-tool slots.
-// The compiled reference selects the entry; ordinary module exports are never scanned.
-function tagCompiledCode(value: unknown): unknown {
-  if (value && typeof value === "object" && !("kind" in value) && "fn" in value)
-    return { ...value, kind: "code" };
-  return value;
-}
-
-function compiledExec(value: unknown): unknown {
-  if (
-    value &&
-    typeof value === "object" &&
-    "kind" in value &&
-    value.kind === "agent" &&
-    "tools" in value &&
-    Array.isArray(value.tools)
-  )
-    return { ...value, tools: value.tools.map(tagCompiledCode) };
-  return tagCompiledCode(value);
-}
-
 export async function prepareCall(
   binding: Pick<RunProcessBinding, "entry" | "inputSchema">,
 ) {
   const namespace = await import(pathToFileURL(binding.entry.module).href);
-  const name = binding.entry.export;
-  const selected: unknown = namespace[name];
-  let definition = compiledExec(selected);
-  if (
-    binding.entry.kind === "workflow" &&
-    selected &&
-    typeof selected === "object" &&
-    "steps" in selected &&
-    Array.isArray(selected.steps)
-  ) {
-    definition = {
-      ...selected,
-      steps: selected.steps.map((step: unknown) =>
-        step && typeof step === "object" && "exec" in step
-          ? { ...step, exec: compiledExec(step.exec) }
-          : step,
-      ),
-    };
-  }
   const entry = readDefinition(
-    Object.hasOwn(namespace, name) ? { [name]: definition } : namespace,
-    name,
+    namespace,
+    binding.entry.export,
     binding.entry.kind,
   );
   if (!entry.ok) invalidExport(entry.issues, binding.entry.module);

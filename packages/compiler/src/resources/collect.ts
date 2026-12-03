@@ -14,24 +14,36 @@ export async function collectResources(
 ): Promise<string[]> {
   const collected: string[] = [];
   const realRoot = await realpath(root);
+  const realExcluded = await Promise.all(
+    excluded.map(async (path) => {
+      try {
+        return await realpath(path);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        return resolve(realRoot, relative(root, path));
+      }
+    }),
+  );
   const copy = async (source: string): Promise<void> => {
     const real = await realpath(source);
     const local = packagePath(relative(root, source));
     if (
       !isWithin(realRoot, real) ||
-      excluded.some((path) => isWithin(path, real)) ||
-      local
-        .split("/")
-        .some(
-          (part) =>
-            [
-              "node_modules",
-              ".git",
-              ".npmrc",
-              ".design-notes",
-              ".intloom",
-            ].includes(part) || /^\.env(?:$|\.)/.test(part),
-        )
+      realExcluded.some((path) => isWithin(path, real)) ||
+      [local, packagePath(relative(realRoot, real))].some((path) =>
+        path
+          .split("/")
+          .some(
+            (part) =>
+              [
+                "node_modules",
+                ".git",
+                ".npmrc",
+                ".design-notes",
+                ".intloom",
+              ].includes(part) || /^\.env(?:$|\.)/.test(part),
+          ),
+      )
     ) {
       diagnostics.push({
         code: "INVALID_RESOURCE",

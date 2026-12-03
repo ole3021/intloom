@@ -120,9 +120,9 @@ export const homeCopy = {
       "Install a Loom built for CLI 0.4 by package name or archive path. Use its name to list its commands, then run one with a JSON input file. Follow the result using the returned run ID.",
     cliTemplates: "Replace uppercase names with the values for your Loom.",
     cliDevNote:
-      "Working from the 0.6.0 checkout? Its author CLI checks and builds Looms. Runs use the Kernel API.",
+      "Working from the 0.6.0 checkout? Its CLI checks, builds and runs Looms through Compiler and Kernel.",
     cliSetupGuide: "Set up the development CLI",
-    cliRunGuide: "Run with the Kernel",
+    cliRunGuide: "Run with the development CLI",
     studioLabel: "Desktop",
     studioIntro:
       "Studio is the desktop interface under development. This preview illustrates how a meeting transcript could become reviewed minutes. Kernel integration is planned.",
@@ -266,9 +266,9 @@ export const homeCopy = {
       "用包名或压缩包路径安装适用于 CLI 0.4 的 Loom。按名称查看它支持的命令，选择命令并传入 JSON 输入文件，再用返回的运行 ID 查看结果。",
     cliTemplates: "将大写占位符替换为实际的包名、命令和运行 ID。",
     cliDevNote:
-      "使用 0.6.0 源码开发？该版本的作者 CLI 支持检查与构建，运行 Loom 则使用 Kernel API。",
+      "使用 0.6.0 源码开发？该版本的 CLI 通过 Compiler 与 Kernel 检查、构建和运行 Loom。",
     cliSetupGuide: "安装开发版 CLI",
-    cliRunGuide: "用 Kernel 运行 Loom",
+    cliRunGuide: "用开发版 CLI 运行 Loom",
     studioLabel: "桌面端",
     studioIntro:
       "Studio 桌面界面正在开发中。下方演示展示从会议原文到纪要的界面设想，Kernel 接入仍在规划中。",

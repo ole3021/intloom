@@ -51,6 +51,47 @@ test("package conversion feeds only the first Step and survives a failed first a
   await assertHistoryRebuild(kernel, runId);
 });
 
+test("a failed Step output transform preserves the execution error and can be retried", async (t) => {
+  const { kernel, start } = await runtimeFixture(t, {
+    entryKind: "workflow",
+    source: `export default { kind: "workflow", steps: [{
+      name: "format",
+      exec: { kind: "code", async fn(_, context) {
+        const attempt = (await context.storage.get("attempt") ?? 0) + 1;
+        await context.storage.set("attempt", attempt);
+        return attempt;
+      } },
+      output: { transform(attempt) {
+        if (attempt === 1) throw new Error("Formatting failed");
+        return { data: "formatted" };
+      } },
+    }] };`,
+  });
+  const { runId } = await start();
+  const result = await kernel.waitRun(runId);
+  assert.equal(result.execution.status, "failed");
+  assert.equal(result.execution.error.type, "execution");
+  assert.deepEqual(result.execution.error.details, {
+    step: "format",
+    stage: "step.output.transform",
+  });
+  assert.equal(result.execution.error.cause.message, "Formatting failed");
+  assert.equal(Object.hasOwn(result, "value"), false);
+  const [execution] = (await kernel.listExes({ runId })).entries;
+  assert.equal(execution.completion.result.status, "succeeded");
+  const failure = (await kernel.listHistory(runId)).find(
+    (entry) => entry.type === "boundary" && entry.status === "failed",
+  );
+  assert.deepEqual(
+    (await kernel.getHistoryEntry(failure.historyId)).data.outcome.error,
+    result.execution.error,
+  );
+  assert.deepEqual((await kernel.getRun(runId)).workflow.steps, {});
+  await kernel.resumeRun(runId);
+  assert.deepEqual((await kernel.waitRun(runId)).value, { data: "formatted" });
+  await assertHistoryRebuild(kernel, runId);
+});
+
 test("continuing a failed Step preserves committed data and earlier writes", {
   timeout: 20_000,
 }, async (t) => {

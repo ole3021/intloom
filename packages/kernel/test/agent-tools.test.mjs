@@ -102,7 +102,7 @@ test("Agent tools serialize calls, accept only empty arguments when schema-less,
   await assertHistoryRebuild(kernel, runId);
 });
 
-test("a compiled 0.6 Workflow can invoke untagged Code in a Step and an Agent tool", {
+test("Workflow Agents resolve their own instructions and invoke declared Code tools", {
   timeout: 20_000,
 }, async (t) => {
   const parameters = {
@@ -113,17 +113,29 @@ test("a compiled 0.6 Workflow can invoke untagged Code in a Step and an Agent to
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
     tools: { steps: { check: [{ name: "calculate", parameters }] } },
-    source: `export default { kind: "workflow", steps: [
-      {name:"prepare",exec:{fn:input=>input.prompt}},
-      { name: "check", exec: {
-      kind: "agent", instructions: "Use the tool.",
-      tools: [{ name: "calculate", description: "Adjust a count.",
+    source: `function reviewer(rule, tools) {
+      return { kind: "agent", tools, instructions({prompt}) {
+        if (this !== undefined) throw new Error("Unexpected instructions receiver");
+        return rule + ": " + prompt;
+      }};
+    }
+    const calculate = { kind: "code", name: "calculate", description: "Adjust a count.",
         inputSchema: z.object({ count: z.number() }).transform(({ count }) => ({ count: count + 1 })),
         outputSchema: z.number().transform((count) => count + 1),
         fn(input) { return input.count; },
-      }],
-    }, input: { transform: (value) => value.data } }] };`,
-    async agent(_request, _signal, tool) {
+    };
+    const input = { transform: (value) => value.data };
+    export default { kind: "workflow", steps: [
+      { name: "prepare", exec: { kind: "code", fn: input => input.prompt } },
+      { name: "read", exec: reviewer("Read", []), input },
+      { name: "check", exec: reviewer("Count", [calculate]), input },
+    ] };`,
+    async agent(request, _signal, tool) {
+      if (!request.tools) {
+        assert.equal(request.instructions, "Read: Check a count.");
+        return { text: "Ready", facts };
+      }
+      assert.equal(request.instructions, "Count: Ready");
       assert.deepEqual(await tool("calculate", { count: 2 }), {
         status: "succeeded",
         value: 4,
@@ -135,14 +147,34 @@ test("a compiled 0.6 Workflow can invoke untagged Code in a Step and an Agent to
   const result = await kernel.waitRun(runId);
   assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
   assert.deepEqual(result.value, { data: "Checked" });
-  const [prepare, execution] = (await kernel.listExes({ runId })).entries;
+  const [prepare, read, execution] = (await kernel.listExes({ runId })).entries;
   assert.equal(prepare.kind, "code");
+  assert.equal(read.kind, "agent");
   assert.equal(execution.kind, "agent");
   assert.equal(execution.toolCalls[0].status, "succeeded");
   assert.equal(
     (await kernel.getRun(runId)).workflow.steps.check.data,
     "Checked",
   );
+});
+
+test("loading rejects missing Code tags and Agent-local entry adapters", async (t) => {
+  const untagged = '{ name: "count", description: "Count.", fn() {} }';
+  const agent = `{kind:"agent", instructions:"Count.", tools:[${untagged}]}`;
+  const workflow = (exec) =>
+    `{kind:"workflow", steps:[{name:"check",exec:${exec}}]}`;
+  for (const [entryKind, definition] of [
+    ["code", untagged],
+    ["agent", agent],
+    ["workflow", workflow(untagged)],
+    ["workflow", workflow(agent)],
+    ["agent", '{kind:"agent", instructions:"Count.", fromEntryInput() {}}'],
+  ]) {
+    await assert.rejects(
+      runtimeFixture(t, { entryKind, source: `export default ${definition};` }),
+      { type: "load", message: "Could not read the Loom definition" },
+    );
+  }
 });
 
 test("Agent Code tools use the Run context and do not create authorization questions", {

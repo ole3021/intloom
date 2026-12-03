@@ -23,7 +23,7 @@ The reference files own the contract. The [Agent authoring skill](SKILL.md) uses
 | Loom author | Business input, behavior, user-facing descriptions, resources and dependencies |
 | SDK | Shared author definitions/types/contracts and the common definition-reading/validation core |
 | Compiler | Project preparation, type/definition checks, build output and current-environment artifact loading; not independent installation or Kernel execution |
-| CLI | Author commands/diagnostics, separately requested local-build loading/testing, and the eventual npm publishing workflow |
+| CLI | Author commands/diagnostics and explicit Kernel runs of built or installed Looms; npm publishing remains future work |
 | npm | Dependency installation, registry authentication and package distribution |
 | Kernel | Package discovery/binding, execution, capabilities, resource lifetimes and runtime facts |
 

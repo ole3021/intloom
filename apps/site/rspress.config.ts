@@ -36,14 +36,14 @@ export default defineConfig({
   themeConfig: {
     darkMode: "force-dark",
     sidebar: Object.fromEntries(
-      ["/docs/", "/examples/", "/packages/"].map((prefix) => [
+      ["/docs/", "/examples/", "/packages/", "/apps/cli/"].map((prefix) => [
         prefix,
         docs.sidebar,
       ]),
     ),
   },
   builderConfig: {
-    server: { host: "127.0.0.1", publicDir: false },
+    server: { host: "127.0.0.1", publicDir: false, htmlFallback: false },
     dev: {
       lazyCompilation: false,
       watchFiles: {

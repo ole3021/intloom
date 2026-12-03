@@ -7,11 +7,13 @@ export const readingFiles = [
   "docs/**/*.{md,mdx}",
   "examples/*/README.md",
   "packages/*/README.md",
+  "apps/cli/README.md",
 ];
 
 const sections = [
   { title: "Documentation", prefix: "docs/" },
   { title: "Loom authoring", prefix: "docs/loom-authoring/" },
+  { title: "Command line", prefix: "apps/cli/" },
   { title: "Maintenance", prefix: "docs/maintainers/" },
   { title: "Examples", prefix: "examples/" },
   { title: "Framework packages", prefix: "packages/" },

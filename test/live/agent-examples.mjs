@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -145,6 +145,9 @@ const generate = createAgentAdapter(
   nativeMessages ? id : { id, url, api: "chat", apiKey },
   id,
 );
+// biome-ignore lint/suspicious/noUndeclaredEnvVars: This opt-in runner executes directly under Node, outside Turbo.
+const receiptsDir = process.env.INTLOOM_LIVE_RECEIPTS_DIR;
+if (receiptsDir) await mkdir(receiptsDir, { recursive: true });
 const dataDir = await mkdtemp(join(tmpdir(), "intloom-live-"));
 const originalFetch = globalThis.fetch;
 let current;
@@ -245,9 +248,8 @@ try {
     } finally {
       clearTimeout(timeout);
     }
-    const agents = (await kernel.listExes({ runId })).entries.filter(
-      (e) => e.kind === "agent",
-    );
+    const exes = (await kernel.listExes({ runId })).entries;
+    const agents = exes.filter((e) => e.kind === "agent");
     const checks = await businessChecks(
       sample.name,
       result,
@@ -263,20 +265,37 @@ try {
     checks.http =
       current.http.length > 0 && current.http.every((r) => r.status === 200);
     const passed = Object.values(checks).every(Boolean);
-    console.log(
-      JSON.stringify({
-        ...current,
-        runId,
-        execution: result.execution,
-        checks,
-        ...(checks.agentOutputsAccepted &&
-        !passed &&
-        sample.loom === "trip-planner"
-          ? { itinerary: result.value?.data }
-          : {}),
-        passed,
-      }),
-    );
+    const summary = {
+      ...current,
+      runId,
+      execution: result.execution,
+      checks,
+      ...(checks.agentOutputsAccepted &&
+      !passed &&
+      sample.loom === "trip-planner"
+        ? { itinerary: result.value?.data }
+        : {}),
+      passed,
+    };
+    console.log(JSON.stringify(summary));
+    if (receiptsDir) {
+      const receipt = {
+        summary,
+        result,
+        run: await kernel.getRun(runId),
+        exes,
+        files: await Promise.all(
+          result.files.map(async (file) => ({
+            ...file,
+            content: await readFile(file.path, "utf8"),
+          })),
+        ),
+      };
+      await writeFile(
+        join(receiptsDir, `${sample.name}-${runId}.json`),
+        `${JSON.stringify(receipt, null, 2)}\n`,
+      );
+    }
     if (!passed) process.exitCode = 1;
     if (!checks.http) break;
   }

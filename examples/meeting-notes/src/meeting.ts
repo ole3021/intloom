@@ -99,7 +99,8 @@ function inline(value: string) {
     .replace(/\s+/gu, " ")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
-    .replace(/[\\`*_[\]|>]/gu, "\\$&");
+    .replace(/[\\`*_[\]|>#~+-]/gu, "\\$&")
+    .replace(/^(\d+)([.)])(?=\s)/u, "$1\\$2");
 }
 
 const save = code({

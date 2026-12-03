@@ -1,12 +1,18 @@
 import type { CompilerIssue } from "./contracts.ts";
 import { spawn } from "node:child_process";
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { readFile, readdir, realpath, stat, writeFile } from "node:fs/promises";
 import { createRequire, isBuiltin } from "node:module";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { init, parse } from "es-module-lexer";
 import type { Project } from "./project/read.ts";
-import { isWithin, type ResolvedReference } from "./project/resolve.ts";
+import {
+  importPackageName,
+  isWithin,
+  type ResolvedReference,
+  selfReferenceIssue,
+} from "./project/resolve.ts";
 
 export async function runProcess(
   file: string,
@@ -37,6 +43,135 @@ export async function emittedModules(directory: string): Promise<string[]> {
   return files.sort();
 }
 
+async function additionalJavaScriptRoots(
+  root: string,
+  stage: string,
+  scratch: string,
+  declarations: readonly string[],
+): Promise<string[]> {
+  if (!declarations.length) return [];
+  await init;
+  const realRoot = await realpath(root);
+  const roots = new Set<string>();
+  const seen = new Set<string>();
+  const exists = async (file: string): Promise<boolean> => {
+    try {
+      return (await stat(file)).isFile();
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      return false;
+    }
+  };
+  const imports = async (file: string): Promise<string[]> =>
+    parse(await readFile(file, "utf8"))[0].flatMap((item) =>
+      item.specifier?.startsWith(".") &&
+      !("typeOnly" in item && item.typeOnly) &&
+      !(item.type === "dynamic" && (item.glob || item.probablyTypeOnly))
+        ? [item.specifier]
+        : [],
+    );
+  const visit = async (source: string): Promise<void> => {
+    const real = await realpath(source);
+    if (
+      seen.has(real) ||
+      !isWithin(realRoot, real) ||
+      [relative(root, source), relative(realRoot, real)].some((local) =>
+        local.replaceAll("\\", "/").split("/").includes("node_modules"),
+      )
+    )
+      return;
+    seen.add(real);
+    if (
+      /\.(?:js|mjs)$/.test(source) &&
+      (await exists(
+        source.replace(/\.mjs$/, ".d.mts").replace(/\.js$/, ".d.ts"),
+      ))
+    )
+      roots.add(source);
+    for (const specifier of await imports(source)) {
+      const target = resolve(dirname(source), specifier);
+      if (
+        !isWithin(root, target) ||
+        !/\.(?:ts|mts|js|mjs)$/.test(target) ||
+        /\.d\.[cm]?ts$/.test(target)
+      )
+        continue;
+      const typescript = target
+        .replace(/\.mjs$/, ".mts")
+        .replace(/\.js$/, ".ts");
+      const next = (await exists(typescript)) ? typescript : target;
+      if (await exists(next)) await visit(next);
+    }
+  };
+  for (const module of await emittedModules(stage)) {
+    if (isWithin(join(stage, basename(scratch)), module)) continue;
+    for (const specifier of await imports(module)) {
+      const target = resolve(dirname(module), specifier);
+      if (
+        !/\.(?:js|mjs)$/.test(target) ||
+        !isWithin(stage, target) ||
+        (await exists(target))
+      )
+        continue;
+      const local = relative(stage, target).replaceAll("\\", "/");
+      const declaration = local
+        .replace(/\.mjs$/, ".d.mts")
+        .replace(/\.js$/, ".d.ts");
+      if (
+        declarations.includes(declaration) &&
+        (await exists(join(root, local)))
+      )
+        await visit(join(root, local));
+    }
+  }
+  return [...roots];
+}
+
+export function runTypeScript(
+  config: string,
+  cwd: string,
+  ...options: string[]
+) {
+  const require = createRequire(import.meta.url);
+  const tsc = join(
+    dirname(require.resolve("typescript/package.json")),
+    "bin/tsc",
+  );
+  return runProcess(
+    process.execPath,
+    [tsc, "-p", config, "--pretty", "false", "--locale", "en", ...options],
+    cwd,
+  );
+}
+
+export function typeScriptIssues(
+  result: { code: number; output: string },
+  cwd: string,
+): CompilerIssue[] {
+  const issues: CompilerIssue[] = [];
+  for (const diagnostic of result.output.trim().split(/\r?\n(?=\S)/)) {
+    const match = /^(.*?)\((\d+),(\d+)\): error (TS\d+): (.*)$/s.exec(
+      diagnostic,
+    );
+    if (match)
+      issues.push({
+        code: match[4] as string,
+        message: match[5] as string,
+        file: resolve(cwd, match[1] as string),
+        line: Number(match[2]),
+        column: Number(match[3]),
+      });
+    else if (/^error TS\d+:/.test(diagnostic))
+      issues.push({ code: "TYPESCRIPT", message: diagnostic });
+  }
+  if (!issues.length)
+    issues.push({
+      code: "TYPESCRIPT",
+      message: `TypeScript exited with code ${result.code}`,
+    });
+  return issues;
+}
+
 export async function compile(
   project: Project,
   scratch: string,
@@ -45,12 +180,15 @@ export async function compile(
   agent: ResolvedReference | undefined,
   fromEntryInput: ResolvedReference | undefined,
   diagnostics: CompilerIssue[],
-): Promise<void> {
+) {
   const assertion = join(scratch, "entry-check.ts");
   const sourceImport = (ref: ResolvedReference) =>
     JSON.stringify(relative(scratch, ref.source).replaceAll("\\", "/"));
+  const sdk = fileURLToPath(
+    import.meta.resolve("@intloom/loom-sdk/framework"),
+  ).replaceAll("\\", "/");
   const lines = [
-    'import type { AgentDefinition, CheckedEntry, LoomInput, LoomSchema, LoomSchemaOutput, WorkflowDefinition } from "@intloom/loom-sdk/framework";',
+    `import type { AgentDefinition, CheckedEntry, LoomInput, LoomSchema, LoomSchemaOutput, WorkflowDefinition } from ${JSON.stringify(sdk)};`,
   ];
   const assertionFields = new Map<number, string>();
   function addAssertion(field: string, ...statements: string[]) {
@@ -70,7 +208,7 @@ export async function compile(
     addAssertion(
       "fromEntryInput",
       `import * as adapter from ${sourceImport(fromEntryInput)};`,
-      `const transform: (...args: never[]) => unknown = adapter[${JSON.stringify(fromEntryInput.export)}]; void transform;`,
+      `const transform: (this: void, ...args: never[]) => unknown = adapter[${JSON.stringify(fromEntryInput.export)}]; void transform;`,
     );
   if (agent)
     addAssertion(
@@ -88,90 +226,95 @@ export async function compile(
     hasConfig = false;
   }
   const config = join(scratch, "tsconfig.json");
-  await writeFile(
-    config,
-    JSON.stringify({
-      ...(hasConfig ? { extends: authorConfig } : {}),
-      compilerOptions: {
-        target: "ES2022",
-        lib: ["ES2022", "DOM"],
-        module: "NodeNext",
-        moduleResolution: "NodeNext",
-        strict: true,
-        exactOptionalPropertyTypes: true,
-        noUncheckedIndexedAccess: true,
-        verbatimModuleSyntax: true,
-        skipLibCheck: true,
-        ...(!hasConfig ? { types: [] } : {}),
-        allowJs: true,
-        checkJs: true,
-        rootDir: project.root,
-        outDir: stage,
-        noEmit: false,
-        emitDeclarationOnly: false,
-        noEmitOnError: true,
-        declaration: true,
-        declarationMap: false,
-        sourceMap: true,
-        inlineSources: true,
-        inlineSourceMap: false,
-        sourceRoot: "",
-        mapRoot: "",
-        incremental: false,
-        composite: false,
-        rewriteRelativeImportExtensions: true,
-      },
-      files: [
-        ...new Set(
-          [
-            entry.source,
-            agent?.source,
-            fromEntryInput?.source,
-            assertion,
-          ].filter((file) => file !== undefined),
+  const configuration = {
+    ...(hasConfig ? { extends: authorConfig } : {}),
+    compilerOptions: {
+      target: "ES2022",
+      lib: ["ES2022", "DOM"],
+      module: "NodeNext",
+      moduleResolution: "NodeNext",
+      strict: true,
+      exactOptionalPropertyTypes: true,
+      noUncheckedIndexedAccess: true,
+      verbatimModuleSyntax: true,
+      skipLibCheck: true,
+      ...(!hasConfig ? { types: [] } : {}),
+      allowJs: true,
+      checkJs: true,
+      rootDir: project.root,
+      outDir: stage,
+      declarationDir: stage,
+      noEmit: false,
+      emitDeclarationOnly: false,
+      noEmitOnError: true,
+      declaration: true,
+      declarationMap: false,
+      sourceMap: true,
+      inlineSources: true,
+      inlineSourceMap: false,
+      sourceRoot: "",
+      mapRoot: "",
+      incremental: false,
+      composite: false,
+      rewriteRelativeImportExtensions: true,
+    },
+    files: [
+      ...new Set(
+        [entry.source, agent?.source, fromEntryInput?.source, assertion].filter(
+          (file) => file !== undefined,
         ),
-      ],
-      include: [],
-      exclude: [],
-    }),
-  );
-  const require = createRequire(import.meta.url);
-  const tsc = join(
-    dirname(require.resolve("typescript/package.json")),
-    "bin/tsc",
-  );
-  const result = await runProcess(
-    process.execPath,
-    [tsc, "-p", config, "--pretty", "false"],
-    project.root,
-  );
-  if (result.code === 0) return;
-  for (const line of result.output.trim().split("\n")) {
-    const match = /^(.*?)\((\d+),(\d+)\): error (TS\d+): (.*)$/.exec(line);
-    if (match) {
-      const generated = resolve(project.root, match[1] ?? "") === assertion;
-      diagnostics.push({
-        code: match[4] ?? "TYPESCRIPT",
-        file: generated
-          ? join(project.root, "loom.yaml")
-          : resolve(project.root, match[1] ?? ""),
-        ...(!generated
-          ? { line: Number(match[2]), column: Number(match[3]) }
-          : {}),
-        ...(generated
-          ? { path: [assertionFields.get(Number(match[2])) ?? "entry"] }
-          : {}),
-        message: `${generated ? "Loom declaration contract: " : ""}${match[5]}`,
-      });
-    } else if (line.trim()) {
-      diagnostics.push({ code: "TYPESCRIPT", message: line.trim() });
+      ),
+    ],
+    include: [],
+    exclude: [],
+  };
+  await writeFile(config, JSON.stringify(configuration));
+  let result = await runTypeScript(config, project.root, "--explainFiles");
+  if (result.code === 0) {
+    const root = await realpath(project.root);
+    const collectDeclarations = async (output: string): Promise<string[]> => {
+      const declarations: string[] = [];
+      for (const file of output.trim().split(/\r?\n/)) {
+        if (!/^\S.*\.d\.[cm]?ts$/.test(file)) continue;
+        const source = await realpath(resolve(project.root, file));
+        const local = relative(root, source).replaceAll("\\", "/");
+        if (
+          isWithin(root, source) &&
+          !isWithin(dirname(sdk), source) &&
+          !local.split("/").includes("node_modules")
+        )
+          declarations.push(local);
+      }
+      return declarations;
+    };
+    const declarations = await collectDeclarations(result.output);
+    const additional = await additionalJavaScriptRoots(
+      project.root,
+      stage,
+      scratch,
+      declarations,
+    );
+    if (!additional.length) return { declarations, explanation: result.output };
+    // A declaration sidecar hides its JavaScript implementation from tsc's graph.
+    configuration.files.push(...additional);
+    await writeFile(config, JSON.stringify(configuration));
+    result = await runTypeScript(config, project.root, "--explainFiles");
+    if (result.code === 0) {
+      const declarations = await collectDeclarations(result.output);
+      return { declarations, explanation: result.output };
     }
   }
-  if (!result.output.trim())
-    diagnostics.push({
-      code: "TYPESCRIPT",
-      message: `TypeScript exited with code ${result.code}`,
-    });
+  for (const issue of typeScriptIssues(result, project.root)) {
+    if (issue.file === assertion)
+      diagnostics.push({
+        code: issue.code,
+        file: join(project.root, "loom.yaml"),
+        path: [assertionFields.get(Number(issue.line)) ?? "entry"],
+        message: `Loom declaration contract: ${issue.message}`,
+      });
+    else diagnostics.push(issue);
+  }
+  return undefined;
 }
 
 export async function checkImports(
@@ -227,13 +370,12 @@ export async function checkImports(
           }
         }
       } else {
-        const name = specifier.startsWith("@")
-          ? specifier.split("/").slice(0, 2).join("/")
-          : specifier.split("/")[0];
-        if (
-          !name ||
-          (name !== project.package.name && !Object.hasOwn(dependencies, name))
-        )
+        const name = importPackageName(specifier);
+        if (name === project.package.name)
+          diagnostics.push(
+            selfReferenceIssue(source, specifier, "Runtime import"),
+          );
+        else if (!name || !Object.hasOwn(dependencies, name))
           diagnostics.push({
             code: "UNDECLARED_DEPENDENCY",
             file: source,

@@ -9,8 +9,16 @@ import {
   runResultSchema,
 } from "@intloom/kernel";
 import { assertEntryRecords } from "./entry-records.mjs";
+import projectEntry from "@intloom-fixture/project-loom";
+import projectManifest from "@intloom-fixture/project-loom/loom.json" with {
+  type: "json",
+};
 
 const root = await realpath(process.cwd());
+assert.equal(projectEntry.kind, projectManifest.entry.kind);
+await assert.rejects(import("@intloom-fixture/project-loom/src/adapt.js"), {
+  code: "ERR_PACKAGE_PATH_NOT_EXPORTED",
+});
 const directory = (name) =>
   dirname(
     fileURLToPath(import.meta.resolve(`@intloom-example/${name}/loom.json`)),

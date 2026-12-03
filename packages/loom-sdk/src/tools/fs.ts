@@ -33,25 +33,17 @@ export interface DirectoryEntry {
   readonly type: FileInfo["type"];
 }
 
+type FileInput<Name extends keyof typeof fileInputs> = Readonly<
+  z.input<(typeof fileInputs)[Name]>
+>;
+
 export interface FileTools {
-  save(input: Readonly<z.input<typeof fileInputs.save>>): Promise<void>;
-  read(input: { readonly path: string }): Promise<string>;
-  write(input: {
-    readonly path: string;
-    readonly content: string;
-  }): Promise<void>;
-  mkdir(input: { readonly path: string }): Promise<void>;
-  stat(input: {
-    readonly path: string;
-    readonly followSymlinks?: boolean;
-  }): Promise<FileInfo | null>;
-  list(input: { readonly path: string }): Promise<readonly DirectoryEntry[]>;
-  remove(input: {
-    readonly path: string;
-    readonly recursive?: boolean;
-  }): Promise<void>;
-  mkdtemp(input: {
-    readonly directory: string;
-    readonly prefix?: string;
-  }): Promise<string>;
+  save(input: FileInput<"save">): Promise<void>;
+  read(input: FileInput<"read">): Promise<string>;
+  write(input: FileInput<"write">): Promise<void>;
+  mkdir(input: FileInput<"mkdir">): Promise<void>;
+  stat(input: FileInput<"stat">): Promise<FileInfo | null>;
+  list(input: FileInput<"list">): Promise<readonly DirectoryEntry[]>;
+  remove(input: FileInput<"remove">): Promise<void>;
+  mkdtemp(input: FileInput<"mkdtemp">): Promise<string>;
 }

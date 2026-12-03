@@ -12,7 +12,7 @@ export type ReadonlyData<T> = T extends (...args: never[]) => unknown
     ? { readonly [K in keyof T]: ReadonlyData<T[K]> }
     : T;
 
-export type JsonData<T> = T extends string | number | boolean | null
+export type JsonData<T> = T extends JsonValue
   ? T
   : T extends (...args: never[]) => unknown
     ? never

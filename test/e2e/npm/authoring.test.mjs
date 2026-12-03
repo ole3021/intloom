@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -14,8 +15,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { archiveDependencies, root } from "./fixtures/framework-archives.mjs";
+import { verifyCliRuns } from "./fixtures/cli-runs.mjs";
 
-test("the 0.6 framework archives independently run the Loom examples and an installed project Loom", (t) => {
+test("the 0.6 framework archives independently run the Loom examples and an installed project Loom", async (t) => {
   const scratch = mkdtempSync(join(tmpdir(), "intloom-authoring-"));
   t.after(() => rmSync(scratch, { recursive: true, force: true }));
   const { inventory, dependencies } = archiveDependencies(scratch, {
@@ -62,6 +64,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     {
       "@intloom/cli": dependencies["@intloom/cli"],
       "@intloom/compiler": dependencies["@intloom/compiler"],
+      "@intloom/kernel": dependencies["@intloom/kernel"],
       "@intloom/loom-sdk": dependencies["@intloom/loom-sdk"],
     },
   );
@@ -69,7 +72,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     readFileSync(join(tools, "package-lock.json"), "utf8"),
   );
   assert.ok(
-    !Object.keys(lock.packages).some((path) =>
+    Object.keys(lock.packages).some((path) =>
       path.endsWith("node_modules/@intloom/kernel"),
     ),
   );
@@ -83,9 +86,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     "@types/node": tripAuthorMetadata.devDependencies["@types/node"],
   });
   const authorOptions = { cwd: author, env, encoding: "utf8" };
-  for (const item of inventory.packages.filter(
-    ({ name }) => name !== "@intloom/kernel",
-  )) {
+  for (const item of inventory.packages) {
     const directory = join(tools, "node_modules", item.name);
     const installed = JSON.parse(
       readFileSync(join(directory, "package.json"), "utf8"),
@@ -95,6 +96,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     if (item.name === "@intloom/cli")
       assert.deepEqual(installed.dependencies, {
         "@intloom/compiler": version,
+        "@intloom/kernel": version,
       });
     if (["@intloom/loom-sdk", "@intloom/compiler"].includes(item.name)) {
       assert.ok(
@@ -125,7 +127,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
         /check.*|build.*/,
       );
       assert.equal(
-        spawnSync(process.execPath, [bin, "run"], authorOptions).status,
+        spawnSync(process.execPath, [bin, "unknown"], authorOptions).status,
         2,
       );
     }
@@ -160,8 +162,16 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     assert.equal(failed.stdout, "");
     const lines = failed.stderr.trim().split("\n");
     assert.equal(lines.length, 4);
-    assert.match(lines[0], /^loom\.yaml: MISSING_MODULE \(entry\):/);
-    assert.match(lines[2], /^loom\.yaml: MISSING_MODULE \(fromEntryInput\):/);
+    assert.ok(
+      lines[0].startsWith(
+        `${join(invalidProject, "loom.yaml")}: MISSING_MODULE (entry):`,
+      ),
+    );
+    assert.ok(
+      lines[2].startsWith(
+        `${join(invalidProject, "loom.yaml")}: MISSING_MODULE (fromEntryInput):`,
+      ),
+    );
     for (const hint of [lines[1], lines[3]]) assert.match(hint, /^Hint: .+/);
   }
 
@@ -221,6 +231,10 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     assert.equal(metadata.name, `@intloom-example/${name}`);
     assert.equal(metadata.version, version);
     assert.equal(metadata.loom, "./loom.json");
+    assert.deepEqual(metadata.exports, {
+      ".": { types: `./src/${entry}.d.ts`, import: `./src/${entry}.js` },
+      "./loom.json": "./loom.json",
+    });
     assert.equal(metadata.private, true);
     assert.equal(metadata.scripts, undefined);
     assert.equal(metadata.devDependencies, undefined);
@@ -289,14 +303,23 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     'schemaVersion: "0.6"\nname: Project fixture\nentry: ./src/main.ts\nfromEntryInput: ./src/adapt.ts\nusage: project\n',
   );
   writeFileSync(
-    join(projectAuthor, "src/adapt.ts"),
-    `import type { LoomInput } from "@intloom/loom-sdk";
-    export default function adapt(input: LoomInput) { return input.prompt ?? "project"; }`,
+    join(projectAuthor, "tsconfig.json"),
+    JSON.stringify({
+      compilerOptions: { declarationDir: "./dist", stripInternal: true },
+    }),
   );
+  const adapterFile = join(projectAuthor, "src/adapt.ts");
+  const adapterSource = `import type { LoomInput } from "@intloom/loom-sdk";
+    export type ProjectInput = LoomInput;
+    export default function adapt(this: void, input: ProjectInput) {
+      if (this !== undefined) throw new Error("Unexpected entry adapter receiver");
+      return input.prompt ?? "project";
+    }`;
   writeFileSync(
     join(projectAuthor, "src/main.ts"),
     `
     import { code } from "@intloom/loom-sdk";
+    export type { ProjectInput } from "./adapt.js";
     export default code({ async fn(text: string, context) {
       if (context.mode !== "run") throw new Error("Expected a Run");
       if (text === "remember") {
@@ -312,6 +335,24 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     } });
   `,
   );
+  writeFileSync(
+    adapterFile,
+    adapterSource.replace(
+      "export type ProjectInput",
+      "/** @internal */\nexport type ProjectInput",
+    ),
+  );
+  const brokenTypes = spawnSync(cli, ["check", projectAuthor], authorOptions);
+  assert.equal(brokenTypes.status, 1, brokenTypes.stderr);
+  assert.ok(
+    brokenTypes.stderr.includes(
+      `${join(projectAuthor, "src/main.ts")}: TS2614:`,
+    ),
+  );
+  assert.match(brokenTypes.stderr, /has no exported member 'ProjectInput'/);
+  assert.match(brokenTypes.stderr, /Hint: .*@internal/);
+  assert.ok(!existsSync(join(projectAuthor, "dist")));
+  writeFileSync(adapterFile, adapterSource);
   assert.match(
     execFileSync(cli, ["build", projectAuthor], authorOptions),
     /Built/,
@@ -354,6 +395,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
         target: "ES2022",
         lib: ["ES2022", "DOM"],
         strict: true,
+        skipLibCheck: false,
         exactOptionalPropertyTypes: true,
         types: [],
       },
@@ -380,4 +422,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
         timeout: 30_000,
       }).trim(),
     );
+  t.diagnostic(
+    await verifyCliRuns({ cli, author, runtime, tools, scratch, env }),
+  );
 });

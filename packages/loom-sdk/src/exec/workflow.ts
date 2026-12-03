@@ -30,7 +30,7 @@ export interface WorkflowView<Input, Steps> {
 
 interface Boundary {
   readonly schema?: z.ZodType;
-  readonly transform?: (value: never, step: never) => unknown;
+  readonly transform?: (this: void, value: never, step: never) => unknown;
 }
 
 export interface WorkflowNode {
@@ -142,6 +142,7 @@ class WorkflowBuilder<S extends Schema, Steps = Record<never, never>> {
       readonly input?: {
         readonly schema?: In;
         readonly transform?: (
+          this: void,
           value: Before<Steps>,
           step: WorkflowView<PublicInput<S>, Steps>,
         ) =>
@@ -151,6 +152,7 @@ class WorkflowBuilder<S extends Schema, Steps = Record<never, never>> {
       readonly output?: {
         readonly schema?: Out;
         readonly transform?: (
+          this: void,
           value: EffectiveOutput<E, Out>,
           step: WorkflowView<PublicInput<S>, Steps>,
         ) => Result | Promise<Result>;

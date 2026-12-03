@@ -15,7 +15,11 @@ test("an Agent entry creates one observable Agent EXE and returns its terminal v
   const finish = Promise.withResolvers();
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "agent",
-    source: textAgent,
+    source: `const task = "Plan";
+    export default { kind: "agent", instructions({mode}) {
+      if (this !== undefined) throw new Error("Unexpected instructions receiver");
+      return task + " in " + mode;
+    } };`,
     async agent(request) {
       requested.resolve(request);
       await finish.promise;
@@ -32,7 +36,7 @@ test("an Agent entry creates one observable Agent EXE and returns its terminal v
           .waitRun(runId)
           .then((result) => assert.fail(JSON.stringify(result))),
       ]),
-      { prompt: "Two ideas for Suzhou.", instructions: "Plan a short visit." },
+      { prompt: "Two ideas for Suzhou.", instructions: "Plan in run" },
     );
     const active = await kernel.getRun(runId);
     assert.equal(active.entryKind, "agent");
@@ -141,6 +145,34 @@ test("Agent input failures do not call the model or create EXEs", {
     assert.equal(result.execution.error.type, "validation");
     assert.match(result.execution.error.message, expected);
     assert.equal((await kernel.getRun(runId)).entryExeId, undefined);
+    assert.deepEqual((await kernel.listExes({ runId })).entries, []);
+  }
+  assert.equal(calls, 0);
+});
+
+test("dynamic instruction failures remain author execution errors before model invocation", async (t) => {
+  let calls = 0;
+  const { kernel, start } = await runtimeFixture(t, {
+    entryKind: "agent",
+    source: `export default { kind: "agent", instructions({ prompt }) {
+      if (prompt === "sync") throw new Error("Instruction preparation failed");
+      return Promise.reject(new Error("Instruction preparation failed"));
+    } };`,
+    agent() {
+      calls++;
+      throw new Error("Unexpected model invocation");
+    },
+  });
+  for (const prompt of ["sync", "async"]) {
+    const { runId } = await start({ prompt });
+    const result = await kernel.waitRun(runId);
+    assert.equal(result.execution.status, "failed");
+    assert.equal(result.execution.error.type, "execution");
+    assert.equal(result.execution.error.details.stage, "agent.instructions");
+    assert.equal(
+      result.execution.error.cause.message,
+      "Instruction preparation failed",
+    );
     assert.deepEqual((await kernel.listExes({ runId })).entries, []);
   }
   assert.equal(calls, 0);

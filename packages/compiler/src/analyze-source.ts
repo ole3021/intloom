@@ -3,6 +3,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import type { CompilerIssue } from "./contracts.ts";
 import { inspect, type Inspection } from "./components/inspect.ts";
 import { checkImports, compile, emittedModules } from "./typescript.ts";
+import { checkDeclarations } from "./declarations.ts";
 import { createPackage } from "./output/manifest.ts";
 import { packagePath } from "./project/resolve.ts";
 import { collectResources } from "./resources/collect.ts";
@@ -22,7 +23,7 @@ export async function analyzeSource(
   const diagnostics: CompilerIssue[] = [];
   const stage = join(scratch, "package");
   await mkdir(stage);
-  await compile(
+  const compiled = await compile(
     project,
     scratch,
     stage,
@@ -31,7 +32,8 @@ export async function analyzeSource(
     fromEntryInput,
     diagnostics,
   );
-  if (diagnostics.length) return { issues: diagnostics };
+  if (!compiled) return { issues: diagnostics };
+  const declarationSources = compiled.declarations;
   await rm(join(stage, basename(scratch)), { recursive: true, force: true });
   const modules = await emittedModules(stage);
   const sourceFiles = new Map<string, string>();
@@ -59,6 +61,24 @@ export async function analyzeSource(
     (name) =>
       name === "README.md" || /^licen[cs]e(?:\.(?:md|txt))?$/i.test(name),
   );
+  for (const declaration of declarationSources) {
+    const module = join(
+      stage,
+      declaration.replace(/\.d\.mts$/, ".mjs").replace(/\.d\.ts$/, ".js"),
+    );
+    const source = sourceFiles.get(module);
+    // JavaScript consumers use the authored sidecar, not TypeScript's inference.
+    if (source && /\.(?:js|mjs)$/.test(source))
+      await rm(join(stage, declaration), { force: true });
+  }
+  await collectResources(
+    root,
+    stage,
+    declarationSources,
+    excluded,
+    diagnostics,
+    copied,
+  );
   const resources = await collectResources(
     root,
     stage,
@@ -67,12 +87,30 @@ export async function analyzeSource(
     diagnostics,
     copied,
   );
-  await checkImports(project, stage, modules, sourceFiles, diagnostics);
   if (diagnostics.length) return { issues: diagnostics };
+  const metadata = createPackage(project, entry);
   await writeFile(
     join(stage, "package.json"),
-    `${JSON.stringify(createPackage(project, entry), null, 2)}\n`,
+    `${JSON.stringify(metadata, null, 2)}\n`,
   );
+  await checkImports(project, stage, modules, sourceFiles, diagnostics);
+  const declarations = new Map<string, string>();
+  for (const [module, source] of sourceFiles)
+    declarations.set(
+      module.replace(/\.mjs$/, ".d.mts").replace(/\.js$/, ".d.ts"),
+      source,
+    );
+  for (const local of declarationSources)
+    declarations.set(join(stage, local), join(root, local));
+  await checkDeclarations(
+    project,
+    stage,
+    metadata.exports["."].types,
+    declarations,
+    compiled.explanation,
+    diagnostics,
+  );
+  if (diagnostics.length) return { issues: diagnostics };
   const inspected = await inspect(stage, scratch, modules, {
     entry,
     agent,

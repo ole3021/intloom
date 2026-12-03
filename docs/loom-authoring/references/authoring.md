@@ -21,7 +21,8 @@ A minimal metadata example is:
   "type": "module",
   "scripts": {
     "typecheck": "intloom check",
-    "build": "intloom build"
+    "build": "intloom build",
+    "start": "intloom run ./dist"
   }
 }
 ```
@@ -30,7 +31,7 @@ Add SDK/Zod dependencies and a CLI development dependency using actual versions 
 
 ## 3. Define a minimal Code
 
-Design example for `src/main.ts`:
+Create `src/main.ts`:
 
 ```ts
 import { code } from "@intloom/loom-sdk";
@@ -50,7 +51,7 @@ export default code({
 });
 ```
 
-Design example for `loom.yaml`:
+Create `loom.yaml`:
 
 ```yaml
 schemaVersion: "0.6"
@@ -67,19 +68,28 @@ The repository's `examples/hello-loom/` source demonstrates this shape with weat
 
 ## 4. Check and build
 
-With compatible tools, the author entry points are:
+With compatible CLI tools installed as a development dependency, run the scripts above from the author project:
+
+```sh
+bun run typecheck
+bun run build
+```
+
+If `intloom` is on your shell's `PATH`, you can also select a project explicitly:
 
 ```sh
 intloom check ./my-loom
 intloom build ./my-loom
 ```
 
+Paths resolve from the caller's current directory. The [CLI guide](../../../apps/cli/README.md#check-and-build) covers help, JSON diagnostics, paths beginning with `-` and exit codes.
+
 `check` and `build` share preparation. Check validates definitions/types/resources without writing to `dist/`. Failed preparation preserves existing output. Once preparation succeeds, build replaces the entire contents of `dist/`. Compiler does not proactively invoke task functions, schema refinements/transforms or models to certify business behavior.
 
 The preparation sequence is:
 
 1. Validate source declarations/types/dependencies and compile ESM, public declarations and maps into a temporary package.
-2. Prepare the final consumption `package.json`, default package documents and explicit resources that can be known before loading definitions.
+2. Prepare the final consumption `package.json`, default package documents and explicit resources. Check the [packaged entry's declarations](package.md#distribution) before loading definitions.
 3. Use a fresh inspection process to read actual exported/reachable definitions, discover the entry kind and collect Skill references.
 4. Validate/copy the remaining Skill material and write the final `loom.json`; check files, references and dependencies.
 5. Use a **second fresh inspection process** to read the completed package/manifest and load its referenced definitions/schemas through the shared SDK readers.
@@ -89,7 +99,13 @@ These are two definition-loading processes per preparation, separate from the Ty
 
 **Definition loading is not a sandbox.** Module top-level code runs during **both passes**, with each process's permissions, and can cause side effects; starting or closing a process does not undo filesystem/network activity. Only check trusted source and keep business I/O in execution functions. Neither pass is a Kernel RUN or proof of arbitrary runtime values, business correctness, future dependency environments or model reliability.
 
-Compiler stops at loading and reading the prepared output in the current environment. It does not install independently or call Kernel. The [Kernel library](../../../packages/kernel/README.md#code-runs) can load and use an explicit local build; no automatic build or special testing data layout is required. Rebuilding the same Loom at that path reuses its data. CLI and App do not yet expose ordinary run integration; see [status](status.md).
+Compiler stops at loading and reading the prepared output in the current environment. It does not install independently or call Kernel. After a successful build, the CLI can run the selected build through Kernel:
+
+```sh
+intloom run ./my-loom/dist --input '{"nickname":"Ada"}'
+```
+
+For a project-local executable, the `start` script above runs it with `bun run start --input '{"nickname":"Ada"}'` from that project. Run is an explicit business operation; it does not automatically rebuild. Follow the [CLI guide](../../../apps/cli/README.md#run-a-loom) for input files, models, working directories and questions. The [Kernel library](../../../packages/kernel/README.md#code-runs) remains available for hosts. Rebuilding the same Loom at that path reuses its data. Desktop run integration is not implemented; see [status](status.md).
 
 State reset is an explicit user management action, not part of build or reload. A manual per-Loom data-clearing command is planned, but its deletion scope and syntax are not finalized. Do not invent a command or delete Store, run history, generated output, package files or business working directories on the basis of that plan.
 

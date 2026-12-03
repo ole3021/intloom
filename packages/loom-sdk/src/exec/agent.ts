@@ -16,11 +16,14 @@ export const agentCallSchema = z.strictObject({
 export type AgentInput = string | z.infer<typeof agentCallSchema>;
 export const thinkingSchema = z.enum(["low", "medium", "high"]);
 
+type AgentInstructions = (
+  this: void,
+  context: AgentContext,
+) => string | Promise<string>;
+
 export interface AgentDefinition<Result = unknown> {
   readonly kind: "agent";
-  readonly instructions:
-    | string
-    | ((context: AgentContext) => string | Promise<string>);
+  readonly instructions: string | AgentInstructions;
   readonly thinking?: z.infer<typeof thinkingSchema>;
   readonly tools?: readonly ToolDefinition[];
   readonly skills?: readonly string[];
@@ -31,7 +34,7 @@ export const agentDefinitionSchema = z.strictObject({
   kind: z.literal("agent"),
   instructions: z.union([
     z.string().trim().min(1),
-    z.custom<(context: AgentContext) => string | Promise<string>>(
+    z.custom<AgentInstructions>(
       (value) => typeof value === "function",
       "Expected instructions text or a function",
     ),
@@ -54,12 +57,6 @@ export const agentDefinitionSchema = z.strictObject({
     })
     .optional(),
   skills: z.array(relativePathSchema).optional(),
-  fromEntryInput: z
-    .custom<(input: never) => AgentInput>(
-      (value) => typeof value === "function",
-      "Expected an Agent input transform",
-    )
-    .optional(),
   resultSchema: z.instanceof(z.ZodType).optional(),
 });
 
@@ -73,8 +70,10 @@ export function agent<
   > & {
     readonly tools?: Tools & CheckedTools<Tools>;
     readonly resultSchema?: z.ZodType<Result> &
-      (Result extends JsonData<Result> ? unknown : never);
-  },
+      ([Result] extends [JsonData<Result>] ? unknown : never);
+  } & (string extends Result
+      ? unknown
+      : { readonly resultSchema: z.ZodType<Result> }),
 ): AgentDefinition<Result> {
   return { ...definition, kind: "agent" };
 }

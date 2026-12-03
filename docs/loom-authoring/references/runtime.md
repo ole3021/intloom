@@ -58,7 +58,7 @@ For a given Loom, the canonical real build-directory path identifies its stable 
 
 Keep the original package name/version in source, build metadata and `context.loom`; the local marker belongs to host source identity, not to a rewritten npm package. A RUN records the actual package/version/location/source observed for that invocation. Without content fingerprints or snapshots, history does not prove which exact bytes were present across same-version rebuilds, and an overwritten build cannot be recovered from its old RUN record.
 
-CLI/App ordinary run integration and manual per-Loom data clearing are not implemented. Rebuilding does not clear data. See [status](status.md) before relying on client, project-discovery or recovery features.
+The [CLI](../../../apps/cli/README.md#run-a-loom) can explicitly run a local build or select an installed package, collect JSON input and answer questions in an interactive terminal. It uses the ordinary Kernel service, data root and result contracts. App run integration, CLI history/continuation commands and manual per-Loom data clearing are not implemented. Rebuilding does not clear data. See [status](status.md) before relying on client or recovery features.
 
 ## Directories and local access
 

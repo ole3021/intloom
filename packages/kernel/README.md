@@ -8,7 +8,7 @@ Kernel runs compiled `0.6` Looms on macOS and Linux. The host selects a package 
 
 ## Service and bindings
 
-`await startServer(options)` returns a ready local service. One server schedules Runs for a `dataDir` (default `~/.intloom`). The host calls it in-process; there is no network listener. `await server.stop()` cancels active Runs, waits for finalization and releases the directory. Reopening the same directory makes its records available again.
+`await startServer(options)` returns a ready local service. One server schedules Runs for a `dataDir` (default `~/.intloom`). The host calls it in-process; there is no network listener. `await server.stop()` cancels pending package inspections and active Runs, waits for finalization and releases the directory. Reopening the same directory makes its records available again.
 
 ### npm Loom discovery
 
@@ -99,6 +99,8 @@ An EXE records one invocation of a Code or Agent entry or a flat Workflow's Code
 
 An Agent uses the `default` model or, for `thinking: "low" | "medium" | "high"`, the corresponding `thinkingLow`, `thinkingMedium` or `thinkingHigh` model. An explicit incompatibility in `capabilities` (`json`, `tools`, `toolsWithJson`) records a `model-warning`; Kernel still tries the selected model. The host-side adapter uses the model credentials. Code-only Runs need no model.
 
+Kernel reads the selected export with the SDK's `readDefinition`. Code entries, Code Steps and Agent tools all require `kind: "code"`. It invokes author callbacks as ordinary functions: a dynamic `instructions(context)` gets the final prompt and execution context with no Agent bound as `this`. A thrown error or rejected promise fails preparation before model invocation, with error type `execution`, the original cause and `details.stage` set to `agent.instructions`.
+
 For a structured result, Kernel decodes the final reply and checks it against the Loom's `resultSchema`. Each state revision reports token subtotals with the number of Agent EXEs that reported each count. An unreported count is unknown; a reported zero counts as a report.
 
 **Source:** `execCode` in `src/executions/call.ts` and `execAgent` in `src/executions/agent/call.ts` serve both entries and Workflow Steps. `src/executions/agent/model.ts` adapts the model; `src/executions/process/` owns the Node worker and its protocol.
@@ -108,6 +110,8 @@ For a structured result, Kernel decodes the final reply and checks it against th
 ## Context and storage
 
 Local Looms have the user's filesystem and command access without approval prompts. Workers receive `PATH`, Run-specific temporary-directory variables and the explicit server/Run `env`. See the [author Context reference](../../docs/loom-authoring/references/components.md#context) for the SDK signatures.
+
+Relative `path`, `directory` and `cwd` strings resolve against the Run's working directory. The worker checks the complete file or process arguments with the SDK schema, then omits top-level optional fields set to `undefined` when constructing the JSON request. The host checks the incoming request before performing the operation. Schema failures are `validation` errors; `details.tool` names the tool and `details.issues` locates the problem, including missing or non-string paths. Filesystem failures and invalid UTF-8 process output are `execution` errors; filesystem failures retain an available OS code in `details.code`. Cancellation preserves its own category.
 
 - **File delivery:** `context.fs.save` resolves to `undefined` on success. An existing file raises a `LoomError` with `details.code === "EEXIST"` unless the caller passes `overwrite: true`. History records each successful delivery; the Run's `files` list keeps the last write per path.
 - **Business KV:** `context.storage` defaults to the current Run. `{ scope: "loom" }` shares keys across Runs of the same Loom installation; for project Runs the project is part of that identity. A missing key does not fall back to the other scope.

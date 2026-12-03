@@ -1,11 +1,13 @@
 import type project from "@intloom-fixture/project-loom";
+import type { ProjectInput } from "@intloom-fixture/project-loom";
+// @ts-expect-error The adapter ships in the archive, but has no npm subpath.
+export type { ProjectInput as PrivateInput } from "@intloom-fixture/project-loom/src/adapt.js";
 import type {
   KernelServer,
   LoomListEntry,
   NpmLoomBinding,
 } from "@intloom/kernel";
 import type { ExecInput } from "@intloom/loom-sdk/framework";
-import type { LoomInput } from "@intloom/loom-sdk";
 
 export async function consumeProject(
   runtime: KernelServer,
@@ -23,7 +25,7 @@ export async function consumeProject(
     projectDir,
     name: eligible.packageName,
   });
-  const input = { prompt: "Archive fixture" } satisfies LoomInput;
+  const input = { prompt: "Archive fixture" } satisfies ProjectInput;
   const converted: ExecInput<typeof project> = input.prompt;
   void converted;
   const { runId } = await runtime.startRun({ loom, input });

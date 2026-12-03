@@ -108,16 +108,16 @@ export function readSchema(
       };
 }
 
+type EntryTransform = (this: void, input: unknown) => unknown;
+
 export function readEntryTransform(
   namespace: Readonly<Record<string, unknown>>,
   name: string,
-):
-  | { readonly ok: true; readonly value: (input: unknown) => unknown }
-  | ReadFailure {
+): { readonly ok: true; readonly value: EntryTransform } | ReadFailure {
   if (!Object.hasOwn(namespace, name)) return missingExport(name);
   const value = namespace[name];
   if (typeof value === "function")
-    return { ok: true, value: value as (input: unknown) => unknown };
+    return { ok: true, value: value as EntryTransform };
   return {
     ok: false,
     issues: [

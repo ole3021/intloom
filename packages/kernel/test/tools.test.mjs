@@ -34,11 +34,16 @@ test("file tools round-trip strict UTF-8 and preserve existing data on invalid w
   assert.deepEqual(await readFile(path), Buffer.from(content));
   await assert.rejects(
     tools.fs.write({ path, content: "invalid\ud800" }),
-    TextEncodingError,
+    (error) =>
+      error.type === "execution" && error.cause instanceof TextEncodingError,
   );
   assert.equal(await tools.fs.read({ path }), content);
   await writeFile(path, Buffer.from([0xc3, 0x28]));
-  await assert.rejects(tools.fs.read({ path }), TextEncodingError);
+  await assert.rejects(
+    tools.fs.read({ path }),
+    (error) =>
+      error.type === "execution" && error.cause instanceof TextEncodingError,
+  );
   assert.deepEqual(await readdir(tools.tempDir), ["text.txt"]);
 });
 
@@ -110,12 +115,12 @@ test("process output is bounded without replacement characters and validates byt
   assert.equal(result.truncated, true);
   await assert.rejects(
     run("process.stdout.write(Buffer.from([65,65,65,65,65,255]))"),
-    TextEncodingError,
+    { type: "execution", message: "Process stdout is not valid UTF-8" },
   );
-  await assert.rejects(
-    run("process.stdout.write(Buffer.from([0xe2,0x82]))"),
-    TextEncodingError,
-  );
+  await assert.rejects(run("process.stdout.write(Buffer.from([0xe2,0x82]))"), {
+    type: "execution",
+    message: "Process stdout is not valid UTF-8",
+  });
   const split = await run(
     "process.stdout.write(Buffer.from([0xf0,0x9f]));setTimeout(()=>process.stdout.write(Buffer.from([0x8c,0x8d])),20)",
   );
@@ -190,7 +195,13 @@ test("cleanup stops managed process descendants and removes abandoned temporary 
   assert.deepEqual(await tools.close(), []);
   await rejected;
   assert.deepEqual(await readdir(tools.tempDir), []);
-  assert.throws(() => process.kill(descendant, 0), { code: "ESRCH" });
+  await t.waitFor(
+    () => {
+      assert.throws(() => process.kill(descendant, 0), { code: "ESRCH" });
+      return true;
+    },
+    { timeout: 5_000 },
+  );
 });
 
 test("temporary cleanup records removal failures", {

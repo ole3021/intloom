@@ -36,13 +36,13 @@ Declare public input in the entry source: export `inputSchema` for Code or Agent
 
 Before Agent or Workflow work, read their agreed semantics and unresolved interface boundaries. Do not invent construction functions, callback signatures, error envelopes or compiled-manifest fields that are not finalized.
 
-SDK owns shared semantic definition reading; hosts own file resolution/import and execution environments. Compiler acceptance is a current-environment load check, not independent installation or Kernel business execution. Use the runtime reference for CLI/App ordinary use of local builds and the status reference for unavailable APIs. Do not implement a second loader, Runtime or test framework while authoring a Loom.
+SDK owns shared semantic definition reading; hosts own file resolution/import and execution environments. Compiler acceptance is a current-environment load check, not independent installation or Kernel business execution. Use the runtime reference for ordinary CLI use of local builds and the status reference for unavailable APIs. Do not implement a second loader, Runtime or test framework while authoring a Loom.
 
 ### 3. Write the package for its users
 
 Write package/YAML descriptions and README for the person using the Loom: purpose, input, result, prerequisites and relevant limitations. Put SDK/build instructions and implementation evidence in developer documentation, not in that README. Keep any availability notice understandable to a user.
 
-Declare actual JavaScript and public-declaration dependencies. A project-local CLI is a development tool and owns Compiler; it is not a runtime Loom dependency. Keep authentication files and secrets out of source, resources, output and logs.
+Declare actual JavaScript and public-declaration dependencies. A project-local CLI is a development tool that declares its own Compiler and Kernel dependencies; it is not a runtime Loom dependency. Keep authentication files and secrets out of source, resources, output and logs.
 
 ### 4. Implement without changing contracts
 
@@ -54,9 +54,11 @@ Preserve unrelated work and agreed package identities/versions. A request to doc
 
 Use existing compatible `intloom check` and `intloom build` commands. Resolve real diagnostics at their owner rather than teaching a second Compiler rule. Checking imports top-level code and is not a security sandbox or business RUN.
 
+For an authorized actual Run, use `intloom run` with an explicit built directory or installed package and the Loom's JSON input. Follow the [CLI guide](../../apps/cli/README.md) for model configuration, questions, output and exit codes. Run does not build or install automatically; unlike checking, it executes business functions and can invoke services or write files.
+
 Follow the verification reference: types/definitions, deterministic business tests, fresh output, independent archive/declaration consumption and actual compatible Kernel execution are separate evidence. Live model/service and platform verification must be reported separately. Check the package's user README and included files as part of the actual output.
 
-Do not invent a publish/run/serve/JSON-output command or silently call npm because it would complete a proposed workflow. Actual release/account/commit/push actions require explicit user authorization.
+Do not invent publish/serve/history/continuation commands or silently call npm because it would complete a proposed workflow. Use only the documented `--json` output for automation. Actual release/account/commit/push actions require explicit user authorization.
 
 ### 6. Report the outcome accurately
 

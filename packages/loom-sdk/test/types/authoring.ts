@@ -10,6 +10,29 @@ const reviewer = agent({
   resultSchema: z.object({ passed: z.boolean(), text: z.string() }),
 });
 const writer = agent({ instructions: "Write a report." });
+agent({
+  instructions({ prompt }) {
+    // @ts-expect-error Kernel does not bind the Agent as the receiver.
+    return new WeakMap<object, string>().get(this) ?? prompt;
+  },
+});
+agent({
+  // @ts-expect-error A callback requiring its own receiver must be bound by its author.
+  instructions(this: { rule: string }) {
+    return this.rule;
+  },
+});
+const textWriter = agent<string>({ instructions: "Write arbitrary text." });
+const textResult: ExecOutput<typeof textWriter> = "Any final text";
+void textResult;
+// @ts-expect-error A structured result type requires a result schema.
+agent<{ count: number }>({ instructions: "Count." });
+// @ts-expect-error Without a result schema, the final text is not a fixed literal.
+agent<"ready">({ instructions: "Say ready." });
+agent<{ count: number }>({
+  instructions: "Count.",
+  resultSchema: z.object({ count: z.number() }),
+});
 // @ts-expect-error A Workflow must have at least one Step.
 workflow().build();
 const extract = code({
@@ -61,9 +84,41 @@ agent({
 // @ts-expect-error Structured Agent results must be JSON data.
 agent({ instructions: "Date.", resultSchema: z.date() });
 agent({
+  instructions: "A JSON branch cannot make a native Date valid.",
+  // @ts-expect-error Every structured-result union member must be JSON data.
+  resultSchema: z.union([z.string(), z.date()]),
+});
+agent({
+  instructions: "Structured results cannot be absent.",
+  // @ts-expect-error A top-level undefined result is not JSON data.
+  resultSchema: z.string().optional(),
+});
+const voidResultSchema = z.string().transform(() => {});
+// @ts-expect-error A result schema cannot transform a JSON reply to void.
+agent({ instructions: "Void.", resultSchema: voidResultSchema });
+agent({
   instructions: "Optional fields.",
   resultSchema: z.object({ note: z.string().optional() }),
 });
+const branched = agent({
+  instructions: "Return a JSON branch.",
+  resultSchema: z.discriminatedUnion("status", [
+    z.object({ status: z.literal("ready"), value: z.string().nullable() }),
+    z.object({ status: z.literal("pending"), reason: z.string().optional() }),
+  ]),
+});
+const branch: ExecOutput<typeof branched> = { status: "ready", value: null };
+const defaulted = agent({
+  instructions: "Use a default field value.",
+  resultSchema: z.object({ count: z.number().default(0) }),
+});
+const counted: ExecOutput<typeof defaulted> = { count: 1 };
+const transformed = agent({
+  instructions: "Return a numeric string.",
+  resultSchema: z.string().transform(Number),
+});
+const number: ExecOutput<typeof transformed> = 42;
+void [branch, counted, number];
 
 const flow = workflow()
   .step("write", { exec: writer })
@@ -159,6 +214,20 @@ void [entry, nonJsonEntry, invalidInput, checked];
 
 export async function checkContext(context: CodeContext) {
   const runtime: CodeContext["runtime"] = context.runtime;
+  await context.fs.save({
+    path: "draft.md",
+    content: "",
+    description: undefined,
+  });
+  await context.fs.stat({ path: "draft.md", followSymlinks: undefined });
+  await context.fs.remove({ path: "draft.md", recursive: undefined });
+  await context.fs.mkdtemp({ directory: ".", prefix: undefined });
+  await context.process.run({
+    command: "node",
+    args: [],
+    cwd: ".",
+    timeoutMs: undefined,
+  });
   // @ts-expect-error Runtime information fields are readonly.
   context.runtime.locale = "en-US";
   // @ts-expect-error The runtime information reference is readonly.

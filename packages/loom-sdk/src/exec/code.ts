@@ -3,6 +3,7 @@ import type { LoomInput } from "../loom/input.ts";
 import type { CodeContext } from "./context.ts";
 
 export type CodeFn<Input = LoomInput, Output = void> = (
+  this: void,
   input: Input,
   context: CodeContext,
 ) => Output | Promise<Output>;

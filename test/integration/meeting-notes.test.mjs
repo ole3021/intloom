@@ -212,6 +212,65 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
   );
 
   await t.test(
+    "delivery preserves reviewed text containing Markdown syntax",
+    async () => {
+      const reviewed = {
+        title: "C# migration #",
+        bullets: [
+          "1. Confirm the rollout.",
+          "# Keep the literal heading marker.",
+          "- Keep the existing budget.",
+          "Use ~~draft~~ as the literal label.",
+        ],
+        sections: [
+          {
+            heading: "Decisions ###",
+            points: [
+              "2) Maya owns the review.",
+              "+ Retain the existing scope.",
+              "---",
+              "Keep <pending> & [owner] unchanged.",
+            ],
+          },
+        ],
+      };
+      replies = [analysis, reviewed, passed];
+      const { runId } = await start();
+      const result = await kernel.waitRun(runId);
+      assert.equal(result.execution.status, "succeeded");
+      assert.deepEqual(result.value, {
+        data: [
+          "- 1\\. Confirm the rollout.",
+          "- \\# Keep the literal heading marker.",
+          "- \\- Keep the existing budget.",
+          "- Use \\~\\~draft\\~\\~ as the literal label.",
+        ].join("\n"),
+      });
+      assert.equal(result.files.length, 1);
+      assert.equal(
+        await readFile(result.files[0].path, "utf8"),
+        [
+          "# C\\# migration \\#",
+          "",
+          result.value.data,
+          "",
+          "## Decisions \\#\\#\\#",
+          "",
+          "- 2\\) Maya owns the review.",
+          "- \\+ Retain the existing scope.",
+          "- \\-\\-\\-",
+          "- Keep &lt;pending\\> &amp; \\[owner\\] unchanged.",
+          "",
+        ].join("\n"),
+      );
+      assert.deepEqual(
+        (await kernel.getRun(runId)).workflow.steps.draft.data,
+        reviewed,
+      );
+    },
+  );
+
+  await t.test(
     "explicit input and output allow a revision without counting old files",
     async () => {
       const file = join(root, "original.txt");

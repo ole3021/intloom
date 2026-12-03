@@ -124,14 +124,6 @@ export async function inspectModules(
         export: name,
         property: "inputSchema",
       };
-    if (kind === "agent" && "fromEntryInput" in value)
-      diagnostics.push({
-        code: "INVALID_DEFINITION",
-        file,
-        path: [...path, "fromEntryInput"],
-        message:
-          "Export the transform and reference it with fromEntryInput in loom.yaml",
-      });
     if (kind === "agent" && site !== undefined && value.tools?.length) {
       const tools = agentTools(value.tools, file, path, diagnostics);
       if (site === true) entryTools = tools;

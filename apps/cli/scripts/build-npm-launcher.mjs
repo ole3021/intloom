@@ -18,7 +18,7 @@ writeFileSync(
       engines,
       repository,
       publishConfig,
-      description: "Intloom command-line launcher",
+      description: "Check, build and run IntLoom packages.",
       bin: { intloom: "./dist/bin.js" },
       files: ["dist", "LICENSE", "README.md"],
       dependencies: { "@intloom/cli": version },

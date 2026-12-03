@@ -1,11 +1,12 @@
 import { spawn } from "node:child_process";
 import {
   processInputSchema,
-  TextEncodingError,
   type ProcessTools,
   type ProcessReceipt,
 } from "@intloom/loom-sdk/framework";
 import { isWithin } from "../paths.ts";
+import { LoomError } from "../errors.ts";
+import { parseToolInput } from "./input.ts";
 
 export class Processes {
   readonly #active = new Set<{
@@ -24,7 +25,7 @@ export class Processes {
 
   readonly tools: ProcessTools = {
     run: async (input) => {
-      const request = processInputSchema.parse(input);
+      const request = parseToolInput("process.run", processInputSchema, input);
       this.signal.throwIfAborted();
       const start = Date.now();
       const startedAt = new Date(start).toISOString();
@@ -97,7 +98,8 @@ export class Processes {
               remaining -= size;
             }
           } catch (cause) {
-            failure = new TextEncodingError(
+            failure = new LoomError(
+              "execution",
               `Process ${stream} is not valid UTF-8`,
               { cause },
             );

@@ -2,7 +2,7 @@
 
 This checkout implements the **0.6.0 authoring and runtime core**: SDK definitions → Compiler check/build → compiled package → Kernel Code, Agent or flat Workflow RUN. It includes packaged Agent Skills, managed same-Loom Code tools, persistent Stores, cancellation and explicit Workflow continuation. Loom declarations use format `0.6`.
 
-The [Loom authoring contract](docs/loom-authoring/README.md) and [implementation status](docs/loom-authoring/references/status.md) describe the paths demonstrated by Hello Loom, Trip Planner Simple, Trip Planner and Meeting Notes. The CLI provides authoring commands; running a local build uses the Kernel library rather than a CLI or desktop run interface.
+The [Loom authoring contract](docs/loom-authoring/README.md) and [implementation status](docs/loom-authoring/references/status.md) describe the paths demonstrated by Hello Loom, Trip Planner Simple, Trip Planner and Meeting Notes. The [CLI](apps/cli/README.md) checks, builds and runs Looms; hosts can also use the Kernel library directly. Desktop run integration is not implemented.
 
 ## Develop
 
@@ -21,7 +21,8 @@ intloom-dev --help
 
 ```sh
 intloom-dev check examples/hello-loom
-intloom-dev build examples/meeting-notes
+intloom-dev build examples/hello-loom
+intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 ```
 
 For authoring, use the [Loom reference](docs/loom-authoring/README.md) or [Agent authoring skill](docs/loom-authoring/SKILL.md). See the [examples](examples/README.md), [SDK implementation](packages/loom-sdk/README.md), [Compiler](packages/compiler/README.md) and [Kernel runtime](packages/kernel/README.md#code-runs) for source and implementation responsibilities.

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { fork } from "node:child_process";
 import { once } from "node:events";
-import { chmod, stat } from "node:fs/promises";
+import { chmod, readFile, stat, watch, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { test } from "node:test";
 import { openKernelData } from "../dist/data.js";
 import { openStore } from "../dist/store/sqlite.js";
@@ -131,6 +133,68 @@ test("one runtime owns a dataDir; observation closes independently and normal cl
   } finally {
     await reader.close();
     await store.close();
+  }
+});
+
+test("stopping the server cancels a package inspection that is waiting in module initialization", {
+  timeout: 10_000,
+}, async (t) => {
+  let inspectionPid;
+  t.after(() => {
+    if (inspectionPid === undefined) return;
+    try {
+      process.kill(inspectionPid, "SIGKILL");
+    } catch (error) {
+      if (error.code !== "ESRCH") throw error;
+    }
+  });
+  const { kernel, directory, dataDir } = await runtimeFixture(t, {
+    runtime: { cancellationGraceMs: 50 },
+  });
+  const pidFile = join(directory, "inspection.pid");
+  await writeFile(
+    join(directory, "main.js"),
+    `
+    import { renameSync, writeFileSync } from "node:fs";
+    writeFileSync(${JSON.stringify(`${pidFile}.tmp`)}, String(process.pid));
+    renameSync(${JSON.stringify(`${pidFile}.tmp`)}, ${JSON.stringify(pidFile)});
+    setInterval(() => {}, 1000);
+    await new Promise(() => {});
+    export default { kind: "code", fn() {} };
+  `,
+  );
+  const changes = watch(directory, { signal: AbortSignal.timeout(5_000) });
+  const initialized = (async () => {
+    for await (const event of changes) {
+      if (event.filename === "inspection.pid") {
+        const pid = Number(await readFile(pidFile, "utf8"));
+        assert.ok(Number.isSafeInteger(pid) && pid > 0);
+        return pid;
+      }
+    }
+    throw new Error("Inspection did not initialize");
+  })();
+  const loading = assert.rejects(kernel.loadLoom({ directory }), {
+    type: "load",
+  });
+  const pid = await initialized;
+  inspectionPid = pid;
+  const stopping = kernel.stop();
+  assert.equal(
+    await Promise.race([
+      stopping.then(() => true),
+      delay(1_000, false, { ref: false }),
+    ]),
+    true,
+    "server.stop must settle a pending inspection",
+  );
+  await loading;
+  assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
+  const reopened = await startServer({ dataDir });
+  try {
+    assert.deepEqual((await reopened.listRuns()).entries, []);
+  } finally {
+    await reopened.stop();
   }
 });
 

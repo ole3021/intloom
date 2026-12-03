@@ -12,6 +12,7 @@ test("Code receives the converted default input; adapter failures identify the p
   const { kernel, start } = await runtimeFixture(t, {
     fromEntryInput: true,
     source: `export async function adapt({prompt}) {
+      if (this !== undefined) throw new Error("Unexpected adapter receiver");
       if (prompt === "fail") throw new Error("bad request");
       return prompt.length;
     }
@@ -228,13 +229,13 @@ test("void, null, false, zero and empty text remain distinguishable", {
   }
 });
 
-test("an older compiled Code reuses its local Store across rebuilds without mixing build directories", {
+test("a local Code reuses Loom-scoped storage across rebuilds without mixing build directories", {
   timeout: 20_000,
 }, async (t) => {
   const { kernel, root, directory, loom } = await runtimeFixture(t, {
-    source: `export default { async fn(_, context) {
-      const count = (await context.store.get("count") ?? 0) + 1;
-      await context.store.set("count", count);
+    source: `export default { kind: "code", async fn(_, context) {
+      const count = (await context.storage.get("count", { scope: "loom" }) ?? 0) + 1;
+      await context.storage.set("count", count, { scope: "loom" });
       return { code: "original", count };
     } };`,
   });

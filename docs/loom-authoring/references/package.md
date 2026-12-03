@@ -94,6 +94,22 @@ The package-root `README.md` is included by default when present; it need not ap
 
 Build output is intended to be an independently installable npm package containing ESM, public declarations, `loom.json`, package metadata and needed resources. Preserve the compiled module layout rather than bundling dependencies or copying the whole author project: `.ts` produces `.js`/`.d.ts`, and `.mts` produces `.mjs`/`.d.mts`. Functions and Zod schemas remain executable modules; they are not serialized into JSON. The package entry module retains its original exports rather than manufacturing a default export for a selected named definition.
 
+The installed package has exactly two npm exports: the package root is the module selected by `loom.yaml.entry` (with its declarations), and `./loom.json` is the compiled manifest. Other modules, resources and Skills are accessible at their package-local paths, but have no npm subpaths. The source `package.json` does not need an `exports` field; its aliases are not published.
+
+Inside the Loom, use relative paths for local imports and re-exports. Both `check` and `build` reject references to the Loom's own npm name in emitted JavaScript and delivered declarations, including literal `import()` references. To share a type, re-export it from the entry module:
+
+```ts
+// In the entry module of @demo/trip
+export type { Model } from "./model.js";
+
+// In a consuming package
+import type { Model } from "@demo/trip";
+```
+
+`export type { Model }` and `export type *` need only the target's declarations. A value re-export (`export *`) or a side-effect import (`import "./setup.js"`) needs its JavaScript implementation.
+
+`check` and `build` type-check the declarations reachable from the packaged entry without the author's TypeScript aliases or ambient settings. `stripInternal` may remove unused internal types. If it removes `Model` while the entry still re-exports it, both commands report the missing export against the source file. Remove `@internal` from `Model` to keep it public, or remove the public reference. Correct stale re-exports in handwritten `.d.ts` files the same way.
+
 Development tools, author scripts and private project configuration do not belong in the runtime package. Required JavaScript and public-declaration dependencies remain package dependencies. A current-environment load check does not prove independent installation or Kernel execution.
 
 Compiler emits separate JavaScript source maps with the corresponding TypeScript source embedded. It keeps public declarations without declaration maps. Do not embed secrets or private project material in those maps.

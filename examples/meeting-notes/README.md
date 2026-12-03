@@ -7,4 +7,16 @@ Turn one meeting transcript or set of notes into reviewed Markdown minutes and a
 - **Save location:** Choose an output folder for this meeting, or keep your saved Meeting Notes folder. If neither is set, each meeting gets its own folder. The filename uses the Run's start date and the reviewed title. If that name is taken, Meeting Notes keeps the existing file and adds `-2`, `-3`, and so on to the new filename.
 - **After an interruption:** If the minutes were written but the save step hadn't finished, continuing the same Run can save a second copy. Both files are listed in the result.
 
-This example uses the IntLoom 0.6 Kernel Workflow runtime. The current CLI author commands check and build the package but do not offer a `run` command.
+Provide either the original text:
+
+```json
+{ "prompt": "Lee: Start with a 10% rollout. Maya: Agreed. I will check the results on Friday." }
+```
+
+Or one file on the computer running IntLoom:
+
+```json
+{ "files": ["/absolute/path/meeting.txt"] }
+```
+
+Use one of these inputs at a time. Keep your original transcript or notes in the input; Meeting Notes chooses the minutes format.

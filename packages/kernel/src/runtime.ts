@@ -30,7 +30,10 @@ import {
 } from "./installations/contracts.ts";
 import { fromErrorData, LoomError } from "./errors.ts";
 import { assertJsonValue } from "./persistence/json.ts";
-import { launchExecution } from "./executions/process/launch.ts";
+import {
+  launchExecution,
+  type ExecutionProcess,
+} from "./executions/process/launch.ts";
 import { inputDescriptionSchema } from "./executions/process/protocol.ts";
 import { getRuntimeInfo } from "./executions/runtime-info.ts";
 import {
@@ -131,6 +134,7 @@ export async function openRuntime(
     throw error;
   }
   const active = new Map<string, RunLifecycle>();
+  const inspections = new Set<ExecutionProcess>();
   const starting = new Set<Promise<unknown>>();
   const finalizing = new Map<string, Promise<RunResult>>();
   function settleInterruptedRun(run: RunRecord): Promise<RunResult> {
@@ -239,7 +243,11 @@ export async function openRuntime(
         } else throw new Error(`Unexpected inspection request: ${operation}`);
       },
     });
+    inspections.add(worker);
+    if (closing)
+      worker.cancel("Kernel runtime closed", config.cancellationGraceMs);
     const exit = await worker.done;
+    inspections.delete(worker);
     if (failure) throw failure;
     if (exit.error || !input)
       throw new Error("Loom inspection did not complete", {
@@ -583,6 +591,8 @@ export async function openRuntime(
     },
     stop() {
       closing ??= (async () => {
+        for (const worker of inspections)
+          worker.cancel("Kernel runtime closed", config.cancellationGraceMs);
         await Promise.allSettled(starting);
         for (const lifecycle of active.values())
           lifecycle.cancel("Kernel runtime closed");

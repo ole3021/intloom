@@ -172,9 +172,20 @@ export async function callWorkflow(
       | ((value: unknown, step: typeof view) => unknown)
       | undefined;
     const raw = adapt
-      ? await observeBoundary(peer, "step.output.transform", () =>
-          adapt(value, view),
-        )
+      ? await observeBoundary(peer, "step.output.transform", async () => {
+          try {
+            return await adapt(value, view);
+          } catch (cause) {
+            throw new LoomError(
+              "execution",
+              `Step '${name}' output.transform failed`,
+              {
+                cause,
+                details: { step: name, stage: "step.output.transform" },
+              },
+            );
+          }
+        })
       : value === undefined
         ? {}
         : { data: value };

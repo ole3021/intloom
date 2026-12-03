@@ -72,7 +72,7 @@ export function CliSetup() {
             <TerminalLink href="/docs/maintainers/development#development-cli">
               {copy.cliSetupGuide}
             </TerminalLink>
-            <TerminalLink href="/packages/kernel/README#npm-loom-discovery">
+            <TerminalLink href="/apps/cli/README#run-a-loom">
               {copy.cliRunGuide}
             </TerminalLink>
           </div>

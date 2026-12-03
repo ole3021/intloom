@@ -59,6 +59,8 @@ Narrow with `context.mode === "run"` to use Run-specific fields. For temporary f
 
 To deliver a UTF-8 file, `await context.fs.save({ path, content, description?, overwrite? })`. Relative paths resolve against `workDir`. Success returns `void`. If the target exists, saving fails with a `LoomError` whose `details.code` is `"EEXIST"` unless `overwrite: true` was requested. The Loom decides whether to choose another name, retry or fail. Kernel records each successful delivery under `workDir`; the result lists the latest write per path. Scratch files and ordinary `fs.write` operations do not register deliveries.
 
+For `context.fs` and `context.process.run`, a top-level optional argument set to `undefined` has the same meaning as an omitted key. For example, pass `description: settings.description` to `fs.save` or `timeoutMs: settings.timeoutMs` to `process.run`. Unknown keys, missing required arguments, and `undefined` inside `args` or `env` fail validation. Business values and stored data must still be JSON.
+
 `context.storage` stores JSON values by key. Its `get`, `set`, `delete` and `list` methods default to the current Run. Pass `{ scope: "loom" }` to share values between Runs of this Loom. A missing key returns `undefined` without trying the other scope; stored `null` remains `null`.
 
 ```ts
@@ -124,7 +126,7 @@ In-memory `cause` and an IPC/database record are not the same object. Transfer a
 
 An Agent definition describes behavior, tools, skills and an optional `resultSchema`. Without `resultSchema`, the result is text. Set `thinking: "low" | "medium" | "high"` when the task needs a particular thinking level, or omit it for the default model. The host configures the actual model for each purpose. A compatibility warning leaves that choice in effect.
 
-Agent invocation accepts a prompt string or `{ prompt, instructions? }`. A string is equivalent to `{ prompt }`. Instructions supplied in the call override only that invocation, not the shared definition. Without an override, definition instructions are resolved using the final prompt. Keep task material separate from trusted behavior and tool configuration.
+Agent invocation accepts a prompt string or `{ prompt, instructions? }`. A string is equivalent to `{ prompt }`. Instructions supplied in the call override only that invocation and skip the definition's callback. Otherwise the definition supplies text or a synchronous or asynchronous `instructions(context)` function. It receives the final `context.prompt` and execution information. Kernel calls it as an ordinary function in both entries and Steps, without binding the Agent as `this`. Capture definition-specific rules in a closure. Keep task material separate from trusted behavior and tool configuration.
 
 The package's optional `loom.yaml` `fromEntryInput` adapts parsed public Loom input to that invocation format for an Agent entry. A custom input may already be a string or the call object; otherwise it needs an adapter. Without a custom schema or adapter, a root Agent uses `LoomInput.prompt`. Its prepared prompt cannot be blank, and it does not accept files or folders in the default `LoomInput` or attached `inputResources`. The Kernel does not silently stringify arbitrary data or send attachments to the model.
 

@@ -4,9 +4,7 @@ import {
   agentCallSchema,
   decodeUtf8,
   type AgentDefinition,
-  type AgentInput,
   type CompiledTool,
-  type JsonValue,
   type LoomInput,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
@@ -71,30 +69,21 @@ export async function callAgent(
         details: { stage: "input" },
       },
     );
-  const definition = prepared.entry.value;
-  // Older compiled 0.6 packages can carry the adapter on the Agent itself.
-  const transform = (
-    "fromEntryInput" in definition ? definition.fromEntryInput : undefined
-  ) as ((input: JsonValue) => AgentInput) | undefined;
   let supplied: unknown = standard === undefined ? input : standard.prompt;
-  if (binding.fromEntryInput) {
+  if (binding.fromEntryInput)
     supplied = await transformEntryInput(binding.fromEntryInput, input, peer);
-  } else if (transform) {
-    try {
-      supplied = await observeBoundary(peer, "agent.input.transform", () =>
-        transform(input),
-      );
-    } catch (cause) {
-      throw new LoomError("execution", "Agent input transform failed", {
-        cause,
-        details: { stage: "input" },
-      });
-    }
-  }
   return (
-    await execAgent(definition, supplied, binding, peer, signal, worker, {
-      tools: binding.tools?.entry,
-    })
+    await execAgent(
+      prepared.entry.value,
+      supplied,
+      binding,
+      peer,
+      signal,
+      worker,
+      {
+        tools: binding.tools?.entry,
+      },
+    )
   ).completion;
 }
 
@@ -154,20 +143,26 @@ export async function execAgent(
       return parsed.data;
     },
   );
-  const resolved =
-    instructions ??
-    (typeof agent.instructions === "function"
-      ? await agent.instructions(
-          Object.freeze({
-            mode: "run",
-            runId: binding.runId,
-            startedAt: binding.startedAt,
-            workDir: binding.workDir,
-            tempDir: binding.tempDir,
-            prompt,
-          }),
-        )
-      : agent.instructions);
+  let resolved = instructions ?? agent.instructions;
+  if (typeof resolved === "function") {
+    try {
+      resolved = await resolved(
+        Object.freeze({
+          mode: "run",
+          runId: binding.runId,
+          startedAt: binding.startedAt,
+          workDir: binding.workDir,
+          tempDir: binding.tempDir,
+          prompt,
+        }),
+      );
+    } catch (cause) {
+      throw new LoomError("execution", "Agent instructions failed", {
+        cause,
+        details: { stage: "agent.instructions" },
+      });
+    }
+  }
   if (typeof resolved !== "string")
     throw new LoomError("validation", "Agent instructions must be text");
   const skills = await Promise.all(

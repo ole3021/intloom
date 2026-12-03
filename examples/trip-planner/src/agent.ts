@@ -3,7 +3,15 @@ import { agent, code } from "@intloom/loom-sdk";
 import { z } from "zod";
 import { itinerarySchema } from "./itinerary.js";
 
-export const tripInput = z.strictObject({ prompt: z.string().trim().min(1) });
+export const tripInput = z.strictObject({
+  prompt: z
+    .string()
+    .trim()
+    .min(1)
+    .describe(
+      "Your destination, trip length and preferences. Include an existing draft or bookings you want to keep, if any.",
+    ),
+});
 export { tripInput as inputSchema };
 const paceInput = z.strictObject({ pace: z.enum(["relaxed", "balanced"]) });
 const paceOutput = z.strictObject({ guidance: z.string().min(1) });

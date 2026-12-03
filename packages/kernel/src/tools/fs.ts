@@ -23,6 +23,7 @@ import { isWithin, resolvePath } from "../paths.ts";
 import { LoomError } from "../errors.ts";
 import type { RunFile } from "../runs/result.ts";
 import type { Processes } from "./processes.ts";
+import { parseToolInput } from "./input.ts";
 
 export interface CleanupFailure {
   readonly path: string;
@@ -61,8 +62,14 @@ export function createFileTools(
     operations.add(promise);
     try {
       return await promise;
-    } catch (error) {
-      throw signal.aborted ? signal.reason : error;
+    } catch (cause) {
+      if (signal.aborted) throw signal.reason;
+      if (cause instanceof LoomError) throw cause;
+      const code = (cause as NodeJS.ErrnoException | undefined)?.code;
+      throw new LoomError("execution", "File operation failed", {
+        cause,
+        ...(typeof code === "string" && { details: { code } }),
+      });
     } finally {
       operations.delete(promise);
     }
@@ -86,7 +93,7 @@ export function createFileTools(
           content,
           overwrite,
           description,
-        } = fileInputs.save.parse(input);
+        } = parseToolInput("fs.save", fileInputs.save, input);
         const temporary = join(
           dirname(target),
           `.intloom-save-${randomUUID()}`,
@@ -136,13 +143,17 @@ export function createFileTools(
       }),
     read: (input) =>
       track(async () => {
-        const { path } = fileInputs.read.parse(input);
+        const { path } = parseToolInput("fs.read", fileInputs.read, input);
         signal.throwIfAborted();
         return decodeUtf8(await readFile(path, { signal }));
       }),
     write: (input) =>
       track(async () => {
-        const { path, content } = fileInputs.write.parse(input);
+        const { path, content } = parseToolInput(
+          "fs.write",
+          fileInputs.write,
+          input,
+        );
         signal.throwIfAborted();
         const bytes = encodeUtf8(content);
         const temporary = join(dirname(path), `.intloom-write-${randomUUID()}`);
@@ -158,13 +169,17 @@ export function createFileTools(
       }),
     mkdir: (input) =>
       track(async () => {
-        const { path } = fileInputs.mkdir.parse(input);
+        const { path } = parseToolInput("fs.mkdir", fileInputs.mkdir, input);
         signal.throwIfAborted();
         await mkdir(path, { recursive: true });
       }),
     stat: (input) =>
       track(async () => {
-        const { path, followSymlinks } = fileInputs.stat.parse(input);
+        const { path, followSymlinks } = parseToolInput(
+          "fs.stat",
+          fileInputs.stat,
+          input,
+        );
         signal.throwIfAborted();
         try {
           const info = await (followSymlinks ? stat : lstat)(path);
@@ -176,7 +191,7 @@ export function createFileTools(
       }),
     list: (input) =>
       track(async () => {
-        const { path } = fileInputs.list.parse(input);
+        const { path } = parseToolInput("fs.list", fileInputs.list, input);
         signal.throwIfAborted();
         return (await readdir(path, { withFileTypes: true })).map((entry) => ({
           name: entry.name,
@@ -185,15 +200,25 @@ export function createFileTools(
       }),
     mkdtemp: (input) =>
       track(async () => {
-        const { directory, prefix } = fileInputs.mkdtemp.parse(input);
+        const { directory, prefix } = parseToolInput(
+          "fs.mkdtemp",
+          fileInputs.mkdtemp,
+          input,
+        );
         signal.throwIfAborted();
-        const path = await mkdtemp(join(directory, prefix ?? "loom-"));
+        const path = await mkdtemp(
+          join(await resolvePath(directory, directory), prefix ?? "loom-"),
+        );
         directories.add(path);
         return path;
       }),
     remove: (input) =>
       track(async () => {
-        const { path, recursive } = fileInputs.remove.parse(input);
+        const { path, recursive } = parseToolInput(
+          "fs.remove",
+          fileInputs.remove,
+          input,
+        );
         if (directories.has(path) && recursive) return removeTemporary(path);
         signal.throwIfAborted();
         await processes.stop(path);

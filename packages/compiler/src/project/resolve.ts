@@ -14,6 +14,26 @@ export function packagePath(path: string): string {
   return path.split(sep).join("/");
 }
 
+export function importPackageName(specifier: string): string {
+  return specifier
+    .split("/")
+    .slice(0, specifier.startsWith("@") ? 2 : 1)
+    .join("/");
+}
+
+export function selfReferenceIssue(
+  file: string,
+  specifier: string,
+  origin: "Runtime import" | "Declaration reference",
+): CompilerIssue {
+  return {
+    code: "PACKAGE_SELF_REFERENCE",
+    file,
+    message: `${origin} '${specifier}' refers to this Loom by its own package name.`,
+    suggestion: "Use a relative path to the file inside the Loom.",
+  };
+}
+
 export interface ResolvedReference {
   readonly source: string;
   readonly module: string;

@@ -1,6 +1,7 @@
 {
   "name": "@intloom-example/meeting-notes",
   "version": "0.6.0",
+  "description": "Turn meeting text into reviewed Markdown minutes and a short summary.",
   "private": true,
   "type": "module",
   "scripts": {
