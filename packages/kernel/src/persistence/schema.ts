@@ -72,10 +72,16 @@ export const serverSchema = `
   CREATE UNIQUE INDEX state_update_fact ON run_state_updates(history_id);
 `;
 
+// NULL means this execution predates launch tracking. An empty object is evidence.
+export const processTrackingSchema = `
+  ALTER TABLE runs ADD COLUMN process_tracking TEXT CHECK (json_type(process_tracking)='object');
+`;
+
 export const systemSchema = `
   ${executionSchema}
   ${runSchema}
   ${stateUpdatesSchema}
   ${historyMaterialsSchema}
   ${serverSchema}
+  ${processTrackingSchema}
 `;

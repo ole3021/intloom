@@ -10,6 +10,11 @@ import {
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import type { LoomErrorData } from "../errors.ts";
+import type {
+  EffectiveModels,
+  ModelPurpose,
+  WorkDirectoryChoice,
+} from "../settings.ts";
 
 const bindingFields = {
   directory: absolutePathSchema,
@@ -51,7 +56,19 @@ export type LoomBinding =
 export const listLoomsSchema = z.strictObject({
   projectDir: z.string().min(1).optional(),
 });
-export const loadLoomSchema = listLoomsSchema.extend({ name: loomIdSchema });
+export const loadLoomSchema = listLoomsSchema.extend({
+  name: loomIdSchema,
+  workDir: z.string().min(1).optional(),
+});
+export const localSelectionSchema = z.strictObject({
+  directory: z.string().min(1),
+  workDir: z.string().min(1).optional(),
+});
+export const acquireLoomSchema = packageIdentitySchema.partial({
+  version: true,
+});
+export type AcquireLoomInput = z.input<typeof acquireLoomSchema>;
+export type LocalLoomSelection = z.input<typeof localSelectionSchema>;
 export type ListLoomsOptions = z.input<typeof listLoomsSchema>;
 export type LoadLoomInput = z.input<typeof loadLoomSchema>;
 
@@ -78,6 +95,10 @@ interface LoomPreview {
   readonly requireWorkDir: boolean;
   readonly permissions: readonly LoomPermission[];
   readonly input: LoomInputDescription;
+  readonly requiredModels: readonly ModelPurpose[];
+  readonly missingModels: readonly ModelPurpose[];
+  readonly effectiveModels: EffectiveModels;
+  readonly workDir: WorkDirectoryChoice;
 }
 
 export interface LoadedLocalLoom extends LoomPreview {

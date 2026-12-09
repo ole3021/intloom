@@ -40,7 +40,13 @@ export async function runtimeFixture(t, options = {}) {
   `,
   );
   const kernel = await openRuntime(
-    { dataDir, ...options.runtime },
+    {
+      dataDir,
+      ...(options.agent && {
+        modelOverrides: { default: { id: "fixture/default" } },
+      }),
+      ...options.runtime,
+    },
     options.agent,
   );
   t.after(async () => {

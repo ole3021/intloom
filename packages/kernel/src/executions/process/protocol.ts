@@ -4,9 +4,10 @@ import {
   compiledToolsSchema,
   definitionKindSchema,
   exportNameSchema,
+  thinkingSchema,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
-import { thinkingSchema } from "@intloom/loom-sdk/framework";
+import { modelSettingsSchema } from "../../settings.ts";
 import { workflowProgressSchema } from "../../runs/contracts.ts";
 import {
   exeContextInfoSchema,
@@ -72,9 +73,13 @@ export const beginCallSchema = z.discriminatedUnion("kind", [
     tools: z.boolean(),
   }),
 ]);
-export const inputDescriptionSchema = z.strictObject({
-  kind: z.enum(["default", "custom"]),
-  schema: z.record(z.string(), z.json()).optional(),
+export const loomInspectionSchema = z.strictObject({
+  input: z.strictObject({
+    kind: z.enum(["default", "custom"]),
+    schema: z.record(z.string(), z.json()).optional(),
+  }),
+  requiredModels: z.array(modelSettingsSchema.keyof()),
+  steps: z.array(z.string()).optional(),
 });
 const operationSchema = z.enum([
   "ready",

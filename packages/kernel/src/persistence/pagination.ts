@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { LoomError } from "../errors.ts";
 
 export interface PageOptions {
   readonly limit?: number;
@@ -31,11 +32,17 @@ export function cursorPosition(
   scope: string,
 ): string | number | undefined {
   if (cursor === undefined) return;
-  const parsed = cursorSchema.parse(
-    JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")),
-  );
+  let parsed: z.infer<typeof cursorSchema>;
+  try {
+    const bytes = Buffer.from(cursor, "base64url");
+    if (bytes.toString("base64url") !== cursor)
+      throw new Error("Invalid base64url encoding");
+    parsed = cursorSchema.parse(JSON.parse(bytes.toString("utf8")));
+  } catch (cause) {
+    throw new LoomError("validation", "Invalid cursor", { cause });
+  }
   if (parsed.scope !== scope)
-    throw new Error("Cursor does not belong to this query");
+    throw new LoomError("validation", "Cursor does not belong to this query");
   return parsed.position;
 }
 

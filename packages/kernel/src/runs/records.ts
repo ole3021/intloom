@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import { resolve } from "node:path";
 import { compiledLoomSchema } from "@intloom/loom-sdk/framework";
 import type { DatabaseSync } from "node:sqlite";
+import { LoomError } from "../errors.ts";
 import { loomDataKey } from "../paths.ts";
 import type { LoomBinding } from "../installations/contracts.ts";
 import type { records } from "../executions/records.ts";
@@ -12,7 +13,14 @@ import type {
   ExeRecord,
 } from "../executions/contracts.ts";
 import { recordStateChange } from "./state/projection.ts";
-import { projectRun, type HistoryMaterial } from "./projection.ts";
+import { runStatus } from "./outcome.ts";
+import { runProcessTracking } from "./processes.ts";
+import {
+  projectQuestion,
+  projectRun,
+  projectRunQuestions,
+  type HistoryMaterial,
+} from "./projection.ts";
 import { transaction } from "../persistence/database.ts";
 import {
   cursorPosition,
@@ -31,6 +39,7 @@ import {
   type Question,
   type RunQuery,
   type RunRecord,
+  type RunProcess,
   type RuntimeOwner,
   type RunFact,
   type RunSummary,
@@ -43,15 +52,21 @@ export function runRecords(
 ) {
   const changes = new EventEmitter();
   changes.setMaxListeners(0);
+  const tracking = runProcessTracking(database);
   function get(runId: string): RunRecord | undefined {
     const row = database
       .prepare("SELECT record FROM runs WHERE run_id = ?")
       .get(runIdSchema.parse(runId));
-    return row ? (JSON.parse(row.record as string) as RunRecord) : undefined;
+    return row
+      ? projectRunQuestions(JSON.parse(row.record as string) as RunRecord)
+      : undefined;
   }
   function requireRun(runId: string): RunRecord {
     const run = get(runId);
-    if (!run) throw new Error(`Run does not exist: ${runId}`);
+    if (!run)
+      throw new LoomError("validation", `Run does not exist: ${runId}`, {
+        details: { runId },
+      });
     return run;
   }
   function append(
@@ -136,6 +151,14 @@ export function runRecords(
     }
     const at = new Date().toISOString();
     const historyId = append(runId, event, at, history, material);
+    if (event.type === "finished" && existing.interruption) {
+      // This settlement already required stop proof; a later PID reuse cannot undo it.
+      database
+        .prepare(
+          "UPDATE runs SET process_tracking='{}' WHERE run_id=? AND process_tracking IS NOT NULL",
+        )
+        .run(runId);
+    }
     return saveProjection(existing, event, at, historyId, material);
   }
   function update(
@@ -189,6 +212,22 @@ export function runRecords(
         return parsed.data.output ?? {};
     },
     update,
+    processStatus: tracking.status,
+    registerProcess(runId: string, kind: RunProcess["kind"]) {
+      const launch = tracking.reserve(runId, kind);
+      return (pid: number | undefined, active: boolean) => {
+        transaction(database, () => {
+          if (active && pid !== undefined) launch.started(pid);
+          else launch.closed(pid);
+          if (pid !== undefined)
+            writeUpdate(requireRun(runId), {
+              type: "process",
+              data: { process: { kind, pid }, active },
+            });
+        });
+        if (pid !== undefined) changes.emit(runId);
+      };
+    },
     stopCurrentStep(runId: string, result: ExeResult) {
       const stopped = transaction(database, () => {
         const run = requireRun(runId);
@@ -379,6 +418,9 @@ export function runRecords(
           },
           { owner },
         );
+        database
+          .prepare("UPDATE runs SET process_tracking='{}' WHERE run_id=?")
+          .run(runId);
         return saveProjection(run, event, at, historyId, { owner });
       });
       changes.emit(runId);
@@ -395,7 +437,7 @@ export function runRecords(
         );
         database
           .prepare(
-            "INSERT INTO runs (run_id, loom_id, phase, record) VALUES (?, ?, ?, ?)",
+            "INSERT INTO runs (run_id, loom_id, phase, record, process_tracking) VALUES (?, ?, ?, ?, '{}')",
           )
           .run(
             record.runId,
@@ -450,14 +492,14 @@ export function runRecords(
         const question: Question =
           result.status === "pending"
             ? { ...current, ...result.question, updatedAt: at }
-            : {
+            : projectQuestion({
                 ...current,
                 updatedAt: at,
                 status:
                   typeof answer === "object" && answer.status === "skipped"
                     ? "skipped"
                     : "answered",
-              };
+              });
         const link = exeLink(runId, current.exeId);
         const event = { type: "question", data: question } as const;
         const historyId = append(runId, event, at, link);
@@ -466,24 +508,56 @@ export function runRecords(
       });
       changes.emit(runId);
     },
-    list(raw: RunQuery = {}): Page<RunSummary> {
-      const { cursor, limit, loomId, phase } = runQuerySchema.parse(raw);
-      const scope = cursorScope([dataDir, "runs", loomId, phase]);
-      const position = cursorPosition(cursor, scope) ?? 0;
-      if (typeof position !== "number")
-        throw new Error("Invalid Run cursor position");
+    findQuestion(questionId: string) {
+      const row = database
+        .prepare(`SELECT run_id, q.value AS question FROM runs, json_each(runs.record, '$.questions') q
+          WHERE json_extract(q.value, '$.questionId') = ? LIMIT 1`)
+        .get(runIdSchema.parse(questionId));
+      if (row)
+        return {
+          runId: String(row.run_id),
+          question: projectQuestion(
+            JSON.parse(String(row.question)) as Question,
+          ),
+        };
+    },
+    list(
+      raw: RunQuery = {},
+      active?: { instanceId: string; ids: readonly string[] },
+    ): Page<RunSummary> {
+      const { cursor, limit, loomId, phase, status, order } =
+        runQuerySchema.parse(raw);
+      const scope = cursorScope([
+        dataDir,
+        "runs",
+        loomId,
+        phase,
+        ...(status ? [status] : []),
+        ...(order === "desc" ? [order] : []),
+        ...(active ? ["active", active.instanceId] : []),
+      ]);
+      const position = cursorPosition(cursor, scope);
+      if (position !== undefined && typeof position !== "number")
+        throw new LoomError("validation", "Invalid Run cursor position");
       const rows = database
         .prepare(`SELECT position, run_id, phase, json_extract(record,'$.loom') AS loom,
           json_extract(record,'$.entryKind') AS entryKind,json_extract(record,'$.createdAt') AS createdAt,
           json_extract(record,'$.updatedAt') AS updatedAt,json_extract(record,'$.result.execution.status') AS conclusion
-          FROM runs WHERE position > ?
-        AND (? IS NULL OR loom_id = ?) AND (? IS NULL OR phase = ?) ORDER BY position LIMIT ?`)
+          FROM runs WHERE (? IS NULL OR position ${order === "desc" ? "<" : ">"} ?)
+        AND (? IS NULL OR loom_id = ?) AND (? IS NULL OR phase = ?)
+        AND (? IS NULL OR (conclusion IS NOT NULL) = ?)
+        ${active ? "AND run_id IN (SELECT value FROM json_each(?))" : ""}
+        ORDER BY position ${order === "desc" ? "DESC" : "ASC"} LIMIT ?`)
         .all(
-          position,
+          position ?? null,
+          position ?? null,
           loomId ?? null,
           loomId ?? null,
           phase ?? null,
           phase ?? null,
+          status ?? null,
+          Number(status === "ended"),
+          ...(active ? [JSON.stringify(active.ids)] : []),
           limit + 1,
         );
       const result = page(rows, limit, scope, (row) => row.position as number);
@@ -496,6 +570,9 @@ export function runRecords(
           phase: row.phase as RunRecord["phase"],
           createdAt: row.createdAt as string,
           updatedAt: row.updatedAt as string,
+          status: runStatus(
+            (row.conclusion ?? undefined) as ExeResult["status"] | undefined,
+          ),
           ...(row.conclusion !== null && {
             conclusion: row.conclusion as ExeResult["status"],
           }),
@@ -508,8 +585,8 @@ export function runRecords(
         changes.off(runId, listener);
       };
     },
-    claim(owner: RuntimeOwner) {
-      transaction(database, () => {
+    claim(owner: RuntimeOwner, port?: number) {
+      return transaction(database, () => {
         const row = database
           .prepare("SELECT record FROM runtime_owner WHERE singleton = 1")
           .get();
@@ -531,13 +608,15 @@ export function runRecords(
           .prepare(
             "INSERT OR REPLACE INTO runtime_owner (singleton, record) VALUES (1, ?)",
           )
-          .run(JSON.stringify(owner));
+          .run(JSON.stringify({ ...owner, port }));
         const rows = database
           .prepare("SELECT record FROM runs WHERE phase != 'finished'")
           .all();
-        for (const row of rows) {
-          const run = JSON.parse(row.record as string) as RunRecord;
-          if (run.interruption) continue;
+        return rows.map((row) => {
+          const run = projectRunQuestions(
+            JSON.parse(row.record as string) as RunRecord,
+          );
+          if (run.interruption) return run.runId;
           const interruption = {
             detectedAt: new Date().toISOString(),
             phase: run.phase,
@@ -546,7 +625,8 @@ export function runRecords(
           const event = { type: "interrupted", data: interruption } as const;
           const historyId = append(run.runId, event, interruption.detectedAt);
           saveProjection(run, event, interruption.detectedAt, historyId);
-        }
+          return run.runId;
+        });
       });
     },
     release(owner: RuntimeOwner) {

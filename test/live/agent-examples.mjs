@@ -1,10 +1,11 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import { createAgentAdapter } from "../../packages/kernel/dist/executions/agent/model.js";
 import { openRuntime } from "../../packages/kernel/dist/runtime.js";
+import { readLoomOutcome } from "../../packages/loom-sdk/dist/index.js";
 import { tripChecks } from "./trip-checks.mjs";
 
 const examples = new URL("../../examples/", import.meta.url);
@@ -85,12 +86,12 @@ const guidance = (
 ).trim();
 const morning = /早上|早晨|上午|早间/;
 const afternoon = /下午|午后/;
-async function businessChecks(name, result, requests, agents) {
-  const data = result.value?.data;
+async function businessChecks(name, outcome, requests, agents, workflow) {
+  const display = readLoomOutcome(outcome.value);
   const calls = agents.flatMap((a) => a.toolCalls ?? []);
   const common = {
-    runSucceeded: result.execution.status === "succeeded",
-    expectedFiles: result.files.length === (name === "minutes" ? 1 : 0),
+    runSucceeded: outcome.status.reason === "completed",
+    expectedFiles: outcome.files.length === (name === "minutes" ? 1 : 0),
     expectedAgentCount:
       name === "minutes" ? [3, 5].includes(agents.length) : agents.length === 1,
     tools:
@@ -105,26 +106,34 @@ async function businessChecks(name, result, requests, agents) {
     return {
       ...common,
       text:
-        typeof data === "string" &&
-        morning.test(data) &&
-        afternoon.test(data) &&
-        !/<think>/i.test(data),
+        typeof outcome.value === "string" &&
+        morning.test(outcome.value) &&
+        afternoon.test(outcome.value) &&
+        !/<think>/i.test(outcome.value),
     };
   if (name === "unrelated")
     return {
       ...common,
       businessRejection:
-        typeof result.value?.error === "string" && data === undefined,
+        display !== undefined &&
+        display.summary === workflow?.steps.analyze?.error?.summary,
     };
   if (name === "minutes") {
     const md =
-      result.files.length === 1
-        ? await readFile(result.files[0].path, "utf8")
+      outcome.files.length === 1
+        ? await readFile(outcome.files[0].path, "utf8")
         : "";
+    const draft = workflow?.steps.revise?.data ?? workflow?.steps.draft?.data;
+    const path = display?.items?.[0]?.path;
     return {
       ...common,
       bullets:
-        typeof data === "string" && data.startsWith("- ") && md.includes(data),
+        display !== undefined &&
+        display.summary ===
+          draft?.bullets.map((text) => `- ${text}`).join("\n"),
+      minutesLocation:
+        typeof path === "string" &&
+        resolve(outcome.workDir, path) === outcome.files[0]?.path,
       sections: /^## /m.test(md),
       rollout: /10\s*[%％]|百分之十/.test(md),
       ownerAndDeadline: md
@@ -136,7 +145,7 @@ async function businessChecks(name, result, requests, agents) {
       dateUnconfirmed: /待定|未定|尚未确定|未确定|暂未|未敲定|不定/.test(md),
     };
   }
-  return { ...common, ...tripChecks(name, data) };
+  return { ...common, ...tripChecks(name, display?.data) };
 }
 
 const nativeMessages = provider === "minimax-cn";
@@ -248,13 +257,16 @@ try {
     } finally {
       clearTimeout(timeout);
     }
+    const { outcome } = await kernel.getRunOutcome(runId);
+    const run = await kernel.getRun(runId);
     const exes = (await kernel.listExes({ runId })).entries;
     const agents = exes.filter((e) => e.kind === "agent");
     const checks = await businessChecks(
       sample.name,
-      result,
+      outcome,
       current.http,
       agents,
+      run.workflow,
     );
     checks.agentOutputsAccepted =
       agents.length > 0 &&
@@ -273,7 +285,7 @@ try {
       ...(checks.agentOutputsAccepted &&
       !passed &&
       sample.loom === "trip-planner"
-        ? { itinerary: result.value?.data }
+        ? { itinerary: outcome.value?.data }
         : {}),
       passed,
     };
@@ -281,8 +293,9 @@ try {
     if (receiptsDir) {
       const receipt = {
         summary,
+        outcome,
         result,
-        run: await kernel.getRun(runId),
+        run,
         exes,
         files: await Promise.all(
           result.files.map(async (file) => ({

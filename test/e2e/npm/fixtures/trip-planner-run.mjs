@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { mergeRunStateUpdate, runResultSchema } from "@intloom/kernel";
+import { readLoomOutcome } from "@intloom/loom-sdk";
 import { assertEntryRecords } from "./entry-records.mjs";
 
 const kernelModule = import.meta.resolve("@intloom/kernel");
@@ -73,6 +74,7 @@ const kernel = await openRuntime(
   {
     dataDir: join(root, "planner-tools-data"),
     globalModulesDir: join(root, "node_modules"),
+    modelOverrides: { default: { id: "offline/archived-trip-tools" } },
   },
   createAgentAdapter(
     {
@@ -85,6 +87,7 @@ const kernel = await openRuntime(
         const prompt = JSON.stringify(request.prompt);
         assert.notEqual(request.responseFormat?.type, "json");
         assert.ok(prompt.includes("oneOf"));
+        assert.ok(!prompt.includes("intloom.loom-outcome/"));
         assert.ok(prompt.includes("Omit when no date was supplied."));
         assert.ok(prompt.includes("The packaged references are guidance"));
         const tool = request.tools.find(
@@ -178,7 +181,13 @@ try {
       result,
     });
     assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
-    assert.deepEqual(result.value, { data: itinerary });
+    const { outcome } = await kernel.getRunOutcome(runId);
+    assert.deepEqual(outcome.status, { kind: "ended", reason: "completed" });
+    const display = readLoomOutcome(outcome.value);
+    assert.equal(display.summary, itinerary.summary);
+    assert.equal(display.items[0].label, itinerary.plan.days[0].title);
+    assert.deepEqual(display.data, itinerary);
+    assert.deepEqual(outcome.value, result.value.data);
     assert.deepEqual(result.files, []);
     const execution = await assertEntryRecords(kernel, "agent", result);
     const facts = (await kernel.listHistory(runId)).filter(
@@ -221,7 +230,11 @@ try {
     });
     const result = runResultSchema.parse(await kernel.waitRun(runId));
     assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
-    assert.deepEqual(result.value, { data: expected });
+    const display = readLoomOutcome(
+      (await kernel.getRunOutcome(runId)).outcome.value,
+    );
+    assert.deepEqual(display.data, expected);
+    assert.equal(display.summary, expected.summary ?? expected.question);
     assert.deepEqual(result.files, []);
     const execution = await assertEntryRecords(kernel, "agent", result);
     assert.equal(execution.toolCalls, undefined);

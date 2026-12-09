@@ -2,11 +2,15 @@ import type trip from "@intloom-example/trip-planner";
 import { tripInput } from "@intloom-example/trip-planner";
 import type { AgentToolCall, KernelServer } from "@intloom/kernel";
 import type { ExecOutput } from "@intloom/loom-sdk/framework";
+import { outcome } from "@intloom/loom-sdk";
 
-const needsInfo: ExecOutput<typeof trip> = {
-  status: "needs_info",
-  question: "Where are you going?",
-};
+const needsInfo: ExecOutput<typeof trip> = outcome({
+  summary: "Where are you going?",
+  data: {
+    status: "needs_info",
+    question: "Where are you going?",
+  } as const,
+});
 // @ts-expect-error The structured result has no text fallback.
 const text: ExecOutput<typeof trip> = "Ready";
 void [needsInfo, text];

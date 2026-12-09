@@ -7,6 +7,10 @@ import {
 import { isWithin } from "../paths.ts";
 import { LoomError } from "../errors.ts";
 import { parseToolInput } from "./input.ts";
+import {
+  spawnTracked,
+  type RegisterProcess,
+} from "../executions/process/spawn.ts";
 
 export class Processes {
   readonly #active = new Set<{
@@ -19,7 +23,7 @@ export class Processes {
     private readonly signal: AbortSignal,
     private readonly options: {
       env?: Readonly<Record<string, string>>;
-      onProcess?: (pid: number, active: boolean) => void;
+      registerProcess?: RegisterProcess;
     } = {},
   ) {}
 
@@ -31,14 +35,18 @@ export class Processes {
       const startedAt = new Date(start).toISOString();
       let stop = () => {};
       const done = new Promise<ProcessReceipt>((resolve, reject) => {
-        const child = spawn(request.command, [...request.args], {
-          cwd: request.cwd,
-          env: { ...(this.options.env ?? process.env), ...request.env },
-          shell: false,
-          detached: process.platform !== "win32",
-          stdio: ["ignore", "pipe", "pipe"],
-        });
-        if (child.pid) this.options.onProcess?.(child.pid, true);
+        const launch = spawnTracked(
+          () =>
+            spawn(request.command, [...request.args], {
+              cwd: request.cwd,
+              env: { ...(this.options.env ?? process.env), ...request.env },
+              shell: false,
+              detached: process.platform !== "win32",
+              stdio: ["ignore", "pipe", "pipe"],
+            }),
+          this.options.registerProcess,
+        );
+        const { child } = launch;
         let timeout: ReturnType<typeof setTimeout> | undefined;
         let escalation: ReturnType<typeof setTimeout> | undefined;
         let timedOut = false;
@@ -121,7 +129,11 @@ export class Processes {
           // A command's descendants belong to the same managed invocation.
           if (process.platform !== "win32") kill("SIGKILL");
           this.signal.removeEventListener("abort", abort);
-          if (child.pid) this.options.onProcess?.(child.pid, false);
+          try {
+            launch.closed();
+          } catch (error) {
+            failure ??= error;
+          }
           decode("stdout");
           decode("stderr");
           if (failure) {
@@ -153,6 +165,12 @@ export class Processes {
             timedOut = true;
             stop();
           }, request.timeoutMs);
+        try {
+          launch.started();
+        } catch (error) {
+          failure = error;
+          stop();
+        }
       });
       const active = { cwd: request.cwd, stop: () => stop(), done };
       this.#active.add(active);

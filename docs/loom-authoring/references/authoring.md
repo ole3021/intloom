@@ -10,6 +10,8 @@ Write user-facing package descriptions and a README. Keep author tooling and fra
 
 ## 2. Prepare metadata and dependencies
 
+For a minimal source package in a new directory, use `intloom dev init ./my-loom --name @your-scope/my-loom`, then install its declared dependencies. The starter uses the default `LoomInput` and needs no model. The following example shows how to give a Loom its own public input.
+
 A minimal metadata example is:
 
 ```json

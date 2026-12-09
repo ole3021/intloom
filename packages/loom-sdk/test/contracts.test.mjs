@@ -1,4 +1,10 @@
-import { agent, code, workflow } from "../dist/index.js";
+import {
+  agent,
+  code,
+  outcome,
+  readLoomOutcome,
+  workflow,
+} from "../dist/index.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { z } from "zod";
@@ -25,6 +31,35 @@ const manifest = {
   name: "Report",
   entry: "./src/main.ts",
 };
+
+test("LoomOutcome v1 recognizes only valid root results and preserves JSON values and item order", () => {
+  const minimal = outcome({ summary: "No matches." });
+  assert.deepEqual(minimal, {
+    format: "intloom.loom-outcome/v1",
+    summary: "No matches.",
+  });
+  const items = [
+    { label: "Minutes", text: "Markdown", path: "minutes.md" },
+    { label: "Exports", text: "Directory", path: "/shared/exports" },
+    { label: "Mail", text: "Not sent" },
+  ];
+  for (const data of [false, 0, null, "", [], { status: "failed" }]) {
+    const value = outcome({ summary: "Result", items, data });
+    assert.deepEqual(readLoomOutcome({ ...value, future: true }), value);
+  }
+  for (const value of [
+    undefined,
+    null,
+    "raw",
+    { data: minimal },
+    { error: minimal },
+    { ...minimal, format: "intloom.loom-outcome/v2" },
+    { ...minimal, summary: " \t" },
+    { ...minimal, items: [{ label: "Report", text: "PDF", path: 0 }] },
+  ]) {
+    assert.equal(readLoomOutcome(value), undefined);
+  }
+});
 
 test("UTF-8 helpers reject invalid input while preserving BOM, Unicode and line endings", () => {
   const content = "\ufeff陈🌍\r\n\n";

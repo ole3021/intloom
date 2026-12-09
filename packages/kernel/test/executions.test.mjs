@@ -46,7 +46,7 @@ test("opening v8 records renames EXE identities without renaming Loom data or in
       }),
     );
     db.exec(
-      "DROP TABLE settings; DROP INDEX state_update_fact; ALTER TABLE run_state_updates DROP COLUMN history_id; PRAGMA user_version = 8",
+      "ALTER TABLE runs DROP COLUMN process_tracking; DROP TABLE settings; DROP INDEX state_update_fact; ALTER TABLE run_state_updates DROP COLUMN history_id; PRAGMA user_version = 8",
     );
   } finally {
     db.close();

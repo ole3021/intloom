@@ -140,7 +140,7 @@ export async function finalizeRun(
     run.entryKind === "code"
       ? rawValue
       : run.entryKind === "agent"
-        ? execution.status === "succeeded" && rawValue !== undefined
+        ? conclusion.status === "succeeded" && rawValue !== undefined
           ? { data: rawValue }
           : undefined
         : terminal?.data !== undefined

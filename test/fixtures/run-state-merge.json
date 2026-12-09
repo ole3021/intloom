@@ -13,6 +13,7 @@
         },
         "createdAt": "2026-01-01T00:00:00.000Z",
         "phase": "running",
+        "status": { "kind": "open" },
         "updatedAt": "2026-01-01T00:00:00.082Z",
         "questions": [],
         "cleanupFailures": [],
@@ -42,6 +43,7 @@
         },
         "createdAt": "2026-01-01T00:00:00.000Z",
         "phase": "running",
+        "status": { "kind": "open" },
         "updatedAt": "2026-01-01T00:00:00.085Z",
         "workflow": {
           "current": "draft",
@@ -77,6 +79,7 @@
         },
         "createdAt": "2026-01-01T00:00:00.000Z",
         "phase": "finished",
+        "status": { "kind": "ended", "reason": "failed" },
         "updatedAt": "2026-01-01T00:00:00.093Z",
         "questions": [],
         "cleanupFailures": [],
@@ -137,6 +140,7 @@
         },
         "createdAt": "2026-01-01T00:00:00.000Z",
         "phase": "preparing",
+        "status": { "kind": "open" },
         "updatedAt": "2026-01-01T00:00:00.094Z",
         "workflow": {
           "next": "draft"
@@ -183,6 +187,7 @@
         },
         "createdAt": "2026-01-01T00:00:00.000Z",
         "phase": "running",
+        "status": { "kind": "open" },
         "updatedAt": "2026-01-01T00:00:00.154Z",
         "questions": [],
         "cleanupFailures": [],
@@ -235,6 +240,7 @@
         },
         "createdAt": "2026-01-01T00:00:00.000Z",
         "phase": "running",
+        "status": { "kind": "open" },
         "updatedAt": "2026-01-01T00:00:00.154Z",
         "workflow": {
           "current": "draft",
@@ -311,6 +317,7 @@
       "change": {
         "set": {
           "phase": "preparing",
+          "status": { "kind": "open" },
           "updatedAt": "2026-01-01T00:00:00.094Z",
           "workflow": {
             "next": "draft"
@@ -354,6 +361,7 @@
       "change": {
         "set": {
           "phase": "preparing",
+          "status": { "kind": "open" },
           "updatedAt": "2026-01-01T00:00:00.094Z",
           "workflow": {
             "next": "draft"
@@ -371,6 +379,7 @@
       "change": {
         "set": {
           "phase": "preparing",
+          "status": { "kind": "open" },
           "updatedAt": "2026-01-01T00:00:00.094Z",
           "workflow": {
             "next": "draft"
@@ -388,6 +397,7 @@
       "change": {
         "set": {
           "phase": "preparing",
+          "status": { "kind": "open" },
           "updatedAt": "2026-01-01T00:00:00.094Z",
           "workflow": {
             "next": "draft"

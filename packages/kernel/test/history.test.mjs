@@ -308,7 +308,7 @@ test("interruption between committed and unstarted Steps resumes from the checkp
     ).run(ids[1]);
     // A v9 database may still contain the old catalog and a Run bound to one of its directories.
     db.exec(`CREATE TABLE installations (name TEXT, version TEXT, record TEXT, PRIMARY KEY (name, version)) STRICT;
-      DROP TABLE settings; DROP INDEX state_update_fact; ALTER TABLE run_state_updates DROP COLUMN history_id; PRAGMA user_version = 9`);
+      ALTER TABLE runs DROP COLUMN process_tracking; DROP TABLE settings; DROP INDEX state_update_fact; ALTER TABLE run_state_updates DROP COLUMN history_id; PRAGMA user_version = 9`);
     db.prepare("INSERT INTO installations VALUES (?, ?, ?)").run(
       loom.name,
       loom.version,

@@ -1,7 +1,8 @@
-import type { AgentFacts, ExeResult } from "../../executions/contracts.ts";
-import type { RunRecord } from "../contracts.ts";
-import type { RunResult } from "../result.ts";
-import type { HistorySummary } from "../history/view.ts";
+import type { AgentFacts, ExeResult } from "../executions/contracts.ts";
+import type { RunRecord } from "../runs/contracts.ts";
+import type { HistorySummary } from "../runs/history/view.ts";
+import type { RunOutcome } from "./outcome.ts";
+import type { RunStatus } from "./status.ts";
 
 export interface ExeState {
   readonly exeId: string;
@@ -22,6 +23,9 @@ export interface RunStateFields
     | "cleanupFailures"
     | "interruption"
   > {
+  readonly status: RunStatus;
+  /** Includes closed questions. `questions` remains the pending/deferred list. */
+  readonly recordedQuestions?: RunRecord["questions"];
   readonly workflow?: Pick<
     NonNullable<RunRecord["workflow"]>,
     "previous" | "current" | "next"
@@ -29,7 +33,7 @@ export interface RunStateFields
   readonly elapsedMs?: number;
   readonly conclusion?: ExeResult;
   readonly resultReady: boolean;
-  readonly outputStatus?: RunResult["outputs"]["status"];
+  readonly outputStatus?: RunOutcome["outputs"]["status"];
 }
 
 export interface RunState
@@ -88,29 +92,6 @@ export class RunStateGapError extends Error {
       `Run state updates are not continuous for ${runId}; read a fresh snapshot`,
     );
   }
-}
-
-export function summarizeExes(exes: readonly ExeState[]) {
-  const usage: RunState["usage"] = {};
-  let agentExes = 0;
-  for (const exe of exes) {
-    if (exe.kind !== "agent") continue;
-    agentExes++;
-    for (const field of [
-      "inputTokens",
-      "outputTokens",
-      "totalTokens",
-    ] as const) {
-      const count = exe.usage?.[field];
-      if (count === undefined) continue;
-      const previous = usage[field];
-      usage[field] = {
-        known: (previous?.known ?? 0) + count,
-        reportedBy: (previous?.reportedBy ?? 0) + 1,
-      };
-    }
-  }
-  return { exes, agentExes, usage };
 }
 
 export function mergeRunStateUpdate(

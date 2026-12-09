@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { fromErrorData, LoomError, toErrorData } from "../../errors.ts";
+import { modelPurpose, type ModelPurpose } from "../../settings.ts";
 import { callAgent, type WorkerBindings } from "../agent/call.ts";
 import { callCode, describeInput, prepareCall } from "../call.ts";
 import { executionContext } from "../context.ts";
@@ -73,11 +74,26 @@ try {
   try {
     signal.throwIfAborted();
     if (binding.mode === "inspect") {
-      const { inputSchema } = await prepareCall(binding);
-      await peer.request(
-        "inspected",
-        describeInput(inputSchema, binding.inputSchema ? "custom" : "default"),
-      );
+      const { entry, inputSchema } = await prepareCall(binding);
+      const components =
+        entry.kind === "workflow"
+          ? entry.value.steps.map((step) => step.exec)
+          : [entry.value];
+      const requiredModels = new Set<ModelPurpose>();
+      for (const component of components) {
+        if (component.kind === "agent")
+          requiredModels.add(modelPurpose(component.thinking));
+      }
+      await peer.request("inspected", {
+        input: describeInput(
+          inputSchema,
+          binding.inputSchema ? "custom" : "default",
+        ),
+        requiredModels: [...requiredModels],
+        ...(entry.kind === "workflow" && {
+          steps: entry.value.steps.map((step) => step.name),
+        }),
+      });
     } else {
       const completion =
         binding.entry.kind === "workflow"

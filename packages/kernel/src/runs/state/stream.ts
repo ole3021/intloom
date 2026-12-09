@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { LoomError } from "../../errors.ts";
 import { transaction } from "../../persistence/database.ts";
 import {
   cursorPosition,
@@ -7,6 +8,8 @@ import {
 } from "../../persistence/pagination.ts";
 import type { RunRecords } from "../records.ts";
 import { readRunState } from "./projection.ts";
+import { runStatus } from "../outcome.ts";
+import { projectQuestion } from "../projection.ts";
 import { historyDetail } from "../history/query.ts";
 import { historySummary } from "../history/view.ts";
 import {
@@ -15,7 +18,7 @@ import {
   type RunStateChange,
   type RunStateSnapshot,
   type RunStateEvent,
-} from "./view.ts";
+} from "../../protocol/event.ts";
 
 export function runStateStream(
   database: DatabaseSync,
@@ -65,7 +68,10 @@ export function runStateStream(
       const from = cursorPosition(options.cursor, scope);
       if (typeof from === "number") throw new RunStateGapError(runId);
       if (typeof from !== "string" || !/^\d+:\d+$/.test(from))
-        throw new Error("A Run state snapshot cursor is required");
+        throw new LoomError(
+          "validation",
+          "A Run state snapshot cursor is required",
+        );
       const [revision, sequence] = from.split(":").map(Number) as [
         number,
         number,
@@ -97,12 +103,20 @@ export function runStateStream(
             if (next !== applied + 1) throw new RunStateGapError(runId);
             applied = next;
             const cursor = encodeCursor(scope, `${next}:${position}`);
+            // Replayed revisions use the conclusion saved at that point in history.
+            const change = JSON.parse(row.change as string) as RunStateChange;
+            const set = { ...change.set };
+            if (set.resultReady !== undefined)
+              set.status = runStatus(set.conclusion?.status);
+            if (set.recordedQuestions)
+              set.recordedQuestions =
+                set.recordedQuestions.map(projectQuestion);
             const updateState = {
               runId,
               previousCursor,
               cursor,
               revision: next,
-              change: JSON.parse(row.change as string) as RunStateChange,
+              change: { ...change, set },
             };
             previousCursor = cursor;
             yield { entry, updateState };

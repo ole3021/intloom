@@ -59,11 +59,17 @@ test("cooperative cancellation preserves finally and forced cancellation stops b
     assert.ok(before.metadata);
     const started = Date.now();
     await kernel.cancelRun(runId, "user stop");
-    assert.equal((await kernel.getRun(runId)).phase, "cancelling");
+    const { state } = await kernel.getRunState(runId);
+    assert.equal(state.phase, "cancelling");
+    assert.deepEqual(state.status, { kind: "open" });
     const result = await kernel.waitRun(runId);
     assert.deepEqual(result.execution, {
       status: "cancelled",
       error: { type: "cancelled", message: "user stop" },
+    });
+    assert.deepEqual((await kernel.getRunOutcome(runId)).outcome.status, {
+      kind: "ended",
+      reason: "cancelled",
     });
     const run = await kernel.getRun(runId);
     const entry = await kernel.getExe(run.entryExeId);

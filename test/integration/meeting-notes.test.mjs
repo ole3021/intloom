@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { createAgentAdapter } from "../../packages/kernel/dist/executions/agent/model.js";
 import { openRuntime } from "../../packages/kernel/dist/runtime.js";
 import { mergeRunStateUpdate } from "../../packages/kernel/dist/index.js";
+import { readLoomOutcome } from "../../packages/loom-sdk/dist/index.js";
 
 const source = fileURLToPath(
   new URL("../../examples/meeting-notes/", import.meta.url),
@@ -124,12 +125,28 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
     { dataDir: join(root, "kernel"), env: { TZ: "UTC" } },
     createAgentAdapter(model, "offline/meeting-fixture"),
   );
-  const { loom, permissions } = await kernel.loadLoom({
-    directory: join(project, "dist"),
-  });
+  const { loom, permissions, requiredModels, missingModels } =
+    await kernel.loadLoom({
+      directory: join(project, "dist"),
+    });
   assert.deepEqual(permissions, ["input.read", "storage.create"]);
+  assert.deepEqual(requiredModels, ["default"]);
+  assert.deepEqual(missingModels, ["default"]);
   const start = (input = { prompt }, options = {}) =>
     kernel.startRun({ loom, input, ...options });
+  const emptyFile = join(root, "empty-meeting.txt");
+  await writeFile(emptyFile, "");
+  for (const input of [{ files: [emptyFile] }, { prompt }]) {
+    await assert.rejects(start(input), {
+      type: "validation",
+      details: { missingModels: ["default"] },
+    });
+  }
+  assert.deepEqual((await kernel.listRuns()).entries, []);
+  assert.deepEqual((await kernel.listExes()).entries, []);
+  await kernel.setGlobalSettings({
+    default: { id: "offline/meeting-fixture" },
+  });
   const executions = async (runId) =>
     (await kernel.listExes({ runId })).entries;
 
@@ -146,13 +163,24 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
     )) {
       if (!update) continue;
       snapshot = mergeRunStateUpdate(snapshot, update);
-      if (snapshot.state.workflow?.next === null && !snapshot.state.resultReady)
+      if (
+        snapshot.state.workflow?.next === null &&
+        snapshot.state.status.kind === "open"
+      )
         sawFinalCommitBeforeResult = true;
       if (snapshot.revision === finished.revision) break;
     }
     assert.ok(sawFinalCommitBeforeResult);
     assert.deepEqual(snapshot, finished);
     assert.deepEqual(snapshot.state.files, result.files);
+    const { outcome } = await kernel.getRunOutcome(runId);
+    assert.deepEqual(outcome.status, { kind: "ended", reason: "completed" });
+    assert.deepEqual(outcome.status, finished.state.status);
+    assert.deepEqual(
+      readLoomOutcome(outcome.value),
+      result.value.data ?? result.value.error,
+    );
+    assert.deepEqual(outcome.files, result.files);
     assert.deepEqual(await kernel.getRunResult(runId), {
       status: "ready",
       result,
@@ -189,7 +217,7 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       assert.ok((await kernel.listHistory(runId)).length > 100);
       const record = await kernel.getRun(runId);
       assert.deepEqual(result.execution, { status: "succeeded" });
-      assert.deepEqual(result.value, { data: "- Start with 10%." });
+      assert.equal(result.value.data.summary, "- Start with 10%.");
       const entries = await executions(runId);
       const date = new Intl.DateTimeFormat("en-CA", {
         timeZone: entries[0].metadata.context.runtime.timeZone,
@@ -198,6 +226,9 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
         day: "2-digit",
       }).format(new Date(record.createdAt));
       assert.equal(basename(result.files[0].path), `${date}-Rollout.md`);
+      assert.deepEqual(result.value.data.items, [
+        { label: "Minutes", text: "Rollout", path: `${date}-Rollout.md` },
+      ]);
       assert.match(
         await readFile(result.files[0].path, "utf8"),
         /# Rollout[\s\S]*## Decisions/,
@@ -238,21 +269,23 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       const { runId } = await start();
       const result = await kernel.waitRun(runId);
       assert.equal(result.execution.status, "succeeded");
-      assert.deepEqual(result.value, {
-        data: [
-          "- 1\\. Confirm the rollout.",
-          "- \\# Keep the literal heading marker.",
-          "- \\- Keep the existing budget.",
-          "- Use \\~\\~draft\\~\\~ as the literal label.",
-        ].join("\n"),
-      });
+      assert.equal(
+        result.value.data.summary,
+        reviewed.bullets.map((text) => `- ${text}`).join("\n"),
+      );
+      const markdownBullets = [
+        "- 1\\. Confirm the rollout.",
+        "- \\# Keep the literal heading marker.",
+        "- \\- Keep the existing budget.",
+        "- Use \\~\\~draft\\~\\~ as the literal label.",
+      ].join("\n");
       assert.equal(result.files.length, 1);
       assert.equal(
         await readFile(result.files[0].path, "utf8"),
         [
           "# C\\# migration \\#",
           "",
-          result.value.data,
+          markdownBullets,
           "",
           "## Decisions \\#\\#\\#",
           "",
@@ -289,9 +322,10 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
         { workDir: output, inputResources: { files: [file] } },
       );
       const result = await kernel.waitRun(runId);
-      assert.deepEqual(result.value, {
-        data: "- Lee will check progress on Friday.",
-      });
+      assert.equal(
+        result.value.data.summary,
+        "- Lee will check progress on Friday.",
+      );
       assert.equal(
         (await executions(runId)).filter(({ kind }) => kind === "agent").length,
         5,
@@ -316,6 +350,10 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       const second = await kernel.waitRun(repeated.runId);
       assert.equal(second.files.length, 1);
       assert.match(second.files[0].path, /-Rollout-2\.md$/);
+      assert.equal(
+        join(output, second.value.data.items[0].path),
+        second.files[0].path,
+      );
       assert.match(
         await readFile(result.files[0].path, "utf8"),
         /Lee will check progress on Friday/,
@@ -326,15 +364,20 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
   await t.test(
     "blank source files stop at prepare without calling the model",
     async () => {
-      const file = join(root, "blank.txt");
       const startCalls = calls.length;
       for (const content of ["", " \t\n\u3000"]) {
-        await writeFile(file, content);
-        const { runId } = await start({ files: [file] });
+        await writeFile(emptyFile, content);
+        const { runId } = await start({ files: [emptyFile] });
         const result = await kernel.waitRun(runId);
         assert.equal(result.execution.status, "succeeded");
-        assert.deepEqual(result.value, {
-          error: "The selected file contains no meeting text.",
+        const { outcome } = await kernel.getRunOutcome(runId);
+        assert.equal(
+          readLoomOutcome(outcome.value).summary,
+          "The selected file contains no meeting text.",
+        );
+        assert.deepEqual(outcome.status, {
+          kind: "ended",
+          reason: "completed",
         });
         assert.deepEqual(result.files, []);
         assert.equal((await kernel.getRun(runId)).workflow.previous, "prepare");
@@ -369,7 +412,7 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
         [[{ valid: false, type: null, reason: "Agenda only" }], "Agenda only"],
         [
           [analysis, minutes, feedback, minutes, recheck],
-          "- Missing owner — Name Lee\n- Missing deadline — Include Friday",
+          "The revised minutes did not pass review.",
         ],
       ]) {
         replies = [...responses];
@@ -379,7 +422,12 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
         const result = await kernel.waitRun(runId);
         await checkDelivery(snapshot, result);
         assert.equal(result.execution.status, "succeeded");
-        assert.deepEqual(result.value, { error: expectedError });
+        assert.equal(result.value.error.summary, expectedError);
+        if (responses.length > 1)
+          assert.deepEqual(result.value.error.items, [
+            { label: "Missing owner", text: "Name Lee" },
+            { label: "Missing deadline", text: "Include Friday" },
+          ]);
         assert.deepEqual(result.files, []);
         assert.equal(calls.length - startCalls, responses.length);
         assert.equal(

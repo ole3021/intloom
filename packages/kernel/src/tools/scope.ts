@@ -6,6 +6,7 @@ import { LoomError } from "../errors.ts";
 import { createFileTools, type CleanupFailure } from "./fs.ts";
 import { Interactions, type PendingQuestion } from "./interactions.ts";
 import { Processes } from "./processes.ts";
+import type { RegisterProcess } from "../executions/process/spawn.ts";
 import type { RunFile } from "../runs/result.ts";
 
 export interface ToolScopeOptions {
@@ -14,7 +15,7 @@ export interface ToolScopeOptions {
   readonly onInteraction?: (question: PendingQuestion) => void;
   readonly env?: Readonly<Record<string, string>>;
   readonly onSave?: (file: RunFile) => void;
-  readonly onProcess?: (pid: number, active: boolean) => void;
+  readonly registerProcess?: RegisterProcess;
 }
 
 export interface ToolScope
@@ -42,9 +43,9 @@ export function createBoundToolScope(options: ToolScopeOptions): ToolScope {
   else options.signal?.addEventListener("abort", abort, { once: true });
   const processes = new Processes(signal, {
     ...(options.env === undefined ? {} : { env: options.env }),
-    ...(options.onProcess === undefined
-      ? {}
-      : { onProcess: options.onProcess }),
+    ...(options.registerProcess && {
+      registerProcess: options.registerProcess,
+    }),
   });
   const interactions = new Interactions(signal, options.onInteraction);
   const files = createFileTools(signal, processes, options.onSave);

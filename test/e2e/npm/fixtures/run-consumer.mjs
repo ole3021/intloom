@@ -55,15 +55,16 @@ try {
     result,
   });
   const history = await hello.listHistory(runId);
-  const summaries = await hello.listRuns({ phase: "finished", limit: 1 });
+  const summaries = await hello.listRuns({ status: "ended", limit: 1 });
   const second = await hello.listRuns({
-    phase: "finished",
+    status: "ended",
     cursor: summaries.nextCursor,
     limit: 1,
   });
   const [summary] = second.entries;
   assert.equal(summary.runId, runId);
   assert.equal(summary.conclusion, "succeeded");
+  assert.deepEqual(summary.status, { kind: "ended", reason: "completed" });
   assert.deepEqual(
     Object.keys(summary).sort(),
     [
@@ -74,6 +75,7 @@ try {
       "createdAt",
       "updatedAt",
       "conclusion",
+      "status",
     ].sort(),
   );
   assert.ok(!JSON.stringify(second).includes("Ada"));
@@ -83,13 +85,13 @@ try {
     (await hello.getHistoryEntry(finished.historyId)).data,
     result,
   );
-  if (!snapshot.state.resultReady) {
+  if (snapshot.state.status.kind === "open") {
     for await (const { updateState: update } of hello.subscribeRunState(runId, {
       cursor: snapshot.cursor,
     })) {
       if (!update) continue;
       snapshot = mergeRunStateUpdate(snapshot, update);
-      if (snapshot.state.resultReady) break;
+      if (snapshot.state.status.kind === "ended") break;
     }
   }
   assert.deepEqual(snapshot, await hello.getRunState(runId));
@@ -248,7 +250,11 @@ const provider = {
   },
 };
 const meeting = await openRuntime(
-  { dataDir: join(root, "meeting-data"), env: { TZ: "UTC" } },
+  {
+    dataDir: join(root, "meeting-data"),
+    env: { TZ: "UTC" },
+    modelOverrides: { default: { id: "offline/archived-meeting-fixture" } },
+  },
   createAgentAdapter(provider, "offline/archived-meeting-fixture"),
 );
 try {
@@ -273,7 +279,12 @@ try {
   });
   const result = runResultSchema.parse(await meeting.waitRun(runId));
   assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
-  assert.deepEqual(result.value, { data: "- Confirm the rollout on Friday." });
+  const { outcome } = await meeting.getRunOutcome(runId);
+  assert.equal(outcome.value.summary, "- Confirm the rollout on Friday.");
+  assert.equal(
+    join(outcome.workDir, outcome.value.items[0].path),
+    result.files[0].path,
+  );
   const run = await meeting.getRun(runId);
   assert.equal(run.entryKind, "workflow");
   assert.equal(run.entryExeId, undefined);

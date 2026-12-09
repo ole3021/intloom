@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { agent, code, workflow } from "../../src/index.ts";
+import { agent, code, outcome, workflow } from "../../src/index.ts";
 import type { CheckedEntry, JsonValue } from "../../src/framework.ts";
 
 const schema = z.json();
@@ -11,6 +11,16 @@ const reader = code({
 const stored: CheckedEntry<typeof reader> = reader;
 agent({ instructions: "Return a JSON value.", resultSchema: schema });
 workflow(schema).step("echo", { exec: echo }).build();
+
+const annotated = outcome({ summary: "Matched", data: { count: 0 } });
+const count: number = annotated.data.count;
+// @ts-expect-error A callable is not JSON data.
+outcome({ summary: "Invalid data", data: { callback: () => count } });
+outcome({
+  summary: "Invalid location",
+  // @ts-expect-error Item locations must be strings.
+  items: [{ label: "File", text: "PDF", path: {} }],
+});
 
 const date = code({ fn: (): JsonValue | Date => new Date() });
 // @ts-expect-error A recursive JSON union does not make a Date result valid.

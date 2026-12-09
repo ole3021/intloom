@@ -70,10 +70,8 @@ test("help, version and invalid arguments never load Compiler or operate on a pr
     assert.equal(await runCommand(args, io), 0, args.join(" "));
     assert.equal(io.out.length, 1);
     if (args.includes("run")) {
-      assert.match(io.out[0] ?? "", /--thinking-low-model/);
-      assert.match(io.out[0] ?? "", /--thinking-medium-model/);
-      assert.match(io.out[0] ?? "", /--thinking-high-model/);
-      assert.match(io.out[0] ?? "", /do not change an Agent's thinking level/);
+      assert.match(io.out[0] ?? "", /accepted Run ID/);
+      assert.match(io.out[0] ?? "", /config set/);
     }
     assert.deepEqual(io.err, []);
     assert.deepEqual(io.calls, []);
@@ -88,6 +86,11 @@ test("help, version and invalid arguments never load Compiler or operate on a pr
     ["run", "one", "two"],
     ["run", "one", "--package", "example"],
     ["run", "one", "--input", "{}", "--input-file", "input.json"],
+    ["run", ""],
+    ["run", "one", "--data-dir="],
+    ["runs", "--cursor="],
+    ["kernel", "status", "--data-dir="],
+    ["config", "show", "--project="],
     ["run", "one", "--project", "project"],
     [
       "run",
@@ -138,8 +141,6 @@ test("run selects one explicit target and passes typed input options without loa
         "data",
         "--work-dir",
         "work",
-        "--model",
-        "openai/example",
         "--json",
         "--",
         "-中文 loom",
@@ -153,7 +154,6 @@ test("run selects one explicit target and passes typed input options without loa
     input: "-1",
     dataDir: resolve(io.cwd, "data"),
     workDir: resolve(io.cwd, "work"),
-    model: "openai/example",
     json: true,
   });
   assert.equal(
@@ -189,6 +189,18 @@ test("run selects one explicit target and passes typed input options without loa
     inputFile: resolve(io.cwd, "input.json"),
     json: false,
   });
+  for (const [target, acquire] of [
+    ["standalone-loom", { name: "standalone-loom" }],
+    [
+      "@example/loom@2.0.0-rc.1",
+      { name: "@example/loom", version: "2.0.0-rc.1" },
+    ],
+  ] as const) {
+    assert.equal(await runCommand(["run", target], context), 0);
+    assert.deepEqual(invocations.shift(), { acquire, json: false });
+  }
+  for (const target of ["@example/loom@latest", "name@^2", "name@"])
+    assert.equal(await runCommand(["run", target], context), 2);
   assert.equal(
     await runCommand(
       [
@@ -203,16 +215,10 @@ test("run selects one explicit target and passes typed input options without loa
       ],
       context,
     ),
-    0,
+    2,
   );
-  assert.deepEqual(invocations.shift(), {
-    directory: resolve(io.cwd, "dist"),
-    thinkingLowModel: "openai/low",
-    thinkingMediumModel: "openai/medium",
-    thinkingHighModel: "openai/high",
-    json: false,
-  });
-  assert.deepEqual(io.err, []);
+  assert.deepEqual(invocations, []);
+  assert.match(io.err.join("\n"), /config set/);
 });
 
 test("check resolves the caller directory and supports option termination and JSON", async () => {
@@ -236,6 +242,38 @@ test("check resolves the caller directory and supports option termination and JS
       });
     else assert.equal(io.out[0], `Checked ${projectDir}`);
   }
+});
+
+test("dev init creates a new private Code package without replacing author files", async (t) => {
+  const cwd = await mkdtemp(join(tmpdir(), "intloom-dev-init-"));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  const io = { ...host(), cwd };
+  assert.equal(
+    await runCommand(["dev", "init", "bad name", "--name", "not@valid"], io),
+    2,
+  );
+  assert.deepEqual(await readdir(cwd), []);
+  const args = ["dev", "init", "greeting", "--json"];
+  const statuses = await Promise.all([
+    runCommand(args, io),
+    runCommand(args, io),
+  ]);
+  assert.deepEqual(statuses.sort(), [0, 1]);
+  const directory = join(cwd, "greeting");
+  const metadata = JSON.parse(
+    await readFile(join(directory, "package.json"), "utf8"),
+  );
+  assert.equal(metadata.name, "greeting");
+  assert.equal(metadata.private, true);
+  assert.deepEqual(metadata.dependencies, { "@intloom/loom-sdk": io.version });
+  await writeFile(join(directory, "src/main.ts"), "written by the author");
+  assert.equal(await runCommand(args, io), 1);
+  assert.equal(
+    await readFile(join(directory, "src/main.ts"), "utf8"),
+    "written by the author",
+  );
+  assert.deepEqual(await readdir(cwd), ["greeting"]);
+  assert.deepEqual(io.calls, []);
 });
 
 test("Compiler issues preserve ordering and every diagnostic field in text and JSON", async () => {

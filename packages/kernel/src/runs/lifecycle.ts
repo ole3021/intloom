@@ -37,7 +37,12 @@ import type { RunResult } from "./result.ts";
 import { isWithin, resolveInputPaths } from "../paths.ts";
 import { join } from "node:path";
 import { createAgentAdapter } from "../executions/agent/model.ts";
-import type { LlmModel, ModelSettings } from "../settings.ts";
+import {
+  missingModelsError,
+  modelPurpose,
+  type LlmModel,
+  type ModelSettings,
+} from "../settings.ts";
 import { createBoundToolScope, type ToolScope } from "../tools/scope.ts";
 import type { SubmissionResult } from "../tools/interactions.ts";
 import {
@@ -45,7 +50,6 @@ import {
   pendingQuestionSchema,
   type InputResources,
   type Question,
-  type RunProcess,
   type RunRecord,
   type WorkflowProgress,
 } from "./contracts.ts";
@@ -129,13 +133,6 @@ export class RunLifecycle {
     return promise;
   }
 
-  private processFact(process: RunProcess, active: boolean) {
-    this.records.update(this.initial.runId, {
-      type: "process",
-      data: { process, active },
-    });
-  }
-
   private async prepareInput(input: JsonValue) {
     const standard = this.bound.manifest.inputSchema
       ? undefined
@@ -199,21 +196,10 @@ export class RunLifecycle {
     let model: LlmModel | undefined;
     let adapter: AgentAdapter | undefined;
     if (requested.kind === "agent") {
-      const uses = {
-        low: "thinkingLow",
-        medium: "thinkingMedium",
-        high: "thinkingHigh",
-      } as const;
-      model =
-        this.options.models[
-          requested.thinking ? uses[requested.thinking] : "default"
-        ];
-      adapter =
-        this.options.agent ?? (model && createAgentAdapter(model.id, model.id));
-      if (!adapter)
-        throw new LoomError("load", "No Agent model is configured", {
-          info: "Configure a model for the requested thinking level.",
-        });
+      const purpose = modelPurpose(requested.thinking);
+      model = this.options.models[purpose];
+      if (!model) throw missingModelsError([purpose]);
+      adapter = this.options.agent ?? createAgentAdapter(model.id, model.id);
     }
     const publicInput =
       requested.kind === "code" ? requested.publicInput : undefined;
@@ -277,8 +263,8 @@ export class RunLifecycle {
         )
           this.records.storage(runId, this.#invocation.exeId, file);
       },
-      onProcess: (pid, active) =>
-        this.processFact({ pid, kind: "command" }, active),
+      registerProcess: () =>
+        this.records.registerProcess(this.initial.runId, "command"),
     });
   }
 
@@ -713,8 +699,7 @@ export class RunLifecycle {
         workDir: this.initial.workDir,
         env: this.options.env,
         handle: (operation, data) => this.track(this.handle(operation, data)),
-        onProcess: (pid, active) =>
-          this.processFact({ pid, kind: "execution" }, active),
+        registerProcess: () => this.records.registerProcess(runId, "execution"),
       });
       if (this.#cancelReason)
         this.#process.cancel(

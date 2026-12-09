@@ -54,7 +54,7 @@ Preserve unrelated work and agreed package identities/versions. A request to doc
 
 Use existing compatible `intloom check` and `intloom build` commands. Resolve real diagnostics at their owner rather than teaching a second Compiler rule. Checking imports top-level code and is not a security sandbox or business RUN.
 
-For an authorized actual Run, use `intloom run` with an explicit built directory or installed package and the Loom's JSON input. Follow the [CLI guide](../../apps/cli/README.md) for model configuration, questions, output and exit codes. Run does not build or install automatically; unlike checking, it executes business functions and can invoke services or write files.
+For an authorized actual Run, use `intloom run` with an explicit built directory or `--package NAME` to select an existing installation. A positional standalone npm name or exact version authorizes [acquisition in the Kernel's global prefix](../../apps/cli/README.md#run-a-loom). No form builds the source before running. Unlike checking, running executes business functions and can invoke services or write files.
 
 Follow the verification reference: types/definitions, deterministic business tests, fresh output, independent archive/declaration consumption and actual compatible Kernel execution are separate evidence. Live model/service and platform verification must be reported separately. Check the package's user README and included files as part of the actual output.
 

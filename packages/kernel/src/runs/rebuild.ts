@@ -3,7 +3,11 @@ import type { AgentFacts, ExeRecord } from "../executions/contracts.ts";
 import { withCompletion, withToolCall } from "../executions/records.ts";
 import { transaction } from "../persistence/database.ts";
 import type { RunFact, RunRecord } from "./contracts.ts";
-import { projectRun, type HistoryMaterial } from "./projection.ts";
+import {
+  projectRun,
+  projectRunQuestions,
+  type HistoryMaterial,
+} from "./projection.ts";
 import { projectRunState } from "./state/projection.ts";
 
 // Reads only the History and immutable migration material. Never invokes Loom code.
@@ -57,6 +61,7 @@ export function rebuildRun(database: DatabaseSync, runId: string) {
         }
       }
       if (!run) throw new Error(`Run does not exist: ${runId}`);
+      run = projectRunQuestions(run);
       const executions = [...calls.values()];
       const state = projectRunState(
         run,

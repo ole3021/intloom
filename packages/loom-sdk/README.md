@@ -6,6 +6,8 @@ The SDK defines the contracts shared by Loom authors, Compiler and Kernel. For w
 
 In `src/loom/`, `manifest.ts` describes `loom.yaml`; `compiled.ts` describes the delivered `loom.json`. `entry.ts` relates the entry's accepted input to the public package input. `skills.ts` owns Skill metadata.
 
+`outcome.ts` owns the versioned business display format and its root-only reader. It has no dependency on Kernel's Run state or execution outcome. The [business result reference](../../docs/loom-authoring/references/components.md#returning-a-result-for-people-and-programs) describes the author contract.
+
 Given an already imported module namespace, `read.ts` selects and validates a tagged definition or schema. A failure reports `issues` with `code`, `message` and a logical `path`. The host owns file resolution, module loading and source locations.
 
 ## `exec/`: component definitions and context
@@ -18,6 +20,6 @@ This directory owns file, process, business-question and KV contracts. `fs.ts` i
 
 ## Public entry points and tests
 
-- `@intloom/loom-sdk` (`src/index.ts`) exports `code`, `agent`, `workflow` and the types `LoomInput`, `CodeContext`, `AgentContext`.
+- `@intloom/loom-sdk` (`src/index.ts`) exports `code`, `agent`, `workflow`, `outcome`, `readLoomOutcome` and their public author and display types.
 - `@intloom/loom-sdk/framework` (`src/framework.ts`) exposes contracts needed by framework consumers and emitted declarations. Both entry points are explicitly mapped in [package.json](package.json).
 - `bun run typecheck` checks author inference and expected type errors. `bun run build && bun run test` exercises the emitted JavaScript, including reading definitions without running business callbacks. From the workspace root, `bun run test:e2e` checks Node and TypeScript consumption outside the workspace.

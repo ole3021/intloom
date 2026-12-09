@@ -11,6 +11,7 @@ import {
   systemSchema,
   historyMaterialsSchema,
   captureHistoryBaselines,
+  processTrackingSchema,
 } from "./persistence/schema.ts";
 import { dataRoot, loomDataKey, type DataOptions } from "./paths.ts";
 import type { LoomBinding } from "./installations/contracts.ts";
@@ -22,11 +23,13 @@ import { runStateStream } from "./runs/state/stream.ts";
 import { getHistoryEntry, listHistory } from "./runs/history/query.ts";
 import type { HistoryEntry, HistorySummary } from "./runs/history/view.ts";
 import type { RunResultRead } from "./runs/result.ts";
+import type { RunOutcomeRead } from "./protocol/response.ts";
+import { runOutcome } from "./runs/outcome.ts";
 import type {
   SubscribeRunStateOptions,
   RunStateSnapshot,
   RunStateEvent,
-} from "./runs/state/view.ts";
+} from "./protocol/event.ts";
 
 import { migrateQuestions } from "./persistence/migrate-questions.ts";
 import { serverSettings } from "./settings.ts";
@@ -37,6 +40,7 @@ export interface KernelData {
   listExes(options?: ExeQuery): Promise<Page<ExeRecord>>;
   getRun(runId: string): Promise<RunRecord | undefined>;
   getRunResult(runId: string): Promise<RunResultRead>;
+  getRunOutcome(runId: string): Promise<RunOutcomeRead>;
   listHistory(runId: string): Promise<readonly HistorySummary[]>;
   getHistoryEntry(historyId: number): Promise<HistoryEntry | undefined>;
   getRunState(runId: string): Promise<RunStateSnapshot>;
@@ -59,7 +63,7 @@ export async function openDataResources(options: DataOptions = {}) {
   const database = await openDatabase(
     join(dataDir, "system.sqlite"),
     systemSchema,
-    11,
+    12,
     (db, version) => {
       if (version < 6)
         throw new Error(`Unsupported database schema version: ${version}`);
@@ -69,8 +73,11 @@ export async function openDataResources(options: DataOptions = {}) {
         db.exec(captureHistoryBaselines);
       }
       if (version < 9) migrateExeNames(db);
-      db.exec(serverSchema);
-      migrateQuestions(db);
+      if (version < 11) {
+        db.exec(serverSchema);
+        migrateQuestions(db);
+      }
+      db.exec(processTrackingSchema);
     },
   );
   const executions = records(database, dataDir);
@@ -136,6 +143,13 @@ export async function openDataResources(options: DataOptions = {}) {
       return run.result
         ? { status: "ready", result: run.result }
         : { status: "not-ready" };
+    },
+    async getRunOutcome(runId) {
+      ensureOpen();
+      const run = runs.get(runId);
+      if (!run) return { status: "not-found" };
+      const outcome = runOutcome(run);
+      return outcome ? { status: "ready", outcome } : { status: "not-ready" };
     },
     async listHistory(runId) {
       ensureOpen();

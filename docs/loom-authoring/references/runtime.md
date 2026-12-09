@@ -27,7 +27,7 @@ A project is identified by its own `intloom.json`, not an ancestor's configurati
 
 The values use npm's semantic version matching, including exact versions, ranges and `*` (which does not opt in to prereleases). They are not npm install specifiers such as `latest`, file paths or URLs. A project can use a compatible globally installed Loom without a `package.json`. To prefer a local installation, declare the package under that project's `package.json.dependencies` and use npm to install it. Kernel follows Node's normal lookup for that dependency, including hoisted packages. A declaration only under `devDependencies` or `peerDependencies`, or an `optionalDependencies` declaration for the same name, is not supported as its local installation contract.
 
-For a root invocation, an installed project dependency takes precedence. When it is genuinely absent, Kernel may use the same project Loom in the configured global directory. The actual version must meet `looms` and any comparable npm version requirement. A damaged or incompatible local installation is an error, not a reason to run the global one. A non-version npm source requirement needs its actual local installation. Kernel does not install or update packages or resolve registry tags, and checking a version does not reproduce a lockfile.
+For a root invocation, an installed project dependency takes precedence. When it is genuinely absent, Kernel may use the same project Loom in the configured global directory. The actual version must meet `looms` and any comparable npm version requirement. A damaged or incompatible local installation is an error, not a reason to run the global one. A non-version npm source requirement needs its actual local installation. Project selection is read-only. For standalone runs the [CLI package form](../../../apps/cli/README.md#run-a-loom) can request a global installation; npm resolves the version. Checking a version does not reproduce a lockfile.
 
 Binding records the actual identity, version, directory and source separately from the project directory. A global fallback still runs in the selected project. See the [Kernel discovery API](../../../packages/kernel/README.md#npm-loom-discovery) for listing, loading and starting a selected npm Loom. A changed binding requires a new selection, not an automatic switch after collecting input. No package snapshot is taken.
 
@@ -58,7 +58,7 @@ For a given Loom, the canonical real build-directory path identifies its stable 
 
 Keep the original package name/version in source, build metadata and `context.loom`; the local marker belongs to host source identity, not to a rewritten npm package. A RUN records the actual package/version/location/source observed for that invocation. Without content fingerprints or snapshots, history does not prove which exact bytes were present across same-version rebuilds, and an overwritten build cannot be recovered from its old RUN record.
 
-The [CLI](../../../apps/cli/README.md#run-a-loom) can explicitly run a local build or select an installed package, collect JSON input and answer questions in an interactive terminal. It uses the ordinary Kernel service, data root and result contracts. App run integration, CLI history/continuation commands and manual per-Loom data clearing are not implemented. Rebuilding does not clear data. See [status](status.md) before relying on client or recovery features.
+The [CLI](../../../apps/cli/README.md#run-a-loom) can run a local build or an installed package, collect JSON input, answer questions, read History and explicitly continue an eligible Workflow. It uses the ordinary Kernel service, data root and result contracts. App run integration and manual per-Loom data clearing are not implemented. Rebuilding does not clear data. See [status](status.md) before relying on client or recovery features.
 
 ## Directories and local access
 
@@ -120,7 +120,7 @@ CodeContext is the author-facing integration target. Workflow coordination does 
 
 ### Internal EXE result envelope
 
-Kernel wraps actual Code and Agent invocations in one internal result shape: `{ result, value?, metadata, agent? }`. `result` carries technical success/failure/cancellation; `value` is the validated business return when present; `metadata` is the diagnostic projection; optional `agent` facts contain the model/usage information collected by Kernel. Preparation failures before invocation are RUN failures, not fabricated EXE results.
+Kernel wraps actual Code and Agent invocations in one internal result shape: `{ result, value?, metadata, agent? }`. `result` carries technical success/failure/cancellation; `value` is the validated business return when present; `metadata` is the diagnostic projection; optional `agent` facts contain the model/usage information collected by Kernel. After a RUN is accepted, preparation can fail before any invocation; the failure is recorded on the RUN without creating an EXE.
 
 Loom authors do not return, import, unwrap or validate this envelope. `fn` returns its business value or throws an ordinary error. Its output schema sees only that business value, and Workflow output transforms likewise receive the business value, not Kernel metadata. An absent value remains distinct from `null`, `false`, zero or empty text. Failure/cancellation envelopes do not turn late or unvalidated data into a business value.
 
@@ -130,42 +130,40 @@ An Agent EXE may have several model rounds and Code tool calls. The host-side ad
 
 ### RUN state, updates and results
 
-Clients follow RUN state and read the current result when `resultReady` is true:
+Kernel reports whether this execution has a committed finalization: `{ kind: "open" }` or `{ kind: "ended", reason: "completed" | "failed" | "cancelled" }`. An open RUN may be preparing, waiting for an answer, cancelling or interrupted. Its phase, pending questions and files are separate facts. Loom code does not receive or set its RUN's technical conclusion.
 
 | Operation | Responsibility |
 | --- | --- |
 | `getRunState(runId)` | Current complete execution-state snapshot and a matching event cursor, for running or terminal RUNs |
 | `subscribeRunState(runId, { cursor, signal? })` | Ordered notifications after the required snapshot cursor, including across continuation. Only notifications with `updateState` change local state; see the [Kernel consumer example](../../../packages/kernel/README.md#following-the-state-of-one-run) |
 | `listHistory(runId)`, `getHistoryEntry(historyId)` | Read all summaries in commit order, then open a selected entry's detail; see [history and results](../../../packages/kernel/README.md#reading-history-and-results) |
-| `getRunResult(runId)` | Immediately distinguish a missing RUN, a result not yet ready, and a ready result |
+| `getRunOutcome(runId)` | Immediately returns `not-found`, `not-ready`, or `ready` with the current `outcome`, even without a subscription |
 
-Tests can use the Kernel's `waitRun(runId)` helper to await the finalized result for assertions.
+`listRuns({ status: "open" })` and `listRuns({ status: "ended" })` filter summaries by the same status. Tests can use `waitRun(runId)` to await the stored `RunResult`; the record-level `getRunResult` API also retains that shape.
 
 RunState is Kernel execution state, not the author's business `state`. It covers lifecycle/conclusion, source/identity, necessary invocation/progress/interaction/diagnostic information and result availability; it is not a dump of all historical events or business result bodies. The snapshot and cursor must describe the same consistent read point. Clients then resume after that cursor and apply typed changes to the matching part of their local state.
 
-The RUN terminal result has a task-level `value` and `files`; flat Workflow terminal commits supply that value.
-
-State events need the relevant changed data, not merely an execution ID that forces a refetch. Business result bodies do not travel through the state stream. On completion, a result-available notification enables a separate result read. A reconnect resumes from the last applied cursor; explicit replay gaps may require a fresh snapshot, not every ordinary event.
-
-`resultReady` distinguishes an unfinished RUN from a legitimate `void` business return. Confirmed file changes from a failed/cancelled RUN remain real facts. Workflow business values come from terminal Step commits, not the last EXE; project current outputs are not fabricated as this RUN's writes.
+Business result bodies do not travel through the state stream. A reconnect can read the current Outcome by ID, or continue from the last applied cursor; a replay gap requires a fresh snapshot. Continuing a failed Workflow under the same ID makes it `open` again and the current Outcome `not-ready`. Its earlier finalization stays in History.
 
 The initial timing choice is T1: derive RUN/phase/EXE-record spans from existing timestamps and phase events, without adding internal fn/schema/tool timing. A recorded EXE span is not pure fn or CPU time. In-progress elapsed display must distinguish an observation time from the last record update, and must not cause a server write/event every second. New timing-read fields remain to be finalized with the state/result projections.
 
 ### Business values and observations
 
-Code returns its direct business value. An Agent EXE keeps the validated text or structured result; the Agent entry's RUN exposes that result as `{ data: result }`. A Workflow uses its terminal Step result. Runtime consumes these according to the entry kind rather than guessing meaning from coincidentally named fields.
+`RunOutcome.value` is the Code return, the Agent's validated text or structured return, or the value of the terminal committed Workflow Step's `data` or `error` branch. Kernel removes only its own entry wrapper. Ordinary objects retain their keys; `null`, `false`, `0` and empty strings remain values. With no return, `value` is absent even when the RUN completed.
 
-Runtime separately owns task state, file references, elapsed time, model usage and execution history. `RunResult` exposes the business `value` independently of the technical result and `files`. The file list contains confirmed deliveries from `fs.save`, including on failure or cancellation. A Loom must not calculate framework totals, construct client URLs, or return a fabricated Kernel result envelope. Clients own presentation.
+Clients call `readLoomOutcome(outcome.value)` from the SDK. It recognizes the SDK's `intloom.loom-outcome/v1` format **at the root only** and ignores additional fields in known v1 objects. If it returns `undefined`, show the original text or JSON when a value exists. Unknown formats and malformed display fields do not affect the Run's technical conclusion. See [author-side examples](components.md#returning-a-result-for-people-and-programs).
+
+Kernel separately reports the Run's technical `status`, any technical `error`, confirmed `files` (including writes before failure or cancellation) and `outputs` from checking declared paths. A missing declared file is a check result. Neither that fact nor a business refusal changes a normal completion into a technical failure.
 
 A parent receives child business results after the child's runtime finalization. Child file references can be exposed in a readonly output-phase `step.childRun` view; its precise fields are not yet finalized. File references identify paths, not immutable historical file contents.
 
 ## Code invocation preparation
 
-After the Kernel validates its own request/transport structure and resolves a valid actual source and required directories, a requested invocation creates a `preparing` RUN. It can be observed and cancelled while definitions are loaded and the public input schema is evaluated. Invalid basic requests or unavailable sources are startup errors rather than fabricated business RUNs. Merely loading a local entry for selection still does not start a business RUN.
+Before creating a RUN, Kernel validates the request, resolves its source and required directories, and checks model settings for the Agent entry or all Agent Steps, including conditional branches. Missing purposes are returned together without a RUN ID. Selecting a Loom can show these requirements without running a Step. An accepted RUN starts in `preparing` and can be observed and cancelled while the public input schema is evaluated.
 
 Kernel validates public Code input before starting the actual Code invocation; input failure leaves the preparation failure on the RUN without invoking `fn` or inventing a Code EXE. Successful preparation creates the Code EXE and calls Exec. Kernel validates the returned output before proceeding with transformations or later flow. Kernel owns EXE/RUN conclusions and finalization; Exec does not own business-schema policy or decide task success just because `fn` returned.
 
-An Agent entry likewise stays in `preparing` while its public input and Agent request are prepared. Successful preparation starts one Agent EXE, not a Workflow. Kernel runs the configured model and validates the result before finishing the RUN. Missing model configuration or an unusable input, result schema or tool declaration can fail preparation without a model request or an EXE.
+An Agent entry likewise stays in `preparing` while its public input and Agent request are prepared. Successful preparation starts one Agent EXE, not a Workflow. Kernel runs the configured model and validates the result before finishing the RUN. An unusable input, result schema or tool declaration can still fail an accepted RUN without a model request or an EXE.
 
 Business data crossing process/persistence boundaries uses plain JSON-compatible values, including Exec's prepared input and raw returned result, with `void` additionally permitted as the absence of a business return. `null`, `false`, zero and empty text remain actual values. This does not imply lossy automatic conversion of arbitrary JavaScript instances or permission to return one and rely on a later schema to fix it.
 
@@ -177,6 +175,6 @@ Authors use normal errors and cooperate with cancellation through the supplied s
 
 Preparation, schema waiting and actual execution share RUN cancellation. Asynchronous parsing does not itself interrupt arbitrary callbacks; the host can terminate the managed process after its cancellation grace period. Closing an observation iterator stops observation only, not the task. There is no schema-specific timeout or retry policy.
 
-Explicit continuation of a supported Workflow uses the same RUN and original working-directory binding. It starts the failed or interrupted Step again, reusing committed steps. It does not restore JavaScript/model state or roll back files and Store operations; a repeated Step can write another file. Code and Agent entries have no continuation: a host can retrieve the original RUN input and start a new RUN.
+Explicit continuation of a supported Workflow uses the same RUN and original working-directory binding. Kernel checks the recorded Step in the current build, the whole Workflow's model requirements and the original canonical work directory before accepting the retry. A missing Step, missing settings, or a work directory that is gone or redirects elsewhere leaves the existing RUN and its outcome untouched. Reading results or settling a committed terminal Step needs no model. Continuation starts the failed or interrupted Step again, reusing committed steps. It does not restore JavaScript/model state or roll back files and Store operations; a repeated Step can write another file. Code and Agent entries have no continuation: a host can retrieve the original RUN input and start a new RUN.
 
-Continuation loads the original source and checks its identity and recorded Step position. Missing dependencies or an incompatible rebuild may require a new RUN; there are no old code snapshots. After an interruption the host must confirm that earlier processes stopped before continuing.
+Continuation loads the original source and checks its identity and recorded Step position. Missing dependencies or an incompatible rebuild may require a new RUN; there are no old code snapshots. After a host crash the local Kernel service checks its old worker and managed command groups. Once it confirms they stopped, it can settle the RUN from recorded facts without loading the original build or invoking a Step. Incomplete stop evidence leaves the result `not-ready`; only an explicit continuation can execute another Step.

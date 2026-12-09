@@ -31,7 +31,8 @@
   },
   "dependencies": {
     "@intloom/compiler": "workspace:*",
-    "@intloom/kernel": "workspace:*"
+    "@intloom/kernel": "workspace:*",
+    "@intloom/loom-sdk": "workspace:*"
   },
   "bin": {
     "intloom": "./dist/bin.js"

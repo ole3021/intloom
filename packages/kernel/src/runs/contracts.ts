@@ -24,6 +24,7 @@ import {
   type LoomBinding,
 } from "../installations/contracts.ts";
 import type { RunFile, RunResult } from "./result.ts";
+import type { RunStatus } from "../protocol/status.ts";
 import type { AgentFacts, ExeResult } from "../executions/contracts.ts";
 import { loomErrorDataSchema } from "../errors.ts";
 
@@ -159,19 +160,24 @@ export interface RunRecord {
   readonly result?: RunResult;
 }
 export interface RunQuery extends PageOptions {
+  readonly order?: "asc" | "desc";
   readonly loomId?: string;
   readonly phase?: RunPhase;
+  readonly status?: RunStatus["kind"];
 }
 export interface RunSummary
   extends Pick<
     RunRecord,
     "runId" | "loom" | "entryKind" | "phase" | "createdAt" | "updatedAt"
   > {
+  readonly status: RunStatus;
   readonly conclusion?: ExeResult["status"];
 }
 export const runQuerySchema = pageOptionsSchema.extend({
+  order: z.enum(["asc", "desc"]).default("asc"),
   loomId: loomIdSchema.optional(),
   phase: runPhaseSchema.optional(),
+  status: z.enum(["open", "ended"]).optional(),
 });
 export type RunEventInput =
   | { readonly type: "created"; readonly data: RunRecord }
@@ -303,7 +309,7 @@ export class RunInterruptedError extends Error {
   override readonly name = "RunInterruptedError";
   constructor(readonly run: RunRecord) {
     super(
-      `Run ${run.runId} was interrupted; confirm its processes stopped before finalizing`,
+      `Run ${run.runId} was interrupted; Kernel cannot verify that its previous worker and managed command groups have stopped`,
     );
   }
 }

@@ -7,6 +7,8 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -16,6 +18,8 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { archiveDependencies, root } from "./fixtures/framework-archives.mjs";
 import { verifyCliRuns } from "./fixtures/cli-runs.mjs";
+import { verifyCliRecovery } from "./fixtures/cli-recovery.mjs";
+import { verifyCliPackages } from "./fixtures/cli-packages.mjs";
 
 test("the 0.6 framework archives independently run the Loom examples and an installed project Loom", async (t) => {
   const scratch = mkdtempSync(join(tmpdir(), "intloom-authoring-"));
@@ -97,6 +101,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
       assert.deepEqual(installed.dependencies, {
         "@intloom/compiler": version,
         "@intloom/kernel": version,
+        "@intloom/loom-sdk": version,
       });
     if (["@intloom/loom-sdk", "@intloom/compiler"].includes(item.name)) {
       assert.ok(
@@ -137,11 +142,22 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     [
       "--input-type=module",
       "--eval",
-      `import assert from "node:assert/strict";import * as sdk from "@intloom/loom-sdk";import {readDefinition} from "@intloom/loom-sdk/framework";assert.deepEqual(Object.keys(sdk).sort(),["agent","code","workflow"]);assert.equal(readDefinition({main:sdk.code({fn(){}})},"main").kind,"code");`,
+      `import assert from "node:assert/strict";import * as sdk from "@intloom/loom-sdk";import {readDefinition} from "@intloom/loom-sdk/framework";assert.deepEqual(Object.keys(sdk).sort(),["agent","code","outcome","readLoomOutcome","workflow"]);assert.equal(readDefinition({main:sdk.code({fn(){}})},"main").kind,"code");`,
     ],
     authorOptions,
   );
   const cli = join(tools, "node_modules/.bin/intloom");
+  execFileSync(
+    process.execPath,
+    [
+      "--no-experimental-sqlite",
+      "--input-type=module",
+      "--eval",
+      `import {runStatusSchema} from "@intloom/kernel/protocol";
+    runStatusSchema.parse({kind:"ended",reason:"completed"});`,
+    ],
+    { ...authorOptions, cwd: tools },
+  );
   assert.match(execFileSync(cli, ["--help"], authorOptions), /Usage:/);
   const invalidProject = join(author, "invalid");
   mkdirSync(invalidProject);
@@ -187,6 +203,33 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
   }
 
   const builtPackages = {};
+  const starterName = "@intloom-fixture/greeting";
+  const starter = join(author, "new greeting");
+  const initialized = JSON.parse(
+    execFileSync(
+      cli,
+      ["dev", "init", "new greeting", "--name", starterName, "--json"],
+      authorOptions,
+    ),
+  );
+  assert.deepEqual(initialized, {
+    command: "dev init",
+    projectDir: realpathSync(starter),
+    result: { name: starterName },
+  });
+  const starterMetadata = JSON.parse(
+    readFileSync(join(starter, "package.json"), "utf8"),
+  );
+  assert.deepEqual(starterMetadata.dependencies, {
+    "@intloom/loom-sdk": version,
+  });
+  assert.equal(starterMetadata.private, true);
+  for (const command of ["check", "build"])
+    execFileSync(cli, [command, starter], authorOptions);
+  const starterArchive = packLoom(join(starter, "dist"));
+  assert.ok(starterArchive.files.some((file) => file.path === "src/main.d.ts"));
+  builtPackages[starterName] = `file:${join(scratch, starterArchive.filename)}`;
+  renameSync(starter, join(author, "moved-starter"));
   for (const { name, kind, entry, extra } of [
     { name: "hello-loom", kind: "code", entry: "hello", extra: [] },
     { name: "trip-planner-simple", kind: "agent", entry: "agent", extra: [] },
@@ -411,6 +454,42 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
   );
   const runtimeOptions = { cwd: runtime, env, encoding: "utf8" };
   execFileSync(process.execPath, [tsc, "-p", "tsconfig.json"], runtimeOptions);
+  const starterData = join(scratch, "starter-data");
+  try {
+    const { runId } = JSON.parse(
+      execFileSync(
+        cli,
+        [
+          "run",
+          "--package",
+          starterName,
+          "--global-modules-dir",
+          join(runtime, "node_modules"),
+          "--input",
+          '{"prompt":"Ada"}',
+          "--data-dir",
+          starterData,
+          "--json",
+        ],
+        runtimeOptions,
+      ),
+    );
+    assert.ok(runId);
+    const watched = execFileSync(cli, [runId, "--data-dir", starterData], {
+      ...runtimeOptions,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    assert.equal(watched.trim(), "Hello, Ada!");
+    t.diagnostic(
+      "Installed dev init: fresh Code source checked, built, packed and consumed with strict declarations and a Run from the independent installation.",
+    );
+  } finally {
+    execFileSync(
+      cli,
+      ["kernel", "stop", "--force", "--data-dir", starterData],
+      runtimeOptions,
+    );
+  }
   for (const args of [
     ["data-consumer.mjs"],
     ["run-consumer.mjs", join(author, "trip-planner-simple", "dist")],
@@ -422,7 +501,26 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
         timeout: 30_000,
       }).trim(),
     );
-  t.diagnostic(
-    await verifyCliRuns({ cli, author, runtime, tools, scratch, env }),
-  );
+  const dataDir = join(scratch, "cli-data");
+  try {
+    t.diagnostic(
+      await verifyCliRuns({
+        cli,
+        author,
+        runtime,
+        tools,
+        scratch,
+        dataDir,
+        env,
+      }),
+    );
+    t.diagnostic(await verifyCliRecovery(t, { cli, scratch, dataDir, env }));
+    t.diagnostic(await verifyCliPackages(t, { cli, scratch, env }));
+  } finally {
+    execFileSync(
+      cli,
+      ["kernel", "stop", "--force", "--data-dir", dataDir],
+      authorOptions,
+    );
+  }
 });

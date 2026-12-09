@@ -1,23 +1,29 @@
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { Peer, type RequestHandler } from "./protocol.ts";
+import { spawnTracked, type RegisterProcess } from "./spawn.ts";
 
 export async function launchExecution(options: {
   nodePath: string;
   workDir: string;
   env: Readonly<Record<string, string>>;
   handle: RequestHandler;
-  onProcess: (pid: number, active: boolean) => void;
+  registerProcess?: RegisterProcess;
 }) {
-  const child = spawn(
-    options.nodePath,
-    [fileURLToPath(new URL("./runner.js", import.meta.url))],
-    {
-      cwd: options.workDir,
-      env: options.env,
-      stdio: ["ignore", "pipe", "pipe", "ipc"],
-    },
+  const launch = spawnTracked(
+    () =>
+      spawn(
+        options.nodePath,
+        [fileURLToPath(new URL("./runner.js", import.meta.url))],
+        {
+          cwd: options.workDir,
+          env: options.env,
+          stdio: ["ignore", "pipe", "pipe", "ipc"],
+        },
+      ),
+    options.registerProcess,
   );
+  const { child } = launch;
   let failure: Error | undefined;
   let closed = false;
   const peer = new Peer(
@@ -41,16 +47,20 @@ export async function launchExecution(options: {
   child.on("error", (error) => {
     failure ??= error;
   });
-  if (child.pid) options.onProcess(child.pid, true);
   const done = new Promise<{
     code: number | null;
     signal: NodeJS.Signals | null;
     error?: Error;
-  }>((resolve) => {
+  }>((resolve, reject) => {
     child.on("close", (code, signal) => {
       closed = true;
       peer.close();
-      if (child.pid) options.onProcess(child.pid, false);
+      try {
+        launch.closed();
+      } catch (error) {
+        reject(error);
+        return;
+      }
       const error =
         failure ??
         (code !== 0
@@ -59,6 +69,13 @@ export async function launchExecution(options: {
       resolve({ code, signal, ...(error ? { error } : {}) });
     });
   });
+  try {
+    launch.started();
+  } catch (error) {
+    child.kill("SIGKILL");
+    await done;
+    throw error;
+  }
   return {
     peer,
     done,

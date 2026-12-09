@@ -1,4 +1,4 @@
-import { code, agent, workflow } from "@intloom/loom-sdk";
+import { code, agent, workflow, outcome } from "@intloom/loom-sdk";
 import { z } from "zod";
 
 const absolutePathSchema = z
@@ -137,7 +137,10 @@ const save = code({
           content,
           description: "Complete meeting minutes",
         });
-        return bullets;
+        return outcome({
+          summary: draft.bullets.map((bullet) => `- ${bullet}`).join("\n"),
+          items: [{ label: "Minutes", text: draft.title, path: filename }],
+        });
       } catch (error) {
         if (
           !(
@@ -170,7 +173,9 @@ export default workflow(inputSchema)
         material
           ? { data: material }
           : {
-              error: "The selected file contains no meeting text.",
+              error: outcome({
+                summary: "The selected file contains no meeting text.",
+              }),
               next: "_completed_",
             },
     },
@@ -185,7 +190,7 @@ export default workflow(inputSchema)
       transform: (result) =>
         result.valid
           ? { data: result }
-          : { error: result.reason, next: "_completed_" },
+          : { error: outcome({ summary: result.reason }), next: "_completed_" },
     },
   })
   .step("draft", {
@@ -239,9 +244,13 @@ export default workflow(inputSchema)
         verdict.passed
           ? { data: verdict }
           : {
-              error: verdict.issues
-                .map(({ problem, revision }) => `- ${problem} — ${revision}`)
-                .join("\n"),
+              error: outcome({
+                summary: "The revised minutes did not pass review.",
+                items: verdict.issues.map(({ problem, revision }) => ({
+                  label: problem,
+                  text: revision,
+                })),
+              }),
               next: "_completed_",
             },
     },

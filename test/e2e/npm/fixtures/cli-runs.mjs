@@ -10,6 +10,7 @@ import {
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
+import { verifyDeliveredFile } from "./cli-deliveries.mjs";
 
 export async function verifyCliRuns({
   cli,
@@ -17,20 +18,22 @@ export async function verifyCliRuns({
   runtime,
   tools,
   scratch,
+  dataDir,
   env,
 }) {
   const directory = join(scratch, "cli-runs");
   mkdirSync(directory);
-  const dataDir = join(directory, "data");
+  const scenario = join(directory, "current-scenario.json");
   const preloader = join(directory, "offline-fetch.mjs");
   writeFileSync(
     preloader,
     `import assert from "node:assert/strict";
     import {appendFileSync,readFileSync} from "node:fs";
-    const fixture=JSON.parse(readFileSync(process.env.INTLOOM_CLI_TEST_CASE,"utf8"));
-    let calls=0;
+    const transport=globalThis.fetch;
     globalThis.fetch=async(input,init)=>{
       const request=new Request(input,init);
+      if(new URL(request.url).hostname==="127.0.0.1")return transport(input,init);
+      const fixture=JSON.parse(readFileSync(process.env.INTLOOM_CLI_TEST_CASE,"utf8"));
       if(request.url==="https://wttr.in/?format=j1"){
         assert.equal(process.env.OPENAI_API_KEY,undefined,"Provider credentials must stay in the CLI host");
         appendFileSync(fixture.audit,JSON.stringify({kind:"weather"})+"\\n");
@@ -40,7 +43,8 @@ export async function verifyCliRuns({
       assert.equal(request.headers.get("authorization"),"Bearer offline-cli-fixture");
       const body=await request.json();
       assert.equal(body.model,"gpt-4o");
-      const next=fixture.responses[calls++];
+       const calls=readFileSync(fixture.audit,"utf8").trim().split("\\n").filter(Boolean).length+1;
+       const next=fixture.responses[calls-1];
       assert.ok(next,"Unexpected model call");
       if(next.includes) assert.ok(JSON.stringify(body).includes(next.includes));
       appendFileSync(fixture.audit,JSON.stringify({kind:"model",call:calls})+"\\n");
@@ -51,38 +55,70 @@ export async function verifyCliRuns({
     ...env,
     npm_config_prefix: join(directory, "unused-global-prefix"),
     OPENAI_API_KEY: "offline-cli-fixture",
+    INTLOOM_CLI_TEST_CASE: scenario,
     NODE_OPTIONS: `--import=${pathToFileURL(preloader).href}`,
   };
   const records = [];
-  function invocation(name, args, { input, responses = [], status = 0 } = {}) {
+  function invoke(args, { input } = {}) {
+    const completed = spawnSync(
+      cli,
+      [...args, "--data-dir", dataDir, "--json"],
+      {
+        cwd: runtime,
+        env: baseEnv,
+        encoding: "utf8",
+        timeout: 30_000,
+        ...(input === undefined ? {} : { input }),
+      },
+    );
+    assert.ifError(completed.error);
+    assert.equal(completed.signal, null, completed.stderr);
+    assert.ok(completed.stdout, completed.stderr);
+    return { status: completed.status, output: JSON.parse(completed.stdout) };
+  }
+  function checked(args, status = 0, options) {
+    const response = invoke(args, options);
+    assert.equal(response.status, status, JSON.stringify(response.output));
+    return response.output;
+  }
+  function resultFor(runId, status = 0) {
+    const deadline = Date.now() + 30_000;
+    do {
+      const read = invoke(["result", runId]);
+      if (read.status === 3) continue;
+      assert.equal(read.status, status, JSON.stringify(read.output));
+      assert.equal(read.output.result.outcome.runId, runId);
+      return read.output.result.outcome;
+    } while (Date.now() < deadline);
+    assert.fail(`No Outcome for ${runId}`);
+  }
+  function configure(settings) {
+    checked(["config", "set", "--input-file", "-"], 0, {
+      input: JSON.stringify(settings),
+    });
+  }
+  function invocation(
+    name,
+    args,
+    { input, responses = [], status = 0, outcomeStatus = 0 } = {},
+  ) {
     const audit = join(directory, `${name}-requests.jsonl`);
-    const scenario = join(directory, `${name}-scenario.json`);
     writeFileSync(audit, "");
     writeFileSync(scenario, JSON.stringify({ responses, audit }));
-    const options = {
-      cwd: runtime,
-      env: { ...baseEnv, INTLOOM_CLI_TEST_CASE: scenario },
-      encoding: "utf8",
-      timeout: 30_000,
-      ...(input === undefined ? {} : { input }),
-    };
     const command = [
       "run",
       ...args,
-      "--data-dir",
-      dataDir,
       "--env",
       "NODE_OPTIONS",
       "--env",
       "INTLOOM_CLI_TEST_CASE",
-      "--json",
     ];
-    const completed = spawnSync(cli, command, options);
-    assert.ifError(completed.error);
-    assert.equal(completed.signal, null, completed.stderr);
-    assert.equal(completed.status, status, completed.stdout + completed.stderr);
-    const output = JSON.parse(completed.stdout);
+    const output = checked(command, status, { input });
     assert.equal(output.command, "run");
+    if (status === 0)
+      assert.deepEqual(Object.keys(output).sort(), ["command", "runId"]);
+    const result =
+      status === 0 ? resultFor(output.runId, outcomeStatus) : undefined;
     const requests = readFileSync(audit, "utf8")
       .trim()
       .split("\n")
@@ -92,9 +128,11 @@ export async function verifyCliRuns({
       requests.filter(({ kind }) => kind === "model").length,
       responses.length,
     );
-    return { output, requests };
+    return { output: result ? { ...output, result } : output, requests };
   }
   const local = (name) => join(author, name, "dist");
+  // Install the offline model transport in the host; --env only configures Code.
+  checked(["kernel", "start"]);
   const nicknameFile = join(directory, "hello-input.json");
   writeFileSync(nicknameFile, JSON.stringify({ nickname: " CLI Ada " }));
   const hello = invocation("hello", [
@@ -102,7 +140,10 @@ export async function verifyCliRuns({
     "--input-file",
     nicknameFile,
   ]);
-  assert.equal(hello.output.result.execution.status, "succeeded");
+  assert.deepEqual(hello.output.result.status, {
+    kind: "ended",
+    reason: "completed",
+  });
   assert.match(hello.output.result.value, /CLI Ada/);
   assert.match(hello.output.result.value, /Offline City/);
   assert.deepEqual(hello.requests, [{ kind: "weather" }]);
@@ -116,21 +157,16 @@ export async function verifyCliRuns({
 
   const prompt = "Two ideas for Suzhou.";
   const suggestion = "Morning: a garden. Afternoon: a gallery.";
+  configure({ default: { id: "openai/gpt-4o" } });
   const simple = invocation(
     "simple-agent",
-    [
-      local("trip-planner-simple"),
-      "--input-file",
-      "-",
-      "--model",
-      "openai/gpt-4o",
-    ],
+    [local("trip-planner-simple"), "--input-file", "-"],
     {
       input: JSON.stringify({ prompt }),
       responses: [{ includes: prompt, value: suggestion }],
     },
   );
-  assert.deepEqual(simple.output.result.value, { data: suggestion });
+  assert.equal(simple.output.result.value, suggestion);
   records.push({
     result: simple.output.result,
     kind: "agent",
@@ -145,14 +181,53 @@ export async function verifyCliRuns({
   mkdirSync(minutes);
   writeFileSync(original, source);
   writeFileSync(meetingInput, JSON.stringify({ files: [original] }));
+  const emptyFile = join(directory, "empty-meeting.txt");
+  writeFileSync(emptyFile, "");
+  const emptyMeeting = [
+    local("meeting-notes"),
+    "--input",
+    JSON.stringify({ files: [emptyFile] }),
+  ];
+  configure({});
+  for (const [scenario, args] of [
+    ["trip", [local("trip-planner"), "--input", JSON.stringify({ prompt })]],
+    ["meeting", [local("meeting-notes"), "--input-file", meetingInput]],
+    ["empty-meeting", emptyMeeting],
+  ]) {
+    const { output, requests } = invocation(`missing-model-${scenario}`, args, {
+      status: 1,
+    });
+    assert.deepEqual(output, {
+      command: "run",
+      error: {
+        code: "CLI_ERROR",
+        message: "Missing model configuration: default",
+        details: { missingModels: ["default"] },
+      },
+    });
+    assert.deepEqual(requests, []);
+  }
+  configure({ default: { id: "openai/gpt-4o" } });
+  const retried = invocation("empty-meeting-configured", emptyMeeting);
+  assert.equal(retried.output.result.status.reason, "completed");
+  assert.equal(
+    retried.output.result.value.summary,
+    "The selected file contains no meeting text.",
+  );
+  assert.deepEqual(retried.requests, []);
+  records.push({
+    result: retried.output.result,
+    kind: "workflow",
+    source: "local-build",
+    exes: ["code"],
+    steps: ["prepare"],
+  });
   const meeting = invocation(
     "meeting",
     [
       local("meeting-notes"),
       "--input-file",
       meetingInput,
-      "--model",
-      "openai/gpt-4o",
       "--work-dir",
       minutes,
     ],
@@ -186,14 +261,37 @@ export async function verifyCliRuns({
       ],
     },
   );
-  assert.equal(meeting.output.result.execution.status, "succeeded");
-  assert.deepEqual(meeting.output.result.value, {
-    data: "- Confirm the rollout on Friday.",
+  assert.deepEqual(meeting.output.result.status, {
+    kind: "ended",
+    reason: "completed",
   });
+  assert.equal(
+    meeting.output.result.value.summary,
+    "- Confirm the rollout on Friday.",
+  );
+  assert.equal(meeting.output.result.workDir, realpathSync(minutes));
+  assert.equal(
+    join(
+      meeting.output.result.workDir,
+      meeting.output.result.value.items[0].path,
+    ),
+    meeting.output.result.files[0].path,
+  );
   assert.equal(meeting.output.result.files.length, 1);
   assert.match(
     readFileSync(meeting.output.result.files[0].path, "utf8"),
     /Ada will confirm the rollout on Friday/,
+  );
+  await verifyDeliveredFile({
+    cli,
+    dataDir,
+    directory,
+    env: baseEnv,
+    outcome: meeting.output.result,
+  });
+  assert.deepEqual(
+    checked(["result", meeting.output.result.runId]).result.outcome,
+    meeting.output.result,
   );
   records.push({
     result: meeting.output.result,
@@ -203,6 +301,13 @@ export async function verifyCliRuns({
     steps: ["prepare", "analyze", "draft", "review", "save"],
   });
 
+  checked(["kernel", "stop"]);
+  checked([
+    "kernel",
+    "start",
+    "--global-modules-dir",
+    join(runtime, "node_modules"),
+  ]);
   const global = invocation("global", [
     "--package",
     "@intloom-example/hello-loom",
@@ -223,7 +328,10 @@ export async function verifyCliRuns({
   const projectName = "@intloom-fixture/project-loom";
   writeFileSync(
     join(runtime, "intloom.json"),
-    JSON.stringify({ schemaVersion: "0.6", looms: { [projectName]: "1.2.3" } }),
+    JSON.stringify({
+      schemaVersion: "0.6",
+      looms: { [projectName]: "1.2.3" },
+    }),
   );
   const discovery = spawnSync("npm", ["root", "-g"], {
     cwd: runtime,
@@ -254,7 +362,7 @@ export async function verifyCliRuns({
     ],
     { status: 1 },
   );
-  assert.match(invalidGlobal.output.error.message, /global Looms/);
+  assert.match(invalidGlobal.output.error.message, /missing-modules/);
   assert.equal(
     readFileSync(join(runtime, "project-result.txt"), "utf8"),
     "CLI project",
@@ -275,9 +383,9 @@ export async function verifyCliRuns({
   const invalidInput = invocation(
     "invalid-input",
     [local("hello-loom"), "--input", '{"nickname":" "}'],
-    { status: 1 },
+    { outcomeStatus: 1 },
   );
-  assert.equal(invalidInput.output.result.execution.error.type, "validation");
+  assert.equal(invalidInput.output.result.error.type, "validation");
   records.push({
     result: invalidInput.output.result,
     kind: "code",
@@ -330,14 +438,13 @@ export async function verifyCliRuns({
     0,
     thinkingBuild.stdout + thinkingBuild.stderr,
   );
+  configure({ thinkingHigh: { id: "openai/gpt-4o" } });
   const thinkingRun = invocation(
     "thinking-agent",
     [
       join(thinking, "dist"),
       "--input",
       '{"prompt":"Confirm the selected thinking model."}',
-      "--thinking-high-model",
-      "openai/gpt-4o",
     ],
     {
       responses: [
@@ -348,9 +455,7 @@ export async function verifyCliRuns({
       ],
     },
   );
-  assert.deepEqual(thinkingRun.output.result.value, {
-    data: "Thinking model selected.",
-  });
+  assert.equal(thinkingRun.output.result.value, "Thinking model selected.");
   records.push({
     result: thinkingRun.output.result,
     kind: "agent",
@@ -377,7 +482,10 @@ export async function verifyCliRuns({
     join(controls, "src/main.ts"),
     `import {code} from "@intloom/loom-sdk";
     export default code({async fn(input,context){
-      if(input.prompt==="ask") return context.user.ask({mode:"confirm",question:"Continue?"});
+      if(input.prompt==="ask") {
+        while(!await context.fs.stat({path:"permit-question"})) await new Promise(r=>setTimeout(r,20));
+        return context.user.ask({mode:"confirm",question:"Continue?",allowDefer:true});
+      }
       if(context.mode!=="run") throw new Error("Expected Run");
       await context.process.run({command:${JSON.stringify(process.execPath)},args:["-e",${JSON.stringify(commandScript)}],cwd:context.workDir,timeoutMs:undefined});
       return "Command ended";
@@ -391,14 +499,61 @@ export async function verifyCliRuns({
   });
   assert.ifError(built.error);
   assert.equal(built.status, 0, built.stdout + built.stderr);
-  const question = invocation(
-    "question",
-    [join(controls, "dist"), "--input", '{"prompt":"ask"}'],
-    { status: 1 },
+  const questionRun = checked(
+    [
+      "run",
+      join(controls, "dist"),
+      "--work-dir",
+      directory,
+      "--input-file",
+      "-",
+    ],
+    0,
+    { input: '{"prompt":"ask"}' },
   );
-  assert.equal(question.output.result.execution.status, "cancelled");
+  const { runId } = questionRun;
+  assert.ok(runId);
+  assert.deepEqual(checked(["result", runId], 3).result, {
+    status: "not-ready",
+  });
+  assert.deepEqual(
+    checked(["state", runId]).result.snapshot.state.questions,
+    [],
+  );
+  writeFileSync(join(directory, "permit-question"), "");
+  let question;
+  const deadline = Date.now() + 15_000;
+  while (!question && Date.now() < deadline)
+    [question] = checked(["state", runId]).result.snapshot.state.questions;
+  assert.ok(question);
+  const { questionId } = question;
+  const invalidAnswer = checked(["answer", questionId, "true"], 2);
+  assert.ok(invalidAnswer.error.message.includes(questionId));
+  const deferred = checked(["answer", questionId, "/defer"]);
+  assert.equal(deferred.result.question.questionId, questionId);
+  assert.equal(deferred.result.question.status, "deferred");
+  assert.match(checked(["kernel", "stop"], 1).error.message, /--force/);
+  checked(["answer", questionId, "/true"]);
+  const answerOutcome = resultFor(runId);
+  assert.deepEqual(answerOutcome.value, { status: "answered", value: true });
+  assert.equal(
+    checked(["answer", questionId, "/false"], 1).result.status,
+    "answered",
+  );
+  assert.equal(
+    checked(["state", runId]).result.snapshot.state.recordedQuestions[0].status,
+    "answered",
+  );
+  const entries = checked(["history", runId]).result.entries;
+  assert.equal(
+    entries.filter(
+      (entry) => entry.type === "answer" && entry.status === "accepted",
+    ).length,
+    1,
+  );
+  assert.deepEqual(checked(["result", runId]).result.outcome, answerOutcome);
   records.push({
-    result: question.output.result,
+    result: answerOutcome,
     kind: "code",
     source: "local-build",
     exes: ["code"],
@@ -415,23 +570,17 @@ export async function verifyCliRuns({
         audit: join(directory, "signal-requests.jsonl"),
       }),
     );
-    const child = spawn(
-      cli,
-      [
-        "run",
-        join(controls, "dist"),
-        "--work-dir",
-        workDir,
-        "--data-dir",
-        dataDir,
-        "--json",
-      ],
-      {
-        cwd: runtime,
-        env: { ...baseEnv, INTLOOM_CLI_TEST_CASE: scenario },
-        stdio: ["ignore", "pipe", "pipe"],
-      },
-    );
+    const { runId } = checked([
+      "run",
+      join(controls, "dist"),
+      "--work-dir",
+      workDir,
+    ]);
+    const child = spawn(cli, [runId, "--data-dir", dataDir], {
+      cwd: runtime,
+      env: { ...baseEnv, INTLOOM_CLI_TEST_CASE: scenario },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
     let stdout = "";
     let stderr = "";
     let commandPid;
@@ -445,12 +594,12 @@ export async function verifyCliRuns({
       child.once("error", reject);
       child.once("close", (code, signal) => resolve({ code, signal }));
     });
-    const timeout = setTimeout(() => child.kill("SIGKILL"), 20_000);
+    const timeout = setTimeout(() => child.kill("SIGKILL"), 25_000);
     try {
       const marker = join(workDir, "command.pid");
       const deadline = Date.now() + 15_000;
       while (
-        !existsSync(marker) &&
+        (!existsSync(marker) || !stderr.includes("Status: open")) &&
         child.exitCode === null &&
         child.signalCode === null &&
         Date.now() < deadline
@@ -461,13 +610,16 @@ export async function verifyCliRuns({
       child.kill("SIGINT");
       const exit = await closed;
       assert.deepEqual(exit, { code: 130, signal: null }, stdout + stderr);
-      const output = JSON.parse(stdout);
-      assert.equal(output.command, "run");
-      assert.equal(output.result.execution.status, "cancelled");
+      assert.deepEqual(checked(["result", runId], 3).result, {
+        status: "not-ready",
+      });
+      assert.equal(checked(["cancel", runId]).result.status, "requested");
+      const result = resultFor(runId, 1);
+      assert.equal(result.status.reason, "cancelled");
       assert.throws(() => process.kill(commandPid, 0), { code: "ESRCH" });
       commandPid = undefined;
       records.push({
-        result: output.result,
+        result,
         kind: "code",
         source: "local-build",
         exes: ["code"],
@@ -488,29 +640,38 @@ export async function verifyCliRuns({
   }
 
   const expected = join(directory, "records.json");
+  checked(["kernel", "stop"]);
+  assert.deepEqual(checked(["kernel", "status"]).result, {
+    status: "stopped",
+  });
+  assert.deepEqual(checked(["result", runId]).result.outcome, answerOutcome);
+  checked(["kernel", "stop"]);
   writeFileSync(expected, JSON.stringify(records));
   const readback = join(runtime, "cli-readback.mjs");
   writeFileSync(
     readback,
     `import assert from "node:assert/strict";
     import {readFile} from "node:fs/promises";
-    import {startServer,runResultSchema} from "@intloom/kernel";
+    import {startServer} from "@intloom/kernel";
+    import {runOutcomeSchema} from "@intloom/kernel/protocol";
     const [dataDir,expected]=process.argv.slice(2);
     const records=JSON.parse(await readFile(expected,"utf8"));
     const kernel=await startServer({dataDir});
-    try{for(const item of records){
-      const result=runResultSchema.parse(item.result);
-      assert.deepEqual(await kernel.getRunResult(result.runId),{status:"ready",result});
+    try{
+      assert.equal((await kernel.listRuns({limit:records.length+1})).entries.length, records.length);
+      for(const item of records){
+      const result=runOutcomeSchema.parse(item.result);
+      assert.deepEqual(await kernel.getRunOutcome(result.runId),{status:"ready",outcome:result});
       const run=await kernel.getRun(result.runId);
       assert.equal(run.entryKind,item.kind);assert.equal(run.phase,"finished");assert.equal(run.loom.source,item.source);
-      assert.deepEqual(run.result,result);assert.deepEqual(run.processes,[]);assert.deepEqual(run.cleanupFailures,[]);
+      assert.deepEqual((await kernel.getRunState(run.runId)).state.status,result.status);assert.deepEqual(run.processes,[]);assert.deepEqual(run.cleanupFailures,[]);
       if(item.input)assert.deepEqual(run.input,item.input);
       const {entries:exes}=await kernel.listExes({runId:result.runId});
       assert.deepEqual(exes.map(exe=>exe.kind),item.exes);
       for(const exe of exes){assert.ok(exe.completion);if(exe.kind==="agent")assert.equal(exe.completion.agent.usage.totalTokens,15);}
       if(item.steps)assert.deepEqual(Object.keys(run.workflow.steps),item.steps);
       const history=await kernel.listHistory(result.runId);assert.equal(history.at(-1).type,"finished");
-      assert.deepEqual((await kernel.getHistoryEntry(history.at(-1).historyId)).data,result);
+      assert.deepEqual((await kernel.getHistoryEntry(history.at(-1).historyId)).data,run.result);
       for(const file of result.files)assert.match(await readFile(file.path,"utf8"),/Ada will confirm the rollout on Friday/);
     }}finally{await kernel.stop();}
     console.log("Archived CLI Run, EXE, source binding, Step and file records passed.");`,
@@ -523,5 +684,5 @@ export async function verifyCliRuns({
   });
   assert.ifError(persisted.error);
   assert.equal(persisted.status, 0, persisted.stdout + persisted.stderr);
-  return `Archived CLI Code, Agent, Workflow, thinking model selection, global/project npm, input/error and cancellation cases passed (${records.length} persisted Runs; offline model/weather responses).`;
+  return `Installed CLI: submit/exit, answer by ID, detach/cancel, restart and readback passed (${records.length} persisted Runs; offline model/weather responses).`;
 }

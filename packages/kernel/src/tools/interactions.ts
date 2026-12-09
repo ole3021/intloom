@@ -10,6 +10,7 @@ import {
   type JsonValue,
   type UserTools,
 } from "@intloom/loom-sdk/framework";
+import { LoomError } from "../errors.ts";
 
 export interface PendingQuestion {
   readonly questionId: string;
@@ -102,11 +103,23 @@ export function createQuestionQueue(
     let interaction: PendingQuestion;
     if (submission.status === "deferred") {
       if (!question.allowDefer)
-        throw new Error("This question does not allow deferring");
+        throw new LoomError(
+          "validation",
+          "This question does not allow deferring",
+          {
+            details: { questionId: id },
+          },
+        );
       interaction = { ...pending.interaction, status: "deferred" };
     } else if (submission.status === "skipped") {
       if (!question.allowSkip)
-        throw new Error("This question does not allow skipping");
+        throw new LoomError(
+          "validation",
+          "This question does not allow skipping",
+          {
+            details: { questionId: id },
+          },
+        );
       return accept(submission);
     } else {
       const answer = pending.schema.safeParse(submission.value);

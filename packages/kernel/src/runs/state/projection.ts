@@ -2,13 +2,13 @@ import type { DatabaseSync } from "node:sqlite";
 import { isDeepStrictEqual } from "node:util";
 import type { AgentFacts, ExeResult } from "../../executions/contracts.ts";
 import type { RunRecord } from "../contracts.ts";
-import {
-  summarizeExes,
-  type ExeState,
-  type RunState,
-  type RunStateChange,
-  type RunStateFields,
-} from "./view.ts";
+import { runStatus } from "../outcome.ts";
+import type {
+  ExeState,
+  RunState,
+  RunStateChange,
+  RunStateFields,
+} from "../../protocol/event.ts";
 
 function exeStates(database: DatabaseSync, runId: string) {
   const receipts = new Map<string, AgentFacts>();
@@ -59,7 +59,30 @@ function exeStates(database: DatabaseSync, runId: string) {
   return executions;
 }
 
-function stateFields(run: RunRecord): RunStateFields {
+function summarizeExes(exes: readonly ExeState[]) {
+  const usage: RunState["usage"] = {};
+  let agentExes = 0;
+  for (const exe of exes) {
+    if (exe.kind !== "agent") continue;
+    agentExes++;
+    for (const field of [
+      "inputTokens",
+      "outputTokens",
+      "totalTokens",
+    ] as const) {
+      const count = exe.usage?.[field];
+      if (count === undefined) continue;
+      const previous = usage[field];
+      usage[field] = {
+        known: (previous?.known ?? 0) + count,
+        reportedBy: (previous?.reportedBy ?? 0) + 1,
+      };
+    }
+  }
+  return { exes, agentExes, usage };
+}
+
+function stateFields(run: RunRecord): Omit<RunStateFields, "status"> {
   const { workflow, result } = run;
   return {
     phase: run.phase,
@@ -77,6 +100,7 @@ function stateFields(run: RunRecord): RunStateFields {
     questions: run.questions.filter(
       ({ status }) => status === "pending" || status === "deferred",
     ),
+    recordedQuestions: run.questions,
     ...(run.interruption && { interruption: run.interruption }),
     cleanupFailures: run.cleanupFailures,
     files: run.files,
@@ -101,6 +125,7 @@ export function projectRunState(
     entryKind: run.entryKind,
     loom: run.loom,
     createdAt: run.createdAt,
+    status: runStatus(run.result?.execution.status),
     ...stateFields(run),
     ...summarizeExes(executions),
   };
@@ -120,7 +145,7 @@ export function recordStateChange(
     const previous = stateFields(before);
     const current = stateFields(after);
     for (const [key, value] of Object.entries(current)) {
-      if (!isDeepStrictEqual(previous[key as keyof RunStateFields], value))
+      if (!isDeepStrictEqual(previous[key as keyof typeof previous], value))
         Object.assign(set, { [key]: value });
     }
     for (const key of [

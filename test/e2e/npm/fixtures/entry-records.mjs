@@ -14,10 +14,8 @@ export async function assertEntryRecords(kernel, kind, result) {
   assert.equal(exeRecord.parentId, undefined);
   assert.deepEqual((await kernel.listExes({ runId })).entries, [exeRecord]);
   assert.deepEqual(exeRecord.completion.result, result.execution);
-  assert.deepEqual(
-    exeRecord.completion.value,
-    kind === "code" ? result.value : result.value.data,
-  );
+  const { outcome } = await kernel.getRunOutcome(runId);
+  assert.deepEqual(exeRecord.completion.value, outcome.value);
 
   const events = await kernel.listHistory(runId);
   assert.equal(events[0].type, "created");

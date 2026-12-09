@@ -1,4 +1,4 @@
-import { mkdir, realpath, stat } from "node:fs/promises";
+import { access, constants, mkdir, realpath, stat } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import {
@@ -12,6 +12,7 @@ import {
 import { z } from "zod";
 import type { LoomInput } from "@intloom/loom-sdk/framework";
 import type { LoomBinding } from "./installations/contracts.ts";
+import { LoomError } from "./errors.ts";
 
 export interface DataOptions {
   readonly dataDir?: string;
@@ -27,22 +28,41 @@ export function isWithin(directory: string, path: string): boolean {
   );
 }
 
-export async function resolveWorkDirectory(directory: string, dataDir: string) {
+export async function resolveDirectory(directory: string) {
   const actual = await realpath(resolve(directory));
-  if (!(await stat(actual)).isDirectory() || isWithin(dataDir, actual))
-    throw new Error("Expected a directory outside Kernel data");
+  if (!(await stat(actual)).isDirectory())
+    throw new Error("Expected a directory");
+  await access(actual, constants.X_OK);
   return actual;
+}
+
+export async function resolveWorkDirectory(directory: string, dataDir: string) {
+  try {
+    const actual = await resolveDirectory(directory);
+    if (isWithin(dataDir, actual))
+      throw new Error("Expected a directory outside Kernel data");
+    return actual;
+  } catch (cause) {
+    throw new LoomError("validation", "Invalid workDir", {
+      cause,
+      info: "Choose an existing working directory outside Kernel data.",
+    });
+  }
 }
 
 export function projectConfigFile(projectDir: string) {
   return join(projectDir, "intloom.json");
 }
 
-export async function dataRoot(options: DataOptions): Promise<string> {
+export function dataDirectory(options: DataOptions): string {
   const parsed = z
     .strictObject({ dataDir: z.string().min(1).optional() })
     .parse(options);
-  const directory = resolve(parsed.dataDir ?? join(homedir(), ".intloom"));
+  return resolve(parsed.dataDir ?? join(homedir(), ".intloom"));
+}
+
+export async function dataRoot(options: DataOptions): Promise<string> {
+  const directory = dataDirectory(options);
   await mkdir(directory, { recursive: true });
   return realpath(directory);
 }

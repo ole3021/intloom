@@ -4,6 +4,19 @@ The CLI checks and builds Loom packages with Compiler, and runs built or install
 
 ## Check and build
 
+Create a new standalone Code Loom with the installed CLI:
+
+```sh
+intloom dev init ./my-greeting --name @example/my-greeting
+cd my-greeting
+npm install
+intloom check
+intloom build
+intloom run ./dist --input '{"prompt":"Ada"}'
+```
+
+`dev init` writes a private source package with a user README, `loom.yaml`, a Code entry and a dependency on the matching SDK. It uses the directory name when `--name` is omitted and refuses existing destinations. It does not install dependencies or start Kernel. With `--json`, success includes `projectDir` and `result.name`. See [independent package verification](../../docs/loom-authoring/references/authoring.md#5-verify-what-will-be-delivered) to test a packed build.
+
 ```sh
 intloom check ./my-loom
 intloom build ./my-loom
@@ -18,20 +31,31 @@ Text output reports `Checked <absolute project path>` or `Built <absolute output
 
 ## Run a Loom
 
-Run uses Kernel's macOS and Linux runtime. Choose an existing build explicitly:
+On macOS or Linux, `run` submits to the local Kernel and prints the accepted Run ID. A second CLI can use that ID after the first has exited:
 
 ```sh
-intloom run ./my-loom/dist --input '{"nickname":"Ada"}'
+run_id=$(intloom run ./my-loom/dist --input '{"nickname":"Ada"}')
+intloom state "$run_id"
+intloom result "$run_id"
 ```
 
-Or select an npm-installed package:
+To run a standalone npm Loom, supply its name or an exact version:
+
+```sh
+intloom run @example/welcome-loom --input '{"nickname":"Ada"}'
+intloom run @example/welcome-loom@2.0.0 --input '{"nickname":"Ada"}'
+```
+
+A bare name uses the installed version without checking the registry. If the package is absent, Kernel asks npm to install the bare name, using npm's configured tag. An exact version authorizes a global install, upgrade or downgrade in the service's selected prefix. The version stays installed after the Run. A broken installation, a load error, or a prefix Kernel cannot match is reported without starting a Run. Existing directories keep their path meaning; use `./name` to unambiguously select a local build.
+
+To select **only an existing installation**, including a project Loom:
 
 ```sh
 intloom run --package @example/welcome-loom --input '{"nickname":"Ada"}'
 intloom run --package @example/project-loom --project ./my-project --input-file input.json
 ```
 
-The package form uses Kernel's [discovery and project dependency rules](../../docs/loom-authoring/references/runtime.md#package-discovery-and-dependencies). Global packages are located using `npm root -g`. If that directory does not exist, `--project` can still select an enabled, locally installed Loom. An explicit `--global-modules-dir` must point to a readable modules directory. The directory form selects a standalone local build. Run does not build source, install packages or publish anything.
+The package form uses Kernel's [discovery and project dependency rules](../../docs/loom-authoring/references/runtime.md#package-discovery-and-dependencies). The service discovers global packages using `npm root -g` at startup. A project can still use its own installation when there is no global directory. To select a different global root, start that directory's Kernel with `kernel start --global-modules-dir DIR`. `--package` selects an existing installation.
 
 | Option | Meaning |
 | --- | --- |
@@ -42,28 +66,41 @@ The package form uses Kernel's [discovery and project dependency rules](../../do
 | `--input-file FILE` | Read JSON from a UTF-8 file; `-` reads stdin |
 | `--work-dir DIR` | Select a standalone Loom's business working directory; cannot be combined with `--project` |
 | `--data-dir DIR` | Select the Kernel data directory; the default is `~/.intloom` |
-| `--model PROVIDER/MODEL` | Override the default model for this invocation |
-| `--thinking-low-model PROVIDER/MODEL` | Override the model for Agents declaring low thinking |
-| `--thinking-medium-model PROVIDER/MODEL` | Override the model for Agents declaring medium thinking |
-| `--thinking-high-model PROVIDER/MODEL` | Override the model for Agents declaring high thinking |
 | `--env NAME` | Pass a named host environment variable to Code; repeat for multiple variables |
-| `--json` | Write the complete Run result as JSON |
+| `--json` | Write `{"command":"run","runId":"…"}` on acceptance |
 
 Choose at most one input option. Omission supplies `{}`; a Loom may reject that input. JSON strings, numbers, arrays and other JSON values are passed without wrapping them in a `prompt` object. Files and stdin must contain valid UTF-8. The CLI rejects invalid encoding or malformed JSON before opening the Kernel data directory; valid JSON may still fail the Loom's input schema. Relative CLI paths resolve against the caller's working directory. Paths inside a JSON business input follow that Loom's contract; the CLI does not rewrite them.
 
-Agent runs need a model for their declared purpose: `--model` selects the default, while the three `--thinking-*-model` options select low, medium and high thinking models. These options choose models; they do not change an Agent's thinking level. Unspecified purposes inherit saved Kernel settings. Thinking purposes do not fall back to the default model. For example, `intloom run ./my-loom/dist --thinking-high-model openai/gpt-4o --input-file input.json` configures an Agent that declares high thinking.
+Kernel checks the model purposes required by the whole Loom before accepting a Run. A missing purpose produces an error without a Run ID. Use `intloom config show` to see saved global settings, or select `--project DIR` or `--loom BUILT_DIR` for that scope. `config set` replaces the selected scope; `{}` clears it. For example, to configure the default model just for one standalone build:
 
-Set the provider's required credentials in the process environment. The CLI does not load `.env` automatically. Code-only runs need no model. Model overrides are not saved. See [Kernel settings](../../packages/kernel/README.md#settings-and-directories) for inheritance and working-directory rules.
+```sh
+printf '%s\n' '{"default":{"id":"openai/gpt-4o"}}' |
+  intloom config set --loom ./my-loom/dist --input-file -
+```
 
-Code workers receive Kernel's baseline environment and any variables explicitly selected with `--env`. For example, `--env SERVICE_API_KEY` passes the existing host variable. A missing variable or a `NAME=value` argument is an input error; the diagnostic does not print the supplied value. Model provider credentials normally stay in the host process and do not need `--env`.
+Use `config show --effective` for model IDs, capabilities and the scope supplying each value. Add `--project DIR` for that project's view. To inspect a particular build or installed package, use `--loom TARGET`; for an enabled project package add `--project DIR`. The selected Loom's report also includes its actual binding, required and missing model purposes, and the working-directory choice (`project`, `request`, saved `loom`, per-`run`, or `required`). `--work-dir DIR` previews a one-time standalone directory. These reads do not install a package or create a Run. `config set --loom PACKAGE_NAME` saves settings for that standalone npm installation.
 
-The CLI follows the Run until its result is ready. An interactive terminal can answer text, confirmation, single-choice and multiple-choice questions. Use a JSON argument or input file for a Run that may ask questions; `--input-file -` consumes stdin for JSON and cannot also collect answers. If a Run needs an answer without an available interactive terminal, the CLI cancels it and exits 1. Ctrl-C and SIGTERM request cancellation, wait for cleanup, and exit 130 and 143 respectively. Run records remain in the selected data directory; the CLI does not clear them after execution. Desktop integration and CLI history/continuation commands are not available.
+The shared service uses saved settings. The old `run --model` and `--thinking-*-model` switches report a migration error. Set provider credentials in the environment that **starts the Kernel**. Code-only Runs need no model. See [Kernel settings](../../packages/kernel/README.md#settings-and-directories) for inheritance and working-directory rules.
 
-Each data directory allows one active scheduling host. Two concurrent CLI runs cannot share the same `--data-dir`, including the default `~/.intloom`; the second reports that the directory is occupied. Run them sequentially, or choose separate data directories with separate settings, Store and history. The CLI does not provide a shared daemon or queue.
+Code workers receive Kernel's baseline environment and any variables explicitly selected with `--env`. For example, `--env SERVICE_API_KEY` passes the invoking shell's value to this Run. If that command starts Kernel, the selected names are omitted from the new service's environment. A missing variable or a `NAME=value` argument is an input error; the diagnostic does not print the supplied value. Model provider credentials normally stay in the host process and do not need `--env`.
 
-Text mode writes the business value to stdout. The Run ID, technical status and file paths go to stderr in both output modes. Confirmed file writes appear as `Delivered: <path>`; available declared artifacts appear as `Output <name>: <path>`, including when Code returns no value. A technical success does not certify business quality: inspect the value and delivered files, especially model-generated content.
+## Find a Run and answer a question
 
-Human error output includes an available underlying cause message, such as a missing file's path, followed by guidance and validation issues. It does not dump error stacks or arbitrary diagnostic details. JSON mode preserves Kernel's complete result.
+`intloom runs` lists Runs newest first. Use `--limit N` and `--cursor CURSOR` to page, or `--active` for the Runs scheduled by the current service. `intloom history RUN_ID` reads the Run's complete history in recording order. `state` reads once; `intloom RUN_ID` follows updates and allows interactive answers. Opening a Run, exhausting stdin or pressing Ctrl-C leaves the Run and its questions in place. `intloom` in a terminal lets you select a Loom; a built directory or project can also be opened directly.
+
+At the Loom selection or input prompt, EOF leaves without submitting a Run. At a stop or restart confirmation, EOF keeps the active service running. Ctrl-C interrupts either prompt with exit code `130`.
+
+`intloom answer QUESTION_ID ANSWER` needs only the question ID from `state`. For confirmation use `/true` or `/false`; for a single choice use its stable value, and for multiple choices a JSON array such as `'["rail","walk"]'`. A leading `//` escapes a literal slash. Use `/skip`, `/defer` or `/custom 'your text'` where the question allows it. A deferred or invalid submission keeps the same question ID. Once an answer has been accepted it cannot be replaced. A question in a finished Loom's business output has no such ID.
+
+`intloom cancel RUN_ID` requests cancellation; the final technical conclusion comes from Kernel. After a host crash the new service checks the old worker and its managed command groups. While a group still exists, `result` stays `not-ready`. Once Kernel verifies they all stopped, it settles the Run from its records without executing the Loom. Older Runs or incomplete launch records can remain `not-ready`. Only `intloom resume RUN_ID` retries an eligible Workflow Step, using the original Run ID, package and work directory.
+
+`result` text mode prints the Loom's summary and ordered items or its ordinary text/JSON value. `Location:` resolves a Loom-supplied path against the Run's working directory. `Delivered:` reports a confirmed write, and `Output` a declared path found at finalization. These receipts do not guarantee that the file is still present.
+
+In a terminal, `intloom RUN_ID` offers numbered choices for delivered files Kernel can still read inside the Run's working directory. Enter a number to open one using macOS `open` or Linux `xdg-open` in your desktop session. Press Enter to leave without opening anything. Kernel checks the receipt and resolves the path again when you select it. Moving a file or losing access does not change the recorded Outcome. `intloom result RUN_ID` remains a single read.
+
+## Manage the local Kernel
+
+Run, query and settings commands acquire the same persistent service for their `--data-dir`. `kernel status` only probes; `kernel start` starts or reuses the service. The service stays running when clients exit. `kernel stop` and `kernel restart` list active Runs and ask before cancelling them. In a script use `--force` to agree to cancel **all active Runs of that instance**. A normal stop waits for cleanup. Service operations, Run requests and events use the same loopback HTTP port, without a token or login.
 
 ## JSON, help and exit codes
 
@@ -75,14 +112,17 @@ For a valid `check` or `build` operation, `--json` writes one object to stdout:
 
 `result` is the unmodified Compiler result, including its issues on failure. An issue's relative `file` is resolved against `projectDir`. An unexpected command failure instead returns `error: { "code": "CLI_ERROR", "message": "..." }` in place of `result`.
 
-For a completed Run, JSON output is `{ "command": "run", "result": RunResult }`. The result retains the technical conclusion, business value and file receipts; see [Kernel results](../../packages/kernel/README.md#reading-history-and-results). Before a Run result is available, JSON failures use `{ "command": "run", "error": { "code": "CLI_ERROR", "message": "..." } }`. Invalid UTF-8, malformed JSON and invalid `--env` selections use `INPUT_ERROR` and exit 2. Argument-parsing errors instead produce a usage error on stderr and exit 2, even when `--json` is present. Help and version output are text.
+Migrate scripts that previously read a final value from `run --json`: take its `runId`, then call `result RUN_ID --json`. The `result` field is `{ "status": "not-ready" }`, `{ "status": "not-found" }` or `{ "status": "ready", "outcome": … }`. A ready `result.outcome` is the complete [Kernel Outcome](../../packages/kernel/README.md#reading-history-and-results); `value` can be absent or explicitly `null`. Check `result.outcome.status.reason` for the technical conclusion.
+
+Before an Outcome is available, JSON failures use `{ "command": "run", "error": { "code": "CLI_ERROR", "message": "..." } }`. Invalid UTF-8, malformed JSON and invalid `--env` selections use `INPUT_ERROR` and exit 2. Argument-parsing errors instead produce a usage error on stderr and exit 2, even when `--json` is present. Help and version output are text.
 
 | Exit code | Meaning |
 | --- | --- |
-| `0` | Check/build succeeded, or the Run succeeded without a Workflow business error or incomplete declared outputs |
-| `1` | Check/build or Run failed; a Workflow business error or incomplete declared outputs also exits 1 |
+| `0` | Request succeeded; for `run` this means accepted, for `result` a technically completed Run |
+| `1` | Command failure, missing Run/question, unconfirmed stop, or a failed/cancelled Outcome |
 | `2` | Unsupported command, invalid arguments, invalid input encoding or JSON, or an invalid environment variable selection |
-| `130` / `143` | Run cancelled by SIGINT / SIGTERM |
+| `3` | `result` was read successfully but the Outcome is not ready |
+| `130` / `143` | CLI interrupted by SIGINT / SIGTERM |
 
 Use `intloom --help`, `intloom help run`, `intloom check --help` or `intloom --version`. Help and version do not load Compiler or Kernel.
 
@@ -100,6 +140,6 @@ intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 
 The global development launcher preserves the caller's working directory and points to this checkout. The `intloom` npm launcher delegates to the matching `@intloom/cli` version. See [development and verification](../../docs/maintainers/development.md).
 
-`src/bin.ts` connects process I/O to `src/command.ts`, which owns argument parsing, author commands and diagnostics. `src/run.ts` adapts the Kernel service to terminal input, questions, cancellation and results. Compiler owns preparation; Kernel owns execution and persistent facts. Both are direct CLI dependencies. Looms declare their own runtime and public-declaration dependencies, including SDK when referenced; installing the CLI does not supply a Loom's missing dependencies.
+`src/bin.ts` connects process I/O to `src/command.ts`. `src/run.ts` submits to `@intloom/kernel/client`; `src/manage.ts` handles one-shot queries and service commands, and `src/interactive.ts` follows a Run. `src/io.ts` owns command signals and line prompts; `src/input.ts` and `src/output.ts` own input and output representations. Compiler owns preparation; Kernel owns execution and persistent facts. Looms declare their own runtime and public-declaration dependencies.
 
 Package tests cover command parsing, the development launcher and real Kernel runs, including inputs, questions, cancellation and result reporting. Root archive-consumer checks install the launcher and its dependencies independently. Keep those checks distinct from real provider or business-quality verification.

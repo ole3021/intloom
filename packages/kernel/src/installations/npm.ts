@@ -3,6 +3,12 @@ import { dirname, join, resolve } from "node:path";
 import { loomIdSchema } from "@intloom/loom-sdk/framework";
 import { satisfies, validRange } from "semver";
 import { LoomError, toErrorData } from "../errors.ts";
+import { resolvePath } from "../paths.ts";
+import {
+  installationExists,
+  npmGlobalDirectory,
+  verifiedNpmPrefix,
+} from "./acquire.ts";
 import {
   readCompiledLoom,
   readPackageMetadata,
@@ -110,19 +116,42 @@ async function projectPackageDirectory(project: LoomProject, name: string) {
   }
 }
 
-export async function openNpmLooms(globalModulesDir: string | undefined) {
+export async function openNpmLooms(
+  globalModulesDir: string | undefined,
+  discoverDefault = false,
+) {
   let globalRoot: string | undefined;
   let globalList: readonly LoomListEntry[] = [];
-  if (globalModulesDir !== undefined) {
+  const directory =
+    globalModulesDir ??
+    (discoverDefault
+      ? await npmGlobalDirectory().catch(() => undefined)
+      : undefined);
+  async function scan() {
+    if (!globalRoot) return [];
+    if (discoverDefault && !(await installationExists(globalRoot))) {
+      if (globalModulesDir)
+        await verifiedNpmPrefix(globalRoot, resolve(globalModulesDir));
+      return [];
+    }
+    return discoverGlobal(globalRoot);
+  }
+  if (directory !== undefined) {
     try {
-      globalRoot = await realpath(resolve(globalModulesDir));
-      globalList = await discoverGlobal(globalRoot);
+      globalRoot = discoverDefault
+        ? await resolvePath(resolve(directory), "/")
+        : await realpath(resolve(directory));
+      globalList = await scan();
     } catch (cause) {
-      throw new LoomError("load", "Could not discover npm global Looms", {
-        cause,
-        info: "Provide a readable npm global node_modules directory.",
-        details: { directory: globalModulesDir },
-      });
+      throw new LoomError(
+        "load",
+        `Could not discover npm global Looms in ${directory}`,
+        {
+          cause,
+          info: "Provide a readable npm global node_modules directory.",
+          details: { directory },
+        },
+      );
     }
   }
 
@@ -233,8 +262,9 @@ export async function openNpmLooms(globalModulesDir: string | undefined) {
   }
 
   return {
+    globalRoot,
     async refresh() {
-      globalList = globalRoot ? await discoverGlobal(globalRoot) : [];
+      globalList = await scan();
       return structuredClone(globalList);
     },
     remember(name: string, bound: BoundLoom) {

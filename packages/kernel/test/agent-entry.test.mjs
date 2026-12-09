@@ -36,7 +36,11 @@ test("an Agent entry creates one observable Agent EXE and returns its terminal v
           .waitRun(runId)
           .then((result) => assert.fail(JSON.stringify(result))),
       ]),
-      { prompt: "Two ideas for Suzhou.", instructions: "Plan in run" },
+      {
+        prompt: "Two ideas for Suzhou.",
+        instructions: "Plan in run",
+        model: "fixture/default",
+      },
     );
     const active = await kernel.getRun(runId);
     assert.equal(active.entryKind, "agent");
@@ -178,19 +182,16 @@ test("dynamic instruction failures remain author execution errors before model i
   assert.equal(calls, 0);
 });
 
-test("missing models, missing compiled tools and unprojectable results fail in Agent preparation", {
+test("missing compiled tools and unprojectable results fail in Agent preparation", {
   timeout: 20_000,
 }, async (t) => {
-  for (const [source, adapter, expected] of [
-    [textAgent, false, /No Agent model is configured/],
+  for (const [source, expected] of [
     [
       'export default { kind: "agent", instructions: "Plan.", tools: [{ name: "read", description: "Read text.", kind: "code", fn() {} }] };',
-      true,
       /Agent tools do not match/,
     ],
     [
       'export default { kind: "agent", instructions: "Plan.", resultSchema: z.date() };',
-      true,
       /cannot be projected/,
     ],
   ]) {
@@ -198,12 +199,10 @@ test("missing models, missing compiled tools and unprojectable results fail in A
     const { kernel, start } = await runtimeFixture(t, {
       entryKind: "agent",
       source,
-      ...(adapter && {
-        agent() {
-          calls++;
-          throw new Error("Unexpected invocation");
-        },
-      }),
+      agent() {
+        calls++;
+        throw new Error("Unexpected invocation");
+      },
     });
     const { runId } = await start({ prompt: "Plan a visit." });
     const result = await kernel.waitRun(runId);
@@ -274,6 +273,7 @@ test("a length-limited reply is not accepted as a final result even when it cont
     entryKind: "agent",
     source:
       'export default { kind: "agent", instructions: "Plan.", resultSchema: z.strictObject({ count: z.number() }) };',
+    runtime: { modelOverrides: { default: { id: "offline/truncated-json" } } },
     agent: createAgentAdapter(model, "offline/truncated-json"),
   });
   const { runId } = await start({ prompt: "Plan a visit." });

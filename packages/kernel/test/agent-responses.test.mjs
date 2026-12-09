@@ -63,6 +63,7 @@ test("Responses commentary is not part of the structured Agent result", {
       resultSchema: z.strictObject({ count: z.number() }),
       tools: [{ name: "pace", description: "Check the pace.", kind: "code", fn() { return "checked-pace"; } }],
     };`,
+    runtime: { modelOverrides: { default: { id } } },
     agent: createAgentAdapter(
       { id, url, api: "responses", apiKey: "offline-placeholder" },
       id,

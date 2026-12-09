@@ -25,6 +25,30 @@ The execution boundary awaits both synchronous and asynchronous functions. `fn` 
 
 An inline `fn` receives an inferred context. When extracting it to a separate function, use `CodeContext` to annotate the context parameter. Ordinary helper functions remain ordinary calls inside the same EXE.
 
+### Returning a result for people and programs
+
+Use `outcome()` from `@intloom/loom-sdk` when the public result needs a readable summary, ordered details, or a file location. Pass only business content. Plain text, other JSON and `void` are also valid public returns.
+
+```ts
+import { code, outcome } from "@intloom/loom-sdk";
+
+export default code({
+  async fn(_, context) {
+    const path = "receipt.txt";
+    await context.fs.save({ path, content: "Order Q-1042\n" });
+    return outcome({
+      summary: "Receipt Q-1042 is ready.",
+      items: [{ label: "Receipt", text: "Plain text", path }],
+      data: { orderId: "Q-1042" },
+    });
+  },
+});
+```
+
+`summary`, and each item's `label` and `text`, are non-blank plain text. `items` and `data` are optional; `data` may be any JSON, including `null`, `false` or `0`. An optional, non-blank `path` names a file or directory on the execution host. A relative path starts at this Run's `workDir`. It describes a location; Kernel separately records confirmed writes, and the path may no longer exist when read.
+
+A Workflow can put `outcome(...)` in the terminal Step's `data` or `error`. For a structured Agent, transform its normal business result after validation, for example `resultSchema: itinerarySchema.transform(plan => outcome({ summary: plan.summary, data: plan }))`. The model sees the business schema's input shape. Neither the author nor the model supplies a format marker. Only the public result needs presentation fields; intermediate Steps can keep their own types.
+
 ### Context
 
 Kernel supplies execution identity, bound directories, cancellation, files, processes, business questions and SQLite-backed storage. The SDK owns the corresponding Context types.
@@ -194,6 +218,6 @@ Step results contain optional `next` and at most one of `data` or `error`. Witho
 - Author Step names cannot begin or end with `_`.
 - `when`, `until`, `repeat`, `max`, `nextInput` and `returns` are not part of this initial contract.
 
-At completion, Workflow strips its internal `next` and returns `{ data }`, `{ error }` or `void`. An explicit `data: null` remains a business value. A nested Workflow completes back into its parent Step; it does not end the whole RUN.
+At completion, the Workflow records the terminal Step's `{ data }`, `{ error }` or no value. Kernel exposes the selected business value directly to clients in `RunOutcome.value`. An explicit `data: null` remains a business value. A nested Workflow completes back into its parent Step; it does not end the whole RUN.
 
 A returned `error` branch can be routed as business data. Throwing or cancellation is a different execution outcome; do not turn a technical failure into a business rejection.

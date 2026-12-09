@@ -1,10 +1,30 @@
-import { readdir, stat } from "node:fs/promises";
+import { access, constants, readdir, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { CompiledLoom } from "@intloom/loom-sdk/framework";
 import { isWithin, resolvePath } from "../paths.ts";
 import type { RunRecord } from "./contracts.ts";
 import type { ArtifactRef, OutputIssue, RunResult } from "./result.ts";
 import type { ExeResult } from "../executions/contracts.ts";
+import type { RunFileLocation } from "../protocol/response.ts";
+
+export async function locateRunFile(
+  run: RunRecord,
+  path: string,
+): Promise<RunFileLocation> {
+  if (!(run.result?.files ?? run.files).some((file) => file.path === path))
+    return { status: "not-recorded" };
+  if (!isWithin(run.workDir, path)) return { status: "outside-work-dir" };
+  try {
+    const actual = await realpath(path);
+    if (!isWithin(run.workDir, actual)) return { status: "outside-work-dir" };
+    if (isWithin(run.tempDir, actual) || !(await stat(actual)).isFile())
+      return { status: "unavailable" };
+    await access(actual, constants.R_OK);
+    return { status: "available", path: actual };
+  } catch {
+    return { status: "unavailable" };
+  }
+}
 
 export async function collectOutputs(
   run: RunRecord,

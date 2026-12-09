@@ -209,7 +209,7 @@ for (const command of ["resumeRun", "finalizeInterruptedRun"]) {
       // Exercise a v7 baseline at an unfinished Run, then append native facts after upgrading.
       if (command === "resumeRun")
         db.exec(
-          "DROP TABLE settings; DROP INDEX state_update_fact; ALTER TABLE run_state_updates DROP COLUMN history_id; DROP TABLE run_journal_baselines; ALTER TABLE run_events DROP COLUMN material; PRAGMA user_version=7",
+          "ALTER TABLE runs DROP COLUMN process_tracking; DROP TABLE settings; DROP INDEX state_update_fact; ALTER TABLE run_state_updates DROP COLUMN history_id; DROP TABLE run_journal_baselines; ALTER TABLE run_events DROP COLUMN material; PRAGMA user_version=7",
         );
     } finally {
       db.close();

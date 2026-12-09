@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { openKernelData } from "../dist/data.js";
 import { mergeRunStateUpdate, RunStateGapError } from "../dist/index.js";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
+import { assertHistoryRebuild } from "./fixtures/history.mjs";
 import { openDataResources } from "../dist/data.js";
 import { rebuildRun } from "../dist/runs/rebuild.js";
 
@@ -59,6 +60,11 @@ test("a snapshot follows the same Workflow across failure, continuation, disconn
   await kernel.waitRun(runId);
   const failed = await kernel.getRunState(runId);
   assert.equal(failed.state.conclusion.status, "failed");
+  assert.deepEqual(failed.state.status, { kind: "ended", reason: "failed" });
+  assert.deepEqual(
+    (await reader.getRunOutcome(runId)).outcome.status,
+    failed.state.status,
+  );
   const stream = reader.subscribeRunState(runId, { cursor: local.cursor });
   while (local.revision < failed.revision) {
     const { value } = await stream.next();
@@ -75,6 +81,7 @@ test("a snapshot follows the same Workflow across failure, continuation, disconn
   local = mergeRunStateUpdate(local, continued.value.updateState);
   assert.equal(local.state.phase, "preparing");
   assert.equal(local.state.resultReady, false);
+  assert.deepEqual(local.state.status, { kind: "open" });
   assert.equal(Object.hasOwn(local.state, "conclusion"), false);
   assert.equal(Object.hasOwn(local.state, "elapsedMs"), false);
   await stream.return();
@@ -94,6 +101,14 @@ test("a snapshot follows the same Workflow across failure, continuation, disconn
     reportedBy: 2,
   });
   assert.equal(local.state.conclusion.status, "succeeded");
+  assert.deepEqual(local.state.status, { kind: "ended", reason: "completed" });
+  const { outcome } = await reader.getRunOutcome(runId);
+  assert.equal(outcome.value, "done");
+  assert.deepEqual(outcome.status, local.state.status);
+  assert.deepEqual(
+    (await reader.listRuns({ status: "ended" })).entries[0].status,
+    outcome.status,
+  );
   assert.throws(
     () =>
       reader.subscribeRunState(runId, {
@@ -177,6 +192,66 @@ test("replay after another RUN and a continuation counts only the reported usage
   }
 });
 
+test("old accepted questions agree across the Run, lookup, snapshot, replay and History rebuild", async (t) => {
+  const { kernel, dataDir, start } = await runtimeFixture(t, {
+    source: `export default {kind:"code",async fn(_,ctx) {
+      return (await ctx.user.ask({mode:"text",question:"Name?",schema:{type:"string",minLength:2}})).value;
+    }};`,
+  });
+  const { runId } = await start();
+  const {
+    data: { questionId },
+  } = await interaction(kernel, runId);
+  const { question: invalid } = await kernel.submitAnswer(questionId, {
+    status: "answered",
+    value: "x",
+  });
+  let snapshot = await kernel.getRunState(runId);
+  await kernel.submitAnswer(questionId, { status: "answered", value: "Ada" });
+  await kernel.waitRun(runId);
+  const expected = await kernel.getRunState(runId);
+  const [accepted] = expected.state.recordedQuestions;
+  const legacy = JSON.stringify({
+    ...accepted,
+    draft: invalid.draft,
+    issues: invalid.issues,
+  });
+  const db = new DatabaseSync(join(dataDir, "system.sqlite"));
+  try {
+    db.prepare(
+      "UPDATE runs SET record=json_set(record,'$.questions[0]',json(?)) WHERE run_id=?",
+    ).run(legacy, runId);
+    assert.equal(
+      db
+        .prepare(`UPDATE run_events SET record=json_set(record,'$.data',json(?))
+        WHERE run_id=? AND json_extract(record,'$.type')='question'
+        AND json_extract(record,'$.data.status')='answered'`)
+        .run(legacy, runId).changes,
+      1,
+    );
+    assert.ok(
+      db
+        .prepare(`UPDATE run_state_updates SET change=json_set(change,'$.set.recordedQuestions[0]',json(?))
+      WHERE run_id=? AND json_extract(change,'$.set.recordedQuestions[0].status')='answered'`)
+        .run(legacy, runId).changes > 0,
+    );
+  } finally {
+    db.close();
+  }
+  assert.deepEqual((await kernel.getRun(runId)).questions, [accepted]);
+  assert.deepEqual(kernel.findQuestion(questionId).question, accepted);
+  assert.deepEqual(await kernel.getRunState(runId), expected);
+  await assertHistoryRebuild(kernel, runId);
+  for await (const { updateState } of kernel.subscribeRunState(runId, {
+    cursor: snapshot.cursor,
+    signal: AbortSignal.timeout(10_000),
+  })) {
+    if (updateState) snapshot = mergeRunStateUpdate(snapshot, updateState);
+    if (snapshot.revision === expected.revision) break;
+  }
+  assert.deepEqual(snapshot, expected);
+});
+
 test("v6 terminal Runs have a recoverable baseline and reject new executions", async (t) => {
   const { kernel, start, dataDir } = await runtimeFixture(t);
   const { runId } = await start();
@@ -185,7 +260,7 @@ test("v6 terminal Runs have a recoverable baseline and reject new executions", a
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
   t.after(() => db.close());
   db.exec(
-    "DROP TABLE settings; DROP TABLE run_state_updates; DROP TABLE run_journal_baselines; ALTER TABLE run_events DROP COLUMN material; PRAGMA user_version = 6",
+    "ALTER TABLE runs DROP COLUMN process_tracking; DROP TABLE settings; DROP TABLE run_state_updates; DROP TABLE run_journal_baselines; ALTER TABLE run_events DROP COLUMN material; PRAGMA user_version = 6",
   );
   // Earlier data handles could attach an unfinished EXE to a finished Run.
   db.prepare(
@@ -196,6 +271,15 @@ test("v6 terminal Runs have a recoverable baseline and reject new executions", a
   const initial = await reader.getRunState(runId);
   assert.equal(initial.revision, 0);
   assert.equal(initial.state.resultReady, true);
+  assert.deepEqual(initial.state.status, {
+    kind: "ended",
+    reason: "completed",
+  });
+  assert.deepEqual(
+    (await reader.getRunOutcome(runId)).outcome.status,
+    initial.state.status,
+  );
+  assert.equal("value" in (await reader.getRunOutcome(runId)).outcome, false);
   const terminal = await reader.getRunResult(runId);
   assert.equal(terminal.status, "ready");
   assert.equal(terminal.result.execution.status, "succeeded");
@@ -227,6 +311,18 @@ test("active RUN EXE writes commit History, record and incremental state togethe
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
   t.after(() => db.close());
   const initial = await reader.getRunState(runId);
+  assert.deepEqual(initial.state.status, { kind: "open" });
+  assert.deepEqual(await reader.getRunOutcome(runId), { status: "not-ready" });
+  assert.deepEqual(
+    await reader.getRunOutcome("00000000-0000-4000-8000-000000000000"),
+    { status: "not-found" },
+  );
+  assert.deepEqual(
+    (await reader.listRuns({ status: "open" })).entries.map(
+      (entry) => entry.runId,
+    ),
+    [runId],
+  );
   const exe = runs.createExe(runId, { kind: "agent" });
   const created = await reader.getRunState(runId);
   db.exec(

@@ -1,4 +1,5 @@
 import type hello from "@intloom-example/hello-loom";
+import type greeting from "@intloom-fixture/greeting";
 import * as kernel from "@intloom/kernel";
 import { helloInputSchema } from "@intloom-example/hello-loom";
 import {
@@ -6,6 +7,11 @@ import {
   type ExeMetadata,
   type KernelServer,
 } from "@intloom/kernel";
+import {
+  kernelProtocolVersion,
+  type RunOutcomeRead,
+} from "@intloom/kernel/protocol";
+import type { KernelClient } from "@intloom/kernel/client";
 import type {
   CodeContext,
   ExecInput,
@@ -17,12 +23,32 @@ const parsed: ExecInput<typeof hello> = helloInputSchema.parse({
   nickname: " Ada ",
 });
 const output: ExecOutput<typeof hello> = parsed.nickname;
+const starterInput: ExecInput<typeof greeting> = { prompt: "Ada" };
+const starterOutput: ExecOutput<typeof greeting> = "Hello, Ada!";
+// @ts-expect-error The generated Code accepts the default Loom input, not a numeric prompt.
+const invalidStarter: ExecInput<typeof greeting> = { prompt: 42 };
 // @ts-expect-error The public nickname remains a string in emitted declarations.
 const invalid: ExecInput<typeof hello> = { nickname: 42 };
-void [output, invalid];
+void [output, invalid, starterInput, starterOutput, invalidStarter];
 
 export function runtimeInfo(context: CodeContext): ExecutionRuntimeInfo {
   return context.runtime;
+}
+
+export async function readOutcome(
+  client: KernelClient,
+  runId: string,
+): Promise<RunOutcomeRead> {
+  const supported: "0.6" = kernelProtocolVersion;
+  const connected: typeof supported = client.info.protocolVersion;
+  void connected;
+  const state = await client.call("state", { runId });
+  if (state.status === "found") {
+    const question = state.snapshot.state.recordedQuestions?.[0];
+    if (question)
+      await client.call("question", { questionId: question.questionId });
+  }
+  return client.call("result", { runId });
 }
 
 export async function executionInfo(
@@ -68,13 +94,13 @@ export async function consume(runtime: KernelServer) {
     loom,
     input: { nickname: "Ada" },
   });
-  const result = await runtime.waitRun(runId);
-  const current = await runtime.getRunResult(runId);
+  await runtime.waitRun(runId);
+  const current: RunOutcomeRead = await runtime.getRunOutcome(runId);
   for (const summary of (await runtime.listRuns()).entries) {
     // @ts-expect-error Business inputs are available on getRun, not list rows.
     void summary.input;
   }
-  if (current.status === "ready" && current.result.runId !== runId)
+  if (current.status !== "ready" || current.outcome.runId !== runId)
     throw new Error("Unexpected result identity");
   const history = await runtime.listHistory(runId);
   for (const item of history) {
@@ -83,10 +109,7 @@ export async function consume(runtime: KernelServer) {
     if (detail?.type === "boundary" && detail.data.outcome.status === "failed")
       throw new Error(detail.data.outcome.error.message);
   }
-  const error =
-    result.execution.status === "succeeded"
-      ? undefined
-      : result.execution.error;
+  const { error } = current.outcome;
   if (error)
     throw new LoomError(error.type, error.message, { info: error.info });
   return input.schema;

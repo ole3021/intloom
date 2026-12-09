@@ -324,6 +324,7 @@ test("the Mastra adapter does not turn a failed Code tool into a successful Agen
     tools: { entry: [{ name: "fail", parameters: empty }] },
     source:
       'export default { kind: "agent", instructions: "Call fail.", tools: [{ name: "fail", description: "Fail fixture.", kind: "code", fn() { throw new Error("private fixture detail"); } }] };',
+    runtime: { modelOverrides: { default: { id: "offline/tool-failure" } } },
     agent: createAgentAdapter(provider, "offline/tool-failure"),
   });
   const { runId } = await start({ prompt: "Check the tool." });

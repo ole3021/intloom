@@ -1,5 +1,10 @@
 import type { ExeCompletion, ExeRecord } from "../executions/contracts.ts";
-import type { RunFact, RunRecord, WorkflowProgress } from "./contracts.ts";
+import type {
+  Question,
+  RunFact,
+  RunRecord,
+  WorkflowProgress,
+} from "./contracts.ts";
 
 // Fields not present in the public event, persisted with that fact for recovery.
 export interface HistoryMaterial {
@@ -11,6 +16,21 @@ export interface HistoryMaterial {
   readonly cleanupFailures?: RunRecord["cleanupFailures"];
   readonly createdExe?: ExeRecord;
   readonly completion?: ExeCompletion;
+}
+
+/** Historical acceptances can still contain the preceding invalid attempt. */
+export function projectQuestion(question: Question): Question {
+  if (
+    (question.status !== "answered" && question.status !== "skipped") ||
+    (question.draft === undefined && !question.issues.length)
+  )
+    return question;
+  const { draft: _draft, ...accepted } = question;
+  return { ...accepted, issues: [] };
+}
+
+export function projectRunQuestions(run: RunRecord): RunRecord {
+  return { ...run, questions: run.questions.map(projectQuestion) };
 }
 
 export function projectRun(

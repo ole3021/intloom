@@ -20,7 +20,7 @@ test("the development launcher runs outside the checkout and preserves another c
   execFileSync(process.execPath, args, options);
   execFileSync(process.execPath, args, options);
   const help = execFileSync(launcher, ["--help"], options);
-  assert.match(help, /Usage: intloom-dev <check \| build \| run>/);
+  assert.match(help, /Usage: intloom-dev \[loom \| project \| runId\]/);
   assert.ok(!help.includes("\x1b"));
   const { version } = JSON.parse(
     readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -28,7 +28,10 @@ test("the development launcher runs outside the checkout and preserves another c
   assert.equal(execFileSync(launcher, ["--version"], options).trim(), version);
   const removed = spawnSync(launcher, ["unknown", "example"], options);
   assert.equal(removed.status, 2);
-  assert.match(removed.stderr, /Unsupported command/);
+  assert.match(
+    removed.stderr,
+    /Expected <runId \| built-directory \| project>/,
+  );
 
   const other = readFileSync(launcher, "utf8").replace(
     /^# Entry: .*$/m,

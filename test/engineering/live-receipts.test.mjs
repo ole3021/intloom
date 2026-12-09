@@ -112,7 +112,7 @@ process.on("exit", () => assert.equal(count, replies.length));
     ["code", "agent", "agent", "agent", "code"],
   );
   assert.equal(receipt.files.length, 1);
-  assert.ok(receipt.files[0].content.includes(receipt.result.value.data));
+  assert.ok(receipt.files[0].content.includes(receipt.outcome.value.summary));
   assert.match(receipt.files[0].content, /## 行动/);
   assert.equal(receipt.files[0].path, receipt.result.files[0].path);
   await assert.rejects(access(receipt.files[0].path), { code: "ENOENT" });
@@ -132,8 +132,13 @@ process.on("exit", () => assert.equal(count, replies.length));
     ),
   );
   assert.equal(refused.summary.http.length, 5);
-  assert.equal(refused.result.execution.status, "succeeded");
-  assert.match(refused.result.value.error, /Missing constraint/);
+  assert.deepEqual(refused.outcome.status, {
+    kind: "ended",
+    reason: "completed",
+  });
+  assert.deepEqual(refused.outcome.value.items, [
+    { label: "Missing constraint", text: "Keep the constraint" },
+  ]);
   assert.deepEqual(refused.run.workflow.steps.draft.data, draft);
   assert.deepEqual(refused.run.workflow.steps.revise.data, revised);
   assert.deepEqual(refused.exes.at(-1).completion.value, rejected);

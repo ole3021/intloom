@@ -1,13 +1,12 @@
 export type { CleanupFailure } from "./tools/fs.ts";
 export type { SubmissionResult } from "./tools/interactions.ts";
 export {
-  startServer,
-  type KernelServer,
-  type ServerOptions,
-} from "./runtime.ts";
-export type { LlmModel, ModelSettings, LoomSettings } from "./settings.ts";
-export { RunInterruptedError } from "./runs/contracts.ts";
-export {
+  runStatusSchema,
+  runOutcomeSchema,
+  type RunStatus,
+  type EndedRunStatus,
+  type RunOutcome,
+  type RunOutcomeRead,
   mergeRunStateUpdate,
   RunStateGapError,
   type RunState,
@@ -15,11 +14,21 @@ export {
   type RunStateSnapshot,
   type RunStateUpdate,
   type ExeState,
-} from "./runs/state/view.ts";
+  type SubscribeRunStateOptions,
+  type RunStateEvent,
+} from "./protocol/index.ts";
+export {
+  startServer,
+  type KernelServer,
+  type ServerOptions,
+} from "./runtime.ts";
 export type {
-  SubscribeRunStateOptions,
-  RunStateEvent,
-} from "./runs/state/view.ts";
+  LlmModel,
+  ModelPurpose,
+  ModelSettings,
+  LoomSettings,
+} from "./settings.ts";
+export { RunInterruptedError } from "./runs/contracts.ts";
 export type {
   HistoryEntry,
   HistorySummary,

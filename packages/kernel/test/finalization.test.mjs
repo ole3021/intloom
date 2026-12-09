@@ -74,6 +74,10 @@ for (const scenario of [
     server = await startServer({ dataDir });
     const snapshot = await server.getRunState(runId);
     assert.equal(snapshot.state.interruption.phase, "finalizing");
+    assert.deepEqual(snapshot.state.status, { kind: "open" });
+    assert.deepEqual(await server.getRunOutcome(runId), {
+      status: "not-ready",
+    });
     if (scenario === "unrecorded") {
       await assert.rejects(
         server.finalizeInterruptedRun(runId, confirmed),
@@ -86,6 +90,9 @@ for (const scenario of [
       return;
     }
     const result = await server.finalizeInterruptedRun(runId, confirmed);
+    const { outcome } = await server.getRunOutcome(runId);
+    assert.equal(outcome.value, false);
+    assert.deepEqual(outcome.status, { kind: "ended", reason: "completed" });
     assert.equal(result.value, false);
     assert.deepEqual(result.execution, { status: "succeeded" });
     assert.deepEqual(result.files, [
@@ -142,11 +149,15 @@ for (const completed of [false, true]) {
     await rename(directory, `${directory}-removed`);
     server = await startServer({ dataDir });
     const result = await server.finalizeInterruptedRun(runId, confirmed);
+    const { outcome } = await server.getRunOutcome(runId);
     if (completed) {
       assert.equal(result.execution.status, "succeeded");
+      assert.equal(outcome.value, "final text");
       assert.deepEqual(result.value, { data: "final text" });
     } else {
       assert.equal(result.execution.status, "failed");
+      assert.equal(outcome.status.reason, "failed");
+      assert.ok(!Object.hasOwn(outcome, "value"));
       assert.ok(!Object.hasOwn(result, "value"));
     }
     assert.deepEqual(await server.getRunResult(runId), {

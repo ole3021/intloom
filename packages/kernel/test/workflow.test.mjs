@@ -313,11 +313,14 @@ test("reopening Kernel can continue the interrupted Step from durable progress",
         if (!answer.value) throw new Error("not confirmed");
         if (await context.storage.save({ filename: "notes.md", content: data }) === "saved")
           await context.user.ask({ question: "Pause after saving", mode: "confirm" });
-        else await context.storage.save({ filename: "notes-2.md", content: data });
-        return data;
-      } } }
+         else await context.storage.save({ filename: "notes-2.md", content: data });
+         return data;
+      } }, output: { transform: data => ({ data, next: "_completed_" }) } },
+      { name: "review", exec: { kind: "agent", instructions: "Review notes" } }
     ] };`,
   });
+  const models = { default: { id: "fixture/review" } };
+  await kernel.setLoomSettings(loom, models);
   await kernel.stop();
   const host = fork(
     new URL("./fixtures/runtime.mjs", import.meta.url),
@@ -362,6 +365,22 @@ test("reopening Kernel can continue the interrupted Step from durable progress",
       if (updateState) snapshot = mergeRunStateUpdate(snapshot, updateState);
     }
     assert.deepEqual(snapshot, await reopened.getRunState(message.runId));
+    await reopened.setLoomSettings(loom, {});
+    const historyBeforeResume = await reopened.listHistory(message.runId);
+    await assert.rejects(
+      reopened.resumeRun(message.runId, { processesStopped: true }),
+      { type: "validation", details: { missingModels: ["default"] } },
+    );
+    assert.deepEqual(await reopened.getRun(message.runId), interrupted);
+    assert.deepEqual(await reopened.getRunState(message.runId), snapshot);
+    assert.deepEqual(
+      await reopened.listHistory(message.runId),
+      historyBeforeResume,
+    );
+    assert.deepEqual(await reopened.getRunOutcome(message.runId), {
+      status: "not-ready",
+    });
+    await reopened.setLoomSettings(loom, models);
     await reopened.resumeRun(message.runId, { processesStopped: true });
     const fresh = await interaction(
       reopened,
