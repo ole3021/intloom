@@ -185,21 +185,48 @@ test("cancellation stops a pending Schema in preparing or running without a late
     runtime: { cancellationGraceMs: 100 },
     source: `const origin = "http://127.0.0.1:${server.address().port}";
       export const inputSchema = z.string().refine(async (value) => { if (value === "input") await fetch(origin + "/input"); return true; });
-      export default { kind: "code", fn: (value) => value, outputSchema: z.string().refine(async () => { await fetch(origin + "/output"); return true; }) };`,
+      export default { kind: "code", async fn(value, ctx) {
+        if (value === "answer") {
+          await ctx.user.ask({mode:"confirm", question:"Continue?", schema:z.boolean().refine(async () => {
+            await fetch(origin + "/answer"); return true;
+          })});
+          await ctx.fs.save({path:"late.txt", content:"accepted"});
+        }
+        return value;
+      }, outputSchema: z.string().refine(async () => { await fetch(origin + "/output"); return true; }) };`,
   });
   for (const [stage, phase, exeCount] of [
     ["input", "preparing", 0],
     ["output", "running", 1],
+    ["answer", "running", 1],
   ]) {
     const entered = once(server, "request", {
       signal: AbortSignal.timeout(10_000),
     });
     const { runId } = await start(stage);
-    assert.equal((await entered)[0].url, `/${stage}`);
+    let submission;
+    if (stage === "answer") {
+      const {
+        data: { questionId },
+      } = await interaction(kernel, runId);
+      submission = assert.rejects(
+        kernel.submitAnswer(questionId, { status: "answered", value: true }),
+      );
+    }
+    const [request, response] = await entered;
+    assert.equal(request.url, `/${stage}`);
     assert.equal((await kernel.getRun(runId)).phase, phase);
     await kernel.cancelRun(runId, "stop Schema");
+    response.end();
+    await submission;
     const result = await kernel.waitRun(runId);
     assert.equal(result.execution.status, "cancelled");
+    assert.deepEqual(result.files, []);
+    assert.ok(
+      !(await kernel.listHistory(runId)).some(
+        (entry) => entry.type === "answer",
+      ),
+    );
     const calls = (await kernel.listExes({ runId })).entries;
     assert.equal(calls.length, exeCount);
     assert.ok(

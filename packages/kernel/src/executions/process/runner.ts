@@ -43,7 +43,10 @@ const peer = new Peer(
     if (operation !== "answer" || !execution)
       throw new Error(`Unexpected host request: ${operation}`);
     const { questionId, submissionId, answer } = answerSchema.parse(data);
-    const { result, apply } = execution.questions.prepare(questionId, answer);
+    const { result, apply } = await execution.questions.prepare(
+      questionId,
+      answer,
+    );
     await peer.request("answer.confirm", { submissionId, result });
     apply();
   },

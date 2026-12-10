@@ -83,19 +83,23 @@ export function createQuestionQueue(
     );
   }
 
-  function prepare(
+  async function prepare(
     id: string,
     input: unknown,
-  ): { result: SubmissionResult; apply(): void } {
-    signal.throwIfAborted();
-    const pending = questions.get(id);
-    if (!pending) throw new Error(`No pending question '${id}'`);
+  ): Promise<{ result: SubmissionResult; apply(): void }> {
+    function requirePending() {
+      signal.throwIfAborted();
+      const pending = questions.get(id);
+      if (!pending) throw new Error(`No pending question '${id}'`);
+      return pending;
+    }
+    const pending = requirePending();
     const submission = askSubmissionSchema.parse(input);
     const { question } = pending.interaction;
     const accept = (value: unknown) => ({
       result: { status: "accepted" as const },
       apply() {
-        signal.throwIfAborted();
+        requirePending();
         questions.delete(id);
         pending.resolve(value);
       },
@@ -122,7 +126,8 @@ export function createQuestionQueue(
         );
       return accept(submission);
     } else {
-      const answer = pending.schema.safeParse(submission.value);
+      const answer = await pending.schema.safeParseAsync(submission.value);
+      requirePending();
       if (answer.success) {
         return accept({ status: "answered", value: answer.data });
       }
@@ -141,6 +146,7 @@ export function createQuestionQueue(
     return {
       result: { status: "pending", question: structuredClone(interaction) },
       apply() {
+        requirePending();
         pending.interaction = interaction;
       },
     };
@@ -162,8 +168,8 @@ export class Interactions {
   list(): readonly PendingQuestion[] {
     return this.#queue.list();
   }
-  submit(id: string, input: unknown): SubmissionResult {
-    const { result, apply } = this.#queue.prepare(id, input);
+  async submit(id: string, input: unknown): Promise<SubmissionResult> {
+    const { result, apply } = await this.#queue.prepare(id, input);
     apply();
     if (result.status === "pending") this.notify?.(result.question);
     return result;

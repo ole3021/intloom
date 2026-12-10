@@ -261,13 +261,13 @@ test("interaction retries and deferrals retain identity and draft without resolv
   };
   const waiting = business();
   const id = tools.interactions.list()[0].questionId;
-  const invalid = tools.interactions.submit(id, {
+  const invalid = await tools.interactions.submit(id, {
     status: "answered",
     value: "a",
   });
   assert.equal(invalid.status, "pending");
   assert.ok(invalid.question.issues.length);
-  const deferred = tools.interactions.submit(id, { status: "deferred" });
+  const deferred = await tools.interactions.submit(id, { status: "deferred" });
   assert.equal(deferred.question.status, "deferred");
   assert.equal(deferred.question.draft, "a");
   await Promise.resolve();
@@ -275,7 +275,7 @@ test("interaction retries and deferrals retain identity and draft without resolv
   assert.equal(following, 0);
   assert.equal(tools.interactions.list()[0].questionId, id);
   assert.deepEqual(
-    tools.interactions.submit(id, { status: "answered", value: "Ada" }),
+    await tools.interactions.submit(id, { status: "answered", value: "Ada" }),
     { status: "accepted" },
   );
   assert.deepEqual(await waiting, { status: "answered", value: "Ada" });
@@ -297,12 +297,13 @@ test("choices, custom feedback, skip, false confirmation and cancellation have d
     { kind: "custom", text: "other" },
   ])
     assert.equal(
-      tools.interactions.submit(id, { status: "answered", value }).status,
+      (await tools.interactions.submit(id, { status: "answered", value }))
+        .status,
       "pending",
     );
-  assert.throws(() => tools.interactions.submit(id, { status: "skipped" }));
-  assert.throws(() => tools.interactions.submit(id, { status: "deferred" }));
-  tools.interactions.submit(id, {
+  await assert.rejects(tools.interactions.submit(id, { status: "skipped" }));
+  await assert.rejects(tools.interactions.submit(id, { status: "deferred" }));
+  await tools.interactions.submit(id, {
     status: "answered",
     value: { kind: "option", value: "yes" },
   });
@@ -319,16 +320,18 @@ test("choices, custom feedback, skip, false confirmation and cancellation have d
     { kind: "custom", text: "other" },
   ];
   assert.equal(
-    tools.interactions.submit(id, {
-      status: "answered",
-      value: [values[0], values[0]],
-    }).status,
+    (
+      await tools.interactions.submit(id, {
+        status: "answered",
+        value: [values[0], values[0]],
+      })
+    ).status,
     "pending",
   );
-  tools.interactions.submit(id, { status: "answered", value: values });
+  await tools.interactions.submit(id, { status: "answered", value: values });
   assert.deepEqual((await multiple).value, values);
   const confirmation = tools.user.ask({ question: "Agree?", mode: "confirm" });
-  tools.interactions.submit(tools.interactions.list()[0].questionId, {
+  await tools.interactions.submit(tools.interactions.list()[0].questionId, {
     status: "answered",
     value: false,
   });
@@ -340,7 +343,7 @@ test("choices, custom feedback, skip, false confirmation and cancellation have d
     allowSkip: true,
     schema: { type: "string", minLength: 100 },
   });
-  tools.interactions.submit(tools.interactions.list()[0].questionId, {
+  await tools.interactions.submit(tools.interactions.list()[0].questionId, {
     status: "skipped",
   });
   assert.deepEqual(await skip, { status: "skipped" });

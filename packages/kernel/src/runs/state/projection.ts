@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { isDeepStrictEqual } from "node:util";
 import type { AgentFacts, ExeResult } from "../../executions/contracts.ts";
-import type { RunRecord } from "../contracts.ts";
+import type { RunFact, RunRecord } from "../contracts.ts";
 import { runStatus } from "../outcome.ts";
 import type {
   ExeState,
@@ -137,14 +137,21 @@ export function recordStateChange(
   before: RunRecord,
   after: RunRecord,
   historyId: number,
-  exeId?: string,
+  event: RunFact,
 ) {
   const set: Partial<RunStateFields> = {};
   const removed: RunStateChange["removed"][number][] = [];
+  // A delivery moves its path to the end. Only an identical last receipt is a no-op.
+  const file =
+    event.type === "storage" &&
+    !isDeepStrictEqual(before.files.at(-1), event.data)
+      ? event.data
+      : undefined;
   if (before !== after) {
     const previous = stateFields(before);
     const current = stateFields(after);
     for (const [key, value] of Object.entries(current)) {
+      if (key === "files" && event.type === "storage") continue;
       if (!isDeepStrictEqual(previous[key as keyof typeof previous], value))
         Object.assign(set, { [key]: value });
     }
@@ -157,6 +164,10 @@ export function recordStateChange(
     ] as const)
       if (key in previous && !(key in current)) removed.push(key);
   }
+  const exeId =
+    event.type === "exe" || event.type === "agent-receipt"
+      ? event.data.exeId
+      : undefined;
   const executions =
     exeId === undefined ? [] : exeStates(database, after.runId);
   const exe = executions.find((item) => item.exeId === exeId);
@@ -164,7 +175,7 @@ export function recordStateChange(
     const { agentExes, usage } = summarizeExes(executions);
     Object.assign(set, { agentExes, usage });
   }
-  if (!exe && !removed.length && !Object.keys(set).length) return;
+  if (!file && !exe && !removed.length && !Object.keys(set).length) return;
   database
     .prepare(`INSERT INTO run_state_updates (run_id, revision, change, history_id)
     SELECT ?, COALESCE(MAX(revision), 0) + 1, ?, ?
@@ -174,6 +185,7 @@ export function recordStateChange(
       JSON.stringify({
         set,
         removed,
+        ...(file && { file }),
         ...(exe && { exe }),
       } satisfies RunStateChange),
       historyId,

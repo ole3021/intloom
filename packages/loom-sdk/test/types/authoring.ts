@@ -208,7 +208,24 @@ const converted = code({
   outputSchema: z.string().transform(Number),
   fn: (value) => value.toFixed(2),
 });
-void converted;
+workflow(z.string()).step("format", {
+  exec: converted,
+  input: { schema: z.string().transform(Number), transform: () => "42" },
+});
+workflow(z.string()).step("format", {
+  // @ts-expect-error The Step's parsed input must be accepted by the Code function.
+  exec: converted,
+  input: { schema: z.string() },
+});
+workflow(z.number()).step("write", {
+  exec: writer,
+  input: { schema: z.number().transform(String) },
+});
+workflow(z.number()).step("choose", {
+  // @ts-expect-error Both possible targets must accept the parsed input.
+  exec: Math.random() < 0.5 ? converted : writer,
+  input: { schema: z.number() },
+});
 const checked: CheckedEntry<typeof extract, { source: string }> = extract;
 void [entry, nonJsonEntry, invalidInput, checked];
 

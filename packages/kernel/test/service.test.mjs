@@ -93,8 +93,9 @@ test("two cold starters share one directory owner; HTTP answers, replay and shut
   const directory = await prepared(root);
   await writeFile(
     join(directory, "main.js"),
-    `export default {kind:"code",async fn(_,c) {
-    return (await c.user.ask({mode:"text",question:"Name?",allowDefer:true,schema:{type:"string",minLength:2}})).value;
+    `import { z } from ${JSON.stringify(import.meta.resolve("zod"))};
+    export default {kind:"code",async fn(_,c) {
+    return (await c.user.ask({mode:"text",question:"Name?",allowDefer:true,schema:z.string().refine(async value => value.trim().length >= 2, "Name too short").transform(async value => value.trim())})).value;
   }};`,
   );
   try {
@@ -212,9 +213,9 @@ test("two cold starters share one directory owner; HTTP answers, replay and shut
       });
     const invalid = await answer("x");
     assert.equal(invalid.question.questionId, questionId);
-    assert.ok(invalid.question.issues.length);
+    assert.equal(invalid.question.issues[0].message, "Name too short");
     await second.call("answer", { questionId, answer: { status: "deferred" } });
-    await answer("Ada");
+    assert.deepEqual(await answer(" Ada "), { status: "accepted" });
     await assert.rejects(
       answer("late"),
       (error) => error.details?.status === "answered",

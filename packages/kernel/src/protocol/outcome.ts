@@ -55,6 +55,15 @@ export const runFileSchema = z.strictObject({
 });
 export type RunFile = z.infer<typeof runFileSchema>;
 
+export function withRunFile(
+  files: readonly RunFile[],
+  file: RunFile,
+): RunFile[] {
+  const updated = files.filter((previous) => previous.path !== file.path);
+  updated.push(file);
+  return updated;
+}
+
 export const runResultFields = {
   runId: z.uuid(),
   value: z

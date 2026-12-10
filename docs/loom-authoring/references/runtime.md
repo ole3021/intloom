@@ -135,7 +135,7 @@ Kernel reports whether this execution has a committed finalization: `{ kind: "op
 | Operation | Responsibility |
 | --- | --- |
 | `getRunState(runId)` | Current complete execution-state snapshot and a matching event cursor, for running or terminal RUNs |
-| `subscribeRunState(runId, { cursor, signal? })` | Ordered notifications after the required snapshot cursor, including across continuation. Only notifications with `updateState` change local state; see the [Kernel consumer example](../../../packages/kernel/README.md#following-the-state-of-one-run) |
+| `subscribeRunState(runId, { cursor, signal?, fileDeltas? })` | Ordered notifications after the required snapshot cursor, including across continuation. Only notifications with `updateState` change local state; see the [Kernel consumer example](../../../packages/kernel/README.md#following-the-state-of-one-run) |
 | `listHistory(runId)`, `getHistoryEntry(historyId)` | Read all summaries in commit order, then open a selected entry's detail; see [history and results](../../../packages/kernel/README.md#reading-history-and-results) |
 | `getRunOutcome(runId)` | Immediately returns `not-found`, `not-ready`, or `ready` with the current `outcome`, even without a subscription |
 

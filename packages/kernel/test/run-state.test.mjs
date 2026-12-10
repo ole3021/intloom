@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
+import { acquireKernel, observeRun } from "@intloom/kernel/client";
 import { openKernelData } from "../dist/data.js";
 import { mergeRunStateUpdate, RunStateGapError } from "../dist/index.js";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
@@ -250,6 +251,119 @@ test("old accepted questions agree across the Run, lookup, snapshot, replay and 
     if (snapshot.revision === expected.revision) break;
   }
   assert.deepEqual(snapshot, expected);
+});
+
+test("file deliveries replay from format 12 cursors with full lists or individual receipts", {
+  timeout: 20_000,
+}, async (t) => {
+  const { kernel, start, workspace, dataDir } = await runtimeFixture(t, {
+    useWorkDir: true,
+    entryKind: "workflow",
+    source: `export default {kind:"workflow", steps:[
+      {name:"deliver", exec:{kind:"code", async fn(_, ctx) {
+        await ctx.user.ask({mode:"confirm", question:"Start delivery?"});
+        await ctx.fs.save({path:"a", content:"a", description:"original"});
+        await ctx.fs.save({path:"b", content:"b"});
+      }}},
+      {name:"revise", exec:{kind:"code", async fn(_, ctx) {
+        if (!await ctx.storage.get("attempted")) {
+          await ctx.storage.set("attempted", true);
+          throw Error("Retry this step after upgrade");
+        }
+        await ctx.fs.save({path:"a", content:"new a", overwrite:true});
+        await ctx.fs.save({path:"c", content:"c"});
+      }}}
+    ]};`,
+  });
+  const { runId } = await start();
+  const {
+    data: { questionId },
+  } = await interaction(kernel, runId);
+  const initial = await kernel.getRunState(runId);
+  await kernel.submitAnswer(questionId, { status: "answered", value: true });
+  assert.equal((await kernel.waitRun(runId)).execution.status, "failed");
+  const failed = await kernel.getRunState(runId);
+  const a = {
+    path: join(workspace, "a"),
+    change: "created",
+    description: "original",
+  };
+  const b = { path: join(workspace, "b"), change: "created" };
+  const revised = { path: a.path, change: "overwritten" };
+  const c = { path: join(workspace, "c"), change: "created" };
+  const lists = [[a], [a, b], [b, revised], [b, revised, c]];
+  assert.deepEqual(failed.state.files, lists[1]);
+  await kernel.stop();
+
+  const db = new DatabaseSync(join(dataDir, "system.sqlite"));
+  t.after(() => db.close());
+  const legacy = db.prepare(`UPDATE run_state_updates
+    SET change=json_set(json_remove(change,'$.file'),'$.set.files',json(?))
+    WHERE run_id=? AND json_extract(change,'$.file.path')=?`);
+  for (const files of lists.slice(0, 2))
+    assert.equal(
+      legacy.run(JSON.stringify(files), runId, files.at(-1).path).changes,
+      1,
+    );
+  db.exec("PRAGMA user_version=12");
+
+  const host = await acquireKernel({ dataDir });
+  try {
+    await host.call("resume", { runId });
+    const signal = AbortSignal.timeout(15_000);
+    for await (const snapshot of observeRun(host, runId, { signal })) {
+      if (snapshot.state.status.kind === "ended") break;
+    }
+    const { snapshot: final } = await host.call("state", { runId });
+    assert.equal(final.state.status.reason, "completed");
+    assert.deepEqual(final.state.files, lists[3]);
+    assert.deepEqual(
+      (await host.call("result", { runId })).outcome.files,
+      lists[3],
+    );
+    assert.equal(db.prepare("PRAGMA user_version").get().user_version, 13);
+    const compact = db
+      .prepare(`SELECT change FROM run_state_updates
+      WHERE run_id=? AND json_type(change,'$.file') IS NOT NULL ORDER BY revision`)
+      .all(runId);
+    assert.deepEqual(
+      compact.map(({ change }) => {
+        const delta = JSON.parse(change);
+        assert.equal(Object.hasOwn(delta.set, "files"), false);
+        return delta.file;
+      }),
+      [revised, c],
+    );
+
+    for (const fileDeltas of [true, false]) {
+      let snapshot = fileDeltas ? initial : failed;
+      let count = snapshot.state.files.length;
+      for await (const { entry, updateState } of host.subscribeRunState(runId, {
+        cursor: snapshot.cursor,
+        signal,
+        ...(fileDeltas && { fileDeltas }),
+      })) {
+        if (!updateState) continue;
+        snapshot = mergeRunStateUpdate(snapshot, updateState);
+        if (entry.type === "storage") {
+          const files = lists[count++];
+          assert.deepEqual(snapshot.state.files, files);
+          if (fileDeltas && count > 2) {
+            assert.deepEqual(updateState.change.file, files.at(-1));
+            assert.equal(updateState.change.set.files, undefined);
+          } else {
+            assert.deepEqual(updateState.change.set.files, files);
+            assert.equal(updateState.change.file, undefined);
+          }
+        }
+        if (snapshot.revision === final.revision) break;
+      }
+      assert.equal(count, lists.length);
+      assert.deepEqual(snapshot, final);
+    }
+  } finally {
+    await host.call("stop", { force: true });
+  }
 });
 
 test("v6 terminal Runs have a recoverable baseline and reject new executions", async (t) => {

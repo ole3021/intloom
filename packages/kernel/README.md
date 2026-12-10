@@ -86,7 +86,7 @@ import { mergeRunStateUpdate } from "@intloom/kernel/protocol";
 
 let snapshot = await server.getRunState(runId);
 if (snapshot.state.status.kind === "open") {
-  for await (const event of server.subscribeRunState(runId, { cursor: snapshot.cursor })) {
+  for await (const event of server.subscribeRunState(runId, { cursor: snapshot.cursor, fileDeltas: true })) {
     if (event.updateState) snapshot = mergeRunStateUpdate(snapshot, event.updateState);
     if (snapshot.state.status.kind === "ended") break;
   }
@@ -95,6 +95,8 @@ const current = await server.getRunOutcome(runId);
 ```
 
 Only `event.updateState` changes the snapshot. Notifications such as a tool starting or ending can carry just `event.entry`; its `historyId` identifies the same fact on replay. Reconnect from the last applied cursor. `mergeRunStateUpdate` rejects a different Run, ignores old revisions and raises `RunStateGapError` on a revision or cursor gap. Read a fresh snapshot after a gap. A subscription can span failure and explicit continuation; passing an `AbortSignal` or ending the iterator stops observation and leaves the Run alone.
+
+With `fileDeltas: true` (`fileDeltas=1` on the events URL), a delivery can arrive as `change.file`. Remove any earlier receipt for that path and append the new one. Older revisions can still supply the complete list in `change.set.files`. `mergeRunStateUpdate` handles both forms and `observeRun` requests individual receipts automatically. Subscribers that omit the option receive the full list on each file change, including when reconnecting between deliveries.
 
 `observeRun` retries a lost initial read and resumes a broken stream from its last applied cursor. By default it checks the known port and can rediscover a restarted host in the same data directory without starting one. A stopping endpoint (HTTP 503) or a changed instance (HTTP 412) can also trigger reconnection. A caller may supply its own `reconnect` callback; further transport failures are retried until observation reconnects or its signal is aborted. The observer never resends a write.
 
@@ -164,7 +166,7 @@ Relative `path`, `directory` and `cwd` strings resolve against the Run's working
 
 Under `dataDir`, `system.sqlite` holds Run and EXE records, History, state revisions and settings. Under `looms/<encoded-owner>/`, `store.sqlite` holds Loom-scoped KV, `storage/<runId>.sqlite` holds Run-scoped KV, and `runs/<runId>/temp/` holds scratch files. Finalization removes temporary files and retains the Run's working directory and persistent KV.
 
-System format 12 upgrades formats 6–11 transactionally. Pre-upgrade Runs have no launch tracking; an empty legacy PID list is not a stop confirmation. New and explicitly continued executions start with tracking enabled. Old bindings, EXE associations (including `chat` and `patch`), file receipts and KV retain their ownership. Business questions keep their IDs; historical authorizations are read-only. After upgrading, replace a cached snapshot that has an old numeric cursor. Previously compiled `0.6` packages can still use their original Code definitions, `context.store` and `context.storage.save` with their installed dependencies.
+System format 13 upgrades formats 6–12 transactionally. New file revisions store one receipt; existing revisions and their cursors are preserved. Runs created before format 12 have no launch tracking; an empty legacy PID list is not a stop confirmation. New and explicitly continued executions start with tracking enabled. Old bindings, EXE associations (including `chat` and `patch`), file receipts and KV retain their ownership. Business questions keep their IDs; historical authorizations are read-only. After upgrading, replace a cached snapshot that has an old numeric cursor. Previously compiled `0.6` packages can still use their original Code definitions, `context.store` and `context.storage.save` with their installed dependencies.
 
 **Source:** `src/data.ts` owns connections; `src/persistence/` owns transactions, system schemas and migrations.
 

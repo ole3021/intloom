@@ -63,7 +63,7 @@ test("a rejected answer commit does not deliver the answer or run the subsequent
     source: `export default { kind: "code", async fn(input, ctx) {
       let validations = 0;
       const answer = await ctx.user.ask({mode:"text",question:"Name?",
-        schema:z.string().transform(v => v.trim() + ":" + ++validations)});
+        schema:z.string().transform(async v => v.trim() + ":" + ++validations)});
       await ctx.fs.write({path:input.prompt, content:answer.value});
       return answer.value;
     } };`,

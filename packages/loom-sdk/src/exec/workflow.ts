@@ -131,7 +131,7 @@ class WorkflowBuilder<S extends Schema, Steps = Record<never, never>> {
 
   step<
     const Name extends string,
-    E extends Exec,
+    E extends Exec<z.output<NonNullable<In>>>,
     In extends Schema = undefined,
     Out extends Schema = undefined,
     Result extends WorkflowStepResult | undefined = never,

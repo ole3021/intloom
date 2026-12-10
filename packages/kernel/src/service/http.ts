@@ -123,7 +123,12 @@ export async function listenKernel(options: ServerOptions) {
       const controller = new AbortController();
       response.once("close", () => controller.abort());
       const signal = AbortSignal.any([controller.signal, closing.signal]);
-      const stream = kernel.subscribeRunState(runId, { cursor, signal });
+      const fileDeltas = url.searchParams.get("fileDeltas") === "1";
+      const stream = kernel.subscribeRunState(runId, {
+        cursor,
+        signal,
+        fileDeltas,
+      });
       response.writeHead(200, {
         "content-type": "text/event-stream",
         "cache-control": "no-store",

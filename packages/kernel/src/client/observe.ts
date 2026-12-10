@@ -64,6 +64,7 @@ export async function* observeRun(
       for await (const event of client.subscribeRunState(runId, {
         cursor: snapshot.cursor,
         signal,
+        fileDeltas: true,
       })) {
         disconnected = false;
         if (!event.updateState) continue;

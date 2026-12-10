@@ -1,4 +1,5 @@
 import type { ExeCompletion, ExeRecord } from "../executions/contracts.ts";
+import { withRunFile } from "../protocol/outcome.ts";
 import type {
   Question,
   RunFact,
@@ -112,10 +113,7 @@ export function projectRun(
     case "storage":
       return {
         ...record,
-        files: [
-          ...before.files.filter((item) => item.path !== data.path),
-          data,
-        ],
+        files: withRunFile(before.files, data),
       };
     case "process": {
       const others = before.processes.filter(

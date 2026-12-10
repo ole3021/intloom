@@ -1,7 +1,7 @@
 import type { AgentFacts, ExeResult } from "../executions/contracts.ts";
 import type { RunRecord } from "../runs/contracts.ts";
 import type { HistorySummary } from "../runs/history/view.ts";
-import type { RunOutcome } from "./outcome.ts";
+import { withRunFile, type RunFile, type RunOutcome } from "./outcome.ts";
 import type { RunStatus } from "./status.ts";
 
 export interface ExeState {
@@ -58,6 +58,8 @@ export interface RunStateSnapshot {
 export interface SubscribeRunStateOptions {
   readonly cursor: string;
   readonly signal?: AbortSignal;
+  /** Accept one delivery at a time as well as complete `set.files` lists. */
+  readonly fileDeltas?: boolean;
 }
 
 export interface RunStateChange {
@@ -70,6 +72,7 @@ export interface RunStateChange {
     | "interruption"
   )[];
   readonly exe?: ExeState;
+  readonly file?: RunFile;
 }
 
 export interface RunStateUpdate {
@@ -108,6 +111,8 @@ export function mergeRunStateUpdate(
     throw new RunStateGapError(update.runId);
   const state = { ...snapshot.state, ...update.change.set };
   for (const key of update.change.removed) delete state[key];
+  if (update.change.file)
+    state.files = withRunFile(state.files, update.change.file);
   const exe = update.change.exe;
   if (exe) {
     const exes = [...state.exes];

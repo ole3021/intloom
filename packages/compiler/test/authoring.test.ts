@@ -35,6 +35,35 @@ function checkIssues(result: CheckResult) {
   return result.issues;
 }
 
+test("an author's noCheck cannot disable the public entry check", async (t) => {
+  const root = await fixture(t);
+  await writeFile(
+    join(root, "tsconfig.base.json"),
+    JSON.stringify({ compilerOptions: { noCheck: true } }),
+  );
+  await writeFile(
+    join(root, "tsconfig.json"),
+    '{"extends":"./tsconfig.base.json"}',
+  );
+  await writeFile(
+    join(root, "src/main.ts"),
+    `import { code } from "@intloom/loom-sdk";
+     export default code({ fn: (input: number) => input.toFixed() });`,
+  );
+  for (const prepare of [check, build]) {
+    const result = await prepare(root);
+    assert.ok("issues" in result, JSON.stringify(result));
+    assert.ok(
+      result.issues.some(
+        (issue) =>
+          issue.code === "TS2322" &&
+          issue.file === "loom.yaml" &&
+          issue.path?.[0] === "entry",
+      ),
+    );
+  }
+});
+
 test("check leaves formal output untouched, build replaces it, and failed builds preserve the last success", async (t) => {
   const root = await fixture(t);
   const first = await check(root);

@@ -233,6 +233,7 @@ export async function compile(
       lib: ["ES2022", "DOM"],
       module: "NodeNext",
       moduleResolution: "NodeNext",
+      noCheck: false,
       strict: true,
       exactOptionalPropertyTypes: true,
       noUncheckedIndexedAccess: true,

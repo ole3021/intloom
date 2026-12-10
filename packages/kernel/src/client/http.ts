@@ -95,10 +95,11 @@ export async function connectKernel(port: number): Promise<KernelClient> {
       );
       return (await response.json()) as KernelOperations[K]["result"];
     },
-    async *subscribeRunState(runId, { cursor, signal }) {
+    async *subscribeRunState(runId, { cursor, signal, fileDeltas }) {
       const url = new URL(`${path}/events`);
       url.searchParams.set("runId", runId);
       url.searchParams.set("cursor", cursor);
+      if (fileDeltas) url.searchParams.set("fileDeltas", "1");
       const response = await check(
         await fetch(url, {
           headers,

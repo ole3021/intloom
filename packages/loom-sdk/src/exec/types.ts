@@ -2,7 +2,9 @@ import type { JsonData, JsonResult } from "../json.ts";
 import type { AgentDefinition, AgentInput } from "./agent.ts";
 import type { CodeDefinition } from "./code.ts";
 
-export type Exec = CodeDefinition<never, unknown> | AgentDefinition;
+export type Exec<Input = never> =
+  | CodeDefinition<Input, unknown>
+  | ([Input] extends [AgentInput] ? AgentDefinition : never);
 
 export type ExecInput<E> = E extends AgentDefinition
   ? AgentInput

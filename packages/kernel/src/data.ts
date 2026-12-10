@@ -63,7 +63,7 @@ export async function openDataResources(options: DataOptions = {}) {
   const database = await openDatabase(
     join(dataDir, "system.sqlite"),
     systemSchema,
-    12,
+    13,
     (db, version) => {
       if (version < 6)
         throw new Error(`Unsupported database schema version: ${version}`);
@@ -77,7 +77,7 @@ export async function openDataResources(options: DataOptions = {}) {
         db.exec(serverSchema);
         migrateQuestions(db);
       }
-      db.exec(processTrackingSchema);
+      if (version < 12) db.exec(processTrackingSchema);
     },
   );
   const executions = records(database, dataDir);

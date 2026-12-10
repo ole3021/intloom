@@ -105,6 +105,7 @@ This supports synchronous and asynchronous refinements/transforms. Authors do no
 - Raw function results must fit `z.input<OutputSchema>`.
 - After output parsing, adapters receive `z.output<OutputSchema>`.
 - A Step's explicit input/output schema replaces the corresponding Code default. The selected schema is parsed once at that boundary.
+- A Step input schema must produce a value its target accepts. For a Code that takes a string, `z.number().transform(String)` is valid; `z.number()` is not. An `input.transform` before that schema supplies its **input**, in this example a number.
 - Public entry input uses the Loom's public schema, not a second parse through the Code's default input schema.
 - Schema callbacks do not gain Kernel capabilities merely because they are asynchronous. Data still has to satisfy the execution-process boundary.
 

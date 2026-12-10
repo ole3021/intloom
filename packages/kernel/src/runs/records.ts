@@ -111,15 +111,7 @@ export function runRecords(
       database
         .prepare("UPDATE runs SET phase = ?, record = ? WHERE run_id = ?")
         .run(record.phase, JSON.stringify(record), runId);
-    recordStateChange(
-      database,
-      existing,
-      record,
-      historyId,
-      event.type === "exe" || event.type === "agent-receipt"
-        ? event.data.exeId
-        : undefined,
-    );
+    recordStateChange(database, existing, record, historyId, event);
     return record;
   }
   function exeLink(runId: string, exeId: string): HistoryLinks {
