@@ -534,6 +534,8 @@ test("switching languages keeps the reading position even after scrolling away f
     );
     const withoutHash = await visit(t, "/zh/", width);
     await switchAt(withoutHash, "#client", 120, "/");
+    // Both translations need enough content below the FAQ to restore this offset.
+    await withoutHash.setViewportSize({ width, height: 720 });
     const first = withoutHash.locator("#faq details").first();
     await first.locator("summary").click();
     await switchAt(withoutHash, "#faq details:first-child", 145, "/zh/");
