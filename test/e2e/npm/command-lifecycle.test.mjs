@@ -19,6 +19,7 @@ import {
   consumer,
   jsonFile,
   npm,
+  readJson,
 } from "./fixtures/command/consumer.mjs";
 import { verifyAttachments } from "./fixtures/command/attachments.mjs";
 import { verifyHistory } from "./fixtures/command/history.mjs";
@@ -143,7 +144,12 @@ test("installed command CLI lifecycle", async (t) => {
       assert.doesNotMatch(help.stdout, /intloom dev/);
       assert.match(help.stdout, /init +check +build/);
       assert.ok(help.stdout.trim().split("\n").length < 24);
-      assert.equal(raw(["--version"]).stdout.trim(), "0.6.0");
+      assert.equal(
+        raw(["--version"]).stdout.trim(),
+        readJson(
+          join(installation.tools, "node_modules/@intloom/cli/package.json"),
+        ).version,
+      );
       for (const command of commands) {
         const route = command.split(" ");
         const docs = raw(["help", ...route]);
@@ -326,9 +332,12 @@ test("installed command CLI lifecycle", async (t) => {
       );
       assert.equal(existsSync(join(starter, "node_modules")), false);
       const before = readFileSync(join(starter, "package.json"), "utf8");
+      const sdkVersion = readJson(
+        join(author, "node_modules/@intloom/loom-sdk/package.json"),
+      ).version;
       assert.equal(
         JSON.parse(before).dependencies["@intloom/loom-sdk"],
-        "0.6.0",
+        sdkVersion,
       );
       json(["init", "--json", "--name", starterName, starter], 1);
       assert.equal(readFileSync(join(starter, "package.json"), "utf8"), before);
@@ -340,7 +349,8 @@ test("installed command CLI lifecycle", async (t) => {
       assert.equal(created.status, 0);
       assert.match(created.stdout, /已创建 +plain/);
       assert.ok(created.stdout.includes(join(author, "plain")));
-      assert.match(created.stdout, /依赖未安装.*@intloom\/loom-sdk@0\.6\.0/);
+      assert.match(created.stdout, /依赖未安装.*@intloom\/loom-sdk@/);
+      assert.ok(created.stdout.includes(`@intloom/loom-sdk@${sdkVersion}`));
       npm(starter, env, ["install", "--no-save", installation.sdkArchive]);
       assert.ok(existsSync(join(starter, "node_modules/@intloom/loom-sdk")));
       assert.equal(readFileSync(join(starter, "package.json"), "utf8"), before);

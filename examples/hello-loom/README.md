@@ -24,4 +24,4 @@ Hello Loom requests nearby weather from wttr.in over HTTPS. The service sees the
 
 ## Availability
 
-This edition is not yet available for use in a released Intloom version.
+This edition works with Intloom 0.6.0. No model account is required.

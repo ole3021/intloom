@@ -20,6 +20,9 @@ await assert.rejects(import("@intloom-fixture/project-loom/src/adapt.js"), {
 });
 const directory = (name) =>
   dirname(fileURLToPath(import.meta.resolve(`@intloom/${name}/loom.json`)));
+const loomVersion = async (name) =>
+  JSON.parse(await readFile(join(directory(name), "package.json"), "utf8"))
+    .version;
 const kernelModule = import.meta.resolve("@intloom/kernel");
 const { version } = JSON.parse(
   await readFile(new URL("../package.json", kernelModule), "utf8"),
@@ -34,7 +37,7 @@ try {
   const { loom, input } = await hello.loadLoom({
     directory: directory("hello-loom"),
   });
-  assert.equal(loom.version, version);
+  assert.equal(loom.version, await loomVersion("hello-loom"));
   assert.equal(input.schema.properties.nickname.type, "string");
   assert.equal(input.schema.properties.nickname.maxLength, 50);
   const invalid = await hello.startRun({ loom, input: { nickname: " " } });
@@ -109,7 +112,7 @@ try {
   assert.equal(execution.metadata.context.loom.name, loom.name);
   assert.match(result.value, /Offline City/);
   assert.ok(result.value.includes("Ada"));
-  assert.ok(result.value.includes(`Hello Loom: ${version}`));
+  assert.ok(result.value.includes(`Hello Loom: ${loom.version}`));
 } finally {
   await hello.stop();
 }
@@ -213,7 +216,7 @@ try {
   const { loom, permissions } = await meeting.loadLoom({
     directory: directory("meeting-notes"),
   });
-  assert.equal(loom.version, version);
+  assert.equal(loom.version, await loomVersion("meeting-notes"));
   assert.deepEqual(permissions, ["input.read", "storage.create"]);
   const path = join(root, "original.txt");
   const workDir = join(root, "minutes");
@@ -371,5 +374,5 @@ try {
   await projectKernel.stop();
 }
 console.log(
-  `Archived ${version} Hello Code and Trip Planner Simple records, Meeting Step and Storage records, and project Loom bindings passed. Models were scripted.`,
+  `Kernel ${version}: Hello ${await loomVersion("hello-loom")}, Trip Planner Simple, Meeting Notes ${await loomVersion("meeting-notes")} and project Loom bindings passed. Models were scripted.`,
 );

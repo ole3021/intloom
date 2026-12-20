@@ -1,0 +1,29 @@
+{
+  "name": "intloom",
+  "version": "0.6.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=26.4.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ole3021/intloom.git",
+    "directory": "apps/cli"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "Build Looms and manage IntLoom Runs in a terminal or from scripts.",
+  "bin": {
+    "intloom": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "dependencies": {
+    "@intloom/cli": "0.6.0"
+  }
+}

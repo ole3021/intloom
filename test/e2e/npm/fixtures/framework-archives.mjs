@@ -12,6 +12,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { packageSources } from "../../../../scripts/npm-packages.mjs";
 
 export const root = fileURLToPath(new URL("../../../../", import.meta.url));
 
@@ -167,8 +168,11 @@ export function officialArchives({ archives, reuse }, looms) {
     };
   });
   assert.deepEqual(
-    packages.map((item) => item.name),
-    ["@intloom/hello-loom", "@intloom/meeting-notes"],
+    packages.map((item) => item.name).sort(),
+    [...packageSources().values()]
+      .filter((pkg) => pkg.group === "looms")
+      .map((pkg) => pkg.name)
+      .sort(),
   );
   if (reuse) assert.deepEqual(JSON.parse(readFileSync(list, "utf8")), packages);
   else writeFileSync(list, `${JSON.stringify(packages, null, 2)}\n`);

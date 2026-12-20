@@ -1,6 +1,6 @@
 {
   "name": "@intloom/meeting-notes",
-  "version": "0.6.0",
+  "version": "2.0.0",
   "description": "Turn meeting text into reviewed Markdown minutes and a short summary.",
   "private": false,
   "license": "Apache-2.0",

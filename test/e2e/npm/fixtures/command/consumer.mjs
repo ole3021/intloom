@@ -51,10 +51,10 @@ export function consumer(t) {
     npm_config_prefer_offline: "true",
   };
   const { dependencies } = archiveDependencies(scratch);
-  const archives = Object.values(dependencies).map((file) =>
-    file.slice("file:".length),
-  );
-  assert.equal(archives.length, 5);
+  // Command tests exercise the current CLI even when the launcher pins an older release.
+  const archives = Object.entries(dependencies)
+    .filter(([name]) => name !== "intloom")
+    .map(([, file]) => file.slice("file:".length));
   const sdkArchive = archives.find((file) =>
     basename(file).startsWith("intloom-loom-sdk-"),
   );

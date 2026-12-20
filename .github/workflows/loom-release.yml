@@ -1,0 +1,47 @@
+name: Publish · Looms
+run-name: Publish ${{ inputs.package || 'Looms' }} · CI ${{ github.event.workflow_run.id || inputs.run_id }}
+on:
+  workflow_run:
+    workflows: [CI · Verify]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_id: {required: true, type: string, description: Successful main CI run ID}
+      package: {required: true, type: string, description: Loom package name to resume}
+permissions: {contents: read, actions: read, pull-requests: read}
+jobs:
+  select:
+    name: Select Looms
+    if: >-
+      vars.NPM_PUBLISH_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    outputs:
+      packages: ${{ steps.plan.outputs.packages }}
+      artifact: ${{ steps.plan.outputs.artifact }}
+      sha: ${{ steps.plan.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/select-npm-packages
+        id: plan
+        with: {group: looms, run-id: "${{ github.event.workflow_run.id || inputs.run_id }}", package: "${{ inputs.package }}"}
+  publish:
+    name: Publish ${{ matrix.pkg.name }}@${{ matrix.pkg.version }}
+    needs: select
+    if: needs.select.outputs.packages != '[]'
+    permissions: {contents: write, actions: read, id-token: write}
+    strategy:
+      fail-fast: false
+      matrix:
+        pkg: ${{ fromJSON(needs.select.outputs.packages) }}
+    uses: ./.github/workflows/publish-package.yml
+    with:
+      group: looms
+      package: ${{ matrix.pkg.name }}
+      version: ${{ matrix.pkg.version }}
+      sha: ${{ needs.select.outputs.sha }}
+      run-id: ${{ format('{0}', github.event.workflow_run.id || inputs.run_id) }}
+      artifact: ${{ needs.select.outputs.artifact }}

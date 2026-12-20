@@ -14,7 +14,7 @@ import {
   installTools,
   subtitleText,
 } from "../content/home.ts";
-import site from "../package.json" with { type: "json" };
+import cli from "../../cli/package.json" with { type: "json" };
 const dist = new URL("../dist/", import.meta.url);
 const origin = "https://site.test";
 const read = (path) => readFileSync(new URL(path, dist), "utf8");
@@ -225,7 +225,7 @@ test("the CLI section installs without a version pin and previews Meeting Notes 
   );
   assert.equal(hello.requiresModel, false);
   assert.equal(helloCommand, `npx intloom run ${hello.packageName}`);
-  assert.equal(cliRelease, site.version);
+  assert.equal(cliRelease, cli.version);
   for (const [lang, path] of locales) {
     const page = pages.get(path);
     assert.deepEqual(page.commands, [helloCommand, "npm install -g intloom"]);

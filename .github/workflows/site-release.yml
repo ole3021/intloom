@@ -1,8 +1,6 @@
-name: Site Release
-on:
-  workflow_run:
-    workflows: [Framework CI]
-    types: [completed]
+name: Deploy · Website
+# No automatic triggers until preview and production acceptance are restored.
+on: workflow_dispatch
 permissions: {contents: read, actions: read}
 jobs:
   select:

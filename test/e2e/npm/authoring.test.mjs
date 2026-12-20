@@ -16,6 +16,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { packageSources } from "../../../scripts/npm-packages.mjs";
 import {
   archiveDependencies,
   officialArchives,
@@ -32,9 +33,9 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     retain: true,
   });
   const { inventory, dependencies } = framework;
-  const { version } = JSON.parse(
-    readFileSync(join(root, "package.json"), "utf8"),
-  );
+  const sources = packageSources();
+  const version = sources.get("@intloom/loom-sdk").version;
+  const cliVersion = sources.get("@intloom/cli").version;
   const env = {
     ...process.env,
     INTLOOM_CLI_LANG: "en",
@@ -100,8 +101,8 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     const installed = JSON.parse(
       readFileSync(join(directory, "package.json"), "utf8"),
     );
-    assert.equal(item.version, version);
-    assert.equal(installed.version, version);
+    assert.equal(item.version, sources.get(item.name).version);
+    assert.equal(installed.version, item.version);
     if (item.name === "@intloom/cli" || item.name === "intloom")
       assert.equal(installed.engines.node, ">=26.4.0");
     if (item.name === "@intloom/cli") {
@@ -110,8 +111,8 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
       );
       assert.deepEqual(installed.dependencies, {
         ...source,
-        "@intloom/compiler": version,
-        "@intloom/kernel": version,
+        "@intloom/compiler": sources.get("@intloom/compiler").version,
+        "@intloom/kernel": sources.get("@intloom/kernel").version,
         "@intloom/loom-sdk": version,
       });
       assert.doesNotMatch(
@@ -146,7 +147,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
           [bin, "--version"],
           authorOptions,
         ).trim(),
-        version,
+        cliVersion,
       );
       assert.match(
         execFileSync(process.execPath, [bin, "--help"], authorOptions),
@@ -270,32 +271,19 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
   assert.ok(starterArchive.files.some((file) => file.path === "main.d.ts"));
   builtPackages[starterName] = `file:${join(scratch, starterArchive.filename)}`;
   renameSync(starter, join(author, "moved-starter"));
-  for (const { name, kind, extra } of [
-    { name: "hello-loom", kind: "code", extra: ["src"] },
-    { name: "trip-planner-simple", kind: "agent", extra: [] },
-    {
-      name: "trip-planner",
-      kind: "agent",
-      extra: ["agents", "codes", "schemas", "skills"],
-    },
-    {
-      name: "meeting-notes",
-      kind: "workflow",
-      extra: ["agents", "codes", "schemas", "skills", "src"],
-    },
-  ]) {
+  const examples = ["trip-planner-simple", "trip-planner"];
+  for (const pkg of sources.values()) {
+    if (pkg.group === "looms")
+      examples.push(pkg.directory.slice("examples/".length));
+  }
+  for (const name of examples) {
     const project = join(author, name);
-    mkdirSync(project);
-    for (const file of [
-      "package.json",
-      "loom.yaml",
-      "README.md",
-      "main.ts",
-      ...extra,
-    ])
-      cpSync(join(root, "examples", name, file), join(project, file), {
-        recursive: true,
-      });
+    const sourceDir = join(root, "examples", name);
+    cpSync(sourceDir, project, {
+      recursive: true,
+      filter: (path) =>
+        !/(?:^|\/)(?:node_modules|dist|\.turbo|\.env(?:\..*)?)$/.test(path),
+    });
     const checked = JSON.parse(
       execFileSync(cli, ["check", project, "--json"], authorOptions),
     );
@@ -311,40 +299,54 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
       readFileSync(join(dist, "package.json"), "utf8"),
     );
     const manifest = JSON.parse(readFileSync(join(dist, "loom.json"), "utf8"));
-    const exampleOnly = name.startsWith("trip-planner");
+    const exampleOnly =
+      name === "trip-planner" || name === "trip-planner-simple";
     assert.equal(
       metadata.name,
       `@${exampleOnly ? "intloom-example" : "intloom"}/${name}`,
     );
-    assert.equal(metadata.version, version);
+    const source = JSON.parse(
+      readFileSync(join(project, "package.json"), "utf8"),
+    );
+    assert.equal(metadata.version, source.version);
     assert.equal(metadata.loom, "./loom.json");
-    assert.deepEqual(metadata.exports, {
-      ".": { types: "./main.d.ts", import: "./main.js" },
-      "./loom.json": "./loom.json",
-    });
+    assert.equal(metadata.exports["./loom.json"], "./loom.json");
+    if (exampleOnly || name === "hello-loom" || name === "meeting-notes")
+      assert.deepEqual(metadata.exports["."], {
+        types: "./main.d.ts",
+        import: "./main.js",
+      });
     assert.equal(metadata.private, exampleOnly);
     assert.equal(metadata.publishConfig, undefined);
     if (!exampleOnly) {
-      const source = JSON.parse(
-        readFileSync(join(project, "package.json"), "utf8"),
-      );
       assert.equal(source.publishConfig.access, "public");
       assert.equal(metadata.license, "Apache-2.0");
-      const display = manifest.artifact.definition.input.display.fields;
-      if (name === "meeting-notes") assert.equal(display.files.control, "file");
-      else assert.equal(display.nickname.placeholder, "Ada");
+      if (name === "meeting-notes")
+        assert.equal(
+          manifest.artifact.definition.input.display.fields.files.control,
+          "file",
+        );
+      if (name === "hello-loom")
+        assert.equal(
+          manifest.artifact.definition.input.display.fields.nickname
+            .placeholder,
+          "Ada",
+        );
     }
     assert.equal(metadata.scripts, undefined);
     assert.equal(metadata.devDependencies, undefined);
-    assert.deepEqual(metadata.dependencies, { "@intloom/loom-sdk": version });
+    assert.deepEqual(metadata.dependencies, source.dependencies);
     assert.doesNotMatch(
       JSON.stringify(metadata.dependencies),
       /workspace:|file:|link:/,
     );
-    assert.deepEqual(manifest.package, { name: metadata.name, version });
+    assert.deepEqual(manifest.package, {
+      name: metadata.name,
+      version: source.version,
+    });
     assert.equal(manifest.schemaVersion, "0.6");
     assert.equal(manifest.usage, "standalone");
-    assert.equal(manifest.entry.kind, kind);
+    if (name === "hello-loom") assert.equal(manifest.entry.kind, "code");
     const packed = packLoom(dist);
     const files = packed.files.map(({ path }) => path);
     assert.equal(manifest.artifact.formatVersion, 1);
@@ -357,9 +359,9 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
       "package.json",
       "loom.json",
       "README.md",
-      "main.js",
-      "main.d.ts",
-      "main.js.map",
+      manifest.entry.module.slice(2),
+      metadata.exports["."].types.slice(2),
+      `${manifest.entry.module.slice(2)}.map`,
     ])
       assert.ok(files.includes(file), `${name}: ${file}`);
     assert.ok(
@@ -370,7 +372,8 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
           (!path.endsWith(".ts") || path.endsWith(".d.ts")),
       ),
     );
-    if (kind === "workflow") {
+    if (name === "meeting-notes") {
+      assert.equal(manifest.entry.kind, "workflow");
       assert.deepEqual(manifest.permissions, ["input.read", "storage.create"]);
       assert.ok(files.includes("skills/meeting-minutes/SKILL.md"));
       const { requiredModels, steps } = manifest.artifact.definition;
@@ -393,7 +396,8 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
         ],
       );
     }
-    if (kind === "agent") {
+    if (exampleOnly) {
+      assert.equal(manifest.entry.kind, "agent");
       assert.equal(manifest.agent, undefined);
       assert.deepEqual(manifest.permissions, []);
     }

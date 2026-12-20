@@ -17,6 +17,23 @@ function registryClock(t) {
   return () => elapsed;
 }
 
+test("rehearsals retain older pinned versions and accept a package without a latest tag", async (t) => {
+  const history = {
+    name,
+    "dist-tags": { bootstrap: "0.0.0" },
+    versions: { "0.0.0": { version: "0.0.0" }, [version]: { version } },
+  };
+  const request = t.mock.method(globalThis, "fetch", async (url) => {
+    assert.equal(url, `${registry}/${encodeURIComponent(name)}`);
+    return Response.json(history);
+  });
+  assert.deepEqual(await lookupRegistry(registry, name), history);
+  request.mock.mockImplementation(async () =>
+    Response.json({ ...history, name: "unexpected" }),
+  );
+  await assert.rejects(lookupRegistry(registry, name), /invalid metadata/);
+});
+
 test("npm metadata can appear minutes after acceptance", async (t) => {
   const elapsed = registryClock(t);
   t.mock.method(globalThis, "fetch", async () =>
