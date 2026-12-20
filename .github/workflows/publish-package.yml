@@ -1,0 +1,68 @@
+name: Publish one npm package
+on:
+  workflow_call:
+    inputs:
+      group: {required: true, type: string}
+      package: {required: true, type: string}
+      version: {required: true, type: string}
+      sha: {required: true, type: string}
+      run-id: {required: true, type: string}
+      artifact: {required: true, type: string}
+permissions: {contents: read, actions: read}
+concurrency:
+  group: npm-${{ inputs.package }}
+  cancel-in-progress: false
+env:
+  PACKAGE: ${{ inputs.package }}
+  GROUP: ${{ inputs.group }}
+  SHA: ${{ inputs.sha }}
+jobs:
+  dependencies:
+    name: Check dependencies
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: "${{ inputs.sha }}", persist-credentials: false}
+      - uses: ./.github/actions/download-npm-candidate
+        with: {run-id: "${{ inputs.run-id }}", artifact: "${{ inputs.artifact }}"}
+      - run: node .github/scripts/publish-npm.mjs dependencies "$RUNNER_TEMP/candidate" "$PACKAGE" "$GROUP" "$SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+  publish:
+    name: Publish to npm
+    needs: dependencies
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions: {contents: read, actions: read, id-token: write}
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: "${{ inputs.sha }}", persist-credentials: false}
+      - uses: ./.github/actions/download-npm-candidate
+        with: {run-id: "${{ inputs.run-id }}", artifact: "${{ inputs.artifact }}"}
+      - run: node .github/scripts/publish-npm.mjs publish "$RUNNER_TEMP/candidate" "$PACKAGE" "$GROUP" "$SHA"
+  verify:
+    name: Verify npm installation
+    needs: publish
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: "${{ inputs.sha }}", persist-credentials: false}
+      - uses: ./.github/actions/download-npm-candidate
+        with: {run-id: "${{ inputs.run-id }}", artifact: "${{ inputs.artifact }}"}
+      - run: node .github/scripts/publish-npm.mjs verify "$RUNNER_TEMP/candidate" "$PACKAGE" "$GROUP" "$SHA"
+  record:
+    name: Create GitHub release
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions: {contents: write, actions: read}
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: "${{ inputs.sha }}", persist-credentials: false}
+      - uses: ./.github/actions/download-npm-candidate
+        with: {run-id: "${{ inputs.run-id }}", artifact: "${{ inputs.artifact }}"}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          node .github/scripts/publish-github-release.mjs npm "$PACKAGE@$VERSION" "$VERSION" "$SHA" "$RUNNER_TEMP/candidate"
+          echo "Verified [$PACKAGE@$VERSION](https://www.npmjs.com/package/$PACKAGE/v/$VERSION) · [GitHub Release]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$PACKAGE@$VERSION) · $SHA" >> "$GITHUB_STEP_SUMMARY"

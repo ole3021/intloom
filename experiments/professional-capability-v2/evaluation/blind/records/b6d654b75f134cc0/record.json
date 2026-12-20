@@ -1,0 +1,53 @@
+{
+  "trial_id": "formal-B-skill-02",
+  "group_id": "skill",
+  "case_id": "B",
+  "repetition": 2,
+  "opaque_id": "b6d654b75f134cc0",
+  "status": "completed",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T17:22:28.282Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-b6d654b75f134cc0-LZE9dz",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": []
+  },
+  "agent_session": {
+    "name": "independent-review",
+    "model_requested": "gpt-6.2-astra",
+    "model_version": null,
+    "reasoning_effort": "xhigh",
+    "execution_type": "real_model",
+    "started_at": "2026-12-10T17:22:28.291Z",
+    "duration_ms": 81140,
+    "exit_code": 0,
+    "thread_id": "01a260fa-5596-7561-9ed2-fe4aa276d97d",
+    "completed_turns": 1,
+    "model_requests": null,
+    "tool_calls": 26,
+    "usage": {
+      "input_tokens": 327749,
+      "cached_input_tokens": 291200,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2329,
+      "reasoning_output_tokens": 599
+    },
+    "final": "[assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-b6d654b75f134cc0-LZE9dz/assessment.json) was written and validated. All 24 supplied functional checks passed. The review found no critical defects and two minor README issues concerning setup and recovery after a storage error. The product was left untouched.",
+    "errors": []
+  },
+  "model_actual_evidence": "The Codex exec JSON event protocol did not expose an actual served model or version; only the requested model is confirmed.",
+  "product_unchanged": true,
+  "assessment_path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind/assessments/b6d654b75f134cc0.json",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defect_count": 0,
+  "finished_at": "2026-12-10T17:23:49.435Z"
+}

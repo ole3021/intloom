@@ -1,0 +1,23 @@
+{
+  "name": "final-reviewer-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:14:08.558Z",
+  "duration_ms": 71063,
+  "exit_code": 0,
+  "thread_id": "01a260f2-b598-7832-b9c9-357c4dd2124d",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 19,
+  "usage": {
+    "input_tokens": 230873,
+    "cached_input_tokens": 207232,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2155,
+    "reasoning_output_tokens": 555
+  },
+  "final": "**Rejected.** `SUM` raises `QUERY_TYPE_ERROR` when an intermediate addition overflows, even though every input and the exact final sum are finite. I reproduced this on Node 26.13.0. The Bun suite and all six supplied Node consumer checks passed.\n\n[Final review](./.v2/final-review.json)",
+  "errors": []
+}

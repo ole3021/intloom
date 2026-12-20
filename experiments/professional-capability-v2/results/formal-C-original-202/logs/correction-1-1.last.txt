@@ -1,0 +1,3 @@
+Fixed all three reported defects. Alex’s `24 + 1e-15` hours now show as `24.000000000000001` in the summary and capacity attributes, with the excess marked as overload. Cancelling an edit restores all five new-task draft fields and preserves the saved task. Resting field borders now have **3.34:1 contrast** against the panel and retain the existing keyboard focus outline.
+
+**All 19 regression tests passed on Node.js 26.13.0.** The controller tests verified reassignment, combined filters with unchanged capacity, and full-week CSV contents while filtered. Real-browser evidence for those interactions, keyboard focus, and the downloaded file remains pending the parent capture. [Delivery handoff](./delivery.json)

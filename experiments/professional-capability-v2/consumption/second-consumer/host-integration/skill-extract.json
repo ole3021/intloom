@@ -1,0 +1,15 @@
+{
+  "command": "tar",
+  "args": [
+    "-xzf",
+    "/tmp/professional-v2-host-integration-consumer-IKz1QF/skill/archives/professional-v2-parallel-agent-engineering-skill-1.0.0.tgz",
+    "-C",
+    "/tmp/professional-v2-host-integration-consumer-IKz1QF/skill/.agents/skills/parallel-agent-engineering",
+    "--strip-components=1"
+  ],
+  "cwd": "/tmp/professional-v2-host-integration-consumer-IKz1QF/skill",
+  "exitCode": 0,
+  "durationMs": 6,
+  "stdout": "",
+  "stderr": ""
+}

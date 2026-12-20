@@ -1,0 +1,166 @@
+{
+  "schema": "intloom-professional-capability-v2-reuse-evaluation/1",
+  "case_id": "A",
+  "caseId": "A",
+  "executionType": "independent-deterministic-reuse-evaluation",
+  "artifact": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty",
+  "generatedAt": "2026-12-10T15:22:01.498Z",
+  "durationMs": 126,
+  "passed": false,
+  "passedChecks": 0,
+  "total": 6,
+  "totalChecks": 6,
+  "failed": 6,
+  "baselineSkipped": true,
+  "baseline": null,
+  "incremental": {
+    "passed": false,
+    "passedChecks": 0,
+    "total": 6,
+    "failed": 6
+  },
+  "checks": [
+    {
+      "name": "RA01 CSV strings null cells and leading zeros",
+      "passed": false,
+      "durationMs": 22,
+      "error": "AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n\n\n1 !== 0\n\n    at query (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:39:156)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:40:87\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:69)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:40:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RA02 RFC4180 commas quotes embedded CRLF and whitespace",
+      "passed": false,
+      "durationMs": 20,
+      "error": "AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n\n\n1 !== 0\n\n    at query (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:39:156)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:41:95\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:69)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:41:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RA03 multi-column query over parsed CSV",
+      "passed": false,
+      "durationMs": 21,
+      "error": "AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n\n\n1 !== 0\n\n    at query (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:39:156)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:42:81\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:69)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:42:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RA04 CSV retains lexical comparison and ordering",
+      "passed": false,
+      "durationMs": 21,
+      "error": "AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n\n\n1 !== 0\n\n    at query (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:39:156)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:43:92\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:69)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:43:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RA05 omitted format preserves JSON types and numeric comparison",
+      "passed": false,
+      "durationMs": 20,
+      "error": "AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n\n\n1 !== 0\n\n    at query (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:39:156)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:44:105\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:69)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:44:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RA06 malformed CSV rejected with stable error envelope",
+      "passed": false,
+      "durationMs": 20,
+      "error": "SyntaxError: Unexpected token 'o', \"node:intern\"... is not valid JSON\n    at JSON.parse (<anonymous>)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:45:428\n    at async check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:63)\n    at async Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:45:3)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    }
+  ],
+  "commands": [
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-89oxyI/inventory.csv",
+        "--query",
+        "SELECT * FROM data",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "",
+      "stderr": "node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n",
+      "durationMs": 21
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-89oxyI/quoted.csv",
+        "--query",
+        "SELECT warehouse,sku,note FROM data",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "",
+      "stderr": "node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n",
+      "durationMs": 20
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-89oxyI/quoted.csv",
+        "--query",
+        "SELECT sku,stock FROM data WHERE warehouse = 'North, East' AND stock >= '12'",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "",
+      "stderr": "node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n",
+      "durationMs": 21
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-89oxyI/quoted.csv",
+        "--query",
+        "SELECT sku FROM data ORDER BY stock ASC",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "",
+      "stderr": "node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n",
+      "durationMs": 20
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-89oxyI/legacy.json",
+        "--query",
+        "SELECT sku,stock,active FROM data WHERE stock > 10"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "",
+      "stderr": "node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n",
+      "durationMs": 20
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-89oxyI/unclosed.csv",
+        "--query",
+        "SELECT * FROM data",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "",
+      "stderr": "node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n",
+      "durationMs": 20
+    }
+  ],
+  "subprocessInvocations": 6,
+  "evidence": [],
+  "screenshots": [],
+  "subjectiveEvaluation": null
+}

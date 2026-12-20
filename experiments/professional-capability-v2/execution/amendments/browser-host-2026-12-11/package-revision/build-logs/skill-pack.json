@@ -1,0 +1,66 @@
+[
+  {
+    "id": "@professional-v2/planner-generator-evaluator-skill@1.0.1",
+    "name": "@professional-v2/planner-generator-evaluator-skill",
+    "version": "1.0.1",
+    "size": 16832,
+    "unpackedSize": 46028,
+    "shasum": "8c52ca2d0894dc53ce280ea7de34b490500782e5",
+    "integrity": "sha512-OI5b0aMvZ8ZrWLG2olnj4yKTmBcY2F15CaJtIS5HwzMu7f47jAKKa6mz5jKixNO4x8boFyVHoWlVQEUlRRnkHQ==",
+    "filename": "professional-v2-planner-generator-evaluator-skill-1.0.1.tgz",
+    "files": [
+      {
+        "path": "README.md",
+        "size": 2771,
+        "mode": 420
+      },
+      {
+        "path": "SKILL.md",
+        "size": 1719,
+        "mode": 420
+      },
+      {
+        "path": "harness/agent.mjs",
+        "size": 3271,
+        "mode": 420
+      },
+      {
+        "path": "harness/main.mjs",
+        "size": 18276,
+        "mode": 420
+      },
+      {
+        "path": "harness/rubric.json",
+        "size": 2067,
+        "mode": 420
+      },
+      {
+        "path": "harness/task-specifications.md",
+        "size": 11735,
+        "mode": 420
+      },
+      {
+        "path": "harness/visual.mjs",
+        "size": 4211,
+        "mode": 420
+      },
+      {
+        "path": "package.json",
+        "size": 496,
+        "mode": 420
+      },
+      {
+        "path": "references/contract.md",
+        "size": 697,
+        "mode": 420
+      },
+      {
+        "path": "scripts/run.mjs",
+        "size": 785,
+        "mode": 493
+      }
+    ],
+    "entryCount": 10,
+    "bundled": []
+  }
+]

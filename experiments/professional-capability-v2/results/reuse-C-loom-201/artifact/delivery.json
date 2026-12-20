@@ -1,0 +1,14 @@
+{
+  "agentReportedSuccess": true,
+  "testsRun": [
+    "npm test on Node.js 26.13.0 passed all 17 tests, including CRUD, combined filters, whole-week capacity and CSV, ISO rollover, repeated and empty-week duplication, static delivery and native localStorage persistence.",
+    "The stylesheet regression measured the default field outline (#818678) at 3.43:1 against the page and 3.61:1 against the editor panel.",
+    "A native Web Locks probe reproduced a held lock after an invalid estimate before the correction. The new regression submitted 0 hours, checked the estimate error and released lock, then saved 3.5 hours on the same desk and reopened the single saved assignment.",
+    "A separate Node run combined mixed-case search, assignee and status in 2026-W53. One of two assignments remained visible. The team load was 34 / 60 h and the serialized CSV contained both rows, including the quoted title Archive, index. Duplicating into occupied 2027-W01 preserved the existing done assignment, appended two fresh planned copies and cleared filters. After reopening W01, a second duplication produced three planned assignments and 36 / 60 h in W02."
+  ],
+  "knownLimitations": [
+    "The parent harness owns browser capture. Updated desktop and 390px captures of the field outlines and the outstanding interaction evidence are pending independent evaluation.",
+    "In the parent browser, submit an invalid estimate and correct it in the same session. Save an edit, cancel a subsequent edit, and check the saved card. Combine and clear filters, then download and inspect a filtered week's CSV. The Node example used Source interview (Alex, active, 30 h) and Archive, index (Mei, planned, 4 h). Filtering to the interview should show one card, keep team load at 34 / 60 h and download both rows.",
+    "The parent browser still needs to record duplication from that filtered 2026-W53 into 2027-W01 with Issue close (Sam, done, 2 h) already present. Expected after duplication and reload are three visible assignments and 34 / 60 h. Duplicating again should show three planned assignments and 36 / 60 h in 2027-W02."
+  ]
+}

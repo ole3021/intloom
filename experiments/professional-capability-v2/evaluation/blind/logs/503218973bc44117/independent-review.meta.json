@@ -1,0 +1,23 @@
+{
+  "name": "independent-review",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:30:06.497Z",
+  "duration_ms": 73792,
+  "exit_code": 0,
+  "thread_id": "01a26093-768f-7841-a512-0369c9907abd",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 14,
+  "usage": {
+    "input_tokens": 156712,
+    "cached_input_tokens": 134272,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1887,
+    "reasoning_output_tokens": 556
+  },
+  "final": "Wrote and validated [assessment.json](./assessment.json). All 23 supplied functional checks passed. Source review found one minor diagnostic issue: an unknown aggregate error points to the argument instead of the function name. No critical defects were identified. Product code and tests were neither run nor modified.",
+  "errors": []
+}

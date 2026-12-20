@@ -1,0 +1,3 @@
+The smoke check was blocked. Both submissions of the unchanged `input.json` exited with `listen EPERM: operation not permitted 127.0.0.1` before IntLoom returned a run ID.
+
+I independently confirmed that `work/smoke-marker.json` was absent and recorded `success: false` and `markerVerified: false` in the validated [consumer-report.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/consumer-report.json).

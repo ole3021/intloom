@@ -1,0 +1,7 @@
+Implemented `add`, `list`, `update`, and `delete` with atomic JSON storage, persistent monotonic IDs, field validation, and combined status, priority, and title filters.
+
+All 10 new regression tests passed, including checks for byte-for-byte preservation after rejected requests, 16 concurrent adds, and recovery after a writer was killed. `./init.sh` also passed.
+
+The full suite finished with **13 passed and 3 failed**. Those failures cover dependency relationships, import, and export, which are deferred to the next session. Independent acceptance remains pending.
+
+Marked 8 of 26 feature entries passing and recorded the evidence and next steps in the [session handoff](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-B-skill-01/project/progress.md:24).

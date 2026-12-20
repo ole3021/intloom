@@ -1,0 +1,74 @@
+# Implementation status
+
+This page owns the distinction between the current agreed Loom contract and available framework behavior. Other authoring pages describe the contract; they do not certify an installation or release.
+
+A Loom with one public Code, Agent or flat Workflow entry can be checked, built and run with the CLI or run through the Kernel library. Desktop run integration, nested Workflows and cross-Loom calls are not implemented.
+
+## Contract versus implementation
+
+| Area | Current status |
+| --- | --- |
+| Author declaration | Compiler accepts `0.6`; it does not implicitly upgrade `0.5` |
+| Compiled definitions | The compiled manifest requires `artifact.formatVersion: 1` and a SHA-256 `buildId` over the canonical manifest and delivery inventory. Preview reads this structure without importing business modules. See [distribution](package.md#distribution). |
+| Framework packages | The workspace, SDK, Compiler, Kernel, CLI and active examples carry package version `0.6.0`, with declaration format `0.6`. Local builds and archives are not evidence of publication |
+| Example packages | `@intloom/hello-loom` and `@intloom/meeting-notes` specify public npm access in their source projects. Both use the CLI for development and depend only on the SDK at runtime. The two Trip Planner examples are private. |
+| CLI author commands | `intloom init DIR [--name PACKAGE]` (also `dev init`) creates a private standalone Code source package in a new directory. `intloom check [directory]` and `intloom build [directory]` delegate to Compiler. See the [CLI guide](../../../apps/cli/README.md). |
+| CLI runs | The CLI requires Node 26.4.0 or later. `intloom run … --json` submits to the local Kernel and returns `runId` and `requestId`. `intloom` opens the terminal workspace. Both use local protocol `0.13`. Later CLI processes can read `state`, `answer` a recorded question, and read the same `result`. See the [CLI guide](../../../apps/cli/README.md) for script output, settings and explicit cancellation. |
+| Entry presentation and delivery | `entry.inputDescription` adds static input hints. Code and Agent entries may use `toEntryOutput(value, input)` after successful execution. A Workflow delivers its terminal Step result. See [public input](package.md#public-input). |
+| Public input | A typed `entry({exec, inputSchema, fromEntryInput})` or bare component uses one [public input contract](package.md#public-input). Kernel parses the input and awaits the optional adapter during Run preparation. Agent entries reject attached input resources. |
+| Code invocation | Kernel starts a `preparing` RUN, creates a Code EXE after input preparation, and checks inputs and outputs around a thin Exec in a managed process. Raw and final outputs use JSON data or absent/void |
+| Runtime source distinction | `context.runtime` supplies Kernel-process information. EXE metadata separately records actual Code-worker or Agent-adapter runtime and the minimal Kernel/Loom context projection before invocation |
+| Internal EXE results | Code and Agent invocations use a common Kernel-owned result envelope; author business values/output schemas and Workflow transforms do not see or construct it. Metadata is persisted once on the EXE record |
+| Run state and outcome | Snapshots, list rows and state changes report `open` or `ended` with a technical reason. `getRunOutcome(runId)` reads the current Outcome independently of events and works for existing records. `getRunResult` and `waitRun` retain the record-level result. See [Run state, updates and results](runtime.md#run-state-updates-and-results). |
+| Business results | SDK `outcome()` and `readLoomOutcome()` support a summary, ordered items with optional paths, and optional JSON data. CLI JSON preserves the complete `RunOutcome`. The local interactive CLI can open a recorded, currently readable file inside the Run's working directory when the user selects it. A business location alone is not a file receipt. |
+| Runtime errors | Kernel owns `LoomError` and its data form. Authors can throw ordinary errors; SDK definition readers return issues. |
+| Compiler | Both commands compile `.ts` and `.mts` with fixed strict settings, check adapter compatibility and delivered declarations, then inspect selected definitions in two fresh processes. Checking does not run business callbacks or install the package. |
+| Build output | Compiler stages ESM, declarations, maps, resources and consumer metadata before switching `dist`. It rejects nested ignore files and empty directories in resource trees. npm `private` is preserved. See [distribution](package.md#distribution). |
+| Local-build use | `loadLoom({ directory })` pins a selected standalone build and its runtime dependencies and describes its input. CLI run uses this same path. Rebuilding the same canonical source retains its Loom-scoped data. App run integration is not implemented. |
+| Manual Loom data clearing | Explicit user/developer management is planned, not triggered by build/reload; exact scope, command and implementation are not finalized |
+| Agent entry and Workflow runtime | Agent entries and Agent Steps use the configured host model and one final validated result per Agent EXE. A flat Workflow can combine Code and Agent Steps; only actual Code and Agent invocations create EXEs. |
+| Workflow author types | The fluent builder tracks complete Step results across sequential and forward routes. It checks direct connections, transform inputs and outputs, and schema compatibility. Dynamic routes and actual data are validated during execution. |
+| Structured Agent results | Kernel uses the projected `resultSchema` as model guidance, decodes the final JSON candidate, and applies the original schema in the managed process. This path does not require the provider's native structured-output mode or repair an invalid reply. |
+| Agent Skills and Code tools | Compiler packages selected Skills and projects same-Loom Code tool parameters. Kernel supplies the selected `SKILL.md` instructions; each declared tool runs in the Run's Context. Skill scripts are not run automatically. |
+| Agent model and usage | Kernel [checks every required purpose](../../../packages/kernel/README.md#settings-and-directories), including conditional Steps, before accepting a Run or executing a continuation. Explicit compatibility warnings do not prevent an attempt. Agent EXEs retain reported usage, including zero; missing usage is unknown. |
+| Model settings | Commands and the workspace can configure models globally, per project or per standalone Loom. The Agent's `modelPurpose` selects a reference to a connection, model and optional reasoning effort. Agents and Workflow Agent Steps can suggest low, medium or high effort with `modelOptions.reasoningEffort`. A temporary Run or Step selection takes precedence over saved settings and author suggestions. Admission checks the effective choice, authorization and subscription model visibility. |
+| Agent tool records | `getExe` retains `toolCalls`; History and subscriptions report tool starts and outcomes without retaining full tool arguments or results. |
+| Recovery and deliveries | The local service automatically settles an interrupted Run when it can confirm its previous worker and managed command groups have stopped. Incomplete or legacy stop evidence keeps the result `not-ready`. Only explicit continuation retries an eligible Workflow Step. Files confirmed by `fs.save` remain in the result even on failure. See [interruption and continuation](../../../packages/kernel/README.md#interruption-and-continuation). |
+| Context and questions | Local Looms can use files and commands without Kernel authorization prompts. `context.storage` defaults to Run-scoped KV; `{ scope: "loom" }` selects shared Loom KV. A `context.user.ask` schema can use async refinements and transforms. Code receives the current `exeId` and Workflow `stepName` when applicable. The host submits an answer by `questionId` and can correct an invalid answer under the same ID. |
+| npm Loom discovery and acquisition | Read-only selection loads standalone builds or installations and enabled project Looms. For a standalone positional package name, `run` reuses an installed version or obtains a missing package through npm. An exact version can switch the installed version. A compatible global package can substitute for a missing project dependency; an invalid local one is not replaced. |
+| Project Runs | A project Loom runs at its project root. The host can replace saved settings separately for a project or a standalone Loom. Project initialization and selection UI and cross-Loom execution are not implemented. |
+| Publishing | The agreed operation starts from the author project and publishes its build contents; publishing policy stays in source and `private: true` prohibits publication. CLI publication and its exact settings/options are not implemented or finalized; actual publication requires separate authorization |
+
+## Hello Loom
+
+Hello accepts a single-line nickname of 1–50 characters after trimming. Its Code entry returns a greeting with local time, nearby weather when available and a short introduction in English, Simplified Chinese or Traditional Chinese. The installed CLI tests cover both a successful weather request and an HTTP 503 response using simulated weather data.
+
+## Meeting Notes
+
+Meeting Notes uses the `0.6` flat Workflow with one source (text or a caller-selected file), analysis, drafting, review and at most one revision. Configure both `default` and `reasoning`. They can reference the same model. The example reuses its writer and reviewer with different Step suggestions. Workspace tests compare the planned and requested effort for all five Agent positions against a loopback service. Archive checks also exercise the Workflow with scripted replies. These tests do not measure live provider quality.
+
+## Trip Planner Simple
+
+Trip Planner Simple is an Agent entry with a non-blank prompt and a text response. The CLI builds and runs it with a configured model; hosts can also use Kernel directly. The archive test uses the same model adapter with scripted responses to run both a fresh local build and an npm-installed copy, and checks their Agent EXE and RUN records. It does not evaluate live trip advice.
+
+## Trip Planner
+
+Trip Planner demonstrates a structured Agent result, a packaged Skill, and a declared Code tool that reads local planning guidance when needed. Archive tests exercise the real Kernel and model adapter with scripted responses. They do not evaluate live travel facts or production model support.
+
+The independent archive checks connect these examples' business results to persisted Run, EXE, Step and tool records, and distinguish confirmed deliveries from files already present. See [development and verification](../../maintainers/development.md#test-scope) for the scope of these checks.
+
+## Interfaces still being finalized
+
+Do not invent these details from old code or design sketches:
+
+- General client browsing, remote download and opening resources outside the Run's working directory.
+- A general client form model. The Kernel load API supplies input metadata and an optional JSON Schema hint; clients do not run the author's executable schema.
+- Agent invocation policies for retries or alternate models, and any additional tool trace or retention options.
+- Child RUN artifact-view fields, explicit child-directory options and cross-Loom recovery.
+- App local-build integration, manual data-clearing scope/command, conversational/PATCH integration, richer client input collection and CLI publication. Local validation is ordinary client use of a local source, not a new automated testing product.
+
+## Authoring rule
+
+Before claiming runnable delivery, verify that the installed SDK, Compiler and Kernel support the documented contract. If they do not, report the missing support. Source-only work is acceptable only when explicitly requested and labeled as such in developer delivery evidence; it does not authorize changing framework scope or silently restoring legacy APIs.
+
+Keep user-facing package documentation about the capability and its availability. Keep technical incompatibilities and execution evidence in authoring/maintainer documentation. Update this status with implementation changes and actual verification, not merely because a design example type-strips or a previous output imports.

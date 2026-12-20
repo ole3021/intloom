@@ -1,0 +1,23 @@
+{
+  "name": "correction-1-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:20:45.250Z",
+  "duration_ms": 349109,
+  "exit_code": 0,
+  "thread_id": "01a260f8-c307-7f71-ae99-c0f05fe99360",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 32,
+  "usage": {
+    "input_tokens": 887765,
+    "cached_input_tokens": 850432,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 14213,
+    "reasoning_output_tokens": 7270
+  },
+  "final": "Fixed all three reported issues. Cancel restores all five Add task fields and returns focus to the Edit button that opened the form. Person and team summaries now report `1e-15 h over capacity` when that amount exceeds the limit. Field outlines and placeholder text now have contrast ratios of 3.49:1 and 5.38:1 against white.\n\nAll 18 regression tests passed on Node.js 26.13.0. Real-browser interaction checks and refreshed desktop and mobile captures remain pending in the parent harness. [Delivery report](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-original-201/project/delivery.json)",
+  "errors": []
+}

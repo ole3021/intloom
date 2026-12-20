@@ -1,0 +1,23 @@
+{
+  "name": "correction-2-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:29:16.973Z",
+  "duration_ms": 111345,
+  "exit_code": 0,
+  "thread_id": "01a26100-9225-7d01-a5b2-98d41400097b",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 24,
+  "usage": {
+    "input_tokens": 413347,
+    "cached_input_tokens": 385408,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3812,
+    "reasoning_output_tokens": 877
+  },
+  "final": "Selecting **Edit** again on the same task now focuses its title and preserves all unsaved values and validation messages. The blank Estimate field now shows “e.g. 2”.\n\nAll 20 regressions passed on Node.js 26.13.0. With all three filters applied, the export handler included all four weekly tasks and preserved a filtered-out multiline title containing a comma and quotes.\n\n[delivery.json](./delivery.json) records the results. Parent-browser verification of editing, combining and clearing filters, and opening the downloaded CSV remains pending.",
+  "errors": []
+}

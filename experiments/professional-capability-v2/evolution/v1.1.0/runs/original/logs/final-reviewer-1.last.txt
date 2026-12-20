@@ -1,0 +1,3 @@
+**Rejected.** `SUM(n)` throws `QUERY_TYPE_ERROR` for `1e308, 1e308, -1e308`, even though the result is representable as `1e308`. The Bun suite and all six Node consumer checks passed.
+
+[Final review](./.v2/final-review.json)

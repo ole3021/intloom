@@ -1,0 +1,31 @@
+{
+  "accepted": false,
+  "scores": {
+    "professional": null,
+    "visual": 4.5,
+    "usability": null
+  },
+  "defects": [
+    {
+      "severity": "minor",
+      "description": "Clicking Edit again on the current task silently discards unsaved field changes.",
+      "evidence": "Exercised the production app.js click handler in Node with in-memory controls. After opening ‘Kickoff’ and changing its title to ‘Unsaved revision’, activating the same card’s Edit control restored ‘Kickoff’. The handler calls setFormMode(task), which resets the form and reloads the saved values. The stored record remained intact."
+    },
+    {
+      "severity": "minor",
+      "description": "The input outlines are faint, particularly where white form fields sit on a white panel.",
+      "evidence": "Both desktop and mobile captures show this in the Add task form. The input border in weekcraft.css (#c8d1c7) measures 1.57:1 against white and 1.52:1 against the filter strip. Color and contrast scored 4/5. Hierarchy and typography scored 5/5 for the distinct week heading, prominent load figures and legible task titles. Spacing and alignment scored 5/5 for consistent panel insets and clearly grouped labels and controls."
+    },
+    {
+      "severity": "minor",
+      "description": "The mobile capacity bars change width with the availability text, making utilization harder to compare across people.",
+      "evidence": "In the 390px capture, Alex’s bar ends around x=229 beside ‘6 h over capacity’. Mei’s and Sam’s bars extend to about x=247 beside their shorter labels. The mobile grid sizes the label column separately for each person. Desktop/mobile composition scored 4/5. The desktop tracks align, the mobile layout fits without horizontal scrolling, and the numeric overage is readable in both."
+    }
+  ],
+  "requestedChanges": [
+    "Keep the current draft when Edit is activated again for the same task. Returning focus to the title is sufficient. Add a regression check that changes the title, activates Edit again, and saves the revised value.",
+    "Increase the contrast of editable field borders against the form and filter backgrounds.",
+    "Give all three mobile capacity tracks the same available width while allowing the balance labels to wrap.",
+    "Complete the browser evidence before acceptance. The supplied captures and observations establish the empty state, creation of a 30 h active task, Alex’s 6 h overage, persistence after reload, and the mobile layout. All 14 project tests passed on Node 26. Independent Node checks also passed for validation, stable-ID edits, cancellation, deletion, combined filters, week-scoped capacity, and CSV contents and filename. Professional and usability scores remain pending because browser edit, filter, and export interactions were unavailable here. In the parent browser, edit and cancel a task, save a status change and check the resulting load, combine filters to hide a weekly task, then inspect the downloaded CSV for that hidden task and the exclusion of another week’s task. Also verify validation focus, Clear, and confirmed deletion."
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "id": "formal-A-skill-03",
+  "case_id": "A",
+  "group_id": "skill",
+  "repetition": 3,
+  "execution_type": "real_model",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T17:42:22.343Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-A-skill-03/project",
+  "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-skill",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 0,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": null,
+  "execution_duration_ms": 398145,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "acceptance": {
+    "kind": "independent_blackbox",
+    "passed": true,
+    "passed_checks": 23,
+    "total_checks": 23,
+    "failed_checks": 0,
+    "evaluator_exit": 0
+  },
+  "agent_reported": {
+    "agentReportedSuccess": false,
+    "testsRun": [
+      "node --test tests/parser.test.mjs",
+      "node --test tests/engine.test.mjs",
+      "node --test tests/cli.test.mjs",
+      "node --run test"
+    ],
+    "knownLimitations": [
+      "The working copy of feature-registry.json contains both modules. The read-only .git directory blocked git add, so the index still marks this file as unmerged."
+    ]
+  },
+  "internal_acceptance": {
+    "code": 0,
+    "stdout": "✔ CLI reads a JSON file and emits only the query result (24.71225ms)\n✔ CLI preserves SQL and schema error codes on stderr (43.386833ms)\n✔ CLI rejects malformed JSON, malformed records, and missing arguments (82.759292ms)\n✔ CLI reports an invalid UTF-8 byte inside a JSON string (21.388166ms)\n✔ sort uses the filtered rows, preserves ties, and puts missing or null last (0.942625ms)\n✔ star copies each record and named projections fill only the requested missing keys (0.101166ms)\n✔ queries plain JSON records created in another JavaScript context (0.457542ms)\n✔ only own fields contribute to the schema, including prototype-like column names (0.181041ms)\n✔ predicates use strict types, lexical string order, null for missing, and AND (0.183209ms)\n✔ string sort is lexical and preserves equal and nullish keys (0.05125ms)\n✔ sort validates the whole filtered column even for one row or LIMIT 0 (0.081833ms)\n✔ aggregates use filtered records and apply LIMIT to the result (0.430542ms)\n✔ empty inputs bypass column checks and produce the empty aggregate (0.27125ms)\n✔ every referenced column is checked against the full input before filtering (0.280541ms)\n✔ invalid input raises a typed Error, even when no rows would be returned (0.166541ms)\n✔ parses a complete statement and preserves identifier case and predicate order (1.0765ms)\n✔ returns the specified defaults and distinguishes aggregates from column names (0.129625ms)\n✔ recognizes each comparison and the supported literal types (0.086ms)\n✔ keeps punctuation, whitespace, backslashes, and doubled quotes inside strings (0.135209ms)\n✔ normalizes order direction and accepts zero as an aggregate limit (0.091625ms)\n✔ rejects malformed statements with a coded parse error (0.691166ms)\n✔ rejects non-string input without coercion (0.08775ms)\nℹ tests 22\nℹ suites 0\nℹ pass 22\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 201.281417\n",
+    "stderr": ""
+  },
+  "duration_ms": 398218,
+  "finished_at": "2026-12-10T17:49:00.561Z",
+  "completed_agent_sessions": 3,
+  "started_agent_sessions": 3,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 1042711,
+    "cached_input_tokens": 996224,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 20938,
+    "reasoning_output_tokens": 7984
+  },
+  "token_usage_completeness": "complete_cli_reported_sessions",
+  "tool_calls": 62
+}

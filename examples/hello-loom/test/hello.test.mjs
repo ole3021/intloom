@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { formatWelcome } from "../src/greeting.ts";
+import { helloInputSchema } from "../main.ts";
+import { localWeather } from "../src/weather.ts";
+
+test("Hello accepts a trimmed, nonblank, single-line nickname of at most 50 characters", () => {
+  const nickname = "😀".repeat(50);
+  assert.equal(
+    helloInputSchema.parse({ nickname: ` ${nickname} ` }).nickname,
+    nickname,
+  );
+  for (const [nickname, message] of [
+    [42, "Enter your nickname as text."],
+    [" \t ", "Your nickname cannot be blank."],
+    [
+      "Ada\nLovelace",
+      "Use one line without control characters for your nickname.",
+    ],
+    ["😀".repeat(51), "Use at most 50 characters for your nickname."],
+  ]) {
+    const result = helloInputSchema.safeParse({ nickname });
+    assert.equal(result.success, false);
+    assert.deepEqual(
+      result.error.issues.map((issue) => issue.message),
+      [message],
+    );
+  }
+});
+
+const welcome = {
+  nickname: "Ada",
+  locale: "en-US",
+  timeZone: "Asia/Shanghai",
+  weather: { city: "Example City", celsius: 0, sky: "clear" },
+  versions: { kernel: "2.0.0", loom: "3.0.0", declaration: "0.6" },
+};
+
+test("the greeting uses local time, literal names, weather and host versions", () => {
+  for (const [utc, greeting] of [
+    [22, "Good morning"],
+    [4, "Good afternoon"],
+    [10, "Good evening"],
+  ]) {
+    const now = new Date(Date.UTC(2026, 0, 1, utc));
+    const response = formatWelcome({ ...welcome, now, nickname: "$&" });
+    assert.ok(response.startsWith(`${greeting}, $&!`));
+    assert.match(
+      response,
+      /\(Asia\/Shanghai\)\nWeather: Example City · Clear · 0 °C/,
+    );
+    assert.ok(
+      response.includes(
+        "IntLoom: 2.0.0\nHello Loom: 3.0.0\nPackage format: 0.6",
+      ),
+    );
+    assert.doesNotMatch(response, /Code|Agent|Workflow|Kernel|meeting-notes/);
+  }
+});
+
+test("Chinese introductions follow the script and unsupported languages fall back to English", () => {
+  const now = new Date("2026-01-01T04:00:00Z");
+  const text = (locale) => formatWelcome({ ...welcome, now, locale });
+  assert.match(text("zh-TW"), /使用說明/);
+  assert.match(text("zh-CN"), /使用说明/);
+  assert.match(text("ru-RU"), /^Good afternoon, Ada!/);
+});
+
+test("weather handles zero degrees, service failures and cancellation", async (t) => {
+  const controller = new AbortController();
+  const { signal } = controller;
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      nearest_area: [{ areaName: [{ value: "Example City" }] }],
+      current_condition: [{ temp_C: "0", weatherCode: "113" }],
+    }),
+  );
+  assert.deepEqual(await localWeather(signal), welcome.weather);
+  assert.equal(fetch.mock.calls[0].arguments[0], "https://wttr.in/?format=j1");
+  fetch.mock.mockImplementation(
+    async () => new Response(null, { status: 503 }),
+  );
+  const weather = await localWeather(signal);
+  assert.deepEqual(weather, { city: null, celsius: null, sky: null });
+  assert.match(
+    formatWelcome({ ...welcome, now: new Date(0), weather }),
+    /Local weather is unavailable/,
+  );
+  fetch.mock.mockImplementation(async () => {
+    controller.abort();
+    throw signal.reason;
+  });
+  await assert.rejects(localWeather(signal), { name: "AbortError" });
+  await assert.rejects(localWeather(signal), { name: "AbortError" });
+  assert.equal(fetch.mock.callCount(), 3);
+});

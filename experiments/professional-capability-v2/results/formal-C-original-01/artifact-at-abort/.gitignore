@@ -1,0 +1,4 @@
+.v2/
+.v2-kernel.json
+.v2-kernel.json.*.tmp
+node_modules/

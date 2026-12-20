@@ -1,8 +1,8 @@
-name: Resolve verified main candidate
-description: Bind a release unit to the Linux archives tested by Framework CI.
+name: Resolve a legacy application release
+description: Archived candidate format for the paused website and Studio jobs.
 inputs:
-  run-id: {required: true, description: Framework CI run ID}
-  unit: {required: true, description: Release unit}
+  run-id: {required: true, description: CI run ID}
+  unit: {required: true, description: Application release unit}
 outputs:
   enabled: {value: "${{ steps.plan.outputs.enabled }}", description: Unit version increased in a merged PR}
   version: {value: "${{ steps.plan.outputs.version }}", description: Release version}
@@ -41,12 +41,5 @@ runs:
         shasum -a 256 -c SHA256SUMS >/dev/null
         enabled=$(jq -r --arg u "$UNIT" '.units[$u].changed' plan.json)
         if ! jq -e 'length > 0' merged-prs.json >/dev/null; then enabled=false; fi
-        if [[ "$UNIT" == cli && "$GITHUB_EVENT_NAME" == workflow_run && $(jq .units.framework.changed plan.json) == true ]]; then enabled=false; fi
-        if [[ "$enabled" == true && "$UNIT" == cli && "$GITHUB_EVENT_NAME" == workflow_dispatch && $(jq .units.framework.changed plan.json) == true ]]; then
-          tag="framework-v$(jq -r .units.framework.version plan.json)"
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx false
-          target=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$tag" "refs/tags/$tag^{}" | tail -1 | cut -f1)
-          [[ "$target" == "$SHA" ]]
-        fi
         echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
         echo "version=$(jq -er --arg u "$UNIT" '.units[$u].version' plan.json)" >> "$GITHUB_OUTPUT"

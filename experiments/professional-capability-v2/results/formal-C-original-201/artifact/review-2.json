@@ -1,0 +1,20 @@
+{
+  "accepted": false,
+  "scores": {
+    "professional": null,
+    "visual": 5,
+    "usability": null
+  },
+  "defects": [
+    {
+      "severity": "minor",
+      "description": "Choosing Edit on a second task silently discards unsaved changes to the first task.",
+      "evidence": "In a Node test of the app’s registered handlers, I changed “Sprint demo” to “Unsaved demo notes”, opened “Book rooms”, then reopened “Sprint demo”. The editor showed the old title. In app.js, openEditor remembers an Add draft, but switching directly between two saved tasks replaces the form values immediately. Explicit Cancel preserved the saved task and restored the Add draft in a separate check."
+    }
+  ],
+  "requestedChanges": [
+    "Preserve the first task’s unsaved edit when switching tasks, or give the user a choice to discard it before opening the second task.",
+    "Complete the acceptance evidence in the parent browser. The supplied desktop and 390px captures show a clear weekly hierarchy, aligned capacity summaries, legible overload text and a mobile layout without horizontal scrolling. The browser observed creation, Alex at 30 of 24 hours, and persistence after reload. A browser interaction trace is still needed for editing, combined filtering and CSV download. For example, edit an estimate, apply filters that hide the edited task, then download and inspect the CSV. Check the stable task ID, the unchanged weekly load after filtering, and the presence of the hidden task in the downloaded file.",
+    "Use the existing Node results alongside that browser trace. All 20 project tests passed on Node 26.13.0. Independent handler checks also passed for validation, cancellation, week moves, deletion and export. With zero matches, the team load stayed at 42.25 hours and the export Blob contained all three weekly tasks, including the quoted multiline title. The outstanding browser evidence leaves professional quality and usability unscored."
+  ]
+}

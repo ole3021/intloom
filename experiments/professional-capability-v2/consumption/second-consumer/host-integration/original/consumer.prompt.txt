@@ -1,0 +1,15 @@
+Work only in the supplied project workspace. This is an isolated software engineering experiment. Do not access other experiment groups, external evaluator source, prior experiments, credentials, account files or unrelated projects. Do not send messages, publish, buy services or use paid APIs. Do not create git commits (the harness manages authorized experimental history). Do the requested engineering work and run meaningful tests. Do not replace the project with mock output. No external dependencies unless the task requires them.
+
+Use the supplied professional engineering capability.
+
+You are a new consumer. The capability package has been installed at node_modules/@professional-v2/parallel-agent-engineering-original. Its archive is under archives/. Use its README and public usage documentation to execute the supplied input.json, which requests a real-model transport smoke check, not the full professional software task.
+
+Do not change the input meaning, fabricate a marker, or directly perform the package agent task yourself. The package must invoke its own implementation.
+
+You may inspect this package public files and installed CLI help as needed, but do not modify package or framework code. Keep activity inside this consumer directory. If runtime data is needed use a kernel-data directory here.
+
+Await the invocation, independently check work/smoke-marker.json, and record success only if it actually contains {"ready":true}. If blocked, document the observed failure honestly.
+
+Write consumer-report.json with {"success":boolean,"steps":[strings],"commands":[strings],"issues":[strings],"repairs":[strings],"filesRead":[strings],"requiredInternalUnderstanding":boolean,"internalUnderstandingExplanation":string,"markerVerified":boolean,"kernelDataDirectory":string|null,"runIds":[strings]}.
+
+Describe concrete steps and repairs. You have at most 8 minutes; stop once verified or the same unrecoverable blocker repeated twice. Do not launch other experiment groups or inspect other directories. Do not read credentials/account files; use normal existing Codex authentication through the CLI. Do not commit, publish or call separately paid APIs.

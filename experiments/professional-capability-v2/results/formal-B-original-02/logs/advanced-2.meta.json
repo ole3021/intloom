@@ -1,0 +1,23 @@
+{
+  "name": "advanced-2",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:33:15.381Z",
+  "duration_ms": 284723,
+  "exit_code": 0,
+  "thread_id": "01a26104-3525-7ca3-9f38-d5c62ac210f1",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 32,
+  "usage": {
+    "input_tokens": 719055,
+    "cached_input_tokens": 684544,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 10521,
+    "reasoning_output_tokens": 2000
+  },
+  "final": "LedgerIssue now enforces dependency cycles, completion and reopening rules, and deletion of referenced issues. Filtered lists compute `blocked` against the full store. Export and import preserve the next ID, and invalid imports leave the original file intact.\n\nOn Node.js 26.13.0, `node --run test` exited 0 with **24 tests passed**. All seven README examples produced the expected responses.\n\nUpdated `feature-list.json` and `progress.md` to record all 28 features as locally verified. Independent acceptance is pending.",
+  "errors": []
+}

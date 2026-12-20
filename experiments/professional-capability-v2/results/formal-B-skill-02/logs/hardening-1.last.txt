@@ -1,0 +1,5 @@
+All 22 LedgerIssue features passed local verification on Node.js 26.13.0. `npm test` passed all 24 regression tests. A separate 59-process audit exercised all six CLI actions and confirmed that rejected mutations preserved the stored bytes and ID counter.
+
+Fixed two write failures affecting long filenames and POSIX paths containing a symlink followed by `..`. Added regression tests for both and verified all seven README commands.
+
+The [delivery report](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-skill-02/project/delivery.json) records `agentReportedSuccess: true`, the tests run, and known limits. Independent harness acceptance remains pending.

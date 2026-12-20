@@ -1,0 +1,265 @@
+{
+  "recordedAt": "2026-12-10T15:34:14.811Z",
+  "passed": true,
+  "checks": [
+    {
+      "group": "original",
+      "archiveSha256": "ccfa8515f4481c7903a4db2b8ed6c97f1c2e37c1cecce81bdf9b27e49aa36591",
+      "archiveMatchesRecorded": true,
+      "rootSymlink": false,
+      "allFilesInsidePackage": true,
+      "symlinks": [],
+      "files": [
+        {
+          "path": "README.md",
+          "sha256": "9a74a5eecbb62f35f3acf34d3812e3516694fa93abbf1aedf0fc05dfe230f8ba",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "bin/run.mjs",
+          "sha256": "baaca0c5a94e5143502f6df3051aa592dce3a0a625e31f43464150b70e24acb3",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "harness/agent.mjs",
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "harness/main.mjs",
+          "sha256": "292eedeed2655709e0de3cb27cf4bb43ddd2929d7998b381db598282cbd1628c",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "harness/rubric.json",
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "harness/visual.mjs",
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "package.json",
+          "sha256": "0c917af1ffc32095e2232e8b75cec7baa81e42d5c454bc50811f2f27da14f5fe",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        }
+      ]
+    },
+    {
+      "group": "skill",
+      "archiveSha256": "b5e92229a5a930ac37ed4f597fc84451bf9a7e248b6bf0251b92d3dfda52410b",
+      "archiveMatchesRecorded": true,
+      "rootSymlink": false,
+      "allFilesInsidePackage": true,
+      "symlinks": [],
+      "files": [
+        {
+          "path": "README.md",
+          "sha256": "37e70cc11c4a6f806f68a8b767b71ebf3ebff7a2c762126bd6b57d047328e725",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "e8f981369e4e66e4c80a26fa63d98abe064675fb282cf2bde858e8b31f667179",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "harness/agent.mjs",
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "harness/main.mjs",
+          "sha256": "292eedeed2655709e0de3cb27cf4bb43ddd2929d7998b381db598282cbd1628c",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "harness/rubric.json",
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "harness/visual.mjs",
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "package.json",
+          "sha256": "446bbb96f51d8286cdad55b4cb957e5d0d88393ca6863b55c5d98ceda321ff30",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "references/contract.md",
+          "sha256": "8c70ec81afbea56c6ded8cb265a1802132370b6db689f463aa643819c675d4bc",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "scripts/run.mjs",
+          "sha256": "849050d2e04e9054cb1bf0100df3c3f934bdb608b5e86b207ca17486e8e71226",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        }
+      ]
+    },
+    {
+      "group": "loom",
+      "archiveSha256": "a527b7ece7ae50d9c9087ad7578c8c5a9a88ce367547221aac90cb7c6b7be3bc",
+      "archiveMatchesRecorded": true,
+      "rootSymlink": false,
+      "allFilesInsidePackage": true,
+      "symlinks": [],
+      "files": [
+        {
+          "path": "README.md",
+          "sha256": "cf6428468d52de91f94950e1b7394804a3ceeb45df748d5db8cee1503493f060",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "loom.json",
+          "sha256": "527ee06475c122e378194f3fd93026df0ddeef4b5165274c92f719ab65f1d3b6",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "package.json",
+          "sha256": "e7eab4d798248696da0dba8f701eefd63c4c1894e8c6fcf8f3be24c85b5db576",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "resources/harness/agent.mjs",
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "resources/harness/main.mjs",
+          "sha256": "292eedeed2655709e0de3cb27cf4bb43ddd2929d7998b381db598282cbd1628c",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "resources/harness/rubric.json",
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "resources/harness/task-specifications.md",
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "resources/harness/visual.mjs",
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "src/adapter.d.ts",
+          "sha256": "97c2fd25175d9adf64d920492053f38118adde3141e24d0513374b37806bbc71",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "src/adapter.js",
+          "sha256": "34b49926cd22d3eff210129ee15ff18c32b3589f63e7f10623f961db2e21dc23",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "src/adapter.js.map",
+          "sha256": "a3240e0422d7d4ae5e6dad21ab1382821abb31a354a1fd8b15eda0e990a69b4b",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "src/main.d.ts",
+          "sha256": "2e713343114ca10de3548f413bf11669ed68874802457d873fdfb190be78282d",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "src/main.js",
+          "sha256": "f6215bdb87c4477a0bdd575f93291c3dfc3ce01f09ba2655b62a0ff8aa5601e4",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        },
+        {
+          "path": "src/main.js.map",
+          "sha256": "db63edaf422f7c9137d18cacf79ae1aa217340f31e4fb5c2b9add2f8177f1c34",
+          "matches": true,
+          "absoluteAuthorSourceReference": false,
+          "absoluteAuthorCheckoutReference": false
+        }
+      ]
+    }
+  ],
+  "modelCalls": 0,
+  "absoluteAuthorCheckoutReferenceScan": {
+    "prefix": "/Users/ole3021/ole3021/intloom",
+    "matches": 0
+  }
+}

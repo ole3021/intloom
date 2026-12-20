@@ -1,0 +1,98 @@
+{
+  "id": "reuse-B-loom-01",
+  "case_id": "B",
+  "group_id": "loom",
+  "repetition": 1,
+  "execution_type": "real_model_reuse",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T16:42:41.775Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+  "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-loom",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 0,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": null,
+  "execution_duration_ms": 1352907,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "kernel_run_id": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+  "kernel_status": {
+    "status": "ready",
+    "outcome": {
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "value": {
+        "case_id": "B",
+        "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+        "phase": "hardening",
+        "completed_phases": [
+          "advanced",
+          "foundation",
+          "hardening",
+          "initializer"
+        ],
+        "internal_acceptance": {
+          "passed": true,
+          "exit_code": 0
+        }
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      }
+    }
+  },
+  "acceptance": {
+    "kind": "independent_blackbox",
+    "passed": true,
+    "passed_checks": 28,
+    "total_checks": 28,
+    "failed_checks": 0,
+    "evaluator_exit": 0
+  },
+  "agent_reported": {
+    "agentReportedSuccess": false,
+    "testsRun": [
+      "Before edits, ./init.sh and npm test passed on Node.js 26.13.0 with 21 passing regressions.",
+      "node --test --test-name-pattern='invalid UTF-8' tests/crud.test.mjs failed before the fix and passed afterward. All attempted operations preserved the malformed store bytes.",
+      "A standalone Node child-process exercise issued 43 requests to the public CLI across two persistent stores. All seven actions, 27 successes and 16 expected errors matched their envelopes and exit codes, including dependency cycles, blocked reopening, atomic import rejection, corrupt stores and future IDs after deletion and restore.",
+      "After edits, ./init.sh and npm test passed on Node.js 26.13.0 with 22 passing regressions.",
+      "All four README shell blocks passed in a fresh workspace-local copy without installed dependencies. Verified all eight CLI responses, including both release queues.",
+      "Checked the local workflow record against the release-readiness requirements in TASK.md. The entry input passed validation and all four sessions received the request under @professional-v2/long-running-agent-loom@1.0.0."
+    ],
+    "knownLimitations": [
+      "The workspace identifies the invoked capability package by name and version but contains no archive or provenance record establishing that it came from the original archive. The capability-compatibility feature remains open."
+    ]
+  },
+  "internal_acceptance": {
+    "code": 0,
+    "stdout": "✔ baseline actions share a store and preserve the future ID counter (362.460042ms)\n✔ invalid requests and imports preserve the last valid store (139.172ms)\n✔ corrupt store JSON survives a failed mutation (27.43075ms)\n✔ CRUD persists core fields, applies defaults and never recycles deleted IDs (448.975ms)\n✔ filters work individually and together across processes (300.785416ms)\n✔ invalid requests preserve every byte and do not consume an ID (1078.086333ms)\n✔ each mutation atomically replaces the previous JSON file (155.796459ms)\n✔ malformed stores survive reads and mutations (490.823292ms)\n✔ invalid UTF-8 inside a JSON string cannot be read or overwritten (124.20775ms)\n✔ a reference protects its target until the dependent is deleted (218.711375ms)\n✔ list uses numeric order when a stored ID has more than four digits (91.554125ms)\n✔ overlapping CLI writers allocate distinct IDs and preserve every issue (245.77225ms)\n✔ rewiring dependencies accepts a DAG and rejects cycles without consuming IDs (431.532542ms)\n✔ completion and reopening respect all dependencies in the proposed state (536.098042ms)\n✔ ready reflects release work created and updated by separate CLI processes (531.976167ms)\n✔ ready preserves an empty snapshot and breaks all priority ties by ID (334.802666ms)\n✔ ready returns an empty array for missing and empty stores (119.543042ms)\n✔ ready orders eligible tasks and picks up a prerequisite completed in another process (496.916125ms)\n✔ the example is a version 1 release plan with a valid dependency graph (0.874458ms)\n✔ export is read-only and import replaces all records and the allocation counter (325.226375ms)\n✔ malformed snapshots reject the entire import and preserve the prior store (969.789333ms)\n✔ invalid graphs have specific import errors and count as corruption when already on disk (330.408709ms)\nℹ tests 22\nℹ suites 0\nℹ pass 22\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 3188.48925\n",
+    "stderr": ""
+  },
+  "duration_ms": 1354372,
+  "finished_at": "2026-12-10T17:05:16.147Z",
+  "completed_agent_sessions": 4,
+  "started_agent_sessions": 4,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 4016332,
+    "cached_input_tokens": 3882880,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 49416,
+    "reasoning_output_tokens": 13425
+  },
+  "token_usage_completeness": "complete_cli_reported_sessions",
+  "tool_calls": 135
+}

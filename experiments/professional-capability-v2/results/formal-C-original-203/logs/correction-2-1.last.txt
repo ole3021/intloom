@@ -1,0 +1,5 @@
+Fixed both form issues. Editor field borders now have 3.72:1 contrast against the panel and 3.79:1 against the field fill. The estimate field displays “Over 0, up to 80 hours” and associates that hint with the input for screen readers. Its native minimum excludes zero while preserving positive fractions.
+
+All 24 Node regression tests passed. The results are recorded in `delivery.json`.
+
+Acceptance still requires parent-browser evidence for cancelling and saving edits, confirming weekly loads stay fixed under combined filters, and inspecting the downloaded CSV.

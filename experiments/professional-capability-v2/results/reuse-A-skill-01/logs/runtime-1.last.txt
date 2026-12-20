@@ -1,0 +1,5 @@
+Implemented the query engine and CLI, added engine and CLI regression tests, and updated `feature-registry.json` to `{"modules":["runtime"]}`. The CLI accepts `--format csv`, preserves cell text and nulls, and returns JSON. Omitting `--format` retains JSON input types.
+
+All 13 regression tests passed on Node.js 26 using temporary parser AST fixtures. An additional 2,000 generated CSV records round-tripped successfully. I removed the fixtures afterward.
+
+End-to-end SQL verification awaits the independent parser. The README and `examples/inventory.csv` are also pending in this clone, outside the assigned runtime files.

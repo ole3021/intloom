@@ -1,0 +1,160 @@
+{
+  "trial_id": "formal-B-skill-03",
+  "cohort": "initial-baseline",
+  "package_version": null,
+  "package_sha256": null,
+  "group_id": "skill",
+  "case_id": "B",
+  "repetition": 3,
+  "opaque_id": "f4ee78ca668b4c75",
+  "status": "completed",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T19:07:37.176Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-f4ee78ca668b4c75-nDNpcu",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": [],
+    "fileModes": [
+      {
+        "path": ".gitignore",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "feature-list.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "init.sh",
+        "original_mode": "0755",
+        "readonly_copy_mode": "0555",
+        "original_executable": true
+      },
+      {
+        "path": "package.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "progress.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "README.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/cli.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/issues.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/store.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "TASK.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/cli.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/dependencies.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/helpers.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/issues.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/scaffold.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/snapshots.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/storage.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      }
+    ]
+  },
+  "agent_session": {
+    "name": "independent-review",
+    "model_requested": "gpt-6.2-astra",
+    "model_version": null,
+    "reasoning_effort": "xhigh",
+    "execution_type": "real_model",
+    "started_at": "2026-12-10T19:07:37.189Z",
+    "duration_ms": 101832,
+    "exit_code": 0,
+    "thread_id": "01a2615a-99e1-78b0-a4be-bdb6baf5dcb4",
+    "completed_turns": 1,
+    "model_requests": null,
+    "tool_calls": 25,
+    "usage": {
+      "input_tokens": 380290,
+      "cached_input_tokens": 343552,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3027,
+      "reasoning_output_tokens": 910
+    },
+    "final": "Wrote and validated [assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-f4ee78ca668b4c75-nDNpcu/assessment.json). All 24 supplied functional checks passed. The review found no critical defects and identified two minor findings concerning lock filenames and regression coverage. Product files were untouched.",
+    "errors": []
+  },
+  "model_actual_evidence": "The Codex exec JSON event protocol did not expose an actual served model or version; only the requested model is confirmed.",
+  "product_unchanged": true,
+  "assessment_path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/f4ee78ca668b4c75.json",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 5,
+    "regression_tests": 4
+  },
+  "critical_defect_count": 0,
+  "finished_at": "2026-12-10T19:09:19.025Z"
+}

@@ -1,0 +1,53 @@
+{
+  "trial_id": "formal-B-loom-02",
+  "group_id": "loom",
+  "case_id": "B",
+  "repetition": 2,
+  "opaque_id": "f838bd2bff3749ba",
+  "status": "completed",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T17:27:29.467Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-f838bd2bff3749ba-2QLVBi",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": []
+  },
+  "agent_session": {
+    "name": "independent-review",
+    "model_requested": "gpt-6.2-astra",
+    "model_version": null,
+    "reasoning_effort": "xhigh",
+    "execution_type": "real_model",
+    "started_at": "2026-12-10T17:27:29.472Z",
+    "duration_ms": 71420,
+    "exit_code": 0,
+    "thread_id": "01a260fe-ee25-75a1-a5ac-8106551e1b55",
+    "completed_turns": 1,
+    "model_requests": null,
+    "tool_calls": 23,
+    "usage": {
+      "input_tokens": 274511,
+      "cached_input_tokens": 239360,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2487,
+      "reasoning_output_tokens": 951
+    },
+    "final": "[assessment.json](./assessment.json) is written and validated. All 24 supplied functional checks passed. The review found no critical defects and one minor README gap around retrying a write after a storage error. No product code was run or modified.",
+    "errors": []
+  },
+  "model_actual_evidence": "The Codex exec JSON event protocol did not expose an actual served model or version; only the requested model is confirmed.",
+  "product_unchanged": true,
+  "assessment_path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind/assessments/f838bd2bff3749ba.json",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defect_count": 0,
+  "finished_at": "2026-12-10T17:28:40.895Z"
+}

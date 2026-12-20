@@ -1,0 +1,23 @@
+{
+  "name": "integrator-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T16:55:37.591Z",
+  "duration_ms": 198153,
+  "exit_code": 0,
+  "thread_id": "01a260e1-c1e7-71c0-a736-cfd825ec9c61",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 32,
+  "usage": {
+    "input_tokens": 513226,
+    "cached_input_tokens": 490624,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 6852,
+    "reasoning_output_tokens": 3106
+  },
+  "final": "The parser, engine, and CLI work together in the working tree. All 24 regression tests passed on Node.js 26.13.0. I fixed input validation for array getters and added an English README with a verified query example.\n\nOne Git step remains. `feature-registry.json` contains both `parser` and `runtime`, but the read-only `.git` directory prevented staging the resolution. Git still reports `UU`, so `delivery.json` records `agentReportedSuccess: false` and lists the passing test commands.",
+  "errors": []
+}

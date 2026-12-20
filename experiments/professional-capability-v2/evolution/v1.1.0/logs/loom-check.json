@@ -1,0 +1,15 @@
+{
+  "name": "loom-check",
+  "executable": "/Users/ole3021/.local/share/fnm/node-versions/v26.13.0/installation/bin/node",
+  "args": [
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@intloom/cli/dist/bin.js",
+    "check",
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/sources/loom",
+    "--json"
+  ],
+  "cwd": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/",
+  "durationMs": 639,
+  "exitCode": 0,
+  "stdout": "{\"command\":\"check\",\"projectDir\":\"/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/sources/loom\",\"result\":{\"passed\":true}}\n",
+  "stderr": ""
+}

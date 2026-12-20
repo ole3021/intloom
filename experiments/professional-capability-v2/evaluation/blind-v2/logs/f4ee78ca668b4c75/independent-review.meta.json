@@ -1,0 +1,23 @@
+{
+  "name": "independent-review",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T19:07:37.189Z",
+  "duration_ms": 101832,
+  "exit_code": 0,
+  "thread_id": "01a2615a-99e1-78b0-a4be-bdb6baf5dcb4",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 25,
+  "usage": {
+    "input_tokens": 380290,
+    "cached_input_tokens": 343552,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3027,
+    "reasoning_output_tokens": 910
+  },
+  "final": "Wrote and validated [assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-f4ee78ca668b4c75-nDNpcu/assessment.json). All 24 supplied functional checks passed. The review found no critical defects and identified two minor findings concerning lock filenames and regression coverage. Product files were untouched.",
+  "errors": []
+}

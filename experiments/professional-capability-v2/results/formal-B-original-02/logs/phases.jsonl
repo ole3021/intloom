@@ -1,0 +1,11 @@
+{"role":"initializer","name":"initializer-1","event":"start","at":"2026-12-10T17:22:21.127Z"}
+{"role":"initializer","name":"initializer-1","event":"complete","at":"2026-12-10T17:26:05.432Z"}
+{"role":"foundation","name":"foundation-1","event":"start","at":"2026-12-10T17:26:05.484Z"}
+{"role":"foundation","name":"foundation-1","event":"complete","at":"2026-12-10T17:33:03.980Z"}
+{"role":"advanced","name":"advanced-1","event":"start","at":"2026-12-10T17:33:04.037Z"}
+{"role":"initializer","event":"skip_committed","at":"2026-12-10T17:33:15.380Z"}
+{"role":"foundation","event":"skip_committed","at":"2026-12-10T17:33:15.380Z"}
+{"role":"advanced","name":"advanced-2","event":"start","at":"2026-12-10T17:33:15.381Z"}
+{"role":"advanced","name":"advanced-2","event":"complete","at":"2026-12-10T17:38:00.105Z"}
+{"role":"hardening","name":"hardening-1","event":"start","at":"2026-12-10T17:38:00.161Z"}
+{"role":"hardening","name":"hardening-1","event":"complete","at":"2026-12-10T17:46:58.702Z"}

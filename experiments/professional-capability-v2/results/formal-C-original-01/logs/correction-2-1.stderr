@@ -1,0 +1,4 @@
+2026-12-10T16:34:49.450907Z  WARN codex_skills_extension::loader::metadata: ignoring file:///Users/ole3021/.agents/skills/hallmark/agents/openai.yaml: invalid openai.yaml: dependencies: invalid type: sequence, expected struct Dependencies at line 13 column 15
+2026-12-10T16:34:51.538314Z  WARN codex_skills_extension::loader::metadata: ignoring file:///Users/ole3021/.agents/skills/hallmark/agents/openai.yaml: invalid openai.yaml: dependencies: invalid type: sequence, expected struct Dependencies at line 13 column 15
+2026-12-10T16:35:23.805863Z  WARN codex_sandboxing::violation: recorded sandbox violation: resource=filesystem backend=seatbelt reason=operation_not_permitted path=unknown
+2026-12-10T16:38:18.729393Z  WARN codex_analytics::client: failed to send events request: error sending request for url (https://chatgpt.com/backend-api/codex/analytics-events/events)

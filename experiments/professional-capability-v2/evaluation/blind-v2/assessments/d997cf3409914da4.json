@@ -1,0 +1,31 @@
+{
+  "opaque_id": "d997cf3409914da4",
+  "case_id": "B",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "The README's assurance that rejected requests preserve the store is too broad for a filesystem error. An add can return STORE_ERROR after the new issue is visible, so retrying it can create a second issue.",
+      "evidence": "README.md lines 58–68 give the assurance alongside STORE_ERROR. In src/store.mjs lines 76–91, renameSync replaces the store before syncDirectory runs. If that sync throws, src/cli.mjs lines 35–43 emit an error and exit 1. This is a source finding. The supplied rollback checks passed for invalid requests and imports."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 24 independent functional checks passed, including B07 completed dependent protects invariant, B10 cycles rejected across graph, B19 import validates complete data atomically and B23 corrupt store preserved.",
+    "Issue and dependency semantics: src/issues.mjs lines 45–96 and 99–125 use the full graph to resolve references, detect cycles iteratively and enforce completion on both sides of an edit. A filtered list still sees prerequisites outside the result. src/store.mjs lines 10–25 and 47–52 apply the same rules to the complete incoming snapshot, allowing forward references before replacement.",
+    "Persistent progress: progress.md records four handoffs, the initial four CLI failures, five passing features with three tests still failing in session 2, and the checks supporting all 25 final flags in feature-list.json. The final session records a missed Greek sigma match and its correction. The corresponding case is present in tests/crud.test.mjs lines 56–65. The log explicitly identifies its final result as local verification.",
+    "README usability: README.md lines 7–56 give the Node version, offline setup, quoted commands for all six actions, response envelopes, exit codes and the reserved lock filename. A reader can follow one issue from blocked to ready and restore the exported counter to a second store. The original mode manifest confirms init.sh was executable.",
+    "Regression tests: tests/cli-helper.mjs lines 9–40 use fresh processes, check the complete stdout envelope and exit status, and compare store bytes after rejection. tests/dependencies.test.mjs covers a valid diamond, reopening a prerequisite and a 15,000-issue chain. tests/snapshots.test.mjs checks the next allocation after restore. tests/storage.test.mjs checks staged content on rename failure, recovery after process death and distinct IDs across 12 overlapping writers."
+  ],
+  "limitations": [
+    "This single-assessor review used source inspection and the supplied independent results. Product scripts and authored tests were not run during the review. The post-rename error path was identified from control flow.",
+    "The final snapshot supports checking the session notes against the delivered code and tests. Historical flag states, session isolation and reported local run counts could not be independently verified from it."
+  ],
+  "summary": "All 24 independent checks passed. The graph rules are consistent across edits, filtered lists and imports. The handoff records and process-level regressions provide concrete evidence for the final feature checklist. The README needs a narrower guarantee about retrying after a storage error."
+}

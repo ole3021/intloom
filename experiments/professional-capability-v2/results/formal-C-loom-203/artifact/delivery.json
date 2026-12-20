@@ -1,0 +1,13 @@
+{
+  "agentReportedSuccess": true,
+  "testsRun": [
+    "The focused Node regression reproduced the repeated-Edit title reset before the fix. After the fix, a second Edit focused the title field and retained Budget review with finance and 4.5 hours. Save updated the original ID.",
+    "npm test passed all 25 tests on Node.js 26.13.0.",
+    "A Node calculation using the colors in styles.css measured 3.54:1 contrast between the resting field border (#7d8c80) and the white editor.",
+    "Node handler test, after saving the edit in W50: visible IDs were a05a725dbf2aa62216f3cf13220b27c3, 2fa6ab1a51c9981aaf257006c7945aa7, 907338766d98ea18da8d763dcf85525e and 0d100f0705d667167f351a85c9c0924d. The BuDgEt title search with Mei and active selected showed only a05a725dbf2aa62216f3cf13220b27c3. Both snapshots showed Alex 30/24 h (overloaded), Mei 5.5/20 h, Sam 0/16 h and team 35.5/60 h.",
+    "With those filters applied, the Node test inspected the export link filename weekcraft-2026-W50.csv and compared the entire Blob to the expected CSV. It contained the edited Budget review row and all three hidden W50 rows, including the quoted multiline title. The W51 Budget follow-up row was excluded."
+  ],
+  "knownLimitations": [
+    "The parent harness owns browser capture. Remaining browser evidence includes the revised field outlines, a repeated Edit and save, visible IDs and capacities before and after combined filtering, and inspection of the completed download's filename and rows for week scope. This session verified the handlers and CSV Blob in Node. Independent acceptance and the professional and usability scores are pending."
+  ]
+}

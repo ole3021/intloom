@@ -1,0 +1,1059 @@
+{
+  "schema": "intloom-v2-final-integrity/1",
+  "assembledAt": "2026-12-10T19:40:13.808Z",
+  "status": "verified_snapshot_core_and_blind_complete",
+  "completion": {
+    "checkedAt": "2026-12-10T19:40:13.807Z",
+    "expectedFormal": 27,
+    "completedFormal": 27,
+    "completedAuthoritativeBlind": 27,
+    "authoritativeBlindRevision": "executable-modes-and-task-v2",
+    "missingFormal": [],
+    "missingBlind": []
+  },
+  "rawRecordHeads": {
+    "recordsScanned": 51,
+    "expectedSha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+    "matching": 51,
+    "missing": [],
+    "mismatches": []
+  },
+  "framework": {
+    "expectedSha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+    "actualSha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+    "stagedTrackedPaths": [],
+    "unstagedTrackedPaths": [],
+    "statusShort": [
+      "?? experiments/"
+    ],
+    "frameworkTrackedPathsWithChanges": []
+  },
+  "packages": {
+    "schema": "intloom-v2-final-integrity-packages/1",
+    "checkedAt": "2026-12-10T19:29:58.384Z",
+    "method": "Read-only SHA256, tar -tzf/-xOf, installed byte comparison and lstat/realpath; only this JSON is written; no model or chmod",
+    "scope": {
+      "baseline": "Nine original 1.0.0 archives and known prepared baseline consumer",
+      "cFinal": "Three C 1.0.2 archives; installed roots resolved from actual started/trial records, crosschecked against revision inventory",
+      "authorPathLiteralChecked": "/Users/ole3021/ole3021/intloom",
+      "notChecked": [
+        "Credential contents",
+        "Framework packages",
+        "Versions other than 1.0.0 baseline and C 1.0.2",
+        "Public registry publication"
+      ]
+    },
+    "baseline": {
+      "packages": 9,
+      "manifestVersions": [
+        "1.0.0"
+      ],
+      "archiveHashesMatched": 9,
+      "archiveFiles": 96,
+      "installedFiles": 96,
+      "byteMatchedFiles": 96,
+      "resourceHashesMatched": 45,
+      "resourceChecks": 45,
+      "mismatches": [],
+      "symlinks": [],
+      "authorSourcePathReferences": [],
+      "modeMismatches": [],
+      "passed": true,
+      "sharedResourcesEqualAcrossPackages": true,
+      "sharedResourceUniqueHashCounts": {
+        "agent.mjs": 1,
+        "main.mjs": 1,
+        "visual.mjs": 1,
+        "task-specifications.md": 1,
+        "rubric.json": 1
+      }
+    },
+    "cFinal": {
+      "packages": 3,
+      "manifestVersions": [
+        "1.0.2"
+      ],
+      "archiveHashesMatched": 3,
+      "archiveFiles": 32,
+      "installedFiles": 32,
+      "byteMatchedFiles": 32,
+      "resourceHashesMatched": 15,
+      "resourceChecks": 15,
+      "mismatches": [],
+      "symlinks": [],
+      "authorSourcePathReferences": [],
+      "modeMismatches": [],
+      "passed": true,
+      "sharedResourcesEqualAcrossPackages": true,
+      "sharedResourceUniqueHashCounts": {
+        "agent.mjs": 1,
+        "main.mjs": 1,
+        "rubric.json": 1,
+        "task-specifications.md": 1,
+        "visual.mjs": 1
+      }
+    },
+    "cProvenance": {
+      "records": 24,
+      "trials": [
+        "formal-C-loom-201",
+        "formal-C-loom-202",
+        "formal-C-loom-203",
+        "formal-C-original-201",
+        "formal-C-original-202",
+        "formal-C-original-203",
+        "formal-C-skill-201",
+        "formal-C-skill-202",
+        "formal-C-skill-203",
+        "reuse-C-loom-201",
+        "reuse-C-original-201",
+        "reuse-C-skill-201"
+      ],
+      "consumers": [
+        "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04"
+      ],
+      "revisionRecordedConsumer": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04",
+      "consumerMatchesRevision": true,
+      "allRecordedDistributionsMatchInstalled": true,
+      "scopeNote": "All selected final C 1.0.2 formal 9 and reuse 3 started/trial pairs checked after completion; this is package integrity, not a score.",
+      "finalRecords": [
+        {
+          "id": "formal-C-loom-201",
+          "file": "results/formal-C-loom-201/started.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-loom-201",
+          "file": "results/formal-C-loom-201/trial.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-loom-202",
+          "file": "results/formal-C-loom-202/started.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-loom-202",
+          "file": "results/formal-C-loom-202/trial.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-loom-203",
+          "file": "results/formal-C-loom-203/started.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-loom-203",
+          "file": "results/formal-C-loom-203/trial.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-original-201",
+          "file": "results/formal-C-original-201/started.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-original-201",
+          "file": "results/formal-C-original-201/trial.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-original-202",
+          "file": "results/formal-C-original-202/started.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-original-202",
+          "file": "results/formal-C-original-202/trial.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-original-203",
+          "file": "results/formal-C-original-203/started.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-original-203",
+          "file": "results/formal-C-original-203/trial.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-skill-201",
+          "file": "results/formal-C-skill-201/started.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-skill-201",
+          "file": "results/formal-C-skill-201/trial.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-skill-202",
+          "file": "results/formal-C-skill-202/started.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-skill-202",
+          "file": "results/formal-C-skill-202/trial.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-skill-203",
+          "file": "results/formal-C-skill-203/started.json",
+          "matched": true
+        },
+        {
+          "id": "formal-C-skill-203",
+          "file": "results/formal-C-skill-203/trial.json",
+          "matched": true
+        },
+        {
+          "id": "reuse-C-loom-201",
+          "file": "results/reuse-C-loom-201/started.json",
+          "matched": true
+        },
+        {
+          "id": "reuse-C-loom-201",
+          "file": "results/reuse-C-loom-201/trial.json",
+          "matched": true
+        },
+        {
+          "id": "reuse-C-original-201",
+          "file": "results/reuse-C-original-201/started.json",
+          "matched": true
+        },
+        {
+          "id": "reuse-C-original-201",
+          "file": "results/reuse-C-original-201/trial.json",
+          "matched": true
+        },
+        {
+          "id": "reuse-C-skill-201",
+          "file": "results/reuse-C-skill-201/started.json",
+          "matched": true
+        },
+        {
+          "id": "reuse-C-skill-201",
+          "file": "results/reuse-C-skill-201/trial.json",
+          "matched": true
+        }
+      ]
+    },
+    "packages": [
+      {
+        "cohort": "baseline",
+        "case": "A",
+        "group": "original",
+        "name": "@professional-v2/parallel-agent-engineering-original",
+        "expectedVersion": "1.0.0",
+        "archive": "distribution/professional-v2-parallel-agent-engineering-original-1.0.0.tgz",
+        "expectedArchiveSha256": "8d788e664d443aa4d853041c69b8b1b52e2436edf8ac20e50e39842b8638452a",
+        "archiveSha256": "8d788e664d443aa4d853041c69b8b1b52e2436edf8ac20e50e39842b8638452a",
+        "installedRoot": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-original",
+        "installedRealpath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-original",
+        "installedRootIsSymlink": false,
+        "archiveFileCount": 8,
+        "installedFileCount": 8,
+        "byteMatchedFiles": 8,
+        "resourceChecks": [
+          {
+            "file": "harness/agent.mjs",
+            "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/main.mjs",
+            "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/visual.mjs",
+            "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/task-specifications.md",
+            "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/rubric.json",
+            "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+            "matchesInventory": true
+          }
+        ],
+        "mismatches": [],
+        "symlinks": [],
+        "authorSourcePathReferences": [],
+        "modeMismatches": [],
+        "provenanceFiles": [],
+        "archiveHashMatches": true,
+        "manifest": {
+          "name": "@professional-v2/parallel-agent-engineering-original",
+          "version": "1.0.0",
+          "sha256": "02191a374a74daa33e7cd02995685d5ca2788451ade344eb0d983028519f69d4"
+        },
+        "passed": true,
+        "finalByteRecheckAt": "2026-12-10T19:29:58.384Z"
+      },
+      {
+        "cohort": "baseline",
+        "case": "A",
+        "group": "skill",
+        "name": "@professional-v2/parallel-agent-engineering-skill",
+        "expectedVersion": "1.0.0",
+        "archive": "distribution/professional-v2-parallel-agent-engineering-skill-1.0.0.tgz",
+        "expectedArchiveSha256": "b14c8d0c657ac957d7bba3c847948a9f966bede0584ca52e911a8750a65d21d5",
+        "archiveSha256": "b14c8d0c657ac957d7bba3c847948a9f966bede0584ca52e911a8750a65d21d5",
+        "installedRoot": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-skill",
+        "installedRealpath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-skill",
+        "installedRootIsSymlink": false,
+        "archiveFileCount": 10,
+        "installedFileCount": 10,
+        "byteMatchedFiles": 10,
+        "resourceChecks": [
+          {
+            "file": "harness/agent.mjs",
+            "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/main.mjs",
+            "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/visual.mjs",
+            "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/task-specifications.md",
+            "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/rubric.json",
+            "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+            "matchesInventory": true
+          }
+        ],
+        "mismatches": [],
+        "symlinks": [],
+        "authorSourcePathReferences": [],
+        "modeMismatches": [],
+        "provenanceFiles": [],
+        "archiveHashMatches": true,
+        "manifest": {
+          "name": "@professional-v2/parallel-agent-engineering-skill",
+          "version": "1.0.0",
+          "sha256": "77ee2432222bc05476e37cb20076994a5f1f7741ee3083df8a2f80fca0d83b8b"
+        },
+        "passed": true,
+        "finalByteRecheckAt": "2026-12-10T19:29:58.384Z"
+      },
+      {
+        "cohort": "baseline",
+        "case": "A",
+        "group": "loom",
+        "name": "@professional-v2/parallel-agent-engineering-loom",
+        "expectedVersion": "1.0.0",
+        "archive": "distribution/professional-v2-parallel-agent-engineering-loom-1.0.0.tgz",
+        "expectedArchiveSha256": "8c829d08dc15517999c8c4f5adb0e6f1456f082143afa31593e861214cac0735",
+        "archiveSha256": "8c829d08dc15517999c8c4f5adb0e6f1456f082143afa31593e861214cac0735",
+        "installedRoot": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-loom",
+        "installedRealpath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-loom",
+        "installedRootIsSymlink": false,
+        "archiveFileCount": 14,
+        "installedFileCount": 14,
+        "byteMatchedFiles": 14,
+        "resourceChecks": [
+          {
+            "file": "resources/harness/agent.mjs",
+            "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/main.mjs",
+            "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/visual.mjs",
+            "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/task-specifications.md",
+            "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/rubric.json",
+            "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+            "matchesInventory": true
+          }
+        ],
+        "mismatches": [],
+        "symlinks": [],
+        "authorSourcePathReferences": [],
+        "modeMismatches": [],
+        "provenanceFiles": [],
+        "archiveHashMatches": true,
+        "manifest": {
+          "name": "@professional-v2/parallel-agent-engineering-loom",
+          "version": "1.0.0",
+          "sha256": "680349f53459e4025014387daf7b8614c5ee9085f4334b20d906e316bf4cde5d"
+        },
+        "loomManifest": {
+          "schemaVersion": "0.6",
+          "package": {
+            "name": "@professional-v2/parallel-agent-engineering-loom",
+            "version": "1.0.0"
+          },
+          "entry": {
+            "module": "./src/main.js",
+            "export": "default",
+            "kind": "code"
+          }
+        },
+        "passed": true,
+        "finalByteRecheckAt": "2026-12-10T19:29:58.384Z"
+      },
+      {
+        "cohort": "baseline",
+        "case": "B",
+        "group": "original",
+        "name": "@professional-v2/long-running-agent-original",
+        "expectedVersion": "1.0.0",
+        "archive": "distribution/professional-v2-long-running-agent-original-1.0.0.tgz",
+        "expectedArchiveSha256": "4775a5eec238988a2ef2d184145aedfbc447bc5973a374495d2656ba5ec16700",
+        "archiveSha256": "4775a5eec238988a2ef2d184145aedfbc447bc5973a374495d2656ba5ec16700",
+        "installedRoot": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-original",
+        "installedRealpath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-original",
+        "installedRootIsSymlink": false,
+        "archiveFileCount": 8,
+        "installedFileCount": 8,
+        "byteMatchedFiles": 8,
+        "resourceChecks": [
+          {
+            "file": "harness/agent.mjs",
+            "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/main.mjs",
+            "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/visual.mjs",
+            "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/task-specifications.md",
+            "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/rubric.json",
+            "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+            "matchesInventory": true
+          }
+        ],
+        "mismatches": [],
+        "symlinks": [],
+        "authorSourcePathReferences": [],
+        "modeMismatches": [],
+        "provenanceFiles": [],
+        "archiveHashMatches": true,
+        "manifest": {
+          "name": "@professional-v2/long-running-agent-original",
+          "version": "1.0.0",
+          "sha256": "37a8538ff539f7407b019c618a9e3da1ae9af9bbe1113ed962cd233c056d38b2"
+        },
+        "passed": true,
+        "finalByteRecheckAt": "2026-12-10T19:29:58.384Z"
+      },
+      {
+        "cohort": "baseline",
+        "case": "B",
+        "group": "skill",
+        "name": "@professional-v2/long-running-agent-skill",
+        "expectedVersion": "1.0.0",
+        "archive": "distribution/professional-v2-long-running-agent-skill-1.0.0.tgz",
+        "expectedArchiveSha256": "4aa6bda841c0b606e203d8fb61c9d5249ba0e45840624f52599c6a78517ba758",
+        "archiveSha256": "4aa6bda841c0b606e203d8fb61c9d5249ba0e45840624f52599c6a78517ba758",
+        "installedRoot": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-skill",
+        "installedRealpath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-skill",
+        "installedRootIsSymlink": false,
+        "archiveFileCount": 10,
+        "installedFileCount": 10,
+        "byteMatchedFiles": 10,
+        "resourceChecks": [
+          {
+            "file": "harness/agent.mjs",
+            "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/main.mjs",
+            "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/visual.mjs",
+            "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/task-specifications.md",
+            "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/rubric.json",
+            "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+            "matchesInventory": true
+          }
+        ],
+        "mismatches": [],
+        "symlinks": [],
+        "authorSourcePathReferences": [],
+        "modeMismatches": [],
+        "provenanceFiles": [],
+        "archiveHashMatches": true,
+        "manifest": {
+          "name": "@professional-v2/long-running-agent-skill",
+          "version": "1.0.0",
+          "sha256": "9cb48f6983ee393eeb8f47ca9f6efad29e032b94568892cedb100accbaa07633"
+        },
+        "passed": true,
+        "finalByteRecheckAt": "2026-12-10T19:29:58.384Z"
+      },
+      {
+        "cohort": "baseline",
+        "case": "B",
+        "group": "loom",
+        "name": "@professional-v2/long-running-agent-loom",
+        "expectedVersion": "1.0.0",
+        "archive": "distribution/professional-v2-long-running-agent-loom-1.0.0.tgz",
+        "expectedArchiveSha256": "2fef6f3640fe5f2e70be9d06cb6cef92dd69ef57984797a6d13d1585a2031cc5",
+        "archiveSha256": "2fef6f3640fe5f2e70be9d06cb6cef92dd69ef57984797a6d13d1585a2031cc5",
+        "installedRoot": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-loom",
+        "installedRealpath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-loom",
+        "installedRootIsSymlink": false,
+        "archiveFileCount": 14,
+        "installedFileCount": 14,
+        "byteMatchedFiles": 14,
+        "resourceChecks": [
+          {
+            "file": "resources/harness/agent.mjs",
+            "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/main.mjs",
+            "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/visual.mjs",
+            "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/task-specifications.md",
+            "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/rubric.json",
+            "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+            "matchesInventory": true
+          }
+        ],
+        "mismatches": [],
+        "symlinks": [],
+        "authorSourcePathReferences": [],
+        "modeMismatches": [],
+        "provenanceFiles": [],
+        "archiveHashMatches": true,
+        "manifest": {
+          "name": "@professional-v2/long-running-agent-loom",
+          "version": "1.0.0",
+          "sha256": "ed44666f832e25f68a9f228531a66a1d2ddbddf2d77d0507119124493be4a50b"
+        },
+        "loomManifest": {
+          "schemaVersion": "0.6",
+          "package": {
+            "name": "@professional-v2/long-running-agent-loom",
+            "version": "1.0.0"
+          },
+          "entry": {
+            "module": "./src/main.js",
+            "export": "default",
+            "kind": "workflow"
+          }
+        },
+        "passed": true,
+        "finalByteRecheckAt": "2026-12-10T19:29:58.384Z"
+      },
+      {
+        "cohort": "baseline",
+        "case": "C",
+        "group": "original",
+        "name": "@professional-v2/planner-generator-evaluator-original",
+        "expectedVersion": "1.0.0",
+        "archive": "distribution/professional-v2-planner-generator-evaluator-original-1.0.0.tgz",
+        "expectedArchiveSha256": "54c0b8b6536ae9ed7ccd35f30668b4f5965c74d173e61760bf22a7bc7d2c0e15",
+        "archiveSha256": "54c0b8b6536ae9ed7ccd35f30668b4f5965c74d173e61760bf22a7bc7d2c0e15",
+        "installedRoot": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-original",
+        "installedRealpath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-original",
+        "installedRootIsSymlink": false,
+        "archiveFileCount": 8,
+        "installedFileCount": 8,
+        "byteMatchedFiles": 8,
+        "resourceChecks": [
+          {
+            "file": "harness/agent.mjs",
+            "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/main.mjs",
+            "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/visual.mjs",
+            "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/task-specifications.md",
+            "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/rubric.json",
+            "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+            "matchesInventory": true
+          }
+        ],
+        "mismatches": [],
+        "symlinks": [],
+        "authorSourcePathReferences": [],
+        "modeMismatches": [],
+        "provenanceFiles": [],
+        "archiveHashMatches": true,
+        "manifest": {
+          "name": "@professional-v2/planner-generator-evaluator-original",
+          "version": "1.0.0",
+          "sha256": "d5c9afe44c3ce97b1620a3e0869d14550cec308ef58318d86e08b455adea0c54"
+        },
+        "passed": true,
+        "finalByteRecheckAt": "2026-12-10T19:29:58.384Z"
+      },
+      {
+        "cohort": "baseline",
+        "case": "C",
+        "group": "skill",
+        "name": "@professional-v2/planner-generator-evaluator-skill",
+        "expectedVersion": "1.0.0",
+        "archive": "distribution/professional-v2-planner-generator-evaluator-skill-1.0.0.tgz",
+        "expectedArchiveSha256": "4dd7fba4ca92973c9c6a740fc0f83e00e2f63dc9243c6a6c786316043f076955",
+        "archiveSha256": "4dd7fba4ca92973c9c6a740fc0f83e00e2f63dc9243c6a6c786316043f076955",
+        "installedRoot": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-skill",
+        "installedRealpath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-skill",
+        "installedRootIsSymlink": false,
+        "archiveFileCount": 10,
+        "installedFileCount": 10,
+        "byteMatchedFiles": 10,
+        "resourceChecks": [
+          {
+            "file": "harness/agent.mjs",
+            "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/main.mjs",
+            "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/visual.mjs",
+            "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/task-specifications.md",
+            "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/rubric.json",
+            "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+            "matchesInventory": true
+          }
+        ],
+        "mismatches": [],
+        "symlinks": [],
+        "authorSourcePathReferences": [],
+        "modeMismatches": [],
+        "provenanceFiles": [],
+        "archiveHashMatches": true,
+        "manifest": {
+          "name": "@professional-v2/planner-generator-evaluator-skill",
+          "version": "1.0.0",
+          "sha256": "a22f062dc495771d56753667c173ed575a9815261d60e9903fb5a73ce035199e"
+        },
+        "passed": true,
+        "finalByteRecheckAt": "2026-12-10T19:29:58.384Z"
+      },
+      {
+        "cohort": "baseline",
+        "case": "C",
+        "group": "loom",
+        "name": "@professional-v2/planner-generator-evaluator-loom",
+        "expectedVersion": "1.0.0",
+        "archive": "distribution/professional-v2-planner-generator-evaluator-loom-1.0.0.tgz",
+        "expectedArchiveSha256": "514e335ffe50e633147abc8984b09ee19e7a3dafc04eec9d783a43fcfdb8659d",
+        "archiveSha256": "514e335ffe50e633147abc8984b09ee19e7a3dafc04eec9d783a43fcfdb8659d",
+        "installedRoot": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-loom",
+        "installedRealpath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-loom",
+        "installedRootIsSymlink": false,
+        "archiveFileCount": 14,
+        "installedFileCount": 14,
+        "byteMatchedFiles": 14,
+        "resourceChecks": [
+          {
+            "file": "resources/harness/agent.mjs",
+            "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/main.mjs",
+            "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/visual.mjs",
+            "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/task-specifications.md",
+            "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/rubric.json",
+            "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+            "matchesInventory": true
+          }
+        ],
+        "mismatches": [],
+        "symlinks": [],
+        "authorSourcePathReferences": [],
+        "modeMismatches": [],
+        "provenanceFiles": [],
+        "archiveHashMatches": true,
+        "manifest": {
+          "name": "@professional-v2/planner-generator-evaluator-loom",
+          "version": "1.0.0",
+          "sha256": "5be7cd215b84fab8728b438b070a4ead4737809dce41293acfc106e966eded83"
+        },
+        "loomManifest": {
+          "schemaVersion": "0.6",
+          "package": {
+            "name": "@professional-v2/planner-generator-evaluator-loom",
+            "version": "1.0.0"
+          },
+          "entry": {
+            "module": "./src/main.js",
+            "export": "default",
+            "kind": "code"
+          }
+        },
+        "passed": true,
+        "finalByteRecheckAt": "2026-12-10T19:29:58.384Z"
+      },
+      {
+        "cohort": "c_final",
+        "case": "C",
+        "group": "original",
+        "name": "@professional-v2/planner-generator-evaluator-original",
+        "expectedVersion": "1.0.2",
+        "archive": "execution/amendments/browser-host-2026-12-11/package-revision-1.0.2/archives/professional-v2-planner-generator-evaluator-original-1.0.2.tgz",
+        "expectedArchiveSha256": "e5cde093d02911c9b8ec03db193d863d0f57bd0ed40297a2e239d2ff249b47d2",
+        "archiveSha256": "e5cde093d02911c9b8ec03db193d863d0f57bd0ed40297a2e239d2ff249b47d2",
+        "installedRoot": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-original",
+        "installedRealpath": "/private/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-original",
+        "installedRootIsSymlink": false,
+        "archiveFileCount": 8,
+        "installedFileCount": 8,
+        "byteMatchedFiles": 8,
+        "resourceChecks": [
+          {
+            "file": "harness/agent.mjs",
+            "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/main.mjs",
+            "sha256": "0e79efa07642d343cf068bf22c4d14f7b1bebf785082c8cf8e5a8e6ecc136366",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/rubric.json",
+            "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/task-specifications.md",
+            "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/visual.mjs",
+            "sha256": "f44e3273d15b82b0c5dc1b6e8454055ae126c47679fa9b4a98de9641e8027897",
+            "matchesInventory": true
+          }
+        ],
+        "mismatches": [],
+        "symlinks": [],
+        "authorSourcePathReferences": [],
+        "modeMismatches": [],
+        "provenanceFiles": [
+          "results/formal-C-original-201/started.json",
+          "results/formal-C-original-201/trial.json",
+          "results/formal-C-original-202/started.json",
+          "results/formal-C-original-202/trial.json",
+          "results/formal-C-original-203/started.json",
+          "results/formal-C-original-203/trial.json",
+          "results/reuse-C-original-201/started.json",
+          "results/reuse-C-original-201/trial.json"
+        ],
+        "archiveHashMatches": true,
+        "manifest": {
+          "name": "@professional-v2/planner-generator-evaluator-original",
+          "version": "1.0.2",
+          "sha256": "43f89f04f7d8c73285f25184c86973c93a5a5974bea9e9171efbda634b51e1bd"
+        },
+        "passed": true,
+        "finalByteRecheckAt": "2026-12-10T19:29:58.384Z"
+      },
+      {
+        "cohort": "c_final",
+        "case": "C",
+        "group": "skill",
+        "name": "@professional-v2/planner-generator-evaluator-skill",
+        "expectedVersion": "1.0.2",
+        "archive": "execution/amendments/browser-host-2026-12-11/package-revision-1.0.2/archives/professional-v2-planner-generator-evaluator-skill-1.0.2.tgz",
+        "expectedArchiveSha256": "1c429fda7824d6dc0b8620db1827bfc5679fddcb892d5f189e86a6178c29ab90",
+        "archiveSha256": "1c429fda7824d6dc0b8620db1827bfc5679fddcb892d5f189e86a6178c29ab90",
+        "installedRoot": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-skill",
+        "installedRealpath": "/private/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-skill",
+        "installedRootIsSymlink": false,
+        "archiveFileCount": 10,
+        "installedFileCount": 10,
+        "byteMatchedFiles": 10,
+        "resourceChecks": [
+          {
+            "file": "harness/agent.mjs",
+            "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/main.mjs",
+            "sha256": "0e79efa07642d343cf068bf22c4d14f7b1bebf785082c8cf8e5a8e6ecc136366",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/rubric.json",
+            "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/task-specifications.md",
+            "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+            "matchesInventory": true
+          },
+          {
+            "file": "harness/visual.mjs",
+            "sha256": "f44e3273d15b82b0c5dc1b6e8454055ae126c47679fa9b4a98de9641e8027897",
+            "matchesInventory": true
+          }
+        ],
+        "mismatches": [],
+        "symlinks": [],
+        "authorSourcePathReferences": [],
+        "modeMismatches": [],
+        "provenanceFiles": [
+          "results/formal-C-skill-201/started.json",
+          "results/formal-C-skill-201/trial.json",
+          "results/formal-C-skill-202/started.json",
+          "results/formal-C-skill-202/trial.json",
+          "results/formal-C-skill-203/started.json",
+          "results/formal-C-skill-203/trial.json",
+          "results/reuse-C-skill-201/started.json",
+          "results/reuse-C-skill-201/trial.json"
+        ],
+        "archiveHashMatches": true,
+        "manifest": {
+          "name": "@professional-v2/planner-generator-evaluator-skill",
+          "version": "1.0.2",
+          "sha256": "0ef70cd2c8f5aab54f1f3b13f7843b998f2c1a8f48dd2e4d756da6ed7693245e"
+        },
+        "passed": true,
+        "finalByteRecheckAt": "2026-12-10T19:29:58.384Z"
+      },
+      {
+        "cohort": "c_final",
+        "case": "C",
+        "group": "loom",
+        "name": "@professional-v2/planner-generator-evaluator-loom",
+        "expectedVersion": "1.0.2",
+        "archive": "execution/amendments/browser-host-2026-12-11/package-revision-1.0.2/archives/professional-v2-planner-generator-evaluator-loom-1.0.2.tgz",
+        "expectedArchiveSha256": "54285933a82ded25c4f3b5a9cc25f69f327b11b1fed6730c9ff4810b253d3a86",
+        "archiveSha256": "54285933a82ded25c4f3b5a9cc25f69f327b11b1fed6730c9ff4810b253d3a86",
+        "installedRoot": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-loom",
+        "installedRealpath": "/private/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-loom",
+        "installedRootIsSymlink": false,
+        "archiveFileCount": 14,
+        "installedFileCount": 14,
+        "byteMatchedFiles": 14,
+        "resourceChecks": [
+          {
+            "file": "resources/harness/agent.mjs",
+            "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/main.mjs",
+            "sha256": "0e79efa07642d343cf068bf22c4d14f7b1bebf785082c8cf8e5a8e6ecc136366",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/rubric.json",
+            "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/task-specifications.md",
+            "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+            "matchesInventory": true
+          },
+          {
+            "file": "resources/harness/visual.mjs",
+            "sha256": "f44e3273d15b82b0c5dc1b6e8454055ae126c47679fa9b4a98de9641e8027897",
+            "matchesInventory": true
+          }
+        ],
+        "mismatches": [],
+        "symlinks": [],
+        "authorSourcePathReferences": [],
+        "modeMismatches": [],
+        "provenanceFiles": [
+          "results/formal-C-loom-201/started.json",
+          "results/formal-C-loom-201/trial.json",
+          "results/formal-C-loom-202/started.json",
+          "results/formal-C-loom-202/trial.json",
+          "results/formal-C-loom-203/started.json",
+          "results/formal-C-loom-203/trial.json",
+          "results/reuse-C-loom-201/started.json",
+          "results/reuse-C-loom-201/trial.json"
+        ],
+        "archiveHashMatches": true,
+        "manifest": {
+          "name": "@professional-v2/planner-generator-evaluator-loom",
+          "version": "1.0.2",
+          "sha256": "6090005e6aaf08725739932461805073b03b8230406a000015db74346680a4a5"
+        },
+        "loomManifest": {
+          "schemaVersion": "0.6",
+          "package": {
+            "name": "@professional-v2/planner-generator-evaluator-loom",
+            "version": "1.0.2"
+          },
+          "entry": {
+            "module": "./src/main.js",
+            "export": "default",
+            "kind": "code"
+          }
+        },
+        "passed": true,
+        "finalByteRecheckAt": "2026-12-10T19:29:58.384Z"
+      }
+    ],
+    "modelRuns": 0,
+    "passed": true,
+    "originalCheckedAt": "2026-12-10T18:49:49.718Z",
+    "finalRefresh": {
+      "at": "2026-12-10T19:29:58.384Z",
+      "archivesRehashed": 12,
+      "installedFilesRecompared": 128,
+      "resourceFilesRehashed": 60,
+      "finalCProvenanceRecords": 24,
+      "modeComparison": "All 128 installed file mode bits equal current archive mode bits.",
+      "modelRuns": 0,
+      "passed": true,
+      "archiveInstalledModesRecompared": 128
+    }
+  },
+  "secretPatternScan": {
+    "root": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2",
+    "scope": "Saved V2 text logs/prompts/last responses/stdout/stderr only; no credential files, author home sessions or prior experiments.",
+    "patterns": [
+      "private_key_block",
+      "aws_access_key_id",
+      "openai_style_key",
+      "github_token",
+      "slack_token",
+      "google_oauth_token",
+      "jwt_three_segments",
+      "bearer_token_literal",
+      "quoted_secret_assignment"
+    ],
+    "filesScanned": 2413,
+    "bytesScanned": 29665563,
+    "matchCount": 0,
+    "matches": [],
+    "excludedCredentialNames": [],
+    "changedDuringRead": [],
+    "unreadable": [],
+    "valuesPrintedOrPersisted": false,
+    "limitations": [
+      "A bounded pattern scan is not proof that all possible secrets are absent.",
+      "Excluded product/work/node_modules/Git directories and binary files are outside this scan.",
+      "Files created or appended after their read must be scanned again before final archival."
+    ],
+    "startedAt": "2026-12-10T19:40:13.203Z",
+    "finishedAt": "2026-12-10T19:40:13.762Z",
+    "inventoryFile": "final-integrity-scan.json"
+  },
+  "checksPassed": true,
+  "refreshRequired": [
+    "Any later Git bundle/archive verification logs or report-validation output created after this scan",
+    "Any post-scan mutation or regeneration of evaluated records"
+  ],
+  "verificationModelCalls": 0,
+  "filesDeleted": 0,
+  "permissionsChanged": 0,
+  "processesTerminated": 0,
+  "limitations": [
+    "Point-in-time verification; later archive/validation output requires a final delta scan.",
+    "Archive/resource matching covers original nine 1.0.0 packages and final C 1.0.2 packages, not publication.",
+    "Secrets scan is restricted to saved V2 log/prompt text and nine explicit pattern families; no complete absence guarantee.",
+    "Tracked Git cleanliness excludes ignored/untracked generated data and does not replace per-file archive verification."
+  ],
+  "postArchiveReview": {
+    "at": "2026-12-10T19:40:35.185Z",
+    "report_sha256": "89bdd3e1153dc9060c0fd02db01835bc59e325338f6469777ef47c7ee52ea39d",
+    "review_file": "audit/final-review.json",
+    "verified_bundle_records": 38,
+    "note": "Final read-only scan ran after copied-product Git archiving. No new model/product/mechanism run, and no report or aggregate mutation."
+  }
+}

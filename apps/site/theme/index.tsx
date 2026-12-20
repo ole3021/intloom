@@ -1,129 +1,108 @@
-import { useLocation, useNavigate, usePage } from "@rspress/core/runtime";
+import { useLocation, usePage } from "@rspress/core/runtime";
 import {
   Layout as BaseLayout,
-  Link as BaseLink,
-  type LinkProps,
+  useActiveAnchor as useThemeAnchor,
 } from "@rspress/core/theme-original";
-import { LogoGithub } from "@carbon/icons-react";
-import { SiteSearch } from "../src/components/site-search.tsx";
-import { LinkArrow, SiteLink } from "../src/components/site-link.tsx";
-import { ScrambledText } from "../src/components/motion/scrambled-text.tsx";
+import site from "../package.json";
+import { useHomeLanguageScroll } from "../src/components/language-switch.tsx";
+import { TerminalLink } from "../src/components/terminal-link.tsx";
 import {
   MotionProvider,
   useMotionControl,
 } from "../src/motion/motion-provider.tsx";
-import { docsUrl, repositoryUrl } from "../src/site.ts";
-import "../src/styles/search.css";
-import logo from "../assets/logo.svg";
+import { useSiteLanguage } from "../src/site.ts";
 import "../src/styles/tokens.css";
 import "../src/styles/base.css";
 import "../src/styles/site.css";
-
+import "../src/styles/links.css";
+import "../src/styles/search.css";
+import "../src/styles/header.css";
+import "../src/styles/docs.css";
+export { Sidebar } from "../src/components/docs-sidebar.tsx";
+export { SiteHeader as Nav } from "../src/components/site-header.tsx";
 export * from "@rspress/core/theme-original";
+// Rspress consumes these theme slots in its search, navigation and code controls.
 export {
-  ChevronRight as IconArrowRight,
-  ChevronUp as IconScrollToTop,
-} from "@carbon/icons-react";
+  IconAlertTriangle as IconDeprecated,
+  IconFlask as IconExperimental,
+  IconExternalLink,
+  IconMessageCircle as IconOpenInChat,
+  IconChevronDown as IconArrowDown,
+  IconChevronRight as IconArrowRight,
+  IconX as IconClose,
+  IconCopy,
+  IconChevronDown as IconDown,
+  IconPencil as IconEdit,
+  IconInboxOff as IconEmpty,
+  IconFile,
+  IconBrandGithub as IconGithub,
+  IconBrandGitlab as IconGitlab,
+  IconHash as IconHeader,
+  IconCornerDownLeft as IconJump,
+  IconLoader2 as IconLoading,
+  IconMenu2 as IconMenu,
+  IconMoon,
+  IconBrandOpenai as IconOpenAI,
+  IconArrowUp as IconScrollToTop,
+  IconSearch,
+  IconList as IconSmallMenu,
+  IconCheck as IconSuccess,
+  IconSun,
+  IconFileText as IconTitle,
+  IconTextWrapDisabled as IconWrap,
+  IconTextWrap as IconWrapped,
+  IconLink,
+} from "@tabler/icons-react";
 
-export function Link({ href = "/", children, ...props }: LinkProps) {
-  const ownIcon =
-    props["aria-hidden"] ||
-    props.className?.includes("rp-prev-next-page__item");
-  return (
-    <BaseLink href={href} {...props}>
-      {children}
-      {!ownIcon && <LinkArrow href={href} />}
-    </BaseLink>
-  );
-}
-
-export function Nav() {
-  const { pathname, search } = useLocation();
-  const navigate = useNavigate();
-  const { page } = usePage();
-  const isDoc = page.pageType === "doc";
-  const chinese = page.lang === "zh";
-  return (
-    <header className="site-header">
-      <a className="brand-link" href="/" aria-label="IntLoom home">
-        <img src={logo} alt="" />
-      </a>
-      <nav aria-label="Main navigation" lang="en">
-        {isDoc && (
-          <button
-            type="button"
-            className="language-switch"
-            lang={chinese ? "en" : "zh"}
-            aria-label={chinese ? "Switch to English" : "切换为中文"}
-            onClick={() =>
-              navigate(
-                (chinese
-                  ? pathname.replace(/^\/zh\//, "/")
-                  : `/zh${pathname}`) + search,
-              )
-            }
-          >
-            {chinese ? "EN" : "中文"}
-          </button>
-        )}
-        <a
-          href="/looms"
-          aria-current={
-            pathname.replace(/\/$/, "") === "/looms" ? "page" : undefined
-          }
-        >
-          <ScrambledText text="Looms" />
-        </a>
-        <a
-          href={chinese ? `/zh${docsUrl}` : docsUrl}
-          aria-current={isDoc ? "location" : undefined}
-        >
-          <ScrambledText text="Docs" />
-        </a>
-        <SiteSearch />
-        <a
-          href={repositoryUrl}
-          className="repo-link"
-          aria-label="GitHub repository"
-        >
-          <LogoGithub size={20} aria-hidden="true" /> <span>GitHub</span>{" "}
-          <LinkArrow href={repositoryUrl} />
-        </a>
-      </nav>
-    </header>
-  );
-}
-
-export function Layout() {
-  const { page } = usePage();
-  return (
-    <MotionProvider>
-      {page.pageType === "custom" ? <SiteLayout /> : <BaseLayout />}
-    </MotionProvider>
-  );
+// The mobile menu normally names the last heading above the viewport.
+// On an anchor jump, show the heading at the reading edge, as the outline does.
+export function useActiveAnchor(headers: Parameters<typeof useThemeAnchor>[0]) {
+  const anchor = useThemeAnchor(headers);
+  const { hash } = useLocation();
+  if (hash && hash === `#${anchor.activeAnchorId}`) {
+    return {
+      ...anchor,
+      scrolledHeader: headers.find(({ id }) => id === anchor.activeAnchorId),
+    };
+  }
+  return anchor;
 }
 
 function SiteLayout() {
-  const { paused, toggle } = useMotionControl();
+  const { paused } = useMotionControl();
+  const lang = useSiteLanguage();
+  const zh = lang === "zh";
+  useHomeLanguageScroll(lang);
+  const home = /^\/(zh\/?)?$/.test(
+    useLocation().pathname.replace(/\.html$/, ""),
+  );
   return (
-    <div id="top" className="site" data-site-frame="" data-paused={paused}>
-      <SiteLink href="#main" className="skip">
-        Skip to content
-      </SiteLink>
+    <div
+      id="top"
+      lang={lang}
+      className={home ? "site home-frame" : "site"}
+      data-site-frame=""
+      data-paused={paused}
+    >
+      <a className="skip" href="#main">
+        {zh ? "跳至正文" : "Skip to content"}
+      </a>
       <BaseLayout
         bottom={
           <footer className="site-footer">
-            <a className="brand-link" href="/" aria-label="IntLoom home">
-              <img src={logo} alt="" />
-            </a>
-            <span>INTLOOM / 0.3.0</span>
-            <SiteLink href="#top">Back to top</SiteLink>
-            <button type="button" aria-pressed={paused} onClick={toggle}>
-              Pause motion
-            </button>
+            <span>Intloom / {site.version}</span>
+            <TerminalLink href="#top">
+              {zh ? "返回顶部" : "Back to top"}
+            </TerminalLink>
           </footer>
         }
       />
     </div>
+  );
+}
+export function Layout() {
+  const custom = usePage().page.pageType === "custom";
+  return (
+    <MotionProvider>{custom ? <SiteLayout /> : <BaseLayout />}</MotionProvider>
   );
 }

@@ -1,0 +1,23 @@
+{
+  "name": "evaluator-1-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T19:17:35.987Z",
+  "duration_ms": 213586,
+  "exit_code": 0,
+  "thread_id": "01a26163-bcc7-7d41-b1e2-0163e9c2b655",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 17,
+  "usage": {
+    "input_tokens": 358998,
+    "cached_input_tokens": 323840,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 9199,
+    "reasoning_output_tokens": 2926
+  },
+  "final": "[review-1.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-203/project/review-1.json) records **acceptance pending browser evidence**. All 15 regression tests passed, and independent Node checks verified CRUD, combined filtering, capacity, and CSV contents. The supplied browser capture did not exercise editing, filtering, or a completed CSV download, so the professional and usability scores remain null.\n\nVisual quality scored **4.75/5**. The review found three minor issues and no major or critical defects. The most consequential was that opening another task’s editor silently discarded an unsaved draft.",
+  "errors": []
+}

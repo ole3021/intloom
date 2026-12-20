@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-10T17:06:13.042Z",
+  "pid": 76529,
+  "absent": true,
+  "started_model_sessions": 0,
+  "files": [
+    "input.json"
+  ],
+  "classification": "administrative_transition_before_model_execution"
+}

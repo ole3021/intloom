@@ -1,0 +1,344 @@
+import { runEffortSchema, type RunEffort } from "../protocol/effort.ts";
+import {
+  absolutePathSchema,
+  askInputSchema,
+  loomIdSchema,
+  workflowStepResultSchema,
+  type AskSubmission,
+  type CompiledLoom,
+  type DefinitionKind,
+  type JsonValue,
+} from "@intloom/loom-sdk/framework";
+import { z } from "zod";
+import {
+  pageOptionsSchema,
+  type PageOptions,
+} from "../persistence/pagination.ts";
+import type { CleanupFailure } from "../tools/fs.ts";
+import type {
+  PendingQuestion,
+  SubmissionResult,
+} from "../tools/interactions.ts";
+import {
+  localLoomBindingSchema,
+  npmLoomBindingSchema,
+  type LoomBinding,
+} from "../installations/contracts.ts";
+import type { RunFile, RunResult } from "./result.ts";
+import type { RunStatus } from "../protocol/status.ts";
+import type { WorkDirectoryChoice } from "../settings.ts";
+import type { AgentFacts, ExeResult } from "../executions/contracts.ts";
+import { loomErrorDataSchema } from "../errors.ts";
+
+export const runIdSchema = z.uuid();
+export const runPhaseSchema = z.enum([
+  "preparing",
+  "running",
+  "cancelling",
+  "finalizing",
+  "finished",
+]);
+export type RunPhase = z.infer<typeof runPhaseSchema>;
+export const environmentSchema = z.record(
+  z
+    .string()
+    .min(1)
+    .refine((key) => !/[=\0]/.test(key)),
+  z.string().refine((value) => !value.includes("\0")),
+);
+const inputResourcesSchema = z.strictObject({
+  files: z.array(absolutePathSchema).readonly().optional(),
+  folders: z.array(absolutePathSchema).readonly().optional(),
+});
+export type InputResources = z.infer<typeof inputResourcesSchema>;
+
+export const startRunSchema = z.strictObject({
+  reasoningEffort: runEffortSchema.optional(),
+  requestId: z.uuid().optional(),
+  loom: z.union([localLoomBindingSchema, npmLoomBindingSchema]),
+  input: z.unknown(),
+  inputResources: inputResourcesSchema.optional(),
+  workDir: z.string().min(1).optional(),
+  env: environmentSchema.optional(),
+});
+export type StartRunInput = Omit<z.infer<typeof startRunSchema>, "input"> & {
+  readonly input: JsonValue;
+};
+
+export const workflowProgressSchema = z.strictObject({
+  firstInput: z.json().optional(),
+  input: z.json().transform((value): JsonValue => value),
+  next: z.string().nullable(),
+  previous: z.string().optional(),
+  current: z.string().optional(),
+  steps: z.record(z.string(), workflowStepResultSchema),
+});
+export type WorkflowProgress = z.infer<typeof workflowProgressSchema>;
+export const authorizationRequestSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("path"),
+    path: z.string(),
+    operation: z.enum(["read", "write", "remove"]),
+  }),
+  z.strictObject({
+    kind: z.literal("command"),
+    command: z.string(),
+    args: z.array(z.string()).readonly(),
+    cwd: z.string(),
+    env: environmentSchema.optional(),
+  }),
+]);
+export type AuthorizationRequest = z.infer<typeof authorizationRequestSchema>;
+export const authorizationAnswerSchema = z.enum(["once", "run", "deny"]);
+export type AuthorizationAnswer = z.infer<typeof authorizationAnswerSchema>;
+export const pendingQuestionSchema = z.strictObject({
+  questionId: z.uuid(),
+  question: askInputSchema,
+  status: z.enum(["pending", "deferred"]),
+  draft: z.json().optional(),
+  issues: z
+    .array(
+      z.strictObject({
+        path: z.array(z.union([z.string(), z.number()])),
+        message: z.string(),
+      }),
+    )
+    .readonly(),
+});
+interface QuestionRecord {
+  readonly exeId: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly status:
+    | "pending"
+    | "deferred"
+    | "answered"
+    | "skipped"
+    | "cancelled";
+}
+export interface Question extends QuestionRecord {
+  readonly questionId: string;
+  readonly kind: "question";
+  readonly question: PendingQuestion["question"];
+  readonly issues: PendingQuestion["issues"];
+  readonly draft?: PendingQuestion["draft"];
+}
+export interface HistoricalAuthorization extends QuestionRecord {
+  readonly id: string;
+  readonly kind: "authorization";
+  readonly request: AuthorizationRequest;
+}
+export interface RuntimeOwner {
+  readonly id: string;
+  readonly pid: number;
+}
+export interface RunProcess {
+  readonly pid: number;
+  readonly kind: "execution" | "command";
+}
+export interface RunRecord {
+  readonly reasoningEffort?: RunEffort;
+  readonly runId: string;
+  readonly loom: LoomBinding;
+  readonly displayName?: string;
+  readonly workDirSource?: Exclude<WorkDirectoryChoice["source"], "required">;
+  readonly input: JsonValue;
+  readonly inputResources?: InputResources;
+  readonly entryKind: DefinitionKind;
+  readonly declaredOutputs?: NonNullable<CompiledLoom["output"]>;
+  readonly workDir: string;
+  readonly tempDir: string;
+  readonly owner: RuntimeOwner;
+  readonly phase: RunPhase;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly entryExeId?: string;
+  readonly entryOutput?:
+    | "pending"
+    | { readonly result: ExeResult; readonly value?: JsonValue };
+  readonly processes: readonly RunProcess[];
+  readonly questions: readonly Question[];
+  readonly authorizations?: readonly HistoricalAuthorization[];
+  readonly files: readonly RunFile[];
+  readonly workflow?: WorkflowProgress;
+  readonly cleanupFailures: readonly CleanupFailure[];
+  readonly interruption?: {
+    readonly detectedAt: string;
+    readonly phase: RunPhase;
+    readonly reason: string;
+  };
+  readonly result?: RunResult;
+}
+export interface RunQuery extends PageOptions {
+  readonly order?: "asc" | "desc";
+  readonly loomId?: string;
+  readonly phase?: RunPhase;
+  readonly status?: RunStatus["kind"];
+  readonly text?: string;
+}
+export type RunHit = { readonly excerpt: string } & (
+  | { readonly source: "run" | "file" | "result" }
+  | { readonly source: "question"; readonly questionId: string }
+  | {
+      readonly source: "receipt";
+      readonly questionId: string;
+      readonly historyId?: number;
+    }
+);
+export interface RunSummary
+  extends Pick<
+    RunRecord,
+    | "runId"
+    | "loom"
+    | "displayName"
+    | "entryKind"
+    | "phase"
+    | "createdAt"
+    | "updatedAt"
+  > {
+  readonly status: RunStatus;
+  readonly conclusion?: ExeResult["status"];
+  readonly hits?: readonly RunHit[];
+}
+export const runQuerySchema = pageOptionsSchema.extend({
+  order: z.enum(["asc", "desc"]).default("asc"),
+  loomId: loomIdSchema.optional(),
+  phase: runPhaseSchema.optional(),
+  status: z.enum(["open", "ended"]).optional(),
+  text: z.string().trim().toLowerCase().optional(),
+});
+export type RunEventInput =
+  | { readonly type: "created"; readonly data: RunRecord }
+  | { readonly type: "phase"; readonly data: { readonly phase: RunPhase } }
+  | {
+      readonly type: "exe";
+      readonly data: {
+        readonly exeId: string;
+        readonly action: "created" | "completed";
+      };
+    }
+  | { readonly type: "question"; readonly data: Question }
+  | { readonly type: "authorization"; readonly data: HistoricalAuthorization }
+  | {
+      readonly type: "authorization-answer";
+      readonly data: {
+        readonly id: string;
+        readonly answer: AuthorizationAnswer;
+        readonly result: { readonly status: "accepted" };
+      };
+    }
+  | {
+      readonly type: "model-warning";
+      readonly data: {
+        readonly exeId: string;
+        readonly model: string;
+        readonly capability: "json" | "tools" | "toolsWithJson";
+      };
+    }
+  | { readonly type: "storage"; readonly data: RunFile }
+  | {
+      readonly type: "step";
+      readonly data: { readonly name: string } & (
+        | { readonly action: "started" }
+        | { readonly action: "committed"; readonly next: string | null }
+        | { readonly action: "stopped"; readonly result: ExeResult }
+      );
+    }
+  | {
+      readonly type: "shared-work-dir";
+      readonly data: {
+        readonly path: string;
+        readonly looms: readonly string[];
+      };
+    }
+  | {
+      readonly type: "answer";
+      readonly data: {
+        readonly questionId: string;
+        readonly answer: AskSubmission;
+        readonly result: SubmissionResult;
+      };
+    }
+  | {
+      readonly type: "process";
+      readonly data: { readonly process: RunProcess; readonly active: boolean };
+    }
+  | {
+      readonly type: "interrupted";
+      readonly data: NonNullable<RunRecord["interruption"]>;
+    }
+  | { readonly type: "finished"; readonly data: RunResult };
+
+export interface HistoryLinks<Attempt = number> {
+  readonly exeId?: string;
+  readonly attempt?: Attempt;
+  readonly cancellationReason?: string;
+  readonly continuation?: {
+    readonly reason: "failure" | "interruption";
+    readonly from?: { readonly name: string; readonly attempt?: number };
+    readonly target: string;
+  };
+}
+
+export const boundaryFactSchema = z.strictObject({
+  boundary: z.enum([
+    "entry.input.schema",
+    "agent.input.transform",
+    "entry.input.transform",
+    "entry.output.transform",
+    "agent.input.schema",
+    "agent.output.decode",
+    "component.output.schema",
+    "agent.result.schema",
+    "step.input.transform",
+    "step.input.schema",
+    "step.output.transform",
+    "step.output.validate",
+    "step.route",
+    "input.json",
+    "output.json",
+    "raw-output.json",
+    "code.fn",
+    "agent.generate",
+    "tool.input.schema",
+  ]),
+  outcome: z.discriminatedUnion("status", [
+    z.strictObject({ status: z.enum(["started", "succeeded"]) }),
+    z.strictObject({ status: z.literal("failed"), error: loomErrorDataSchema }),
+  ]),
+});
+export type BoundaryFact = z.infer<typeof boundaryFactSchema>;
+export type BoundaryEntry = {
+  readonly type: "boundary";
+  readonly data: BoundaryFact & { readonly exeId?: string };
+};
+export type AgentReceiptEntry = {
+  readonly type: "agent-receipt";
+  readonly data: { readonly exeId: string; readonly facts: AgentFacts };
+};
+export type ToolCallEntry = {
+  readonly type: "tool-call";
+  readonly data: {
+    readonly exeId: string;
+    readonly call: import("../executions/contracts.ts").AgentToolCall;
+  };
+};
+export type RunFact =
+  | RunEventInput
+  | BoundaryEntry
+  | AgentReceiptEntry
+  | ToolCallEntry;
+export type StoredHistoryEntry = RunFact & {
+  readonly runId: string;
+  readonly at: string;
+  readonly history?: HistoryLinks<number | "self">;
+};
+
+export class RunInterruptedError extends Error {
+  override readonly name = "RunInterruptedError";
+  constructor(readonly run: RunRecord) {
+    super(
+      `Run ${run.runId} was interrupted; Kernel cannot verify that its previous worker and managed command groups have stopped`,
+    );
+  }
+}

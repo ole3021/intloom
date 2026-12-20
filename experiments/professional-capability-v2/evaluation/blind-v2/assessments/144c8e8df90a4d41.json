@@ -1,0 +1,31 @@
+{
+  "opaque_id": "144c8e8df90a4d41",
+  "case_id": "A",
+  "assessable": true,
+  "scores": {
+    "api_diagnostics": 4,
+    "module_cohesion": 5,
+    "readme_usability": 5,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "Malformed-record errors identify the rule that failed but omit the row index and field path. In a large input, the caller must locate the offending value.",
+      "evidence": "src/engine.mjs:13-17, 29-35, 45-49, 58-62. For example, an undefined field produces the same 'Record fields must contain JSON values.' message regardless of its location."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 23 independent checks passed, including 'A16 input immutability and copied star rows' and 'A22 CLI schema-aware SQL error'.",
+    "API diagnostics: parse(query) attaches a character offset to syntax errors. execute(query, rows) names unknown columns and identifies the column and expected types for invalid sorts. The CLI preserves these codes in its JSON error response. See src/parser.mjs:27-30, src/engine.mjs:67-75, 99-107, and src/cli.mjs:25-30.",
+    "Module cohesion: the CLI handles arguments, file I/O and JSON serialization, then delegates to execute. The engine calls the public parser once and uses its returned clauses directly for filtering, ordering, projection and limit. See src/cli.mjs:7-22, src/engine.mjs:134-152, and src/parser.mjs:128-137.",
+    "README usability: README.md:3-39 gives the Node version, sample input, a CLI command with its exact output, a failure example, and both JavaScript imports with expected results. README.md:50-67 explains null ordering, shallow copies, empty aggregates, error codes and how to run the tests.",
+    "Regression tests: tests/parser.test.mjs:5-30 compares complete parse results. tests/runtime-engine.test.mjs:5-37 uses frozen inputs, checks ties and null placement in both sort directions, and modifies a returned row to verify copy independence. tests/runtime-cli.test.mjs:19-52 invokes the actual CLI and asserts exit status, stdout, stderr and the error envelope."
+  ],
+  "limitations": [
+    "Functional results come from the supplied independent evaluation. This review inspected source and authored assertions without executing the product or its tests.",
+    "The four quality scores reflect one assessor's reading. README usability was assessed from its examples and instructions without observing a new user."
+  ],
+  "summary": "StreamQL passed all 23 supplied checks. The modules use the same parser and execution path across library and CLI calls, the README gives reproducible examples, and the tests exercise behavior across module boundaries. Data-validation errors could identify the offending row and field."
+}

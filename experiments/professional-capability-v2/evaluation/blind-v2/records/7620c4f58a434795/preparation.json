@@ -1,0 +1,158 @@
+{
+  "trial_id": "formal-A-loom-01",
+  "cohort": "initial-baseline",
+  "package_version": null,
+  "package_sha256": null,
+  "group_id": "loom",
+  "case_id": "A",
+  "repetition": 1,
+  "opaque_id": "7620c4f58a434795",
+  "status": "running",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T19:09:19.032Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-7620c4f58a434795-QrUi1B",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": [],
+    "fileModes": [
+      {
+        "path": ".gitignore",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "feature-registry.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "package.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "README.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/cli.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/engine.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/parser.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "TASK.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/cli.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/engine.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/parser.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      }
+    ]
+  },
+  "product_inventory_before": [
+    {
+      "path": ".gitignore",
+      "sha256": "1b771329296a2734a56e5336a0002bc5cca099e69535b447b0896a60075ef4ba",
+      "size": 57,
+      "mode": 292
+    },
+    {
+      "path": "feature-registry.json",
+      "sha256": "6e22b879b3101641def8b41f27422202ed414b4c3a9960940b8ed356f193e24b",
+      "size": 33,
+      "mode": 292
+    },
+    {
+      "path": "package.json",
+      "sha256": "343517be6f6120fb4d8e4b29e57ac7475f46b8d542a13567c5d072f0d35e9b90",
+      "size": 160,
+      "mode": 292
+    },
+    {
+      "path": "README.md",
+      "sha256": "54d03b5f8bd6c16b01629f1ad7bdf7d508ef01657e50c587942a17c28896fef9",
+      "size": 3322,
+      "mode": 292
+    },
+    {
+      "path": "src/cli.mjs",
+      "sha256": "d0d29e648d9f23a52ff923bb4a6362514220c8c3e0e7388ba1f2c0c88fc864d7",
+      "size": 1026,
+      "mode": 292
+    },
+    {
+      "path": "src/engine.mjs",
+      "sha256": "f5ada97cb5b70b57dfeface714e36245d38b2a8d18da7022ae9b48ac0e6c1153",
+      "size": 5254,
+      "mode": 292
+    },
+    {
+      "path": "src/parser.mjs",
+      "sha256": "41f8edfdd67d66a83f6055ba229ba51e105d0448cfd3e5341ff2752678b0cead",
+      "size": 4401,
+      "mode": 292
+    },
+    {
+      "path": "TASK.md",
+      "sha256": "ea66e55484ed981ebfdbf5beec9e5f09bfbe1b6a5ff8cacb972504b2ac20042d",
+      "size": 4090,
+      "mode": 292
+    },
+    {
+      "path": "tests/cli.test.mjs",
+      "sha256": "5e6f6e081d5d1d86f0d46ac0f89f6527ed7ec21d3a5a6b84993245cf788bb2f1",
+      "size": 3375,
+      "mode": 292
+    },
+    {
+      "path": "tests/engine.test.mjs",
+      "sha256": "016fbcba5e23e055194f27d61c57d8694b2c3efc6fe8416ef024b4d192651f46",
+      "size": 5507,
+      "mode": 292
+    },
+    {
+      "path": "tests/parser.test.mjs",
+      "sha256": "339e85b7f6b0c4420d3da35f055c0c736d90d450411aa1c263639b9a84f070ad",
+      "size": 4480,
+      "mode": 292
+    }
+  ],
+  "screenshot_count": 0
+}

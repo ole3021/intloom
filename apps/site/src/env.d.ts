@@ -7,3 +7,7 @@ declare module "*.svg" {
   const url: string;
   export default url;
 }
+declare module "*.yaml" {
+  const entries: import("../config/catalog.ts").LoomListing[];
+  export default entries;
+}

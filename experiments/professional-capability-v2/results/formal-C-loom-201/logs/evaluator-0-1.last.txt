@@ -1,0 +1,5 @@
+**Acceptance withheld.** All 14 project tests passed, but an independent check found that adding `1e-15` hours to Alex’s full 24-hour week still displays “At capacity.” The 390px capture also shows that the overload label shortens Alex’s meter, making it harder to compare with the others.
+
+**Visual quality scored 4.75/5.** Professional and usability scores remain `null` because editing, validation, filtering, and CSV export were exercised in Node but lack browser interaction evidence.
+
+[Read review-0.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-201/project/review-0.json)

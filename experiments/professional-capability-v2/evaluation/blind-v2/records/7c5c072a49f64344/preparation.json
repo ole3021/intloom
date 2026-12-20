@@ -1,0 +1,194 @@
+{
+  "trial_id": "formal-C-skill-203",
+  "cohort": "browser-opera-v2",
+  "package_version": null,
+  "package_sha256": null,
+  "group_id": "skill",
+  "case_id": "C",
+  "repetition": 3,
+  "opaque_id": "7c5c072a49f64344",
+  "status": "running",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T19:27:06.794Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-7c5c072a49f64344-VlVKn8",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": [],
+    "fileModes": [
+      {
+        "path": ".gitignore",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "app.js",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "icons.svg",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "index.html",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "package.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "plan.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "planner.js",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "README.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "serve.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "TASK.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/edit.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/planner.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/workspace.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "weekcraft.css",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      }
+    ]
+  },
+  "product_inventory_before": [
+    {
+      "path": ".gitignore",
+      "sha256": "1b771329296a2734a56e5336a0002bc5cca099e69535b447b0896a60075ef4ba",
+      "size": 57,
+      "mode": 292
+    },
+    {
+      "path": "app.js",
+      "sha256": "afdcc79bbce65bf3731e7d50835abfd0f8d82e5998461d3ec4a79719f7dc9b87",
+      "size": 11074,
+      "mode": 292
+    },
+    {
+      "path": "icons.svg",
+      "sha256": "50c0c1c89534ab114df215ee34aadefc8e596d7245253b1f47554a1cabc641cb",
+      "size": 1819,
+      "mode": 292
+    },
+    {
+      "path": "index.html",
+      "sha256": "41f0483b7be8a2ad750a007e4956028343ac146815613ef597a57dc7e2effb12",
+      "size": 8996,
+      "mode": 292
+    },
+    {
+      "path": "package.json",
+      "sha256": "d1f2ab8d2f51cd9ab1a3e5d2193f632a3f0b8f448d36f65c8e85dbf273c3d089",
+      "size": 220,
+      "mode": 292
+    },
+    {
+      "path": "plan.json",
+      "sha256": "dab1e120ecc29bf6ae037168afa4d9e97baf21232405bd820f911f622980bbcc",
+      "size": 12341,
+      "mode": 292
+    },
+    {
+      "path": "planner.js",
+      "sha256": "f453d763ca47b4b3696a31cd35eb216980e20bcf31b737c47e5005edb9f5da79",
+      "size": 6743,
+      "mode": 292
+    },
+    {
+      "path": "README.md",
+      "sha256": "f03f53f714942c4ea8e610821738fb7904d65fcff4f318d960e43a824f2b1a03",
+      "size": 3668,
+      "mode": 292
+    },
+    {
+      "path": "serve.mjs",
+      "sha256": "c904be129c1d11bc91463c4686bf08e51f10295e21c0324eed9681f898117e62",
+      "size": 1511,
+      "mode": 292
+    },
+    {
+      "path": "TASK.md",
+      "sha256": "3b578cfc688f2ee9beff53c6802af8d135bff0b80eeea5e9c42d146fd8bfb00c",
+      "size": 4203,
+      "mode": 292
+    },
+    {
+      "path": "tests/edit.test.mjs",
+      "sha256": "76732677d3d63661569b5193cf6d85fb8fde3a4039fde43618780dbc7657a9ef",
+      "size": 9302,
+      "mode": 292
+    },
+    {
+      "path": "tests/planner.test.mjs",
+      "sha256": "653f78b6a2f8a80a315990b8d977921104b36b66e2a1b250a655b069e17dc6fe",
+      "size": 8623,
+      "mode": 292
+    },
+    {
+      "path": "tests/workspace.test.mjs",
+      "sha256": "0db69bac08f1cf3b72cc5337f8ab069644a66fe5aaa11797836ac2805e7a1edc",
+      "size": 6159,
+      "mode": 292
+    },
+    {
+      "path": "weekcraft.css",
+      "sha256": "91761d077956db3b49a832312c5df0bd1e912c4a8a6e3f059723a4c720a12e42",
+      "size": 19882,
+      "mode": 292
+    }
+  ],
+  "screenshot_count": 2
+}

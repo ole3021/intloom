@@ -1,0 +1,5 @@
+**Changes requested.** Saving an edit erased an unfinished new-task draft. Switching the planning week during an edit and then cancelling also changed the draft’s assigned week.
+
+All 17 project tests passed. The visual score was **4.75/5**. Professional and usability scores remain `null` pending browser evidence for editing, filtering, and CSV download. Independent Node checks covered those handlers and reproduced the draft loss.
+
+Wrote and validated [review-0.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-202/project/review-0.json).

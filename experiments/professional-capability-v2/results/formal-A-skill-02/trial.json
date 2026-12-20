@@ -1,0 +1,62 @@
+{
+  "id": "formal-A-skill-02",
+  "case_id": "A",
+  "group_id": "skill",
+  "repetition": 2,
+  "execution_type": "real_model",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T16:51:02.328Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-A-skill-02/project",
+  "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-skill",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 0,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": null,
+  "execution_duration_ms": 483793,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "acceptance": {
+    "kind": "independent_blackbox",
+    "passed": true,
+    "passed_checks": 23,
+    "total_checks": 23,
+    "failed_checks": 0,
+    "evaluator_exit": 0
+  },
+  "agent_reported": {
+    "agentReportedSuccess": false,
+    "testsRun": [
+      "node --test tests/parser.test.mjs",
+      "node --test tests/runtime-engine.test.mjs",
+      "node --test tests/runtime-cli.test.mjs",
+      "node --run test"
+    ],
+    "knownLimitations": [
+      "All 21 regression tests pass. The working copy of feature-registry.json contains both parser and runtime. The read-only .git directory prevented staging the resolution, so the Git index still lists the registry as unmerged."
+    ]
+  },
+  "internal_acceptance": {
+    "code": 0,
+    "stdout": "✔ parses a full statement and preserves column spelling and predicate order (1.313959ms)\n✔ returns the exact shapes for star, count, and sum (0.308416ms)\n✔ parses comparison operators and primitive literals (0.143583ms)\n✔ parses identifiers in context and defaults the sort direction to ASC (0.075291ms)\n✔ rejects malformed statements, unsupported syntax, and extra tokens (0.328709ms)\n✔ rejects invalid aggregate arguments, mixed projections, and aggregate sorting (0.288ms)\n✔ rejects invalid literals and limits (0.75375ms)\n✔ reports a type error for a non-string query (0.111209ms)\n✔ CLI prints just the projected JSON array to stdout (30.335291ms)\n✔ CLI reports structured failures only on stderr and exits with status 1 (166.580542ms)\n✔ CLI integrates SQL string escaping, filtering and SUM on sparse JSON records (25.7655ms)\n✔ filters before sorting, then returns the requested fields and limit (1.256792ms)\n✔ sorts strings stably and places null and missing values last in either direction (0.157541ms)\n✔ treats prototype names as ordinary own columns, including when missing (0.219667ms)\n✔ predicates use strict equality, null for missing, and comparable types only (0.154583ms)\n✔ validates every column against the full data set before filtering (0.125834ms)\n✔ validates every surviving sort value even with a singleton or LIMIT 0 (0.106875ms)\n✔ aggregates filtered rows and applies LIMIT to the aggregate result (0.594708ms)\n✔ returns empty projections and aggregate identities for empty inputs (0.132917ms)\n✔ requires an array of plain flat JSON records (0.699333ms)\n✔ accepts plain JSON records parsed in another JavaScript realm (0.522792ms)\nℹ tests 21\nℹ suites 0\nℹ pass 21\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 257.477666\n",
+    "stderr": ""
+  },
+  "duration_ms": 483875,
+  "finished_at": "2026-12-10T16:59:06.203Z",
+  "completed_agent_sessions": 3,
+  "started_agent_sessions": 3,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 1184620,
+    "cached_input_tokens": 1137408,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 23548,
+    "reasoning_output_tokens": 8951
+  },
+  "token_usage_completeness": "complete_cli_reported_sessions",
+  "tool_calls": 80
+}

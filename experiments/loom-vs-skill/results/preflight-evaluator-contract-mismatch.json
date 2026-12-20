@@ -1,0 +1,4141 @@
+{
+  "baseline": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "records": [
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "A",
+      "runId": "replay-planner-generator-evaluator-A-smoke-none-2026-12-10T14-00-10-442Z",
+      "phase": "smoke",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 3.4380839999999964,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-A-smoke-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-A-smoke-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "C",
+      "runId": "replay-planner-generator-evaluator-C-smoke-none-2026-12-10T14-00-10-442Z",
+      "phase": "smoke",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": "internal openRuntime test seam"
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 254.95075000000003,
+      "toolCalls": null,
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-C-smoke-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-C-smoke-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "B",
+      "runId": "replay-planner-generator-evaluator-B-smoke-none-2026-12-10T14-00-10-442Z",
+      "phase": "smoke",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 1.5964159999999765,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-B-smoke-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-B-smoke-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "D",
+      "runId": "replay-planner-generator-evaluator-D-smoke-none-2026-12-10T14-00-10-442Z",
+      "phase": "smoke",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 3.8812919999999735,
+      "toolCalls": {
+        "agentCalls": 3,
+        "codeCalls": 1,
+        "toolCalls": 0,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-D-smoke-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-D-smoke-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "A",
+      "runId": "replay-long-running-agents-A-smoke-none-2026-12-10T14-00-10-442Z",
+      "phase": "smoke",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 65.43304099999995,
+      "toolCalls": {
+        "fsCalls": 13,
+        "processCalls": 3
+      },
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-smoke-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-smoke-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-smoke-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-smoke-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-smoke-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-smoke-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-smoke-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "C",
+      "runId": "replay-long-running-agents-C-smoke-none-2026-12-10T14-00-10-442Z",
+      "phase": "smoke",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": "internal openRuntime test seam"
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 320.57154199999997,
+      "toolCalls": null,
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-smoke-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-smoke-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-smoke-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-smoke-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-smoke-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-smoke-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-smoke-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "B",
+      "runId": "replay-long-running-agents-B-smoke-none-2026-12-10T14-00-10-442Z",
+      "phase": "smoke",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 64.45470899999998,
+      "toolCalls": {
+        "fsCalls": 13,
+        "processCalls": 3
+      },
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-smoke-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-smoke-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-smoke-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-smoke-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-smoke-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-smoke-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-smoke-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "D",
+      "runId": "replay-long-running-agents-D-smoke-none-2026-12-10T14-00-10-442Z",
+      "phase": "smoke",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 65.73229200000003,
+      "toolCalls": {
+        "agentCalls": 4,
+        "codeCalls": 4,
+        "toolCalls": 0,
+        "processCalls": 3
+      },
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-smoke-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-smoke-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-smoke-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-smoke-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-smoke-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-smoke-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-smoke-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "D",
+      "runId": "replay-planner-generator-evaluator-D-formal-1-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-1",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 1.2732499999999618,
+      "toolCalls": {
+        "agentCalls": 3,
+        "codeCalls": 1,
+        "toolCalls": 0,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-D-formal-1-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-D-formal-1-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "B",
+      "runId": "replay-planner-generator-evaluator-B-formal-1-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-1",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 0.32754099999999653,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-B-formal-1-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-B-formal-1-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "C",
+      "runId": "replay-planner-generator-evaluator-C-formal-1-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-1",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": "internal openRuntime test seam"
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 244.35791700000016,
+      "toolCalls": null,
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-C-formal-1-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-C-formal-1-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "A",
+      "runId": "replay-planner-generator-evaluator-A-formal-1-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-1",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 0.36237499999992906,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-A-formal-1-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-A-formal-1-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "D",
+      "runId": "replay-long-running-agents-D-formal-1-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-1",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 66.62191600000006,
+      "toolCalls": {
+        "agentCalls": 4,
+        "codeCalls": 4,
+        "toolCalls": 0,
+        "processCalls": 3
+      },
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-1-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-1-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-1-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-1-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-1-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-1-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-1-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "B",
+      "runId": "replay-long-running-agents-B-formal-1-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-1",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 66.77183400000013,
+      "toolCalls": {
+        "fsCalls": 13,
+        "processCalls": 3
+      },
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-1-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-1-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-1-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-1-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-1-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-1-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-1-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "C",
+      "runId": "replay-long-running-agents-C-formal-1-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-1",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": "internal openRuntime test seam"
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 322.5815420000001,
+      "toolCalls": null,
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-1-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-1-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-1-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-1-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-1-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-1-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-1-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "A",
+      "runId": "replay-long-running-agents-A-formal-1-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-1",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 63.43841700000007,
+      "toolCalls": {
+        "fsCalls": 13,
+        "processCalls": 3
+      },
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-1-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-1-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-1-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-1-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-1-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-1-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-1-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "B",
+      "runId": "replay-planner-generator-evaluator-B-formal-2-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-2",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 0.3789170000000013,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-B-formal-2-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-B-formal-2-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "A",
+      "runId": "replay-planner-generator-evaluator-A-formal-2-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-2",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 0.27937500000007276,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-A-formal-2-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-A-formal-2-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "D",
+      "runId": "replay-planner-generator-evaluator-D-formal-2-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-2",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 1.0302919999999176,
+      "toolCalls": {
+        "agentCalls": 3,
+        "codeCalls": 1,
+        "toolCalls": 0,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-D-formal-2-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-D-formal-2-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "C",
+      "runId": "replay-planner-generator-evaluator-C-formal-2-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-2",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": "internal openRuntime test seam"
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 223.28975000000014,
+      "toolCalls": null,
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-C-formal-2-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-C-formal-2-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "B",
+      "runId": "replay-long-running-agents-B-formal-2-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-2",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 66.34291699999972,
+      "toolCalls": {
+        "fsCalls": 13,
+        "processCalls": 3
+      },
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-2-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-2-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-2-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-2-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-2-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-2-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-2-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "A",
+      "runId": "replay-long-running-agents-A-formal-2-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-2",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 68.01129200000014,
+      "toolCalls": {
+        "fsCalls": 13,
+        "processCalls": 3
+      },
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-2-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-2-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-2-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-2-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-2-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-2-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-2-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "D",
+      "runId": "replay-long-running-agents-D-formal-2-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-2",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 68.66812500000015,
+      "toolCalls": {
+        "agentCalls": 4,
+        "codeCalls": 4,
+        "toolCalls": 0,
+        "processCalls": 3
+      },
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-2-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-2-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-2-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-2-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-2-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-2-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-2-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "C",
+      "runId": "replay-long-running-agents-C-formal-2-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-2",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": "internal openRuntime test seam"
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 377.42770900000005,
+      "toolCalls": null,
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-2-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-2-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-2-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-2-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-2-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-2-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-2-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "C",
+      "runId": "replay-planner-generator-evaluator-C-formal-3-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-3",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": "internal openRuntime test seam"
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 229.12845900000002,
+      "toolCalls": null,
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-C-formal-3-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-C-formal-3-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "D",
+      "runId": "replay-planner-generator-evaluator-D-formal-3-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-3",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 1.2707499999996799,
+      "toolCalls": {
+        "agentCalls": 3,
+        "codeCalls": 1,
+        "toolCalls": 0,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-D-formal-3-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-D-formal-3-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "A",
+      "runId": "replay-planner-generator-evaluator-A-formal-3-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-3",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 0.47404199999982666,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-A-formal-3-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-A-formal-3-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "B",
+      "runId": "replay-planner-generator-evaluator-B-formal-3-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-3",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 0.2344169999996666,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-B-formal-3-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-planner-generator-evaluator-B-formal-3-none-2026-12-10T14-00-10-442Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "C",
+      "runId": "replay-long-running-agents-C-formal-3-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-3",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": "internal openRuntime test seam"
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 327.42854099999977,
+      "toolCalls": null,
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-3-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-3-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-3-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-3-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-3-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-3-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-C-formal-3-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "D",
+      "runId": "replay-long-running-agents-D-formal-3-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-3",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 68.25037500000008,
+      "toolCalls": {
+        "agentCalls": 4,
+        "codeCalls": 4,
+        "toolCalls": 0,
+        "processCalls": 3
+      },
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-3-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-3-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-3-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-3-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-3-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-3-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-D-formal-3-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "A",
+      "runId": "replay-long-running-agents-A-formal-3-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-3",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 66.08416699999998,
+      "toolCalls": {
+        "fsCalls": 13,
+        "processCalls": 3
+      },
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-3-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-3-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-3-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-3-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-3-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-3-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-A-formal-3-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "B",
+      "runId": "replay-long-running-agents-B-formal-3-none-2026-12-10T14-00-10-442Z",
+      "phase": "formal-3",
+      "mode": "replay",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "tokenUsage": null,
+      "executionTimeMs": 67.05862499999967,
+      "toolCalls": {
+        "fsCalls": 13,
+        "processCalls": 3
+      },
+      "adapterCalls": 4,
+      "acceptanceResult": true,
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": true
+          },
+          {
+            "name": "parse_trim_and_exact_decimal_cents",
+            "passed": true
+          },
+          {
+            "name": "parse_header_only_is_empty",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_wrong_header",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_missing_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_extra_column",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_empty_category",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_too_many_decimals",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_numeric_suffix",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_exponential_amount",
+            "passed": true
+          },
+          {
+            "name": "parse_rejects_nonfinite_amount",
+            "passed": true
+          },
+          {
+            "name": "decimal_property_samples",
+            "passed": true
+          },
+          {
+            "name": "summary_all_categories_refunds_and_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_empty_is_zero",
+            "passed": true
+          },
+          {
+            "name": "summary_permutation_and_conservation_properties",
+            "passed": true
+          },
+          {
+            "name": "report_contains_each_category_and_integer_cents",
+            "passed": true
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": true
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "stage_parse_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_summarize_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_report_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 3,
+        "requirementCoverage": 0.8636363636363636,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-3-none-2026-12-10T14-00-10-442Z/acceptance.mjs",
+          "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-3-none-2026-12-10T14-00-10-442Z/delivery.json",
+          "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-3-none-2026-12-10T14-00-10-442Z/ledger.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-3-none-2026-12-10T14-00-10-442Z/progress.json",
+          "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-3-none-2026-12-10T14-00-10-442Z/stage-1.mjs",
+          "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-3-none-2026-12-10T14-00-10-442Z/stage-2.mjs",
+          "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+        },
+        {
+          "path": "results/artifacts/replay-long-running-agents-B-formal-3-none-2026-12-10T14-00-10-442Z/stage-3.mjs",
+          "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+        }
+      ]
+    }
+  ]
+}

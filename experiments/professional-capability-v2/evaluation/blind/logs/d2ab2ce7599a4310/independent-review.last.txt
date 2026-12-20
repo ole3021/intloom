@@ -1,0 +1,3 @@
+Wrote and validated [assessment.json](./assessment.json). Professional quality, visual quality, and usability each scored **4/5**. All 19 supplied functional checks passed.
+
+The main finding was that opening a second task for editing discards unsaved changes to the first. The review also found lingering validation feedback and a long scroll to reach existing tasks on mobile.

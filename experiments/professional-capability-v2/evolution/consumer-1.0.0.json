@@ -1,0 +1,153 @@
+[
+  {
+    "group": "original",
+    "identity": "@professional-v2/parallel-agent-engineering-original",
+    "version": "1.0.0",
+    "realPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@professional-v2/parallel-agent-engineering-original",
+    "publicEntryHashes": {
+      "bin/run.mjs": "baaca0c5a94e5143502f6df3051aa592dce3a0a625e31f43464150b70e24acb3"
+    },
+    "schema": null,
+    "help": "Usage: node bin/run.mjs --input FILE [--phase initializer|foundation|advanced|hardening]\nInput is JSON: caseId, absolute workspace, absolute logs, model, effort, gitCommits; optional taskText.\n",
+    "harnessHash": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe"
+  },
+  {
+    "group": "skill",
+    "identity": "@professional-v2/parallel-agent-engineering-skill",
+    "version": "1.0.0",
+    "realPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@professional-v2/parallel-agent-engineering-skill",
+    "publicEntryHashes": {
+      "scripts/run.mjs": "849050d2e04e9054cb1bf0100df3c3f934bdb608b5e86b207ca17486e8e71226"
+    },
+    "schema": null,
+    "help": "Usage: node scripts/run.mjs --input FILE [--phase initializer|foundation|advanced|hardening]\nInput is JSON: caseId, absolute workspace, absolute logs, model, effort, gitCommits; optional taskText.\n",
+    "harnessHash": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe"
+  },
+  {
+    "group": "loom",
+    "identity": "@professional-v2/parallel-agent-engineering-loom",
+    "version": "1.0.0",
+    "realPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@professional-v2/parallel-agent-engineering-loom",
+    "publicEntryHashes": {
+      "src/main.js": "f6215bdb87c4477a0bdd575f93291c3dfc3ce01f09ba2655b62a0ff8aa5601e4",
+      "src/adapter.js": "34b49926cd22d3eff210129ee15ff18c32b3589f63e7f10623f961db2e21dc23"
+    },
+    "schema": {
+      "entry": {
+        "module": "./src/main.js",
+        "export": "default",
+        "kind": "code"
+      },
+      "inputReference": {
+        "module": "./src/main.js",
+        "export": "inputSchema"
+      },
+      "inputFields": [
+        "caseId",
+        "workspace",
+        "logs",
+        "model",
+        "effort",
+        "taskText",
+        "browserPath",
+        "smoke",
+        "gitCommits"
+      ],
+      "samples": [
+        {
+          "accepted": true,
+          "data": {
+            "caseId": "A",
+            "workspace": "/valid/work",
+            "logs": "/valid/logs",
+            "model": "gpt-6.2-astra",
+            "effort": "xhigh",
+            "gitCommits": false
+          }
+        },
+        {
+          "accepted": false,
+          "issues": [
+            {
+              "code": "invalid_value",
+              "path": [
+                "caseId"
+              ],
+              "message": "Invalid input: expected \"A\""
+            },
+            {
+              "code": "invalid_type",
+              "path": [
+                "workspace"
+              ],
+              "message": "Invalid input: expected string, received undefined"
+            },
+            {
+              "code": "invalid_type",
+              "path": [
+                "logs"
+              ],
+              "message": "Invalid input: expected string, received undefined"
+            },
+            {
+              "code": "invalid_type",
+              "path": [
+                "gitCommits"
+              ],
+              "message": "Invalid input: expected boolean, received undefined"
+            }
+          ]
+        },
+        {
+          "accepted": false,
+          "issues": [
+            {
+              "code": "custom",
+              "path": [
+                "workspace"
+              ],
+              "message": "Expected an absolute filesystem path"
+            }
+          ]
+        },
+        {
+          "accepted": false,
+          "issues": [
+            {
+              "code": "invalid_value",
+              "path": [
+                "effort"
+              ],
+              "message": "Invalid option: expected one of \"low\"|\"medium\"|\"high\"|\"xhigh\"|\"max\"|\"ultra\""
+            }
+          ]
+        },
+        {
+          "accepted": false,
+          "issues": [
+            {
+              "code": "invalid_value",
+              "path": [
+                "caseId"
+              ],
+              "message": "Invalid input: expected \"A\""
+            }
+          ]
+        }
+      ],
+      "outputChecks": [
+        {
+          "accepted": false
+        },
+        {
+          "accepted": true
+        },
+        {
+          "accepted": true
+        }
+      ]
+    },
+    "help": null,
+    "harnessHash": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe"
+  }
+]

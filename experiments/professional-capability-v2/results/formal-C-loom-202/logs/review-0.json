@@ -1,0 +1,25 @@
+{
+  "accepted": false,
+  "scores": {
+    "professional": null,
+    "visual": 4.75,
+    "usability": null
+  },
+  "defects": [
+    {
+      "severity": "major",
+      "description": "Saving an edit to one task silently erases an unfinished new task. Cancelling an edit can also change the unfinished task’s week.",
+      "evidence": "I exercised the registered app.js handlers in Node with an in-memory DOM and storage fixture. I entered “Workshop agenda” for Mei at 2.5 hours in W50, opened an existing task, moved it to W51 and saved. The move retained the existing task’s ID, but the Add task form returned with a blank title and estimate, and the agenda was absent from storage. In a second run, I entered the draft in W50, edited another task, switched the view to W51 and cancelled. The agenda returned assigned to W51. Cancelling without switching weeks restored all five fields. In app.js, startEdit captures the draft, the submit handler calls finishForm() without restoring it, and changeWeek rewrites its week while it is parked."
+    },
+    {
+      "severity": "minor",
+      "description": "The task-entry fields have faint boundaries against the white form, particularly around the empty title and estimate.",
+      "evidence": "Both the desktop and 390 px captures show this. The one-pixel #c9d2c7 border has a luminance contrast ratio of 1.55 to 1 against white. Visual subscores were 5 for hierarchy and typography, 5 for spacing and alignment, 4 for color and contrast, and 5 for desktop/mobile composition. Alex’s 30/24 h reading and “Over by 6 h” are easy to distinguish from the team’s 30/60 h on both layouts. The mobile capture records no horizontal overflow."
+    }
+  ],
+  "requestedChanges": [
+    "Preserve all five fields of an unfinished Add task draft when returning from an edit after Save or Cancel, including its original week if the planning view changed. Let an empty new form continue to default to the viewed week. Add a regression for both observed sequences.",
+    "Increase the contrast of the input outlines against the white form so the editable areas are easier to locate.",
+    "For acceptance, have the parent browser capture exercise edit, cancel, combined filters and an actual CSV download. Include the draft sequences above and verify the full weekly export while filtered. The supplied browser evidence covers creation, overload, reload and the mobile layout. All 17 project tests passed. Independent Node handler checks also verified validation, filtering, capacity, stable-ID moves, deletion and CSV bytes and filename. Browser interaction evidence for editing, filtering and downloading is still missing, so professional and usability scores remain null."
+  ]
+}

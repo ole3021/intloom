@@ -1,0 +1,170 @@
+.direct {
+  opacity: 0;
+  animation: appear var(--cycle) linear(1 0% 29%, 0 49% 93%, 1 100%) infinite;
+}
+.stem {
+  animation: follow var(--cycle) ease-in-out infinite;
+}
+.retract {
+  stroke-dasharray: 1;
+  animation:
+    follow var(--cycle) ease-in-out infinite,
+    trace var(--cycle) linear(1 0% 11%, 0 26% 93%, 1 100%) infinite;
+}
+@keyframes follow {
+  0%,
+  13.6%,
+  100% {
+    d: path("M120 51V61H120V96");
+  }
+  40%,
+  93% {
+    d: path("M120 51V61H77V122");
+  }
+}
+.expanded {
+  animation: appear var(--cycle) linear(0 0% 29%, 1 49% 93%, 0 100%) infinite;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.agent,
+.workflow,
+.code {
+  color: var(--signal);
+  fill: var(--tint);
+  animation:
+    position var(--cycle) ease-in-out infinite,
+    active var(--cycle) var(--timing) infinite;
+}
+.agent {
+  --start: translate(43px, -26px);
+  --timing: linear(1 0% 17%, 0 20% 53%, 1 55% 100%);
+  animation-name: move, active;
+}
+.workflow {
+  --start: translateY(9px);
+  --timing: linear(0 0% 54%, 1 56.5% 93%, 0 100%);
+}
+.code {
+  --start: translateY(12px);
+  --timing: linear(0 0% 69%, 1 71% 93%, 0 100%);
+}
+@keyframes move {
+  0%,
+  13.6%,
+  100% {
+    transform: var(--start);
+  }
+  40%,
+  93% {
+    transform: none;
+  }
+}
+@keyframes position {
+  0%,
+  29%,
+  100% {
+    transform: var(--start);
+  }
+  49%,
+  93% {
+    transform: none;
+  }
+}
+@keyframes active {
+  from {
+    color: var(--sub);
+    fill: var(--dark);
+  }
+  to {
+    color: var(--signal);
+    fill: var(--tint);
+  }
+}
+
+.handoff {
+  color: var(--signal);
+  animation: handoff var(--cycle) linear infinite;
+}
+@keyframes handoff {
+  0%,
+  41.6%,
+  100% {
+    opacity: 0;
+    color: var(--sub);
+  }
+  43%,
+  69% {
+    opacity: 1;
+    color: var(--sub);
+  }
+  71%,
+  93% {
+    opacity: 1;
+    color: var(--signal);
+  }
+}
+.entry,
+.dispatch,
+.run {
+  stroke-dasharray: 1;
+  animation: trace var(--cycle) var(--timing) infinite;
+}
+.entry {
+  --timing: linear(0 0% 41.6%, 1 49% 100%);
+}
+.dispatch {
+  --timing: linear(0 0% 49%, 1 56.5% 100%);
+}
+.run {
+  --timing: linear(0 0% 56.5%, 1 73.2% 100%);
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.packet {
+  opacity: 0;
+  animation: packet var(--cycle) linear infinite;
+}
+@keyframes packet {
+  0%,
+  41.6% {
+    opacity: 0;
+    transform: translate(120px, 51px);
+  }
+  42% {
+    opacity: 1;
+  }
+  49% {
+    transform: translate(120px, 67px);
+  }
+  49.01% {
+    transform: translate(77px, 101px);
+  }
+  56.5% {
+    transform: translate(77px, 122px);
+  }
+  56.51% {
+    transform: translate(123px, 165px);
+  }
+  73% {
+    opacity: 1;
+  }
+  73.2%,
+  100% {
+    opacity: 0;
+    transform: translate(148px, 165px);
+  }
+}

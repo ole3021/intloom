@@ -1,0 +1,23 @@
+{
+  "name": "parser-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:55:32.782Z",
+  "duration_ms": 148399,
+  "exit_code": 0,
+  "thread_id": "01a260aa-c0b8-7c72-993e-fa4651073bcf",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 16,
+  "usage": {
+    "input_tokens": 190565,
+    "cached_input_tokens": 177408,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 5769,
+    "reasoning_output_tokens": 2106
+  },
+  "final": "Implemented `parse(query)` in `src/parser.mjs` and set `feature-registry.json` to `{\"modules\":[\"parser\"]}`. The parser returns the specified AST, treats `data` as a case-sensitive table identifier, and preserves quoted inventory values such as `'009'` as strings.\n\nAll 8 regression tests passed on Node.js 26.13.0. Additional checks passed for 343 string round trips, a 10,000-column projection, and a 200,000-character escaped literal.\n\nEngine and CLI integration remain unverified in this parser-only clone.",
+  "errors": []
+}

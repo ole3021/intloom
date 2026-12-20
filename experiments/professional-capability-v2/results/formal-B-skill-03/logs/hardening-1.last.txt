@@ -1,0 +1,5 @@
+LedgerIssue passed all 27 regression tests on Node.js 26.13.0. I fixed two defects found during verification: case-insensitive searches could miss a Greek final sigma, and valid 255-byte store filenames could prevent writes.
+
+A separate 49-process check exercised all six CLI actions across two persistent stores. It verified malformed JSON handling, corrupt-store preservation, dependency cycles, blocked reopening, byte-for-byte rollback after invalid imports, export/import round-trips and ID allocation after deletion.
+
+All 27 feature checks passed locally. Independent evaluator acceptance remains pending. The test results and known limits are recorded in [delivery.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-skill-03/project/delivery.json).

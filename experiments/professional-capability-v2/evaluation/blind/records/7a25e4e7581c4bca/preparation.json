@@ -1,0 +1,91 @@
+{
+  "trial_id": "formal-C-original-201",
+  "group_id": "original",
+  "case_id": "C",
+  "repetition": 1,
+  "opaque_id": "7a25e4e7581c4bca",
+  "status": "running",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T17:35:45.458Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-7a25e4e7581c4bca-g6Dcnt",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": []
+  },
+  "product_inventory_before": [
+    {
+      "path": ".gitignore",
+      "sha256": "1b771329296a2734a56e5336a0002bc5cca099e69535b447b0896a60075ef4ba",
+      "size": 57
+    },
+    {
+      "path": "app.js",
+      "sha256": "8f1a2974354c9e204da254892a2809d0c5583a7aca3bfd753ecf9e3c2a3d5912",
+      "size": 12946
+    },
+    {
+      "path": "icons.svg",
+      "sha256": "ce376f5bde206ad807d14c480657438415737a028b0d9a5a3774ee6b0db668ab",
+      "size": 1494
+    },
+    {
+      "path": "index.html",
+      "sha256": "292f9cfcc49ed9789812e71da90c62fb85851ee23f7a4f4b33303ea922a85ba4",
+      "size": 8621
+    },
+    {
+      "path": "mark.svg",
+      "sha256": "c12981fbca3be092d0fac008dcaa99da20262e1ef8790b3c18bfafba0190b5b6",
+      "size": 313
+    },
+    {
+      "path": "package.json",
+      "sha256": "faa9fea4dd0235a4a2da021e91629cd3d37cef0f143c642c4579a5d1a4ea874f",
+      "size": 181
+    },
+    {
+      "path": "plan.json",
+      "sha256": "592c195d4284a2521694fb44b1fc21e0afc09ed4b69657ce51208a5b4def6773",
+      "size": 11465
+    },
+    {
+      "path": "planner.js",
+      "sha256": "40749b398ef6be23f506ab235dd6191ae5e3fbb462783b02d43403836bba7ed1",
+      "size": 7319
+    },
+    {
+      "path": "README.md",
+      "sha256": "b953c3a1ad152ea7128b0a792e6a1ec14ce367f46f6ac79b26a31b4eefc06b9d",
+      "size": 3201
+    },
+    {
+      "path": "server.js",
+      "sha256": "c9a6238ba56939e0a9d69fb7bfcfdf07dd3f8f562de031ce3e0cd09e9bb4870f",
+      "size": 1346
+    },
+    {
+      "path": "style.css",
+      "sha256": "36413d575866474babf40c9873fd57204d925d6c1aced59429674d53f8bc27ae",
+      "size": 18232
+    },
+    {
+      "path": "tests/app.test.mjs",
+      "sha256": "bd33b70d80fd593dd9c7fcdd1df53830f65d8e43ab7cc05bdc2cbc8acf786273",
+      "size": 10262
+    },
+    {
+      "path": "tests/interface.test.mjs",
+      "sha256": "31d85cd9ef2ef5f78a961a78738cfd4dd52da07b039826853b97896ac2cbe0d4",
+      "size": 4565
+    },
+    {
+      "path": "tests/planner.test.mjs",
+      "sha256": "5a9b917ceea1b4b83135d5feb866ad68b840fede39cea95a945dba3bf575ed8b",
+      "size": 11838
+    }
+  ],
+  "screenshot_count": 2
+}

@@ -1,0 +1,14 @@
+# These experiment worktrees are archived in the adjacent bundles. Leave them
+# unpopulated during checkout, including recursive clones.
+[submodule "evolution-loom"]
+	path = experiments/professional-capability-v2/evolution/v1.1.0/runs/loom/work
+	url = experiments/professional-capability-v2/evolution/v1.1.0/runs/loom/history.bundle
+	update = none
+[submodule "evolution-original"]
+	path = experiments/professional-capability-v2/evolution/v1.1.0/runs/original/work
+	url = experiments/professional-capability-v2/evolution/v1.1.0/runs/original/history.bundle
+	update = none
+[submodule "evolution-skill"]
+	path = experiments/professional-capability-v2/evolution/v1.1.0/runs/skill/work
+	url = experiments/professional-capability-v2/evolution/v1.1.0/runs/skill/history.bundle
+	update = none

@@ -1,0 +1,406 @@
+import type { LoomArtifact } from "@intloom/loom-sdk/framework";
+import { planEffort, type ExecutionPlan } from "./effort.ts";
+import type { RunEffort } from "../protocol/effort.ts";
+import { canonicalPurpose } from "../protocol/settings.ts";
+import { randomUUID } from "node:crypto";
+import { join } from "node:path";
+import { LoomError } from "../errors.ts";
+import { resolveWorkDirectory, loomDataKey, runDirectory } from "../paths.ts";
+import { snapshotJsonValue } from "../persistence/json.ts";
+import { bindSelected, resolveLocal } from "../installations/binding.ts";
+import {
+  loadLoomSchema,
+  localSelectionSchema,
+  type LoadLoomInput,
+  type LocalLoomSelection,
+  type LoadedLoom,
+  type LoadedLocalLoom,
+} from "../installations/contracts.ts";
+import type { BoundLoom } from "../installations/compiled.ts";
+import type { openNpmLooms } from "../installations/npm.ts";
+import type { npmAcquisition } from "../installations/acquire.ts";
+import type { openBuilds } from "../installations/artifacts.ts";
+import {
+  missingModelsError,
+  resolveSettings,
+  scopeForLoom,
+  type ModelSettings,
+  type WorkDirectoryChoice,
+} from "../settings.ts";
+import type { openDataResources } from "../data.ts";
+import {
+  startRunSchema,
+  type RunRecord,
+  type StartRunInput,
+  type RuntimeOwner,
+} from "./contracts.ts";
+
+export interface Scheduling {
+  owner: RuntimeOwner;
+  ensureOpen(): void;
+  launch(
+    run: RunRecord,
+    bound: BoundLoom,
+    plan: ExecutionPlan,
+    env?: Readonly<Record<string, string>>,
+  ): void;
+}
+export function createAdmissions({
+  data,
+  runs,
+  settings,
+  providers,
+  modelOverrides,
+  npmLooms,
+  npmPackages,
+  builds,
+  owner,
+  ensureOpen,
+  launch,
+}: Scheduling &
+  Pick<
+    Awaited<ReturnType<typeof openDataResources>>,
+    "data" | "runs" | "settings" | "providers"
+  > & {
+    modelOverrides: ModelSettings | undefined;
+    npmLooms: Awaited<ReturnType<typeof openNpmLooms>>;
+    npmPackages: ReturnType<typeof npmAcquisition>;
+    builds: ReturnType<typeof openBuilds>;
+  }) {
+  async function settingsFor(
+    loom: RunRecord["loom"],
+    definition: LoomArtifact["definition"],
+    effort?: RunEffort,
+    execute = false,
+  ) {
+    const { requiredModels } = definition;
+    const resolved = await resolveSettings(
+      settings,
+      scopeForLoom(loom),
+      providers,
+      modelOverrides,
+      execute ? requiredModels : undefined,
+      true,
+    );
+    return {
+      ...resolved,
+      effortPlan: planEffort(
+        definition,
+        resolved.models,
+        resolved.effectiveModels,
+        effort,
+      ),
+      missingModels: requiredModels.filter(
+        (purpose) => resolved.models[canonicalPurpose(purpose)] === undefined,
+      ),
+    };
+  }
+
+  async function workDirectoryFor(
+    loom: StartRunInput["loom"],
+    required: boolean,
+    saved: string | undefined,
+    requested?: string,
+  ): Promise<WorkDirectoryChoice> {
+    const path =
+      requested === undefined
+        ? undefined
+        : await resolveWorkDirectory(requested, data.dataDir);
+    if ("projectDir" in loom && loom.projectDir) {
+      if (path !== undefined && path !== loom.projectDir)
+        throw new LoomError(
+          "validation",
+          "A project Loom uses its project root as workDir",
+          {
+            details: { projectDir: loom.projectDir, workDir: path },
+          },
+        );
+      return { source: "project", path: loom.projectDir };
+    }
+    if (path !== undefined) return { source: "request", path };
+    // A moved directory must remain visible for repair. Admission checks it if selected.
+    if (saved !== undefined) return { source: "loom", path: saved };
+    return { source: required ? "required" : "run" };
+  }
+  async function inspectLoom<T extends StartRunInput["loom"]>(
+    loom: T,
+    bound: BoundLoom,
+    requestedWorkDir?: string,
+    effort?: RunEffort,
+  ) {
+    const installation = npmPackages.watchBinding(loom.directory);
+    const { input, requiredModels } = bound.manifest.artifact.definition;
+    const pinned = await builds.pin(loom, bound);
+    const { missingModels, effectiveModels, effortPlan, workDir } =
+      await settingsFor(loom, bound.manifest.artifact.definition, effort);
+    const { name, description, requireWorkDir, permissions } = bound.manifest;
+    const choice = await workDirectoryFor(
+      loom,
+      requireWorkDir,
+      workDir,
+      requestedWorkDir,
+    );
+    installation.check();
+    return {
+      loom: pinned.loom,
+      name,
+      entryKind: bound.manifest.entry.kind,
+      ...(description === undefined ? {} : { description }),
+      requireWorkDir,
+      permissions,
+      input,
+      requiredModels,
+      missingModels,
+      ...(effortPlan.length && { effortPlan }),
+      effectiveModels,
+      workDir: choice,
+    };
+  }
+
+  async function settingsForExecution(
+    loom: RunRecord["loom"],
+    bound: BoundLoom,
+    installation: ReturnType<typeof npmPackages.watchBinding>,
+    effort?: RunEffort,
+    nextStep?: string,
+  ) {
+    installation.check();
+    const definition = bound.manifest.artifact.definition;
+    if (
+      nextStep !== undefined &&
+      !definition.steps?.some((step) => step.name === nextStep)
+    )
+      throw new LoomError(
+        "load",
+        `Workflow Step '${nextStep}' is not in this build`,
+        {
+          details: { step: nextStep },
+        },
+      );
+    const settings = await settingsFor(loom, definition, effort, true);
+    if (settings.missingModels.length)
+      throw missingModelsError(settings.missingModels);
+    const invalid = settings.effortPlan.filter((row) => row.issue);
+    if (invalid.length)
+      throw new LoomError(
+        "validation",
+        `Unsupported reasoning effort for ${invalid.map((row) => row.step ?? row.modelPurpose).join(", ")}`,
+        {
+          details: {
+            invalid: invalid.map((row) => ({
+              target: row.step ?? row.modelPurpose,
+              issue: row.issue ?? "unsupported_effort",
+              value: row.effective.value ?? null,
+              choices: row.choices ?? null,
+            })),
+          },
+          info: "Select a supported effort or use the service default.",
+        },
+      );
+    return settings;
+  }
+
+  async function start(
+    raw: StartRunInput,
+  ): Promise<{ runId: string; requestId: string }> {
+    const request = startRunSchema.safeParse(raw);
+    if (!request.success)
+      throw new LoomError("validation", "Invalid Run request", {
+        cause: request.error,
+      });
+    const {
+      loom: selected,
+      reasoningEffort,
+      input: submitted,
+      requestId = randomUUID(),
+      inputResources,
+      workDir: requestedWorkDir,
+      env,
+    } = request.data;
+    runs.checkRequest(requestId);
+    const installation = npmPackages.watchBinding(selected.directory);
+    let input: StartRunInput["input"];
+    try {
+      input = snapshotJsonValue(submitted);
+    } catch (cause) {
+      throw new LoomError("validation", "Run input must be JSON data", {
+        cause,
+      });
+    }
+    const { loom, bound, check } = await bindSelected(
+      selected,
+      npmLooms,
+      data.dataDir,
+      builds,
+    );
+    const projectDir = "projectDir" in loom ? loom.projectDir : undefined;
+    if (bound.manifest.usage === "project" && projectDir === undefined)
+      throw new LoomError(
+        "load",
+        "A project Loom requires a project selection",
+        {
+          info: "Use loadLoom with an enabled Loom and its project directory.",
+        },
+      );
+    const entryKind = bound.manifest.entry.kind;
+    const settings = await settingsForExecution(
+      loom,
+      bound,
+      installation,
+      reasoningEffort,
+    );
+    const choice = await workDirectoryFor(
+      loom,
+      bound.manifest.requireWorkDir,
+      settings.workDir,
+      requestedWorkDir,
+    );
+    if (choice.source === "required")
+      throw new LoomError("validation", "This Loom requires a workDir", {
+        info: "Choose a working directory.",
+      });
+    const runId = randomUUID();
+    const loomId = loomDataKey(loom);
+    const directory = runDirectory(data.dataDir, loomId, runId);
+    const workDir =
+      choice.source === "loom"
+        ? await resolveWorkDirectory(choice.path, data.dataDir)
+        : "path" in choice
+          ? choice.path
+          : directory;
+    const at = new Date().toISOString();
+    const run: RunRecord = {
+      runId,
+      loom,
+      ...(reasoningEffort && { reasoningEffort }),
+      displayName: bound.manifest.name,
+      workDirSource: choice.source,
+      input,
+      ...(inputResources === undefined ? {} : { inputResources }),
+      entryKind,
+      ...(bound.manifest.artifact.definition.toEntryOutput && {
+        entryOutput: "pending" as const,
+      }),
+      owner,
+      workDir,
+      tempDir: join(directory, "temp"),
+      phase: "preparing",
+      createdAt: at,
+      updatedAt: at,
+      processes: [],
+      questions: [],
+      ...(entryKind === "code" && {
+        declaredOutputs: bound.manifest.output ?? {},
+      }),
+      files: [],
+      cleanupFailures: [],
+    };
+    installation.check();
+    ensureOpen();
+    check();
+    runs.create(run, requestId, "path" in choice);
+    launch(run, bound, settings, env);
+    return { runId, requestId };
+  }
+  function loadLoom(input: LoadLoomInput): Promise<LoadedLoom>;
+  function loadLoom(input: LocalLoomSelection): Promise<LoadedLocalLoom>;
+  function loadLoom(
+    input: LoadLoomInput | LocalLoomSelection,
+  ): Promise<LoadedLoom | LoadedLocalLoom>;
+  function loadLoom(
+    input: LoadLoomInput | LocalLoomSelection,
+  ): Promise<LoadedLoom | LoadedLocalLoom> {
+    ensureOpen();
+    return (async () => {
+      if (input && typeof input === "object" && "directory" in input) {
+        try {
+          const { directory, workDir, reasoningEffort } =
+            localSelectionSchema.parse(input);
+          const { loom, bound } = await resolveLocal(directory);
+          if (bound.manifest.usage === "project")
+            throw new LoomError(
+              "load",
+              "A project Loom requires a project selection",
+              {
+                info: "Install and enable the Loom in a project, then use loadLoom.",
+              },
+            );
+          return await inspectLoom(loom, bound, workDir, reasoningEffort);
+        } catch (cause) {
+          if (cause instanceof LoomError) throw cause;
+          throw new LoomError("load", "Could not load the local Loom", {
+            cause,
+            info: "Select a successfully built Loom directory with its dependencies in place.",
+          });
+        }
+      }
+      const request = loadLoomSchema.safeParse(input);
+      if (!request.success)
+        throw new LoomError("validation", "Invalid Loom selection", {
+          cause: request.error,
+        });
+      const { name, projectDir, workDir, reasoningEffort } = request.data;
+      const { loom, bound } = await npmLooms.bind(
+        name,
+        projectDir,
+        data.dataDir,
+      );
+      try {
+        const preview = await inspectLoom(
+          loom,
+          bound,
+          workDir,
+          reasoningEffort,
+        );
+        if (loom.source === "npm-global") npmLooms.remember(name, bound);
+        return {
+          ...preview,
+          usage: bound.manifest.usage,
+        };
+      } catch (cause) {
+        if (cause instanceof LoomError) throw cause;
+        throw new LoomError("load", "Could not inspect the selected npm Loom", {
+          cause,
+          details: { name, directory: loom.directory },
+          info: "Check the installed Loom's modules and dependencies.",
+        });
+      }
+    })();
+  }
+  async function previewResume({
+    runId,
+    reasoningEffort,
+  }: {
+    runId: string;
+    reasoningEffort?: RunEffort | null | undefined;
+  }) {
+    ensureOpen();
+    const run = runs.require(runId);
+    if (
+      run.entryKind !== "workflow" ||
+      !run.workflow?.next ||
+      (run.phase === "finished"
+        ? run.result?.execution.status !== "failed"
+        : !run.interruption) ||
+      (run.interruption && runs.cancellationReason(run) !== undefined)
+    )
+      throw new LoomError(
+        "validation",
+        "This Run has no failed Workflow Step to continue",
+      );
+    const bound = await builds.restore(run.loom);
+    const effort =
+      reasoningEffort === undefined ? run.reasoningEffort : reasoningEffort;
+    const { effortPlan, effectiveModels } = await settingsFor(
+      run.loom,
+      bound.manifest.artifact.definition,
+      effort ?? undefined,
+    );
+    return {
+      ...(effort && { reasoningEffort: effort }),
+      effortPlan,
+      effectiveModels,
+    };
+  }
+  return { start, loadLoom, settingsForExecution, previewResume };
+}

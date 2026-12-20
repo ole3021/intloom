@@ -1,0 +1,70 @@
+import { createHash } from "node:crypto";
+import { readFile, readdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import {
+  artifactIdentity,
+  unsealedLoomSchema,
+  readDefinition,
+  describeDefinition,
+  readSchema,
+} from "@intloom/loom-sdk/framework";
+
+const hash = (body) => createHash("sha256").update(body).digest("hex");
+
+// Fixture compiler for hand-written JS packages. The Kernel itself never imports these modules.
+export async function seal(directory, description, omitTools = false) {
+  const path = join(directory, "loom.json");
+  const raw = JSON.parse(await readFile(path, "utf8"));
+  delete raw.artifact;
+  const manifest = unsealedLoomSchema.parse(raw);
+  const files = [];
+  async function scan(folder) {
+    for (const entry of await readdir(join(directory, folder), {
+      withFileTypes: true,
+    })) {
+      const file = join(folder, entry.name);
+      if (
+        file === "loom.json" ||
+        entry.name === "node_modules" ||
+        entry.isSymbolicLink()
+      )
+        continue;
+      if (entry.isDirectory()) await scan(file);
+      else
+        files.push({
+          path: file,
+          sha256: hash(await readFile(join(directory, file))),
+        });
+    }
+  }
+  await scan("");
+  files.sort((a, b) => (a.path < b.path ? -1 : 1));
+  if (!description) {
+    const load = (ref) =>
+      import(
+        pathToFileURL(join(directory, ref.module)).href +
+          "?build=" +
+          files.find((item) => item.path === join(ref.module)).sha256
+      );
+    const ref = manifest.entry;
+    const entry = readDefinition(await load(ref), ref.export, ref.kind);
+    if (!entry.ok) throw new Error(JSON.stringify(entry.issues));
+    const schema = manifest.inputSchema;
+    const input = schema?.property
+      ? entry.value.inputSchema
+      : schema
+        ? readSchema(await load(schema), schema.export).value
+        : undefined;
+    description = describeDefinition(entry, input);
+  }
+  if (description.tools && !omitTools) manifest.tools = description.tools;
+  manifest.artifact = {
+    formatVersion: 1,
+    files,
+    definition: description.definition,
+  };
+  manifest.artifact.buildId = hash(artifactIdentity(manifest));
+  await writeFile(path, JSON.stringify(manifest));
+  return directory;
+}

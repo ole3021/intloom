@@ -1,0 +1,1 @@
+[assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-26cb573b994f48f6-FQad1Z/assessment.json) is written and validated. All 23 supplied functional checks passed. The source review found two minor diagnostic issues and no critical defects. Only `assessment.json` was written.

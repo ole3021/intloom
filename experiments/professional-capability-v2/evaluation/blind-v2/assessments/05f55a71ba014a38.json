@@ -1,0 +1,36 @@
+{
+  "opaque_id": "05f55a71ba014a38",
+  "case_id": "A",
+  "assessable": true,
+  "scores": {
+    "api_diagnostics": 4,
+    "module_cohesion": 5,
+    "readme_usability": 5,
+    "regression_tests": 4
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "A sort or sum type error names the column and the expected type. On a large input, callers still have to find the offending record themselves.",
+      "evidence": "src/engine.mjs:75–81 and 98–103 omit the row index and encountered type from these errors. The flat-field validation at line 43 already identifies both row and column."
+    },
+    {
+      "severity": "minor",
+      "description": "The authored tests would allow a regression that removed or misreported syntax-error offsets.",
+      "evidence": "src/parser.mjs:1–4 and 23 provide zero-based offsets. The malformed-query helper at tests/parser.test.mjs:61–67 checks the error class, code and presence of a message, but never asserts a position."
+    }
+  ],
+  "evidence": [
+    "The supplied independent evaluation reports 23 of 23 checks passed, including A16 input immutability and copied star rows, A17 unknown column diagnostics, and A22 CLI schema-aware SQL error.",
+    "src/parser.mjs:23–26 and src/engine.mjs:112–120 expose parse(query) and execute(query, rows) directly. Syntax errors carry offsets, unknown-column errors name the field, and src/cli.mjs:24–30 preserves the code and message on stderr.",
+    "src/cli.mjs:5–21 owns argument and file handling and delegates to execute. src/engine.mjs:113–134 consumes the parser’s tree, sorts a filtered copy, and creates fresh result records. Each entry point uses the same query semantics.",
+    "README.md:5–39 gives a complete input file, CLI command, expected output, failure envelope and JavaScript example with its syntax tree. Lines 41–64 explain sparse fields, null-last ordering, empty aggregates, error codes and the test command.",
+    "tests/parser.test.mjs:5–35 compares complete syntax trees. tests/runtime-engine.test.mjs:22–45 checks stable ties, edits a returned row against frozen input, and exercises prototype-named columns. tests/runtime-cli.test.mjs:24–74 checks both process streams and exit status, malformed UTF-8, and a filtered sum using an escaped Unicode string."
+  ],
+  "limitations": [
+    "Runtime conclusions cover the supplied independent checks. The source and authored tests were inspected without executing product code or collecting additional runtime observations.",
+    "The four rubric scores reflect one assessor’s judgment. README usability was assessed by inspection without a user trial."
+  ],
+  "summary": "StreamQL meets all supplied functional checks. Its module boundaries and worked README examples are particularly clear. The main opportunities are locating bad aggregate or sort values and protecting syntax-error offsets in regression tests."
+}

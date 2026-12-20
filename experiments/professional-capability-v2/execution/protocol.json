@@ -1,0 +1,23 @@
+{
+  "version": "1.0.0",
+  "comparison": "controlled_packaging",
+  "groups": ["original", "skill", "loom"],
+  "formal_repetitions_target": 3,
+  "model_requested": "gpt-6.2-astra",
+  "reasoning_effort": "xhigh",
+  "model_snapshot_version": null,
+  "formal_concurrency": 2,
+  "case_a_parallel_workers": 2,
+  "case_a_integration": "fresh integration agent resolves actual unmerged Git paths",
+  "case_b_sessions": ["initializer", "foundation", "advanced", "hardening"],
+  "case_b_fault": "SIGKILL live advanced Codex session and its harness/Kernel processes, verify absence, restart once",
+  "case_c_roles": ["planner", "generator", "evaluator"],
+  "case_c_max_corrections": 2,
+  "external_acceptance_feedback_to_formal_agents": false,
+  "fresh_independent_workspace_per_trial": true,
+  "git_authorization": "User explicitly approved commits only in newly created isolated experiment repositories",
+  "framework_source_changes": false,
+  "skill_formal_entry": "direct execution of complete packaged script; host Skill consumption tested separately",
+  "unknown_metrics": ["provider snapshot version", "underlying model request count", "usage lost during hard process interruption", "actual monetary cost"],
+  "exclusions": ["statistical significance claims", "claims of all-ecosystem best practice superiority", "previous experiment artifacts and conclusions"]
+}

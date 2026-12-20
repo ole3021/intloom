@@ -1,0 +1,3 @@
+[assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-d29c9c2882b84185-nHgibx/assessment.json) was written and validated. Professional quality, visual quality, and usability each scored **4/5**.
+
+All 19 supplied browser checks passed. The main issue found in source review was that switching to another task while editing silently discards unsaved changes.

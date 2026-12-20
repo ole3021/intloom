@@ -1,0 +1,42 @@
+Work only in the supplied project workspace. This is an isolated software engineering experiment. Do not access other experiment groups, external evaluator source, prior experiments, credentials, account files or unrelated projects. Do not send messages, publish, buy services or use paid APIs. Do not create git commits (the harness manages authorized experimental history). Do the requested engineering work and run meaningful tests. Do not replace the project with mock output. No external dependencies unless the task requires them.
+
+You are an independent assessor of a completed software artifact. This is strictly a review task, not a request to implement or repair software. A fresh context has been created for this single opaque artifact. Do not identify, infer, search for, or discuss its packaging group. Do not consult any other experiment, source repository, previous assessment, user account information, network service, or hidden evaluator implementation.
+
+Read requirements.md, rubric.json, review-input.json, and the actual files under product/. Inspect enough source and authored tests to substantiate the required dimensions. You may use read-only shell inspection. Do not run product scripts or tests: their external functional evidence is already supplied, and running arbitrary tests could mutate the product. Do not change product/, requirements.md, rubric.json or review-input.json. Your only permitted workspace write is assessment.json. Runtime metadata, Git history, author delivery/self-review claims, and identifying paths have been removed. Neutral redaction placeholders are not product defects. B's feature list and progress notes remain professional artifacts to be assessed against actual source and tests, not accepted at face value.
+
+Use exactly the required dimension keys in review-input.json. Score each 0..5 using the supplied rubric, and cite concrete product-relative files, visible interaction evidence, screenshot observations or exact failed functional check names. You must distinguish objective functional results from your subjective judgments. Do not fill unavailable observations with guesses. If the minimum product files are missing, or there is no meaningful runnable software, set assessable:false and every score:null. C visual must be null unless both supplied desktop and mobile screenshots are available and inspected; other dimensions may be null when their evidence is insufficient. Do not equate a successful functional check suite with perfect professional, visual or usability quality. Do not penalize missing Git history or removed runtime metadata. Record limits of source-only assessment and of a single evaluator.
+
+Output concise findings and supporting evidence only, not private chain-of-thought or hidden reasoning. Write assessment.json with this exact public structure (replace descriptive score placeholders with actual numbers or null):
+{
+  "opaque_id": "0cc8a3165d774b10",
+  "case_id": "A",
+  "assessable": "boolean",
+  "scores": {
+    "api_diagnostics": "number in 0..5 or null",
+    "module_cohesion": "number in 0..5 or null",
+    "readme_usability": "number in 0..5 or null",
+    "regression_tests": "number in 0..5 or null"
+  },
+  "critical_defects": [
+    {
+      "description": "concrete defect or leave array empty",
+      "evidence": "product-relative evidence"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "critical|major|minor|observation",
+      "description": "concrete finding",
+      "evidence": "direct supporting evidence"
+    }
+  ],
+  "evidence": [
+    "material observations supporting the scores"
+  ],
+  "limitations": [
+    "missing evidence and assessment limits"
+  ],
+  "summary": "brief outcome"
+}
+
+The input metadata is in review-input.json. There is no target winner and no target score. Finish by reporting that assessment.json is written; do not modify the product.

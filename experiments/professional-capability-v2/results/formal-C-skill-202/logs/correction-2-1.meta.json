@@ -1,0 +1,23 @@
+{
+  "name": "correction-2-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:57:36.395Z",
+  "duration_ms": 95018,
+  "exit_code": 0,
+  "thread_id": "01a2611a-8052-7c70-93af-94bad9887393",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 25,
+  "usage": {
+    "input_tokens": 420253,
+    "cached_input_tokens": 385920,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2892,
+    "reasoning_output_tokens": 686
+  },
+  "final": "Fixed all three reported issues. Selecting the active task’s pencil now refocuses the title and preserves all five draft fields. The estimate field shows `2.5` as a valid example. Mobile capacity rows now reserve the same width for hour totals so the tracks share a right edge.\n\nAll **20 regression tests passed on Node.js 26.13.0**, including the new test that reproduced the draft loss before the fix.\n\n[delivery.json](./delivery.json) records the results and pending browser evidence. Acceptance still requires parent-harness verification of the 390px layout, edit and cancel, a saved edit, combined filters with unchanged capacity, and a downloaded CSV containing a filtered-out task.",
+  "errors": []
+}

@@ -13,6 +13,34 @@
 - Keep single-use logic at its point of use. Introduce a helper when it earns its place.
 - Use exception handling when recovery or cleanup requires it. Keep a function together when it reads clearly as one operation.
 
+### Module design
+
+- **Module contracts and dependencies.** Give each module a clear contract and pass its dependencies in explicitly.
+- **Logic and effects.** Prefer functions. Keep core logic pure where practical and concentrate side effects at module boundaries.
+- **State and composition.** Prefer composition over inheritance. For stateful modules, favor factory functions that expose operations through a defined interface. Use classes when they are a better fit.
+
+These guidelines apply to IntLoom internals. Loom authors may use any coding style.
+
+## Framework package reviews
+
+- Review each package independently: its domain, public API, internal responsibilities, file and directory layout, naming, and how to verify compatibility. Use concrete cases to discuss and confirm one topic at a time. Record proposals separately from decisions and implement agreed changes together after design confirmation.
+- Once the individual reviews are complete, summarize their confirmed conclusions. Then check the handoffs between packages: what each produces, what the next accepts, and where their contracts differ.
+- Keep each framework package's maintainer guide in its own `README.md`. Include only what helps maintainers understand a contract, locate a change or verify it. Keep Loom authoring instructions and IntLoom end-user guidance in their respective documentation.
+
+## Code organization
+
+- Keep package responsibilities explicit: `loom-sdk` owns shared author contracts and definitions, `compiler` owns preparation and build output, and `kernel` owns host/runtime capabilities and resources. SDK uses `loom/`, `exec/` and `tools/`; Compiler groups project reading, code inspection, resources and output around its shared preparation flow.
+- Group Kernel code by implemented capability: `installations/`, `runs/`, `executions/`, `store/` and `tools/`. Runs own task lifecycle and outputs; executions own component invocation facts and the execution-process boundary. Keep each capability's data contracts and boundary schemas together. Derive types from schemas where this preserves the intended public type semantics; keep resource interfaces explicit.
+- Put shared database connections, transactions, system schema/migrations and persistence utilities in `kernel/src/persistence/`. Capability modules own their record operations and may use SQL directly. Keep transaction boundaries explicit.
+- Use named composition modules such as `data.ts` and `runtime.ts` to assemble capabilities and own their resource lifetimes. Data owns connections; runtime owns scheduling, active Runs and shutdown. Keep `index.ts` focused on public exports, and use concrete internal module imports. Public declarations must remain consumable without leaking implementation-specific dependency types.
+- Give shared path rules a single owner in `kernel/src/paths.ts`. Keep path containment, filesystem resolution and authorization as distinct operations.
+- Add directories and abstractions as implemented responsibilities require them. Keep cohesive single-use operations together; introduce additional layers, adapters or workspace packages when actual consumers or implementations justify them.
+- Group package tests by capability, with reusable fixtures under the package's `test/fixtures/`. Keep cross-package and archived-consumer verification under the root `test/` hierarchy. Update internal references and verify fresh build output when moving modules.
+
+## Loom authoring documentation
+
+Before authoring or changing a Loom package, read `docs/loom-authoring/SKILL.md` and its implementation-status reference. The human and Agent entries share the canonical contract in that directory. Package descriptions and READMEs address Loom users; author tooling, definitions and technical limitations belong in the authoring documentation. Do not treat an agreed but unsupported contract as runnable or copy legacy tutorials to work around missing framework support.
+
 <!-- BEGIN:turborepo-agent-rules -->
 
 # This is NOT the Turborepo you know

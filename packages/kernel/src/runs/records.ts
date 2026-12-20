@@ -1,0 +1,508 @@
+import { EventEmitter } from "node:events";
+import type { DatabaseSync } from "node:sqlite";
+import { LoomError } from "../errors.ts";
+import { loomDataKey } from "../paths.ts";
+import { runtimeOwnership } from "../persistence/ownership.ts";
+import { runQueries } from "./queries.ts";
+import type { records } from "../executions/records.ts";
+import type {
+  CompleteExe,
+  ExeResult,
+  AgentToolCall,
+  ExeRecord,
+} from "../executions/contracts.ts";
+import { recordStateChange } from "./state/projection.ts";
+import { runProcessTracking } from "./processes.ts";
+import {
+  projectQuestion,
+  projectRun,
+  type HistoryMaterial,
+} from "./projection.ts";
+import { transaction } from "../persistence/database.ts";
+import {
+  runIdSchema,
+  type InputResources,
+  type HistoryLinks,
+  type BoundaryEntry,
+  type AgentReceiptEntry,
+  type RunEventInput,
+  type Question,
+  type RunRecord,
+  type RunProcess,
+  type RuntimeOwner,
+  type RunFact,
+} from "./contracts.ts";
+
+export function runRecords(
+  database: DatabaseSync,
+  dataDir: string,
+  executions: ReturnType<typeof records>,
+) {
+  const changes = new EventEmitter();
+  changes.setMaxListeners(0);
+  const tracking = runProcessTracking(database);
+  const queries = runQueries(database, dataDir);
+
+  // Question rows are projected independently. Mutations only load the base record.
+  function forUpdate(runId: string): RunRecord {
+    const row = database
+      .prepare("SELECT record FROM runs WHERE run_id=?")
+      .get(runIdSchema.parse(runId));
+    if (!row)
+      throw new LoomError("validation", `Run does not exist: ${runId}`, {
+        details: { runId },
+      });
+    return JSON.parse(String(row.record)) as RunRecord;
+  }
+  function saveQuestion(runId: string, question: Question) {
+    const stored = database
+      .prepare(`INSERT INTO run_questions(question_id,run_id,record) VALUES(?,?,?)
+        ON CONFLICT(question_id) DO UPDATE SET record=excluded.record,position=excluded.position
+        WHERE run_id=excluded.run_id`)
+      .run(question.questionId, runId, JSON.stringify(question));
+    if (!stored.changes) throw new Error("Question belongs to another Run");
+  }
+  function append(
+    runId: string,
+    event: RunFact,
+    at: string,
+    history?: HistoryLinks<number | "self">,
+    material?: HistoryMaterial,
+  ) {
+    const inserted = database
+      .prepare(
+        "INSERT INTO run_events (run_id, record, material) VALUES (?, ?, ?)",
+      )
+      .run(
+        runId,
+        JSON.stringify({ ...event, at, runId, history }),
+        material ? JSON.stringify(material) : null,
+      );
+    return Number(inserted.lastInsertRowid);
+  }
+  function stepAttempt(runId: string, name: string): number | undefined {
+    const start = database
+      .prepare(
+        `SELECT sequence, json_extract(record, '$.history.attempt') AS attempt FROM run_events
+       WHERE run_id = ? AND json_extract(record, '$.type') = 'step'
+       AND json_extract(record, '$.data.action') = 'started'
+       AND json_extract(record, '$.data.name') = ? ORDER BY sequence DESC LIMIT 1`,
+      )
+      .get(runId, name);
+    return start?.attempt === "self" ? Number(start.sequence) : undefined;
+  }
+  function saveProjection(
+    existing: RunRecord,
+    event: RunFact,
+    at: string,
+    historyId: number,
+    material: HistoryMaterial = {},
+  ) {
+    const record = projectRun(existing, event, at, material);
+    const { runId } = record;
+    if (event.type === "question") saveQuestion(runId, event.data);
+    if (record !== existing)
+      database
+        .prepare("UPDATE runs SET phase = ?, record = ? WHERE run_id = ?")
+        .run(record.phase, JSON.stringify({ ...record, questions: [] }), runId);
+    recordStateChange(database, existing, record, historyId, event);
+    return record;
+  }
+  function exeLink(runId: string, exeId: string): HistoryLinks {
+    const created = database
+      .prepare(`SELECT json_extract(record,'$.history.attempt') AS attempt FROM run_events
+      WHERE run_id=? AND json_extract(record,'$.type')='exe' AND json_extract(record,'$.data.action')='created'
+      AND json_extract(record,'$.data.exeId')=? ORDER BY sequence DESC LIMIT 1`)
+      .get(runId, exeId);
+    return {
+      exeId,
+      ...(typeof created?.attempt === "number" && { attempt: created.attempt }),
+    };
+  }
+  function writeUpdate(
+    existing: RunRecord,
+    event: RunEventInput,
+    material?: HistoryMaterial,
+    history?: HistoryLinks<number | "self">,
+  ) {
+    const { runId } = existing;
+    if (existing.phase === "finished")
+      throw new Error("Run is already finished");
+    if (event.type === "step") {
+      const attempt =
+        event.data.action === "started"
+          ? "self"
+          : stepAttempt(runId, event.data.name);
+      if (attempt !== undefined) history = { attempt };
+    }
+    const at = new Date().toISOString();
+    const historyId = append(runId, event, at, history, material);
+    if (event.type === "finished" && existing.interruption) {
+      // This settlement already required stop proof; a later PID reuse cannot undo it.
+      database
+        .prepare(
+          "UPDATE runs SET process_tracking='{}' WHERE run_id=? AND process_tracking IS NOT NULL",
+        )
+        .run(runId);
+    }
+    return saveProjection(existing, event, at, historyId, material);
+  }
+  function update(
+    runId: string,
+    event: RunEventInput,
+    material?: HistoryMaterial,
+    history?: HistoryLinks,
+  ) {
+    transaction(database, () =>
+      writeUpdate(forUpdate(runId), event, material, history),
+    );
+    changes.emit(runId);
+  }
+  function unfinishedRun(runId: string) {
+    const run = forUpdate(runId);
+    if (run.phase === "finished") throw new Error("Run is already finished");
+    return run;
+  }
+  function checkRequest(requestId: string): void {
+    const runId = queries.receipt(requestId);
+    if (runId !== undefined)
+      throw new LoomError("validation", "Request already accepted", {
+        details: { requestId, runId },
+      });
+  }
+  return {
+    ...queries,
+    checkRequest,
+    update,
+    processStatus: tracking.status,
+    registerProcess(runId: string, kind: RunProcess["kind"]) {
+      const launch = tracking.reserve(runId, kind);
+      return (pid: number | undefined, active: boolean) => {
+        transaction(database, () => {
+          if (active && pid !== undefined) launch.started(pid);
+          else launch.closed(pid);
+          if (pid !== undefined)
+            writeUpdate(forUpdate(runId), {
+              type: "process",
+              data: { process: { kind, pid }, active },
+            });
+        });
+        if (pid !== undefined) changes.emit(runId);
+      };
+    },
+    stopCurrentStep(runId: string, result: ExeResult) {
+      const stopped = transaction(database, () => {
+        const run = forUpdate(runId);
+        const name = run.workflow?.current;
+        if (!name) return false;
+        const last = database
+          .prepare(
+            `SELECT json_extract(record, '$.data.action') AS action FROM run_events
+            WHERE run_id = ? AND json_extract(record, '$.type') = 'step'
+              AND json_extract(record, '$.data.name') = ? ORDER BY sequence DESC LIMIT 1`,
+          )
+          .get(runId, name);
+        if (last?.action === "stopped") return false;
+        writeUpdate(run, {
+          type: "step",
+          data: { name, action: "stopped", result },
+        });
+        return true;
+      });
+      if (stopped) changes.emit(runId);
+    },
+    cancellationReason(run: RunRecord): string | undefined {
+      const decision = database
+        .prepare(
+          `SELECT json_extract(record, '$.data.phase') AS phase,
+                json_extract(record, '$.history.cancellationReason') AS reason
+           FROM run_events WHERE run_id = ? AND json_extract(record, '$.type') = 'phase'
+            AND json_extract(record, '$.data.phase') IN ('cancelling', 'preparing')
+          ORDER BY sequence DESC LIMIT 1`,
+        )
+        .get(run.runId);
+      if (decision?.phase === "cancelling")
+        return typeof decision.reason === "string"
+          ? decision.reason
+          : "Run cancelled";
+      if (
+        run.phase === "cancelling" ||
+        run.interruption?.phase === "cancelling"
+      )
+        return "Run cancelled";
+    },
+    recordFact(runId: string, event: BoundaryEntry | AgentReceiptEntry) {
+      transaction(database, () => {
+        const run = unfinishedRun(runId);
+        const step = run.workflow?.current;
+        const attempt =
+          step === undefined ? undefined : stepAttempt(runId, step);
+        const history = attempt === undefined ? undefined : { attempt };
+        const at = new Date().toISOString();
+        const historyId = append(runId, event, at, history);
+        if (event.type === "agent-receipt")
+          saveProjection(run, event, at, historyId);
+      });
+      changes.emit(runId);
+    },
+    createExe(
+      runId: string,
+      invocation: Pick<ExeRecord, "kind" | "input" | "metadata">,
+      paths?: InputResources,
+    ) {
+      const exeRecord = transaction(database, () => {
+        const run = unfinishedRun(runId);
+        const exe = executions.prepareCreation(run, invocation);
+        const name = run.workflow?.current;
+        const attempt =
+          name === undefined ? undefined : stepAttempt(runId, name);
+        const material: HistoryMaterial = {
+          createdExe: exe,
+          ...(run.entryKind !== "workflow" && { entryExeId: exe.exeId }),
+          ...(paths && { inputResources: paths }),
+        };
+        const event = {
+          type: "exe",
+          data: { exeId: exe.exeId, action: "created" },
+        } as const;
+        const historyId = append(
+          runId,
+          event,
+          exe.createdAt,
+          attempt === undefined ? undefined : { attempt },
+          material,
+        );
+        executions.insert(exe);
+        saveProjection(run, event, exe.createdAt, historyId, material);
+        return exe;
+      });
+      changes.emit(runId);
+      return exeRecord;
+    },
+    completeExe(runId: string, exeId: string, completion: CompleteExe) {
+      const completed = transaction(database, () => {
+        const run = unfinishedRun(runId);
+        const { existing, record: exe } = executions.prepareCompletion(
+          exeId,
+          completion,
+        );
+        if (exe.runId !== runId)
+          throw new Error("Execution belongs to another Run");
+        const detail = exeLink(run.runId, exeId);
+        for (const [index, call] of (exe.toolCalls ?? []).entries()) {
+          if (
+            call.status === "interrupted" &&
+            existing.toolCalls?.[index]?.status === "running"
+          )
+            append(
+              runId,
+              { type: "tool-call", data: { exeId, call } },
+              call.endedAt,
+              detail,
+            );
+        }
+        const event = {
+          type: "exe",
+          data: { exeId, action: "completed" },
+        } as const;
+        const at = exe.completion.completedAt;
+        const historyId = append(run.runId, event, at, detail, {
+          completion: exe.completion,
+        });
+        executions.finish(exe);
+        saveProjection(run, event, at, historyId);
+        return exe;
+      });
+      changes.emit(runId);
+      return completed;
+    },
+    recordToolCall(exeId: string, call: AgentToolCall) {
+      const runId = transaction(database, () => {
+        const exe = executions.get(exeId);
+        if (!exe) throw new Error("Tool call requires a Run execution");
+        unfinishedRun(exe.runId);
+        append(
+          exe.runId,
+          { type: "tool-call", data: { exeId, call } },
+          call.status === "running" ? call.startedAt : call.endedAt,
+          exeLink(exe.runId, exeId),
+        );
+        executions.recordToolCall(exe, call);
+        return exe.runId;
+      });
+      changes.emit(runId);
+    },
+    restart(
+      runId: string,
+      owner: RuntimeOwner,
+      reasoningEffort?: RunRecord["reasoningEffort"],
+    ) {
+      const record = transaction(database, () => {
+        const run = queries.require(runId);
+        const { result, workflow } = run;
+        if (
+          run.entryKind !== "workflow" ||
+          run.phase !== "finished" ||
+          result?.execution.status !== "failed" ||
+          !workflow?.next
+        )
+          throw new Error("This Run has no failed Workflow Step to continue");
+        const from = workflow.current ?? workflow.previous;
+        const attempt =
+          from === undefined ? undefined : stepAttempt(runId, from);
+        const at = new Date().toISOString();
+        const material = { owner, ...(reasoningEffort && { reasoningEffort }) };
+        const event = { type: "phase", data: { phase: "preparing" } } as const;
+        const historyId = append(
+          runId,
+          event,
+          at,
+          {
+            continuation: {
+              reason: run.interruption ? "interruption" : "failure",
+              ...(from !== undefined && {
+                from: { name: from, ...(attempt !== undefined && { attempt }) },
+              }),
+              target: workflow.next,
+            },
+          },
+          material,
+        );
+        database
+          .prepare("UPDATE runs SET process_tracking='{}' WHERE run_id=?")
+          .run(runId);
+        return saveProjection(run, event, at, historyId, material);
+      });
+      changes.emit(runId);
+      return record;
+    },
+    create(record: RunRecord, requestId?: string, checkSharedWorkDir = false) {
+      const created = transaction(database, () => {
+        if (requestId !== undefined) checkRequest(requestId);
+        const { runId, loom, workDir } = record;
+        database
+          .prepare(
+            "INSERT INTO runs (run_id, loom_id, phase, record, process_tracking) VALUES (?, ?, ?, ?, '{}')",
+          )
+          .run(
+            runId,
+            loom.name,
+            record.phase,
+            JSON.stringify({ ...record, questions: [] }),
+          );
+        if (requestId !== undefined)
+          database
+            .prepare("INSERT INTO run_receipts(request_id,run_id) VALUES (?,?)")
+            .run(requestId, runId);
+        append(runId, { type: "created", data: record }, record.createdAt);
+        for (const question of record.questions) saveQuestion(runId, question);
+        const scope = loomDataKey(loom);
+        database
+          .prepare(
+            "INSERT OR IGNORE INTO run_directories (work_dir, scope, loom_id) VALUES (?, ?, ?)",
+          )
+          .run(workDir, scope, loom.name);
+        if (checkSharedWorkDir) {
+          const looms = database
+            .prepare(
+              "SELECT DISTINCT loom_id FROM run_directories WHERE work_dir=? AND scope<>? ORDER BY loom_id",
+            )
+            .all(workDir, scope)
+            .map((row) => String(row.loom_id));
+          if (looms.length)
+            return writeUpdate(record, {
+              type: "shared-work-dir",
+              data: { path: workDir, looms },
+            });
+        }
+        return record;
+      });
+      changes.emit(record.runId);
+      return created;
+    },
+    question(runId: string, question: Question) {
+      return update(
+        runId,
+        { type: "question", data: question },
+        undefined,
+        exeLink(runId, question.exeId),
+      );
+    },
+    storage(runId: string, exeId: string, file: RunRecord["files"][number]) {
+      return update(
+        runId,
+        { type: "storage", data: file },
+        undefined,
+        exeLink(runId, exeId),
+      );
+    },
+    answer(
+      runId: string,
+      data: Extract<RunEventInput, { type: "answer" }>["data"],
+    ) {
+      transaction(database, () => {
+        const run = forUpdate(runId);
+        const { questionId, result, answer } = data;
+        const found = queries.findQuestion(questionId);
+        const current = found?.runId === runId ? found.question : undefined;
+        if (
+          run.phase !== "running" ||
+          !current ||
+          (current.status !== "pending" && current.status !== "deferred")
+        )
+          throw new Error(`No pending question '${questionId}'`);
+        if (
+          result.status === "pending" &&
+          result.question.questionId !== questionId
+        )
+          throw new Error(
+            "Submission result does not match the pending question",
+          );
+        const at = new Date().toISOString();
+        const question: Question =
+          result.status === "pending"
+            ? { ...current, ...result.question, updatedAt: at }
+            : projectQuestion({
+                ...current,
+                updatedAt: at,
+                status:
+                  typeof answer === "object" && answer.status === "skipped"
+                    ? "skipped"
+                    : "answered",
+              });
+        const link = exeLink(runId, current.exeId);
+        const event = { type: "question", data: question } as const;
+        const historyId = append(runId, event, at, link);
+        saveProjection(run, event, at, historyId);
+        append(runId, { type: "answer", data }, at, link);
+      });
+      changes.emit(runId);
+    },
+    subscribe(runId: string, listener: () => void) {
+      changes.on(runId, listener);
+      return () => {
+        changes.off(runId, listener);
+      };
+    },
+    ...runtimeOwnership(database, () => {
+      const rows = database
+        .prepare("SELECT record FROM runs WHERE phase != 'finished'")
+        .all();
+      return rows.map((row) => {
+        const run = JSON.parse(row.record as string) as RunRecord;
+        if (run.interruption) return run.runId;
+        const interruption = {
+          detectedAt: new Date().toISOString(),
+          phase: run.phase,
+          reason: "Scheduling host exited before finalization",
+        };
+        const event = { type: "interrupted", data: interruption } as const;
+        const historyId = append(run.runId, event, interruption.detectedAt);
+        saveProjection(run, event, interruption.detectedAt, historyId);
+        return run.runId;
+      });
+    }),
+  };
+}
+
+export type RunRecords = ReturnType<typeof runRecords>;

@@ -1,0 +1,9 @@
+{
+  "caseId": "C",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-original-203/project",
+  "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-original-203/logs",
+  "model": "gpt-6.2-astra",
+  "effort": "xhigh",
+  "gitCommits": true,
+  "browserPath": "/Applications/Opera.app/Contents/MacOS/Opera"
+}

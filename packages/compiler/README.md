@@ -1,26 +1,42 @@
 # @intloom/compiler
 
-Use the Compiler when you distribute a Loom or integrate Loom packaging into a build tool. It reads the project's npm metadata and `loom.yaml`, bundles and inspects each declared command, copies declared resources and writes an installable npm archive. Ordinary runtime dependencies stay in the package manifest for npm to install.
+## Check and build
 
-## Build an author project
+`check(projectDir)` and `build(projectDir)` share one preparation pipeline. Pass a nonempty directory path, using `"."` for the current directory. A missing, non-string, empty or NUL-containing path returns `INVALID_PROJECT_DIR`. An options object as the second argument returns `UNSUPPORTED_OPTIONS`. The [authoring guide](../../docs/loom-authoring/references/authoring.md#4-check-and-build) covers the CLI.
 
-In an author project containing a command manifest and TypeScript entries:
+`check` returns `{ passed: true }`. `build` returns `{ built: true, outputDir, loomJson }`. The absolute `outputDir` preserves the caller's path, including links to the project. Internally the compiler uses the real project root. `loomJson` contains the emitted manifest. Success can include nonempty `warnings` for cleanup failures.
 
-```sh
-npm install -D @intloom/compiler @intloom/loom-sdk zod@~4.6.7
-npm pkg set scripts.build=intloom-build
-npm run build
-```
+On failure the flag is `false` and `issues` is nonempty. Issues have a code and message, with a project-relative file, field path, one-based line and column and repair suggestion when known. `src/contracts.ts` defines the result types. Presentation and exit status belong to CLI.
 
-The default output is a `.tgz` in the project's `dist/` directory. Install the archive with `intloom install ./dist/<name>-<version>.tgz`. The [first package tutorial](../../docs/author/first-package.md) includes an example with a concrete archive name.
+## Compilation stages
 
-## Integrate with a build tool
+`packageNameIssue` is shared by project reading and CLI initialization. Both reject Node built-ins and reserved npm names. `src/typescript/program.ts` reserves the project-root `package.json` and `loom.json` for generated metadata. `src/typescript/declarations.ts` accepts references to delivered JSON data and preserves errors from the strict NodeNext consumer. `src/components/inspect.ts` checks input hints against the projected public schema, including definitions whose TypeScript types were erased.
 
-```js
-import { buildPackage } from "@intloom/compiler";
+`src/prepare.ts` owns the temporary directory. Each stage consumes the preceding stage's result. `check` goes through final verification without writing `dist/`. Neither operation calls business callbacks.
 
-const archivePath = await buildPackage("./my-loom", "./artifacts");
-console.log(archivePath);
-```
+| Stage | Responsibility |
+| --- | --- |
+| `src/project/source.ts` | Read package metadata and `loom.yaml`; resolve the entry, optional main Agent and adapter |
+| `src/analyze-source.ts` | Compile ESM, declarations and source maps; prepare ordinary resources; check imports, declarations and definitions |
+| `src/output/assemble.ts` | Copy selected Skills, check the inventory and write `loom.json` |
+| `src/output/verify.ts` | Load the completed package independently and compare definitions and file contents |
 
-`buildPackage` resolves the project and output directories from the calling process. Build on a machine with the author project's dependencies installed. For existing TypeScript `defineLoom` projects, see the [compile, inspect and pack APIs](../../docs/reference/compiler.md).
+`src/project/read.ts` reports declaration issues from `loom.yaml` and `package.json` in that order. `PROJECT_ERROR` covers unreadable files, `INVALID_YAML` and `INVALID_JSON` cover parsing, and `INVALID_DECLARATION` covers schema violations and unusable npm identities. `package-json.ts` detects duplicate keys before materialization, including nested and escaped equivalents.
+
+The [source contract](../../docs/loom-authoring/references/package.md#source-package) is independent of directory names. `src/typescript/program.ts` uses fixed strict NodeNext options, ignoring the author's `tsconfig.json`. It enables Node types for a declared `@types/node`. The generated assertions in `assertions.ts` import every manifest root and check the selected export, public input, adapter and target against Compiler's SDK. The `--listFiles` pass checks `.ts`, `.mts` and JSON inputs. Reject local handwritten declarations, JavaScript implementations, links, private paths and root output (`OUTPUT_AS_INPUT`). Installed dependencies may be linked.
+
+The project reader parses `dependencies` once with npm's specifier parser. Local references and invalid specs return `LOCAL_DEPENDENCY` and `INVALID_DEPENDENCY`. The Loom itself cannot declare optional or peer dependencies or peer metadata. `devDependencies` stay in the source project. `src/typescript/imports.ts` checks emitted static imports and literal dynamic imports, including package self-references, managed capabilities and JSON attributes. Installed names and versions are checked against direct SemVer specs and npm aliases. Tags, remote URLs and transitive resolution are outside this version check.
+
+`src/typescript/declarations.ts` checks `exports["."].types` with a strict consumer selecting the entry value. Use the staged declarations' English `--explainFiles` records to identify type providers, including `@types` packages and aliases. External references outside that graph get a separate resolution pass so they cannot introduce ambient types into the consumer. A later check uses the original consumer config to verify access to the public schema and `parse` at the location found by inspection.
+
+`src/components/inspect.ts` loads emitted modules, then uses SDK readers on the selected entry, main Agent and composed components. Unselected exports do not register definitions or Skills. Each of the two Node processes has 30 seconds, its own result file and must exit normally with a valid result. Standard output is discarded; failure diagnostics retain up to the last 8 KiB of standard error. Module initialization runs with process permissions.
+
+`src/resources/` validates every explicit resource, including a child covered by a parent. A selected Skill needs an exact `SKILL.md`. Reject symbolic links, collisions, empty directories and files excluded by npm. `src/output/inventory.ts` checks file paths and SHA-256 digests across both loads. Only files actually copied for selected Skills may be added after discovery. `manifest.ts` seals the inventory and normalized metadata into the [artifact](../../docs/loom-authoring/references/package.md#compiled-references-and-defaults). Source maps use the published layout. The final load must preserve all files, including `loom.json`, and the SDK's definition, adapter, schema, Skill and tool projections.
+
+## Writing dist/
+
+`src/output/publish.ts` moves the previous directory aside, then renames the verified package into place. Readers may see a briefly missing path between renames. A write failure reports `OUTPUT_WRITE_FAILED` and attempts restoration. If restoration fails, `OUTPUT_RESTORE_FAILED` identifies the retained `.intloom-previous-*/dist` backup. Once the package is in place, cleanup failures return `CLEANUP_FAILED` warnings. On failure any cleanup diagnostics follow the primary error.
+
+## Testing
+
+Build SDK first. Run `bun run typecheck`, `bun run build` and `bun run test` in this package. The build clears its own `dist/` before emitting. The npm archive includes the sources referenced by the library's JavaScript maps. From the workspace root, `bun run verify` checks the archive contents and maps, installed CLI, strict declaration consumption and independent Loom runs. A local Compiler check does not install dependencies or execute a Kernel Run.

@@ -1,0 +1,18 @@
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: {"built":false,"issues":[{"code":"TS2591","message":"Cannot find name 'node:url'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.","file":"src/main.ts","line":1,"column":31},{"code":"TS2307","message":"Cannot find module '@intloom/loom-sdk' or its corresponding type declarations.","file":"src/main.ts","line":2,"column":22},{"code":"TS2307","message":"Cannot find module 'zod' or its corresponding type declarations.","file":"src/main.ts","line":3,"column":19},{"code":"TS7006","message":"Parameter 'input' implicitly has an 'any' type.","file":"src/main.ts","line":10,"column":12},{"code":"TS7006","message":"Parameter 'context' implicitly has an 'any' type.","file":"src/main.ts","line":10,"column":19},{"code":"TS2591","message":"Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.","file":"src/main.ts","line":13,"column":16}]}
+
+false !== true
+
+    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/run.mjs:12:8 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.13.0

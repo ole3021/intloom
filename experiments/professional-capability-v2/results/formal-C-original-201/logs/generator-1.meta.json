@@ -1,0 +1,23 @@
+{
+  "name": "generator-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:06:44.047Z",
+  "duration_ms": 671201,
+  "exit_code": 0,
+  "thread_id": "01a260eb-ed33-7d23-8200-37776921eeda",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 25,
+  "usage": {
+    "input_tokens": 901043,
+    "cached_input_tokens": 881664,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 28780,
+    "reasoning_output_tokens": 6824
+  },
+  "final": "Implemented **Weekcraft** as a dependency-free, local-first planner. It starts empty in `2026-W50`, saves tasks across reloads, and supports editing, cancellation, deletion, and combined filters. Capacity totals and CSV exports use every task in the selected week, regardless of display filters.\n\nRun `npm start` and open `http://127.0.0.1:8000`. The [README](./README.md) covers usage, storage, and testing.\n\n**All 14 regression tests passed on Node.js 26.13.0**, including persistence across fresh processes, fractional overloads, moving tasks between weeks, and CSV round-tripping.\n\nThe sandbox blocked a live HTTP listener, so the static server handler was tested directly. Browser interactions and desktop and 390px screenshots remain for the parent harness.",
+  "errors": []
+}

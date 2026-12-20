@@ -1,0 +1,56 @@
+[
+  {
+    "id": "@professional-v2/planner-generator-evaluator-original@1.0.1",
+    "name": "@professional-v2/planner-generator-evaluator-original",
+    "version": "1.0.1",
+    "size": 15841,
+    "unpackedSize": 43108,
+    "shasum": "2ca29233c4135397adfb9295fc3b5c80135224b5",
+    "integrity": "sha512-hciEdJj0oQLcGk0GxmbNeS9w0wp1gnjPuGV9vSzs3KNeOApNqR8G3bt7GWLZFwF+JyW+z91Jq/1ZeyWrVMqooQ==",
+    "filename": "professional-v2-planner-generator-evaluator-original-1.0.1.tgz",
+    "files": [
+      {
+        "path": "README.md",
+        "size": 2307,
+        "mode": 420
+      },
+      {
+        "path": "bin/run.mjs",
+        "size": 781,
+        "mode": 493
+      },
+      {
+        "path": "harness/agent.mjs",
+        "size": 3271,
+        "mode": 420
+      },
+      {
+        "path": "harness/main.mjs",
+        "size": 18276,
+        "mode": 420
+      },
+      {
+        "path": "harness/rubric.json",
+        "size": 2067,
+        "mode": 420
+      },
+      {
+        "path": "harness/task-specifications.md",
+        "size": 11735,
+        "mode": 420
+      },
+      {
+        "path": "harness/visual.mjs",
+        "size": 4211,
+        "mode": 420
+      },
+      {
+        "path": "package.json",
+        "size": 460,
+        "mode": 420
+      }
+    ],
+    "entryCount": 8,
+    "bundled": []
+  }
+]

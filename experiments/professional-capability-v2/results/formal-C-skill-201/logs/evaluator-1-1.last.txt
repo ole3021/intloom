@@ -1,0 +1,3 @@
+[review-1.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-201/project/review-1.json) records a visual score of **4.75/5**. Acceptance and the professional and usability scores are pending browser evidence for editing, combined filtering, and CSV download.
+
+All 20 regression tests passed. Independent Node checks also verified the edit, filter, capacity, and export handlers. Two minor defects surfaced: field outlines have low contrast, and opening a saved task then cancelling loses an unsaved new-task draft.

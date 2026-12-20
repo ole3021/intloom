@@ -1,0 +1,3 @@
+[assessment.json](./assessment.json) was written and validated. The supplied browser evaluation passed all 19 checks. I scored professional quality **4/5**, visual quality **5/5**, and usability **4/5**.
+
+Two minor findings affected the scores. Switching task rows can discard unsaved edits, and the visible CSV export label leaves its full-week scope unclear when filters are active. The product and supplied evidence remain untouched.

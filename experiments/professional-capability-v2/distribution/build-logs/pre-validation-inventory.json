@@ -1,0 +1,934 @@
+{
+  "createdAt": "2026-12-10T15:12:13.745Z",
+  "method": "npm pack --ignore-scripts for capabilities; repository-standard bun pm pack for framework workspace dependency normalization",
+  "version": "1.0.0",
+  "packages": [
+    {
+      "caseId": "A",
+      "group": "original",
+      "name": "@professional-v2/parallel-agent-engineering-original",
+      "version": "1.0.0",
+      "directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/parallel-agent-engineering/original",
+      "packedDirectory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/parallel-agent-engineering/original",
+      "file": "professional-v2-parallel-agent-engineering-original-1.0.0.tgz",
+      "sha256": "6b3becd7233cea41a23047dbc4357a43ee93c2bfcd402a721676ec0bb66176d0",
+      "bytes": 14788,
+      "unpackedBytes": 39593,
+      "files": [
+        {
+          "path": "README.md",
+          "size": 2290,
+          "mode": 420
+        },
+        {
+          "path": "bin/run.mjs",
+          "size": 781,
+          "mode": 493
+        },
+        {
+          "path": "harness/agent.mjs",
+          "size": 3271,
+          "mode": 420
+        },
+        {
+          "path": "harness/main.mjs",
+          "size": 16104,
+          "mode": 420
+        },
+        {
+          "path": "harness/rubric.json",
+          "size": 2067,
+          "mode": 420
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "size": 11735,
+          "mode": 420
+        },
+        {
+          "path": "harness/visual.mjs",
+          "size": 2956,
+          "mode": 420
+        },
+        {
+          "path": "package.json",
+          "size": 389,
+          "mode": 420
+        }
+      ],
+      "bundled": [],
+      "resourceHashes": [
+        {
+          "file": "agent.mjs",
+          "size": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+        },
+        {
+          "file": "main.mjs",
+          "size": 16104,
+          "sha256": "5af67c45f974c20859a6ea1b318c44529f50b6b6961e36656c303bd2e64b46ea"
+        },
+        {
+          "file": "visual.mjs",
+          "size": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e"
+        },
+        {
+          "file": "task-specifications.md",
+          "size": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+        },
+        {
+          "file": "rubric.json",
+          "size": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+        }
+      ],
+      "checkBuildPackDurationMs": 219
+    },
+    {
+      "caseId": "A",
+      "group": "skill",
+      "name": "@professional-v2/parallel-agent-engineering-skill",
+      "version": "1.0.0",
+      "directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/parallel-agent-engineering/skill",
+      "packedDirectory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/parallel-agent-engineering/skill",
+      "file": "professional-v2-parallel-agent-engineering-skill-1.0.0.tgz",
+      "sha256": "daab347273dc88d0821867295c197031555b5e92d5ccbbe95235abd826e9eae1",
+      "bytes": 15791,
+      "unpackedBytes": 42493,
+      "files": [
+        {
+          "path": "README.md",
+          "size": 2752,
+          "mode": 420
+        },
+        {
+          "path": "SKILL.md",
+          "size": 1701,
+          "mode": 420
+        },
+        {
+          "path": "harness/agent.mjs",
+          "size": 3271,
+          "mode": 420
+        },
+        {
+          "path": "harness/main.mjs",
+          "size": 16104,
+          "mode": 420
+        },
+        {
+          "path": "harness/rubric.json",
+          "size": 2067,
+          "mode": 420
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "size": 11735,
+          "mode": 420
+        },
+        {
+          "path": "harness/visual.mjs",
+          "size": 2956,
+          "mode": 420
+        },
+        {
+          "path": "package.json",
+          "size": 425,
+          "mode": 420
+        },
+        {
+          "path": "references/contract.md",
+          "size": 697,
+          "mode": 420
+        },
+        {
+          "path": "scripts/run.mjs",
+          "size": 785,
+          "mode": 493
+        }
+      ],
+      "bundled": [],
+      "resourceHashes": [
+        {
+          "file": "agent.mjs",
+          "size": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+        },
+        {
+          "file": "main.mjs",
+          "size": 16104,
+          "sha256": "5af67c45f974c20859a6ea1b318c44529f50b6b6961e36656c303bd2e64b46ea"
+        },
+        {
+          "file": "visual.mjs",
+          "size": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e"
+        },
+        {
+          "file": "task-specifications.md",
+          "size": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+        },
+        {
+          "file": "rubric.json",
+          "size": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+        }
+      ],
+      "checkBuildPackDurationMs": 147
+    },
+    {
+      "caseId": "A",
+      "group": "loom",
+      "name": "@professional-v2/parallel-agent-engineering-loom",
+      "version": "1.0.0",
+      "directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/parallel-agent-engineering/loom",
+      "packedDirectory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/parallel-agent-engineering/loom/dist",
+      "file": "professional-v2-parallel-agent-engineering-loom-1.0.0.tgz",
+      "sha256": "6de170300a67c1c9166a858415f7fcd4e3d413695801e35328fc62e6971ce229",
+      "bytes": 17955,
+      "unpackedBytes": 54553,
+      "files": [
+        {
+          "path": "README.md",
+          "size": 2707,
+          "mode": 420
+        },
+        {
+          "path": "loom.json",
+          "size": 617,
+          "mode": 420
+        },
+        {
+          "path": "package.json",
+          "size": 501,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/agent.mjs",
+          "size": 3271,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/main.mjs",
+          "size": 16104,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/rubric.json",
+          "size": 2067,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/task-specifications.md",
+          "size": 11735,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/visual.mjs",
+          "size": 2956,
+          "mode": 420
+        },
+        {
+          "path": "src/adapter.d.ts",
+          "size": 2246,
+          "mode": 420
+        },
+        {
+          "path": "src/adapter.js",
+          "size": 3100,
+          "mode": 420
+        },
+        {
+          "path": "src/adapter.js.map",
+          "size": 6656,
+          "mode": 420
+        },
+        {
+          "path": "src/main.d.ts",
+          "size": 2095,
+          "mode": 420
+        },
+        {
+          "path": "src/main.js",
+          "size": 148,
+          "mode": 420
+        },
+        {
+          "path": "src/main.js.map",
+          "size": 350,
+          "mode": 420
+        }
+      ],
+      "bundled": [],
+      "resourceHashes": [
+        {
+          "file": "agent.mjs",
+          "size": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+        },
+        {
+          "file": "main.mjs",
+          "size": 16104,
+          "sha256": "5af67c45f974c20859a6ea1b318c44529f50b6b6961e36656c303bd2e64b46ea"
+        },
+        {
+          "file": "visual.mjs",
+          "size": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e"
+        },
+        {
+          "file": "task-specifications.md",
+          "size": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+        },
+        {
+          "file": "rubric.json",
+          "size": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+        }
+      ],
+      "checkBuildPackDurationMs": 1195
+    },
+    {
+      "caseId": "B",
+      "group": "original",
+      "name": "@professional-v2/long-running-agent-original",
+      "version": "1.0.0",
+      "directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/long-running-agent/original",
+      "packedDirectory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/long-running-agent/original",
+      "file": "professional-v2-long-running-agent-original-1.0.0.tgz",
+      "sha256": "2b1da359295d1840610ce4b1ce63016f88fa35bf03af762c7b66461f5c78d0bf",
+      "bytes": 14850,
+      "unpackedBytes": 39826,
+      "files": [
+        {
+          "path": "README.md",
+          "size": 2514,
+          "mode": 420
+        },
+        {
+          "path": "bin/run.mjs",
+          "size": 781,
+          "mode": 493
+        },
+        {
+          "path": "harness/agent.mjs",
+          "size": 3271,
+          "mode": 420
+        },
+        {
+          "path": "harness/main.mjs",
+          "size": 16104,
+          "mode": 420
+        },
+        {
+          "path": "harness/rubric.json",
+          "size": 2067,
+          "mode": 420
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "size": 11735,
+          "mode": 420
+        },
+        {
+          "path": "harness/visual.mjs",
+          "size": 2956,
+          "mode": 420
+        },
+        {
+          "path": "package.json",
+          "size": 398,
+          "mode": 420
+        }
+      ],
+      "bundled": [],
+      "resourceHashes": [
+        {
+          "file": "agent.mjs",
+          "size": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+        },
+        {
+          "file": "main.mjs",
+          "size": 16104,
+          "sha256": "5af67c45f974c20859a6ea1b318c44529f50b6b6961e36656c303bd2e64b46ea"
+        },
+        {
+          "file": "visual.mjs",
+          "size": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e"
+        },
+        {
+          "file": "task-specifications.md",
+          "size": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+        },
+        {
+          "file": "rubric.json",
+          "size": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+        }
+      ],
+      "checkBuildPackDurationMs": 142
+    },
+    {
+      "caseId": "B",
+      "group": "skill",
+      "name": "@professional-v2/long-running-agent-skill",
+      "version": "1.0.0",
+      "directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/long-running-agent/skill",
+      "packedDirectory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/long-running-agent/skill",
+      "file": "professional-v2-long-running-agent-skill-1.0.0.tgz",
+      "sha256": "4c5cf94e5f53cdfa7b4ea9953604004078f3338b2924f12eec03506058785476",
+      "bytes": 15876,
+      "unpackedBytes": 42867,
+      "files": [
+        {
+          "path": "README.md",
+          "size": 2960,
+          "mode": 420
+        },
+        {
+          "path": "SKILL.md",
+          "size": 1785,
+          "mode": 420
+        },
+        {
+          "path": "harness/agent.mjs",
+          "size": 3271,
+          "mode": 420
+        },
+        {
+          "path": "harness/main.mjs",
+          "size": 16104,
+          "mode": 420
+        },
+        {
+          "path": "harness/rubric.json",
+          "size": 2067,
+          "mode": 420
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "size": 11735,
+          "mode": 420
+        },
+        {
+          "path": "harness/visual.mjs",
+          "size": 2956,
+          "mode": 420
+        },
+        {
+          "path": "package.json",
+          "size": 434,
+          "mode": 420
+        },
+        {
+          "path": "references/contract.md",
+          "size": 770,
+          "mode": 420
+        },
+        {
+          "path": "scripts/run.mjs",
+          "size": 785,
+          "mode": 493
+        }
+      ],
+      "bundled": [],
+      "resourceHashes": [
+        {
+          "file": "agent.mjs",
+          "size": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+        },
+        {
+          "file": "main.mjs",
+          "size": 16104,
+          "sha256": "5af67c45f974c20859a6ea1b318c44529f50b6b6961e36656c303bd2e64b46ea"
+        },
+        {
+          "file": "visual.mjs",
+          "size": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e"
+        },
+        {
+          "file": "task-specifications.md",
+          "size": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+        },
+        {
+          "file": "rubric.json",
+          "size": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+        }
+      ],
+      "checkBuildPackDurationMs": 144
+    },
+    {
+      "caseId": "B",
+      "group": "loom",
+      "name": "@professional-v2/long-running-agent-loom",
+      "version": "1.0.0",
+      "directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/long-running-agent/loom",
+      "packedDirectory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/long-running-agent/loom/dist",
+      "file": "professional-v2-long-running-agent-loom-1.0.0.tgz",
+      "sha256": "52dbb9384a7715a298bc00ab47f65806d5b3f22a2f43434070d83a2c60bb7b94",
+      "bytes": 18135,
+      "unpackedBytes": 54767,
+      "files": [
+        {
+          "path": "README.md",
+          "size": 2944,
+          "mode": 420
+        },
+        {
+          "path": "loom.json",
+          "size": 660,
+          "mode": 420
+        },
+        {
+          "path": "package.json",
+          "size": 510,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/agent.mjs",
+          "size": 3271,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/main.mjs",
+          "size": 16104,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/rubric.json",
+          "size": 2067,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/task-specifications.md",
+          "size": 11735,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/visual.mjs",
+          "size": 2956,
+          "mode": 420
+        },
+        {
+          "path": "src/adapter.d.ts",
+          "size": 2263,
+          "mode": 420
+        },
+        {
+          "path": "src/adapter.js",
+          "size": 3104,
+          "mode": 420
+        },
+        {
+          "path": "src/adapter.js.map",
+          "size": 6687,
+          "mode": 420
+        },
+        {
+          "path": "src/main.d.ts",
+          "size": 387,
+          "mode": 420
+        },
+        {
+          "path": "src/main.js",
+          "size": 609,
+          "mode": 420
+        },
+        {
+          "path": "src/main.js.map",
+          "size": 1470,
+          "mode": 420
+        }
+      ],
+      "bundled": [],
+      "resourceHashes": [
+        {
+          "file": "agent.mjs",
+          "size": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+        },
+        {
+          "file": "main.mjs",
+          "size": 16104,
+          "sha256": "5af67c45f974c20859a6ea1b318c44529f50b6b6961e36656c303bd2e64b46ea"
+        },
+        {
+          "file": "visual.mjs",
+          "size": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e"
+        },
+        {
+          "file": "task-specifications.md",
+          "size": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+        },
+        {
+          "file": "rubric.json",
+          "size": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+        }
+      ],
+      "checkBuildPackDurationMs": 1216
+    },
+    {
+      "caseId": "C",
+      "group": "original",
+      "name": "@professional-v2/planner-generator-evaluator-original",
+      "version": "1.0.0",
+      "directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/planner-generator-evaluator/original",
+      "packedDirectory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/planner-generator-evaluator/original",
+      "file": "professional-v2-planner-generator-evaluator-original-1.0.0.tgz",
+      "sha256": "9ce93d4907cdf52f1d783a49f8f9966075dea6b309864649cfb80db56a7a44fd",
+      "bytes": 14811,
+      "unpackedBytes": 39682,
+      "files": [
+        {
+          "path": "README.md",
+          "size": 2307,
+          "mode": 420
+        },
+        {
+          "path": "bin/run.mjs",
+          "size": 781,
+          "mode": 493
+        },
+        {
+          "path": "harness/agent.mjs",
+          "size": 3271,
+          "mode": 420
+        },
+        {
+          "path": "harness/main.mjs",
+          "size": 16104,
+          "mode": 420
+        },
+        {
+          "path": "harness/rubric.json",
+          "size": 2067,
+          "mode": 420
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "size": 11735,
+          "mode": 420
+        },
+        {
+          "path": "harness/visual.mjs",
+          "size": 2956,
+          "mode": 420
+        },
+        {
+          "path": "package.json",
+          "size": 461,
+          "mode": 420
+        }
+      ],
+      "bundled": [],
+      "resourceHashes": [
+        {
+          "file": "agent.mjs",
+          "size": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+        },
+        {
+          "file": "main.mjs",
+          "size": 16104,
+          "sha256": "5af67c45f974c20859a6ea1b318c44529f50b6b6961e36656c303bd2e64b46ea"
+        },
+        {
+          "file": "visual.mjs",
+          "size": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e"
+        },
+        {
+          "file": "task-specifications.md",
+          "size": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+        },
+        {
+          "file": "rubric.json",
+          "size": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+        }
+      ],
+      "checkBuildPackDurationMs": 154
+    },
+    {
+      "caseId": "C",
+      "group": "skill",
+      "name": "@professional-v2/planner-generator-evaluator-skill",
+      "version": "1.0.0",
+      "directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/planner-generator-evaluator/skill",
+      "packedDirectory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/planner-generator-evaluator/skill",
+      "file": "professional-v2-planner-generator-evaluator-skill-1.0.0.tgz",
+      "sha256": "60b3110d4e89de6acf99d3d3f709572c8c166c7843dc730b6e002312d1dd0f34",
+      "bytes": 15808,
+      "unpackedBytes": 42602,
+      "files": [
+        {
+          "path": "README.md",
+          "size": 2771,
+          "mode": 420
+        },
+        {
+          "path": "SKILL.md",
+          "size": 1719,
+          "mode": 420
+        },
+        {
+          "path": "harness/agent.mjs",
+          "size": 3271,
+          "mode": 420
+        },
+        {
+          "path": "harness/main.mjs",
+          "size": 16104,
+          "mode": 420
+        },
+        {
+          "path": "harness/rubric.json",
+          "size": 2067,
+          "mode": 420
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "size": 11735,
+          "mode": 420
+        },
+        {
+          "path": "harness/visual.mjs",
+          "size": 2956,
+          "mode": 420
+        },
+        {
+          "path": "package.json",
+          "size": 497,
+          "mode": 420
+        },
+        {
+          "path": "references/contract.md",
+          "size": 697,
+          "mode": 420
+        },
+        {
+          "path": "scripts/run.mjs",
+          "size": 785,
+          "mode": 493
+        }
+      ],
+      "bundled": [],
+      "resourceHashes": [
+        {
+          "file": "agent.mjs",
+          "size": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+        },
+        {
+          "file": "main.mjs",
+          "size": 16104,
+          "sha256": "5af67c45f974c20859a6ea1b318c44529f50b6b6961e36656c303bd2e64b46ea"
+        },
+        {
+          "file": "visual.mjs",
+          "size": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e"
+        },
+        {
+          "file": "task-specifications.md",
+          "size": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+        },
+        {
+          "file": "rubric.json",
+          "size": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+        }
+      ],
+      "checkBuildPackDurationMs": 150
+    },
+    {
+      "caseId": "C",
+      "group": "loom",
+      "name": "@professional-v2/planner-generator-evaluator-loom",
+      "version": "1.0.0",
+      "directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/planner-generator-evaluator/loom",
+      "packedDirectory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/planner-generator-evaluator/loom/dist",
+      "file": "professional-v2-planner-generator-evaluator-loom-1.0.0.tgz",
+      "sha256": "d9fb275877e763363d0aaffee9a4720111939ee4ee7896a81dbb5e1b571033f2",
+      "bytes": 18181,
+      "unpackedBytes": 57602,
+      "files": [
+        {
+          "path": "README.md",
+          "size": 2725,
+          "mode": 420
+        },
+        {
+          "path": "loom.json",
+          "size": 635,
+          "mode": 420
+        },
+        {
+          "path": "package.json",
+          "size": 549,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/agent.mjs",
+          "size": 3271,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/main.mjs",
+          "size": 16104,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/rubric.json",
+          "size": 2067,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/task-specifications.md",
+          "size": 11735,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/visual.mjs",
+          "size": 2956,
+          "mode": 420
+        },
+        {
+          "path": "src/adapter.d.ts",
+          "size": 3510,
+          "mode": 420
+        },
+        {
+          "path": "src/adapter.js",
+          "size": 3102,
+          "mode": 420
+        },
+        {
+          "path": "src/adapter.js.map",
+          "size": 6668,
+          "mode": 420
+        },
+        {
+          "path": "src/main.d.ts",
+          "size": 3782,
+          "mode": 420
+        },
+        {
+          "path": "src/main.js",
+          "size": 148,
+          "mode": 420
+        },
+        {
+          "path": "src/main.js.map",
+          "size": 350,
+          "mode": 420
+        }
+      ],
+      "bundled": [],
+      "resourceHashes": [
+        {
+          "file": "agent.mjs",
+          "size": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+        },
+        {
+          "file": "main.mjs",
+          "size": 16104,
+          "sha256": "5af67c45f974c20859a6ea1b318c44529f50b6b6961e36656c303bd2e64b46ea"
+        },
+        {
+          "file": "visual.mjs",
+          "size": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e"
+        },
+        {
+          "file": "task-specifications.md",
+          "size": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+        },
+        {
+          "file": "rubric.json",
+          "size": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+        }
+      ],
+      "checkBuildPackDurationMs": 1183
+    }
+  ],
+  "framework": [
+    {
+      "name": "@intloom/loom-sdk",
+      "version": "0.6.0",
+      "file": "framework/intloom-loom-sdk-0.6.0.tgz",
+      "bytes": 25364,
+      "sha256": "b7e539df08c21a82d9dd4fbf8d281dd1405aa25b88e281efe7457f55edd1a756"
+    },
+    {
+      "name": "@intloom/compiler",
+      "version": "0.6.0",
+      "file": "framework/intloom-compiler-0.6.0.tgz",
+      "bytes": 38503,
+      "sha256": "a55b0430f655dc172399f47a83382564b2abcd7641076e00360def07e1833999"
+    },
+    {
+      "name": "@intloom/kernel",
+      "version": "0.6.0",
+      "file": "framework/intloom-kernel-0.6.0.tgz",
+      "bytes": 159795,
+      "sha256": "f89f3f39d9cc255cee6721347c66a8efd0772abd9e8db60e104f7e46ef4134e3"
+    },
+    {
+      "name": "@intloom/cli",
+      "version": "0.6.0",
+      "file": "framework/intloom-cli-0.6.0.tgz",
+      "bytes": 36862,
+      "sha256": "d239d4f14ad40d238bba4c100bb6c6753c9539e0ce4dba1fe07adbfe11050631"
+    }
+  ],
+  "resourceHashes": [
+    {
+      "file": "agent.mjs",
+      "size": 3271,
+      "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+    },
+    {
+      "file": "main.mjs",
+      "size": 16104,
+      "sha256": "5af67c45f974c20859a6ea1b318c44529f50b6b6961e36656c303bd2e64b46ea"
+    },
+    {
+      "file": "visual.mjs",
+      "size": 2956,
+      "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e"
+    },
+    {
+      "file": "task-specifications.md",
+      "size": 11735,
+      "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+    },
+    {
+      "file": "rubric.json",
+      "size": 2067,
+      "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+    }
+  ],
+  "buildAndPackDurationMs": 4642,
+  "modelRunsDuringPackaging": 0,
+  "independentConsumerExecution": "not performed by this build script"
+}

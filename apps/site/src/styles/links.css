@@ -1,0 +1,25 @@
+.terminal-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  text-decoration: none;
+}
+.site :is(main, .site-footer) .terminal-link {
+  min-height: var(--site-control-size);
+  font: var(--site-type-control);
+}
+.terminal-link > [aria-hidden="true"],
+a.terminal-link:is(:hover, :focus-visible, [aria-current]) {
+  color: var(--site-color-accent);
+}
+.rp-doc.rspress-doc a:not(.rp-header-anchor) {
+  color: var(--site-link-color);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  text-decoration-color: var(--site-link-border);
+}
+.rp-doc.rspress-doc a:not(.rp-header-anchor):is(:hover, :focus-visible) {
+  color: var(--site-link-active);
+  text-decoration-color: currentColor;
+}

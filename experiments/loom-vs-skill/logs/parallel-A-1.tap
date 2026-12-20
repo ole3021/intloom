@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: integrated rows and total
+ok 1 - integrated rows and total
+  ---
+  duration_ms: 0.502458
+  type: 'test'
+  ...
+# Subtest: empty input
+ok 2 - empty input
+  ---
+  duration_ms: 0.073375
+  type: 'test'
+  ...
+# Subtest: reject invalid amount
+ok 3 - reject invalid amount
+  ---
+  duration_ms: 0.094584
+  type: 'test'
+  ...
+# Subtest: reject extra fields
+ok 4 - reject extra fields
+  ---
+  duration_ms: 0.039833
+  type: 'test'
+  ...
+# Subtest: reject missing amount
+ok 5 - reject missing amount
+  ---
+  duration_ms: 0.045875
+  type: 'test'
+  ...
+# Subtest: zero remains a valid amount
+ok 6 - zero remains a valid amount
+  ---
+  duration_ms: 0.034959
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 29.785125

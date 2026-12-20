@@ -1,0 +1,14 @@
+{
+  "name": "loom-build",
+  "executable": "/Users/ole3021/.local/share/fnm/node-versions/v26.13.0/installation/bin/node",
+  "args": [
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@intloom/cli/dist/bin.js",
+    "build",
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/sources/loom",
+    "--json"
+  ],
+  "cwd": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/",
+  "durationMs": 623,
+  "exitCode": 0,
+  "stdout": "{\"command\":\"build\",\"projectDir\":\"/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/sources/loom\",\"result\":{\"built\":true,\"outputDir\":\"/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/sources/loom/dist\",\"loomJson\":{\"schemaVersion\":\"0.6\",\"name\":\"Parallel query-engine engineering\",\"description\":\"Build and integrate a query engine with independent coding agents.\",\"usage\":\"standalone\",\"requireWorkDir\":true,\"permissions\":[],\"output\":{},\"resources\":[\"./README.md\",\"./resources/harness\"],\"package\":{\"name\":\"@professional-v2/parallel-agent-engineering-loom\",\"version\":\"1.0.1\"},\"entry\":{\"module\":\"./src/main.js\",\"export\":\"default\",\"kind\":\"code\"},\"inputSchema\":{\"module\":\"./src/main.js\",\"export\":\"inputSchema\"},\"skills\":[]}}}\n"
+}

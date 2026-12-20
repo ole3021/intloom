@@ -1,0 +1,5 @@
+Implemented the StreamQL engine, CSV-capable CLI, and runtime feature registry. The CLI preserves JSON input types by default. With `--format csv`, it preserves nonempty cells as strings, maps empty cells to `null`, and emits JSON results.
+
+All 15 regression tests passed on Node.js 26 using a temporary parser fixture. A separate CLI check round-tripped 1,331 CSV records exactly. The fixture was removed after testing.
+
+Full integration verification awaits the independently developed parser. The README and `examples/inventory.csv` also remain pending in the combined project.

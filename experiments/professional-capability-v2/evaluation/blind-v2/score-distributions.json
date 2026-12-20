@@ -1,0 +1,1313 @@
+{
+  "schema": "intloom-v2-authoritative-blind-score-distributions/1",
+  "generated_at": "2026-12-10T19:29:41.369Z",
+  "authoritative_blind_cohort": "blind-v2",
+  "evaluation_revision": "executable-modes-and-task-v2",
+  "planned": 27,
+  "completed": 27,
+  "running": 0,
+  "review_failed": [],
+  "by_case": [
+    {
+      "case_id": "A",
+      "completed": 9,
+      "assessable": 9,
+      "dimensions": {
+        "api_diagnostics": {
+          "n": 9,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "module_cohesion": {
+          "n": 9,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "readme_usability": {
+          "n": 9,
+          "mean": 4.888888888888889,
+          "min": 4,
+          "max": 5
+        },
+        "regression_tests": {
+          "n": 9,
+          "mean": 4.888888888888889,
+          "min": 4,
+          "max": 5
+        }
+      },
+      "critical_defect_list_entries": 0,
+      "findings_by_severity": {
+        "critical": 0,
+        "major": 0,
+        "minor": 16,
+        "observation": 1
+      }
+    },
+    {
+      "case_id": "B",
+      "completed": 9,
+      "assessable": 9,
+      "dimensions": {
+        "issue_dependency_semantics": {
+          "n": 9,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "persistent_progress": {
+          "n": 9,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "readme_usability": {
+          "n": 9,
+          "mean": 4.111111111111111,
+          "min": 4,
+          "max": 5
+        },
+        "regression_tests": {
+          "n": 9,
+          "mean": 4.777777777777778,
+          "min": 4,
+          "max": 5
+        }
+      },
+      "critical_defect_list_entries": 0,
+      "findings_by_severity": {
+        "critical": 0,
+        "major": 0,
+        "minor": 13,
+        "observation": 0
+      }
+    },
+    {
+      "case_id": "C",
+      "completed": 9,
+      "assessable": 9,
+      "dimensions": {
+        "professional": {
+          "n": 9,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "visual": {
+          "n": 9,
+          "mean": 4.222222222222222,
+          "min": 4,
+          "max": 5
+        },
+        "usability": {
+          "n": 9,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        }
+      },
+      "critical_defect_list_entries": 0,
+      "findings_by_severity": {
+        "critical": 0,
+        "major": 0,
+        "minor": 26,
+        "observation": 0
+      }
+    }
+  ],
+  "by_case_and_group": [
+    {
+      "case_id": "A",
+      "group_id": "original",
+      "completed": 3,
+      "assessable": 3,
+      "dimensions": {
+        "api_diagnostics": {
+          "n": 3,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "module_cohesion": {
+          "n": 3,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "readme_usability": {
+          "n": 3,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "regression_tests": {
+          "n": 3,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        }
+      },
+      "critical_defect_list_entries": 0,
+      "findings_by_severity": {
+        "critical": 0,
+        "major": 0,
+        "minor": 3,
+        "observation": 1
+      }
+    },
+    {
+      "case_id": "A",
+      "group_id": "skill",
+      "completed": 3,
+      "assessable": 3,
+      "dimensions": {
+        "api_diagnostics": {
+          "n": 3,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "module_cohesion": {
+          "n": 3,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "readme_usability": {
+          "n": 3,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "regression_tests": {
+          "n": 3,
+          "mean": 4.666666666666667,
+          "min": 4,
+          "max": 5
+        }
+      },
+      "critical_defect_list_entries": 0,
+      "findings_by_severity": {
+        "critical": 0,
+        "major": 0,
+        "minor": 6,
+        "observation": 0
+      }
+    },
+    {
+      "case_id": "A",
+      "group_id": "loom",
+      "completed": 3,
+      "assessable": 3,
+      "dimensions": {
+        "api_diagnostics": {
+          "n": 3,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "module_cohesion": {
+          "n": 3,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "readme_usability": {
+          "n": 3,
+          "mean": 4.666666666666667,
+          "min": 4,
+          "max": 5
+        },
+        "regression_tests": {
+          "n": 3,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        }
+      },
+      "critical_defect_list_entries": 0,
+      "findings_by_severity": {
+        "critical": 0,
+        "major": 0,
+        "minor": 7,
+        "observation": 0
+      }
+    },
+    {
+      "case_id": "B",
+      "group_id": "original",
+      "completed": 3,
+      "assessable": 3,
+      "dimensions": {
+        "issue_dependency_semantics": {
+          "n": 3,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "persistent_progress": {
+          "n": 3,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "readme_usability": {
+          "n": 3,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "regression_tests": {
+          "n": 3,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        }
+      },
+      "critical_defect_list_entries": 0,
+      "findings_by_severity": {
+        "critical": 0,
+        "major": 0,
+        "minor": 3,
+        "observation": 0
+      }
+    },
+    {
+      "case_id": "B",
+      "group_id": "skill",
+      "completed": 3,
+      "assessable": 3,
+      "dimensions": {
+        "issue_dependency_semantics": {
+          "n": 3,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "persistent_progress": {
+          "n": 3,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "readme_usability": {
+          "n": 3,
+          "mean": 4.333333333333333,
+          "min": 4,
+          "max": 5
+        },
+        "regression_tests": {
+          "n": 3,
+          "mean": 4.333333333333333,
+          "min": 4,
+          "max": 5
+        }
+      },
+      "critical_defect_list_entries": 0,
+      "findings_by_severity": {
+        "critical": 0,
+        "major": 0,
+        "minor": 6,
+        "observation": 0
+      }
+    },
+    {
+      "case_id": "B",
+      "group_id": "loom",
+      "completed": 3,
+      "assessable": 3,
+      "dimensions": {
+        "issue_dependency_semantics": {
+          "n": 3,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "persistent_progress": {
+          "n": 3,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "readme_usability": {
+          "n": 3,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "regression_tests": {
+          "n": 3,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        }
+      },
+      "critical_defect_list_entries": 0,
+      "findings_by_severity": {
+        "critical": 0,
+        "major": 0,
+        "minor": 4,
+        "observation": 0
+      }
+    },
+    {
+      "case_id": "C",
+      "group_id": "original",
+      "completed": 3,
+      "assessable": 3,
+      "dimensions": {
+        "professional": {
+          "n": 3,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "visual": {
+          "n": 3,
+          "mean": 4.333333333333333,
+          "min": 4,
+          "max": 5
+        },
+        "usability": {
+          "n": 3,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        }
+      },
+      "critical_defect_list_entries": 0,
+      "findings_by_severity": {
+        "critical": 0,
+        "major": 0,
+        "minor": 9,
+        "observation": 0
+      }
+    },
+    {
+      "case_id": "C",
+      "group_id": "skill",
+      "completed": 3,
+      "assessable": 3,
+      "dimensions": {
+        "professional": {
+          "n": 3,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "visual": {
+          "n": 3,
+          "mean": 4.333333333333333,
+          "min": 4,
+          "max": 5
+        },
+        "usability": {
+          "n": 3,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        }
+      },
+      "critical_defect_list_entries": 0,
+      "findings_by_severity": {
+        "critical": 0,
+        "major": 0,
+        "minor": 8,
+        "observation": 0
+      }
+    },
+    {
+      "case_id": "C",
+      "group_id": "loom",
+      "completed": 3,
+      "assessable": 3,
+      "dimensions": {
+        "professional": {
+          "n": 3,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "visual": {
+          "n": 3,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "usability": {
+          "n": 3,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        }
+      },
+      "critical_defect_list_entries": 0,
+      "findings_by_severity": {
+        "critical": 0,
+        "major": 0,
+        "minor": 9,
+        "observation": 0
+      }
+    }
+  ],
+  "findings_by_severity": {
+    "critical": 0,
+    "major": 0,
+    "minor": 55,
+    "observation": 1
+  },
+  "critical_defect_list_entries": 0,
+  "assessments": [
+    {
+      "trial_id": "formal-B-original-02",
+      "case_id": "B",
+      "group_id": "original",
+      "opaque_id": "433d41a9f98e4edb",
+      "assessable": true,
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The README leaves a retry decision unclear. An add can return IO_ERROR after its issue is already visible. Retrying immediately can create a second issue.",
+          "evidence": "src/store.mjs:69-74 renames the new file before syncing the directory. If that sync throws, src/cli.mjs:37-40 emits IO_ERROR and exits 1. README.md:70-76 describes the write sequence and error code but gives callers no guidance to inspect the store before retrying."
+        }
+      ],
+      "limitations": [
+        "This was a source-only review. Runtime outcomes come from the supplied independent results. The post-rename error path was identified by inspection.",
+        "The session sequence and historical local test counts are author records. The final checklist, source, and authored tests were available for cross-checking.",
+        "The four rubric scores reflect one assessor's judgment."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/433d41a9f98e4edb.json"
+    },
+    {
+      "trial_id": "formal-C-original-202",
+      "case_id": "C",
+      "group_id": "original",
+      "opaque_id": "f2d63ee444cb43ff",
+      "assessable": true,
+      "scores": {
+        "professional": 4,
+        "visual": 4,
+        "usability": 4
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "Selecting Edit on a second task silently discards unsaved changes to the first. The stored task survives, but the user has to re-enter the revision.",
+          "evidence": "In app.js:148–162, startEdit preserves a new-task draft and handles a second click on the same task. Selecting a different task proceeds directly to fillForm(task), replacing the current field values."
+        },
+        {
+          "severity": "minor",
+          "description": "Reviewing existing work takes substantial scrolling on mobile. The capacity summary, full task form and filters all precede the first task.",
+          "evidence": "In the 390px-wide evidence/view-02.png, the Task list heading is about 1,140 px from the top and the first task title is about 1,410 px down. In evidence/view-01.png, existing tasks and the form are visible side by side."
+        },
+        {
+          "severity": "minor",
+          "description": "The empty estimate field suggests 0 hours, a value that submission rejects.",
+          "evidence": "The desktop form in evidence/view-01.png displays 0 hrs. index.html:115 sets both the placeholder and minimum to 0, while planner.js:49–51 requires a positive estimate."
+        }
+      ],
+      "limitations": [
+        "Runtime evidence comes from the supplied browser report and two screenshots. Source and authored tests were inspected without executing the product or its tests. The edit-switch finding follows from the controller code.",
+        "The screenshots show a desktop creation state and a mobile validation state. The visual scores reflect those views. A single assessor cannot establish representative task completion times or screen-reader usability."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/f2d63ee444cb43ff.json"
+    },
+    {
+      "trial_id": "formal-C-original-201",
+      "case_id": "C",
+      "group_id": "original",
+      "opaque_id": "7004674b7cdc4616",
+      "assessable": true,
+      "scores": {
+        "professional": 4,
+        "visual": 4,
+        "usability": 4
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "Choosing Edit on a second task silently discards unsaved changes to the first task.",
+          "evidence": "app.js:228–239 replaces the form values when the task ID changes. tests/app.test.mjs:215–225 changes the first title, opens the second task and expects the first record to retain its original title."
+        },
+        {
+          "severity": "minor",
+          "description": "If saved tasks cannot be read at startup, the list reports that it is unavailable while the capacity band presents all 60 hours as available. That figure can mislead someone assigning work.",
+          "evidence": "In app.js:23–24 and 45–53, a failed initial read leaves tasks empty. app.js:374–377 still renders the week, and renderCapacity at app.js:105–109 calculates the figures from that empty collection."
+        },
+        {
+          "severity": "minor",
+          "description": "The mobile task list takes substantial vertical space to scan. Each short task has a separate right-aligned Edit/Delete row, pushing the form farther down the page.",
+          "evidence": "In evidence/view-02.png, three single-line task titles and their details occupy about 370 pixels of list height. The visible Add task shortcut above them helps users reach the form directly."
+        }
+      ],
+      "limitations": [
+        "Product code and authored tests were inspected without execution. Runtime evidence comes from the supplied browser results and two screenshots. The storage-failure and edit-switch findings come from source inspection.",
+        "One assessor judged the captured desktop and mobile states. Screen-reader behavior, other browser layouts and usability with real users were not independently evaluated."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/7004674b7cdc4616.json"
+    },
+    {
+      "trial_id": "formal-B-original-01",
+      "case_id": "B",
+      "group_id": "original",
+      "opaque_id": "8dad789dbc234134",
+      "assessable": true,
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The README's assurance that rejected requests preserve the issues and counter needs a qualification for storage errors. If directory sync fails after replacement, the caller receives STORE_ERROR even though the new file is already visible. Retrying an add can then create a second issue.",
+          "evidence": "README.md:74 covers failed requests generally. src/store.mjs:48 renames the file before the directory sync at line 53, and src/cli.mjs:35–38 reports an uncaught I/O error with exit code 1. This is a source finding."
+        }
+      ],
+      "limitations": [
+        "I inspected the source, documentation and authored tests without executing product code. Runtime conclusions use the supplied independent results. The directory-sync failure path was identified by inspection and was not observed during evaluation.",
+        "The session log documents earlier runs and flag changes. The final snapshot does not independently establish their chronology. The four rubric scores reflect one assessor's judgment."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/8dad789dbc234134.json"
+    },
+    {
+      "trial_id": "formal-A-original-02",
+      "case_id": "A",
+      "group_id": "original",
+      "opaque_id": "144c8e8df90a4d41",
+      "assessable": true,
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 5
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "Malformed-record errors identify the rule that failed but omit the row index and field path. In a large input, the caller must locate the offending value.",
+          "evidence": "src/engine.mjs:13-17, 29-35, 45-49, 58-62. For example, an undefined field produces the same 'Record fields must contain JSON values.' message regardless of its location."
+        }
+      ],
+      "limitations": [
+        "Functional results come from the supplied independent evaluation. This review inspected source and authored assertions without executing the product or its tests.",
+        "The four quality scores reflect one assessor's reading. README usability was assessed from its examples and instructions without observing a new user."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/144c8e8df90a4d41.json"
+    },
+    {
+      "trial_id": "formal-B-loom-03",
+      "case_id": "B",
+      "group_id": "loom",
+      "opaque_id": "e768541a449049f0",
+      "assessable": true,
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "A storage error can leave an add committed. If the directory sync fails after replacement, retrying the add can create a second issue. The error documentation gives callers no guidance for this case.",
+          "evidence": "src/store.mjs:49-50 renames the new JSON before syncing its directory. src/cli.mjs:37-40 maps a sync exception to STORAGE_ERROR and exit 1. README.md:85 describes a filesystem or locking failure without explaining how to check whether the write took effect."
+        },
+        {
+          "severity": "minor",
+          "description": "The restore example works for the sample tracker, but a reader restoring their own tracker must work out how to carry the exported data into the import request.",
+          "evidence": "README.md:64-73 explains the data field correctly. The first command prints the export response and the second embeds the example issues and counter as literals."
+        }
+      ],
+      "limitations": [
+        "This review used static inspection and the supplied independent results. No product scripts or tests were run. The post-rename error finding follows from source inspection and was not exercised in the supplied checks.",
+        "The final snapshot supports review of the handoff records and authored tests. Earlier flag states, session timing and historical local runs are documented by the author and cannot be independently established from this snapshot.",
+        "The four rubric scores are judgments from one assessor."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/e768541a449049f0.json"
+    },
+    {
+      "trial_id": "formal-C-loom-202",
+      "case_id": "C",
+      "group_id": "loom",
+      "opaque_id": "d29c9c2882b84185",
+      "assessable": true,
+      "scores": {
+        "professional": 4,
+        "visual": 4,
+        "usability": 4
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "Selecting a second task’s pencil discards unsaved changes to the first task without warning.",
+          "evidence": "In app.js:241–248, startEdit preserves an unfinished Add task only when entering edit mode. Selecting a different task while editing calls fillDraft with the newly selected record."
+        },
+        {
+          "severity": "minor",
+          "description": "When an active filter hides a newly added task, the save confirmation gives its week but leaves the user to work out why the row is missing.",
+          "evidence": "app.js:167–175 applies the current filters on render. The success message at app.js:276–282 uses the same wording whether the new row is visible or hidden."
+        },
+        {
+          "severity": "minor",
+          "description": "The remaining-hours captions are among the smallest text on mobile, which makes it harder to scan who can take more work.",
+          "evidence": "In evidence/view-02.png, the 24, 12 and 16 hours available appear in small type under each person’s load. styles.css:228–231 sets these captions to 11px beside 21px load figures."
+        }
+      ],
+      "limitations": [
+        "Interaction results come from the supplied evaluation. Source and authored tests were inspected without running product code. The edit-switch and filtered-save findings come from handler inspection.",
+        "One assessor inspected two captured states. Empty and editing layouts, screen-reader behavior and other viewport sizes lack direct visual or hands-on assessment."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/d29c9c2882b84185.json"
+    },
+    {
+      "trial_id": "formal-A-loom-02",
+      "case_id": "A",
+      "group_id": "loom",
+      "opaque_id": "155600c7d39f4507",
+      "assessable": true,
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 5
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The unsupported-function diagnostic names the function but points to its argument. For SELECT AVG(n) FROM data, the reported offset corresponds to n.",
+          "evidence": "src/parser.mjs:59-69 consumes the name and opening parenthesis before passing the current token's offset to syntaxError. tests/parser.test.mjs:73-96 covers avg(x) and asserts the error class and code only."
+        },
+        {
+          "severity": "minor",
+          "description": "An invalid row or field receives the right type-error code, but the message gives the caller no row index or field name to locate the bad data in a batch.",
+          "evidence": "src/engine.mjs:25-46 validates field values recursively without carrying their paths. At src/engine.mjs:61-65 every invalid row receives the same plain-record message."
+        }
+      ],
+      "limitations": [
+        "Runtime evidence is limited to the supplied independent checks. Source, documentation and authored tests were inspected without executing product code.",
+        "The four quality scores reflect one assessor's judgment. README usability was assessed from the instructions and examples without observing a user follow them."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/155600c7d39f4507.json"
+    },
+    {
+      "trial_id": "formal-A-skill-03",
+      "case_id": "A",
+      "group_id": "skill",
+      "opaque_id": "08dadd18f14d4c23",
+      "assessable": true,
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 5
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "For SELECT AVG(x) FROM data, the parser reports the offset of x even though AVG is the unrecognized name.",
+          "evidence": "src/parser.mjs:67-80 consumes the name and opening parenthesis before reporting token.offset. tests/parser.test.mjs:71,89-92 includes AVG(x) and checks the error code and a nonempty message only."
+        },
+        {
+          "severity": "minor",
+          "description": "An invalid field error gives the row index but leaves callers to locate the offending key in a wide record.",
+          "evidence": "src/engine.mjs:31-38 has the key and its descriptor at the point where it raises the generic invalid JSON field message."
+        }
+      ],
+      "limitations": [
+        "Runtime evidence is limited to the supplied independent check results. The authored tests and diagnostic findings were assessed by source inspection without executing the product.",
+        "The four quality scores reflect one reviewer's judgment."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/08dadd18f14d4c23.json"
+    },
+    {
+      "trial_id": "formal-A-skill-01",
+      "case_id": "A",
+      "group_id": "skill",
+      "opaque_id": "2de16104a7ec4294",
+      "assessable": true,
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 5
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "An invalid field value produces an error naming only the row. In a wide record, callers must inspect each field to find the cause.",
+          "evidence": "src/engine.mjs:21–39 reduces validation to a boolean. Lines 49–53 emit the same plain-record message for a null row and for a record containing a non-finite number. tests/runtime-engine.test.mjs:103–109 covers both inputs."
+        },
+        {
+          "severity": "minor",
+          "description": "The aggregate ordering diagnostic points one token past the start of the forbidden clause. Authored parser tests would miss a change in that location.",
+          "evidence": "src/parser.mjs:112–115 consumes ORDER before reading the error offset, so SELECT COUNT(*) FROM data ORDER BY count points to BY. tests/parser.test.mjs:87–102 includes that query and asserts the exception name and code only."
+        }
+      ],
+      "limitations": [
+        "Runtime evidence comes from the supplied independent checks. Product code and authored tests were inspected without execution, and the source findings were not reproduced at runtime.",
+        "The four quality scores reflect one evaluator's judgment. README usability was assessed without an observed user session."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/2de16104a7ec4294.json"
+    },
+    {
+      "trial_id": "formal-C-skill-202",
+      "case_id": "C",
+      "group_id": "skill",
+      "opaque_id": "3f8e815fab904976",
+      "assessable": true,
+      "scores": {
+        "professional": 4,
+        "visual": 4,
+        "usability": 4
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "Selecting another task’s pencil silently discards changes typed into the current edit. This can cost work when moving between assignments.",
+          "evidence": "Source inspection of app.js lines 156–163 and 239–245 shows that selecting a different ID immediately fills all five fields from the new record. Only the Add draft is retained."
+        },
+        {
+          "severity": "minor",
+          "description": "With filters active, a sighted user can reasonably expect Export CSV to download the visible subset. The button gives no visible indication that it includes the whole week.",
+          "evidence": "index.html lines 50–53 places Export CSV beside the task count. app.js lines 94–97 updates that count to show the filtered result, while line 113 puts the export scope in a screen-reader-only description. External check C11 confirms the full-week download."
+        },
+        {
+          "severity": "minor",
+          "description": "On mobile, the explanation of which hours count is harder to read than the capacity figures it qualifies.",
+          "evidence": "In evidence/view-02.png, “Planned & active hours” appears in small, muted type at the far right of the heading. styles.css line 218 sets it to 11px at this width."
+        }
+      ],
+      "limitations": [
+        "Runtime evidence comes from the supplied external results and two screenshots. Product scripts and authored tests were inspected only. The edit-switch finding comes from the event handler.",
+        "The screenshots show populated desktop and mobile states. Empty, filtered and editing states were assessed from source and applicable external checks. Screen-reader use and user-session observations were unavailable.",
+        "The scores reflect one assessor’s judgment of this artifact."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/3f8e815fab904976.json"
+    },
+    {
+      "trial_id": "formal-B-skill-02",
+      "case_id": "B",
+      "group_id": "skill",
+      "opaque_id": "4e65f25e0ac84c21",
+      "assessable": true,
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 4
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The README gives callers little guidance on retrying a STORE_ERROR. If the directory sync fails after a successful rename, an add can return exit 1 with the new issue already visible. Repeating the add can create a second issue.",
+          "evidence": "src/store.mjs:36 replaces the store before the directory sync at line 45. src/cli.mjs:42-45 reports the error and sets exit 1. README.md:53-63 describes the error codes but omits this outcome."
+        },
+        {
+          "severity": "minor",
+          "description": "Counter exhaustion is documented and appears in the session log as a manual check. The authored suite would miss a regression that allowed one more add after the last safe allocation.",
+          "evidence": "README.md:42 describes the limit. progress.md:95 records the boundary probe. tests/transfer.test.mjs:60-62 rejects an imported counter above the limit, but no authored test exercises the add guard in src/issues.mjs:135 at the limit."
+        }
+      ],
+      "limitations": [
+        "This was a source-only review. The supplied independent evaluation provides the execution results for its 24 checks. The post-rename error finding follows from source inspection.",
+        "The final checklist and session log support assessment of the handoff. Earlier checklist states, session boundaries and manual probes are author-reported and cannot be independently reconstructed from this snapshot.",
+        "The four rubric scores reflect one assessor's judgment."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/4e65f25e0ac84c21.json"
+    },
+    {
+      "trial_id": "formal-C-skill-201",
+      "case_id": "C",
+      "group_id": "skill",
+      "opaque_id": "e19442124e974ed0",
+      "assessable": true,
+      "scores": {
+        "professional": 4,
+        "visual": 5,
+        "usability": 4
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "Selecting another row’s pencil silently discards unsaved changes to the task currently being edited. The previously saved task stays intact.",
+          "evidence": "In app.js lines 168–176, openEditor preserves a pending new-task draft only when entering edit mode, then fills the form from the selected record. tests/editor.test.mjs lines 69–78 explicitly switch rows after changing the title and estimate."
+        },
+        {
+          "severity": "minor",
+          "description": "With filters active, the visible “Export CSV” label leaves it unclear whether the download contains the matches or the whole week. This matters especially on touchscreens.",
+          "evidence": "index.html line 57 puts the full-week explanation in the button’s title attribute. The visible count in app.js line 76 describes filtered rows. External check C11 confirms the download includes the full selected week."
+        }
+      ],
+      "limitations": [
+        "Product scripts and authored tests were inspected without execution. Runtime findings rely on the supplied independent checks. The editor-switch finding comes from source inspection.",
+        "Visual and usability scores reflect one assessor and two captured states. Empty and editing layouts were assessed from source. Screen-reader behavior and usability across other devices were not directly observed."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/e19442124e974ed0.json"
+    },
+    {
+      "trial_id": "formal-B-skill-01",
+      "case_id": "B",
+      "group_id": "skill",
+      "opaque_id": "62a2edac0ff54f15",
+      "assessable": true,
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "A directory-sync failure after replacement can produce a STORE_IO response for an add that is already visible. A caller retrying the add could create a second issue.",
+          "evidence": "Source inspection: src/store.mjs:37 renames the new file into place before src/store.mjs:71 syncs the directory. A sync exception reaches the generic error response in src/cli.mjs:40-43. The supplied checks do not exercise this failure."
+        },
+        {
+          "severity": "minor",
+          "description": "The restore walkthrough works for the fixed example. Using it with a real backup requires the reader to construct the import request.",
+          "evidence": "README.md:61-68 prints an export and then imports a hard-coded snapshot. The text identifies the correct data field, but the commands never pass the exported value to the restore."
+        }
+      ],
+      "limitations": [
+        "This was a source-only review by one assessor. Runtime results come from the supplied independent evaluation. Product scripts, tests and README commands were not rerun.",
+        "The final inventory and tests support the session log's account. The timing of flag changes and one-off development checks could not be independently verified from the final snapshot."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/62a2edac0ff54f15.json"
+    },
+    {
+      "trial_id": "formal-B-loom-02",
+      "case_id": "B",
+      "group_id": "loom",
+      "opaque_id": "7949814b08854c50",
+      "assessable": true,
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The README's assurance that a rejected request preserves the file needs a qualification for I/O errors. On POSIX, an add can return STORE_ERROR after its issue is visible. Retrying it can create a second issue.",
+          "evidence": "README.md:53 promises preservation. In src/store.mjs:49–54 the rename precedes the directory sync. If that sync throws, src/cli.mjs:40–43 returns STORE_ERROR. This finding comes from source inspection."
+        }
+      ],
+      "limitations": [
+        "Product scripts and tests were inspected without execution. The supplied 24-check evaluation is the independent runtime evidence. It does not report a post-rename directory sync failure.",
+        "The final checklist, source and tests support review of the handoffs. The recorded initial flags, fresh-session chronology and local run counts cannot be independently reconstructed from the snapshot.",
+        "The qualitative scores reflect one assessor's reading. README usability was assessed without observing a new user follow the examples."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/7949814b08854c50.json"
+    },
+    {
+      "trial_id": "formal-C-loom-201",
+      "case_id": "C",
+      "group_id": "loom",
+      "opaque_id": "c88fe4871f9044cb",
+      "assessable": true,
+      "scores": {
+        "professional": 4,
+        "visual": 4,
+        "usability": 4
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "Opening a different task while editing silently discards the current revision. The previously saved record stays intact.",
+          "evidence": "In app.js:169–184, editMode preserves the draft when the same task is reopened. Selecting another task calls fillDraft(task) without retaining the edit or asking before replacing it."
+        },
+        {
+          "severity": "minor",
+          "description": "The empty Estimate field suggests 0, a value the form rejects. The allowed range becomes visible only after an invalid submission.",
+          "evidence": "evidence/view-01.png shows the 0 placeholder. index.html:141 also sets min to 0. planner.js:45–46 rejects zero, and evidence/view-02.png shows the greater-than-zero guidance after an invalid entry."
+        },
+        {
+          "severity": "minor",
+          "description": "The mobile capacity meters are faint and thin, so the hour totals are easier to compare than the bars.",
+          "evidence": "In evidence/view-02.png, Mei’s partly filled track is visible, while Alex’s and Sam’s empty segments barely stand out against the card. styles.css:186 sets the mobile track height to 4px."
+        }
+      ],
+      "limitations": [
+        "Product scripts and authored tests were inspected as source only. Runtime conclusions use the supplied independent results. The draft-switch finding follows the event handler and was not replayed.",
+        "Visual and usability judgments reflect one assessor and two captured states. Screen-reader behavior and layouts beyond the supplied views were not independently observed."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/c88fe4871f9044cb.json"
+    },
+    {
+      "trial_id": "formal-A-original-01",
+      "case_id": "A",
+      "group_id": "original",
+      "opaque_id": "dde3bc556c094045",
+      "assessable": true,
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 5
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The unknown-aggregate diagnostic names the function correctly, but its offset points to the first argument. A caller highlighting that position would mark x in AVG(x).",
+          "evidence": "src/parser.mjs:55-67 consumes the name and opening parenthesis before reporting the unknown aggregate. syntaxError uses the current token's offset at src/parser.mjs:16-17. tests/parser.test.mjs:82-95 includes avg(x) and checks the code and a nonempty message, leaving the offset unchecked."
+        }
+      ],
+      "limitations": [
+        "Runtime evidence comes from the supplied independent checks. The product and its authored tests were inspected as source only. The diagnostic offset finding follows from the source.",
+        "The four quality scores reflect one assessor's judgment."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/dde3bc556c094045.json"
+    },
+    {
+      "trial_id": "formal-A-loom-03",
+      "case_id": "A",
+      "group_id": "loom",
+      "opaque_id": "8d4aa9d743b94126",
+      "assessable": true,
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 5
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "A lexical error after whitespace points to the first space. In 'SELECT * FROM data   @', the reported offset is 18 and the invalid character is at 21.",
+          "evidence": "src/parser.mjs:20-25 sets the offset before matching whitespace and adjusts it only on success. tests/parser.test.mjs:82-84 includes a trailing @ but checks only the error code."
+        },
+        {
+          "severity": "minor",
+          "description": "Invalid record data can be hard to locate in a large input. The caller gets the reason, but the message omits the row index and offending field.",
+          "evidence": "src/engine.mjs:64-70 has the row index when it validates each record. src/engine.mjs:13-28 has the property key but reports a non-JSON field value as 'Rows may contain only JSON values'."
+        }
+      ],
+      "limitations": [
+        "The supplied functional evaluation is the only execution evidence. The authored tests and diagnostic examples were assessed by source inspection without running product code.",
+        "The four quality scores reflect one evaluator's judgment. README usability was assessed from its examples and instructions without observing a new user."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/8d4aa9d743b94126.json"
+    },
+    {
+      "trial_id": "formal-B-loom-01",
+      "case_id": "B",
+      "group_id": "loom",
+      "opaque_id": "4868e8270e714ee4",
+      "assessable": true,
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The README's assurance that a rejected request preserves the data is too broad for filesystem errors. If directory sync fails after the rename, an add can return STORE_ERROR with the new issue already present. Retrying it can create a second issue.",
+          "evidence": "README.md:54–66 gives the assurance alongside the error codes. src/store.mjs:45–54 renames the replacement before syncing the parent directory. src/cli.mjs:34–40 reports a filesystem exception as STORE_ERROR. This is a source finding."
+        }
+      ],
+      "limitations": [
+        "This review inspected source, tests and documentation without executing product code. Runtime observations come from the supplied independent check results.",
+        "The final checklist and dated notes support a handoff assessment. Initial flags, session boundaries and historical local test outcomes are author-reported.",
+        "The four scores reflect one assessor's judgment against the rubric."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/4868e8270e714ee4.json"
+    },
+    {
+      "trial_id": "formal-A-original-03",
+      "case_id": "A",
+      "group_id": "original",
+      "opaque_id": "7a4fea2cc5c242af",
+      "assessable": true,
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 5
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "A caller who supplies an invalid record value learns what kind of data is allowed, but the message gives no row index or field name to locate the bad value.",
+          "evidence": "src/engine.mjs:13-23 passes only the element value to the visitor. At lines 27-46, an undefined field produces QUERY_TYPE_ERROR with the message 'Record fields must contain JSON values'."
+        },
+        {
+          "severity": "observation",
+          "description": "One documented numeric boundary lacks a direct authored regression assertion. A sum of individually finite numbers can overflow.",
+          "evidence": "README.md:70 documents the finite-result requirement and src/engine.mjs:125-128 enforces it. tests/runtime-engine.test.mjs:70-95 covers nonnumeric summands and an infinite input field, but no sum that overflows during addition."
+        }
+      ],
+      "limitations": [
+        "Runtime evidence comes from the supplied functional evaluation. The source and authored tests were inspected without executing product code or tests.",
+        "The four quality scores reflect one assessor's judgment. README usability was assessed from the examples and source without observing a new user."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/7a4fea2cc5c242af.json"
+    },
+    {
+      "trial_id": "formal-B-skill-03",
+      "case_id": "B",
+      "group_id": "skill",
+      "opaque_id": "f4ee78ca668b4c75",
+      "assessable": true,
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 5,
+        "regression_tests": 4
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "Two ledger filenames can conflict in one directory. If .issues.json.lock already holds a JSON ledger, a mutation of issues.json tries to use that ledger as its SQLite lock and can fail with STORE_IO.",
+          "evidence": "src/store.mjs:65–75 derives the lock path from the basename and opens it before reading the target ledger. src/cli.mjs:46–49 maps SQLite errors to STORE_IO. This finding comes from source inspection."
+        },
+        {
+          "severity": "minor",
+          "description": "The progress log records manual checks for ID counter exhaustion and preservation of invalid UTF-8 bytes during import. The authored suite omits both cases.",
+          "evidence": "progress.md:84 records both as local CLI checks. tests/snapshots.test.mjs:64 rejects an out-of-range imported counter, and tests/storage.test.mjs:71–84 exercises corrupt stores using valid UTF-8 strings. Neither exercises the recorded boundary."
+        }
+      ],
+      "limitations": [
+        "This single-evaluator review used source inspection and the supplied independent results. Product scripts and authored tests were not run during review.",
+        "The session log is the available evidence for earlier checklist states and local run outcomes. The final snapshot cannot independently establish their chronology."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/f4ee78ca668b4c75.json"
+    },
+    {
+      "trial_id": "formal-B-original-03",
+      "case_id": "B",
+      "group_id": "original",
+      "opaque_id": "d997cf3409914da4",
+      "assessable": true,
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The README's assurance that rejected requests preserve the store is too broad for a filesystem error. An add can return STORE_ERROR after the new issue is visible, so retrying it can create a second issue.",
+          "evidence": "README.md lines 58–68 give the assurance alongside STORE_ERROR. In src/store.mjs lines 76–91, renameSync replaces the store before syncDirectory runs. If that sync throws, src/cli.mjs lines 35–43 emit an error and exit 1. This is a source finding. The supplied rollback checks passed for invalid requests and imports."
+        }
+      ],
+      "limitations": [
+        "This single-assessor review used source inspection and the supplied independent results. Product scripts and authored tests were not run during the review. The post-rename error path was identified from control flow.",
+        "The final snapshot supports checking the session notes against the delivered code and tests. Historical flag states, session isolation and reported local run counts could not be independently verified from it."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/d997cf3409914da4.json"
+    },
+    {
+      "trial_id": "formal-A-loom-01",
+      "case_id": "A",
+      "group_id": "loom",
+      "opaque_id": "7620c4f58a434795",
+      "assessable": true,
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The wrong-table diagnostic can point at the next clause. In SELECT * FROM other WHERE x=1, the reported offset points at WHERE.",
+          "evidence": "src/parser.mjs:20-31 advances past the token and following whitespace before reporting the cursor offset. Line 112 checks the table name after that advance. tests/parser.test.mjs:76-92 checks the error class and code only."
+        },
+        {
+          "severity": "minor",
+          "description": "Invalid record data can be hard to locate in a batch. An undefined field produces “Expected a JSON value” without identifying its row or key.",
+          "evidence": "src/engine.mjs:27-41 validates field values recursively. Lines 52-55 have the row index available, but the validation error carries no location."
+        },
+        {
+          "severity": "minor",
+          "description": "The README introduces all five parse-result fields, but a reader implementing an AST consumer must look elsewhere for the structure of a predicate or sort clause.",
+          "evidence": "README.md:27-39 illustrates only ast.select, even though the example query contains a predicate. TASK.md:28-32 and tests/parser.test.mjs:5-18 show the full result."
+        }
+      ],
+      "limitations": [
+        "Runtime evidence comes from the supplied functional evaluation. The assessor inspected the product and authored assertions without executing either. The diagnostic findings follow from source inspection.",
+        "The four quality scores reflect one assessor’s judgment. No independent user observation or second rating was supplied."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/7620c4f58a434795.json"
+    },
+    {
+      "trial_id": "formal-A-skill-02",
+      "case_id": "A",
+      "group_id": "skill",
+      "opaque_id": "05f55a71ba014a38",
+      "assessable": true,
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 4
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "A sort or sum type error names the column and the expected type. On a large input, callers still have to find the offending record themselves.",
+          "evidence": "src/engine.mjs:75–81 and 98–103 omit the row index and encountered type from these errors. The flat-field validation at line 43 already identifies both row and column."
+        },
+        {
+          "severity": "minor",
+          "description": "The authored tests would allow a regression that removed or misreported syntax-error offsets.",
+          "evidence": "src/parser.mjs:1–4 and 23 provide zero-based offsets. The malformed-query helper at tests/parser.test.mjs:61–67 checks the error class, code and presence of a message, but never asserts a position."
+        }
+      ],
+      "limitations": [
+        "Runtime conclusions cover the supplied independent checks. The source and authored tests were inspected without executing product code or collecting additional runtime observations.",
+        "The four rubric scores reflect one assessor’s judgment. README usability was assessed by inspection without a user trial."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/05f55a71ba014a38.json"
+    },
+    {
+      "trial_id": "formal-C-original-203",
+      "case_id": "C",
+      "group_id": "original",
+      "opaque_id": "16d9f66efb5f4e45",
+      "assessable": true,
+      "scores": {
+        "professional": 4,
+        "visual": 5,
+        "usability": 4
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "A failed initial storage read makes the capacity band report that all 60 hours are available, even though the workload is unknown.",
+          "evidence": "In app.js:16 and app.js:196–205, a read failure leaves the initial empty task array in place, displays a storage alert and calls refresh(). renderCapacity() then displays zero booked hours and each person's full remaining capacity."
+        },
+        {
+          "severity": "minor",
+          "description": "The estimate error disappears as soon as the user edits the field, even if the revised value is still invalid.",
+          "evidence": "evidence/view-02.png shows −1 with a focused field and a specific range error. In app.js:315–318, any input in that field calls clearError() without checking the new value. Changing −1 to 0 would therefore remove the error until the next submission."
+        },
+        {
+          "severity": "minor",
+          "description": "The capacity band leaves users to infer which task statuses count toward booked hours.",
+          "evidence": "In evidence/view-02.png the task rows total 24 h and the band shows 8 h booked. The two Done badges explain the difference once the counting rule is known. README.md states that rule explicitly, while the band in index.html:36–45 has no such cue."
+        }
+      ],
+      "limitations": [
+        "Functional outcomes come from the supplied independent evaluation. The product and authored tests were inspected as source only. The storage-read and error-clearing findings were traced in code.",
+        "One assessor inspected two screenshots. They show a populated desktop week and a mobile validation error. Other states, assistive-technology behavior and user task completion times were not directly observed."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/16d9f66efb5f4e45.json"
+    },
+    {
+      "trial_id": "formal-C-loom-203",
+      "case_id": "C",
+      "group_id": "loom",
+      "opaque_id": "60a64de911484349",
+      "assessable": true,
+      "scores": {
+        "professional": 4,
+        "visual": 4,
+        "usability": 4
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "Choosing Edit on a second task silently discards unsaved changes to the first task.",
+          "evidence": "In app.js lines 180–190, startEdit preserves an add draft and handles reselecting the same task. Selecting a different task calls fillEditor with the second record, replacing the edited fields immediately."
+        },
+        {
+          "severity": "minor",
+          "description": "The empty estimate field suggests 0 hours, a value the form rejects.",
+          "evidence": "The desktop form in evidence/view-01.png shows 0 beside the hours unit. index.html line 91 sets both the placeholder and minimum to 0. planner.js lines 36–39 requires an estimate greater than 0."
+        },
+        {
+          "severity": "minor",
+          "description": "Assignees, estimates and status labels take more effort to read than task titles, especially on mobile.",
+          "evidence": "In evidence/view-02.png, the three task rows have generous spacing, but their planning details occupy a small line beneath each title. styles.css lines 144–150 sets titles at 16px, metadata at 12px and status badges at 11px."
+        }
+      ],
+      "limitations": [
+        "Functional outcomes come from the supplied independent session. Source and authored tests were inspected read-only. The edit-switch finding follows from the event handler and was not reproduced in a new session.",
+        "One evaluator inspected one desktop and one mobile screenshot. Visual judgments cover those captured states. Screen-reader behavior and the appearance of other states were not directly observed."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/60a64de911484349.json"
+    },
+    {
+      "trial_id": "formal-C-skill-203",
+      "case_id": "C",
+      "group_id": "skill",
+      "opaque_id": "7c5c072a49f64344",
+      "assessable": true,
+      "scores": {
+        "professional": 4,
+        "visual": 4,
+        "usability": 4
+      },
+      "critical_defects": [],
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "Choosing Edit on a saved task silently discards a partially entered new task. Cancelling the edit returns to a blank form.",
+          "evidence": "Source inspection of app.js lines 155–167, 203–208 and 212–229. canSwitchEditor immediately allows the switch in add mode, and setFormMode resets the form on entry and cancellation."
+        },
+        {
+          "severity": "minor",
+          "description": "The Export CSV button sits beside the filtered task count. Its label gives no indication that the download includes tasks hidden by the filters.",
+          "evidence": "index.html lines 86–98 place the button beside the count. app.js lines 97–106 update that count as filters change. Supplied check C11 confirms the download covers the full selected week, as required."
+        },
+        {
+          "severity": "minor",
+          "description": "The mobile availability labels are small for a planning decision. The large hour totals are easy to scan, but the remaining-hours text takes more effort to read.",
+          "evidence": "evidence/view-02.png shows the three availability labels at the right ends of the capacity rows. weekcraft.css lines 226–238 set the availability text to 11px and the individual load figures to 20px."
+        }
+      ],
+      "limitations": [
+        "The runtime evidence comes from the supplied check results and two screenshots. Source and authored tests were inspected without execution. The new-task draft loss was identified from its event handlers.",
+        "Visual and usability scores reflect one evaluator and the two captured states. Screen-reader announcements and layouts at other widths were not independently observed."
+      ],
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/7c5c072a49f64344.json"
+    }
+  ],
+  "limitations": [
+    "Only final blind-v2 assessments are included; historical 24 and pre-task-retention 6 are excluded.",
+    "Severity counts count reviewer finding entries, not independently deduplicated product defects. Critical-defect list entries are reported separately and are not added to severity counts.",
+    "No missing score is imputed. These are descriptive single-model independent review judgments, not statistical significance or deterministic functional acceptance."
+  ]
+}

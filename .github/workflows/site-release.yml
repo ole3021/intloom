@@ -1,13 +1,12 @@
-name: Site Release
-on:
-  workflow_run:
-    workflows: [Framework CI]
-    types: [completed]
+name: Deploy · Website
+# No automatic triggers until preview and production acceptance are restored.
+on: workflow_dispatch
 permissions: {contents: read, actions: read}
 jobs:
   select:
     name: Choose deployment target
-    if: github.event.workflow_run.conclusion == 'success'
+    # Paused; restore after site acceptance is implemented.
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     permissions: {contents: read, actions: read, pull-requests: read}
     outputs:

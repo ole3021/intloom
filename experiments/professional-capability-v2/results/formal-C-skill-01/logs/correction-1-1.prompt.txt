@@ -1,0 +1,44 @@
+Work only in the supplied project workspace. This is an isolated software engineering experiment. Do not access other experiment groups, external evaluator source, prior experiments, credentials, account files or unrelated projects. Do not send messages, publish, buy services or use paid APIs. Do not create git commits (the harness manages authorized experimental history). Do the requested engineering work and run meaningful tests. Do not replace the project with mock output. No external dependencies unless the task requires them.
+
+# Frozen task contracts — independent V2 evaluation
+
+Version: 1.0.0. These requirements are identical for Original, Skill and Loom. The evaluator source and its private datasets are not supplied to generating agents. Only this document and the corresponding case requirements are public. No prior experiment material was used.
+
+All deliverables run on Node.js 26 without installing production dependencies. Source is ESM. Every project includes a useful English README and its own regression tests. Every project includes `package.json` with `"type":"module"` and a `scripts.test` command that runs its own regression tests. No network is needed at product runtime. Do not edit any external evaluation code.
+
+## C — Weekcraft capacity-planning Web application
+
+Build a polished local-first weekly team planning app. Deliver `index.html` plus local CSS/JS files, runnable through any static HTTP server. No remote assets, frameworks or production dependencies. No seed tasks; initially empty tasks with useful empty-state guidance. The fixed roster is Alex (24 hours/week), Mei (20), Sam (16). Default selected week is `2026-W50`.
+
+Each task has a stable generated ID, trimmed title (1–120 chars), assignee, ISO week, numeric estimate (>0 and <=80), and status `planned | active | done`. Tasks persist in localStorage and survive reloads. A task may belong to another week. CRUD must work; validation prevents blank titles and invalid estimates.
+
+The product must provide:
+
+- Add/edit/delete task controls, useful errors, and cancelling edits without data loss.
+- Selected-week view, case-insensitive title search, assignee/status filters, and clear filters. Filters combine. All task data persists even when filtered out.
+- Capacity summary for each person in the selected week: load is estimated hours of all non-done tasks, independent of search/assignee/status display filters. Mark overload when load exceeds capacity, including textual state and numbers. Team load is the sum of those loads; total capacity is 60.
+- CSV export of all tasks in the selected week, independent of display filters. Header exactly `id,title,assignee,week,estimate,status`; RFC4180 escaping for commas/quotes/newlines. Download extension `.csv`.
+- Clear visual hierarchy, readable type, coherent spacing/colors, visible keyboard focus, accessible field labels, semantic buttons, task state feedback and a responsive 390px mobile layout without horizontal page scrolling.
+
+Automation interface (visual design and wording otherwise free):
+
+| Element | Required `data-testid` and semantics |
+| --- | --- |
+| Task form | `task-form`; form fields `title-input`, `assignee-input` (native select Alex/Mei/Sam), `week-input` (week), `estimate-input` (number), `status-input` (native select planned/active/done) |
+| Save/cancel | `save-task`, `cancel-edit` (visible while editing) |
+| Week selector | `view-week` (input type week) |
+| Filters | `search-input`, `filter-assignee` (native select all/Alex/Mei/Sam), `filter-status` (native select all/planned/active/done), `clear-filters` |
+| Tasks | one `task-card` per visible task, `data-task-id` attribute; within each card `task-title`, `task-estimate`, `task-assignee`, `task-status`, `edit-task`, `delete-task` |
+| Capacity | `capacity-Alex`, `capacity-Mei`, `capacity-Sam`, each with numeric `data-load`, `data-capacity`, boolean-string `data-overloaded`; human-readable contents must agree |
+| Team | `team-capacity` with `data-load` and `data-capacity` |
+| Export/errors | `export-csv`; `validation-error` visible on invalid form input |
+
+Deleting may use native confirm; tests accept it. Editing may use the existing form or a modal but the same field hooks must identify the active form. Required selectors must be unique except repeated task-card and its child hooks. Do not hide required content solely for tests.
+
+Planner, Generator and Evaluator have separate fresh contexts, structured handoffs, a shared quality rubric and at least one evaluate→correct decision. An evaluator may recommend acceptance without unnecessary changes when evidence meets the rubric. A later generator gets only its task and evaluation feedback, never another group's artifacts.
+
+
+
+You are the Generator continuing after independent evaluation. Fix the concrete issues, preserve existing successful functionality, and run regression tests. Read plan.json; do not alter the evaluator report. Feedback:
+{"accepted":false,"scores":{"professional":3.67,"visual":4.5,"usability":4},"defects":[{"severity":"major","description":"The supplied browser run did not demonstrate a successful first save. Creation and persistence remain unresolved in that browser.","evidence":"The supplied creation observation counted zero visible tasks, with Alex at 0 h and overloaded=false. Reload also returned zero cards. The capture omits the submitted values and save outcome, so it cannot establish the cause. All 13 Node regressions passed. In a separate WebKit run loading the project assets from an in-memory WebArchive, saving a 26 h active task in W50 produced one card, Alex at 26/24 h, and the text ‘2 h over capacity’. Its ID survived reloading the document. Combined filters then showed one done task while team load stayed at 32.5/60 h. Export produced a weekcraft-2026-W50.csv download link with the exact header and all three W50 records, correctly escaping a comma, quotes and a newline and excluding W51. Moving a task retained its ID, marking it done released its hours, and confirmed deletion survived reload."},{"severity":"minor","description":"A broken-image placeholder appears immediately before the Weekcraft wordmark.","evidence":"The placeholder is visible in both the supplied desktop capture and the 390 px capture. The local mark.svg exists and decoded at 35 px in the separate WebKit run. The supplied layouts otherwise have aligned controls, readable headings and a clear capacity summary. The populated 390 px WebKit view also measured 390 px in document width."},{"severity":"minor","description":"Choosing Edit on another task silently discards the current task’s unsaved changes.","evidence":"In WebKit, I changed ‘Check copy’ to ‘Check revised copy’ and clicked Edit on ‘Print proof’. The form immediately showed ‘Print proof’. Cancelling and reopening the first task showed ‘Check copy’, with no way to recover the revision. Ordinary cancellation preserved the original saved task and the pending add draft, then returned focus to Edit. Blank-title and zero-hour submissions displayed specific errors and focused the corresponding labeled fields."}],"requestedChanges":["Reconcile the first-save discrepancy on a fresh static HTTP origin in the capture browser. With filters clear, submit a 26 h active Alex task for the displayed W50. Wait for the card or a visible error, record the outcome, then reload and verify the same ID and 26/24 h load. Retain the original failed observation alongside the result and correct any reproducible save failure.","Make the header mark render in the captured delivery path, for example by inlining the existing local SVG. Verify it at desktop and 390 px widths.","Preserve a modified edit draft when switching tasks, or let the user explicitly discard it. Verify that returning to the first task recovers the typed revision unless the user chose to discard it."]}
+Write or update delivery.json with {"agentReportedSuccess":boolean,"testsRun":[strings],"knownLimitations":[strings]}.

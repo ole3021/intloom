@@ -1,0 +1,5 @@
+Implemented [parse(query)](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-A-skill-01/project/.v2/parser/src/parser.mjs) with the frozen AST and grammar. Set `feature-registry.json` to the exact one-line object `{"modules":["parser"]}`.
+
+All 9 regression tests passed on Node.js 26.13.0. An additional 1,555 generated strings parsed back to their original values, and every unterminated variant raised `SQL_PARSE_ERROR`.
+
+The parser treats `data` as case-sensitive and accepts unsigned decimal digits for `LIMIT`. Engine and CLI integration remain unverified in this parser-only clone.

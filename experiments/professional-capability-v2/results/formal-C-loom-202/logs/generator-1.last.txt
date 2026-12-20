@@ -1,0 +1,7 @@
+Implemented Weekcraft with persistent task creation, editing and deletion, combined filters, weekly capacity summaries, overload indicators, and CSV export. It opens empty in `2026-W50` and uses only local assets.
+
+Run `npm start` to open the local preview at `http://127.0.0.1:8000`. The README covers setup and usage.
+
+**All 17 regression tests passed on Node.js 26.13.0.** They cover persistence across fresh processes, validation, capacity arithmetic, CSV escaping, control markup, and asset delivery.
+
+The sandbox blocked the HTTP listener, so the preview handler was tested in-process. Browser interactions and desktop and 390px screenshots remain for the parent harness.

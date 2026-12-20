@@ -1,0 +1,146 @@
+.submit,
+.retry,
+.recheck {
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+}
+.submit {
+  stroke: var(--wire);
+  --timing: linear(0 0% 5%, 1 20% 93%, 0 100%);
+  animation:
+    trace var(--cycle) var(--timing) infinite,
+    firstCheck var(--cycle) linear infinite;
+}
+.retry {
+  stroke: #618868;
+  --timing: linear(0 0% 28%, 1 42% 93%, 0 100%);
+  animation:
+    trace var(--cycle) var(--timing) infinite,
+    returnPath var(--cycle) linear infinite;
+}
+.recheck {
+  stroke: var(--signal);
+  animation: trace var(--cycle) var(--timing) infinite;
+  --timing: linear(0 0% 57%, 1 71% 93%, 0 100%);
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes firstCheck {
+  0%,
+  25%,
+  100% {
+    stroke: var(--signal);
+  }
+  28%,
+  93% {
+    stroke: var(--wire);
+  }
+}
+@keyframes returnPath {
+  0%,
+  54%,
+  100% {
+    stroke: var(--signal);
+  }
+  57%,
+  93% {
+    stroke: #618868;
+  }
+}
+.agent {
+  color: var(--sub);
+  fill: var(--dark);
+  animation: active var(--cycle)
+    linear(1 0% 5%, 0 10% 38%, 1 42% 57%, 0 61% 93%, 1 100%) infinite;
+}
+.code {
+  color: var(--signal);
+  fill: var(--tint);
+  animation: active var(--cycle)
+    linear(0 0% 17%, 1 20% 28%, 0 31% 67%, 1 71% 93%, 0 100%) infinite;
+}
+@keyframes active {
+  from {
+    color: var(--sub);
+    fill: var(--dark);
+  }
+  to {
+    color: var(--signal);
+    fill: var(--tint);
+  }
+}
+.file,
+.field {
+  stroke: var(--signal);
+  animation: highlight var(--cycle) linear(0 0% 69%, 1 71% 93%, 0 100%) infinite;
+}
+.field {
+  animation-timing-function: linear(0 0% 52%, 1 54% 93%, 0 100%);
+}
+@keyframes highlight {
+  from {
+    stroke: var(--sub);
+  }
+  to {
+    stroke: var(--signal);
+  }
+}
+.revision {
+  transform-origin: 101px 124px;
+  animation: revise var(--cycle) ease-in-out infinite;
+}
+@keyframes revise {
+  0%,
+  43%,
+  100% {
+    transform: scaleX(0);
+  }
+  54%,
+  93% {
+    transform: scaleX(1);
+  }
+}
+.failure {
+  opacity: 0;
+  animation: appear var(--cycle) linear(0 0% 19%, 1 20% 53%, 0 54% 100%)
+    infinite;
+}
+.pass {
+  animation: appear var(--cycle) linear(0 0% 70%, 1 73% 93%, 0 100%) infinite;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.status {
+  transform: translateY(-88px);
+  animation: status var(--cycle) step-end infinite;
+}
+@keyframes status {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateY(-22px);
+  }
+  42% {
+    transform: translateY(-44px);
+  }
+  57% {
+    transform: translateY(-66px);
+  }
+  71% {
+    transform: translateY(-88px);
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "integrator-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:51:48.665Z",
+  "duration_ms": 222574,
+  "exit_code": 0,
+  "thread_id": "01a260a7-5523-7aa2-9a17-2c0a3a9e10bd",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 37,
+  "usage": {
+    "input_tokens": 787574,
+    "cached_input_tokens": 760576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 6912,
+    "reasoning_output_tokens": 2244
+  },
+  "final": "All 24 parser, engine, and CLI tests passed on Node.js 26.13.0. Both CSV queries in the README produced the documented JSON results against `examples/inventory.csv`. Regression tests also verified that default JSON input preserves its value types.\n\n**One Git step remains blocked.** The working-tree `feature-registry.json` contains both `parser` and `runtime`, with all conflict markers removed. The read-only `.git` directory prevented staging the resolution, so Git still reports the file as unmerged. `delivery.json` records this limitation and sets `agentReportedSuccess` to `false`. No commit was created.",
+  "errors": []
+}

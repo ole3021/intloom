@@ -1,0 +1,2 @@
+2026-12-10T18:32:26.601164Z  WARN codex_skills_extension::loader::metadata: ignoring file:///Users/ole3021/.agents/skills/hallmark/agents/openai.yaml: invalid openai.yaml: dependencies: invalid type: sequence, expected struct Dependencies at line 13 column 15
+2026-12-10T18:32:28.603708Z  WARN codex_skills_extension::loader::metadata: ignoring file:///Users/ole3021/.agents/skills/hallmark/agents/openai.yaml: invalid openai.yaml: dependencies: invalid type: sequence, expected struct Dependencies at line 13 column 15

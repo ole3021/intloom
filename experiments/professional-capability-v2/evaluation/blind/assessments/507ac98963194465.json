@@ -1,0 +1,36 @@
+{
+  "opaque_id": "507ac98963194465",
+  "case_id": "B",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "A caller can receive IO_ERROR after an add has taken effect. The README names the error but gives no guidance on checking the store before retrying, so a retry could create a second issue.",
+      "evidence": "src/store.mjs:69–74 renames the new file into place before syncing the directory. If that sync throws, src/cli.mjs:37–40 reports IO_ERROR and exits 1. README.md:70–76 describes storage failures without explaining this outcome."
+    },
+    {
+      "severity": "observation",
+      "description": "The same completion rule governs both directions of a dependency edit. Completing a dependent too early and reopening its prerequisite later are both rejected. Filtering a prerequisite out of a list does not change its dependent's blocked flag.",
+      "evidence": "src/graph.mjs:11–39 validates the proposed graph. src/issues.mjs:11–27 applies it on add and update, src/store.mjs:9–29 applies it before import replacement, and src/issues.mjs:48–54 indexes all issues before filtering. tests/graph.test.mjs:30–56 asserts the blocked flag through these transitions."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 24 independent functional checks passed, including B07 completed dependent protects invariant, B19 import validates complete data atomically, and B23 corrupt store preserved.",
+    "feature-list.json contains 28 distinct features with verification steps and final passing flags. progress.md:13–25 records the all-false baseline and four failing CLI tests. Its later entries retain the three deferred failures, the features completed in each session, and four final regressions before and after fixes. The log labels independent acceptance as pending at handoff. The graph, storage and snapshot test files substantiate the final coverage claims.",
+    "README.md:16–68 gives a copyable fresh-store walkthrough, expected filtered stdout, exit codes, all six actions and the order of edits needed to reopen a prerequisite. The restore example preserves the counter gap after deletion.",
+    "tests/helpers.mjs:15–33 invokes the public CLI in a fresh process and checks the exit status and full JSON envelope. tests/graph.test.mjs:74–86 closes a cycle across 12,000 issues and checks that the file is unchanged. tests/snapshots.test.mjs:66–105 checks rejected imports and edits against saved bytes, exports and future allocation. tests/storage.test.mjs:25–90 checks old and new reader views during replacement and verifies every issue acknowledged by 16 overlapping writers."
+  ],
+  "limitations": [
+    "This review used source inspection and the supplied independent results. Product scripts and tests were not rerun. The directory-sync finding follows from source order and was not an observed functional failure.",
+    "The progress log supplies the historical baseline and intermediate run results. Only the final checklist, source and authored tests were available for direct inspection.",
+    "The four rubric scores reflect one assessor's judgment."
+  ],
+  "summary": "LedgerIssue passed all 24 independent checks. Its graph rules are consistent across edits and imports, and its progress records and process-level tests provide concrete evidence for the completed features. The main usability gap is how a script should recover from an ambiguous write error."
+}

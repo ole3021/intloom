@@ -1,0 +1,9 @@
+Implemented **Field Notes**, a local-first editorial assignment planner with task editing, combined filters, capacity summaries, CSV export, and week duplication.
+
+**Duplicate week** copies every assignment into the next ISO week with a fresh ID and planned status. It preserves existing destination work, advances the planner, and clears the filters.
+
+All **15 regression tests passed on Node.js 26.13.0**, including year rollover, repeated duplication, empty weeks, and persistence across process restarts.
+
+Run `npm start` to open the planner at `http://127.0.0.1:8080`. The README covers setup and editorial workflows.
+
+The sandbox blocked loopback listening, so I verified HTTP asset delivery in memory. Browser interactions and desktop and mobile rendering remain for the parent harness to verify.

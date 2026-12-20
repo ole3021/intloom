@@ -1,0 +1,5 @@
+Initialized the LedgerIssue workspace with 22 checkable requirements, all set to `passes: false`, an English README, an executable `init.sh`, and process-level CLI regression tests.
+
+On Node.js 26.13.0, `./init.sh` passed both workspace checks. The full suite reported 2 passes and 4 expected failures because `src/cli.mjs` is pending. Independent acceptance remains unverified.
+
+[progress.md](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-skill-02/project/progress.md) records the baseline and the first test for the next coding session.

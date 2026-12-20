@@ -1,0 +1,315 @@
+[
+  {
+    "dataset": "replay",
+    "rows": [
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "A",
+        "runs": 4,
+        "modelCalls": 0,
+        "runtimeSucceeded": 4,
+        "internalAccepted": 4,
+        "independentPassed": 4
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "B",
+        "runs": 4,
+        "modelCalls": 0,
+        "runtimeSucceeded": 4,
+        "internalAccepted": 4,
+        "independentPassed": 4
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "C",
+        "runs": 4,
+        "modelCalls": 0,
+        "runtimeSucceeded": 4,
+        "internalAccepted": 4,
+        "independentPassed": 4
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "D",
+        "runs": 4,
+        "modelCalls": 0,
+        "runtimeSucceeded": 4,
+        "internalAccepted": 4,
+        "independentPassed": 4
+      },
+      {
+        "caseId": "long-running-agents",
+        "groupId": "A",
+        "runs": 4,
+        "modelCalls": 0,
+        "runtimeSucceeded": 4,
+        "internalAccepted": 4,
+        "independentPassed": 4
+      },
+      {
+        "caseId": "long-running-agents",
+        "groupId": "B",
+        "runs": 4,
+        "modelCalls": 0,
+        "runtimeSucceeded": 4,
+        "internalAccepted": 4,
+        "independentPassed": 4
+      },
+      {
+        "caseId": "long-running-agents",
+        "groupId": "C",
+        "runs": 4,
+        "modelCalls": 0,
+        "runtimeSucceeded": 4,
+        "internalAccepted": 4,
+        "independentPassed": 4
+      },
+      {
+        "caseId": "long-running-agents",
+        "groupId": "D",
+        "runs": 4,
+        "modelCalls": 0,
+        "runtimeSucceeded": 4,
+        "internalAccepted": 4,
+        "independentPassed": 4
+      }
+    ]
+  },
+  {
+    "dataset": "faults",
+    "rows": [
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "A",
+        "runs": 10,
+        "modelCalls": 0,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "B",
+        "runs": 10,
+        "modelCalls": 0,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "C",
+        "runs": 10,
+        "modelCalls": 0,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "D",
+        "runs": 10,
+        "modelCalls": 0,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      },
+      {
+        "caseId": "long-running-agents",
+        "groupId": "A",
+        "runs": 10,
+        "modelCalls": 0,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      },
+      {
+        "caseId": "long-running-agents",
+        "groupId": "B",
+        "runs": 10,
+        "modelCalls": 0,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      },
+      {
+        "caseId": "long-running-agents",
+        "groupId": "C",
+        "runs": 10,
+        "modelCalls": 0,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      },
+      {
+        "caseId": "long-running-agents",
+        "groupId": "D",
+        "runs": 10,
+        "modelCalls": 0,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      }
+    ]
+  },
+  {
+    "dataset": "live",
+    "rows": [
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "A",
+        "runs": 1,
+        "modelCalls": 5,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "B",
+        "runs": 1,
+        "modelCalls": 5,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "C",
+        "runs": 1,
+        "modelCalls": 5,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "D",
+        "runs": 1,
+        "modelCalls": 5,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      },
+      {
+        "caseId": "long-running-agents",
+        "groupId": "A",
+        "runs": 1,
+        "modelCalls": 2,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      },
+      {
+        "caseId": "long-running-agents",
+        "groupId": "B",
+        "runs": 1,
+        "modelCalls": 2,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      },
+      {
+        "caseId": "long-running-agents",
+        "groupId": "C",
+        "runs": 1,
+        "modelCalls": 2,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      },
+      {
+        "caseId": "long-running-agents",
+        "groupId": "D",
+        "runs": 1,
+        "modelCalls": 0,
+        "runtimeSucceeded": 0,
+        "internalAccepted": 0,
+        "independentPassed": 0
+      }
+    ]
+  },
+  {
+    "dataset": "replay-v2",
+    "rows": [
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "A",
+        "runs": 4,
+        "modelCalls": 0,
+        "runtimeSucceeded": 4,
+        "internalAccepted": 4,
+        "independentPassed": 4
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "B",
+        "runs": 4,
+        "modelCalls": 0,
+        "runtimeSucceeded": 4,
+        "internalAccepted": 4,
+        "independentPassed": 4
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "C",
+        "runs": 4,
+        "modelCalls": 0,
+        "runtimeSucceeded": 4,
+        "internalAccepted": 4,
+        "independentPassed": 4
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "D",
+        "runs": 4,
+        "modelCalls": 0,
+        "runtimeSucceeded": 4,
+        "internalAccepted": 4,
+        "independentPassed": 4
+      }
+    ]
+  },
+  {
+    "dataset": "live-v2",
+    "rows": [
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "A",
+        "runs": 1,
+        "modelCalls": 3,
+        "runtimeSucceeded": 1,
+        "internalAccepted": 1,
+        "independentPassed": 1
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "B",
+        "runs": 1,
+        "modelCalls": 3,
+        "runtimeSucceeded": 1,
+        "internalAccepted": 1,
+        "independentPassed": 1
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "C",
+        "runs": 1,
+        "modelCalls": 3,
+        "runtimeSucceeded": 1,
+        "internalAccepted": 1,
+        "independentPassed": 1
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "groupId": "D",
+        "runs": 1,
+        "modelCalls": 3,
+        "runtimeSucceeded": 1,
+        "internalAccepted": 1,
+        "independentPassed": 1
+      }
+    ]
+  }
+]

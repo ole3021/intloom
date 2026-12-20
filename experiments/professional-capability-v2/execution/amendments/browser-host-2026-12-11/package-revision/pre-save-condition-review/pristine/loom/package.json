@@ -1,0 +1,23 @@
+{
+  "name": "@professional-v2/planner-generator-evaluator-loom",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "1.65.2",
+    "@intloom/loom-sdk": "0.6.0",
+    "zod": "4.6.7"
+  },
+  "engines": {
+    "node": ">=26.13.0 <27"
+  },
+  "description": "Plan, generate and evaluate an interactive weekly capacity-planning application.",
+  "private": true,
+  "loom": "./loom.json",
+  "exports": {
+    ".": {
+      "types": "./src/main.d.ts",
+      "import": "./src/main.js"
+    },
+    "./loom.json": "./loom.json"
+  }
+}

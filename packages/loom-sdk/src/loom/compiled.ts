@@ -1,0 +1,189 @@
+import {
+  purposeSchema,
+  agentPurposeSchema,
+  suggestedEffortSchema,
+} from "../exec/agent.ts";
+import { z } from "zod";
+import { workflowStepNameSchema } from "../exec/workflow/definition.ts";
+import { toolNameSchema } from "../tools/definition.ts";
+import { exportNameSchema, loomManifestSchema } from "./manifest.ts";
+import { relativePathSchema } from "./output.ts";
+import { packageIdentitySchema } from "./package.ts";
+import { skillMetadataSchema } from "./skills.ts";
+import { inputDisplaySchema } from "./display.ts";
+
+export const definitionKindSchema = z.enum(["code", "agent", "workflow"]);
+export type DefinitionKind = z.infer<typeof definitionKindSchema>;
+
+const compiledExportSchema = z.strictObject({
+  module: relativePathSchema.refine(
+    (value) => /\.(?:js|mjs)$/.test(value),
+    "Expected a compiled .js or .mjs module",
+  ),
+  export: exportNameSchema,
+});
+
+export const compiledReferenceSchema = compiledExportSchema.extend({
+  kind: definitionKindSchema,
+});
+
+export const compiledToolSchema = z.strictObject({
+  name: toolNameSchema,
+  parameters: z.object({ type: z.literal("object") }).catchall(z.json()),
+});
+export type CompiledTool = z.infer<typeof compiledToolSchema>;
+
+export const compiledToolsSchema = z.strictObject({
+  entry: z.array(compiledToolSchema).optional(),
+  steps: z.record(z.string(), z.array(compiledToolSchema)).optional(),
+});
+
+export const modelPurposeSchema = purposeSchema;
+export const recordedPurposeSchema = z.enum([
+  ...agentPurposeSchema.options,
+  "thinkingLow",
+  "thinkingMedium",
+  "thinkingHigh",
+]);
+export type RecordedModelPurpose = z.infer<typeof recordedPurposeSchema>;
+export type ModelPurpose = z.infer<typeof modelPurposeSchema>;
+
+export const compiledAgentSchema = z.strictObject({
+  modelPurpose: recordedPurposeSchema,
+  suggestion: z
+    .strictObject({
+      source: z.enum(["agent", "step"]),
+      value: suggestedEffortSchema,
+    })
+    .optional(),
+});
+export type CompiledAgent = z.infer<typeof compiledAgentSchema>;
+
+const digest = z.string().regex(/^[0-9a-f]{64}$/);
+const artifactFileSchema = z.strictObject({
+  path: relativePathSchema.refine(
+    (path) =>
+      path !== "loom.json" &&
+      path
+        .split("/")
+        .every((part) => part && part !== "." && part !== "node_modules"),
+    "Expected a normalized artifact file path",
+  ),
+  sha256: digest,
+});
+
+export const compiledInputSchema = z.strictObject({
+  kind: z.enum(["default", "custom"]),
+  schema: z.record(z.string(), z.json()).optional(),
+  display: inputDisplaySchema.optional(),
+});
+export const artifactSchema = z.strictObject({
+  formatVersion: z.literal(1),
+  buildId: digest,
+  files: z
+    .array(artifactFileSchema)
+    .refine(
+      (files) =>
+        files.some(({ path }) => path === "package.json") &&
+        files.every(({ path }, index) => path > (files[index - 1]?.path ?? "")),
+      "Expected a sorted, unique inventory including package.json",
+    ),
+  definition: z
+    .strictObject({
+      input: compiledInputSchema,
+      toEntryOutput: z.literal(true).optional(),
+      requiredModels: z.array(recordedPurposeSchema),
+      entryAgent: compiledAgentSchema.optional(),
+      steps: z
+        .array(
+          z.strictObject({
+            name: workflowStepNameSchema,
+            kind: z.enum(["code", "agent"]),
+            agent: compiledAgentSchema.optional(),
+            next: z.record(z.string().min(1), z.string().min(1)).optional(),
+          }),
+        )
+        .min(1)
+        .optional(),
+    })
+    .refine(({ entryAgent, steps, requiredModels }) => {
+      if (entryAgent)
+        return (
+          !steps &&
+          entryAgent.suggestion?.source !== "step" &&
+          requiredModels.length === 1 &&
+          requiredModels[0] === entryAgent.modelPurpose
+        );
+      if (!steps?.some((step) => step.agent)) return true;
+      const purposes = new Set<RecordedModelPurpose>();
+      for (const step of steps) {
+        if ((step.kind === "agent") !== !!step.agent) return false;
+        if (step.agent) purposes.add(step.agent.modelPurpose);
+      }
+      return (
+        requiredModels.length === purposes.size &&
+        [...purposes].every(
+          (purpose, index) => requiredModels[index] === purpose,
+        )
+      );
+    }, "Agent metadata must match the entry, steps and required model purposes"),
+});
+export type LoomArtifact = z.infer<typeof artifactSchema>;
+
+const shared = loomManifestSchema.shape;
+export const unsealedLoomSchema = z.strictObject({
+  schemaVersion: shared.schemaVersion,
+  name: shared.name,
+  description: shared.description,
+  usage: shared.usage,
+  requireWorkDir: shared.requireWorkDir,
+  permissions: shared.permissions,
+  output: shared.output,
+  resources: shared.resources,
+  package: packageIdentitySchema,
+  entry: compiledReferenceSchema,
+  agent: compiledReferenceSchema
+    .extend({ kind: z.literal("agent") })
+    .optional(),
+  inputSchema: compiledExportSchema
+    .extend({ property: z.literal("inputSchema").optional() })
+    .optional(),
+  fromEntryInput: compiledExportSchema.optional(),
+  tools: compiledToolsSchema.optional(),
+  skills: z
+    .array(
+      z.strictObject({
+        path: relativePathSchema,
+        metadata: skillMetadataSchema,
+      }),
+    )
+    .default([]),
+});
+
+export const compiledLoomSchema = unsealedLoomSchema.extend({
+  artifact: artifactSchema,
+});
+
+export type CompiledReference = z.infer<typeof compiledReferenceSchema>;
+export type CompiledExport = z.infer<typeof compiledExportSchema>;
+export type CompiledLoom = z.infer<typeof compiledLoomSchema>;
+
+type UnsignedManifest = Omit<CompiledLoom, "artifact"> & {
+  artifact: Omit<LoomArtifact, "buildId">;
+};
+
+export function artifactIdentity(
+  manifest: CompiledLoom | UnsignedManifest,
+): string {
+  // Hash the manifest in place of the self-referential loom.json file.
+  const artifact = { ...manifest.artifact, buildId: undefined };
+  return JSON.stringify({ ...manifest, artifact }, (_, value) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(
+          Object.keys(value)
+            .sort()
+            .map((key) => [key, value[key]]),
+        )
+      : value,
+  );
+}

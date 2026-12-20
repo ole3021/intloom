@@ -1,0 +1,30 @@
+{
+  "opaque_id": "5602d15d9b5e49d5",
+  "case_id": "A",
+  "assessable": true,
+  "scores": {
+    "api_diagnostics": 4,
+    "module_cohesion": 5,
+    "readme_usability": 5,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "Invalid-data messages explain the expected type but omit the row index and field path. A caller with one malformed record in a large array must locate it separately.",
+      "evidence": "src/engine.mjs:18,30,43,63 raise generic array, field and row errors. In comparison, src/parser.mjs:2 reports the SQL offset, and src/engine.mjs:75,107,129 name the column for lookup, sort and sum errors."
+    }
+  ],
+  "evidence": [
+    "Objective result supplied in review-input.json: all 23 independent checks passed, including A03 exact parser contract, A16 input immutability and copied star rows, and A22 CLI schema-aware SQL error.",
+    "The module boundaries match the public interfaces. src/parser.mjs:131 returns the query structure, src/engine.mjs:137 consumes it through parse(query), and src/cli.mjs:17 delegates execution while handling file input, output streams and exit status. SQL interpretation stays in the library.",
+    "README.md:7–27 gives sample input, a command, exact output showing stable ties, and an error response. README.md:31–70 demonstrates both imports, documents missing fields and empty aggregates, lists error codes, and gives the test command configured in package.json.",
+    "tests/parser.test.mjs:5–21 asserts the entire parsed query, including escaped text. tests/runtime-engine.test.mjs:5–16 checks stable ordering on an unprojected key using frozen inputs, and lines 39–48 check copy independence. tests/runtime-cli.test.mjs:23–57 asserts the failure envelope and runs the actual CLI on quoted strings and keyword-shaped columns."
+  ],
+  "limitations": [
+    "The supplied check results are the only runtime evidence. Product scripts, README examples and authored tests were inspected without execution.",
+    "The four quality scores reflect one assessor's review of the supplied files. The independent checks cover their listed cases."
+  ],
+  "summary": "StreamQL passed all supplied functional checks. Its parser, engine and CLI integrate cleanly, and the README and regression tests cover practical use across those boundaries. The main diagnostic gap is locating malformed input data."
+}

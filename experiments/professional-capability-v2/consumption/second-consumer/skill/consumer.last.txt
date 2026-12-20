@@ -1,0 +1,3 @@
+The smoke check failed. Both package invocations exited before a model turn began. Codex reported `Operation not permitted` while initializing its app-server client. Redirecting runtime data to `kernel-data/` cleared the SQLite warnings, but the initialization error persisted.
+
+I stopped after the second failure and independently confirmed that `work/smoke-marker.json` was absent. The validated [consumer-report.json](./consumer-report.json) records `success: false` and `markerVerified: false`.

@@ -1,0 +1,18 @@
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Harness failed/. Input:
+
+'Code execution failed'
+
+    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/run.mjs:58:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'Code execution failed',
+  expected: /Harness failed/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v26.13.0

@@ -1,0 +1,23 @@
+{
+  "name": "correction-2-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:25:57.860Z",
+  "duration_ms": 211438,
+  "exit_code": 0,
+  "thread_id": "01a260fd-8848-74f3-9acb-eea6a4d43889",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 26,
+  "usage": {
+    "input_tokens": 605362,
+    "cached_input_tokens": 568320,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 7933,
+    "reasoning_output_tokens": 3033
+  },
+  "final": "Fixed both reported issues. Editing another field now preserves the validation message and its accessible description until the reported value is valid or the form resets. On mobile, **View weekly assignments** links directly from Team capacity to the assignment list.\n\nAll **21 regression tests passed** on Node.js 26.13.0. Final acceptance remains pending parent-browser capture of the mobile link, editing and validation, combined filters, CSV download, and duplication from `2026-W53` into an occupied `2027-W01` followed by reload. The test results and outstanding evidence are recorded in [delivery.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-original-201/project/delivery.json).",
+  "errors": []
+}

@@ -1,0 +1,323 @@
+{
+  "startedAt": "2026-12-10T17:15:19.743Z",
+  "executionType": "real_model_evolution",
+  "group": "loom",
+  "caseId": "A",
+  "version": "1.1.0",
+  "archiveSha256": "b854069ea9660f3def1b6b019d1cbb5fa7b2130baff5b082d3077de98d9c8269",
+  "modelRequested": "gpt-6.2-astra",
+  "effortRequested": "xhigh",
+  "providerSnapshot": null,
+  "launchArgs": [
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/harness/kernel-driver.mjs",
+    "start",
+    "--built",
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/consumer/node_modules/@professional-v2/parallel-agent-engineering-loom",
+    "--work-dir",
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/loom/work",
+    "--data-dir",
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/loom/kernel-data",
+    "--input-file",
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/loom/input.json",
+    "--env",
+    "HOME",
+    "--kernel-module",
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/consumer/node_modules/@intloom/kernel/dist/index.js"
+  ],
+  "finishedAt": "2026-12-10T17:23:49.978Z",
+  "runtime": {
+    "code": 1,
+    "signal": null,
+    "durationMs": 510151
+  },
+  "externalEvaluator": {
+    "code": 0,
+    "signal": null,
+    "durationMs": 83
+  },
+  "externalAcceptance": {
+    "schema": "intloom-professional-capability-v2-evaluation/1",
+    "caseId": "A",
+    "case_id": "A",
+    "executionType": "independent-deterministic-functional-evaluation",
+    "artifact": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/loom/work",
+    "generatedAt": "2026-12-10T17:23:49.975Z",
+    "durationMs": 46,
+    "passed": true,
+    "passedChecks": 23,
+    "totalChecks": 23,
+    "total": 23,
+    "failed": 0,
+    "checks": [
+      {
+        "name": "A01 public parser module",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A02 public engine module",
+        "passed": true,
+        "durationMs": 1
+      },
+      {
+        "name": "A03 exact parser contract",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A04 keyword whitespace semicolon handling",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A05 escaped strings signed decimals and booleans",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A06 projection and null for absent fields",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A07 conjunctive predicates ordering and limit",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A08 stable descending null-last sort",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A09 ascending null-last sort",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A10 missing and explicit null comparisons",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A11 incompatible comparison types are false",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A12 count filtered rows",
+        "passed": true,
+        "durationMs": 1
+      },
+      {
+        "name": "A13 sum skips null and missing",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A14 empty inputs and aggregate limit zero",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A15 exact string and numeric boundary comparisons",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A16 input immutability and copied star rows",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A17 unknown column diagnostics",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A18 malformed SQL diagnostics",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A19 invalid row container rejected",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A20 aggregate and sort type errors",
+        "passed": true,
+        "durationMs": 0
+      },
+      {
+        "name": "A21 CLI end-to-end successful query",
+        "passed": true,
+        "durationMs": 22
+      },
+      {
+        "name": "A22 CLI schema-aware SQL error",
+        "passed": true,
+        "durationMs": 22
+      },
+      {
+        "name": "A23 README and test command delivered",
+        "passed": true,
+        "durationMs": 0
+      }
+    ],
+    "subprocessInvocations": 2,
+    "commands": [
+      {
+        "args": [
+          "src/cli.mjs",
+          "--input",
+          "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-A-TjvZDN/rows.json",
+          "--query",
+          "SELECT id FROM data ORDER BY score DESC LIMIT 2"
+        ],
+        "exitCode": 0,
+        "signal": null,
+        "durationMs": 22,
+        "stdout": "[{\"id\":2},{\"id\":1}]\n",
+        "stderr": ""
+      },
+      {
+        "args": [
+          "src/cli.mjs",
+          "--input",
+          "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-A-TjvZDN/rows.json",
+          "--query",
+          "SELECT bad FROM data"
+        ],
+        "exitCode": 1,
+        "signal": null,
+        "durationMs": 21,
+        "stdout": "",
+        "stderr": "{\"error\":{\"code\":\"UNKNOWN_COLUMN\",\"message\":\"Unknown column \\\"bad\\\".\"}}\n"
+      }
+    ],
+    "evidence": [],
+    "screenshots": [],
+    "subjectiveEvaluation": null
+  },
+  "internalNodeAcceptance": {
+    "schema": "v2-evolution-acceptance/1",
+    "runtime": {
+      "node": "v26.13.0"
+    },
+    "passed": true,
+    "passedChecks": 6,
+    "total": 6,
+    "checks": [
+      {
+        "name": "public execute module is importable under Node",
+        "passed": true
+      },
+      {
+        "name": "compound consumer query preserves stable order and missing/null semantics",
+        "passed": true
+      },
+      {
+        "name": "aggregate skips missing and null fields",
+        "passed": true
+      },
+      {
+        "name": "Node CLI preserves the public JSON result contract",
+        "passed": true
+      },
+      {
+        "name": "Node CLI rejects malformed SQL with the documented envelope",
+        "passed": true
+      },
+      {
+        "name": "README contains public API examples and explicit null handling",
+        "passed": true
+      }
+    ]
+  },
+  "reviewer": {
+    "accepted": false,
+    "defects": [
+      "SUM can reject finite numeric inputs whose exact total fits in a JSON number. With v = 2 ** 1023, SELECT SUM(x) FROM data over [{x:v},{x:v},{x:-v}] must return [{sum:v}]. It raises QUERY_TYPE_ERROR because adding the second v overflows the accumulator before the negative row is processed (src/engine.mjs:108-120, TASK.md:43)."
+    ],
+    "evidence": [
+      "A read-only Node v26.13.0 assertion reproduced the SUM failure. The engine reported 'SUM exceeds the finite range of JSON numbers.' Moving the negative row between the two positive rows returned the expected 8.98846567431158e+307.",
+      "src/parser.mjs:30-149 implements keyword matching, projection and literal parsing, clause ordering, aggregate restrictions, and trailing-token rejection. tests/streamql-parser.test.mjs:5-123 checks exact ASTs, escaped strings, operators, malformed SQL, and error codes.",
+      "src/engine.mjs:23-99 validates records, resolves columns across the input, reads absent fields as null, and sorts nulls last. Lines 102-144 project fresh records and apply LIMIT after aggregation. tests/engine.test.mjs:6-126 covers frozen inputs, stable ties, strict comparisons, unknown columns, empty data, and aggregate type errors. All 21 parser and engine regression tests passed in the reviewer's Node run.",
+      "src/cli.mjs:13-29 calls the public engine and writes the result or error to the required stream. tests/cli.test.mjs:27-98 checks exit status, output streams, the error envelope, and cross-module results. Four read-only Node CLI probes passed for the README aggregate, an empty result, trailing SQL, and malformed JSON.",
+      "README.md:7-38 gives runnable parser, engine, and CLI examples. Their AST and results matched in reviewer checks. README.md:51-57 explicitly covers missing and null values in projection, predicates, sorting, and SUM. package.json:5-8 declares ESM and the regression test command.",
+      "The supplied Bun regression receipt reports exit 0. The supplied Node v26.13.0 consumer receipt reports all 6 checks passed, covering module import, stable ordering with missing and null fields, ordinary SUM, CLI success and parse failure, and README documentation."
+    ]
+  },
+  "regressionTests": {
+    "code": 0,
+    "stdout": "bun test v1.4.4 (38afee6c8)\n",
+    "stderr": "\ntests/cli.test.mjs:\n(pass) CLI reads a JSON file and writes the query result to stdout [10.33ms]\n(pass) an escaped-string filter and SUM agree across the parser, engine, and CLI [9.15ms]\n(pass) CLI reports malformed JSON and invalid input shapes [26.21ms]\n(pass) CLI preserves parse and engine error codes [26.27ms]\n(pass) CLI reports missing arguments and unreadable input as JSON [17.15ms]\n\ntests/streamql-parser.test.mjs:\n(pass) parses all clauses into the public AST in source order [0.08ms]\n(pass) produces the exact star and aggregate shapes with omitted clauses [0.06ms]\n(pass) preserves identifiers, including aggregate names used as columns [0.03ms]\n(pass) reads primitive literals and recognizes every comparison operator [0.03ms]\n(pass) preserves string contents and decodes only doubled apostrophes [0.06ms]\n(pass) rejects invalid identifiers and tables with SQL_PARSE_ERROR [0.20ms]\n(pass) rejects invalid projections with SQL_PARSE_ERROR [0.05ms]\n(pass) rejects invalid predicates and literals with SQL_PARSE_ERROR [0.10ms]\n(pass) rejects invalid ordering, limits, and trailing syntax with SQL_PARSE_ERROR [0.07ms]\n(pass) rejects ordering with aggregate results with SQL_PARSE_ERROR [0.01ms]\n(pass) rejects non-string input with QUERY_TYPE_ERROR [0.04ms]\n\ntests/engine.test.mjs:\n(pass) filters before a stable sort, projects missing fields, and limits the result [0.24ms]\n(pass) WHERE uses strict equality, typed ordering, and null for absent fields [0.14ms]\n(pass) string order is lexical, stable and case-sensitive [0.03ms]\n(pass) resolves columns against all input rows before filtering or limiting [0.08ms]\n(pass) prototype names are ordinary own JSON fields [0.04ms]\n(pass) aggregates operate on filtered rows, skip nulls in SUM, and obey LIMIT [0.06ms]\n(pass) empty input produces empty projections and one aggregate row before LIMIT [0.02ms]\n(pass) ORDER BY validates every filtered non-null key, even with LIMIT 0 [0.03ms]\n(pass) input must be an array of flat JSON records [0.06ms]\n(pass) accepts plain JSON records from another realm and rejects inherited fields [0.31ms]\n\n 26 pass\n 0 fail\nRan 26 tests across 3 files. [103.00ms]\n"
+  },
+  "modelObserved": null,
+  "effortObserved": null,
+  "metrics": {
+    "started_agent_sessions": 4,
+    "terminal_agent_metadata_records": 4,
+    "completed_agent_sessions": 4,
+    "completed_agent_turns": 4,
+    "zero_turn_terminal_sessions": 0,
+    "actual_model_request_count": null,
+    "token_usage": {
+      "input_tokens": 1262314,
+      "cached_input_tokens": 1178880,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 25441,
+      "reasoning_output_tokens": 10209
+    },
+    "token_usage_completeness": "complete_cli_reported_sessions",
+    "token_usage_field_coverage": {
+      "input_tokens": {
+        "reported_sessions": 4,
+        "fully_reported_sessions": 4,
+        "started_sessions": 4,
+        "unknown_sessions": 0,
+        "complete": true
+      },
+      "cached_input_tokens": {
+        "reported_sessions": 4,
+        "fully_reported_sessions": 4,
+        "started_sessions": 4,
+        "unknown_sessions": 0,
+        "complete": true
+      },
+      "cache_write_input_tokens": {
+        "reported_sessions": 4,
+        "fully_reported_sessions": 4,
+        "started_sessions": 4,
+        "unknown_sessions": 0,
+        "complete": true
+      },
+      "output_tokens": {
+        "reported_sessions": 4,
+        "fully_reported_sessions": 4,
+        "started_sessions": 4,
+        "unknown_sessions": 0,
+        "complete": true
+      },
+      "reasoning_output_tokens": {
+        "reported_sessions": 4,
+        "fully_reported_sessions": 4,
+        "started_sessions": 4,
+        "unknown_sessions": 0,
+        "complete": true
+      }
+    },
+    "token_usage_note": "Observed reported sums; missing session/field usage stays unknown. Cached input is included in input. See per-field coverage before comparing total costs.",
+    "tool_calls": 86,
+    "tool_calls_completeness": "complete_observed_cli_events",
+    "observed_codex_session_union_ms": 509269,
+    "all_session_spans_complete": true,
+    "session_metric_issues": []
+  },
+  "limits": [
+    "One isolated evolution sample, not formal/reuse",
+    "Not a causal quality-improvement comparison",
+    "Requested model recorded; exact session configuration must be independently confirmed after execution"
+  ]
+}

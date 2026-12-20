@@ -1,41 +1,27 @@
 # Hello Loom
 
-Run a three-step Workflow that asks what to call you, checks nearby weather and delivers a greeting card. The card explains what happened and includes a working meeting-notes example. Hello Loom needs no model account or API key.
+Hello Loom is Intloom's welcome Loom. Tell it what to call you, and it gives you a friendly greeting with the current local time and weather, followed by a short introduction to Intloom.
 
-## Install and run
+## What you provide
 
-Install the IntLoom CLI with `npm install --global intloom`. From the folder containing the built archive, run
+Provide a nickname of up to 50 characters, such as **Ada**. Use one nonblank line. Surrounding spaces are ignored. You do not need to provide a file, select a folder or configure an AI model.
 
-```sh
-intloom install ./intloom-hello-loom-1.0.0.tgz
-intloom run @intloom/hello-loom hello
-```
+## What you receive
 
-Answer the question with a name or nickname. The question belongs to the Run, so you can leave and answer it later. In Studio, choose the installed **Hello Loom** in the Loom library, launch **hello**, answer the question and open **hello.md** in the completed Run. The terminal records the card in the Run log and gives the export command for its artifact.
+- A personalized morning, afternoon or evening greeting in your computer's language.
+- The current time and time zone of the computer running Intloom.
+- The nearby city and weather, when available.
+- A brief explanation of Intloom and how Looms help you complete tasks.
+- Version information for Intloom and Hello Loom.
 
-```sh
-intloom artifact list --run RUN_ID
-intloom artifact export ARTIFACT_ID --out ./hello.md
-```
+The result is a text response. Hello Loom does not create or modify files.
 
-The first question sets the card language from the Kernel process's system locale. The package includes Simplified and Traditional Chinese, English, Japanese, Korean, Spanish, French, German, Portuguese and Arabic. Other locales use English. The Run keeps the chosen language when it resumes.
+## Language and weather
 
-## How the Workflow works
+The greeting follows the language of the computer running Intloom. English, simplified and traditional Chinese, Japanese, Korean, Spanish, French, German, Portuguese and Arabic are supported. Other languages use English. The Intloom introduction uses simplified or traditional Chinese to match Chinese-language settings, and English otherwise.
 
-| Step | What it does |
-| --- | --- |
-| `ask-name` | Suspends with a localized question. A valid answer resumes the same Run. |
-| `local-weather` | Makes one HTTPS request to wttr.in for nearby weather. Only the connection's public network location is used. A VPN or a remote Kernel can change the reported area. Your name stays with the Run. |
-| `write-greeting` | Writes the greeting and available weather to the activity log and delivers the same card as a UTF-8 Markdown file. If the service is unavailable after five seconds, the card still includes the greeting, available system time zone and tutorial. |
+Hello Loom requests nearby weather from wttr.in over HTTPS. The service sees the public IP address of the computer running Intloom. Your nickname stays out of the request. If the service is unavailable or takes longer than five seconds, you still receive the greeting, local time and introduction.
 
-The [Workflow entry](hello.ts) connects the steps. The [weather reader](weather.ts) interprets the service response, and the [translations](messages.ts) provide the words for each language. The card links to the [meeting-notes tutorial](https://intloom.ai/docs/use/meeting-notes). Running that separate Loom requires a configured model with structured output.
+## Availability
 
-## Build from this repository
-
-With workspace dependencies and the Compiler built, run
-
-```sh
-bun run --cwd examples/hello-loom build
-```
-
-Install the archive from `examples/hello-loom/dist/` using the commands above.
+This edition works with Intloom 0.6.0. No model account is required.

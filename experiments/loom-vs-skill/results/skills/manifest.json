@@ -1,0 +1,37 @@
+[
+  {
+    "source": "cases/parallel-agents/skill",
+    "name": "parallel-module-delivery",
+    "archive": "results/skills/parallel-module-delivery.tgz",
+    "sha256": "f0328adc4dbd5ce602cb5f36f2c6075a0af0dc74b426c95a8c686894f2762c85",
+    "folderMatchesMetadata": true
+  },
+  {
+    "source": "cases/long-running-agents/skill",
+    "name": "long-running-agents",
+    "archive": "results/skills/long-running-agents.tgz",
+    "sha256": "f97552feb946497144552f8e982c601a5d0260271bb3673c501e2e582da3611f",
+    "folderMatchesMetadata": true
+  },
+  {
+    "source": "cases/planner-generator-evaluator/skill",
+    "name": "planner-generator-evaluator",
+    "archive": "results/skills/planner-generator-evaluator.tgz",
+    "sha256": "ad233195d6609e16eb9a9911951e4420b6fb059629682dd1f549d7b1addd60a4",
+    "folderMatchesMetadata": true
+  },
+  {
+    "source": "cases/planner-generator-evaluator/revision-v2/skill",
+    "name": "planner-generator-evaluator",
+    "archive": "results/skills/planner-generator-evaluator-v2.tgz",
+    "sha256": "44c965c0545d9cd435cd0f2bd40ff0c1a820e79d230daf4c1ecb60f9f47ade1b",
+    "folderMatchesMetadata": true
+  },
+  {
+    "source": "executor-skill",
+    "name": "executor-skill",
+    "archive": "results/skills/executor-skill.tgz",
+    "sha256": "c19f6350635ad74c46f3449228fb59a905b87a531a9a97d928c674762020deb4",
+    "folderMatchesMetadata": true
+  }
+]

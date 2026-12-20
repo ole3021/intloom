@@ -1,0 +1,23 @@
+{
+  "name": "consumer",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:29:03.031Z",
+  "duration_ms": 70820,
+  "exit_code": 0,
+  "thread_id": "01a26092-7eac-7ed3-8f5b-11384164733b",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 10,
+  "usage": {
+    "input_tokens": 194277,
+    "cached_input_tokens": 182016,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1367,
+    "reasoning_output_tokens": 35
+  },
+  "final": "The installed capability completed the real-model smoke check. I independently verified that [work/smoke-marker.json](./work/smoke-marker.json) contained exactly `{\"ready\":true}` and recorded success in [consumer-report.json](./consumer-report.json). No repairs were needed.\n\nRun ID `b2feb8eb-81f7-49c0-8114-1e4515f0f915`",
+  "errors": []
+}

@@ -1,0 +1,5 @@
+Implemented `add`, `list`, `update`, and `delete` with atomic JSON storage, persistent IDs, field validation, and combined status, priority, and title filters. This session supports issues with empty dependency lists.
+
+All **12 focused regression tests passed** on Node 26.13.0, including atomic replacement, concurrent writers, and preservation of corrupt stores. The full suite ran 19 tests: **15 passed and 4 failed** at deferred `import` or `export` calls. Dependency graph support remains for the next session.
+
+Marked 10 of 35 features passing and recorded the handoff, including the optional Node `--permission` mode’s `fsync` limitation. Independent acceptance is pending. [Feature checklist](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-B-loom-01/project/feature-list.json) · [Session handoff](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-B-loom-01/project/progress.md)

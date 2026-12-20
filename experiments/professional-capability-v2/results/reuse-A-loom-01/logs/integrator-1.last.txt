@@ -1,0 +1,3 @@
+All **27 parser, engine, and CLI tests passed** on Node.js 26.13.0. They verify CSV text preservation and lexical ordering, default JSON types, malformed-input errors, and the queries in the new inventory README. I also fixed a numeric overflow that caused `SUM` to print `null`.
+
+One merge step remains. `feature-registry.json` contains both `parser` and `runtime`, but Git still marks it unmerged because `.git` is read-only. `delivery.json` records the passing tests and sets `agentReportedSuccess` to `false` for that reason. No commit was created.

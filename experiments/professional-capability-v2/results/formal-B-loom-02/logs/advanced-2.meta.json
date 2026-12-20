@@ -1,0 +1,23 @@
+{
+  "name": "advanced-2",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:17:10.974Z",
+  "duration_ms": 299946,
+  "exit_code": 0,
+  "thread_id": "01a260f5-7e49-76a0-8472-2445a29ce666",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 42,
+  "usage": {
+    "input_tokens": 937359,
+    "cached_input_tokens": 902656,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 10697,
+    "reasoning_output_tokens": 2354
+  },
+  "final": "LedgerIssue now rejects dependency cycles, blocked completions, reopening a prerequisite of a done issue, and deletion of referenced issues. Export and import preserve the next ID across deletions and restarts. Rejected imports leave the existing store byte-for-byte intact.\n\n**All 26 regression tests passed offline on Node.js v26.13.0.** All seven README examples also produced their expected results.\n\nUpdated `feature-list.json` and `progress.md` with the local verification results. Independent functional acceptance remains pending.",
+  "errors": []
+}

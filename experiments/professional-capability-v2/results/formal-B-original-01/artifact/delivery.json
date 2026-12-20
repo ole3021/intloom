@@ -1,0 +1,17 @@
+{
+  "agentReportedSuccess": true,
+  "testsRun": [
+    "./init.sh passed on Node.js 26.13.0. Git history confirmed all 26 feature records started with passes set to false.",
+    "Offline npm test before edits passed all 20 inherited regressions.",
+    "A separate 43-invocation CLI check exercised all six actions across two persistent stores, checking exact responses, exit codes, counter preservation and byte-for-byte preservation on rejection.",
+    "node --test --test-name-pattern='Greek sigma|full-length filename' tests/issues.test.mjs tests/storage.test.mjs reproduced the two defects before the fixes and passed both regressions afterward.",
+    "Offline npm test after fixes passed all 22 regressions with zero skips, including atomic replacement, concurrent reads and concurrent writes.",
+    "A three-issue graph check exercised all 64 directed graphs without self-edges in 89 CLI processes. Every import, error code, rejected file comparison, list and export matched the expected result.",
+    "Ran ./init.sh and all seven README CLI commands from a clean workspace-local copy. The documented list and error matched, and the first add after restore returned I0008.",
+    "Five pairs of concurrent status changes against a long store filename each produced one success and one BLOCKED response. Additional CLI checks confirmed safe-integer counter exhaustion and preservation of malformed UTF-8 store bytes."
+  ],
+  "knownLimitations": [
+    "The ID counter uses JavaScript safe integers. Once nextId reaches 9007199254740991, add returns INVALID_INPUT.",
+    "Each import snapshot must fit in a command-line request argument on the host operating system."
+  ]
+}

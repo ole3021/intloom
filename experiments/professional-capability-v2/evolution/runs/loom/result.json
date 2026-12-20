@@ -1,0 +1,543 @@
+{
+  "group": "loom",
+  "package": "@professional-v2/parallel-agent-engineering-loom",
+  "version": "1.0.1",
+  "executionType": "real_model_upgrade_smoke",
+  "modelRequested": "gpt-6.2-sol",
+  "reasoningEffortRequested": "xhigh",
+  "exactProviderSnapshotVersion": null,
+  "startedAt": "2026-12-10T15:34:13.473Z",
+  "durationMs": 19181,
+  "exitCode": 0,
+  "marker": {
+    "ready": true
+  },
+  "markerVerified": true,
+  "agents": [
+    {
+      "name": "smoke-1",
+      "model_requested": "gpt-6.2-sol",
+      "model_version": null,
+      "reasoning_effort": "xhigh",
+      "execution_type": "real_model",
+      "started_at": "2026-12-10T15:34:13.769Z",
+      "duration_ms": 18860,
+      "exit_code": 0,
+      "thread_id": "01a26097-3c7f-7961-8652-32777d0232a6",
+      "completed_turns": 1,
+      "model_requests": null,
+      "tool_calls": 3,
+      "usage": {
+        "input_tokens": 71992,
+        "cached_input_tokens": 61312,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 333,
+        "reasoning_output_tokens": 0
+      },
+      "final": "Created [smoke-marker.json](/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/work/smoke-marker.json). Node.js verified that its exact contents are `{\"ready\":true}` and that it parses as valid JSON.",
+      "errors": [],
+      "observedConfiguration": {
+        "verified": true,
+        "source": "matching Codex session turn_context metadata only",
+        "turnContexts": [
+          {
+            "model": "gpt-6.2-sol",
+            "effort": "xhigh",
+            "approvalPolicy": "never",
+            "sandbox": "workspace-write"
+          }
+        ],
+        "exactProviderSnapshotVersion": null
+      }
+    }
+  ],
+  "passed": true,
+  "input": {
+    "caseId": "A",
+    "workspace": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/work",
+    "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/logs",
+    "model": "gpt-6.2-sol",
+    "effort": "xhigh",
+    "gitCommits": false,
+    "smoke": true
+  },
+  "launcher": {
+    "executable": "/Users/ole3021/.local/share/fnm/node-versions/v26.13.0/installation/bin/node",
+    "args": [
+      "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/harness/kernel-driver.mjs",
+      "start",
+      "--built",
+      "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@professional-v2/parallel-agent-engineering-loom",
+      "--work-dir",
+      "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/work",
+      "--data-dir",
+      "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/kernel-data",
+      "--input-file",
+      "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/input.json",
+      "--env",
+      "HOME",
+      "--kernel-module",
+      "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@intloom/kernel/dist/index.js"
+    ]
+  },
+  "professionalRuleEffectVerified": false,
+  "kernel": {
+    "mode": "start",
+    "driverPid": 71885,
+    "begunAt": "2026-12-10T15:34:13.496Z",
+    "observedAt": "2026-12-10T15:34:32.642Z",
+    "elapsedMs": 19145.080708999998,
+    "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+    "dataDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/kernel-data",
+    "workDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/work",
+    "kernelModule": "file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@intloom/kernel/dist/index.js",
+    "environmentNames": [
+      "HOME"
+    ],
+    "record": {
+      "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+      "loom": {
+        "name": "@professional-v2/parallel-agent-engineering-loom",
+        "version": "1.0.1",
+        "schemaVersion": "0.6",
+        "source": "local-build",
+        "directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@professional-v2/parallel-agent-engineering-loom"
+      },
+      "input": {
+        "caseId": "A",
+        "workspace": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/work",
+        "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/logs",
+        "model": "gpt-6.2-sol",
+        "effort": "xhigh",
+        "gitCommits": false,
+        "smoke": true
+      },
+      "entryKind": "code",
+      "owner": {
+        "id": "d2707c9e-4508-451b-ba1e-bfe66d498ae6",
+        "pid": 71885
+      },
+      "workDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/work",
+      "tempDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/kernel-data/looms/local%3Abf8943fa0e1a1ce2a3e0b3ada271ccfeb80279416777b73f205ef46b199e6570/runs/c47783f1-c68a-4368-a062-ed1923aa8cf9/temp",
+      "phase": "finished",
+      "createdAt": "2026-12-10T15:34:13.654Z",
+      "updatedAt": "2026-12-10T15:34:32.641Z",
+      "processes": [],
+      "questions": [],
+      "declaredOutputs": {},
+      "files": [],
+      "cleanupFailures": [],
+      "entryExeId": "10f6e6cc-a790-421c-836d-2a050f99b113",
+      "inputResources": {},
+      "result": {
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "execution": {
+          "status": "succeeded"
+        },
+        "files": [],
+        "outputs": {
+          "status": "none",
+          "issues": [],
+          "result": {},
+          "current": {}
+        },
+        "value": {
+          "case_id": "A",
+          "execution_type": "real_model_smoke",
+          "phase": null
+        }
+      }
+    },
+    "exes": [
+      {
+        "kind": "code",
+        "input": {
+          "caseId": "A",
+          "workspace": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/work",
+          "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/logs",
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh",
+          "smoke": true,
+          "gitCommits": false
+        },
+        "metadata": {
+          "context": {
+            "kernel": {
+              "version": "0.6.0"
+            },
+            "loom": {
+              "name": "@professional-v2/parallel-agent-engineering-loom",
+              "version": "1.0.1",
+              "schemaVersion": "0.6"
+            },
+            "runtime": {
+              "locale": "en-US",
+              "timeZone": "Asia/Shanghai",
+              "platform": "darwin",
+              "arch": "arm64",
+              "nodeVersion": "26.13.0"
+            }
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "exeId": "10f6e6cc-a790-421c-836d-2a050f99b113",
+        "mode": "run",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "package": {
+          "name": "@professional-v2/parallel-agent-engineering-loom",
+          "version": "1.0.1"
+        },
+        "createdAt": "2026-12-10T15:34:13.740Z",
+        "completion": {
+          "result": {
+            "status": "succeeded"
+          },
+          "completedAt": "2026-12-10T15:34:32.640Z",
+          "value": {
+            "case_id": "A",
+            "execution_type": "real_model_smoke",
+            "phase": null
+          }
+        }
+      }
+    ],
+    "history": [
+      {
+        "type": "created",
+        "data": {
+          "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+          "loom": {
+            "name": "@professional-v2/parallel-agent-engineering-loom",
+            "version": "1.0.1",
+            "schemaVersion": "0.6",
+            "source": "local-build",
+            "directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@professional-v2/parallel-agent-engineering-loom"
+          },
+          "input": {
+            "caseId": "A",
+            "workspace": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/work",
+            "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/logs",
+            "model": "gpt-6.2-sol",
+            "effort": "xhigh",
+            "gitCommits": false,
+            "smoke": true
+          },
+          "entryKind": "code",
+          "owner": {
+            "id": "d2707c9e-4508-451b-ba1e-bfe66d498ae6",
+            "pid": 71885
+          },
+          "workDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/work",
+          "tempDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/kernel-data/looms/local%3Abf8943fa0e1a1ce2a3e0b3ada271ccfeb80279416777b73f205ef46b199e6570/runs/c47783f1-c68a-4368-a062-ed1923aa8cf9/temp",
+          "phase": "preparing",
+          "createdAt": "2026-12-10T15:34:13.654Z",
+          "updatedAt": "2026-12-10T15:34:13.654Z",
+          "processes": [],
+          "questions": [],
+          "declaredOutputs": {},
+          "files": [],
+          "cleanupFailures": []
+        },
+        "at": "2026-12-10T15:34:13.654Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 1
+      },
+      {
+        "type": "process",
+        "data": {
+          "process": {
+            "kind": "execution",
+            "pid": 71887
+          },
+          "active": true
+        },
+        "at": "2026-12-10T15:34:13.665Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 2
+      },
+      {
+        "type": "boundary",
+        "data": {
+          "boundary": "entry.input.schema",
+          "outcome": {
+            "status": "started"
+          }
+        },
+        "at": "2026-12-10T15:34:13.729Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 3
+      },
+      {
+        "type": "boundary",
+        "data": {
+          "boundary": "entry.input.schema",
+          "outcome": {
+            "status": "succeeded"
+          }
+        },
+        "at": "2026-12-10T15:34:13.730Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 4
+      },
+      {
+        "type": "boundary",
+        "data": {
+          "boundary": "input.json",
+          "outcome": {
+            "status": "started"
+          }
+        },
+        "at": "2026-12-10T15:34:13.731Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 5
+      },
+      {
+        "type": "boundary",
+        "data": {
+          "boundary": "input.json",
+          "outcome": {
+            "status": "succeeded"
+          }
+        },
+        "at": "2026-12-10T15:34:13.731Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 6
+      },
+      {
+        "type": "exe",
+        "data": {
+          "exeId": "10f6e6cc-a790-421c-836d-2a050f99b113",
+          "action": "created"
+        },
+        "at": "2026-12-10T15:34:13.740Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 7
+      },
+      {
+        "type": "phase",
+        "data": {
+          "phase": "running"
+        },
+        "at": "2026-12-10T15:34:13.741Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 8
+      },
+      {
+        "type": "boundary",
+        "data": {
+          "boundary": "code.fn",
+          "outcome": {
+            "status": "started"
+          },
+          "exeId": "10f6e6cc-a790-421c-836d-2a050f99b113"
+        },
+        "at": "2026-12-10T15:34:13.742Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 9
+      },
+      {
+        "type": "process",
+        "data": {
+          "process": {
+            "kind": "command",
+            "pid": 71888
+          },
+          "active": true
+        },
+        "at": "2026-12-10T15:34:13.745Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 10
+      },
+      {
+        "type": "process",
+        "data": {
+          "process": {
+            "kind": "command",
+            "pid": 71888
+          },
+          "active": false
+        },
+        "at": "2026-12-10T15:34:32.632Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 11
+      },
+      {
+        "type": "boundary",
+        "data": {
+          "boundary": "code.fn",
+          "outcome": {
+            "status": "succeeded"
+          },
+          "exeId": "10f6e6cc-a790-421c-836d-2a050f99b113"
+        },
+        "at": "2026-12-10T15:34:32.633Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 12
+      },
+      {
+        "type": "boundary",
+        "data": {
+          "boundary": "raw-output.json",
+          "outcome": {
+            "status": "started"
+          },
+          "exeId": "10f6e6cc-a790-421c-836d-2a050f99b113"
+        },
+        "at": "2026-12-10T15:34:32.634Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 13
+      },
+      {
+        "type": "boundary",
+        "data": {
+          "boundary": "raw-output.json",
+          "outcome": {
+            "status": "succeeded"
+          },
+          "exeId": "10f6e6cc-a790-421c-836d-2a050f99b113"
+        },
+        "at": "2026-12-10T15:34:32.634Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 14
+      },
+      {
+        "type": "boundary",
+        "data": {
+          "boundary": "component.output.schema",
+          "outcome": {
+            "status": "started"
+          },
+          "exeId": "10f6e6cc-a790-421c-836d-2a050f99b113"
+        },
+        "at": "2026-12-10T15:34:32.634Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 15
+      },
+      {
+        "type": "boundary",
+        "data": {
+          "boundary": "component.output.schema",
+          "outcome": {
+            "status": "succeeded"
+          },
+          "exeId": "10f6e6cc-a790-421c-836d-2a050f99b113"
+        },
+        "at": "2026-12-10T15:34:32.635Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 16
+      },
+      {
+        "type": "boundary",
+        "data": {
+          "boundary": "output.json",
+          "outcome": {
+            "status": "started"
+          },
+          "exeId": "10f6e6cc-a790-421c-836d-2a050f99b113"
+        },
+        "at": "2026-12-10T15:34:32.635Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 17
+      },
+      {
+        "type": "boundary",
+        "data": {
+          "boundary": "output.json",
+          "outcome": {
+            "status": "succeeded"
+          },
+          "exeId": "10f6e6cc-a790-421c-836d-2a050f99b113"
+        },
+        "at": "2026-12-10T15:34:32.636Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 18
+      },
+      {
+        "type": "process",
+        "data": {
+          "process": {
+            "kind": "execution",
+            "pid": 71887
+          },
+          "active": false
+        },
+        "at": "2026-12-10T15:34:32.639Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 19
+      },
+      {
+        "type": "phase",
+        "data": {
+          "phase": "finalizing"
+        },
+        "at": "2026-12-10T15:34:32.640Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 20
+      },
+      {
+        "type": "exe",
+        "data": {
+          "exeId": "10f6e6cc-a790-421c-836d-2a050f99b113",
+          "action": "completed"
+        },
+        "at": "2026-12-10T15:34:32.640Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 21,
+        "exeId": "10f6e6cc-a790-421c-836d-2a050f99b113"
+      },
+      {
+        "type": "finished",
+        "data": {
+          "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+          "execution": {
+            "status": "succeeded"
+          },
+          "files": [],
+          "outputs": {
+            "status": "none",
+            "issues": [],
+            "result": {},
+            "current": {}
+          },
+          "value": {
+            "case_id": "A",
+            "execution_type": "real_model_smoke",
+            "phase": null
+          }
+        },
+        "at": "2026-12-10T15:34:32.641Z",
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "historyId": 22
+      }
+    ],
+    "outcome": {
+      "status": "ready",
+      "outcome": {
+        "runId": "c47783f1-c68a-4368-a062-ed1923aa8cf9",
+        "workDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/work",
+        "status": {
+          "kind": "ended",
+          "reason": "completed"
+        },
+        "value": {
+          "case_id": "A",
+          "execution_type": "real_model_smoke",
+          "phase": null
+        },
+        "files": [],
+        "outputs": {
+          "status": "none",
+          "issues": [],
+          "result": {},
+          "current": {}
+        }
+      }
+    }
+  }
+}

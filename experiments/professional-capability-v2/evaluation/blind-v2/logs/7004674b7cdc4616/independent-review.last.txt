@@ -1,0 +1,3 @@
+[assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-7004674b7cdc4616-CqqNei/assessment.json) is written and validated. Professional quality, visual quality and usability each scored **4/5**.
+
+All 19 supplied functional checks passed. The review found three minor issues: switching tasks can discard an unsaved edit, a failed storage read can make all 60 hours appear available, and tall mobile task rows make the list slower to scan.

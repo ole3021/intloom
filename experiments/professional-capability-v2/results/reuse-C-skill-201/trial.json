@@ -1,0 +1,93 @@
+{
+  "id": "reuse-C-skill-201",
+  "case_id": "C",
+  "group_id": "skill",
+  "repetition": 1,
+  "cohort": "browser-opera-v2",
+  "distribution": {
+    "name": "@professional-v2/planner-generator-evaluator-skill",
+    "version": "1.0.2",
+    "manifest_sha256": "0ef70cd2c8f5aab54f1f3b13f7843b998f2c1a8f48dd2e4d756da6ed7693245e",
+    "harness_sha256": "0e79efa07642d343cf068bf22c4d14f7b1bebf785082c8cf8e5a8e6ecc136366",
+    "visual_sha256": "f44e3273d15b82b0c5dc1b6e8454055ae126c47679fa9b4a98de9641e8027897"
+  },
+  "execution_type": "real_model_reuse",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T17:32:05.629Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-skill-201/project",
+  "package": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-skill",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 0,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": null,
+  "execution_duration_ms": 2154693,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "acceptance": {
+    "kind": "independent_blackbox",
+    "passed": true,
+    "passed_checks": 23,
+    "total_checks": 23,
+    "failed_checks": 0,
+    "evaluator_exit": 0
+  },
+  "agent_reported": {
+    "agentReportedSuccess": true,
+    "testsRun": [
+      "npm test on Node.js v26.13.0 passed all 19 regressions.",
+      "Two new Node handler tests reproduced draft loss before the correction and passed afterward. Cancel restores all five fields after switching between saved assignments, leaves the saved rows intact and allows the draft to be saved as a new record. Saving an edit preserves its ID and restores the new draft with the current suggested week.",
+      "A Node handler test combined title, assignee and status filters in 2026-W53. One row remained visible and the team load stayed at 27.5/60 h. The export handler supplied a .csv filename and a Blob with the exact header, all three source assignments and correct escaping of a multiline title containing a comma and quotes.",
+      "The same handler test duplicated that filtered week into a populated 2027-W01. It verified the persisted target week, intact original and target records, three fresh planned copies, cleared filters, four visible assignments and a team load of 34.5/60 h.",
+      "A Node stylesheet check verified that the media rules at 390 px specify 12 px text for the assignment count and workspace status, 16 px page gutters and a flexible masthead grid."
+    ],
+    "knownLimitations": [
+      "Browser interaction and capture are owned by the parent harness. Acceptance and the professional and usability scores remain pending. A fresh 390 px capture is needed to check the enlarged labels and horizontal fit.",
+      "For the parent interaction record, use the 2026-W53 fixture in plan.json. Start a new draft, edit a saved row and cancel. Check the restored draft and original row, then save a separate edit and verify it after reload.",
+      "Combine a mixed-case title search with Mei and planned. Check that one row is visible and team load stays at 27.5/60 h. Inspect the actual downloaded CSV for all three source rows and correct quoting. While filtered, duplicate into the populated 2027-W01 and capture its cleared filters, four assignments and 34.5/60 h team load."
+    ]
+  },
+  "internal_acceptance": {
+    "accepted": false,
+    "scores": {
+      "professional": null,
+      "visual": 4.75,
+      "usability": null
+    },
+    "defects": [
+      {
+        "severity": "minor",
+        "description": "The hours field suggests an invalid value and keeps its error after the user corrects it.",
+        "evidence": "The empty form shows 0 as the hours placeholder. In a Node test of the production submit handler, entering 0 correctly prevented a save. Changing it to 30 left the error visible and aria-invalid set to true until a second submission. That submission saved the assignment and updated Alex’s load to 30."
+      },
+      {
+        "severity": "minor",
+        "description": "The studio descriptor and workspace indicator are cramped in the mobile masthead.",
+        "evidence": "Both labels wrap to two short lines beside the wordmark at 390px. The capacity grid, filters and editor fit the same width without horizontal scrolling. The visual score averages 5 for hierarchy and typography, 5 for spacing and alignment, 5 for color and contrast, and 4 for desktop and mobile composition. The desktop ledger and editor align under the capacity band, and Alex’s six-hour overload is legible in both text and color."
+      }
+    ],
+    "requestedChanges": [
+      "Use a positive example for estimated hours. After a failed submission, clear the field’s error message and aria-invalid state when its value becomes valid, preserving any errors on other fields.",
+      "Adjust the 390px masthead so the workspace indicator can be read on one line, for example by placing the studio descriptor beneath the wordmark.",
+      "Complete browser sign-off in the parent harness by editing an assignment, applying combined filters and downloading the selected week’s CSV while a task is hidden. Check the updated capacity and downloaded rows. The supplied browser evidence covers creation, overload, reload and mobile layout. All 19 repository tests passed, and independent Node checks covered validation, CRUD, filtering, CSV contents, persistence and repeated ISO-year rollover duplication. Browser evidence for editing, filtering and export is still missing, so acceptance and the two interaction-dependent scores are pending."
+    ]
+  },
+  "duration_ms": 2157786,
+  "finished_at": "2026-12-10T18:08:03.415Z",
+  "completed_agent_sessions": 7,
+  "started_agent_sessions": 7,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 3495136,
+    "cached_input_tokens": 3264000,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 75685,
+    "reasoning_output_tokens": 26473
+  },
+  "token_usage_completeness": "complete_cli_reported_sessions",
+  "tool_calls": 154
+}

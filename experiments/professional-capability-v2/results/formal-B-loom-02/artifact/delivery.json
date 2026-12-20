@@ -1,0 +1,15 @@
+{
+  "agentReportedSuccess": true,
+  "testsRun": [
+    "Before edits on Node v26.13.0: ./init.sh exited 0 and offline npm test passed all 26 inherited regressions.",
+    "node --test --test-name-pattern='Greek sigma' tests/core.test.mjs reproduced the Unicode query defect and passed after the fix.",
+    "A separate 53-process CLI lifecycle check passed for all six actions, malformed JSON, corrupt stores, dependency cycles, blocked reopening, referenced deletion, invalid import atomicity, export/import restoration and ID allocation after deletion.",
+    "All 144 two-issue graph and status combinations produced the expected import result. The 121 rejected imports preserved the prior store bytes.",
+    "In a clean workspace-local copy with no node_modules, ./init.sh, seven documented CLI examples and an export of the restored store passed.",
+    "Final offline npm test exited 0 with 27 passed, 0 failed and 0 skipped."
+  ],
+  "knownLimitations": [
+    "Each request must fit in a single command-line argument. The operating system sets the size limit for imports.",
+    "Snapshot counters use positive JavaScript safe integers. Adding an issue requires that the incremented nextId also be a safe integer."
+  ]
+}

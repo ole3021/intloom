@@ -1,113 +1,114 @@
-import looms from "./data/looms.json";
+import { globSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "@rspress/core";
-import worker from "./worker.mjs";
+import { parseCatalog } from "./config/catalog.ts";
+import { documentation, readingFiles, repository } from "./config/docs.ts";
+import { indexSitePages } from "./config/search.ts";
+import { homeCopy, subtitleText } from "./content/home.ts";
+
+const site = fileURLToPath(new URL("./", import.meta.url));
+const docs = documentation();
+const zhDocs = documentation("zh");
+const catalogFile = resolve(site, "data/looms.yaml");
+const manifestPackages = ["compiler", "loom-sdk"];
+// Rspress tracks document files, but custom page data also changes the search index URL.
+const indexInputs = [
+  catalogFile,
+  resolve(site, "content/home.ts"),
+  resolve(site, "content/catalog.ts"),
+  resolve(repository, "apps/cli/package.json"),
+  ...globSync("examples/*/package.json", { cwd: repository }).map((file) =>
+    resolve(repository, file),
+  ),
+];
 
 export default defineConfig({
-  root: "pages",
-  outDir: "dist",
-  title: "IntLoom",
+  root: repository,
+  outDir: resolve(site, "dist"),
+  themeDir: resolve(site, "theme"),
+  title: "Intloom",
   lang: "en",
   locales: [
     {
       lang: "en",
       label: "English",
-      description: "Package and run reusable Looms with IntLoom.",
+      description: `${homeCopy.en.headline} ${subtitleText("en")}`,
     },
     {
       lang: "zh",
       label: "简体中文",
-      description: "使用 IntLoom 开发、分发和运行可复用的 Loom 能力包。",
+      description: `${homeCopy.zh.headline}${subtitleText("zh")}`,
     },
   ],
-  logoHref: "/",
-  languageParity: { enabled: true, include: ["docs"] },
-  description: "Package, share and run agentic capabilities as Looms.",
   icon: new URL("./assets/favicon.svg", import.meta.url).href,
-  route: { cleanUrls: true, localeRedirect: "never" },
+  route: { exclude: ["**/*"], cleanUrls: true, localeRedirect: "never" },
+  markdown: { link: { checkDeadLinks: { excludes: ["package.json"] } } },
+  themeConfig: {
+    darkMode: "force-dark",
+    sidebar: Object.fromEntries(
+      ["/docs/", "/examples/", "/packages/", "/apps/cli/"].flatMap((prefix) => [
+        [prefix, docs.sidebar],
+        [`/zh${prefix}`, zhDocs.sidebar],
+      ]),
+    ),
+  },
   builderConfig: {
-    server: {
-      host: "127.0.0.1",
-      setup({ server }) {
-        server.middlewares.use(async (req, res, next) => {
-          const url = new URL(req.url ?? "/", "http://localhost");
-          if (
-            url.pathname !== "/api/releases" &&
-            !url.pathname.startsWith("/download/studio/")
-          )
-            return next();
-          try {
-            const response = await worker.fetch(
-              new Request(url, { method: req.method ?? "GET" }),
-              {},
-            );
-            res.writeHead(
-              response.status,
-              Object.fromEntries(response.headers),
-            );
-            res.end(await response.text());
-          } catch (error) {
-            next(error);
-          }
-        });
+    server: { host: "127.0.0.1", publicDir: false, htmlFallback: false },
+    performance: {
+      buildCache: { buildDependencies: indexInputs },
+    },
+    dev: {
+      lazyCompilation: false,
+      watchFiles: {
+        paths: [
+          ...readingFiles.map((pattern) => resolve(repository, pattern)),
+          resolve(site, "i18n/zh/**/*.md"),
+          ...indexInputs,
+        ],
+        type: "restart",
+        events: ["add", "unlink", "change"],
       },
     },
-    dev: { lazyCompilation: false },
-    // Rspack can abort when restoring cached developer routes after a page change.
-    ...(process.env.NODE_ENV === "development" && {
-      performance: { buildCache: false },
-    }),
+    output: {
+      copy: manifestPackages.flatMap((pkg) =>
+        ["", "zh/"].map((prefix) => ({
+          from: resolve(repository, "packages", pkg, "package.json"),
+          to: `${prefix}packages/${pkg}/package.json`,
+        })),
+      ),
+    },
+    tools: {
+      rspack: {
+        module: {
+          rules: [
+            {
+              test: /looms\.yaml$/,
+              type: "json",
+              parser: { parse: parseCatalog },
+            },
+          ],
+        },
+      },
+    },
   },
   plugins: [
     {
-      name: "index-custom-pages",
+      name: "site-pages",
+      addPages() {
+        const publicPages = ["en", "zh"].flatMap((lang) =>
+          ["index", "looms"].map((name) => ({
+            routePath:
+              (lang === "zh" ? "/zh/" : "/") + (name === "index" ? "" : name),
+            filepath: resolve(site, "pages", lang, `${name}.tsx`),
+          })),
+        );
+        return [...publicPages, ...docs.pages, ...zhDocs.pages];
+      },
       modifySearchIndexData(pages) {
-        // Rspress extracts Markdown headings automatically; both site pages use JSX.
-        for (const page of pages) {
-          if (page.routePath !== "/" && page.routePath !== "/looms") continue;
-          const home = page.routePath === "/";
-          page.title = home ? "IntLoom" : "Loom index";
-          const sections: [string, string, string][] = home
-            ? [
-                [
-                  "principle",
-                  "The operating principle",
-                  "Agents bring intelligence. Looms deliver results.",
-                ],
-                [
-                  "features",
-                  "What makes a Loom",
-                  "A complete executable capability. Composable execution, flexible orchestration, defined outcomes, managed execution, and reuse across people, applications, and agents.",
-                ],
-                [
-                  "cli",
-                  "Install the CLI",
-                  "Start the local service with npx intloom startup or install the CLI globally. Install and run the meeting-notes Loom.",
-                ],
-                [
-                  "client",
-                  "IntLoom Studio",
-                  "Download Studio for macOS, Windows and Linux from GitHub Releases.",
-                ],
-                [
-                  "author",
-                  "Create a Loom",
-                  "Build a Loom with your coding agent.",
-                ],
-              ]
-            : looms.map((loom) => [
-                `loom-${loom.name.split("/").at(-1)}`,
-                loom.title,
-                [loom.summary, loom.name, loom.kind, ...loom.tags].join(" "),
-              ]);
-          page.content = "";
-          page.toc = sections.map(([id, text, body]) => {
-            const charIndex = page.content.length;
-            page.content += `\n${body}\n\n`;
-            return { id, text, charIndex, depth: 2 };
-          });
-        }
+        const catalog = parseCatalog(readFileSync(catalogFile, "utf8"));
+        indexSitePages(pages, catalog);
       },
     },
   ],
-  themeConfig: { darkMode: "force-dark" },
 });

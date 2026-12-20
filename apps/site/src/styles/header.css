@@ -1,0 +1,110 @@
+.site-header {
+  display: flex;
+  height: var(--site-header-height);
+  margin-inline: var(--site-rail-width);
+  border: 1px solid var(--site-color-border);
+  background: var(--site-color-background);
+  font: var(--site-type-control);
+  position: sticky;
+  top: 0;
+  z-index: var(--rp-z-index-nav, 60);
+}
+.site-header nav {
+  display: flex;
+}
+.site-header > :is(.site-brand, button) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.3em;
+  text-decoration: none;
+}
+.site-header > :is(a, button),
+.site-header nav a {
+  padding-inline: clamp(5px, 1vw, 15px);
+  color: var(--site-color-muted);
+  border: 0;
+  border-right: 1px solid var(--site-color-border);
+  white-space: nowrap;
+  font: inherit;
+}
+.site-header > a:last-child {
+  border-right: 0;
+}
+.site-brand img {
+  width: 36px;
+  height: auto;
+}
+.site-header button.rp-search-button {
+  margin-left: auto;
+  min-width: 0;
+  height: auto;
+  border: 0;
+  border-inline: 1px solid var(--site-color-border);
+}
+.site-header .rp-search-button:hover {
+  color: var(--site-color-accent);
+}
+.site-header nav [aria-current] {
+  background: var(--site-color-surface);
+}
+.site-header .language-switch {
+  min-inline-size: var(--site-control-size);
+  gap: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.language-switch [aria-hidden] {
+  color: var(--site-color-accent);
+}
+.language-code {
+  inline-size: 2ch;
+  text-align: center;
+}
+.site-header .language-switch:disabled {
+  color: var(--site-color-muted);
+  cursor: default;
+  opacity: 0.7;
+}
+.site-header :focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 640px) {
+  .site-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4.5rem 5.5rem;
+    grid-template-rows: repeat(2, 1fr);
+  }
+  .site-header nav {
+    grid-column: 2 / -1;
+  }
+  .site-header > a,
+  .site-header nav a {
+    padding-inline: clamp(4px, 1.5vw, 8px);
+  }
+  .site-header nav a {
+    flex: 1;
+  }
+  .site-header a.site-brand,
+  .site-header .rp-search-button {
+    justify-content: start;
+    padding-inline: var(--site-spacing-03);
+  }
+  .site-brand img {
+    width: 24px;
+  }
+  .site-header button.rp-search-button {
+    width: 100%;
+    border-left: 0;
+    border-top: 1px solid var(--site-color-border);
+  }
+  .site-header .rp-search-button__word {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .site-header > :is(button, a:last-child) {
+    border-top: 1px solid var(--site-color-border);
+  }
+}

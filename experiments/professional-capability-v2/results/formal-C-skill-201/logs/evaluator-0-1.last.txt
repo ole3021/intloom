@@ -1,0 +1,5 @@
+**Acceptance withheld.** All 17 project tests passed. An independent check found that adding a valid `1e-15` hours to Alex’s 24-hour load leaves the summary at “At capacity” and misses the overload.
+
+Visual quality scored **4.5/5**. Professional quality and usability remain unscored because the supplied browser evidence covers creation, reload, and mobile layout but omits editing, filtering, and CSV download.
+
+The four minor findings, supporting evidence, and requested changes are recorded in [review-0.json](./review-0.json).

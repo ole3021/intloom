@@ -1,0 +1,23 @@
+{
+  "name": "runtime-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T16:51:02.894Z",
+  "duration_ms": 274508,
+  "exit_code": 0,
+  "thread_id": "01a260dd-90b9-7c01-b55c-e4b63393e42f",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 15,
+  "usage": {
+    "input_tokens": 326748,
+    "cached_input_tokens": 295808,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 10400,
+    "reasoning_output_tokens": 4548
+  },
+  "final": "Implemented the StreamQL engine and CLI, added 14 regression tests, and set `feature-registry.json` to `{\"modules\":[\"runtime\"]}`. CLI argument, file-read, and JSON errors use `QUERY_TYPE_ERROR`, as does a numeric `SUM` overflow.\n\nAll 14 tests passed on Node.js 26.13.0 using a temporary parser stub that returned known ASTs. I removed the stub and verified cleanup. End-to-end SQL parsing remains unverified until the independent parser is integrated.",
+  "errors": []
+}

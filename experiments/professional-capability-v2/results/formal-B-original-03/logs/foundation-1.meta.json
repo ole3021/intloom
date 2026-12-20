@@ -1,0 +1,23 @@
+{
+  "name": "foundation-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:52:27.696Z",
+  "duration_ms": 477260,
+  "exit_code": 0,
+  "thread_id": "01a26115-ca62-7021-8ca3-399bf34475a0",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 42,
+  "usage": {
+    "input_tokens": 1041919,
+    "cached_input_tokens": 1010176,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 19158,
+    "reasoning_output_tokens": 7591
+  },
+  "final": "Implemented persistent `add`, `list`, `update`, and `delete` for independent issues, including field validation, monotonic IDs, and combined status, priority, and title filters. Mutations atomically replace the JSON store. A sibling `.lock` file serializes concurrent writers.\n\nAll 13 session regressions passed on Node.js 26.13.0, including rollback after a failed rename, recovery after a killed writer, and 12 simultaneous adds. The full suite reported **15 passed and 3 failed**. Those three tests reach dependency graphs or snapshot transfer, which are deferred to the next session.\n\nMarked five verified features passing and recorded the evidence in [progress.md](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-original-03/project/progress.md). Independent acceptance is pending.",
+  "errors": []
+}

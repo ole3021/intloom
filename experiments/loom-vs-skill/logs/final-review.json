@@ -1,0 +1,149 @@
+{
+  "reviewedAtUtc": "2026-12-10T14:17:10.330326+00:00",
+  "scope": "Experiment delivery snapshot only. live-v2 may still be running; no final model-success inference. Root final reports may not yet exist.",
+  "markdownLinks": {
+    "filesChecked": 31,
+    "relativeLinksChecked": 69,
+    "missing": [
+      {
+        "file": "README.md",
+        "target": "reports/executive-summary.md",
+        "exists": false
+      },
+      {
+        "file": "README.md",
+        "target": "reports/comparative-analysis.md",
+        "exists": false
+      },
+      {
+        "file": "reports/research-report.md",
+        "target": "comparative-analysis.md",
+        "exists": false
+      }
+    ],
+    "anchorsVerified": false
+  },
+  "nodeSyntax": {
+    "filesChecked": 41,
+    "passed": 41,
+    "failures": [],
+    "excluded": [
+      "results",
+      "logs",
+      "runs",
+      "dist",
+      "node_modules"
+    ]
+  },
+  "json": {
+    "validJsonFiles": 505,
+    "validJsonlFiles": 25,
+    "jsonlWithJsonExtension": [
+      {
+        "path": "logs/live-planner-generator-evaluator-B-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "records": 5,
+        "extensionMatches": false
+      },
+      {
+        "path": "logs/live-v2-planner-generator-evaluator-B-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "records": 3,
+        "extensionMatches": false
+      },
+      {
+        "path": "logs/live-long-running-agents-B-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "records": 2,
+        "extensionMatches": false
+      },
+      {
+        "path": "logs/live-long-running-agents-C-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "records": 2,
+        "extensionMatches": false
+      },
+      {
+        "path": "logs/live-v2-planner-generator-evaluator-C-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "records": 3,
+        "extensionMatches": false
+      },
+      {
+        "path": "logs/live-planner-generator-evaluator-C-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "records": 5,
+        "extensionMatches": false
+      },
+      {
+        "path": "logs/live-v2-planner-generator-evaluator-D-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "records": 3,
+        "extensionMatches": false
+      },
+      {
+        "path": "logs/live-planner-generator-evaluator-A-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "records": 5,
+        "extensionMatches": false
+      },
+      {
+        "path": "logs/live-long-running-agents-A-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "records": 2,
+        "extensionMatches": false
+      },
+      {
+        "path": "logs/live-v2-planner-generator-evaluator-A-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "records": 3,
+        "extensionMatches": false
+      },
+      {
+        "path": "logs/live-planner-generator-evaluator-D-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "records": 5,
+        "extensionMatches": false
+      }
+    ],
+    "failures": [],
+    "changedDuringRead": []
+  },
+  "externalExecutor": {
+    "sourceFilesChecked": 2,
+    "kernelImportMatches": 0,
+    "note": "Executor source has no direct Kernel import. The common series runner imports Kernel for Group C but Group D calls executeLoom only. This is source inspection, not an OS access-control proof."
+  },
+  "packageEquality": {
+    "completePairs": 35,
+    "matchingPairs": 35,
+    "mismatches": [],
+    "pendingPairs": [],
+    "compared": "Recorded complete compiled-package SHA256 for C and D within each result set/case/phase/fault/mode."
+  },
+  "credentialPatternScan": {
+    "textFilesScanned": 1025,
+    "matchCountsOnly": {
+      "provider_key": 0,
+      "aws_access_key": 0,
+      "private_key_header": 0,
+      "bearer_token": 0,
+      "url_embedded_credentials": 0
+    },
+    "matchedContentsPrinted": false,
+    "limitation": "Pattern scan does not prove absence of arbitrary secrets; tests and source can contain synthetic strings."
+  },
+  "environmentReview": {
+    "broadEnvironmentPatternCounts": {
+      "process_env_spread": 0,
+      "complete_process_env_assignment": 0
+    },
+    "businessExecution": "A/B context and D executor now pass baseline PATH/temporary directory plus explicit env; evaluator passes PATH only. Kernel projects managed-worker environment.",
+    "intentionalInheritance": "Codex CLI model process inherits host environment for authentication, and recovery/parallel coordination harness processes inherit by default. Their trusted harness code is separate from generated ledger subprocesses.",
+    "limitation": "No container or security sandbox claim."
+  },
+  "focusedTests": {
+    "command": "node --test experiments/loom-vs-skill/executor-skill/test/executor.test.mjs experiments/loom-vs-skill/evaluation/evaluate.test.mjs",
+    "exitCode": 0,
+    "metrics": {
+      "tests": 20,
+      "pass": 20,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "duration_ms": 177.663667
+    },
+    "log": "logs/final-review-tests.log"
+  },
+  "modifiedSourceFiles": [],
+  "newModelCalls": 0
+}

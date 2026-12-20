@@ -1,12 +1,15 @@
 .viewport {
   position: relative;
   overflow: hidden;
-  padding-block: 16px;
+  flex: 0 0 var(--site-ticker-height);
+  height: var(--site-ticker-height);
+  display: flex;
+  align-items: center;
   background: var(--site-color-accent);
   color: #081408;
-  font: var(--site-type-label);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font:
+    var(--site-weight-emphasis) clamp(0.875rem, 1.45vw, var(--site-text-body)) /
+    1.3 var(--site-font-mono);
 }
 .track,
 .group {
@@ -26,7 +29,6 @@
   gap: 36px;
   padding-right: 36px;
   white-space: nowrap;
-  font-weight: 700;
 }
 .item::before {
   content: "";

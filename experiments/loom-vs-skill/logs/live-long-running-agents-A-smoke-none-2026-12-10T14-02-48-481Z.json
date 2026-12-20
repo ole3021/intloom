@@ -1,0 +1,187 @@
+{
+  "input": {
+    "goal": "Build a tested incremental ledger module.",
+    "workDir": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-A-smoke-none-2026-12-10T14-02-48-481Z/work"
+  },
+  "runtime": {
+    "status": "failed",
+    "error": {
+      "name": "Error",
+      "message": "ACCEPTANCE: required feature step omitted"
+    }
+  },
+  "modelRecords": [
+    {
+      "caseId": "long-running-agents",
+      "callIndex": 1,
+      "fault": "none",
+      "mode": "live",
+      "modelRequested": "gpt-6-astra",
+      "actualModel": null,
+      "reasoningConfiguration": "low",
+      "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Do not claim success without tests.\nBuild an ES module ledger.mjs in three increments, using only standard JavaScript. Export parseCsv(text), summarize(rows), renderReport(summary). CSV has header date,category,amount; no quoting is needed; trim fields; accept a final empty line. Reject malformed rows, empty categories and nondecimal amounts. Convert amounts to integer cents without floating point error. parseCsv returns rows shaped exactly {date:string, category:string, cents:integer}. summarize returns {totalCents, byCategory}, supports negative refunds, empty data and preserves all categories. renderReport returns Markdown including total cents and each category's cents. Initializer lists exactly parse,summarize,report. Each fresh coding session receives requirements, prior source and persistent completed features, implements ONE next feature and preserves old features. Never mark completion based on a self claim; run tests. Persist source and feature progress after each increment. Final delivery requires all three features and passing executable tests. Context recovery must read saved artifacts; a new model request alone is not proof of runtime crash recovery.\n\nReturn JSON: {\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"features\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"features\"],\"additionalProperties\":false}",
+      "prompt": "{\"role\":\"initializer\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-A-smoke-none-2026-12-10T14-02-48-481Z/work\"},\"prior\":null,\"stage\":0}",
+      "response": "{\"features\":[\"parse\",\"summarize\",\"report\"]}",
+      "usage": {
+        "inputTokens": 20302,
+        "outputTokens": 16,
+        "totalTokens": 20318,
+        "cachedInputTokens": 12160,
+        "reasoningOutputTokens": 0
+      },
+      "elapsedMs": 7779,
+      "toolCalls": 0,
+      "exitCode": 0,
+      "failureClass": null,
+      "stderr": {
+        "present": true,
+        "class": null,
+        "rawRetained": false
+      },
+      "estimatedCostUsd": 0.40796,
+      "actualCostUsd": null,
+      "costMethod": "Sensitivity estimate only, not official pricing: all input including cached at USD20/M; output at USD120/M.",
+      "isolation": {
+        "ephemeral": true,
+        "ignoreUserConfig": true,
+        "emptyTemporaryDirectory": true,
+        "context": "Only supplied prompt; independent Codex host background instructions remain a confound."
+      },
+      "budgetGuard": {
+        "reservedInput": 51000,
+        "reservedOutput": 8192,
+        "providerHardTokenLimit": false
+      }
+    },
+    {
+      "caseId": "long-running-agents",
+      "callIndex": 2,
+      "fault": "none",
+      "mode": "live",
+      "modelRequested": "gpt-6-astra",
+      "actualModel": null,
+      "reasoningConfiguration": "low",
+      "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Do not claim success without tests.\nBuild an ES module ledger.mjs in three increments, using only standard JavaScript. Export parseCsv(text), summarize(rows), renderReport(summary). CSV has header date,category,amount; no quoting is needed; trim fields; accept a final empty line. Reject malformed rows, empty categories and nondecimal amounts. Convert amounts to integer cents without floating point error. parseCsv returns rows shaped exactly {date:string, category:string, cents:integer}. summarize returns {totalCents, byCategory}, supports negative refunds, empty data and preserves all categories. renderReport returns Markdown including total cents and each category's cents. Initializer lists exactly parse,summarize,report. Each fresh coding session receives requirements, prior source and persistent completed features, implements ONE next feature and preserves old features. Never mark completion based on a self claim; run tests. Persist source and feature progress after each increment. Final delivery requires all three features and passing executable tests. Context recovery must read saved artifacts; a new model request alone is not proof of runtime crash recovery.\n\nReturn JSON: {\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\",\"minLength\":1},\"completed\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"claimedSuccess\":{\"type\":\"boolean\"}},\"required\":[\"source\",\"completed\",\"claimedSuccess\"],\"additionalProperties\":false}",
+      "prompt": "{\"role\":\"coding\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-A-smoke-none-2026-12-10T14-02-48-481Z/work\"},\"prior\":{\"plan\":{\"features\":[\"parse\",\"summarize\",\"report\"]},\"draft\":null},\"stage\":1}",
+      "response": "{\"source\":\"// Increment 1: parse. Runtime tests have not been executed.\\nexport function parseCsv(text) {\\n  if (typeof text !== 'string') throw new TypeError('CSV must be a string');\\n  const lines = text.split(/\\\\r\\\\n|\\\\n|\\\\r/);\\n  if (lines.length > 1 && lines[lines.length - 1].trim() === '') lines.pop();\\n  const header = lines.shift().split(',').map(field => field.trim());\\n  if (header.length !== 3 || header[0] !== 'date' || header[1] !== 'category' || header[2] !== 'amount') {\\n    throw new Error('Expected header date,category,amount');\\n  }\\n  return lines.map((line, index) => {\\n    const fields = line.split(',').map(field => field.trim());\\n    const fail = message => { throw new Error(`Row ${index + 2}: ${message}`); };\\n    if (fields.length !== 3) fail('expected three fields');\\n    const [date, category, amount] = fields;\\n    if (!date) fail('empty date');\\n    if (!category) fail('empty category');\\n    const match = /^([+-]?)(?:(\\\\d+)(?:\\\\.(\\\\d{1,2}))?|\\\\.(\\\\d{1,2}))$/.exec(amount);\\n    if (!match) fail('expected a decimal amount with at most two fractional digits');\\n    const whole = match[2] || '0';\\n    const fraction = (match[3] || match[4] || '').padEnd(2, '0');\\n    let exactCents = BigInt(whole) * 100n + BigInt(fraction);\\n    if (match[1] === '-') exactCents = -exactCents;\\n    const limit = BigInt(Number.MAX_SAFE_INTEGER);\\n    if (exactCents < -limit || exactCents > limit) fail('amount exceeds safe integer cents');\\n    return { date, category, cents: Number(exactCents) };\\n  });\\n}\\n\",\"completed\":[],\"claimedSuccess\":false}",
+      "usage": {
+        "inputTokens": 20347,
+        "outputTokens": 631,
+        "totalTokens": 20978,
+        "cachedInputTokens": 19072,
+        "reasoningOutputTokens": 138
+      },
+      "elapsedMs": 21633,
+      "toolCalls": 0,
+      "exitCode": 0,
+      "failureClass": null,
+      "stderr": {
+        "present": true,
+        "class": null,
+        "rawRetained": false
+      },
+      "estimatedCostUsd": 0.48266,
+      "actualCostUsd": null,
+      "costMethod": "Sensitivity estimate only, not official pricing: all input including cached at USD20/M; output at USD120/M.",
+      "isolation": {
+        "ephemeral": true,
+        "ignoreUserConfig": true,
+        "emptyTemporaryDirectory": true,
+        "context": "Only supplied prompt; independent Codex host background instructions remain a confound."
+      },
+      "budgetGuard": {
+        "reservedInput": 51081,
+        "reservedOutput": 8192,
+        "providerHardTokenLimit": false
+      }
+    }
+  ],
+  "record": {
+    "caseId": "long-running-agents",
+    "groupId": "A",
+    "runId": "live-long-running-agents-A-smoke-none-2026-12-10T14-02-48-481Z",
+    "phase": "smoke",
+    "mode": "live",
+    "fault": "none",
+    "model": "gpt-6-astra",
+    "actualModelVersion": null,
+    "configuration": {
+      "reasoning": "low",
+      "maxAgentCalls": 6,
+      "isolatedDirectory": true,
+      "sharedProfessionalKnowledge": true,
+      "kernelAdapter": null
+    },
+    "loomPackageHash": null,
+    "tokenUsage": {
+      "modelCalls": 2,
+      "inputTokens": 40649,
+      "outputTokens": 647,
+      "totalTokens": 41296,
+      "toolCalls": 0,
+      "retryCount": 0,
+      "estimatedCostUsd": 0.89062,
+      "actualCostUsd": null,
+      "usageComplete": true
+    },
+    "executionTimeMs": 29417.27120899997,
+    "toolCalls": {
+      "fsCalls": 0,
+      "processCalls": 0
+    },
+    "adapterCalls": 2,
+    "acceptanceResult": false,
+    "acceptanceStatus": "failed",
+    "independentEvaluation": {
+      "passed": false,
+      "checks": [
+        {
+          "name": "ledger_module_imports",
+          "passed": false,
+          "detail": "Cannot find module '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-A-smoke-none-2026-12-10T14-02-48-481Z/work/ledger.mjs' imported from /Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/evaluation/ledger-checks.mjs"
+        },
+        {
+          "name": "progress.json_is_readable_json",
+          "passed": false,
+          "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-A-smoke-none-2026-12-10T14-02-48-481Z/work/progress.json'"
+        },
+        {
+          "name": "three_features_recorded_complete_in_order",
+          "passed": false
+        },
+        {
+          "name": "delivery.json_is_readable_json",
+          "passed": false,
+          "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-A-smoke-none-2026-12-10T14-02-48-481Z/work/delivery.json'"
+        },
+        {
+          "name": "stage_1_artifact_present",
+          "passed": false
+        },
+        {
+          "name": "stage_2_artifact_present",
+          "passed": false
+        },
+        {
+          "name": "stage_3_artifact_present",
+          "passed": false
+        }
+      ],
+      "criticalDefects": 7,
+      "requirementCoverage": 0,
+      "subjective": null
+    },
+    "runtimeReportedSuccess": false,
+    "failureReason": {
+      "name": "Error",
+      "message": "ACCEPTANCE: required feature step omitted"
+    },
+    "humanIntervention": 0,
+    "cost": {
+      "actualUsd": null,
+      "estimatedUsd": 0.89062,
+      "method": "sensitivity estimate, not verified tariff"
+    },
+    "artifacts": []
+  }
+}

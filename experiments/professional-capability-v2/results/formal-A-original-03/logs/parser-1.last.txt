@@ -1,0 +1,5 @@
+Implemented `parse(query)` in `src/parser.mjs`, added parser regression tests in `tests/parser.test.mjs`, and set `feature-registry.json` to `{"modules":["parser"]}`.
+
+All 6 regression tests passed on Node.js 26.13.0. Additional checks passed for 144 clause combinations and five-million-character quoted literals.
+
+The parser treats `data` as a case-sensitive table identifier and returns `QUERY_TYPE_ERROR` for non-string queries. Engine and CLI integration remain unverified in this parser-only workspace.

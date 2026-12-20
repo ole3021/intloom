@@ -1,0 +1,3 @@
+Acceptance is pending browser evidence for editing, combined filtering, and CSV download. All 19 project tests passed. Independent Node checks verified those handlers and reproduced a minor editing defect: clicking the active task’s pencil again discards unsaved changes.
+
+Visual quality scored **4.75/5**. The professional and usability scores remain `null` pending the required browser evidence. The full findings and requested changes are in [review-1.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-202/project/review-1.json).

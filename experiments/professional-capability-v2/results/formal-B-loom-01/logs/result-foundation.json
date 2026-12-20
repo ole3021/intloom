@@ -1,0 +1,10 @@
+{
+  "case_id": "B",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-B-loom-01/project",
+  "phase": "foundation",
+  "completed_phases": [
+    "foundation",
+    "initializer"
+  ],
+  "internal_acceptance": null
+}

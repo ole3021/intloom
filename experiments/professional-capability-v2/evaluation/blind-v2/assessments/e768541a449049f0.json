@@ -1,0 +1,37 @@
+{
+  "opaque_id": "e768541a449049f0",
+  "case_id": "B",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "A storage error can leave an add committed. If the directory sync fails after replacement, retrying the add can create a second issue. The error documentation gives callers no guidance for this case.",
+      "evidence": "src/store.mjs:49-50 renames the new JSON before syncing its directory. src/cli.mjs:37-40 maps a sync exception to STORAGE_ERROR and exit 1. README.md:85 describes a filesystem or locking failure without explaining how to check whether the write took effect."
+    },
+    {
+      "severity": "minor",
+      "description": "The restore example works for the sample tracker, but a reader restoring their own tracker must work out how to carry the exported data into the import request.",
+      "evidence": "README.md:64-73 explains the data field correctly. The first command prints the export response and the second embeds the example issues and counter as literals."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: 24 of 24 independent functional checks passed, including B07 completed dependent protects invariant, B19 import validates complete data atomically, and B23 corrupt store preserved.",
+    "src/issues.mjs:54-109 validates references across the complete candidate graph, detects cycles iteratively and enforces the done-dependency rule before accepting an import. Add and update use the same validator. List builds its dependency index before filtering, so a hidden prerequisite still determines blocked status.",
+    "feature-list.json contains 27 named behaviors with verification steps. progress.md records four initial failures, the later 14-pass/one-failure run and why its invalid-import assertion was inconclusive. It records 22 and then 25 local passes and explicitly leaves independent acceptance pending. The three final regression cases described there appear in tests/issues.test.mjs and tests/storage.test.mjs.",
+    "README.md:5-62 gives the Node.js version, setup and test commands, fields and responses for all six actions, and a worked dependency lifecycle with exact list and error output. package.json supplies the documented test command, and original-file-modes.json confirms init.sh was executable.",
+    "tests/helpers.mjs:16-46 invokes a fresh CLI process, checks exit status, parses the entire stdout and compares stored bytes after rejection. tests/dependencies.test.mjs exercises reopening and removal of the last reference. tests/snapshots.test.mjs checks a bad final import record and future ID continuity. tests/storage.test.mjs holds an old file handle across all four mutation types and verifies all 16 concurrent additions after restart."
+  ],
+  "limitations": [
+    "This review used static inspection and the supplied independent results. No product scripts or tests were run. The post-rename error finding follows from source inspection and was not exercised in the supplied checks.",
+    "The final snapshot supports review of the handoff records and authored tests. Earlier flag states, session timing and historical local runs are documented by the author and cannot be independently established from this snapshot.",
+    "The four rubric scores are judgments from one assessor."
+  ],
+  "summary": "All 24 independent checks passed. Shared graph validation, reproducible handoff notes and process-level regression tests support high scores. The main usability gaps concern restoring an arbitrary export and deciding whether to retry a failed write."
+}

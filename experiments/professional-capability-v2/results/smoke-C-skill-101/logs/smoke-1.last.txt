@@ -1,0 +1,1 @@
+Created `smoke-marker.json`. Node.js verified that its contents exactly match `{"ready":true}` and parse as valid JSON. The transport smoke test passed.

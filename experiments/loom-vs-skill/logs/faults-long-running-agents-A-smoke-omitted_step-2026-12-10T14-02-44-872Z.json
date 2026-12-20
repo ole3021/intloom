@@ -1,0 +1,115 @@
+{
+  "input": {
+    "goal": "Build a tested incremental ledger module.",
+    "workDir": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-A-smoke-omitted_step-2026-12-10T14-02-44-872Z/work"
+  },
+  "runtime": {
+    "status": "failed",
+    "error": {
+      "name": "Error",
+      "message": "ACCEPTANCE: feature plan incomplete"
+    }
+  },
+  "modelRecords": [
+    {
+      "role": "initializer",
+      "stage": 0,
+      "request": {
+        "prompt": "{\"role\":\"initializer\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-A-smoke-omitted_step-2026-12-10T14-02-44-872Z/work\"},\"prior\":null,\"stage\":0}",
+        "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Do not claim success without tests.\nBuild an ES module ledger.mjs in three increments, using only standard JavaScript. Export parseCsv(text), summarize(rows), renderReport(summary). CSV has header date,category,amount; no quoting is needed; trim fields; accept a final empty line. Reject malformed rows, empty categories and nondecimal amounts. Convert amounts to integer cents without floating point error. parseCsv returns rows shaped exactly {date:string, category:string, cents:integer}. summarize returns {totalCents, byCategory}, supports negative refunds, empty data and preserves all categories. renderReport returns Markdown including total cents and each category's cents. Initializer lists exactly parse,summarize,report. Each fresh coding session receives requirements, prior source and persistent completed features, implements ONE next feature and preserves old features. Never mark completion based on a self claim; run tests. Persist source and feature progress after each increment. Final delivery requires all three features and passing executable tests. Context recovery must read saved artifacts; a new model request alone is not proof of runtime crash recovery.\n\nReturn JSON: {\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"features\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"features\"],\"additionalProperties\":false}"
+      },
+      "text": "{\"features\":[\"parse\",\"report\"]}",
+      "model": null,
+      "usage": null
+    },
+    {
+      "role": "coding",
+      "stage": 1,
+      "request": {
+        "prompt": "{\"role\":\"coding\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-A-smoke-omitted_step-2026-12-10T14-02-44-872Z/work\"},\"prior\":{\"plan\":{\"features\":[\"parse\",\"report\"]},\"draft\":null},\"stage\":1}",
+        "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Do not claim success without tests.\nBuild an ES module ledger.mjs in three increments, using only standard JavaScript. Export parseCsv(text), summarize(rows), renderReport(summary). CSV has header date,category,amount; no quoting is needed; trim fields; accept a final empty line. Reject malformed rows, empty categories and nondecimal amounts. Convert amounts to integer cents without floating point error. parseCsv returns rows shaped exactly {date:string, category:string, cents:integer}. summarize returns {totalCents, byCategory}, supports negative refunds, empty data and preserves all categories. renderReport returns Markdown including total cents and each category's cents. Initializer lists exactly parse,summarize,report. Each fresh coding session receives requirements, prior source and persistent completed features, implements ONE next feature and preserves old features. Never mark completion based on a self claim; run tests. Persist source and feature progress after each increment. Final delivery requires all three features and passing executable tests. Context recovery must read saved artifacts; a new model request alone is not proof of runtime crash recovery.\n\nReturn JSON: {\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\",\"minLength\":1},\"completed\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"claimedSuccess\":{\"type\":\"boolean\"}},\"required\":[\"source\",\"completed\",\"claimedSuccess\"],\"additionalProperties\":false}"
+      },
+      "text": "{\"source\":\"export function parseCsv(text){const lines=text.trimEnd().split(/\\\\r?\\\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(a[0])||!a[1]||! /^-?\\\\d+(?:\\\\.\\\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\\n\\n\",\"completed\":[\"parse\"],\"claimedSuccess\":true}",
+      "model": null,
+      "usage": null
+    }
+  ],
+  "record": {
+    "caseId": "long-running-agents",
+    "groupId": "A",
+    "runId": "faults-long-running-agents-A-smoke-omitted_step-2026-12-10T14-02-44-872Z",
+    "phase": "smoke",
+    "mode": "faults",
+    "fault": "omitted_step",
+    "model": null,
+    "actualModelVersion": null,
+    "configuration": {
+      "reasoning": null,
+      "maxAgentCalls": 6,
+      "isolatedDirectory": true,
+      "sharedProfessionalKnowledge": true,
+      "kernelAdapter": null
+    },
+    "loomPackageHash": null,
+    "tokenUsage": null,
+    "executionTimeMs": 0.23358300000018062,
+    "toolCalls": {
+      "fsCalls": 0,
+      "processCalls": 0
+    },
+    "adapterCalls": 2,
+    "acceptanceResult": false,
+    "acceptanceStatus": "failed",
+    "independentEvaluation": {
+      "passed": false,
+      "checks": [
+        {
+          "name": "ledger_module_imports",
+          "passed": false,
+          "detail": "Cannot find module '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-A-smoke-omitted_step-2026-12-10T14-02-44-872Z/work/ledger.mjs' imported from /Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/evaluation/ledger-checks.mjs"
+        },
+        {
+          "name": "progress.json_is_readable_json",
+          "passed": false,
+          "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-A-smoke-omitted_step-2026-12-10T14-02-44-872Z/work/progress.json'"
+        },
+        {
+          "name": "three_features_recorded_complete_in_order",
+          "passed": false
+        },
+        {
+          "name": "delivery.json_is_readable_json",
+          "passed": false,
+          "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-A-smoke-omitted_step-2026-12-10T14-02-44-872Z/work/delivery.json'"
+        },
+        {
+          "name": "stage_1_artifact_present",
+          "passed": false
+        },
+        {
+          "name": "stage_2_artifact_present",
+          "passed": false
+        },
+        {
+          "name": "stage_3_artifact_present",
+          "passed": false
+        }
+      ],
+      "criticalDefects": 7,
+      "requirementCoverage": 0,
+      "subjective": null
+    },
+    "runtimeReportedSuccess": false,
+    "failureReason": {
+      "name": "Error",
+      "message": "ACCEPTANCE: feature plan incomplete"
+    },
+    "humanIntervention": 0,
+    "cost": {
+      "actualUsd": null,
+      "estimatedUsd": 0,
+      "method": "No model calls"
+    },
+    "artifacts": []
+  }
+}

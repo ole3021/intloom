@@ -1,0 +1,7 @@
+warehouse,sku,stock,note
+North,0007,02,"Reserve, aisle 3"
+North,0012,10,"Use ""A"" rack"
+South,0018,09,"Check seal
+before dispatch"
+North,0042,,
+South,0048,10,""

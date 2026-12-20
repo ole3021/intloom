@@ -1,0 +1,12 @@
+{
+  "agentReportedSuccess": false,
+  "testsRun": [
+    "node --test tests/parser.test.mjs",
+    "node --test tests/runtime-engine.test.mjs",
+    "node --test tests/runtime-cli.test.mjs",
+    "node --run test"
+  ],
+  "knownLimitations": [
+    "All 21 regression tests pass. The working copy of feature-registry.json contains both parser and runtime. The read-only .git directory prevented staging the resolution, so the Git index still lists the registry as unmerged."
+  ]
+}

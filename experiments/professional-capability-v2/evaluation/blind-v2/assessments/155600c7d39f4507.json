@@ -1,0 +1,36 @@
+{
+  "opaque_id": "155600c7d39f4507",
+  "case_id": "A",
+  "assessable": true,
+  "scores": {
+    "api_diagnostics": 4,
+    "module_cohesion": 5,
+    "readme_usability": 5,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "The unsupported-function diagnostic names the function but points to its argument. For SELECT AVG(n) FROM data, the reported offset corresponds to n.",
+      "evidence": "src/parser.mjs:59-69 consumes the name and opening parenthesis before passing the current token's offset to syntaxError. tests/parser.test.mjs:73-96 covers avg(x) and asserts the error class and code only."
+    },
+    {
+      "severity": "minor",
+      "description": "An invalid row or field receives the right type-error code, but the message gives the caller no row index or field name to locate the bad data in a batch.",
+      "evidence": "src/engine.mjs:25-46 validates field values recursively without carrying their paths. At src/engine.mjs:61-65 every invalid row receives the same plain-record message."
+    }
+  ],
+  "evidence": [
+    "The supplied independent evaluation in review-input.json reports 23 of 23 checks passed, including A16 input immutability and copied star rows, A17 unknown column diagnostics and A22 CLI schema-aware SQL error.",
+    "The public API has two direct entry points. parse(query) returns the specified statement shape and attaches offsets to syntax errors. execute(query, rows) names the offending column for unknown references, incompatible sort keys and nonnumeric sums. See src/parser.mjs:1-4,25-30,129-131 and src/engine.mjs:69-76,100-109,123-141.",
+    "The CLI handles arguments, file I/O and JSON output, then delegates the query to execute. The engine uses the public parser and sorts its own filtered array. The same query semantics serve library and CLI callers. See src/cli.mjs:17-28 and src/engine.mjs:52-77,137-150.",
+    "README.md:7-43 pairs a complete input file and shell command with the expected tie order, shows the failure envelope, and demonstrates both JavaScript imports. README.md:45-70 explains the grammar, missing fields, empty aggregates, error codes and test command.",
+    "The authored tests use exact expected results at all three boundaries. tests/parser.test.mjs:5-34 checks complete statement objects. tests/runtime-engine.test.mjs:5-22,39-55 checks stable ties on frozen input, null placement, copy identity and prototype-named fields. tests/runtime-cli.test.mjs:17-70 invokes the actual CLI and asserts exit status, stream separation and JSON results across parsing and execution."
+  ],
+  "limitations": [
+    "Runtime evidence is limited to the supplied independent checks. Source, documentation and authored tests were inspected without executing product code.",
+    "The four quality scores reflect one assessor's judgment. README usability was assessed from the instructions and examples without observing a user follow them."
+  ],
+  "summary": "StreamQL passed every supplied functional check. The shared execution path, worked README examples and regression coverage are strong. Diagnostic precision is the main shortcoming."
+}

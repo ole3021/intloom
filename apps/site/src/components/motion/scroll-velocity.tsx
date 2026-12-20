@@ -4,7 +4,7 @@ import styles from "./scroll-velocity.module.css";
 
 export function ScrollVelocity({
   texts,
-  velocity = 28,
+  velocity = 34,
 }: {
   texts: readonly string[];
   velocity?: number;
@@ -71,7 +71,7 @@ export function ScrollVelocity({
   }, [paused, velocity]);
   return (
     <div className={styles.viewport} ref={root}>
-      <span className="sr-only">{texts.join(". ")}</span>
+      <span className="sr-only">{texts.join(" ")}</span>
       <div className={styles.track} ref={track} aria-hidden="true">
         {Array.from({ length: copies }, (_, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: Identical marquee copies are stable positional slots.

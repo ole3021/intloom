@@ -1,0 +1,46 @@
+Work only in the supplied project workspace. This is an isolated software engineering experiment. Do not access other experiment groups, external evaluator source, prior experiments, credentials, account files or unrelated projects. Do not send messages, publish, buy services or use paid APIs. Do not create git commits (the harness manages authorized experimental history). Do the requested engineering work and run meaningful tests. Do not replace the project with mock output. No external dependencies unless the task requires them.
+
+# Frozen task contracts — independent V2 evaluation
+
+Version: 1.0.0. These requirements are identical for Original, Skill and Loom. The evaluator source and its private datasets are not supplied to generating agents. Only this document and the corresponding case requirements are public. No prior experiment material was used.
+
+All deliverables run on Node.js 26 without installing production dependencies. Source is ESM. Every project includes a useful English README and its own regression tests. Every project includes `package.json` with `"type":"module"` and a `scripts.test` command that runs its own regression tests. No network is needed at product runtime. Do not edit any external evaluation code.
+
+## C — Weekcraft capacity-planning Web application
+
+Build a polished local-first weekly team planning app. Deliver `index.html` plus local CSS/JS files, runnable through any static HTTP server. No remote assets, frameworks or production dependencies. No seed tasks; initially empty tasks with useful empty-state guidance. The fixed roster is Alex (24 hours/week), Mei (20), Sam (16). Default selected week is `2026-W50`.
+
+Each task has a stable generated ID, trimmed title (1–120 chars), assignee, ISO week, numeric estimate (>0 and <=80), and status `planned | active | done`. Tasks persist in localStorage and survive reloads. A task may belong to another week. CRUD must work; validation prevents blank titles and invalid estimates.
+
+The product must provide:
+
+- Add/edit/delete task controls, useful errors, and cancelling edits without data loss.
+- Selected-week view, case-insensitive title search, assignee/status filters, and clear filters. Filters combine. All task data persists even when filtered out.
+- Capacity summary for each person in the selected week: load is estimated hours of all non-done tasks, independent of search/assignee/status display filters. Mark overload when load exceeds capacity, including textual state and numbers. Team load is the sum of those loads; total capacity is 60.
+- CSV export of all tasks in the selected week, independent of display filters. Header exactly `id,title,assignee,week,estimate,status`; RFC4180 escaping for commas/quotes/newlines. Download extension `.csv`.
+- Clear visual hierarchy, readable type, coherent spacing/colors, visible keyboard focus, accessible field labels, semantic buttons, task state feedback and a responsive 390px mobile layout without horizontal page scrolling.
+
+Automation interface (visual design and wording otherwise free):
+
+| Element | Required `data-testid` and semantics |
+| --- | --- |
+| Task form | `task-form`; form fields `title-input`, `assignee-input` (native select Alex/Mei/Sam), `week-input` (week), `estimate-input` (number), `status-input` (native select planned/active/done) |
+| Save/cancel | `save-task`, `cancel-edit` (visible while editing) |
+| Week selector | `view-week` (input type week) |
+| Filters | `search-input`, `filter-assignee` (native select all/Alex/Mei/Sam), `filter-status` (native select all/planned/active/done), `clear-filters` |
+| Tasks | one `task-card` per visible task, `data-task-id` attribute; within each card `task-title`, `task-estimate`, `task-assignee`, `task-status`, `edit-task`, `delete-task` |
+| Capacity | `capacity-Alex`, `capacity-Mei`, `capacity-Sam`, each with numeric `data-load`, `data-capacity`, boolean-string `data-overloaded`; human-readable contents must agree |
+| Team | `team-capacity` with `data-load` and `data-capacity` |
+| Export/errors | `export-csv`; `validation-error` visible on invalid form input |
+
+Deleting may use native confirm; tests accept it. Editing may use the existing form or a modal but the same field hooks must identify the active form. Required selectors must be unique except repeated task-card and its child hooks. Do not hide required content solely for tests.
+
+Planner, Generator and Evaluator have separate fresh contexts, structured handoffs, a shared quality rubric and at least one evaluate→correct decision. An evaluator may recommend acceptance without unnecessary changes when evidence meets the rubric. A later generator gets only its task and evaluation feedback, never another group's artifacts.
+
+
+
+You are the Generator continuing after independent evaluation. Fix the concrete issues, preserve existing successful functionality, and run regression tests. Read plan.json; do not alter the evaluator report. Feedback:
+{"accepted":false,"scores":{"professional":null,"visual":4.75,"usability":null},"defects":[{"severity":"major","description":"Browsing weekly capacity overwrites the task week explicitly chosen for an unfinished task. Saving can allocate hours to the wrong week.","evidence":"In the W50 view, I entered Budget review for Mei, chose W52, entered 6.5 hours, clicked Next week, and submitted. The saved record had week 2026-W51. Mei showed 6.5 hours in W51 and zero in W52. The Node test exercised the production handlers with in-memory DOM and storage adapters. In app.js lines 118–122, every view-week change assigns the new week to the Add form."},{"severity":"minor","description":"Opening a saved task for editing discards an unfinished Add form. Cancelling the edit returns to a blank form.","evidence":"I entered Budget review, Mei, 6.5 hours and W52, then opened another task and clicked Cancel through the production handlers. The form returned with an empty title and estimate, Alex, and W51. The saved task retained its original values. Both entering Edit and cancelling call setEditor(), which resets the shared form at app.js line 147."},{"severity":"minor","description":"The editable fields have faint boundaries against the white editor panel, especially the title and estimate fields.","evidence":"The supplied desktop and 390px captures show white inputs on white panels. The field border in styles.css is #cccfce, with a measured contrast of 1.57:1 against white. Visual scores were 5 for hierarchy and typography, 5 for spacing and alignment, 4 for color and contrast, and 5 for desktop/mobile composition. The empty state gives a clear next action, Alex's overload is legible in both layouts, and the mobile capture records no horizontal overflow."}],"requestedChanges":["Keep an explicitly chosen task week when the user browses the planning weeks. Continue synchronizing the default for a fresh form. Cover the W50 → W51 browse with a W52 draft in a regression test that checks the saved week and both capacity totals.","Preserve the unfinished Add form across an edit-and-cancel round trip. Check the title, assignee, estimate, task week and status as well as the saved task.","Increase the contrast of editable field borders against the panel while keeping the keyboard focus indicator distinct.","Complete browser verification for editing, cancelling, combined filters and the downloaded CSV before assigning professional and usability scores. The supplied captures cover creation, overload, reload and mobile layout. All 13 project tests passed. An initial Node interaction run stalled after invalid input; a standalone check reproduced Node's LockManager retaining a lock after a synchronous exception. A run using the app's no-lock fallback verified validation feedback, editing, cancellation, moving tasks, deletion, filter-independent capacity, and exact CSV Blob contents and filename. Native browser focus, lock recovery and download delivery still need a browser observation."]}
+Write or update delivery.json with {"agentReportedSuccess":boolean,"testsRun":[strings],"knownLimitations":[strings]}.
+
+Case C execution environment (identical host support for every role): The parent Node.js harness manages browser capture using the parent-selected browser. After generation and each correction, the Evaluator receives those screenshots and observations. This nested workspace-write session has no supported interactive browser launcher. Use Node.js for local software tests. Do not launch Python ctypes, JXA, WebKit bridges or additional browser processes from this nested session, retry browser startup crashes, or change sandbox, approval or browser security settings. State missing interaction evidence as a limitation; do not claim unexecuted tests passed or infer a product defect solely from unavailable tooling. Preserve the task, role handoffs and acceptance requirements.

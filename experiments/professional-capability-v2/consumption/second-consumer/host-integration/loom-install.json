@@ -1,0 +1,14 @@
+{
+  "command": "npm",
+  "args": [
+    "install",
+    "--ignore-scripts",
+    "--no-audit",
+    "--no-fund"
+  ],
+  "cwd": "/tmp/professional-v2-host-integration-consumer-IKz1QF/loom",
+  "exitCode": 0,
+  "durationMs": 2526,
+  "stdout": "\nadded 154 packages in 2s\n",
+  "stderr": ""
+}

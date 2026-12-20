@@ -1,0 +1,23 @@
+{
+  "name": "independent-review",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T19:07:37.193Z",
+  "duration_ms": 64793,
+  "exit_code": 0,
+  "thread_id": "01a2615a-99e2-76f3-9129-529933978005",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 28,
+  "usage": {
+    "input_tokens": 289542,
+    "cached_input_tokens": 238336,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2100,
+    "reasoning_output_tokens": 168
+  },
+  "final": "[assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-d997cf3409914da4-WLyHmb/assessment.json) is written and validated. All 24 supplied functional checks passed. The review scored dependency semantics, persistent progress, and regression tests 5/5, and README usability 4/5.\n\nThe README overstates rollback guarantees. An add can return `STORE_ERROR` after the new issue is visible, so retrying it can create a duplicate. This finding comes from source inspection. No product scripts or tests were run, and the product was left untouched.",
+  "errors": []
+}

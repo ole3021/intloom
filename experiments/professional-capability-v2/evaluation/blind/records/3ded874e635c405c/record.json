@@ -1,0 +1,53 @@
+{
+  "trial_id": "formal-B-loom-01",
+  "group_id": "loom",
+  "case_id": "B",
+  "repetition": 1,
+  "opaque_id": "3ded874e635c405c",
+  "status": "completed",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T16:20:12.069Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-3ded874e635c405c-JA17Aa",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": []
+  },
+  "agent_session": {
+    "name": "independent-review",
+    "model_requested": "gpt-6.2-astra",
+    "model_version": null,
+    "reasoning_effort": "xhigh",
+    "execution_type": "real_model",
+    "started_at": "2026-12-10T16:20:12.080Z",
+    "duration_ms": 88849,
+    "exit_code": 0,
+    "thread_id": "01a260c1-5330-7241-a116-7f263aefbac2",
+    "completed_turns": 1,
+    "model_requests": null,
+    "tool_calls": 27,
+    "usage": {
+      "input_tokens": 314250,
+      "cached_input_tokens": 278912,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2382,
+      "reasoning_output_tokens": 718
+    },
+    "final": "Wrote and validated [assessment.json](./assessment.json). All 24 supplied functional checks passed. The review found one minor documentation issue: a write can return `STORE_ERROR` after saving an issue, so retrying an add can create a duplicate. No product code or tests were run or modified.",
+    "errors": []
+  },
+  "model_actual_evidence": "The Codex exec JSON event protocol did not expose an actual served model or version; only the requested model is confirmed.",
+  "product_unchanged": true,
+  "assessment_path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind/assessments/3ded874e635c405c.json",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defect_count": 0,
+  "finished_at": "2026-12-10T16:21:40.932Z"
+}

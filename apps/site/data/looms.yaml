@@ -1,0 +1,28 @@
+- id: hello-loom
+  title: Hello Loom
+  components: [Code]
+  requiresModel: false
+  summary:
+    en: Get a greeting and the local time.
+    zh: 输入昵称，获得问候语和本地时间。
+  input:
+    en: 'A nickname of up to 50 characters, for example {"nickname":"Ada"}.'
+    zh: '输入不超过 50 个字符的昵称，例如 {"nickname":"Ada"}。'
+  output:
+    en: A greeting, local time, nearby weather when available, and a short introduction to Intloom.
+    zh: 一段包含问候、本地时间和 Intloom 简介的文字。能获取天气时，也会带上附近天气。
+  guide: /examples/hello-loom/README
+- id: meeting-notes
+  title: Meeting Notes
+  components: [Workflow, Agent, Code, Skill]
+  requiresModel: true
+  summary:
+    en: Draft and review meeting minutes.
+    zh: 根据会议原文起草并复核纪要。
+  input:
+    en: Paste the meeting text or supply one UTF-8 text file.
+    zh: 粘贴会议原文，或提供一个 UTF-8 文本文件。
+  output:
+    en: Highlights and a Markdown file if the minutes pass review. Otherwise, you get an explanation.
+    zh: 复核通过后交付会议要点和 Markdown 纪要文件。未通过时返回原因。
+  guide: /examples/meeting-notes/README

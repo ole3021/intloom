@@ -1,0 +1,53 @@
+{
+  "trial_id": "formal-B-original-03",
+  "group_id": "original",
+  "case_id": "B",
+  "repetition": 3,
+  "opaque_id": "9fe74cca60fc474a",
+  "status": "completed",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T18:18:02.645Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-9fe74cca60fc474a-Zz2542",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": []
+  },
+  "agent_session": {
+    "name": "independent-review",
+    "model_requested": "gpt-6.2-astra",
+    "model_version": null,
+    "reasoning_effort": "xhigh",
+    "execution_type": "real_model",
+    "started_at": "2026-12-10T18:18:02.656Z",
+    "duration_ms": 82082,
+    "exit_code": 0,
+    "thread_id": "01a2612d-3689-74e2-bba6-7a70f7213b05",
+    "completed_turns": 1,
+    "model_requests": null,
+    "tool_calls": 27,
+    "usage": {
+      "input_tokens": 326804,
+      "cached_input_tokens": 290432,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2351,
+      "reasoning_output_tokens": 570
+    },
+    "final": "Wrote and validated [assessment.json](assessment.json). All 24 supplied functional checks passed. The review found no critical defects and one documentation caveat: a filesystem error can be reported after a mutation has already taken effect. The product was left untouched, and no product scripts or tests were run.",
+    "errors": []
+  },
+  "model_actual_evidence": "The Codex exec JSON event protocol did not expose an actual served model or version; only the requested model is confirmed.",
+  "product_unchanged": true,
+  "assessment_path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind/assessments/9fe74cca60fc474a.json",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defect_count": 0,
+  "finished_at": "2026-12-10T18:19:24.742Z"
+}

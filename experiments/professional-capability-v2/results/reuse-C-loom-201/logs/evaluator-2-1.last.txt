@@ -1,0 +1,5 @@
+**Acceptance is pending browser evidence** for editing, filtering, CSV download, and week duplication. All 17 regression tests and independent Node checks of those workflows passed.
+
+Visual quality scored **4.75/5**. I found two minor issues: the mobile team-load caption is hard to read, and filter changes do not announce the result count to screen readers. Professional and usability scores remain `null` pending browser verification.
+
+[Review report](./review-2.json)

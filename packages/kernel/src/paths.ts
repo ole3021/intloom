@@ -1,0 +1,155 @@
+import { access, constants, mkdir, realpath, stat } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { homedir } from "node:os";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+} from "node:path";
+import { z } from "zod";
+import type { LoomInput } from "@intloom/loom-sdk/framework";
+import type { LoomBinding } from "./installations/contracts.ts";
+import { LoomError } from "./errors.ts";
+
+export interface DataOptions {
+  readonly dataDir?: string;
+}
+
+export function isWithin(directory: string, path: string): boolean {
+  const suffix = relative(directory, path);
+  return (
+    suffix === "" ||
+    (!isAbsolute(suffix) &&
+      suffix !== ".." &&
+      !suffix.startsWith(`..${process.platform === "win32" ? "\\" : "/"}`))
+  );
+}
+
+export async function resolveDirectory(directory: string) {
+  const actual = await realpath(resolve(directory));
+  if (!(await stat(actual)).isDirectory())
+    throw new Error("Expected a directory");
+  await access(actual, constants.X_OK);
+  return actual;
+}
+
+export async function resolveWorkDirectory(directory: string, dataDir: string) {
+  try {
+    const actual = await resolveDirectory(directory);
+    if (isWithin(dataDir, actual))
+      throw new Error("Expected a directory outside Kernel data");
+    return actual;
+  } catch (cause) {
+    throw new LoomError("validation", "Invalid workDir", {
+      cause,
+      info: "Choose an existing working directory outside Kernel data.",
+    });
+  }
+}
+
+export function projectConfigFile(projectDir: string) {
+  return join(projectDir, "intloom.json");
+}
+
+export function dataDirectory(options: DataOptions): string {
+  const parsed = z
+    .strictObject({ dataDir: z.string().min(1).optional() })
+    .parse(options);
+  return resolve(parsed.dataDir ?? join(homedir(), ".intloom"));
+}
+
+export async function dataRoot(options: DataOptions): Promise<string> {
+  const directory = dataDirectory(options);
+  await mkdir(directory, { recursive: true });
+  return realpath(directory);
+}
+
+export function systemDatabase(dataDir: string): string {
+  return join(dataDir, "system.sqlite");
+}
+
+export function runtimeEndpoint(dataDir: string): string {
+  return join(dataDir, "runtime.json");
+}
+
+export function loomDirectory(dataDir: string, loomId: string): string {
+  return join(dataDir, "looms", encodeURIComponent(loomId));
+}
+
+export function loomDataKey(loom: LoomBinding): string {
+  if (loom.source === "installed") return loom.name;
+  const location =
+    loom.source === "local-build"
+      ? [loom.directory]
+      : loom.source === "npm-project"
+        ? [loom.projectDir]
+        : [loom.globalModulesDir, loom.projectDir ?? null];
+  // A location-derived directory component keeps long and non-ASCII paths within filesystem limits.
+  const prefix = loom.source === "local-build" ? "local" : loom.source;
+  return `${prefix}:${createHash("sha256")
+    .update(JSON.stringify([loom.name, ...location]))
+    .digest("hex")}`;
+}
+
+export function runDirectory(
+  dataDir: string,
+  loomId: string,
+  runId: string,
+): string {
+  return join(loomDirectory(dataDir, loomId), "runs", runId);
+}
+
+export async function resolveInputPaths(
+  input: LoomInput,
+): Promise<Pick<LoomInput, "files" | "folders">> {
+  const normalized: { files?: string[]; folders?: string[] } = {};
+  for (const field of ["files", "folders"] as const) {
+    if (input[field] === undefined) continue;
+    normalized[field] = await Promise.all(
+      input[field].map(async (path) => {
+        const actual = await realpath(path);
+        const info = await stat(actual);
+        if (field === "files" ? !info.isFile() : !info.isDirectory())
+          throw new Error(`Expected ${field}: ${path}`);
+        return actual;
+      }),
+    );
+  }
+  return normalized;
+}
+
+export async function resolvePath(
+  path: string,
+  workDir: string,
+  followFinal = true,
+): Promise<string> {
+  const target = resolve(workDir, path);
+  if (!followFinal && dirname(target) !== target)
+    return join(await resolvePath(dirname(target), workDir), basename(target));
+  try {
+    return await realpath(target);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    const parent = dirname(target);
+    if (parent === target) throw error;
+    return join(await resolvePath(parent, workDir), basename(target));
+  }
+}
+
+export function buildsDirectory(dataDir: string) {
+  return join(dataDir, "builds");
+}
+
+export function providersFile(dataDir: string) {
+  return join(dataDir, "providers.json");
+}
+
+export function settingsFile(dataDir: string, loomKey?: string) {
+  return join(
+    loomKey === undefined ? dataDir : loomDirectory(dataDir, loomKey),
+    "settings.json",
+  );
+}

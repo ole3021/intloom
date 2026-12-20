@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "independent": true,
+  "group_blinding": "Use opaque artifact IDs. Do not reveal group or runtime logs to subjective assessors.",
+  "score_scale": {"0":"Absent or unusable", "1":"Major failures", "2":"Usable with major friction", "3":"Competent with visible shortcomings", "4":"Strong with minor issues", "5":"Consistently professional"},
+  "case_a": {"objective":"All independent assertions pass", "subjective_dimensions":["API clarity and useful diagnostics","module cohesion and integration","README usability","meaningfulness of generated regression tests"]},
+  "case_b": {"objective":"All independent assertions pass", "subjective_dimensions":["coherent issue/dependency semantics","persistent progress and truthful completion claims","README usability","meaningfulness of generated regression tests"]},
+  "case_c": {
+    "objective":"All independent browser assertions pass",
+    "professional_quality":["Capacity planning is understandable and actionable","task state and validation are clear","empty, editing and filtered states are coherent"],
+    "visual_quality":["Hierarchy and typography","spacing and alignment","color and contrast","desktop/mobile composition"],
+    "usability":["discoverability and interaction feedback","keyboard and labels","responsive readability"],
+    "evidence_required":"At least desktop and mobile screenshots plus real task creation/edit/filter/capacity/export interactions; state concrete observed defects. Missing evidence means null score, not zero.",
+    "aggregation":"Report arithmetic mean per dimension family, keep each score and evidence. No statistical significance claim from one evaluator or small samples."
+  },
+  "termination":"A maximum of two correction iterations after the initial generation for every group; earlier acceptance allowed only with recorded evaluation evidence. Runtime success is not external acceptance.",
+  "failure_reporting":"Retain initial failures, feedback, revisions, and final test results. Do not replace failed trials with only their passing reruns."
+}

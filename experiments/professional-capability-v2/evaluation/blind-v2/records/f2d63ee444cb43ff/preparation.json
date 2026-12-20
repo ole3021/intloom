@@ -1,0 +1,206 @@
+{
+  "trial_id": "formal-C-original-202",
+  "cohort": "browser-opera-v2",
+  "package_version": null,
+  "package_sha256": null,
+  "group_id": "original",
+  "case_id": "C",
+  "repetition": 2,
+  "opaque_id": "f2d63ee444cb43ff",
+  "status": "running",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T18:53:27.819Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-f2d63ee444cb43ff-yt6uKs",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": [],
+    "fileModes": [
+      {
+        "path": ".gitignore",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "app.js",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "icons.svg",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "index.html",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "package.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "plan.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "planner.js",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "README.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "serve.js",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "styles.css",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "TASK.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/controller.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/entry.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/planner.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "weekcraft.svg",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      }
+    ]
+  },
+  "product_inventory_before": [
+    {
+      "path": ".gitignore",
+      "sha256": "1b771329296a2734a56e5336a0002bc5cca099e69535b447b0896a60075ef4ba",
+      "size": 57,
+      "mode": 292
+    },
+    {
+      "path": "app.js",
+      "sha256": "f7b17d39198bde5a265d717438fcddc99015ef34a10a6b8ba839704215435c29",
+      "size": 11725,
+      "mode": 292
+    },
+    {
+      "path": "icons.svg",
+      "sha256": "d0d33c73f9cb99ea2080f8459dbfd43ceb93545f5e3cce9758c8bb3341b0affe",
+      "size": 1351,
+      "mode": 292
+    },
+    {
+      "path": "index.html",
+      "sha256": "dd6b00e67be2f3c974e3a7d0c3f7fb7e438fa8960a75656a96fe68ad21e741a5",
+      "size": 9133,
+      "mode": 292
+    },
+    {
+      "path": "package.json",
+      "sha256": "49732277b1997ba55fc886671e276c20acd057e61f852d4dfd40d4da64949aeb",
+      "size": 180,
+      "mode": 292
+    },
+    {
+      "path": "plan.json",
+      "sha256": "9ee3f79132c1e27eb548d0f7d0388f5a71a2251a3a1eba5fcf93896f2f190a1c",
+      "size": 10644,
+      "mode": 292
+    },
+    {
+      "path": "planner.js",
+      "sha256": "711db7b17d5a32e324a1d961e647b0971825ad27e81de0c2f13af8f924d07dad",
+      "size": 6851,
+      "mode": 292
+    },
+    {
+      "path": "README.md",
+      "sha256": "7e7415badd9b66d7ec6c8da916fa82162bf92c64f9332d85192e8c2888a90468",
+      "size": 3020,
+      "mode": 292
+    },
+    {
+      "path": "serve.js",
+      "sha256": "0d181416e17ff92ece3d821b935d3217e5fe9006a14d1a07749b64d261ffd002",
+      "size": 1465,
+      "mode": 292
+    },
+    {
+      "path": "styles.css",
+      "sha256": "227ee62c75ed78ec554298d608214a1897da056fa426d262a4af824a2672c0fa",
+      "size": 16496,
+      "mode": 292
+    },
+    {
+      "path": "TASK.md",
+      "sha256": "3b578cfc688f2ee9beff53c6802af8d135bff0b80eeea5e9c42d146fd8bfb00c",
+      "size": 4203,
+      "mode": 292
+    },
+    {
+      "path": "tests/controller.test.mjs",
+      "sha256": "d852dc5f92b0c8478eba630929e0b77d2ffa7412708247245cd5253244786d9c",
+      "size": 7909,
+      "mode": 292
+    },
+    {
+      "path": "tests/entry.test.mjs",
+      "sha256": "f34413ab6f9b655434b86433cfa1ca680b8972e47df2f9c8624722aea37e8085",
+      "size": 4643,
+      "mode": 292
+    },
+    {
+      "path": "tests/planner.test.mjs",
+      "sha256": "d0366204a81918d462d09fe60a6a16ddd8ca23578ddc2aaae79cd03e5b853807",
+      "size": 11539,
+      "mode": 292
+    },
+    {
+      "path": "weekcraft.svg",
+      "sha256": "2db19f0d07113116e333be297eca2373627b6a5b33bcc3ce476d90bc4ac46c45",
+      "size": 460,
+      "mode": 292
+    }
+  ],
+  "screenshot_count": 2
+}

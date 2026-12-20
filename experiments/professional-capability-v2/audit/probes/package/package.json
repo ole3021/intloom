@@ -1,0 +1,14 @@
+{
+  "name": "@interloom-v2/audit-probe",
+  "version": "1.0.0",
+  "description": "Verify a managed external tool and its recorded result.",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@intloom/loom-sdk": "0.6.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6"
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "id": "formal-B-original-03",
+  "case_id": "B",
+  "group_id": "original",
+  "repetition": 3,
+  "execution_type": "real_model",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T17:49:00.591Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-original-03/project",
+  "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-original",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 1,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": {
+    "injected": true,
+    "kind": "SIGKILL_live_processes",
+    "at": "2026-12-10T18:00:35.355Z",
+    "killed": [
+      {
+        "pid": 36850,
+        "group": true,
+        "sent": true
+      }
+    ],
+    "run_id": null,
+    "stop_proof": [
+      {
+        "pid": 36850,
+        "group": true,
+        "absent": true
+      },
+      {
+        "pid": 50368,
+        "group": false,
+        "absent": true
+      }
+    ],
+    "runtime_resumed": true,
+    "independently_verified": true
+  },
+  "execution_duration_ms": 1740357,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "acceptance": {
+    "kind": "independent_blackbox",
+    "passed": true,
+    "passed_checks": 24,
+    "total_checks": 24,
+    "failed_checks": 0,
+    "evaluator_exit": 0
+  },
+  "agent_reported": {
+    "agentReportedSuccess": true,
+    "testsRun": [
+      "./init.sh and offline npm test before edits on Node v26.13.0 (setup succeeded, 29 tests passed)",
+      "Separate 46-invocation CLI workflow across three stores before and after the fix (all six actions, exact envelopes and exit codes, rollback, graph errors, ID allocation, round trip and corruption)",
+      "Unicode query regression reproduced before the fix, then node --test tests/crud.test.mjs passed all 4 tests",
+      "CLI checks for a 240-unit lowercase query matching a 120-code-point title and a 32768-character query returning no matches",
+      "Final offline npm test (30 passed, zero skipped), including atomic replacement, concurrent writers and restart recovery",
+      "README setup and offline npm test in a fresh project-local copy, followed by all eight documented CLI examples with response and store comparisons"
+    ],
+    "knownLimitations": [
+      "The operating system limits the size of the single --request argument, including a snapshot supplied for import.",
+      "ID allocation requires nextId and its successor to be JavaScript safe integers.",
+      "The sibling filename <store>.lock is reserved for writer coordination."
+    ]
+  },
+  "internal_acceptance": {
+    "code": 0,
+    "stdout": "✔ add persists a trimmed issue with defaults, and delete preserves the counter (236.087458ms)\n✔ malformed request JSON produces a protocol error (36.703958ms)\n✔ completing a dependency unblocks its dependent and a done dependent prevents reopening (276.325916ms)\n✔ a late invalid issue in an import leaves the prior store intact (145.401333ms)\n✔ independent issues survive each CRUD process and retain their other fields (381.087792ms)\n✔ deleting the highest ID and emptying the store both preserve the high water mark (380.654209ms)\n✔ list combines optional filters, matches title substrings case-insensitively and preserves ID order (390.41675ms)\n✔ list matches Unicode case variants and treats query punctuation literally (258.46825ms)\n✔ self-edges, cycles and missing references fail while a shared prerequisite is valid (537.125542ms)\n✔ a done issue requires completed dependencies on add, status change and dependency edits (515.680458ms)\n✔ a reference protects its target until the dependent is removed (262.834042ms)\n✔ deep dependency chains can be read and checked for cycles without recursion limits (96.654875ms)\n✔ the handoff contains uniquely identified, checkable features (0.930917ms)\n✔ export and restore preserve core issues and the allocation after a deletion (366.159125ms)\n✔ replacement resolves forward references and restores the counter even for an empty snapshot (297.003666ms)\n✔ list computes blocking from all prerequisites and sorts imported IDs numerically (202.496166ms)\n✔ import validates the snapshot header, IDs and every required issue field before replacing data (1001.358375ms)\n✔ import checks references, cycles and completion in the replacement graph alone (232.016166ms)\n✔ each mutation replaces an existing file while its open descriptor retains the old bytes (228.47825ms)\n✔ a failed rename preserves the previous store, removes its temporary file and releases the writer lock (250.915125ms)\n✔ a fresh writer can continue after the preceding process dies just after rename (175.399625ms)\n✔ malformed or structurally invalid store data survives all six operations (676.673583ms)\n✔ graph errors in stored JSON report corruption and prevent replacement (198.706958ms)\n✔ failed mutations preserve stored bytes, the export and the next allocation (326.59325ms)\n✔ list sorts IDs numerically across the four-digit boundary (96.729667ms)\n✔ overlapping add processes allocate distinct IDs and persist every issue (219.547541ms)\n✔ malformed requests, invalid fields and unknown actions preserve the populated store (968.780167ms)\n✔ add and update trim titles, accept both boundaries and reject invalid titles atomically (531.280334ms)\n✔ status and priority enforce the same enumerations on add, update and list (802.201375ms)\n✔ malformed dependency fields are rejected before a mutation (294.16025ms)\nℹ tests 30\nℹ suites 0\nℹ pass 30\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 2641.404459\n",
+    "stderr": ""
+  },
+  "duration_ms": 1741534,
+  "finished_at": "2026-12-10T18:18:02.125Z",
+  "completed_agent_sessions": 4,
+  "started_agent_sessions": 5,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 3701005,
+    "cached_input_tokens": 3551872,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 54774,
+    "reasoning_output_tokens": 16060
+  },
+  "token_usage_completeness": "partial_interrupted_session_usage_unknown",
+  "tool_calls": 147
+}

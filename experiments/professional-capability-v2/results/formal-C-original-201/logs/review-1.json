@@ -1,0 +1,26 @@
+{
+  "accepted": false,
+  "scores": {
+    "professional": null,
+    "visual": 5,
+    "usability": null
+  },
+  "defects": [
+    {
+      "severity": "minor",
+      "description": "Choosing Edit a second time on the same task silently discards changes already typed into its form.",
+      "evidence": "In a Node session exercising the registered app.js handlers, I changed an existing task's title to “Revised QA handoff” and its estimate from 9.5 to 2.5. Activating that card's Edit button again immediately restored the saved title and 9.5 hours. This matters on mobile because the card's Edit button is also a way back to the form below the list. The earlier Add-draft defect is resolved. In a separate Cancel check, the draft returned with its original title and week, focus returned to the invoking Edit button, and the stored tasks matched their pre-edit values."
+    },
+    {
+      "severity": "minor",
+      "description": "The empty Estimate field suggests 0 hours, a value the form rejects.",
+      "evidence": "The supplied desktop and mobile screenshots both show “0” beside the hours unit in the blank form. The number input declares placeholder=\"0\". Submitting zero through the app's form handler produced a validation error and saved no task. The screenshots otherwise support 5/5 for hierarchy and typography (the week, load and capacity are easy to scan), 5/5 for spacing and alignment (task controls and form fields share clear edges), 5/5 for color and contrast (Alex's 6-hour overload has explicit text and a warm highlight), and 5/5 for composition (desktop columns become aligned rows at 390px, with no horizontal overflow observed). The visual mean is 5. The updated control border and placeholder have contrast ratios of 3.49:1 and 5.38:1 against white."
+    }
+  ],
+  "requestedChanges": [
+    "When Edit targets the task already open, focus its title field and preserve the current values and validation state. Cover a repeated Edit click after changing both the title and estimate.",
+    "Replace the zero-hour placeholder with a valid example such as “e.g. 2”.",
+    "Complete the acceptance evidence in the parent browser by editing a task, combining and clearing filters, and opening the resulting CSV download. Check that the export includes filtered-out weekly tasks and preserves a multiline quoted title. The supplied browser capture verifies creation, Alex's 30/24-hour overload, persistence after reload and the 390px layout. Professional and usability scores remain null pending the missing browser interactions.",
+    "Retain the Node results alongside that capture. All 18 project regressions passed on Node.js 26, including the corrected fractional overload boundary. An independent session with the actual handlers and an in-memory DOM reduced three weekly tasks to one combined match while team load stayed at 32.25 hours. The export produced the expected header and all three correctly escaped records in a Blob named for download as weekcraft-2026-W50.csv. Moving a task across weeks kept its ID, marking it done reduced load, and confirming deletion updated the list and capacity."
+  ]
+}

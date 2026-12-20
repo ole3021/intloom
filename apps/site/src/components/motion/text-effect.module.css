@@ -1,10 +1,6 @@
 .text {
   display: inline;
 }
-.word {
-  display: inline-block;
-  white-space: nowrap;
-}
 .character {
   position: relative;
   display: inline-block;

@@ -1,0 +1,23 @@
+{
+  "name": "independent-review",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T18:56:27.801Z",
+  "duration_ms": 53545,
+  "exit_code": 0,
+  "thread_id": "01a26150-62ef-7d03-a34d-bdcb187a3358",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 18,
+  "usage": {
+    "input_tokens": 163872,
+    "cached_input_tokens": 139136,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1438,
+    "reasoning_output_tokens": 165
+  },
+  "final": "[assessment.json](./assessment.json) was written and validated. All 23 supplied functional checks passed. The review found one minor issue: malformed-record errors omit the row index and field path.",
+  "errors": []
+}

@@ -1,0 +1,11 @@
+{
+  "agentReportedSuccess": false,
+  "testsRun": [
+    "node --test tests/*.test.mjs (23 supplied tests passed before changes)",
+    "node --run test (25 integration and regression tests passed)",
+    "npm test (25 tests passed on Node.js v26.13.0, including both documented CSV queries and default JSON mode)"
+  ],
+  "knownLimitations": [
+    "The working copy of feature-registry.json contains both modules. The read-only .git directory prevented git add from recording the resolution, so the index still lists that file as unmerged."
+  ]
+}

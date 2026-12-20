@@ -1,0 +1,41 @@
+{
+  "opaque_id": "c14cc0dccf5946e1",
+  "case_id": "B",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "A caller can receive STORE_IO after an add has taken effect. The README gives no guidance to check the ledger before retrying, so a retry could create a second issue.",
+      "evidence": "src/store.mjs:47–51 renames the new snapshot into place before syncing the directory. If that sync throws, src/cli.mjs:46–49 returns STORE_IO and exits 1. README.md:49–63 describes the error and write sequence."
+    },
+    {
+      "severity": "minor",
+      "description": "Two ledger names can conflict in one directory. For example, a ledger named .issues.json.lock occupies the SQLite lock path needed to mutate issues.json.",
+      "evidence": "src/store.mjs:65–73 derives the lock path from the store basename and opens it as SQLite. README.md:65 identifies the sidecar but does not flag the collision when choosing a second store path."
+    },
+    {
+      "severity": "observation",
+      "description": "Two final boundary checks remain documented as manual checks. The automated suite covers related cases, so the distinction matters when interpreting the recorded test count.",
+      "evidence": "progress.md:84 records counter exhaustion on add and invalid UTF-8 in an existing store. tests/snapshots.test.mjs:64 rejects an unsafe imported counter, and tests/storage.test.mjs:71–83 supplies corrupt fixtures as text."
+    }
+  ],
+  "evidence": [
+    "Objective result supplied in review-input.json: all 24 independent CLI checks passed, including B07 completed dependent protects invariant, B15 rejected changes do not damage state and B19 import validates complete data atomically.",
+    "src/issues.mjs:65–119 checks the entire graph for missing references, cycles and unfinished prerequisites of done issues before accepting an import. Add and update use the same validator. List builds its ID index before filtering, so a filtered-out prerequisite still determines blocked status (src/issues.mjs:123–173).",
+    "feature-list.json contains 27 distinct feature IDs with concrete checks. progress.md:13–24 records the all-failing feature baseline. Lines 38–49 retain two export failures, identify eight passing features and specify the next work. Lines 70–88 record the remaining features and two later regressions while reserving independent acceptance for the evaluator. The sigma and long-filename regressions are present in tests/issues.test.mjs:149 and tests/storage.test.mjs:15.",
+    "README.md:5–49 gives Node.js 26 setup, a fresh-store sequence covering all six actions, expected responses and instructions for reopening prerequisites. The import example preserves the deleted ID gap. package.json supplies the documented test command, and original-file-modes.json records init.sh as executable (0755).",
+    "The suite contains 27 authored tests. tests/helpers.mjs:15–43 parses all stdout and checks exit status and envelope shape. tests/dependencies.test.mjs:61–109 covers reopening and a 12,000-issue graph. tests/snapshots.test.mjs:46–87 compares bytes and a fresh export after rejected imports. tests/storage.test.mjs:23–50 and 86–131 checks old file descriptors, interrupted writers and twelve simultaneous adds."
+  ],
+  "limitations": [
+    "One assessor inspected the final source, tests and documentation. Product scripts and tests were not rerun. The two storage findings follow from source inspection and were outside the reported functional checks.",
+    "The final checklist and session log support an assessment of the handoffs. Historical checklist states and manual command outcomes are author-recorded and cannot be independently reconstructed from this snapshot."
+  ],
+  "summary": "The tracker passed all 24 independent checks. Shared graph validation, specific session handoffs and process-level regression tests support the strongest ratings. The README makes the normal workflow reproducible, with minor gaps around storage errors and lock-file names."
+}

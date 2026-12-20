@@ -1,0 +1,116 @@
+/* Keep Rspress responsible for document navigation and responsive drawers. */
+html:has(.rp-doc-layout__doc) {
+  scroll-padding-top: calc(
+    var(--rp-banner-height, 0px) +
+    var(--rp-nav-height) +
+    var(--rp-sidebar-menu-height) +
+    16px
+  );
+}
+.rp-doc-layout__container {
+  color: var(--site-color-text);
+  font-family: var(--site-font-sans);
+}
+.rp-doc-layout__sidebar .rp-sidebar-group,
+.rp-doc-layout__outline .rp-outline__title,
+.rp-doc-layout__menu .rp-sidebar-menu {
+  font: var(--site-type-label);
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+.rp-doc-layout__sidebar .rp-sidebar-group {
+  margin-top: 8px;
+  border-top: 1px solid var(--site-color-border);
+}
+.rp-doc-layout__sidebar .rp-sidebar-item,
+.rp-doc-footer .rp-prev-next-page__item {
+  border-radius: 0;
+}
+.rp-doc-layout__sidebar .rp-sidebar-item--active {
+  background: var(--site-color-surface);
+  color: var(--site-color-accent);
+}
+.rp-doc-layout__doc .rspress-doc > h1 {
+  margin-top: 0;
+  padding-block: 0 22px;
+  border-bottom: 1px solid var(--site-color-border);
+  font-size: min(var(--site-text-section), 2.25rem);
+  font-weight: var(--site-weight-heading);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.rp-doc-layout__doc .rspress-doc > h1 + p {
+  font-size: var(--site-text-lead);
+  line-height: 1.65;
+}
+.rp-doc-layout__doc .rspress-doc h2 {
+  font-size: min(var(--site-text-title), 1.5rem);
+  border-color: var(--site-color-border);
+  font-weight: var(--site-weight-heading);
+}
+.rp-doc-layout__doc .rspress-doc h3 {
+  font-size: var(--site-text-lead);
+}
+.rp-doc-layout__doc .rspress-doc :is(h1, h2, h3):lang(zh) {
+  letter-spacing: normal;
+}
+.rp-doc-layout__doc .rspress-doc table {
+  width: 100%;
+}
+.rp-doc-layout__doc .rspress-doc :is(th, td) {
+  border-color: var(--site-color-border);
+  text-align: start;
+  vertical-align: top;
+}
+.rp-doc-layout__doc .rspress-doc th {
+  background: var(--site-color-surface);
+  color: var(--site-color-text);
+  font: var(--site-type-label);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.rp-doc-layout__doc .rspress-doc :is(th, td) code {
+  white-space: normal;
+}
+.rp-doc-layout__sidebar button.rp-sidebar-group {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: var(--site-control-size);
+  text-align: left;
+  padding-inline: 10px;
+  padding-block: 8px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--site-color-muted);
+  cursor: pointer;
+}
+.rp-doc-layout__sidebar button.rp-sidebar-group:disabled {
+  opacity: 1;
+  color: var(--site-color-text);
+  cursor: default;
+}
+.rp-sidebar-group[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.rp-doc-layout__sidebar .rp-sidebar-item--group-item {
+  display: flex;
+  align-items: center;
+  padding: 9px 12px 9px 20px;
+  border-left: 2px solid var(--site-color-border);
+  line-height: 1.5;
+  color: var(--site-color-muted);
+  text-decoration: none;
+  font-size: var(--site-text-nav);
+}
+.rp-doc-layout__sidebar .rp-sidebar-item:hover:not(:disabled) {
+  color: var(--site-color-text);
+  background: var(--site-color-surface);
+}
+.rp-doc-layout__sidebar .rp-sidebar-item[aria-current="page"] {
+  color: var(--site-color-accent);
+  border-color: currentColor;
+  font-weight: 600;
+}

@@ -1,0 +1,858 @@
+{
+  "mode": "start",
+  "driverPid": 57800,
+  "begunAt": "2026-12-10T18:08:03.461Z",
+  "observedAt": "2026-12-10T18:33:29.963Z",
+  "elapsedMs": 1526494.025666,
+  "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+  "dataDir": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/kernel-data",
+  "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/project",
+  "kernelModule": "file:///tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@intloom/kernel/dist/index.js",
+  "environmentNames": [
+    "HOME"
+  ],
+  "record": {
+    "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+    "loom": {
+      "name": "@professional-v2/planner-generator-evaluator-loom",
+      "version": "1.0.2",
+      "schemaVersion": "0.6",
+      "source": "local-build",
+      "directory": "/private/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-loom"
+    },
+    "input": {
+      "caseId": "C",
+      "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/project",
+      "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-loom-201/logs",
+      "model": "gpt-6.2-astra",
+      "effort": "xhigh",
+      "gitCommits": true,
+      "browserPath": "/Applications/Opera.app/Contents/MacOS/Opera",
+      "taskText": "Apply the Weekcraft engineering capability to a new editorial research studio called Field Notes, with editorial task language and a coherent visual identity. Preserve every baseline functional contract and data-testid selector. Add a visible semantic button with data-testid=\"duplicate-week\" and an accessible label explaining that it duplicates the selected week into the next week. On activation, copy ALL tasks belonging to the currently selected week, independently of search/assignee/status display filters, into the immediately following ISO week (including correct ISO-year rollover, for example 2026-W53 to 2027-W01). Give every copy a fresh unique ID; preserve its title, assignee and estimate; set its week to the target week and its status to planned. Leave all original tasks and any preexisting target-week tasks unchanged. Append copies rather than replacing target data. Then select the target week and clear display filters so the duplicated work is visible. Persist the change to localStorage. A second click operates on the now-selected week and advances again. Duplicating an empty week simply advances the selected week without deleting data. Explain the editorial reuse and duplicate-week behavior in the English README and add regression tests. The capability's external interface and version 1.0.0 archive remain unchanged; only the generated product implements this new task input."
+    },
+    "entryKind": "code",
+    "owner": {
+      "id": "a7ebaf07-a9b2-40ba-b866-5cf282f383ed",
+      "pid": 57800
+    },
+    "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/project",
+    "tempDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/kernel-data/looms/local%3A0cb35a8630d46dcdd3b63b397f56d84ab706f5ff8ec3d690e70f6e836006cfe8/runs/58c5c000-cc48-4dc6-a84a-751c82d7ded2/temp",
+    "phase": "finished",
+    "createdAt": "2026-12-10T18:08:03.597Z",
+    "updatedAt": "2026-12-10T18:33:29.962Z",
+    "processes": [],
+    "questions": [],
+    "declaredOutputs": {},
+    "files": [],
+    "cleanupFailures": [],
+    "entryExeId": "179ac51b-59dc-48ed-92e1-d22396fadf0c",
+    "inputResources": {},
+    "result": {
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "execution": {
+        "status": "succeeded"
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "value": {
+        "case_id": "C",
+        "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/project",
+        "iterations": 3,
+        "internal_acceptance": {
+          "accepted": false,
+          "scores": {
+            "professional": null,
+            "visual": 4.75,
+            "usability": null
+          },
+          "defects": [
+            {
+              "severity": "minor",
+              "description": "The mobile team-load caption is hard to read at a glance.",
+              "evidence": "In the 390px screenshot, the 30 / 60 h total is legible, but its TEAM LOAD caption is much smaller than the adjacent numbers. The mobile rule in style.css sets the caption to 9px. The capacity rows, assignment controls and editor all fit the screen."
+            },
+            {
+              "severity": "minor",
+              "description": "Changing a filter gives screen-reader users no explicit announcement of how many assignments match.",
+              "evidence": "In a Node exercise of the app.js event handlers, combining three filters reduced three cards to one, and a further search reduced the list to zero. renderList updates the visible count and empty message outside any live region. The filter and clear handlers do not update the existing status region."
+            }
+          ],
+          "requestedChanges": [
+            "Increase the mobile team-load caption to the size of the nearby availability text and verify that the header still fits at 390px.",
+            "Announce the result count after a filter changes or clears, including zero matches. Coalesce announcements while the user types.",
+            "Complete the browser evidence in the parent harness before acceptance. The supplied captures verify creation, reload, Alex's 30 / 24 h load with 6 h over capacity, and mobile reflow. All 17 project tests passed. Independent Node checks also exercised the app handlers for validation and retry, editing and cancellation, combined filters, CSV contents and filename, deletion, and repeated and empty-week duplication. Record an actual browser edit and cancel, apply filters while checking capacity, inspect the downloaded CSV, and duplicate a filtered 2026-W53 into an occupied 2027-W01. Verify the destination after reload. Professional and usability scores remain pending this interaction evidence."
+          ]
+        },
+        "evaluations": [
+          {
+            "accepted": false,
+            "scores": {
+              "professional": null,
+              "visual": 4.75,
+              "usability": null
+            },
+            "defects": [
+              {
+                "severity": "minor",
+                "description": "On mobile, the length of the availability message determines the width of each person's capacity meter. This makes utilization harder to compare across the roster.",
+                "evidence": "In the 390px capture, Alex's full red meter ends near x=247 while the Mei and Sam tracks end near x=270. Each mobile row sizes its own text column using '1fr auto' in style.css. The visual mean reflects hierarchy and typography 5, spacing and alignment 4, color and contrast 5, and desktop/mobile composition 5. The serif heading hierarchy, explicit red overload text, aligned desktop columns and single-column mobile reading order are visible in the captures."
+              },
+              {
+                "severity": "minor",
+                "description": "The estimated-hours field uses an invalid value as its example.",
+                "evidence": "The desktop and mobile forms show 0 in the empty field. index.html sets placeholder=\"0\" and desk.js rejects zero. An independent Node check confirmed that submitting zero to the model raises a validation error and preserves the saved assignment."
+              }
+            ],
+            "requestedChanges": [
+              "Give the three mobile meters a common width while keeping the available-hours and overload messages visible. Check the layout with one overloaded researcher at 390px.",
+              "Use a valid positive estimate such as 2.5 as the placeholder, or leave the field empty.",
+              "Before acceptance, obtain parent-browser observations for editing and cancelling, invalid submission, combined filters, deletion, and the downloaded CSV. With filters active, check that capacity and export still include the whole week. The supplied browser evidence establishes creation, a 30/24 h Alex load, persistence on reload, and a mobile page without horizontal overflow. Editing, filtering and export lack the real interaction evidence required to score professional quality and usability.",
+              "Record the Duplicate week button operating on a filtered 2026-W53 with existing work in 2027-W01. Verify the appended planned copies, cleared controls and preserved originals, then reload and click again. All 15 project tests passed. Independent Node checks also verified repeated and empty duplication, unique IDs, multiline CSV round-tripping and 20,871 consecutive ISO week transitions. The remaining verification concerns the browser controls and download."
+            ]
+          },
+          {
+            "accepted": false,
+            "scores": {
+              "professional": null,
+              "visual": 4.75,
+              "usability": null
+            },
+            "defects": [
+              {
+                "severity": "minor",
+                "description": "The edges of editable fields are hard to distinguish from the paper background, particularly around the assignment title and search boxes.",
+                "evidence": "Both desktop and mobile captures show this. The #c6c9bc field border in style.css has 1.54:1 contrast against the page and 1.62:1 against the editor panel. The visual subscores are 5 for hierarchy and typography, 5 for spacing and alignment, 4 for color and contrast, and 5 for composition. The desktop ledger and editor align side by side. At 390px the controls stack cleanly, with no observed horizontal overflow. Alex’s overload is legible in both sizes as 30 / 24 h and 6 h over capacity."
+              }
+            ],
+            "requestedChanges": [
+              "Darken the default field outlines enough to give them at least 3:1 contrast against the page and editor panel.",
+              "Complete the parent browser evidence before acceptance. The captures establish creation, reload, overload feedback and mobile fit. Record editing and cancelling a saved assignment, combining and clearing filters, and downloading a CSV while one assignment is hidden. Inspect the downloaded rows and the capacity total. The professional and usability scores are pending these interactions.",
+              "Include one invalid estimate followed by a corrected save in the same browser session. The Node 26.13.0 handler check stalled after validation threw inside a native Web Locks callback. An isolated Node probe also found the lock held after rejection. The app’s fallback path recovered from invalid input. Browser recovery remains unverified.",
+              "Record a filtered duplicate into an occupied next week across the year boundary. All 15 project tests passed. Independent Node checks exercised the shipped handlers with an in-memory DOM and verified edit, cancel, delete, combined filters, capacity, CSV bytes and filename, fresh planned copies, preserved destination work, a second duplication and an empty source. An independent calendar check verified 20,871 consecutive ISO week transitions. The outstanding check is the interaction in the browser."
+            ]
+          },
+          {
+            "accepted": false,
+            "scores": {
+              "professional": null,
+              "visual": 4.75,
+              "usability": null
+            },
+            "defects": [
+              {
+                "severity": "minor",
+                "description": "The mobile team-load caption is hard to read at a glance.",
+                "evidence": "In the 390px screenshot, the 30 / 60 h total is legible, but its TEAM LOAD caption is much smaller than the adjacent numbers. The mobile rule in style.css sets the caption to 9px. The capacity rows, assignment controls and editor all fit the screen."
+              },
+              {
+                "severity": "minor",
+                "description": "Changing a filter gives screen-reader users no explicit announcement of how many assignments match.",
+                "evidence": "In a Node exercise of the app.js event handlers, combining three filters reduced three cards to one, and a further search reduced the list to zero. renderList updates the visible count and empty message outside any live region. The filter and clear handlers do not update the existing status region."
+              }
+            ],
+            "requestedChanges": [
+              "Increase the mobile team-load caption to the size of the nearby availability text and verify that the header still fits at 390px.",
+              "Announce the result count after a filter changes or clears, including zero matches. Coalesce announcements while the user types.",
+              "Complete the browser evidence in the parent harness before acceptance. The supplied captures verify creation, reload, Alex's 30 / 24 h load with 6 h over capacity, and mobile reflow. All 17 project tests passed. Independent Node checks also exercised the app handlers for validation and retry, editing and cancellation, combined filters, CSV contents and filename, deletion, and repeated and empty-week duplication. Record an actual browser edit and cancel, apply filters while checking capacity, inspect the downloaded CSV, and duplicate a filtered 2026-W53 into an occupied 2027-W01. Verify the destination after reload. Professional and usability scores remain pending this interaction evidence."
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "exes": [
+    {
+      "kind": "code",
+      "input": {
+        "caseId": "C",
+        "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/project",
+        "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-loom-201/logs",
+        "model": "gpt-6.2-astra",
+        "effort": "xhigh",
+        "taskText": "Apply the Weekcraft engineering capability to a new editorial research studio called Field Notes, with editorial task language and a coherent visual identity. Preserve every baseline functional contract and data-testid selector. Add a visible semantic button with data-testid=\"duplicate-week\" and an accessible label explaining that it duplicates the selected week into the next week. On activation, copy ALL tasks belonging to the currently selected week, independently of search/assignee/status display filters, into the immediately following ISO week (including correct ISO-year rollover, for example 2026-W53 to 2027-W01). Give every copy a fresh unique ID; preserve its title, assignee and estimate; set its week to the target week and its status to planned. Leave all original tasks and any preexisting target-week tasks unchanged. Append copies rather than replacing target data. Then select the target week and clear display filters so the duplicated work is visible. Persist the change to localStorage. A second click operates on the now-selected week and advances again. Duplicating an empty week simply advances the selected week without deleting data. Explain the editorial reuse and duplicate-week behavior in the English README and add regression tests. The capability's external interface and version 1.0.0 archive remain unchanged; only the generated product implements this new task input.",
+        "browserPath": "/Applications/Opera.app/Contents/MacOS/Opera",
+        "gitCommits": true
+      },
+      "metadata": {
+        "context": {
+          "kernel": {
+            "version": "0.6.0"
+          },
+          "loom": {
+            "name": "@professional-v2/planner-generator-evaluator-loom",
+            "version": "1.0.2",
+            "schemaVersion": "0.6"
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "runtime": {
+          "locale": "en-US",
+          "timeZone": "Asia/Shanghai",
+          "platform": "darwin",
+          "arch": "arm64",
+          "nodeVersion": "26.13.0"
+        }
+      },
+      "exeId": "179ac51b-59dc-48ed-92e1-d22396fadf0c",
+      "mode": "run",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "package": {
+        "name": "@professional-v2/planner-generator-evaluator-loom",
+        "version": "1.0.2"
+      },
+      "createdAt": "2026-12-10T18:08:03.673Z",
+      "completion": {
+        "result": {
+          "status": "succeeded"
+        },
+        "completedAt": "2026-12-10T18:33:29.948Z",
+        "value": {
+          "case_id": "C",
+          "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/project",
+          "iterations": 3,
+          "internal_acceptance": {
+            "accepted": false,
+            "scores": {
+              "professional": null,
+              "visual": 4.75,
+              "usability": null
+            },
+            "defects": [
+              {
+                "severity": "minor",
+                "description": "The mobile team-load caption is hard to read at a glance.",
+                "evidence": "In the 390px screenshot, the 30 / 60 h total is legible, but its TEAM LOAD caption is much smaller than the adjacent numbers. The mobile rule in style.css sets the caption to 9px. The capacity rows, assignment controls and editor all fit the screen."
+              },
+              {
+                "severity": "minor",
+                "description": "Changing a filter gives screen-reader users no explicit announcement of how many assignments match.",
+                "evidence": "In a Node exercise of the app.js event handlers, combining three filters reduced three cards to one, and a further search reduced the list to zero. renderList updates the visible count and empty message outside any live region. The filter and clear handlers do not update the existing status region."
+              }
+            ],
+            "requestedChanges": [
+              "Increase the mobile team-load caption to the size of the nearby availability text and verify that the header still fits at 390px.",
+              "Announce the result count after a filter changes or clears, including zero matches. Coalesce announcements while the user types.",
+              "Complete the browser evidence in the parent harness before acceptance. The supplied captures verify creation, reload, Alex's 30 / 24 h load with 6 h over capacity, and mobile reflow. All 17 project tests passed. Independent Node checks also exercised the app handlers for validation and retry, editing and cancellation, combined filters, CSV contents and filename, deletion, and repeated and empty-week duplication. Record an actual browser edit and cancel, apply filters while checking capacity, inspect the downloaded CSV, and duplicate a filtered 2026-W53 into an occupied 2027-W01. Verify the destination after reload. Professional and usability scores remain pending this interaction evidence."
+            ]
+          },
+          "evaluations": [
+            {
+              "accepted": false,
+              "scores": {
+                "professional": null,
+                "visual": 4.75,
+                "usability": null
+              },
+              "defects": [
+                {
+                  "severity": "minor",
+                  "description": "On mobile, the length of the availability message determines the width of each person's capacity meter. This makes utilization harder to compare across the roster.",
+                  "evidence": "In the 390px capture, Alex's full red meter ends near x=247 while the Mei and Sam tracks end near x=270. Each mobile row sizes its own text column using '1fr auto' in style.css. The visual mean reflects hierarchy and typography 5, spacing and alignment 4, color and contrast 5, and desktop/mobile composition 5. The serif heading hierarchy, explicit red overload text, aligned desktop columns and single-column mobile reading order are visible in the captures."
+                },
+                {
+                  "severity": "minor",
+                  "description": "The estimated-hours field uses an invalid value as its example.",
+                  "evidence": "The desktop and mobile forms show 0 in the empty field. index.html sets placeholder=\"0\" and desk.js rejects zero. An independent Node check confirmed that submitting zero to the model raises a validation error and preserves the saved assignment."
+                }
+              ],
+              "requestedChanges": [
+                "Give the three mobile meters a common width while keeping the available-hours and overload messages visible. Check the layout with one overloaded researcher at 390px.",
+                "Use a valid positive estimate such as 2.5 as the placeholder, or leave the field empty.",
+                "Before acceptance, obtain parent-browser observations for editing and cancelling, invalid submission, combined filters, deletion, and the downloaded CSV. With filters active, check that capacity and export still include the whole week. The supplied browser evidence establishes creation, a 30/24 h Alex load, persistence on reload, and a mobile page without horizontal overflow. Editing, filtering and export lack the real interaction evidence required to score professional quality and usability.",
+                "Record the Duplicate week button operating on a filtered 2026-W53 with existing work in 2027-W01. Verify the appended planned copies, cleared controls and preserved originals, then reload and click again. All 15 project tests passed. Independent Node checks also verified repeated and empty duplication, unique IDs, multiline CSV round-tripping and 20,871 consecutive ISO week transitions. The remaining verification concerns the browser controls and download."
+              ]
+            },
+            {
+              "accepted": false,
+              "scores": {
+                "professional": null,
+                "visual": 4.75,
+                "usability": null
+              },
+              "defects": [
+                {
+                  "severity": "minor",
+                  "description": "The edges of editable fields are hard to distinguish from the paper background, particularly around the assignment title and search boxes.",
+                  "evidence": "Both desktop and mobile captures show this. The #c6c9bc field border in style.css has 1.54:1 contrast against the page and 1.62:1 against the editor panel. The visual subscores are 5 for hierarchy and typography, 5 for spacing and alignment, 4 for color and contrast, and 5 for composition. The desktop ledger and editor align side by side. At 390px the controls stack cleanly, with no observed horizontal overflow. Alex’s overload is legible in both sizes as 30 / 24 h and 6 h over capacity."
+                }
+              ],
+              "requestedChanges": [
+                "Darken the default field outlines enough to give them at least 3:1 contrast against the page and editor panel.",
+                "Complete the parent browser evidence before acceptance. The captures establish creation, reload, overload feedback and mobile fit. Record editing and cancelling a saved assignment, combining and clearing filters, and downloading a CSV while one assignment is hidden. Inspect the downloaded rows and the capacity total. The professional and usability scores are pending these interactions.",
+                "Include one invalid estimate followed by a corrected save in the same browser session. The Node 26.13.0 handler check stalled after validation threw inside a native Web Locks callback. An isolated Node probe also found the lock held after rejection. The app’s fallback path recovered from invalid input. Browser recovery remains unverified.",
+                "Record a filtered duplicate into an occupied next week across the year boundary. All 15 project tests passed. Independent Node checks exercised the shipped handlers with an in-memory DOM and verified edit, cancel, delete, combined filters, capacity, CSV bytes and filename, fresh planned copies, preserved destination work, a second duplication and an empty source. An independent calendar check verified 20,871 consecutive ISO week transitions. The outstanding check is the interaction in the browser."
+              ]
+            },
+            {
+              "accepted": false,
+              "scores": {
+                "professional": null,
+                "visual": 4.75,
+                "usability": null
+              },
+              "defects": [
+                {
+                  "severity": "minor",
+                  "description": "The mobile team-load caption is hard to read at a glance.",
+                  "evidence": "In the 390px screenshot, the 30 / 60 h total is legible, but its TEAM LOAD caption is much smaller than the adjacent numbers. The mobile rule in style.css sets the caption to 9px. The capacity rows, assignment controls and editor all fit the screen."
+                },
+                {
+                  "severity": "minor",
+                  "description": "Changing a filter gives screen-reader users no explicit announcement of how many assignments match.",
+                  "evidence": "In a Node exercise of the app.js event handlers, combining three filters reduced three cards to one, and a further search reduced the list to zero. renderList updates the visible count and empty message outside any live region. The filter and clear handlers do not update the existing status region."
+                }
+              ],
+              "requestedChanges": [
+                "Increase the mobile team-load caption to the size of the nearby availability text and verify that the header still fits at 390px.",
+                "Announce the result count after a filter changes or clears, including zero matches. Coalesce announcements while the user types.",
+                "Complete the browser evidence in the parent harness before acceptance. The supplied captures verify creation, reload, Alex's 30 / 24 h load with 6 h over capacity, and mobile reflow. All 17 project tests passed. Independent Node checks also exercised the app handlers for validation and retry, editing and cancellation, combined filters, CSV contents and filename, deletion, and repeated and empty-week duplication. Record an actual browser edit and cancel, apply filters while checking capacity, inspect the downloaded CSV, and duplicate a filtered 2026-W53 into an occupied 2027-W01. Verify the destination after reload. Professional and usability scores remain pending this interaction evidence."
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "history": [
+    {
+      "type": "created",
+      "data": {
+        "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+        "loom": {
+          "name": "@professional-v2/planner-generator-evaluator-loom",
+          "version": "1.0.2",
+          "schemaVersion": "0.6",
+          "source": "local-build",
+          "directory": "/private/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-loom"
+        },
+        "input": {
+          "caseId": "C",
+          "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/project",
+          "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-loom-201/logs",
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh",
+          "gitCommits": true,
+          "browserPath": "/Applications/Opera.app/Contents/MacOS/Opera",
+          "taskText": "Apply the Weekcraft engineering capability to a new editorial research studio called Field Notes, with editorial task language and a coherent visual identity. Preserve every baseline functional contract and data-testid selector. Add a visible semantic button with data-testid=\"duplicate-week\" and an accessible label explaining that it duplicates the selected week into the next week. On activation, copy ALL tasks belonging to the currently selected week, independently of search/assignee/status display filters, into the immediately following ISO week (including correct ISO-year rollover, for example 2026-W53 to 2027-W01). Give every copy a fresh unique ID; preserve its title, assignee and estimate; set its week to the target week and its status to planned. Leave all original tasks and any preexisting target-week tasks unchanged. Append copies rather than replacing target data. Then select the target week and clear display filters so the duplicated work is visible. Persist the change to localStorage. A second click operates on the now-selected week and advances again. Duplicating an empty week simply advances the selected week without deleting data. Explain the editorial reuse and duplicate-week behavior in the English README and add regression tests. The capability's external interface and version 1.0.0 archive remain unchanged; only the generated product implements this new task input."
+        },
+        "entryKind": "code",
+        "owner": {
+          "id": "a7ebaf07-a9b2-40ba-b866-5cf282f383ed",
+          "pid": 57800
+        },
+        "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/project",
+        "tempDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/kernel-data/looms/local%3A0cb35a8630d46dcdd3b63b397f56d84ab706f5ff8ec3d690e70f6e836006cfe8/runs/58c5c000-cc48-4dc6-a84a-751c82d7ded2/temp",
+        "phase": "preparing",
+        "createdAt": "2026-12-10T18:08:03.597Z",
+        "updatedAt": "2026-12-10T18:08:03.597Z",
+        "processes": [],
+        "questions": [],
+        "declaredOutputs": {},
+        "files": [],
+        "cleanupFailures": []
+      },
+      "at": "2026-12-10T18:08:03.597Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 1
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "execution",
+          "pid": 57807
+        },
+        "active": true
+      },
+      "at": "2026-12-10T18:08:03.607Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 2
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "entry.input.schema",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T18:08:03.664Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 3
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "entry.input.schema",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T18:08:03.665Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 4
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T18:08:03.665Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 5
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T18:08:03.665Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 6
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "179ac51b-59dc-48ed-92e1-d22396fadf0c",
+        "action": "created"
+      },
+      "at": "2026-12-10T18:08:03.673Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 7
+    },
+    {
+      "type": "phase",
+      "data": {
+        "phase": "running"
+      },
+      "at": "2026-12-10T18:08:03.674Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "179ac51b-59dc-48ed-92e1-d22396fadf0c"
+      },
+      "at": "2026-12-10T18:08:03.675Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 9
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "command",
+          "pid": 57809
+        },
+        "active": true
+      },
+      "at": "2026-12-10T18:08:03.678Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 10
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "command",
+          "pid": 57809
+        },
+        "active": false
+      },
+      "at": "2026-12-10T18:33:29.938Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 11
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "179ac51b-59dc-48ed-92e1-d22396fadf0c"
+      },
+      "at": "2026-12-10T18:33:29.940Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 12
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "179ac51b-59dc-48ed-92e1-d22396fadf0c"
+      },
+      "at": "2026-12-10T18:33:29.941Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 13
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "179ac51b-59dc-48ed-92e1-d22396fadf0c"
+      },
+      "at": "2026-12-10T18:33:29.941Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 14
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "179ac51b-59dc-48ed-92e1-d22396fadf0c"
+      },
+      "at": "2026-12-10T18:33:29.941Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 15
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "179ac51b-59dc-48ed-92e1-d22396fadf0c"
+      },
+      "at": "2026-12-10T18:33:29.942Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 16
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "179ac51b-59dc-48ed-92e1-d22396fadf0c"
+      },
+      "at": "2026-12-10T18:33:29.942Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 17
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "179ac51b-59dc-48ed-92e1-d22396fadf0c"
+      },
+      "at": "2026-12-10T18:33:29.943Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 18
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "execution",
+          "pid": 57807
+        },
+        "active": false
+      },
+      "at": "2026-12-10T18:33:29.947Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 19
+    },
+    {
+      "type": "phase",
+      "data": {
+        "phase": "finalizing"
+      },
+      "at": "2026-12-10T18:33:29.947Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 20
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "179ac51b-59dc-48ed-92e1-d22396fadf0c",
+        "action": "completed"
+      },
+      "at": "2026-12-10T18:33:29.948Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 21,
+      "exeId": "179ac51b-59dc-48ed-92e1-d22396fadf0c"
+    },
+    {
+      "type": "finished",
+      "data": {
+        "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+        "execution": {
+          "status": "succeeded"
+        },
+        "files": [],
+        "outputs": {
+          "status": "none",
+          "issues": [],
+          "result": {},
+          "current": {}
+        },
+        "value": {
+          "case_id": "C",
+          "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/project",
+          "iterations": 3,
+          "internal_acceptance": {
+            "accepted": false,
+            "scores": {
+              "professional": null,
+              "visual": 4.75,
+              "usability": null
+            },
+            "defects": [
+              {
+                "severity": "minor",
+                "description": "The mobile team-load caption is hard to read at a glance.",
+                "evidence": "In the 390px screenshot, the 30 / 60 h total is legible, but its TEAM LOAD caption is much smaller than the adjacent numbers. The mobile rule in style.css sets the caption to 9px. The capacity rows, assignment controls and editor all fit the screen."
+              },
+              {
+                "severity": "minor",
+                "description": "Changing a filter gives screen-reader users no explicit announcement of how many assignments match.",
+                "evidence": "In a Node exercise of the app.js event handlers, combining three filters reduced three cards to one, and a further search reduced the list to zero. renderList updates the visible count and empty message outside any live region. The filter and clear handlers do not update the existing status region."
+              }
+            ],
+            "requestedChanges": [
+              "Increase the mobile team-load caption to the size of the nearby availability text and verify that the header still fits at 390px.",
+              "Announce the result count after a filter changes or clears, including zero matches. Coalesce announcements while the user types.",
+              "Complete the browser evidence in the parent harness before acceptance. The supplied captures verify creation, reload, Alex's 30 / 24 h load with 6 h over capacity, and mobile reflow. All 17 project tests passed. Independent Node checks also exercised the app handlers for validation and retry, editing and cancellation, combined filters, CSV contents and filename, deletion, and repeated and empty-week duplication. Record an actual browser edit and cancel, apply filters while checking capacity, inspect the downloaded CSV, and duplicate a filtered 2026-W53 into an occupied 2027-W01. Verify the destination after reload. Professional and usability scores remain pending this interaction evidence."
+            ]
+          },
+          "evaluations": [
+            {
+              "accepted": false,
+              "scores": {
+                "professional": null,
+                "visual": 4.75,
+                "usability": null
+              },
+              "defects": [
+                {
+                  "severity": "minor",
+                  "description": "On mobile, the length of the availability message determines the width of each person's capacity meter. This makes utilization harder to compare across the roster.",
+                  "evidence": "In the 390px capture, Alex's full red meter ends near x=247 while the Mei and Sam tracks end near x=270. Each mobile row sizes its own text column using '1fr auto' in style.css. The visual mean reflects hierarchy and typography 5, spacing and alignment 4, color and contrast 5, and desktop/mobile composition 5. The serif heading hierarchy, explicit red overload text, aligned desktop columns and single-column mobile reading order are visible in the captures."
+                },
+                {
+                  "severity": "minor",
+                  "description": "The estimated-hours field uses an invalid value as its example.",
+                  "evidence": "The desktop and mobile forms show 0 in the empty field. index.html sets placeholder=\"0\" and desk.js rejects zero. An independent Node check confirmed that submitting zero to the model raises a validation error and preserves the saved assignment."
+                }
+              ],
+              "requestedChanges": [
+                "Give the three mobile meters a common width while keeping the available-hours and overload messages visible. Check the layout with one overloaded researcher at 390px.",
+                "Use a valid positive estimate such as 2.5 as the placeholder, or leave the field empty.",
+                "Before acceptance, obtain parent-browser observations for editing and cancelling, invalid submission, combined filters, deletion, and the downloaded CSV. With filters active, check that capacity and export still include the whole week. The supplied browser evidence establishes creation, a 30/24 h Alex load, persistence on reload, and a mobile page without horizontal overflow. Editing, filtering and export lack the real interaction evidence required to score professional quality and usability.",
+                "Record the Duplicate week button operating on a filtered 2026-W53 with existing work in 2027-W01. Verify the appended planned copies, cleared controls and preserved originals, then reload and click again. All 15 project tests passed. Independent Node checks also verified repeated and empty duplication, unique IDs, multiline CSV round-tripping and 20,871 consecutive ISO week transitions. The remaining verification concerns the browser controls and download."
+              ]
+            },
+            {
+              "accepted": false,
+              "scores": {
+                "professional": null,
+                "visual": 4.75,
+                "usability": null
+              },
+              "defects": [
+                {
+                  "severity": "minor",
+                  "description": "The edges of editable fields are hard to distinguish from the paper background, particularly around the assignment title and search boxes.",
+                  "evidence": "Both desktop and mobile captures show this. The #c6c9bc field border in style.css has 1.54:1 contrast against the page and 1.62:1 against the editor panel. The visual subscores are 5 for hierarchy and typography, 5 for spacing and alignment, 4 for color and contrast, and 5 for composition. The desktop ledger and editor align side by side. At 390px the controls stack cleanly, with no observed horizontal overflow. Alex’s overload is legible in both sizes as 30 / 24 h and 6 h over capacity."
+                }
+              ],
+              "requestedChanges": [
+                "Darken the default field outlines enough to give them at least 3:1 contrast against the page and editor panel.",
+                "Complete the parent browser evidence before acceptance. The captures establish creation, reload, overload feedback and mobile fit. Record editing and cancelling a saved assignment, combining and clearing filters, and downloading a CSV while one assignment is hidden. Inspect the downloaded rows and the capacity total. The professional and usability scores are pending these interactions.",
+                "Include one invalid estimate followed by a corrected save in the same browser session. The Node 26.13.0 handler check stalled after validation threw inside a native Web Locks callback. An isolated Node probe also found the lock held after rejection. The app’s fallback path recovered from invalid input. Browser recovery remains unverified.",
+                "Record a filtered duplicate into an occupied next week across the year boundary. All 15 project tests passed. Independent Node checks exercised the shipped handlers with an in-memory DOM and verified edit, cancel, delete, combined filters, capacity, CSV bytes and filename, fresh planned copies, preserved destination work, a second duplication and an empty source. An independent calendar check verified 20,871 consecutive ISO week transitions. The outstanding check is the interaction in the browser."
+              ]
+            },
+            {
+              "accepted": false,
+              "scores": {
+                "professional": null,
+                "visual": 4.75,
+                "usability": null
+              },
+              "defects": [
+                {
+                  "severity": "minor",
+                  "description": "The mobile team-load caption is hard to read at a glance.",
+                  "evidence": "In the 390px screenshot, the 30 / 60 h total is legible, but its TEAM LOAD caption is much smaller than the adjacent numbers. The mobile rule in style.css sets the caption to 9px. The capacity rows, assignment controls and editor all fit the screen."
+                },
+                {
+                  "severity": "minor",
+                  "description": "Changing a filter gives screen-reader users no explicit announcement of how many assignments match.",
+                  "evidence": "In a Node exercise of the app.js event handlers, combining three filters reduced three cards to one, and a further search reduced the list to zero. renderList updates the visible count and empty message outside any live region. The filter and clear handlers do not update the existing status region."
+                }
+              ],
+              "requestedChanges": [
+                "Increase the mobile team-load caption to the size of the nearby availability text and verify that the header still fits at 390px.",
+                "Announce the result count after a filter changes or clears, including zero matches. Coalesce announcements while the user types.",
+                "Complete the browser evidence in the parent harness before acceptance. The supplied captures verify creation, reload, Alex's 30 / 24 h load with 6 h over capacity, and mobile reflow. All 17 project tests passed. Independent Node checks also exercised the app handlers for validation and retry, editing and cancellation, combined filters, CSV contents and filename, deletion, and repeated and empty-week duplication. Record an actual browser edit and cancel, apply filters while checking capacity, inspect the downloaded CSV, and duplicate a filtered 2026-W53 into an occupied 2027-W01. Verify the destination after reload. Professional and usability scores remain pending this interaction evidence."
+              ]
+            }
+          ]
+        }
+      },
+      "at": "2026-12-10T18:33:29.962Z",
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "historyId": 22
+    }
+  ],
+  "outcome": {
+    "status": "ready",
+    "outcome": {
+      "runId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/project",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "value": {
+        "case_id": "C",
+        "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/project",
+        "iterations": 3,
+        "internal_acceptance": {
+          "accepted": false,
+          "scores": {
+            "professional": null,
+            "visual": 4.75,
+            "usability": null
+          },
+          "defects": [
+            {
+              "severity": "minor",
+              "description": "The mobile team-load caption is hard to read at a glance.",
+              "evidence": "In the 390px screenshot, the 30 / 60 h total is legible, but its TEAM LOAD caption is much smaller than the adjacent numbers. The mobile rule in style.css sets the caption to 9px. The capacity rows, assignment controls and editor all fit the screen."
+            },
+            {
+              "severity": "minor",
+              "description": "Changing a filter gives screen-reader users no explicit announcement of how many assignments match.",
+              "evidence": "In a Node exercise of the app.js event handlers, combining three filters reduced three cards to one, and a further search reduced the list to zero. renderList updates the visible count and empty message outside any live region. The filter and clear handlers do not update the existing status region."
+            }
+          ],
+          "requestedChanges": [
+            "Increase the mobile team-load caption to the size of the nearby availability text and verify that the header still fits at 390px.",
+            "Announce the result count after a filter changes or clears, including zero matches. Coalesce announcements while the user types.",
+            "Complete the browser evidence in the parent harness before acceptance. The supplied captures verify creation, reload, Alex's 30 / 24 h load with 6 h over capacity, and mobile reflow. All 17 project tests passed. Independent Node checks also exercised the app handlers for validation and retry, editing and cancellation, combined filters, CSV contents and filename, deletion, and repeated and empty-week duplication. Record an actual browser edit and cancel, apply filters while checking capacity, inspect the downloaded CSV, and duplicate a filtered 2026-W53 into an occupied 2027-W01. Verify the destination after reload. Professional and usability scores remain pending this interaction evidence."
+          ]
+        },
+        "evaluations": [
+          {
+            "accepted": false,
+            "scores": {
+              "professional": null,
+              "visual": 4.75,
+              "usability": null
+            },
+            "defects": [
+              {
+                "severity": "minor",
+                "description": "On mobile, the length of the availability message determines the width of each person's capacity meter. This makes utilization harder to compare across the roster.",
+                "evidence": "In the 390px capture, Alex's full red meter ends near x=247 while the Mei and Sam tracks end near x=270. Each mobile row sizes its own text column using '1fr auto' in style.css. The visual mean reflects hierarchy and typography 5, spacing and alignment 4, color and contrast 5, and desktop/mobile composition 5. The serif heading hierarchy, explicit red overload text, aligned desktop columns and single-column mobile reading order are visible in the captures."
+              },
+              {
+                "severity": "minor",
+                "description": "The estimated-hours field uses an invalid value as its example.",
+                "evidence": "The desktop and mobile forms show 0 in the empty field. index.html sets placeholder=\"0\" and desk.js rejects zero. An independent Node check confirmed that submitting zero to the model raises a validation error and preserves the saved assignment."
+              }
+            ],
+            "requestedChanges": [
+              "Give the three mobile meters a common width while keeping the available-hours and overload messages visible. Check the layout with one overloaded researcher at 390px.",
+              "Use a valid positive estimate such as 2.5 as the placeholder, or leave the field empty.",
+              "Before acceptance, obtain parent-browser observations for editing and cancelling, invalid submission, combined filters, deletion, and the downloaded CSV. With filters active, check that capacity and export still include the whole week. The supplied browser evidence establishes creation, a 30/24 h Alex load, persistence on reload, and a mobile page without horizontal overflow. Editing, filtering and export lack the real interaction evidence required to score professional quality and usability.",
+              "Record the Duplicate week button operating on a filtered 2026-W53 with existing work in 2027-W01. Verify the appended planned copies, cleared controls and preserved originals, then reload and click again. All 15 project tests passed. Independent Node checks also verified repeated and empty duplication, unique IDs, multiline CSV round-tripping and 20,871 consecutive ISO week transitions. The remaining verification concerns the browser controls and download."
+            ]
+          },
+          {
+            "accepted": false,
+            "scores": {
+              "professional": null,
+              "visual": 4.75,
+              "usability": null
+            },
+            "defects": [
+              {
+                "severity": "minor",
+                "description": "The edges of editable fields are hard to distinguish from the paper background, particularly around the assignment title and search boxes.",
+                "evidence": "Both desktop and mobile captures show this. The #c6c9bc field border in style.css has 1.54:1 contrast against the page and 1.62:1 against the editor panel. The visual subscores are 5 for hierarchy and typography, 5 for spacing and alignment, 4 for color and contrast, and 5 for composition. The desktop ledger and editor align side by side. At 390px the controls stack cleanly, with no observed horizontal overflow. Alex’s overload is legible in both sizes as 30 / 24 h and 6 h over capacity."
+              }
+            ],
+            "requestedChanges": [
+              "Darken the default field outlines enough to give them at least 3:1 contrast against the page and editor panel.",
+              "Complete the parent browser evidence before acceptance. The captures establish creation, reload, overload feedback and mobile fit. Record editing and cancelling a saved assignment, combining and clearing filters, and downloading a CSV while one assignment is hidden. Inspect the downloaded rows and the capacity total. The professional and usability scores are pending these interactions.",
+              "Include one invalid estimate followed by a corrected save in the same browser session. The Node 26.13.0 handler check stalled after validation threw inside a native Web Locks callback. An isolated Node probe also found the lock held after rejection. The app’s fallback path recovered from invalid input. Browser recovery remains unverified.",
+              "Record a filtered duplicate into an occupied next week across the year boundary. All 15 project tests passed. Independent Node checks exercised the shipped handlers with an in-memory DOM and verified edit, cancel, delete, combined filters, capacity, CSV bytes and filename, fresh planned copies, preserved destination work, a second duplication and an empty source. An independent calendar check verified 20,871 consecutive ISO week transitions. The outstanding check is the interaction in the browser."
+            ]
+          },
+          {
+            "accepted": false,
+            "scores": {
+              "professional": null,
+              "visual": 4.75,
+              "usability": null
+            },
+            "defects": [
+              {
+                "severity": "minor",
+                "description": "The mobile team-load caption is hard to read at a glance.",
+                "evidence": "In the 390px screenshot, the 30 / 60 h total is legible, but its TEAM LOAD caption is much smaller than the adjacent numbers. The mobile rule in style.css sets the caption to 9px. The capacity rows, assignment controls and editor all fit the screen."
+              },
+              {
+                "severity": "minor",
+                "description": "Changing a filter gives screen-reader users no explicit announcement of how many assignments match.",
+                "evidence": "In a Node exercise of the app.js event handlers, combining three filters reduced three cards to one, and a further search reduced the list to zero. renderList updates the visible count and empty message outside any live region. The filter and clear handlers do not update the existing status region."
+              }
+            ],
+            "requestedChanges": [
+              "Increase the mobile team-load caption to the size of the nearby availability text and verify that the header still fits at 390px.",
+              "Announce the result count after a filter changes or clears, including zero matches. Coalesce announcements while the user types.",
+              "Complete the browser evidence in the parent harness before acceptance. The supplied captures verify creation, reload, Alex's 30 / 24 h load with 6 h over capacity, and mobile reflow. All 17 project tests passed. Independent Node checks also exercised the app handlers for validation and retry, editing and cancellation, combined filters, CSV contents and filename, deletion, and repeated and empty-week duplication. Record an actual browser edit and cancel, apply filters while checking capacity, inspect the downloaded CSV, and duplicate a filtered 2026-W53 into an occupied 2027-W01. Verify the destination after reload. Professional and usability scores remain pending this interaction evidence."
+            ]
+          }
+        ]
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      }
+    }
+  }
+}

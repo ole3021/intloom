@@ -1,0 +1,51 @@
+{
+  "id": "smoke-C-original-101",
+  "case_id": "C",
+  "group_id": "original",
+  "repetition": 1,
+  "cohort": "browser-host-v1",
+  "distribution": {
+    "name": "@professional-v2/planner-generator-evaluator-original",
+    "version": "1.0.1",
+    "manifest_sha256": "04e8e04ed105ecf6d368357da8ef0139eebf8cf94111d750fbbff86a8c839d21",
+    "harness_sha256": "5c22c5bf7b0337580d091cda60ef119e2c6f3570ef36c72881939db7546c9a24",
+    "visual_sha256": "f44e3273d15b82b0c5dc1b6e8454055ae126c47679fa9b4a98de9641e8027897"
+  },
+  "execution_type": "real_model_smoke",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T16:58:45.237Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-original-101/project",
+  "package": "/tmp/intloom-v2-c-host-browser-1.0.1-D9KPqq/node_modules/@professional-v2/planner-generator-evaluator-original",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 0,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": null,
+  "execution_duration_ms": 13965,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "acceptance": {
+    "kind": "plumbing_smoke",
+    "passed": true
+  },
+  "agent_reported": null,
+  "internal_acceptance": null,
+  "duration_ms": 13968,
+  "finished_at": "2026-12-10T16:58:59.205Z",
+  "completed_agent_sessions": 1,
+  "started_agent_sessions": 1,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 42806,
+    "cached_input_tokens": 34944,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 173,
+    "reasoning_output_tokens": 0
+  },
+  "token_usage_completeness": "complete_cli_reported_sessions",
+  "tool_calls": 1
+}

@@ -1,0 +1,7 @@
+Implemented Weekcraft as a dependency-free local planner. It opens to an empty `2026-W50` plan and supports task creation, editing, cancellation, deletion, and combined filters. Capacity totals and CSV exports use every task in the selected week, even when filters hide tasks.
+
+Run `npm start` and open `http://127.0.0.1:8000/`. The [README](</var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-203/project/README.md>) covers usage, storage, export, and testing.
+
+**All 14 regression tests passed on Node.js 26.13.0**, including persistence across fresh processes, fractional-hour overloads, and multiline CSV escaping.
+
+The sandbox blocked loopback listening, so server responses were verified in-process. Browser interactions and the 390px layout await verification by the parent harness.

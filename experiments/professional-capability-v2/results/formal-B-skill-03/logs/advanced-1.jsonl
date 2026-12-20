@@ -1,0 +1,3 @@
+{"type":"thread.started","thread_id":"01a26135-3653-7f82-97ef-7343309e96d7"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’ll read the project handoff and recent history, then inspect the code and run the existing tests before changing anything."}}

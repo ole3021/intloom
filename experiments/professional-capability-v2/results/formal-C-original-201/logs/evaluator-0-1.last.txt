@@ -1,0 +1,5 @@
+**Changes requested.** Opening an existing task and then cancelling the edit erased an unrelated, unsaved task draft. All 14 project tests passed, but an independent Node.js interaction check reproduced the loss.
+
+Visual quality scored **4.75/5**. Professional and usability scores are `null` because browser evidence for editing, filtering, and downloading was incomplete.
+
+[Read review-0.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-original-201/project/review-0.json)

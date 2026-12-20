@@ -1,0 +1,271 @@
+# Code、Agent 和 Workflow {#code-agent-and-workflow}
+
+有关目前可用的 Code、Agent 和扁平 Workflow 执行方式，以及尚待实现的功能，请参阅[实现状态](/zh/docs/loom-authoring/references/status)。
+
+## Code {#code}
+
+使用 `code({ fn, ... })` 声明 Code。构造函数会添加 `kind: "code"` 并保留传入的函数，此时不会调用它。
+
+| 字段 | 是否必填 | 含义 |
+| --- | --- | --- |
+| `fn` | 是 | 接收输入和 `CodeContext` 的业务函数 |
+| `name` | 仅用作 Agent 工具时必填 | 显式指定给模型使用的工具名，独立于 Workflow 的 Step 名和模块导出名 |
+| `description` | 除 Agent 工具外均可选 | 说明 Code 的用途。Agent 将此 Code 引用为工具时，Compiler 要求提供描述 |
+| `inputSchema` | 否 | Step 或 Code 工具默认使用的 Zod 输入契约 |
+| `outputSchema` | 否 | 业务结果的 Zod 契约 |
+
+```ts
+type CodeFn<Input, Output> = (
+  input: Input,
+  context: CodeContext,
+) => Output | Promise<Output>;
+```
+
+无论函数是同步还是异步，执行层都会等待它完成。`fn` 直接返回字符串、对象等业务值，也可以返回 `void`。无需返回 Workflow 的 `{ data }` 或 Kernel 的任务元数据。
+
+内联定义 `fn` 时，TypeScript 会推断上下文类型。将它提取为独立函数时，请用 `CodeContext` 标注上下文参数。普通辅助函数仍在同一个 EXE 内按常规方式调用。
+
+### 返回供人阅读和程序处理的结果 {#returning-a-result-for-people-and-programs}
+
+如果公开结果需要提供易读的摘要、顺序明确的明细或文件位置，请使用 `@intloom/loom-sdk` 中的 `outcome()`，只传入业务内容。公开结果也可以是纯文本、其他 JSON 值或 `void`。
+
+```ts
+import { code, outcome } from "@intloom/loom-sdk";
+
+export default code({
+  async fn(_, context) {
+    const path = "receipt.txt";
+    await context.fs.save({ path, content: "Order Q-1042\n" });
+    return outcome({
+      summary: "Receipt Q-1042 is ready.",
+      items: [{ label: "Receipt", text: "Plain text", path }],
+      data: { orderId: "Q-1042" },
+    });
+  },
+});
+```
+
+`summary` 以及每一项的 `label` 和 `text` 都必须是非空白的纯文本。`items` 和 `data` 为可选字段。`data` 可以是任意 JSON 值，包括 `null`、`false` 或 `0`。可选的 `path` 指向执行主机上的文件或目录，提供时不能为空白。相对路径以本次 Run 的 `workDir` 为起点。该字段仅描述位置，Kernel 会单独记录已确认的写入。读取结果时，该路径可能已不存在。
+
+Workflow 可以将 `outcome(...)` 放在最终 Step 的 `data` 或 `error` 中。对于返回结构化结果的 Agent，可在校验普通业务结果后再做转换，例如 `resultSchema: itinerarySchema.transform(plan => outcome({ summary: plan.summary, data: plan }))`。模型看到的是业务 schema 的输入结构。作者和模型都无需提供格式标记。只有公开结果需要展示字段，中间 Step 可以保留自己的类型。
+
+### 上下文 {#context}
+
+Kernel 提供执行标识、绑定目录、取消机制、文件与进程操作、业务提问以及基于 SQLite 的存储。SDK 负责定义相应的 Context 类型。
+
+目前已确认的只读信息分组如下。
+
+```ts
+interface KernelInfo {
+  readonly version: string;
+}
+
+interface LoomInfo {
+  readonly name: string;
+  readonly version: string;
+  readonly schemaVersion: string;
+}
+
+// On CodeContext:
+// readonly kernel: KernelInfo;
+// readonly loom: LoomInfo;
+```
+
+`context.kernel` 仅提供信息，不包含 Kernel 实例、数据库或调度 API。`context.loom` 描述实际运行的包。两者都不包含 npm 身份验证信息、运行时的 token 总量或总耗时。
+
+[`context.runtime`](/zh/docs/loom-authoring/references/runtime#execution-runtime-information) 描述 Kernel 的运行环境。Code 进程的实际运行环境单独记录在 EXE 诊断元数据中。这些信息只供读取，不能用于修改系统。Kernel 的[内部 EXE 结果封装](/zh/docs/loom-authoring/references/runtime#internal-exe-result-envelope) 将元数据与作者返回的业务值分开，作者无需构造或处理这层封装。字段及隐私规则以运行时参考文档为准。
+
+新版上下文不再提供 `scope`、`exec` 或 `reject`。失败时抛出普通错误，通过 `context.signal` 配合取消，使用 Workflow 或 Agent 工具编排执行。不要通过本地封装重新引入已移除的能力。
+
+RUN 中的 Code 上下文提供只读的 ISO 时间戳 `startedAt`。它表示原始 RUN 的启动时间，与当前 Step 的开始时间无关，续跑时保持不变。如果应用需要按执行环境的日期显示时间，可用 `context.runtime.timeZone` 设置格式化时区。
+
+执行模式为 `"run"`。每次调用 Code 都会获得 `context.runId` 和 `context.exeId`。Workflow 中的 Step 还会获得 `context.stepName`。续跑时 Run ID 和 Step 名保持不变，每次重新执行都会获得新的 EXE ID。如果某项外部写入在每个 Step 中只应发生一次，请将 Run ID 和 Step 名纳入外部服务的幂等键。如果同一个 Step 会写入多次，还要加入业务操作标识。Agent 工具与所属的 Agent 共用一个 EXE。Agent 指令在准备阶段执行，此时尚未创建 EXE。如果调用来自 Step，指令也会收到 Step 名。
+
+如需临时文件，请通过 `context.fs` 在 `context.tempDir` 下操作。Kernel 为本次 Run 分配该目录，并在 Run 结束时清理。
+
+要交付 UTF-8 文件，请调用 `await context.fs.save({ path, content, description?, overwrite? })`。相对路径以 `workDir` 为基准。成功时返回 `void`。如果目标已存在，除非显式请求 `overwrite: true`，否则保存会失败并抛出 `LoomError`，其 `details.code` 为 `"EEXIST"`。Loom 自行决定换名、重试或报错。Kernel 记录 `workDir` 下每次成功交付的文件，结果按路径列出最近一次写入。临时文件和普通的 `fs.write` 操作不会登记为交付。
+
+调用 `context.fs`、`context.process.run` 和 `context.user.ask` 时，将顶层可选参数设为 `undefined` 与省略该键含义相同。例如，可以向 `fs.save` 传入 `description: settings.description`，或向 `process.run` 传入 `timeoutMs: settings.timeoutMs`。遇到未知键、缺少必填参数，或 `args`、`env` 内含有 `undefined` 时，校验会失败。业务值和存储数据仍必须是 JSON。
+
+`context.storage` 按键存储 JSON 值。`get`、`set`、`delete` 和 `list` 方法默认作用于当前 Run。传入 `{ scope: "loom" }` 即可在此 Loom 的多次 Run 之间共享值。键不存在时返回 `undefined`，不会转去另一个作用域查找。已存入的 `null` 仍返回 `null`。
+
+```ts
+await context.storage.set("draft", draft);
+await context.storage.set("format", "bullets", { scope: "loom" });
+const format = await context.storage.get("format", { scope: "loom" });
+```
+
+`storage.set` 接受由接口描述的 JSON 数据，包括嵌套记录和目录列表。缺失字段可以省略，也可以显式传入 `null`。日期需先转成字符串。将方法传给辅助函数时，可从 `@intloom/loom-sdk` 导入 `StorageSet`。
+
+`user.ask` 的 schema 输入须能接受该题型的一种可能回答，输出仍须符合题型。文本题可限定字面量，也可以先自动转换再返回文本。明确的输入类型冲突会在展示问题前报错。回答时校验失败，可用同一个问题编号更正。
+
+可以导出返回 `context.user.ask` 的辅助函数，调用方仍能检查题型并推导答案类型。单独定义问题时，使用 `as const satisfies AskRequest` 保留题型和选项的字面量。调用 `ask` 时会检查 schema 与这些值是否匹配。
+
+## Schema {#schemas}
+
+作者通过 Zod 声明 schema。调用 Code 时，**Kernel** 在调用 Exec 前选择实际生效的输入 schema，并通过 `parseAsync` 解析输入。Exec 返回后，Kernel 会先调用实际生效的输出 schema，再进入后续工作流或输出处理。Exec 只负责执行准备好的 Code 并返回结果或失败信息，不选择或运行作者定义的业务 schema。
+
+Code 运行时将 Kernel 调用封装层和轻量的 Exec 放在同一个受管执行环境中。封装层负责 schema 策略，Executor 不参与，也不会为每个 schema 单独启动进程。Kernel 主进程负责数据、能力、RUN 和 EXE 的执行事实以及取消操作。
+
+该机制支持同步和异步的细化校验及转换。作者无需在 `fn` 中再次解析相同输入，也无需自行捕获框架的校验失败。
+
+- 输入 schema 生成传给业务代码的值，类型为 `z.output<InputSchema>`。
+- 函数的原始返回值必须符合 `z.input<OutputSchema>`。
+- 输出解析后，适配器收到 `z.output<OutputSchema>`。
+- Step 显式声明的输入或输出 schema 会替换相应的 Code 默认值。在该边界上，选定的 schema 只执行一次解析。
+- Step 输入 schema 生成的值必须能被调用目标接受。假如 Code 接收字符串，`z.number().transform(String)` 符合要求，`z.number()` 则不符合。在 schema 之前执行的 `input.transform` 要提供这个 schema 的**输入**，本例中为数字。
+- 公开入口使用 Loom 的公开 schema 解析输入，不会用 Code 默认的输入 schema 再解析一次。
+- schema 回调即使是异步的，也不会因此获得 Kernel 能力。数据仍须满足执行进程边界的要求。
+
+Exec 的输入和原始结果本身就必须满足纯 JSON 传输契约。没有业务结果时可以返回 `void`。Kernel 的输出解析无法补救不可传输的原始结果。Code 内部可以使用原生 JavaScript 对象，但必须显式返回受支持的值。不要为了通过检查而暗中序列化实例或删除字段。
+
+违反约束和回调抛出异常不一定属于同一类错误。Agent 的结果 schema 遵循下文所述的边界，不会再次套用 Code 的 schema。
+
+### 作者自定义的校验消息 {#author-defined-validation-messages}
+
+业务校验消息由 Loom 作者负责。Zod 4 允许在 schema 或单项检查上设置 `error` 字符串或函数，包括 `min`、`max` 和 `regex` 等检查。Kernel 保留每个问题的 `code`、`path` 和 `message`，不会为昵称等具体字段生成专用文案，也不会用翻译后的业务规则替换作者的消息。
+
+```ts
+const nickname = z
+  .string({ error: "Provide a nickname." })
+  .trim()
+  .min(1, { error: "A nickname cannot be blank." })
+  .max(50, { error: "A nickname can contain at most 50 characters." });
+```
+
+其他业务格式检查也可以使用同一选项。`describe()` 用于提供输入元数据，不能用来设置错误消息。检查或 schema 上的消息优先于单次解析和全局错误映射。使用全局 `z.config()` 设置本地化会影响进程中的其他 schema，因此 Loom 应优先提供自己的消息或翻译回调，避免更改共享的全局错误策略。
+
+Kernel 仍负责传输和定义错误的分类，以及运行时错误信息的投射。这些通用的边界信息与作者编写的业务约束消息各有用途。不要在自定义消息中回显敏感输入值，框架无法清除作者写入消息中的任意秘密信息。
+
+Zod 回调不会自动获得 CodeContext。解析公开输入时尚未创建 Code 上下文，因此输入 schema 的错误回调不会隐式收到 `context.runtime`。如果将来要为校验提供按 RUN 指定的语言信息契约，需要单独确认。即使如此，业务文案和 Code 工具也不应进入 Kernel 的校验策略。
+
+### 共享错误 {#shared-errors}
+
+Kernel 定义 `LoomError extends Error` 及其可序列化数据契约。作者无需导入 Kernel 的错误类。Compiler 和 SDK 的语义读取器使用定义诊断信息。
+
+| 字段 | 契约 |
+| --- | --- |
+| `type` | 供程序读取的稳定错误类别，无需重复设置 `code` 字段或匹配消息内容 |
+| `message` | 对发生情况的简明说明 |
+| `cause` | 通过原生 `Error.cause` 在内存中保留原始 Error 或抛出的值 |
+| `details?` | Kernel 选取的只读上下文，兼容 JSON，可包含阶段、目标或校验问题。这里不存放运行中的上下文、schema 或资源 |
+| `info?` | 可选的用户纠错或修复建议，初版为纯文本，不会自动执行 |
+
+作者可以抛出普通错误。Kernel 在相应的边界将其规范化。修复建议不会触发自动重试。
+
+内存中的 `cause` 与 IPC 或数据库中的记录是不同的对象。传输时应使用经过校验的 JSON 表示，保留共享错误契约和必要的原因信息。不要直接使用 `JSON.stringify(error)`，也不要假定跨进程的 `instanceof` 判断有效。用户界面主要显示 `message/info`，不自动向用户展示技术细节、原因和调用栈，也不自动将这些信息全部写入日志。切勿附加令牌、环境变量或完整的执行上下文。框架无法保证移除作者嵌入错误消息中的任意秘密信息。
+
+## Agent {#agent}
+
+Agent 定义描述行为、工具、技能和可选的 `resultSchema`。省略 `resultSchema` 时返回文本。用 `modelPurpose` 声明用途。一般任务用 `default`，分析和规划用 `reasoning`，软件开发用 `coding`。省略时使用 `default`。宿主为每个用途独立选择模型和可选的推理强度。例如，声明 `modelPurpose: "coding"` 的 Agent 需要配置编程模型，可以使用该模型支持的任意强度。旧的 `thinking: "low" | "medium" | "high"` 仍受支持，不能和 `modelPurpose` 同时声明。Agent 定义不接受 `model` 字段。兼容性警告不会改变模型选择。
+
+调用 Agent 时可以传入提示词字符串或 `{ prompt, instructions? }`。字符串等价于 `{ prompt }`。调用时提供的指令仅覆盖这一次调用，并跳过定义中的回调。否则由定义提供文本或同步、异步的 `instructions(context)` 函数。函数会收到最终的 `context.prompt` 和执行信息。无论作为入口还是 Step，Kernel 都按普通函数调用它，不会将 Agent 绑定为 `this`。请用闭包捕获该定义特有的规则，并将任务材料与可信的行为指令和工具配置分开。
+
+对于 Agent 入口，[入口适配器](/zh/docs/loom-authoring/references/package#public-input) `fromEntryInput` 将已解析的 Loom 公开输入转换为上述调用格式。自定义输入本身可以是字符串或调用对象，否则需要适配器。既没有自定义 schema 也没有适配器时，根 Agent 使用 `LoomInput.prompt`。准备好的提示词不能为空白。默认 `LoomInput` 中不能包含文件或文件夹，也不接受附带的 `inputResources`。Kernel 不会擅自将任意数据转换为字符串或将附件发送给模型。
+
+无论 Agent 用作入口还是扁平 Workflow 的 Step，一次 Agent 调用对应一个 EXE。多轮模型交互和工具调用都属于这次 Agent 执行，不会生成独立的 Workflow Step 或子 EXE。
+
+`Agent.resultSchema` 定义原始结果。它的输入结构必须能用 JSON Schema 表达。Kernel 会将转换得到的 JSON Schema 写入模型指令，指导模型生成结果，不会采用供应商原生的结构化输出约束。声明 schema 后，模型的最终回复必须是单个 JSON 值，不能带 Markdown 代码围栏或其他说明文字。受管进程会解码该值，并应用一次作者的 Zod schema。细化校验和转换可以是异步的。前面的工具调用轮次和模型协议明确标为进度的文本不属于最终回复。无法转换为 JSON Schema、JSON 格式错误或结果无效时，执行会失败，不会退回文本、修复回复、重试或改问其他模型。Step 可以通过另一个输出 schema 进一步约束已校验的值。复用同一个 schema 时不会重复运行。
+
+可以用 schema 描述告诉模型何时包含可选字段或选择哪个结果分支。描述只指导生成，不会添加校验规则。所有被接受的结果都必须满足的要求，应写入 schema 本身。
+
+Agent 入口和 Step 都需要非空白提示词。如果业务对象包含额外字段，请用 `fromEntryInput` 或 `input.transform` 只选取 `prompt` 和可选的 `instructions`。模型提示省略默认值和兜底值，原 schema 在解析回复时应用这些规则。
+
+提供工具时，让 `agent()` 同时推导工具和结果。可用 `agent({...}) satisfies AgentDefinition<MyResult>` 检查结果契约。跨模块复用时，直接导出推导出的组件或使用 `typeof`。过宽的注解可能丢失 schema 或首步的输入类型。
+
+### 推理强度 {#reasoning-effort}
+
+任何模型用途的 Agent 都可以通过 `modelOptions.reasoningEffort` 建议 `low`、`medium` 或 `high`。没有偏好时省略 `modelOptions`。同一个 Agent 用于多个 Step 时，可在某个 Step 单独指定建议。下面两次复核使用同一个模型。
+
+```ts
+import { agent, workflow } from "@intloom/loom-sdk";
+import { z } from "@intloom/loom-sdk/zod";
+
+const reviewer = agent({
+  instructions: "Compare each claim with the source and identify omissions.",
+  modelPurpose: "reasoning",
+  modelOptions: { reasoningEffort: "medium" },
+});
+
+export default workflow(z.string())
+  .step("review", { exec: reviewer })
+  .step("recheck", {
+    exec: reviewer,
+    modelOptions: { reasoningEffort: "high" },
+    input: {
+      transform: ({ data }, step) =>
+        JSON.stringify({ source: step.input, previousReview: data }),
+    },
+  })
+  .build();
+```
+
+首次复核建议中档，复检建议高档。两处都是静态声明。Code、Code Step 和 Agent 输入对象不接受 `modelOptions`。供应商、账号、具体模型和供应商专有档位由用户选择。旧的 `thinking` 声明仅选择模型绑定，不会生成强度建议。
+
+用户可以在设置中覆盖建议，也可以只调整本次 Run 或某个 Step。自动模式下，Kernel 优先采用 Step 建议，省略时采用 Agent 建议。若模型不支持该档位或支持情况未知，Kernel 会省略强度参数并提示原因。必要的检查应写在 Workflow 和结果 schema 中，让它们在每种强度下都生效。
+
+### Skill 和工具 {#skills-and-tools}
+
+`skills` 显式列出相对于 Loom 的目录。这些目录须符合 [Agent Skills 格式](https://agentskills.io/specification)，目录名与技能名一致，`SKILL.md` 中包含 YAML 元数据和任务指令。Compiler 打包选定的目录，包括其中的 `references/` 或 `assets/`。Kernel 只提供选定的 `SKILL.md` 正文，不会把每个资源文件都传给模型。已声明的 Code 工具可以按需读取随包附带的参考资料。Skill 指令和 `allowed-tools` 不授予额外能力，随包附带的脚本也不会自动执行。
+
+将 `tools` 声明为同一 Loom 中的 Code 对象列表，例如 `tools: [readGuidance]`。每个工具都需要非空白的 `description` 和在该 Agent 内唯一的显式 `name`。系统不会推断工具名，也不支持名称到 Code 的映射或内置字符串引用。只要 schema 匹配，同一定义也可以用作 Workflow 的 Code Step。每个工具都会收到本次 Run 的 `CodeContext`。
+
+对于带参数的工具，请声明可以转换为对象类型 JSON Schema 的 `inputSchema`。省略时，Compiler 会提供只接受 `{}` 的 schema，工具以 `fn({}, context)` 的形式执行，不能悄悄丢弃参数。受管执行层负责应用实际的 Code 输入 schema 和可选的输出 schema。适配器只收到转换后的 JSON Schema 和普通 JSON 结果。工具没有返回结果时，可以告知模型执行已完成，无需虚构业务值。工具在限定范围内串行执行。失败、拒绝和取消都不会被当作 Agent 结果。
+
+## Workflow 和 Step {#workflow-and-step}
+
+Workflow 负责编排具名 Step。每次调用 `.step()` 都会将该 Step 的名称和已提交结果的类型提供给后续步骤。以下示例中，`prepare` 返回文本。
+
+```ts
+export default workflow()
+  .step("prepare", { exec: prepare })
+  .step("write", {
+    exec: writer,
+    input: { transform: (_, step) => step.steps.prepare?.data ?? "" },
+  })
+  .build();
+```
+
+自定义公开输入时使用 `workflow(schema)`。已实现的扁平执行方式使用 `exec`。其他目标描述的是规划中的契约，目前还不能运行。
+
+| 目标 | 含义 | 执行边界 |
+| --- | --- | --- |
+| `exec` | 同一个包中的 Code 或 Agent 定义 | Code 或 Agent 的 EXE |
+| `workflow` | 同一个包中的 Workflow 定义 | 沿用同一个 RUN，不创建 Workflow EXE |
+| `loom` | 已声明的 npm 依赖提供的公开 Loom 入口 | 子 RUN |
+
+Step 中的数据按以下顺序流转。
+
+```text
+first Workflow input / previous actual Step result
+→ optional input.transform(value, step)
+→ selected input schema
+→ target invocation
+→ selected output schema
+→ optional output.transform(value, step)
+→ Workflow result validation and commit
+→ next position
+```
+
+第一个 Step 收到包适配器的结果。如果没有选择适配器，则收到解析后的公开输入。由于 YAML 引用不提供 TypeScript 上下文类型，第一次调用 `input.transform` 时值的类型为 `unknown`。`step.input` 始终具有解析后的公开输入类型。后续 Step 收到上一个**实际执行过的** Step 的完整结果，其中不只有 `data`，也不会采用被跳过的声明所对应的值。转换函数负责适配数据，业务 I/O 应放在 Code 或 Agent 中。
+
+直接连接两个 Step 时，目标必须接受所有可能到达它的前序结果。例如，如果 Code 返回数字，下一步应接受 `{ data: number }`。如果只想传递数字，请添加 `input: { transform: result => result.data }`。多个分支汇合时，转换函数收到的是所有可能传入结果的联合类型。也可以用 Step 的 schema 校验动态输入。解析后的值必须适合目标，输出 schema 也必须接受目标的返回值。Compiler 会根据选定的入口和适配器检查第一处连接。JavaScript 和动态计算出的路由仍需在运行时校验。
+
+可选回调 `input.transform(value, step)` 和 `output.transform(value, step)` 会收到只读视图，其中包括 `step.name`、`step.previous?.name`、`step.input` 和 `step.steps`。未执行的位置没有结果。回调可以是异步的，只负责适配数据，不会获得 Kernel 工具。各边界的可选 schema 与对应的转换函数一起声明。
+
+可以导出 `workflow().step(...)` 生成的构建器，在 `.build()` 前继续追加步骤。输入映射须适用于 `exec` 可能选中的每个组件。显式输出映射需返回 Step 结果或用 `undefined` 表示空结果。Code 可以没有返回值，Agent 解析后的结果须为 JSON。
+
+### 结果和流程控制 {#result-and-control}
+
+Step 结果可包含可选的 `next`，`data` 和 `error` 至多包含一个。如果没有输出转换，选中的 Code 或 Agent 结果会变成 `{ data: value }`，返回 `void` 时则得到空的 Step 结果。无需在每个 `fn` 中处理 Workflow 流程控制。
+
+- 省略 `next` 或设置 `next: undefined` 时，按声明顺序继续执行。`data` 和 `error` 等业务字段一旦提供，必须包含 JSON 值。执行到最后一个位置时，Workflow 自然结束。
+- 常规的 `next` 标识符用于选择 Step 静态前向映射中的一项。例如，在 Step 上声明 `next: { deliver: "save" }`，并从输出转换函数返回 `{ next: "deliver", data: value }`。
+- `_completed_` 可直接结束当前 Workflow，也可以作为映射目标。
+- 未知标识符会引发错误。不支持向后跳转或 `next: null`。
+- 作者指定的 Step 名不能以 `_` 开头或结尾。
+- 初版契约不包含 `when`、`until`、`repeat`、`max`、`nextInput` 和 `returns`。
+
+Workflow 完成时，会记录最终 Step 的 `{ data }`、`{ error }` 或无返回值这一事实。Kernel 通过 `RunOutcome.value` 直接向客户端提供选中的业务值。显式的 `data: null` 仍是业务值。嵌套 Workflow 完成后会返回父级 Step，不会结束整个 RUN。
+
+返回的 `error` 分支可以作为业务数据参与路由。抛出异常或取消属于不同的执行结果，不要将技术故障解释为业务拒绝。

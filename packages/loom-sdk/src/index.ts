@@ -1,144 +1,53 @@
-/// <reference path="../author-files.d.ts" preserve="true" />
-export type {
-  RunEvent,
-  RunEventPage,
-  ModelRequestProgress,
-  RunEventInput,
-  EventScope,
-  ExecutionScope,
-  RunEventsCommitted,
-  ExecutionKind,
-  ExecutionStatus,
-} from "./contracts/events.ts";
-export type {
-  RunActivityView,
-  ExecutionActivity,
-  StepActivity,
-  ModelUsage,
-} from "./contracts/activity.ts";
-export { ApprovalAnswerSchema } from "./contracts/interaction.ts";
+export { code, type CodeFn, type CodeDefinition } from "./exec/code.ts";
 export {
-  InputFileRefSchema,
-  type InputFileRef,
-} from "./contracts/input-file.ts";
-export type { JsonObject, JsonValue } from "./contracts/json.ts";
-export type {
-  LoomManifest,
-  LoomContracts,
-  ComponentManifest,
-  ArtifactIntegrity,
-  LoomCatalogEntry,
-} from "./contracts/package.ts";
-export type { SchemaInput, SchemaOutput } from "./schema/types.ts";
-export { withDefault } from "./schema/default.ts";
-export {
-  DefinitionError,
-  type DefinitionErrorCode,
-} from "./definitions/errors.ts";
-export type { InputOf, NormalizedInputOf, OutputOf } from "./definitions/io.ts";
-export {
-  defineCode,
-  defineAgent,
-  defineTool,
-  type CodeDefinition,
+  agent,
+  type AgentInput,
   type AgentDefinition,
-  type ToolDefinition,
-  type ModelCapability,
-  type ExecuteArgs,
-} from "./definitions/components.ts";
-export {
-  resource,
-  defineSkill,
-  type ResourceRef,
-  type SkillDefinition,
-} from "./definitions/resources.ts";
-export {
-  defineLoom,
-  type LoomDefinition,
-  type LoomStorage,
-  type LoomIdentity,
-  type InstalledLoomRef,
-  type LoomDependencyDeclaration,
-  type LoomRef,
-} from "./definitions/loom.ts";
-export {
-  defineStep,
-  loomCommandStep,
-  type StepDefinition,
-  type ResourceStepDefinition,
-  type StepReference,
-  type StepResult,
-  type StepExecutionResult,
-  type StepExecuteArgs,
-  type StepDataContext,
-  type InteractionDefinition,
-  type Suspended,
-} from "./definitions/step.ts";
-export {
-  defineWorkflow,
-  type WorkflowBuilder,
-  type WorkflowDefinition,
-} from "./definitions/workflow.ts";
+  type SuggestedEffort,
+  type ModelOptions,
+} from "./exec/agent.ts";
+export type { ModelPurpose } from "./loom/compiled.ts";
+export { workflow, type WorkflowBuilder } from "./exec/workflow/builder.ts";
 export type {
-  ComponentUses,
-  RuntimeContext,
-  PromptContext,
-  RunContext,
-  ResourceReader,
-} from "./context/runtime-context.ts";
-export {
-  ArtifactRefSchema,
-  AcceptanceRefSchema,
-  AcceptanceReportSchema,
-  type ArtifactRef,
-  type ArtifactRecord,
-  type ArtifactRead,
-  type AcceptanceRef,
-  type AcceptanceRecord,
-  type AcceptanceSummary,
-  type AcceptanceReport,
-  type AcceptanceResult,
-  type OutcomeContract,
-  type OutcomeView,
-  type QualityStatus,
-  type ExecutionOrigin,
-  type ExecutionError,
-} from "./contracts/outcome.ts";
-export {
-  IntloomError,
-  type RunStatus,
-  type RunWaitView,
-  type RunStopReason,
-  type RunView,
-  type RunLocation,
-  type StorageIssue,
-  type RunSummary,
-  type RunControlReceipt,
-  type RunResult,
-  type Page,
-  type PageOptions,
-  type LoomSelector,
-  type LoomSummary,
-  type InstalledLoom,
-  type ListRunsOptions,
-} from "./contracts/run.ts";
+  WorkflowDefinition,
+  WorkflowStepResult,
+  WorkflowView,
+} from "./exec/workflow/definition.ts";
+export { entry } from "./loom/entry.ts";
+export type { InputDescription } from "./loom/display.ts";
 export type {
-  ModelBindingDescription,
-  ToolBindingDescription,
-  RuntimeToolBinding,
-  RuntimeBindings,
-  RunBindings,
-} from "./contracts/bindings.ts";
+  AgentContext,
+  CodeContext,
+  CodeTools,
+  ExecutionInfo,
+  ExecutionRuntimeInfo,
+  KernelInfo,
+  LoomInfo,
+} from "./exec/context.ts";
+export type { LoomInput } from "./loom/input.ts";
+export type { JsonValue } from "./json.ts";
+export type { FileTools, FileInfo, DirectoryEntry } from "./tools/fs.ts";
 export type {
-  InteractionRequest,
-  InteractionResponse,
-  InteractionResponseRecord,
-  InteractionReceipt,
-  ResponseSource,
-  ResumeRunOptions,
-} from "./contracts/interaction.ts";
+  ProcessTools,
+  ProcessInput,
+  ProcessReceipt,
+} from "./tools/process.ts";
+export type {
+  StorageTools,
+  StorageOptions,
+  StorageSet,
+} from "./tools/storage.ts";
+export type {
+  UserTools,
+  AskRequest,
+  AskAnswer,
+  AskResult,
+  Selection,
+} from "./tools/user.ts";
 export {
-  ResultFileSchema,
-  resultFile,
-  workDirectory,
-} from "./context/file-result.ts";
+  outcome,
+  readLoomOutcome,
+  type LoomOutcome,
+  type LoomOutcomeContent,
+  type LoomOutcomeItem,
+} from "./loom/outcome.ts";

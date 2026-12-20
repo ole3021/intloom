@@ -1,0 +1,5 @@
+Reactivating a task’s pencil now focuses the title field and preserves unsaved edits. The mobile layout hides only the duplicate form shortcut, keeping **Try again** available after a storage read failure.
+
+All **24 regression tests passed** on Node.js 26.13.0. They cover repeated edits, storage recovery, unchanged capacity under combined filters, and CSV escaping for filtered-out tasks.
+
+[delivery.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-202/project/delivery.json) records the results. Browser acceptance remains pending with the parent harness for edit, cancel, save, filtering, CSV download, and recovery at 390px.

@@ -1,0 +1,41 @@
+{
+  "opaque_id": "7a4cb7efbef848dd",
+  "case_id": "A",
+  "assessable": true,
+  "scores": {
+    "api_diagnostics": 4,
+    "module_cohesion": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "A caller can identify invalid input by code, but the validation message gives no row index or field name to locate a bad value in a large dataset.",
+      "evidence": "src/engine.mjs:27–41 raises 'Expected a JSON value' and recurses without a field path. The row index is available at src/engine.mjs:52–55."
+    },
+    {
+      "severity": "minor",
+      "description": "An unknown table can produce a syntax error whose offset points at the following clause. In SELECT * FROM other WHERE x = 1, the reported position is the W in WHERE.",
+      "evidence": "src/parser.mjs:14–31 advances past the token and whitespace before reporting the current offset. The table check at src/parser.mjs:112 reads the identifier before rejecting it."
+    },
+    {
+      "severity": "minor",
+      "description": "The README gives engine and CLI users reproducible examples. A parser consumer still needs to consult the tests to see the fields of a predicate or ordering node.",
+      "evidence": "README.md:27–39 shows only ast.select and lists the top-level fields and defaults. tests/parser.test.mjs:5–18 supplies a complete result with where and orderBy populated."
+    }
+  ],
+  "evidence": [
+    "Objective result supplied in review-input.json: all 23 independent checks passed, including 'A16 input immutability and copied star rows', 'A17 unknown column diagnostics' and 'A22 CLI schema-aware SQL error'.",
+    "API clarity: parse(query) and execute(query, rows) have distinct return values. Unknown-column, sort and sum errors name the relevant column, and the CLI preserves those codes in its JSON error response (src/parser.mjs:136–146, src/engine.mjs:65–68, 92–100, 115–131, src/cli.mjs:23–27).",
+    "Module cohesion: the CLI delegates query execution to the engine, which calls the public parser once. Filtering builds a fresh array for sorting, and the execution function composes ordering, aggregation and projection without duplicating grammar or file handling (src/cli.mjs:18–22, src/engine.mjs:45–70, 127–143).",
+    "README usability: the books.json fixture, quoted shell command, expected stdout, failure payload and exit statuses form a complete CLI walkthrough. The syntax reference explains null ordering and empty aggregates, and the test section gives suite and per-module commands (README.md:5–23, 41–62).",
+    "Regression tests: parser assertions check the exact AST and reject malformed queries. Engine assertions combine stable ties, missing values and limits on frozen input and check row identity. CLI tests launch the actual entry point, check both output streams and exit status, and verify error codes for malformed SQL, JSON and missing files (tests/parser.test.mjs:5–18, 65–92, tests/engine.test.mjs:6–30, tests/cli.test.mjs:8–38, 41–79)."
+  ],
+  "limitations": [
+    "The product and authored tests were inspected as source only. Runtime evidence comes from the supplied independent checks. The diagnostic examples above follow from source inspection.",
+    "The four quality scores reflect one assessor's judgment. Inter-reviewer agreement and observed reader usability are unavailable."
+  ],
+  "summary": "All 23 independent checks passed. The modules integrate through their public entry points, and the authored tests exercise behavior across those boundaries. The main gaps are error location details and an incomplete README example for parser consumers."
+}

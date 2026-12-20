@@ -1,0 +1,23 @@
+{
+  "name": "consumer",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:25:05.440Z",
+  "duration_ms": 69786,
+  "exit_code": 0,
+  "thread_id": "01a2608e-de90-7001-8c9a-f94bde6734b2",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 13,
+  "usage": {
+    "input_tokens": 255063,
+    "cached_input_tokens": 241664,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1859,
+    "reasoning_output_tokens": 48
+  },
+  "final": "The smoke check was blocked. Both submissions of the unchanged `input.json` exited with `listen EPERM: operation not permitted 127.0.0.1` before IntLoom returned a run ID.\n\nI independently confirmed that `work/smoke-marker.json` was absent and recorded `success: false` and `markerVerified: false` in the validated [consumer-report.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/consumer-report.json).",
+  "errors": []
+}

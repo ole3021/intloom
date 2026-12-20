@@ -1,0 +1,528 @@
+{
+  "createdAt": "2026-12-10T17:02:16.350Z",
+  "version": "1.0.2",
+  "previousVersion": "1.0.1",
+  "modelRuns": 0,
+  "packages": [
+    {
+      "group": "original",
+      "caseId": "C",
+      "name": "@professional-v2/planner-generator-evaluator-original",
+      "version": "1.0.2",
+      "file": "archives/professional-v2-planner-generator-evaluator-original-1.0.2.tgz",
+      "bytes": 15837,
+      "sha256": "e5cde093d02911c9b8ec03db193d863d0f57bd0ed40297a2e239d2ff249b47d2",
+      "previousArchive": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision/archives/professional-v2-planner-generator-evaluator-original-1.0.1.tgz",
+      "previousSha256": "a1dcdcfa7da5ab4f3fcd0fed1972e636da613e67cc3277bde78cfa6edd83b141",
+      "changedFiles": [
+        {
+          "file": "harness/main.mjs",
+          "bytes": 18276,
+          "sha256": "0e79efa07642d343cf068bf22c4d14f7b1bebf785082c8cf8e5a8e6ecc136366"
+        },
+        {
+          "file": "package.json",
+          "bytes": 460,
+          "sha256": "43f89f04f7d8c73285f25184c86973c93a5a5974bea9e9171efbda634b51e1bd"
+        }
+      ],
+      "unchangedFiles": [
+        {
+          "file": "bin/run.mjs",
+          "bytes": 781,
+          "sha256": "baaca0c5a94e5143502f6df3051aa592dce3a0a625e31f43464150b70e24acb3"
+        },
+        {
+          "file": "harness/agent.mjs",
+          "bytes": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+        },
+        {
+          "file": "harness/rubric.json",
+          "bytes": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+        },
+        {
+          "file": "harness/task-specifications.md",
+          "bytes": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+        },
+        {
+          "file": "harness/visual.mjs",
+          "bytes": 4211,
+          "sha256": "f44e3273d15b82b0c5dc1b6e8454055ae126c47679fa9b4a98de9641e8027897"
+        },
+        {
+          "file": "README.md",
+          "bytes": 2307,
+          "sha256": "305103fa1aadb9b79281c40b0aeeb643786e1254104dc9a1d89a2e9b5cb719d5"
+        }
+      ],
+      "sharedResources": [
+        {
+          "file": "harness/agent.mjs",
+          "bytes": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+        },
+        {
+          "file": "harness/main.mjs",
+          "bytes": 18276,
+          "sha256": "0e79efa07642d343cf068bf22c4d14f7b1bebf785082c8cf8e5a8e6ecc136366"
+        },
+        {
+          "file": "harness/rubric.json",
+          "bytes": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+        },
+        {
+          "file": "harness/task-specifications.md",
+          "bytes": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+        },
+        {
+          "file": "harness/visual.mjs",
+          "bytes": 4211,
+          "sha256": "f44e3273d15b82b0c5dc1b6e8454055ae126c47679fa9b4a98de9641e8027897"
+        }
+      ],
+      "fileInventory": [
+        {
+          "path": "README.md",
+          "size": 2307,
+          "mode": 420
+        },
+        {
+          "path": "bin/run.mjs",
+          "size": 781,
+          "mode": 493
+        },
+        {
+          "path": "harness/agent.mjs",
+          "size": 3271,
+          "mode": 420
+        },
+        {
+          "path": "harness/main.mjs",
+          "size": 18276,
+          "mode": 420
+        },
+        {
+          "path": "harness/rubric.json",
+          "size": 2067,
+          "mode": 420
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "size": 11735,
+          "mode": 420
+        },
+        {
+          "path": "harness/visual.mjs",
+          "size": 4211,
+          "mode": 420
+        },
+        {
+          "path": "package.json",
+          "size": 460,
+          "mode": 420
+        }
+      ],
+      "source": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision-1.0.2/source/original",
+      "pristine": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision-1.0.2/pristine/original"
+    },
+    {
+      "group": "skill",
+      "caseId": "C",
+      "name": "@professional-v2/planner-generator-evaluator-skill",
+      "version": "1.0.2",
+      "file": "archives/professional-v2-planner-generator-evaluator-skill-1.0.2.tgz",
+      "bytes": 16829,
+      "sha256": "1c429fda7824d6dc0b8620db1827bfc5679fddcb892d5f189e86a6178c29ab90",
+      "previousArchive": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision/archives/professional-v2-planner-generator-evaluator-skill-1.0.1.tgz",
+      "previousSha256": "0f7933fbecbc51e9049de241bfb9d131a588bdff47bb5a601e55824539eb6097",
+      "changedFiles": [
+        {
+          "file": "harness/main.mjs",
+          "bytes": 18276,
+          "sha256": "0e79efa07642d343cf068bf22c4d14f7b1bebf785082c8cf8e5a8e6ecc136366"
+        },
+        {
+          "file": "package.json",
+          "bytes": 496,
+          "sha256": "0ef70cd2c8f5aab54f1f3b13f7843b998f2c1a8f48dd2e4d756da6ed7693245e"
+        }
+      ],
+      "unchangedFiles": [
+        {
+          "file": "harness/agent.mjs",
+          "bytes": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+        },
+        {
+          "file": "harness/rubric.json",
+          "bytes": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+        },
+        {
+          "file": "harness/task-specifications.md",
+          "bytes": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+        },
+        {
+          "file": "harness/visual.mjs",
+          "bytes": 4211,
+          "sha256": "f44e3273d15b82b0c5dc1b6e8454055ae126c47679fa9b4a98de9641e8027897"
+        },
+        {
+          "file": "README.md",
+          "bytes": 2771,
+          "sha256": "2cb8b726b33c6acd20e4b537731b11ffbf4f2975f2bc304e8903d684ce72533a"
+        },
+        {
+          "file": "references/contract.md",
+          "bytes": 697,
+          "sha256": "f285d86fc072b4cc9fd4026e932b4052d72a44be258db2c7376b934017d4a0a0"
+        },
+        {
+          "file": "scripts/run.mjs",
+          "bytes": 785,
+          "sha256": "849050d2e04e9054cb1bf0100df3c3f934bdb608b5e86b207ca17486e8e71226"
+        },
+        {
+          "file": "SKILL.md",
+          "bytes": 1719,
+          "sha256": "5cd7f0d0d952aeae1a940d6c39a50c7feb0b6176f80b93544ba3c5555ddd1d2f"
+        }
+      ],
+      "sharedResources": [
+        {
+          "file": "harness/agent.mjs",
+          "bytes": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+        },
+        {
+          "file": "harness/main.mjs",
+          "bytes": 18276,
+          "sha256": "0e79efa07642d343cf068bf22c4d14f7b1bebf785082c8cf8e5a8e6ecc136366"
+        },
+        {
+          "file": "harness/rubric.json",
+          "bytes": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+        },
+        {
+          "file": "harness/task-specifications.md",
+          "bytes": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+        },
+        {
+          "file": "harness/visual.mjs",
+          "bytes": 4211,
+          "sha256": "f44e3273d15b82b0c5dc1b6e8454055ae126c47679fa9b4a98de9641e8027897"
+        }
+      ],
+      "fileInventory": [
+        {
+          "path": "README.md",
+          "size": 2771,
+          "mode": 420
+        },
+        {
+          "path": "SKILL.md",
+          "size": 1719,
+          "mode": 420
+        },
+        {
+          "path": "harness/agent.mjs",
+          "size": 3271,
+          "mode": 420
+        },
+        {
+          "path": "harness/main.mjs",
+          "size": 18276,
+          "mode": 420
+        },
+        {
+          "path": "harness/rubric.json",
+          "size": 2067,
+          "mode": 420
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "size": 11735,
+          "mode": 420
+        },
+        {
+          "path": "harness/visual.mjs",
+          "size": 4211,
+          "mode": 420
+        },
+        {
+          "path": "package.json",
+          "size": 496,
+          "mode": 420
+        },
+        {
+          "path": "references/contract.md",
+          "size": 697,
+          "mode": 420
+        },
+        {
+          "path": "scripts/run.mjs",
+          "size": 785,
+          "mode": 493
+        }
+      ],
+      "source": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision-1.0.2/source/skill",
+      "pristine": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision-1.0.2/pristine/skill"
+    },
+    {
+      "group": "loom",
+      "caseId": "C",
+      "name": "@professional-v2/planner-generator-evaluator-loom",
+      "version": "1.0.2",
+      "file": "archives/professional-v2-planner-generator-evaluator-loom-1.0.2.tgz",
+      "bytes": 19205,
+      "sha256": "54285933a82ded25c4f3b5a9cc25f69f327b11b1fed6730c9ff4810b253d3a86",
+      "previousArchive": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision/archives/professional-v2-planner-generator-evaluator-loom-1.0.1.tgz",
+      "previousSha256": "14acd61a10058838717f7f8e7ce17df335e56c6f676d9049f9274bc2438c4b35",
+      "changedFiles": [
+        {
+          "file": "loom.json",
+          "bytes": 634,
+          "sha256": "1a8aa73ba33fb061c605374e6c1130ca46b65d010b1f262ee79eca338b8530eb"
+        },
+        {
+          "file": "package.json",
+          "bytes": 548,
+          "sha256": "6090005e6aaf08725739932461805073b03b8230406a000015db74346680a4a5"
+        },
+        {
+          "file": "resources/harness/main.mjs",
+          "bytes": 18276,
+          "sha256": "0e79efa07642d343cf068bf22c4d14f7b1bebf785082c8cf8e5a8e6ecc136366"
+        }
+      ],
+      "unchangedFiles": [
+        {
+          "file": "README.md",
+          "bytes": 2725,
+          "sha256": "ca998eebc688955226333edc572413b7cd41c1c6358decf7158dc5b9eecad219"
+        },
+        {
+          "file": "resources/harness/agent.mjs",
+          "bytes": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+        },
+        {
+          "file": "resources/harness/rubric.json",
+          "bytes": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+        },
+        {
+          "file": "resources/harness/task-specifications.md",
+          "bytes": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+        },
+        {
+          "file": "resources/harness/visual.mjs",
+          "bytes": 4211,
+          "sha256": "f44e3273d15b82b0c5dc1b6e8454055ae126c47679fa9b4a98de9641e8027897"
+        },
+        {
+          "file": "src/adapter.d.ts",
+          "bytes": 3510,
+          "sha256": "2b60bc370a188078344d48b74f7beaf4d99b94393a3158f89ef667ea5789bb93"
+        },
+        {
+          "file": "src/adapter.js",
+          "bytes": 3102,
+          "sha256": "8020f345c247dd70565fc1852fecfed1b5508afdda3b2205ecbc2a1ca7a437d8"
+        },
+        {
+          "file": "src/adapter.js.map",
+          "bytes": 6668,
+          "sha256": "da4c14231dba79b0d4b744f6bff7c47d813d01b0d8c1b7eca72c49e509610a3d"
+        },
+        {
+          "file": "src/main.d.ts",
+          "bytes": 3782,
+          "sha256": "ed57f748bf9704e8a667575c407ed4f30602bcc646f18333bd3b0e5a0b4fc83d"
+        },
+        {
+          "file": "src/main.js",
+          "bytes": 148,
+          "sha256": "f6215bdb87c4477a0bdd575f93291c3dfc3ce01f09ba2655b62a0ff8aa5601e4"
+        },
+        {
+          "file": "src/main.js.map",
+          "bytes": 350,
+          "sha256": "db63edaf422f7c9137d18cacf79ae1aa217340f31e4fb5c2b9add2f8177f1c34"
+        }
+      ],
+      "sharedResources": [
+        {
+          "file": "resources/harness/agent.mjs",
+          "bytes": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b"
+        },
+        {
+          "file": "resources/harness/main.mjs",
+          "bytes": 18276,
+          "sha256": "0e79efa07642d343cf068bf22c4d14f7b1bebf785082c8cf8e5a8e6ecc136366"
+        },
+        {
+          "file": "resources/harness/rubric.json",
+          "bytes": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235"
+        },
+        {
+          "file": "resources/harness/task-specifications.md",
+          "bytes": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714"
+        },
+        {
+          "file": "resources/harness/visual.mjs",
+          "bytes": 4211,
+          "sha256": "f44e3273d15b82b0c5dc1b6e8454055ae126c47679fa9b4a98de9641e8027897"
+        }
+      ],
+      "fileInventory": [
+        {
+          "path": "README.md",
+          "size": 2725,
+          "mode": 420
+        },
+        {
+          "path": "loom.json",
+          "size": 634,
+          "mode": 420
+        },
+        {
+          "path": "package.json",
+          "size": 548,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/agent.mjs",
+          "size": 3271,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/main.mjs",
+          "size": 18276,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/rubric.json",
+          "size": 2067,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/task-specifications.md",
+          "size": 11735,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/visual.mjs",
+          "size": 4211,
+          "mode": 420
+        },
+        {
+          "path": "src/adapter.d.ts",
+          "size": 3510,
+          "mode": 420
+        },
+        {
+          "path": "src/adapter.js",
+          "size": 3102,
+          "mode": 420
+        },
+        {
+          "path": "src/adapter.js.map",
+          "size": 6668,
+          "mode": 420
+        },
+        {
+          "path": "src/main.d.ts",
+          "size": 3782,
+          "mode": 420
+        },
+        {
+          "path": "src/main.js",
+          "size": 148,
+          "mode": 420
+        },
+        {
+          "path": "src/main.js.map",
+          "size": 350,
+          "mode": 420
+        }
+      ],
+      "source": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision-1.0.2/source/loom",
+      "pristine": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision-1.0.2/pristine/loom"
+    }
+  ],
+  "selectedBrowser": "/Applications/Opera.app/Contents/MacOS/Opera",
+  "browserEvidence": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/diagnostics/browser-create/opera-fallback/results.json",
+  "capturePolicy": "Capture bytes match finalized 1.0.1; all revised C runs must explicitly pass selectedBrowser as input.browserPath and external V2_BROWSER_PATH.",
+  "framework": [
+    {
+      "name": "@intloom/loom-sdk",
+      "version": "0.6.0",
+      "file": "framework/intloom-loom-sdk-0.6.0.tgz",
+      "bytes": 25364,
+      "sha256": "b7e539df08c21a82d9dd4fbf8d281dd1405aa25b88e281efe7457f55edd1a756"
+    },
+    {
+      "name": "@intloom/compiler",
+      "version": "0.6.0",
+      "file": "framework/intloom-compiler-0.6.0.tgz",
+      "bytes": 38503,
+      "sha256": "a55b0430f655dc172399f47a83382564b2abcd7641076e00360def07e1833999"
+    },
+    {
+      "name": "@intloom/kernel",
+      "version": "0.6.0",
+      "file": "framework/intloom-kernel-0.6.0.tgz",
+      "bytes": 159795,
+      "sha256": "f89f3f39d9cc255cee6721347c66a8efd0772abd9e8db60e104f7e46ef4134e3"
+    },
+    {
+      "name": "@intloom/cli",
+      "version": "0.6.0",
+      "file": "framework/intloom-cli-0.6.0.tgz",
+      "bytes": 36862,
+      "sha256": "d239d4f14ad40d238bba4c100bb6c6753c9539e0ce4dba1fe07adbfe11050631"
+    }
+  ],
+  "consumer": {
+    "directory": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04",
+    "installationDurationMs": 6955,
+    "installedAt": "2026-12-10T17:02:23.875Z",
+    "modelRuns": 0
+  },
+  "installedVerification": [
+    {
+      "group": "original",
+      "package": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-original",
+      "filesMatched": 8,
+      "entry": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-original/bin/run.mjs",
+      "harness": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-original/harness"
+    },
+    {
+      "group": "skill",
+      "package": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-skill",
+      "filesMatched": 10,
+      "entry": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-skill/scripts/run.mjs",
+      "harness": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-skill/harness"
+    },
+    {
+      "group": "loom",
+      "package": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-loom",
+      "filesMatched": 14,
+      "entry": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-loom/src/main.js",
+      "harness": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-loom/resources/harness"
+    }
+  ]
+}

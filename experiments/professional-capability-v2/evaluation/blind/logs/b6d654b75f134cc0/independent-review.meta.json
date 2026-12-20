@@ -1,0 +1,23 @@
+{
+  "name": "independent-review",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:22:28.291Z",
+  "duration_ms": 81140,
+  "exit_code": 0,
+  "thread_id": "01a260fa-5596-7561-9ed2-fe4aa276d97d",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 26,
+  "usage": {
+    "input_tokens": 327749,
+    "cached_input_tokens": 291200,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2329,
+    "reasoning_output_tokens": 599
+  },
+  "final": "[assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-b6d654b75f134cc0-LZE9dz/assessment.json) was written and validated. All 24 supplied functional checks passed. The review found no critical defects and two minor README issues concerning setup and recovery after a storage error. The product was left untouched.",
+  "errors": []
+}

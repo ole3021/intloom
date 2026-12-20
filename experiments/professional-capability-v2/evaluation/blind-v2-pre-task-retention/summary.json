@@ -1,0 +1,48 @@
+{
+  "schema": "intloom-v2-blind-summary/1",
+  "evaluation_revision": "executable-modes-v2",
+  "output_directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2",
+  "generated_at": "2026-12-10T18:52:35.246Z",
+  "requested_target": 27,
+  "selected_cohort": null,
+  "cohort_counts": {
+    "initial-baseline": {
+      "completed": 5,
+      "review_failed": 0,
+      "running": 0
+    },
+    "browser-opera-v2": {
+      "completed": 1,
+      "review_failed": 0,
+      "running": 0
+    }
+  },
+  "concurrency": 2,
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "total_dispatched": 6,
+  "completed": 6,
+  "assessable": 6,
+  "unassessable": 0,
+  "review_failed": 0,
+  "running": 0,
+  "usage": {
+    "input_tokens": 1854469,
+    "cached_input_tokens": 1633408,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 16095,
+    "reasoning_output_tokens": 4075
+  },
+  "actual_model_request_count": null,
+  "terminal": 6,
+  "target_terminal": 6,
+  "limits": [
+    "Single evaluator model with fresh sessions, not a panel or statistical significance test.",
+    "Identities and self-ratings are removed; functional results are intentionally supplied and may anchor subjective judgment.",
+    "Actual served model/version and underlying API request count are unavailable from Codex exec events.",
+    "Product sources are copied and identifying paths redacted; evaluator does not execute product tests.",
+    "The orchestrator knows mappings; the reviewing model does not receive them."
+  ]
+}

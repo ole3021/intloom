@@ -1,33 +1,23 @@
 .section-label {
   font: var(--site-type-label);
-  letter-spacing: 0.09em;
   display: flex;
   align-items: baseline;
-  gap: 16px;
-  padding: 0 0 var(--site-spacing-07);
+  gap: clamp(
+    var(--site-spacing-02),
+    5vw -
+    var(--site-spacing-04),
+    var(--site-spacing-05)
+  );
+  padding: 10px var(--site-section-inset);
+  border-bottom: 1px solid var(--site-color-border);
   color: var(--site-color-muted);
 }
 .section-label > span:first-child {
   white-space: nowrap;
   flex-shrink: 0;
-  opacity: 1;
   color: var(--site-color-accent);
 }
 .section-label > span:last-child {
   margin-left: auto;
-  font-size: var(--site-text-control);
-  color: #727a69;
-}
-
-@media (max-width: 650px) {
-  .section-label {
-    padding-bottom: var(--site-spacing-06);
-  }
-}
-
-@media (max-width: 480px) {
-  .section-label {
-    padding-bottom: var(--site-spacing-06);
-    gap: var(--site-spacing-03);
-  }
+  text-align: end;
 }

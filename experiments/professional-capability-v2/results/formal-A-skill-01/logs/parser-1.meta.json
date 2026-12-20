@@ -1,0 +1,23 @@
+{
+  "name": "parser-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:17:22.592Z",
+  "duration_ms": 192254,
+  "exit_code": 0,
+  "thread_id": "01a26087-ced7-7090-a985-b1b1e7953765",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 15,
+  "usage": {
+    "input_tokens": 186218,
+    "cached_input_tokens": 161280,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 7034,
+    "reasoning_output_tokens": 3239
+  },
+  "final": "Implemented [parse(query)](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-A-skill-01/project/.v2/parser/src/parser.mjs) with the frozen AST and grammar. Set `feature-registry.json` to the exact one-line object `{\"modules\":[\"parser\"]}`.\n\nAll 9 regression tests passed on Node.js 26.13.0. An additional 1,555 generated strings parsed back to their original values, and every unterminated variant raised `SQL_PARSE_ERROR`.\n\nThe parser treats `data` as case-sensitive and accepts unsigned decimal digits for `LIMIT`. Engine and CLI integration remain unverified in this parser-only clone.",
+  "errors": []
+}

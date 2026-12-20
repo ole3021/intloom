@@ -1,0 +1,36 @@
+{
+  "opaque_id": "26cb573b994f48f6",
+  "case_id": "A",
+  "assessable": true,
+  "scores": {
+    "api_diagnostics": 4,
+    "module_cohesion": 5,
+    "readme_usability": 5,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "For SELECT AVG(x) FROM data, the syntax error points at x. The unsupported function name AVG is what the caller needs to change.",
+      "evidence": "src/parser.mjs:67–80 consumes the name and opening parenthesis before reporting the current token's offset. tests/parser.test.mjs:71 includes AVG(x), but the assertion at lines 89–92 checks only the error class, code and presence of a message."
+    },
+    {
+      "severity": "minor",
+      "description": "An invalid field value identifies the row but leaves the caller to locate the offending field in that record.",
+      "evidence": "src/engine.mjs:31–38 has the field key available when it emits 'Row ${index} contains an invalid JSON field.'"
+    }
+  ],
+  "evidence": [
+    "Objective result supplied in review-input.json: 23 of 23 independent checks passed, including A03 exact parser contract, A16 input immutability and copied star rows, A17 unknown column diagnostics, and A22 CLI schema-aware SQL error.",
+    "The public APIs have explicit arguments and useful error codes. Unknown-column errors name the field, sort errors state the expected types, and file-loading errors include the path and underlying cause (src/parser.mjs:35–39, src/engine.mjs:45–49, 78–86 and 116–120, src/cli.mjs:17–33).",
+    "Each entry point delegates to the same implementation. The CLI handles arguments, files and streams. execute calls parse, checks the full input schema, and sorts a separate array of filtered rows before creating result records (src/cli.mjs:26–33, src/engine.mjs:117–142).",
+    "README.md:7–39 pairs a complete input file and shell command with the expected output, then shows the same library query as both a parsed statement and an aggregate result. Lines 41–62 cover grammar, missing fields, ordering, error codes and test commands that match package.json:6–8.",
+    "The authored tests assert behavior at each boundary. tests/parser.test.mjs:6–32 checks exact structures and defaults. tests/engine.test.mjs:6–28 uses frozen rows, tied sort keys, an excluded value of the wrong type and copy-identity assertions. tests/cli.test.mjs:10–24 and 35–73 checks subprocess exit status, stdout, stderr and the JSON error envelope across SQL, schema and file failures."
+  ],
+  "limitations": [
+    "Runtime evidence comes from the supplied independent evaluation. This source-only review did not execute product code or rerun the authored tests.",
+    "The four quality scores reflect one assessor's judgment. The supplied checks establish behavior only for the cases they cover."
+  ],
+  "summary": "All 23 supplied functional checks passed. Module boundaries, usage examples and regression assertions are strong. Two error paths could identify the offending input more precisely."
+}

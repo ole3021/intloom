@@ -1,0 +1,273 @@
+# Code, Agent and Workflow
+
+See [implementation status](status.md) for the available Code, Agent and flat Workflow paths and the features that remain pending.
+
+## Code
+
+Declare a Code with `code({ fn, ... })`. The constructor adds `kind: "code"` and preserves the function without calling it.
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `fn` | Yes | Business function receiving input and `CodeContext` |
+| `name` | Only for Agent tools | Explicit model-facing tool name; not the Workflow Step name or a module export name |
+| `description` | No, except for Agent tools | Description of what the Code does; Compiler requires it when an Agent references the Code as a tool |
+| `inputSchema` | No | Zod input contract used as the default for a Step or Code tool |
+| `outputSchema` | No | Zod contract for the business result |
+
+```ts
+type CodeFn<Input, Output> = (
+  input: Input,
+  context: CodeContext,
+) => Output | Promise<Output>;
+```
+
+The execution boundary awaits both synchronous and asynchronous functions. `fn` returns its business value directly, such as a string or object, or `void`. It does not have to return Workflow `{ data }` or Kernel task metadata.
+
+An inline `fn` receives an inferred context. When extracting it to a separate function, use `CodeContext` to annotate the context parameter. Ordinary helper functions remain ordinary calls inside the same EXE.
+
+### Returning a result for people and programs
+
+Use `outcome()` from `@intloom/loom-sdk` when the public result needs a readable summary, ordered details, or a file location. Pass only business content. Plain text, other JSON and `void` are also valid public returns.
+
+```ts
+import { code, outcome } from "@intloom/loom-sdk";
+
+export default code({
+  async fn(_, context) {
+    const path = "receipt.txt";
+    await context.fs.save({ path, content: "Order Q-1042\n" });
+    return outcome({
+      summary: "Receipt Q-1042 is ready.",
+      items: [{ label: "Receipt", text: "Plain text", path }],
+      data: { orderId: "Q-1042" },
+    });
+  },
+});
+```
+
+`summary`, and each item's `label` and `text`, are non-blank plain text. `items` and `data` are optional; `data` may be any JSON, including `null`, `false` or `0`. An optional, non-blank `path` names a file or directory on the execution host. A relative path starts at this Run's `workDir`. It describes a location; Kernel separately records confirmed writes, and the path may no longer exist when read.
+
+A Workflow can put `outcome(...)` in the terminal Step's `data` or `error`. For a structured Agent, transform its normal business result after validation, for example `resultSchema: itinerarySchema.transform(plan => outcome({ summary: plan.summary, data: plan }))`. The model sees the business schema's input shape. Neither the author nor the model supplies a format marker. Only the public result needs presentation fields; intermediate Steps can keep their own types.
+
+### Context
+
+Kernel supplies execution identity, bound directories, cancellation, files, processes, business questions and SQLite-backed storage. The SDK owns the corresponding Context types.
+
+The confirmed readonly information groups are:
+
+```ts
+interface KernelInfo {
+  readonly version: string;
+}
+
+interface LoomInfo {
+  readonly name: string;
+  readonly version: string;
+  readonly schemaVersion: string;
+}
+
+// On CodeContext:
+// readonly kernel: KernelInfo;
+// readonly loom: LoomInfo;
+```
+
+`context.kernel` is information, not a Kernel instance or database/scheduling API. `context.loom` describes the actual running package. Neither contains npm authentication or runtime token/duration totals.
+
+[`context.runtime`](runtime.md#execution-runtime-information) describes Kernel runtime information; the actual Code process runtime is recorded separately in EXE diagnostic metadata. These are readonly information, not mutable system interfaces. Kernel's [internal EXE result envelope](runtime.md#internal-exe-result-envelope) keeps this metadata outside the author's business return; authors neither construct nor process it. The runtime reference owns the fields and privacy rules.
+
+The new context has no `scope`, `exec` or `reject`. Use ordinary errors for failure, `context.signal` for cooperative cancellation, and Workflow or Agent tools for orchestration. Do not reintroduce those removed capabilities through local wrappers.
+
+A RUN Code context provides the readonly `startedAt` ISO timestamp. It is the original RUN's start, not the current Step's start, and stays unchanged on continuation. Use `context.runtime.timeZone` to format it when the application needs a date in the execution environment.
+
+The execution mode is `"run"`. A Code invocation gets `context.runId` and `context.exeId`. A Workflow Step also has `context.stepName`. The Run ID and Step name stay the same across continuation, while each new execution gets a fresh EXE ID. For an external write that should happen once per Step, use the Run ID and Step name as part of the external service's idempotency key. Add a business operation identifier when the Step writes more than once. Agent tools share their Agent's EXE. Agent instructions run during preparation, before an EXE exists, and receive the Step name when applicable.
+
+For temporary files use `context.fs` under `context.tempDir`. Kernel allocates that directory for the Run and cleans it up when the Run closes.
+
+To deliver a UTF-8 file, `await context.fs.save({ path, content, description?, overwrite? })`. Relative paths resolve against `workDir`. Success returns `void`. If the target exists, saving fails with a `LoomError` whose `details.code` is `"EEXIST"` unless `overwrite: true` was requested. The Loom decides whether to choose another name, retry or fail. Kernel records each successful delivery under `workDir`; the result lists the latest write per path. Scratch files and ordinary `fs.write` operations do not register deliveries.
+
+For `context.fs`, `context.process.run` and `context.user.ask`, a top-level optional argument set to `undefined` has the same meaning as an omitted key. For example, pass `description: settings.description` to `fs.save` or `timeoutMs: settings.timeoutMs` to `process.run`. Unknown keys, missing required arguments, and `undefined` inside `args` or `env` fail validation. Business values and stored data must still be JSON.
+
+For `context.user.ask`, put the question in `question` and any instructions or examples in `context`. Use `mode` and the choice options to specify how to answer. The optional `schema` accepts Zod or JSON Schema and applies to submitted answers. The question shown to the user omits the schema, including any descriptions attached to it.
+
+`context.storage` stores JSON values by key. Its `get`, `set`, `delete` and `list` methods default to the current Run. Pass `{ scope: "loom" }` to share values between Runs of this Loom. A missing key returns `undefined` without trying the other scope; stored `null` remains `null`.
+
+```ts
+await context.storage.set("draft", draft);
+await context.storage.set("format", "bullets", { scope: "loom" });
+const format = await context.storage.get("format", { scope: "loom" });
+```
+
+`storage.set` accepts JSON data described by interfaces, including nested records and directory listings. Omit missing fields or use `null` explicitly. Convert dates to strings before writing. Use `StorageSet` from `@intloom/loom-sdk` when passing the method to a helper.
+
+For `user.ask`, the schema must accept a possible answer for the mode and return an answer of that mode. A text question can narrow to a literal or coerce a string before transforming it back to text. Kernel rejects clear input type conflicts before displaying the question. A validation failure while answering keeps the same question open.
+
+You can export a helper that returns `context.user.ask`. Callers keep the same question checks and inferred answer type. For a question declared separately, `as const satisfies AskRequest` preserves the mode and choice values. `ask` checks the schema against those values at the call site.
+
+## Schemas
+
+Authors declare Zod schemas. For Code invocation, **Kernel** chooses and invokes the effective input schema with `parseAsync` before calling Exec, and invokes the effective output schema after Exec returns and before subsequent workflow/output processing. Exec remains a simple execution boundary: it executes the prepared Code and returns its result or failure, without choosing or running author business schemas.
+
+The Code runtime places the Kernel call wrapper and thin Exec in the same managed execution environment. Schema policy belongs to the wrapper, not the Executor; it does not start a separate process for each schema. The main Kernel host owns data, capabilities, RUN/EXE facts and cancellation.
+
+This supports synchronous and asynchronous refinements/transforms. Authors do not need to parse the same input again inside `fn` or catch framework validation failures themselves.
+
+- Input schemas produce the value passed to business code: `z.output<InputSchema>`.
+- Raw function results must fit `z.input<OutputSchema>`.
+- After output parsing, adapters receive `z.output<OutputSchema>`.
+- A Step's explicit input/output schema replaces the corresponding Code default. The selected schema is parsed once at that boundary.
+- A Step input schema must produce a value its target accepts. For a Code that takes a string, `z.number().transform(String)` is valid; `z.number()` is not. An `input.transform` before that schema supplies its **input**, in this example a number.
+- Public entry input uses the Loom's public schema, not a second parse through the Code's default input schema.
+- Schema callbacks do not gain Kernel capabilities merely because they are asynchronous. Data still has to satisfy the execution-process boundary.
+
+Exec inputs and raw results must already satisfy the plain-JSON transport contract; an absent business result may be `void`. Kernel output parsing does not rescue an untransportable raw result: Code may use native JavaScript objects internally, but must explicitly return a supported value. Do not silently serialize instances or delete fields to make a result pass.
+
+Constraint failures and exceptions thrown by callbacks are not automatically the same kind of error. Agent result schemas use the boundary described below, not another application of the Code schema.
+
+### Author-defined validation messages
+
+Loom authors own business validation messages. Zod 4 accepts an `error` string or function on schemas and individual checks, including `min`, `max` and `regex`. Kernel preserves the resulting issue `code`, `path` and `message`; it does not generate nickname-specific wording or replace an author's message with a translated business rule.
+
+```ts
+const nickname = z
+  .string({ error: "Provide a nickname." })
+  .trim()
+  .min(1, { error: "A nickname cannot be blank." })
+  .max(50, { error: "A nickname can contain at most 50 characters." });
+```
+
+Apply the same option to any business format check. `describe()` supplies input metadata, not an error message. Check/schema messages take precedence over per-parse and global error maps. Global `z.config()` localization affects other schemas in the process, so a Loom should prefer its own messages or translation callback rather than changing shared global error policy.
+
+Kernel still owns transport/definition failure categories and the runtime error projection. These generic boundary facts are different from an author's business constraint message. Do not echo sensitive input values into custom messages; the framework cannot remove arbitrary secrets embedded by an author.
+
+Zod callbacks do not automatically receive CodeContext. Public input parsing occurs before Code context creation, so `context.runtime` is not an implicit argument to an input-schema error callback. A future per-RUN language-information contract for validation would need separate confirmation; it must not move business wording or Code tools into Kernel validation policy.
+
+### Shared errors
+
+Kernel owns `LoomError extends Error` and its serializable data contract. Authors do not import the Kernel error class; Compiler and the SDK's semantic readers use definition diagnostics.
+
+| Field | Contract |
+| --- | --- |
+| `type` | Stable program-readable error category, not a duplicate `code` field or message matching |
+| `message` | Concise explanation of what happened |
+| `cause` | Original Error/thrown value in memory, using native `Error.cause` |
+| `details?` | Readonly JSON-compatible context selected by Kernel, such as stage, target or validation issues; not a live context/schema/resource |
+| `info?` | Optional user-facing correction or possible repair guidance, initially plain text; not an automatically executable action |
+
+Authors can throw ordinary errors. Kernel normalizes them at the relevant boundary. A repair hint does not trigger an automatic retry.
+
+In-memory `cause` and an IPC/database record are not the same object. Transfer a validated JSON projection preserving the shared error contract and necessary cause information, not `JSON.stringify(error)` or assumptions about cross-process `instanceof`. User views primarily display `message/info`; technical details, causes and stacks are not automatically dumped to users or logs. Never attach tokens, environment variables or a whole execution context. Framework handling cannot guarantee removal of arbitrary secrets an author embeds in an error message.
+
+## Agent
+
+An Agent definition describes behavior, tools, skills and an optional `resultSchema`. Without `resultSchema`, the result is text. Choose `default` for general work, `reasoning` for analysis and planning, or `coding` for software development. Omitting `modelPurpose` selects `default`. The host chooses a model and optional reasoning effort independently for each purpose. For example, an Agent with `modelPurpose: "coding"` needs a configured coding model and can use any effort that model supports. Legacy `thinking: "low" | "medium" | "high"` remains supported on its own. Declaring both fields is invalid. Agent definitions reject a `model` field. A compatibility warning leaves the selected model in effect.
+
+Agent invocation accepts a prompt string or `{ prompt, instructions? }`. A string is equivalent to `{ prompt }`. Instructions supplied in the call override only that invocation and skip the definition's callback. Otherwise the definition supplies text or a synchronous or asynchronous `instructions(context)` function. It receives the final `context.prompt` and execution information. Kernel calls it as an ordinary function in both entries and Steps, without binding the Agent as `this`. Capture definition-specific rules in a closure. Keep task material separate from trusted behavior and tool configuration.
+
+The [entry adapter](package.md#public-input) `fromEntryInput` adapts parsed public Loom input to that invocation format for an Agent entry. A custom input may already be a string or the call object; otherwise it needs an adapter. Without a custom schema or adapter, a root Agent uses `LoomInput.prompt`. Its prepared prompt cannot be blank, and it does not accept files or folders in the default `LoomInput` or attached `inputResources`. The Kernel does not silently stringify arbitrary data or send attachments to the model.
+
+One Agent invocation is one EXE, whether as an entry or a flat Workflow Step. Model rounds and tool calls belong to that Agent execution, not separate Workflow Steps or child EXEs.
+
+`Agent.resultSchema` defines the original result. Its input shape must be expressible as JSON Schema. Kernel includes that projection as guidance in the model instructions, not as a provider's native structured-output constraint. When a schema is declared, the final model reply must be a single JSON value without Markdown fences or surrounding prose. The managed process decodes it and applies the author's Zod schema once; refinements and transforms can be asynchronous. Earlier tool rounds and text explicitly marked as progress by the model protocol are not part of the final reply. An unprojectable shape, malformed JSON, or invalid result fails rather than falling back to text, repairing the reply, retrying or asking another model. A distinct Step output schema can further constrain the validated value. Reusing the same schema does not run it again.
+
+Schema descriptions can tell the model when to include an optional field or choose a result branch. Descriptions guide generation; they do not add validation rules. Express requirements that must hold for every accepted result in the schema itself.
+
+Both Agent entries and Steps require a nonblank prompt. Select only `prompt` and optional `instructions` with `fromEntryInput` or `input.transform` if a business object contains additional fields. Model guidance omits default and fallback values; the original schema applies them when parsing the reply.
+
+When supplying tools, let `agent()` infer both the tools and the result. Use `agent({...}) satisfies AgentDefinition<MyResult>` to check a result contract. For reuse across modules, export the inferred component or use `typeof`. Broad annotations can hide a schema or the first Step's input type.
+
+### Reasoning effort
+
+Use `modelOptions.reasoningEffort` on an Agent to suggest `low`, `medium` or `high` for any model purpose. Omit `modelOptions` when you have no preference. An Agent Step can supply its own suggestion for just that use of the Agent. The following Workflow uses the same configured model for both reviews.
+
+```ts
+import { agent, workflow } from "@intloom/loom-sdk";
+import { z } from "@intloom/loom-sdk/zod";
+
+const reviewer = agent({
+  instructions: "Compare each claim with the source and identify omissions.",
+  modelPurpose: "reasoning",
+  modelOptions: { reasoningEffort: "medium" },
+});
+
+export default workflow(z.string())
+  .step("review", { exec: reviewer })
+  .step("recheck", {
+    exec: reviewer,
+    modelOptions: { reasoningEffort: "high" },
+    input: {
+      transform: ({ data }, step) =>
+        JSON.stringify({ source: step.input, previousReview: data }),
+    },
+  })
+  .build();
+```
+
+The first review suggests medium effort. The second suggests high. Both are static declarations. Code, Code Steps and Agent input objects reject `modelOptions`. Keep the choice of provider, account, model and provider-specific levels with the user. A legacy `thinking` declaration selects a model binding and supplies no effort suggestion.
+
+The user can override a suggestion in settings or for a single Run or Step. Under automatic settings, Kernel uses the Step suggestion when present, otherwise the Agent suggestion. If support for that value is missing or unknown, Kernel omits the effort parameter and reports a warning. Keep required checks in the Workflow and result schema so they apply at every effort level.
+
+### Skills and tools
+
+`skills` lists explicit Loom-relative directories using the [Agent Skills format](https://agentskills.io/specification): a matching directory/name, `SKILL.md` YAML metadata and task instructions. The Compiler packages the selected directories, including their `references/` or `assets/`. Kernel supplies the selected `SKILL.md` bodies, not every resource file. A declared Code tool can read its own packaged references when needed. Skill instructions and `allowed-tools` do not grant capabilities, and packaged scripts are not executed automatically.
+
+Declare `tools` as a list of same-Loom Code objects, for example `tools: [readGuidance]`. Each requires a non-blank `description` and an explicit `name` unique in that Agent. There is no inferred tool name, name-to-Code map or built-in string reference. The same definition can be used as a Workflow Code Step when its schemas fit. Each tool receives the Run's `CodeContext`.
+
+For a parameterized tool, declare an `inputSchema` that projects to an object JSON Schema. Without it, Compiler supplies a schema that accepts only `{}` and the tool receives `fn({}, context)`. It cannot silently discard arguments. The actual Code input and optional output schemas are applied by the managed execution boundary; the adapter receives only a JSON Schema projection and ordinary JSON results. A tool with no result can acknowledge completion to the model without inventing a business value. Tool execution is bounded and serial; failure, denial and cancellation do not masquerade as an Agent result.
+
+## Workflow and Step
+
+A Workflow coordinates named Steps. Each `.step()` makes its name and committed result type available to the steps that follow. For example, when `prepare` returns text:
+
+```ts
+export default workflow()
+  .step("prepare", { exec: prepare })
+  .step("write", {
+    exec: writer,
+    input: { transform: (_, step) => step.steps.prepare?.data ?? "" },
+  })
+  .build();
+```
+
+Use `workflow(schema)` for custom public input. The implemented flat path uses `exec`; the other targets describe the planned contract, not runnable options.
+
+| Target | Meaning | Execution boundary |
+| --- | --- | --- |
+| `exec` | Same-package Code or Agent definition | Code/Agent EXE |
+| `workflow` | Same-package Workflow definition | Same RUN; no Workflow EXE |
+| `loom` | A declared npm dependency's public Loom entry | Child RUN |
+
+Step data flow is:
+
+```text
+first Workflow input / previous actual Step result
+→ optional input.transform(value, step)
+→ selected input schema
+→ target invocation
+→ selected output schema
+→ optional output.transform(value, step)
+→ Workflow result validation and commit
+→ next position
+```
+
+The first Step receives the package adapter's result, or the parsed public input if no adapter was selected. Because a YAML reference supplies no contextual TypeScript type, the first `input.transform` value is `unknown`; `step.input` always has the parsed public input type. Later Steps receive the previous **actually executed** Step's complete result, not merely its `data` and not a skipped declaration's value. Transformations adapt data; business I/O belongs in Code/Agent.
+
+For a direct connection, the target must accept every reachable predecessor result. For example, after a Code that returns a number, the next Step accepts `{ data: number }`. To send the number alone, add `input: { transform: result => result.data }`. At a join the transform receives the union of the possible incoming results. A Step schema can validate a dynamic input instead. Its parsed value must fit the target, and an output schema must accept the target's result. Compiler checks the first connection against the selected entry and adapter. JavaScript and dynamically computed routes still require runtime validation.
+
+The optional `input.transform(value, step)` and `output.transform(value, step)` callbacks receive a readonly view: `step.name`, `step.previous?.name`, `step.input` and `step.steps`. Unexecuted positions have no result. Callbacks can be asynchronous; they adapt data and do not receive Kernel tools. The optional schema at each boundary is declared alongside its transform.
+
+### Result and control
+
+You can export an unfinished `workflow().step(...)` builder and append more Steps before `.build()`. A transform must work for every possible target selected by `exec`. In an explicit output transform, return a Step result or `undefined` for an empty result. Code can return no value; an Agent's parsed result must be JSON.
+
+Step results contain optional `next` and at most one of `data` or `error`. Without an output transform, the selected Code or Agent result becomes `{ data: value }` (or an empty Step result for `void`). Do not put Workflow control into every `fn`.
+
+- Omitted `next` or `next: undefined` continues in declaration order. Business fields such as `data` and `error` must contain JSON values when present. The last position naturally ends the Workflow.
+- A normal `next` identifier selects an entry in the Step's static forward mapping, e.g. `next: { deliver: "save" }` on the Step and `{ next: "deliver", data: value }` from its output transform.
+- `_completed_` ends the current Workflow, directly or as a mapping target.
+- Unknown identifiers are errors. Backward jumps and `next: null` are not supported.
+- Author Step names cannot begin or end with `_`.
+- `when`, `until`, `repeat`, `max`, `nextInput` and `returns` are not part of this initial contract.
+
+At completion, the Workflow records the terminal Step's `{ data }`, `{ error }` or no value. Kernel exposes the selected business value directly to clients in `RunOutcome.value`. An explicit `data: null` remains a business value. A nested Workflow completes back into its parent Step; it does not end the whole RUN.
+
+A returned `error` branch can be routed as business data. Throwing or cancellation is a different execution outcome; do not turn a technical failure into a business rejection.

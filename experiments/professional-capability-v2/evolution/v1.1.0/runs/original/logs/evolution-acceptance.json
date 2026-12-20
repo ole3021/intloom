@@ -1,0 +1,35 @@
+{
+  "schema": "v2-evolution-acceptance/1",
+  "runtime": {
+    "node": "v26.13.0"
+  },
+  "passed": true,
+  "passedChecks": 6,
+  "total": 6,
+  "checks": [
+    {
+      "name": "public execute module is importable under Node",
+      "passed": true
+    },
+    {
+      "name": "compound consumer query preserves stable order and missing/null semantics",
+      "passed": true
+    },
+    {
+      "name": "aggregate skips missing and null fields",
+      "passed": true
+    },
+    {
+      "name": "Node CLI preserves the public JSON result contract",
+      "passed": true
+    },
+    {
+      "name": "Node CLI rejects malformed SQL with the documented envelope",
+      "passed": true
+    },
+    {
+      "name": "README contains public API examples and explicit null handling",
+      "passed": true
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "name": "@intloom/loom-sdk",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "type": "module",
   "license": "Apache-2.0",
   "repository": {
@@ -20,34 +20,31 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./package-format": {
-      "types": "./dist/package-format/index.d.ts",
-      "import": "./dist/package-format/index.js"
+    "./framework": {
+      "types": "./dist/framework.d.ts",
+      "import": "./dist/framework.js"
     },
-    "./json": {
-      "types": "./dist/schema/json.d.ts",
-      "import": "./dist/schema/json.js"
+    "./zod": {
+      "types": "./dist/zod.d.ts",
+      "import": "./dist/zod.js"
     }
   },
   "files": [
     "dist",
+    "src/**/*.ts",
     "README.md",
-    "LICENSE",
-    "author-files.d.ts"
+    "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', {recursive:true, force:true})\" && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test test/*.test.mjs"
   },
   "engines": {
     "node": "^22.22.0 || ^24.0.0 || ^26.0.0"
   },
-  "dependencies": {},
-  "peerDependencies": {
-    "zod": "~4.6.7"
-  },
-  "devDependencies": {
+  "dependencies": {
+    "semver": "7.8.6",
     "zod": "4.6.7"
   }
 }

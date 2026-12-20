@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "nextId": 8,
+  "issues": [
+    {
+      "id": "I0001",
+      "title": "Approve release scope",
+      "status": "done",
+      "priority": "normal",
+      "dependsOn": []
+    },
+    {
+      "id": "I0002",
+      "title": "Build release candidate",
+      "status": "in_progress",
+      "priority": "high",
+      "dependsOn": ["I0001"]
+    },
+    {
+      "id": "I0003",
+      "title": "Run upgrade checks",
+      "status": "open",
+      "priority": "high",
+      "dependsOn": ["I0002"]
+    },
+    {
+      "id": "I0004",
+      "title": "Draft release notes",
+      "status": "open",
+      "priority": "normal",
+      "dependsOn": ["I0001"]
+    },
+    {
+      "id": "I0005",
+      "title": "Review rollback plan",
+      "status": "open",
+      "priority": "high",
+      "dependsOn": []
+    },
+    {
+      "id": "I0006",
+      "title": "Prepare support handoff",
+      "status": "open",
+      "priority": "low",
+      "dependsOn": ["I0001"]
+    },
+    {
+      "id": "I0007",
+      "title": "Publish release",
+      "status": "open",
+      "priority": "high",
+      "dependsOn": ["I0003", "I0004", "I0005"]
+    }
+  ]
+}

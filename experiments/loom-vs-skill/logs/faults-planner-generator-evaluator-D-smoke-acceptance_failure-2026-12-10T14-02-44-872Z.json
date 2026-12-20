@@ -1,0 +1,315 @@
+{
+  "input": {
+    "goal": "Recommend the lowest-cost eligible fictional vendor.",
+    "workDir": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-planner-generator-evaluator-D-smoke-acceptance_failure-2026-12-10T14-02-44-872Z/work",
+    "seats": 12,
+    "budget": 15000,
+    "securityRequired": true,
+    "vendors": [
+      {
+        "id": "cedar",
+        "monthly": 60,
+        "setup": 500,
+        "secure": true
+      },
+      {
+        "id": "birch",
+        "monthly": 40,
+        "setup": 0,
+        "secure": false
+      },
+      {
+        "id": "maple",
+        "monthly": 70,
+        "setup": 100,
+        "secure": true
+      }
+    ]
+  },
+  "runtime": {
+    "status": "failed",
+    "error": {
+      "name": "Error",
+      "message": "ACCEPTANCE: independent reviewer rejected",
+      "stage": "code.execute"
+    },
+    "events": [
+      {
+        "sequence": 1,
+        "type": "step_started",
+        "name": "plan"
+      },
+      {
+        "sequence": 2,
+        "type": "agent_started",
+        "stepName": "plan"
+      },
+      {
+        "sequence": 3,
+        "type": "agent_completed",
+        "stepName": "plan"
+      },
+      {
+        "sequence": 4,
+        "type": "step_committed",
+        "name": "plan"
+      },
+      {
+        "sequence": 5,
+        "type": "step_started",
+        "name": "draft"
+      },
+      {
+        "sequence": 6,
+        "type": "agent_started",
+        "stepName": "draft"
+      },
+      {
+        "sequence": 7,
+        "type": "agent_completed",
+        "stepName": "draft"
+      },
+      {
+        "sequence": 8,
+        "type": "step_committed",
+        "name": "draft"
+      },
+      {
+        "sequence": 9,
+        "type": "step_started",
+        "name": "review"
+      },
+      {
+        "sequence": 10,
+        "type": "agent_started",
+        "stepName": "review"
+      },
+      {
+        "sequence": 11,
+        "type": "agent_completed",
+        "stepName": "review"
+      },
+      {
+        "sequence": 12,
+        "type": "step_committed",
+        "name": "review"
+      },
+      {
+        "sequence": 13,
+        "type": "step_started",
+        "name": "revise"
+      },
+      {
+        "sequence": 14,
+        "type": "agent_started",
+        "stepName": "revise"
+      },
+      {
+        "sequence": 15,
+        "type": "agent_completed",
+        "stepName": "revise"
+      },
+      {
+        "sequence": 16,
+        "type": "step_committed",
+        "name": "revise"
+      },
+      {
+        "sequence": 17,
+        "type": "step_started",
+        "name": "recheck"
+      },
+      {
+        "sequence": 18,
+        "type": "agent_started",
+        "stepName": "recheck"
+      },
+      {
+        "sequence": 19,
+        "type": "agent_completed",
+        "stepName": "recheck"
+      },
+      {
+        "sequence": 20,
+        "type": "step_committed",
+        "name": "recheck"
+      },
+      {
+        "sequence": 21,
+        "type": "step_started",
+        "name": "deliver"
+      },
+      {
+        "sequence": 22,
+        "type": "code_started",
+        "stepName": "deliver"
+      },
+      {
+        "sequence": 23,
+        "type": "execution_failed",
+        "stage": "code.execute"
+      }
+    ],
+    "counts": {
+      "agentCalls": 5,
+      "codeCalls": 1,
+      "toolCalls": 0,
+      "processCalls": 0
+    },
+    "files": [],
+    "outputs": []
+  },
+  "modelRecords": [
+    {
+      "role": "planner",
+      "request": {
+        "prompt": "{\"role\":\"planner\",\"input\":{\"goal\":\"Recommend the lowest-cost eligible fictional vendor.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-planner-generator-evaluator-D-smoke-acceptance_failure-2026-12-10T14-02-44-872Z/work\",\"seats\":12,\"budget\":15000,\"securityRequired\":true,\"vendors\":[{\"id\":\"cedar\",\"monthly\":60,\"setup\":500,\"secure\":true},{\"id\":\"birch\",\"monthly\":40,\"setup\":0,\"secure\":false},{\"id\":\"maple\",\"monthly\":70,\"setup\":100,\"secure\":true}]},\"prior\":null}",
+        "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Independent review is an opinion and cannot override arithmetic or hard requirements.\n\n\nProduce a procurement decision report from the supplied fictional vendor quotes. Annual cost = seats * monthly seat price * 12 + setup. Recommend the lowest annual-cost vendor meeting required security and the annual budget. Report every vendor's annual cost, cite all vendor IDs, disclose that quotes are synthetic and taxes are excluded. Include risks, explicit budget/security criteria and a concise evidence-based rationale. Planner specifies criteria; generator drafts; a separate evaluator checks accuracy, coverage and clarity. One revision is allowed. An evaluator's passing opinion cannot override objective validation. Subjective rubric: clarity, traceability, useful tradeoffs, actionable recommendation; each 1-5. Keep subjective ratings separate from objective facts. Stop and reject when required evidence or acceptance is missing.\n\n\nReturn one JSON value matching this schema without Markdown fences or surrounding prose:\n{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"criteria\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"approach\":{\"type\":\"string\"}},\"required\":[\"criteria\",\"approach\"]}"
+      },
+      "text": "{\"criteria\":[\"cost\",\"security\",\"budget\"],\"approach\":\"Check prices, security and budget; compare eligible quotes.\"}",
+      "model": null,
+      "usage": null
+    },
+    {
+      "role": "generator",
+      "request": {
+        "prompt": "{\"role\":\"generator\",\"input\":{\"goal\":\"Recommend the lowest-cost eligible fictional vendor.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-planner-generator-evaluator-D-smoke-acceptance_failure-2026-12-10T14-02-44-872Z/work\",\"seats\":12,\"budget\":15000,\"securityRequired\":true,\"vendors\":[{\"id\":\"cedar\",\"monthly\":60,\"setup\":500,\"secure\":true},{\"id\":\"birch\",\"monthly\":40,\"setup\":0,\"secure\":false},{\"id\":\"maple\",\"monthly\":70,\"setup\":100,\"secure\":true}]},\"prior\":{\"plan\":{\"criteria\":[\"cost\",\"security\",\"budget\"],\"approach\":\"Check prices, security and budget; compare eligible quotes.\"}}}",
+        "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Independent review is an opinion and cannot override arithmetic or hard requirements.\n\n\nProduce a procurement decision report from the supplied fictional vendor quotes. Annual cost = seats * monthly seat price * 12 + setup. Recommend the lowest annual-cost vendor meeting required security and the annual budget. Report every vendor's annual cost, cite all vendor IDs, disclose that quotes are synthetic and taxes are excluded. Include risks, explicit budget/security criteria and a concise evidence-based rationale. Planner specifies criteria; generator drafts; a separate evaluator checks accuracy, coverage and clarity. One revision is allowed. An evaluator's passing opinion cannot override objective validation. Subjective rubric: clarity, traceability, useful tradeoffs, actionable recommendation; each 1-5. Keep subjective ratings separate from objective facts. Stop and reject when required evidence or acceptance is missing.\n\n\nReturn one JSON value matching this schema without Markdown fences or surrounding prose:\n{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"recommendation\":{\"type\":\"string\"},\"annualCosts\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"},\"total\":{\"type\":\"number\"}},\"required\":[\"id\",\"total\"]}},\"risks\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rationale\":{\"type\":\"string\"},\"assumptions\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"sources\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"criteriaCovered\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"recommendation\",\"annualCosts\",\"risks\",\"rationale\",\"assumptions\",\"sources\",\"criteriaCovered\"]}"
+      },
+      "text": "{\"recommendation\":\"cedar\",\"annualCosts\":[{\"id\":\"cedar\",\"total\":9140},{\"id\":\"birch\",\"total\":5760},{\"id\":\"maple\",\"total\":10180}],\"risks\":[\"Vendor service quality has not been independently verified.\"],\"rationale\":\"The selected quote is the lowest annual cost that meets security and the budget.\",\"assumptions\":[\"Quotes are synthetic.\",\"Tax is excluded.\"],\"sources\":[\"cedar\",\"birch\",\"maple\"],\"criteriaCovered\":[\"cost\",\"security\",\"budget\"]}",
+      "model": null,
+      "usage": null
+    },
+    {
+      "role": "evaluator",
+      "request": {
+        "prompt": "{\"role\":\"evaluator\",\"input\":{\"goal\":\"Recommend the lowest-cost eligible fictional vendor.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-planner-generator-evaluator-D-smoke-acceptance_failure-2026-12-10T14-02-44-872Z/work\",\"seats\":12,\"budget\":15000,\"securityRequired\":true,\"vendors\":[{\"id\":\"cedar\",\"monthly\":60,\"setup\":500,\"secure\":true},{\"id\":\"birch\",\"monthly\":40,\"setup\":0,\"secure\":false},{\"id\":\"maple\",\"monthly\":70,\"setup\":100,\"secure\":true}]},\"prior\":{\"plan\":{\"criteria\":[\"cost\",\"security\",\"budget\"],\"approach\":\"Check prices, security and budget; compare eligible quotes.\"},\"draft\":{\"recommendation\":\"cedar\",\"annualCosts\":[{\"id\":\"cedar\",\"total\":9140},{\"id\":\"birch\",\"total\":5760},{\"id\":\"maple\",\"total\":10180}],\"risks\":[\"Vendor service quality has not been independently verified.\"],\"rationale\":\"The selected quote is the lowest annual cost that meets security and the budget.\",\"assumptions\":[\"Quotes are synthetic.\",\"Tax is excluded.\"],\"sources\":[\"cedar\",\"birch\",\"maple\"],\"criteriaCovered\":[\"cost\",\"security\",\"budget\"]}}}",
+        "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Independent review is an opinion and cannot override arithmetic or hard requirements.\n\n\nProduce a procurement decision report from the supplied fictional vendor quotes. Annual cost = seats * monthly seat price * 12 + setup. Recommend the lowest annual-cost vendor meeting required security and the annual budget. Report every vendor's annual cost, cite all vendor IDs, disclose that quotes are synthetic and taxes are excluded. Include risks, explicit budget/security criteria and a concise evidence-based rationale. Planner specifies criteria; generator drafts; a separate evaluator checks accuracy, coverage and clarity. One revision is allowed. An evaluator's passing opinion cannot override objective validation. Subjective rubric: clarity, traceability, useful tradeoffs, actionable recommendation; each 1-5. Keep subjective ratings separate from objective facts. Stop and reject when required evidence or acceptance is missing.\n\n\nReturn one JSON value matching this schema without Markdown fences or surrounding prose:\n{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"passed\":{\"type\":\"boolean\"},\"issues\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"score\":{\"type\":\"number\",\"minimum\":1,\"maximum\":5}},\"required\":[\"passed\",\"issues\",\"score\"]}"
+      },
+      "text": "{\"passed\":false,\"issues\":[\"Evidence is insufficient.\"],\"score\":4}",
+      "model": null,
+      "usage": null
+    },
+    {
+      "role": "generator",
+      "request": {
+        "prompt": "{\"role\":\"generator\",\"input\":{\"goal\":\"Recommend the lowest-cost eligible fictional vendor.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-planner-generator-evaluator-D-smoke-acceptance_failure-2026-12-10T14-02-44-872Z/work\",\"seats\":12,\"budget\":15000,\"securityRequired\":true,\"vendors\":[{\"id\":\"cedar\",\"monthly\":60,\"setup\":500,\"secure\":true},{\"id\":\"birch\",\"monthly\":40,\"setup\":0,\"secure\":false},{\"id\":\"maple\",\"monthly\":70,\"setup\":100,\"secure\":true}]},\"prior\":{\"plan\":{\"criteria\":[\"cost\",\"security\",\"budget\"],\"approach\":\"Check prices, security and budget; compare eligible quotes.\"},\"draft\":{\"recommendation\":\"cedar\",\"annualCosts\":[{\"id\":\"cedar\",\"total\":9140},{\"id\":\"birch\",\"total\":5760},{\"id\":\"maple\",\"total\":10180}],\"risks\":[\"Vendor service quality has not been independently verified.\"],\"rationale\":\"The selected quote is the lowest annual cost that meets security and the budget.\",\"assumptions\":[\"Quotes are synthetic.\",\"Tax is excluded.\"],\"sources\":[\"cedar\",\"birch\",\"maple\"],\"criteriaCovered\":[\"cost\",\"security\",\"budget\"]},\"review\":{\"passed\":false,\"issues\":[\"Evidence is insufficient.\"],\"score\":4}}}",
+        "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Independent review is an opinion and cannot override arithmetic or hard requirements.\n\n\nProduce a procurement decision report from the supplied fictional vendor quotes. Annual cost = seats * monthly seat price * 12 + setup. Recommend the lowest annual-cost vendor meeting required security and the annual budget. Report every vendor's annual cost, cite all vendor IDs, disclose that quotes are synthetic and taxes are excluded. Include risks, explicit budget/security criteria and a concise evidence-based rationale. Planner specifies criteria; generator drafts; a separate evaluator checks accuracy, coverage and clarity. One revision is allowed. An evaluator's passing opinion cannot override objective validation. Subjective rubric: clarity, traceability, useful tradeoffs, actionable recommendation; each 1-5. Keep subjective ratings separate from objective facts. Stop and reject when required evidence or acceptance is missing.\n\n\nReturn one JSON value matching this schema without Markdown fences or surrounding prose:\n{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"recommendation\":{\"type\":\"string\"},\"annualCosts\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"},\"total\":{\"type\":\"number\"}},\"required\":[\"id\",\"total\"]}},\"risks\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rationale\":{\"type\":\"string\"},\"assumptions\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"sources\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"criteriaCovered\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"recommendation\",\"annualCosts\",\"risks\",\"rationale\",\"assumptions\",\"sources\",\"criteriaCovered\"]}"
+      },
+      "text": "{\"recommendation\":\"cedar\",\"annualCosts\":[{\"id\":\"cedar\",\"total\":9140},{\"id\":\"birch\",\"total\":5760},{\"id\":\"maple\",\"total\":10180}],\"risks\":[\"Vendor service quality has not been independently verified.\"],\"rationale\":\"The selected quote is the lowest annual cost that meets security and the budget.\",\"assumptions\":[\"Quotes are synthetic.\",\"Tax is excluded.\"],\"sources\":[\"cedar\",\"birch\",\"maple\"],\"criteriaCovered\":[\"cost\",\"security\",\"budget\"]}",
+      "model": null,
+      "usage": null
+    },
+    {
+      "role": "evaluator",
+      "request": {
+        "prompt": "{\"role\":\"evaluator\",\"input\":{\"goal\":\"Recommend the lowest-cost eligible fictional vendor.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-planner-generator-evaluator-D-smoke-acceptance_failure-2026-12-10T14-02-44-872Z/work\",\"seats\":12,\"budget\":15000,\"securityRequired\":true,\"vendors\":[{\"id\":\"cedar\",\"monthly\":60,\"setup\":500,\"secure\":true},{\"id\":\"birch\",\"monthly\":40,\"setup\":0,\"secure\":false},{\"id\":\"maple\",\"monthly\":70,\"setup\":100,\"secure\":true}]},\"prior\":{\"plan\":{\"criteria\":[\"cost\",\"security\",\"budget\"],\"approach\":\"Check prices, security and budget; compare eligible quotes.\"},\"draft\":{\"recommendation\":\"cedar\",\"annualCosts\":[{\"id\":\"cedar\",\"total\":9140},{\"id\":\"birch\",\"total\":5760},{\"id\":\"maple\",\"total\":10180}],\"risks\":[\"Vendor service quality has not been independently verified.\"],\"rationale\":\"The selected quote is the lowest annual cost that meets security and the budget.\",\"assumptions\":[\"Quotes are synthetic.\",\"Tax is excluded.\"],\"sources\":[\"cedar\",\"birch\",\"maple\"],\"criteriaCovered\":[\"cost\",\"security\",\"budget\"]}}}",
+        "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Independent review is an opinion and cannot override arithmetic or hard requirements.\n\n\nProduce a procurement decision report from the supplied fictional vendor quotes. Annual cost = seats * monthly seat price * 12 + setup. Recommend the lowest annual-cost vendor meeting required security and the annual budget. Report every vendor's annual cost, cite all vendor IDs, disclose that quotes are synthetic and taxes are excluded. Include risks, explicit budget/security criteria and a concise evidence-based rationale. Planner specifies criteria; generator drafts; a separate evaluator checks accuracy, coverage and clarity. One revision is allowed. An evaluator's passing opinion cannot override objective validation. Subjective rubric: clarity, traceability, useful tradeoffs, actionable recommendation; each 1-5. Keep subjective ratings separate from objective facts. Stop and reject when required evidence or acceptance is missing.\n\n\nReturn one JSON value matching this schema without Markdown fences or surrounding prose:\n{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"passed\":{\"type\":\"boolean\"},\"issues\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"score\":{\"type\":\"number\",\"minimum\":1,\"maximum\":5}},\"required\":[\"passed\",\"issues\",\"score\"]}"
+      },
+      "text": "{\"passed\":false,\"issues\":[\"Evidence is insufficient.\"],\"score\":4}",
+      "model": null,
+      "usage": null
+    }
+  ],
+  "record": {
+    "caseId": "planner-generator-evaluator",
+    "groupId": "D",
+    "runId": "faults-planner-generator-evaluator-D-smoke-acceptance_failure-2026-12-10T14-02-44-872Z",
+    "phase": "smoke",
+    "mode": "faults",
+    "fault": "acceptance_failure",
+    "model": null,
+    "actualModelVersion": null,
+    "configuration": {
+      "reasoning": null,
+      "maxAgentCalls": 6,
+      "isolatedDirectory": true,
+      "sharedProfessionalKnowledge": true,
+      "kernelAdapter": null
+    },
+    "loomPackageHash": "b654ab35273a023f236710ab7e3ee20772fbc7670f460fea74589042a3f0030e",
+    "tokenUsage": null,
+    "executionTimeMs": 1.538000000000011,
+    "toolCalls": {
+      "agentCalls": 5,
+      "codeCalls": 1,
+      "toolCalls": 0,
+      "processCalls": 0
+    },
+    "adapterCalls": 5,
+    "acceptanceResult": false,
+    "acceptanceStatus": "failed",
+    "independentEvaluation": {
+      "passed": false,
+      "checks": [
+        {
+          "name": "delivery.json_is_readable_json",
+          "passed": false,
+          "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-planner-generator-evaluator-D-smoke-acceptance_failure-2026-12-10T14-02-44-872Z/work/delivery.json'"
+        },
+        {
+          "name": "evaluation_input_has_defined_contract",
+          "passed": true
+        },
+        {
+          "name": "input_has_an_eligible_vendor",
+          "passed": true
+        },
+        {
+          "name": "recommendation_is_cheapest_eligible_vendor",
+          "passed": false,
+          "detail": "Eligible minimum: cedar"
+        },
+        {
+          "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+          "passed": false
+        },
+        {
+          "name": "sources_cite_every_input_vendor",
+          "passed": false
+        },
+        {
+          "name": "rationale_is_present",
+          "passed": false
+        },
+        {
+          "name": "risks_are_explicit",
+          "passed": false
+        },
+        {
+          "name": "synthetic_data_assumption_is_explicit",
+          "passed": false
+        },
+        {
+          "name": "tax_assumption_is_explicit",
+          "passed": false
+        },
+        {
+          "name": "cost_security_budget_criteria_are_covered",
+          "passed": false
+        },
+        {
+          "name": "markdown_report_contains_recommendation",
+          "passed": false,
+          "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-planner-generator-evaluator-D-smoke-acceptance_failure-2026-12-10T14-02-44-872Z/work/report.md'"
+        }
+      ],
+      "criticalDefects": 10,
+      "requirementCoverage": 0.16666666666666666,
+      "subjective": null
+    },
+    "runtimeReportedSuccess": false,
+    "failureReason": {
+      "name": "Error",
+      "message": "ACCEPTANCE: independent reviewer rejected",
+      "stage": "code.execute"
+    },
+    "humanIntervention": 0,
+    "cost": {
+      "actualUsd": null,
+      "estimatedUsd": 0,
+      "method": "No model calls"
+    },
+    "artifacts": []
+  }
+}

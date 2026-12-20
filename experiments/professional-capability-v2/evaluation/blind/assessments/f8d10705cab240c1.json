@@ -1,0 +1,41 @@
+{
+  "opaque_id": "f8d10705cab240c1",
+  "case_id": "A",
+  "assessable": true,
+  "scores": {
+    "api_diagnostics": 4,
+    "module_cohesion": 5,
+    "readme_usability": 5,
+    "regression_tests": 4
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "An invalid character after whitespace gets an offset pointing to the first space. In `SELECT * FROM data   @`, the parser reports offset 18. The @ is at offset 21.",
+      "evidence": "src/parser.mjs:20-25 saves the previous token's end before matching whitespace and the next token together. A failed match uses that saved offset."
+    },
+    {
+      "severity": "minor",
+      "description": "Invalid row diagnostics omit the row index and field name, making a malformed value hard to locate in a long input array.",
+      "evidence": "src/engine.mjs:13-29 has the property key during validation, and src/engine.mjs:64-70 has the row index. Errors such as 'Rows may contain only JSON values' include neither."
+    },
+    {
+      "severity": "minor",
+      "description": "The regression suite checks error categories and the CLI envelope, but a misplaced parser offset or a generic nonempty message can still pass.",
+      "evidence": "tests/parser.test.mjs:82-84 includes an invalid @ after whitespace and asserts only SQL_PARSE_ERROR. tests/cli.test.mjs:24-31 checks the code, shape and presence of message text."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 23 independent checks passed, including A16 input immutability and copied star rows, A18 malformed SQL diagnostics, and A22 CLI schema-aware SQL error.",
+    "API diagnostics: src/parser.mjs:14-17 attaches a stable code and offset to syntax errors. src/engine.mjs:76-78, 103-109 and 124-131 names the relevant column in lookup, sort and sum errors. src/cli.mjs:15-22 preserves those codes in JSON on stderr.",
+    "Module cohesion: src/parser.mjs:123 returns the public syntax tree. src/engine.mjs:138-153 consumes it and sorts the newly filtered array. src/cli.mjs:5-22 delegates query execution and owns argument handling, file input and output formatting.",
+    "README usability: README.md:8-45 pairs sample input with a CLI command, expected output, an error example and library calls showing the syntax tree and aggregate result. README.md:66-96 explains missing fields, sort ties, empty aggregates and how to run one suite or all tests.",
+    "Regression tests: tests/parser.test.mjs:5-18 asserts the complete syntax tree. tests/engine.test.mjs:5-24 uses frozen rows and tied sort keys to check ordering, filtering, limits and immutability together. tests/cli.test.mjs:58-71 exercises the real CLI with escaped text, missing fields and a signed decimal, checking both the sum and the unfiltered type error."
+  ],
+  "limitations": [
+    "Runtime evidence is limited to the supplied independent checks. Source and authored tests were inspected without executing product code or reproducing the diagnostic findings.",
+    "The four quality scores reflect one assessor's judgment."
+  ],
+  "summary": "All 23 independent checks passed. The parser, engine and CLI have clear responsibilities, and the README gives usable examples for both entry points. Diagnostic locations and the tests that protect them are the main weaknesses."
+}

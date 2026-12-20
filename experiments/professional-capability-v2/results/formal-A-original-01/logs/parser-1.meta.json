@@ -1,0 +1,23 @@
+{
+  "name": "parser-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:17:22.593Z",
+  "duration_ms": 123305,
+  "exit_code": 0,
+  "thread_id": "01a26087-ced7-71a1-b5d7-380ba963cc08",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 11,
+  "usage": {
+    "input_tokens": 151789,
+    "cached_input_tokens": 128128,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 4978,
+    "reasoning_output_tokens": 1657
+  },
+  "final": "Implemented `parse(query)` in [src/parser.mjs](./src/parser.mjs) and set `feature-registry.json` to `{\"modules\":[\"parser\"]}`.\n\nAll 10 [parser regression tests](./tests/parser.test.mjs) passed with `npm test` on Node.js 26.13.0. They cover exact AST shapes, escaped strings, aggregate restrictions, malformed SQL, and trailing tokens. The parser treats `data` as a case-sensitive table identifier and returns `QUERY_TYPE_ERROR` for non-string input.\n\nEngine and CLI integration remains unverified in this parser-only clone.",
+  "errors": []
+}

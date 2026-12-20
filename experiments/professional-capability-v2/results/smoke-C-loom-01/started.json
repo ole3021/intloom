@@ -1,0 +1,19 @@
+{
+  "id": "smoke-C-loom-01",
+  "case_id": "C",
+  "group_id": "loom",
+  "repetition": 1,
+  "execution_type": "real_model_smoke",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T15:16:53.447Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/smoke-C-loom-01/project",
+  "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-loom",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 0,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": null
+}

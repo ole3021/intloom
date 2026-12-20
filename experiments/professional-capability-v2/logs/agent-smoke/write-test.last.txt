@@ -1,0 +1,1 @@
+Created only `sum.mjs` and `test.mjs`. `node test.mjs` passed, confirming the exported `sum(2, 3)` returns `5`.

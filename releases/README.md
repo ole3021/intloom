@@ -1,0 +1,41 @@
+# Publishing npm packages
+
+Each public package has its own stable `major.minor.patch` version. Use the package's `package.json` and add `releases/npm/<full package name>/<version>.md` in the same PR. For example, a Meeting Notes release uses `releases/npm/@intloom/meeting-notes/2.0.0.md`. Describe the user-visible changes, prerequisites and any migration steps.
+
+| GitHub Actions workflow | npm trusted publisher filename | Packages |
+| --- | --- | --- |
+| Publish · Libraries | `release.yml` | `@intloom/loom-sdk`, `@intloom/compiler`, `@intloom/kernel` |
+| Publish · Looms | `loom-release.yml` | Public Looms in `examples/` |
+| Publish · CLI | `cli-release.yml` | `@intloom/cli` and the `intloom` launcher |
+
+## Prepare a PR
+
+1. Increase the version for each changed delivery, including its packaged README, resources and Skills. A change confined to tests, website documentation or private examples does not require an npm version. Public Looms use `examples/<name>/package.json`, `name: "@intloom/<name>"`, `private: false` and `publishConfig.access: "public"`. Keep the Trip Planner examples private.
+2. Review dependencies. Bun resolves `workspace:*` to the current workspace version when packing. Previously published packages keep their exact dependencies. To deliver a Kernel fix through `npm install -g intloom`, release Kernel, increase the CLI version, then update `apps/cli/launcher/package.json` with that exact CLI dependency and its own new version. `intloom --version` reports the CLI implementation version. Looms select their SDK version in their own dependencies.
+3. Update `bun.lock` with `bun install` if workspace metadata changed. Prepare the workspace binaries as described in [development](../docs/maintainers/development.md#commands).
+4. Check the release list against the PR base, then build and rehearse the candidate. The default base is `origin/main`. Use an empty directory for every preparation.
+
+```sh
+bun run release:prepare --base origin/main --plan-only
+INTLOOM_ARCHIVES_DIR=.release/local-check bun run release:prepare --base origin/main
+bun run release:rehearse .release/local-check
+```
+
+Preparation runs `bun run verify` with fresh Turbo tasks. The rehearsal serves candidate archives over a read-only loopback registry. It reads npm for existing versions and dependencies and checks clean installs and upgrades. Neither command uploads packages. A candidate prepared from a dirty checkout has a null commit and cannot be published by Actions.
+
+## CI and first-time setup
+
+`CI · Verify` checks branch pushes and verifies the merge result of PRs to `main`. Product changes run Linux and macOS builds, compare archive checksums, and test the Linux candidate on both platforms. Node 22.22, 24.0 and 26.0 cover libraries and CLI engine rejection. Node 26.4 and 26.13 cover complete CLI and Loom installations. Website changes also run browser tests. Experiments are outside product verification.
+
+1. Require a PR, an up-to-date branch and **Merge checks** on `main`. Restrict the `npm` environment to `main`.
+2. For a new package, have a maintainer publish an initial placeholder under a tag such as `bootstrap`, leaving `latest` for the first release.
+3. Configure each package's [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for `ole3021/intloom`, the calling filename in the table and environment `npm`. These workflows require direct `npm publish` permission (`--allow-publish` in the npm CLI). Each new configuration must complete its first successful publish within two days or it expires.
+4. Keep the repository variable `NPM_PUBLISH_ENABLED` unset until the release has been authorized and every package is ready. Setting it to `true` enables automatic publishing and manual recovery.
+
+After a merged PR passes CI on `main`, the publishers use its `npm-candidate` artifact. Only planned packages are eligible. Each package waits for its selected dependencies to finish. The upload job requests an OIDC token. A separate job checks npm integrity, provenance metadata and installation. Finally, a write-enabled job creates `<full package name>@<version>` as the Git tag and GitHub Release title and attaches the archive and manifest. Website deployment and Studio publishing are paused.
+
+## Recover a failed release
+
+Use the original publishing run's **Re-run failed jobs** first. For one package, dispatch its publishing workflow on `main` with the successful **CI** `run_id` and the package name without a version. Restore failed dependencies first. CI retains candidates for 30 days.
+
+An existing npm version with matching integrity can resume verification or GitHub Release creation. Conflicting content, mismatched tags and expired artifacts stop the release. Uploading new bytes requires the workflow SHA to match the verified commit so npm provenance identifies the correct source. If `main` advanced before the publishing workflow started, review the pending changes and prepare a fresh version through a PR. Never move `latest` backwards.

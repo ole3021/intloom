@@ -1,0 +1,206 @@
+// biome-ignore-all lint/suspicious/noUndeclaredEnvVars: Release preparation runs outside Turbo.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
+import { isDeepStrictEqual, parseArgs } from "node:util";
+import { join, resolve } from "node:path";
+import { gt, valid } from "semver";
+import { inspectPackage, packageSources, root } from "./npm-packages.mjs";
+
+const git = (...args) =>
+  execFileSync("git", args, { cwd: root, encoding: "utf8" }).trimEnd();
+const json = (file) => JSON.parse(readFileSync(file, "utf8"));
+
+function publishedFields(manifest, group) {
+  const { devDependencies, scripts, version, ...fields } = manifest;
+  if (group === "looms") return fields;
+  const { test, typecheck, ...deliveryScripts } = scripts ?? {};
+  return { ...fields, scripts: deliveryScripts };
+}
+
+export function needsRelease(pkg, previous, files) {
+  const { name, version, source, group, directory } = pkg;
+  assert.ok(
+    valid(version) === version && /^\d+\.\d+\.\d+$/.test(version),
+    `${name}: expected a stable version`,
+  );
+  if (
+    !previous ||
+    previous.private ||
+    previous.publishConfig?.access !== "public" ||
+    previous.name !== name
+  )
+    return true;
+  if (previous.version !== version) {
+    assert.ok(
+      gt(version, previous.version),
+      `${name}: version must increase from ${previous.version}`,
+    );
+    return true;
+  }
+  const delivery = files.find((file) => {
+    if (
+      name === "intloom" &&
+      ["apps/cli/LICENSE", "apps/cli/scripts/build-npm-launcher.mjs"].includes(
+        file,
+      )
+    )
+      return true;
+    if (!file.startsWith(`${directory}/`)) return false;
+    const path = file.slice(directory.length + 1);
+    if (path === "package.json")
+      return !isDeepStrictEqual(
+        publishedFields(source, group),
+        publishedFields(previous, group),
+      );
+    if (/^(test|tests|samples)\//.test(path)) return false;
+    if (group === "looms" || name === "intloom") return true;
+    return /^(src\/|README\.md$|LICENSE$|tsconfig\.build\.json$)/.test(path);
+  });
+  assert.ok(
+    !delivery,
+    `${delivery} changes ${name} delivery. Increase its version and add release notes.`,
+  );
+  return false;
+}
+
+export function planReleases(base) {
+  const files = [
+    ...git(
+      "diff",
+      "--no-renames",
+      "--name-only",
+      "-z",
+      base,
+      "--",
+      ".",
+      ":!experiments",
+    ).split("\0"),
+    ...git(
+      "ls-files",
+      "--others",
+      "--exclude-standard",
+      "-z",
+      "--",
+      ".",
+      ":!experiments",
+    ).split("\0"),
+  ];
+  const selected = [];
+  for (const pkg of packageSources().values()) {
+    const file = `${pkg.directory}/package.json`;
+    const previous = git("ls-tree", base, "--", file)
+      ? JSON.parse(git("show", `${base}:${file}`))
+      : undefined;
+    if (!needsRelease(pkg, previous, files)) continue;
+    const note = `releases/npm/${pkg.name}/${pkg.version}.md`;
+    assert.ok(
+      existsSync(join(root, note)) &&
+        readFileSync(join(root, note), "utf8").trim(),
+      `Add release notes: ${note}`,
+    );
+    const tag = `${pkg.name}@${pkg.version}`;
+    const existingTag = git("tag", "--list", tag);
+    if (existingTag)
+      assert.equal(
+        git("rev-parse", `${tag}^{commit}`),
+        git("rev-parse", "HEAD"),
+        `Existing tag conflict: ${tag}`,
+      );
+    selected.push(pkg.name);
+  }
+  return selected;
+}
+
+export function prepareCandidate(directory, { commit, base, selected }) {
+  const sources = packageSources();
+  const packages = [
+    ...json(join(directory, "packages.json")).packages,
+    ...json(join(directory, "looms.json")),
+  ].map((item) => ({
+    ...inspectPackage(directory, item, sources),
+    publish: selected.includes(item.name),
+  }));
+  assert.deepEqual(
+    packages.map((p) => p.name).sort(),
+    [...sources.keys()].sort(),
+  );
+  assert.deepEqual(
+    readdirSync(directory).sort(),
+    ["looms.json", "packages.json", ...packages.map((p) => p.file)].sort(),
+  );
+  const candidate = { commit, base, packages };
+  writeFileSync(
+    join(directory, "candidate.json"),
+    `${JSON.stringify(candidate, null, 2)}\n`,
+  );
+  const sums = readdirSync(directory)
+    .sort()
+    .map(
+      (file) =>
+        `${createHash("sha256")
+          .update(readFileSync(join(directory, file)))
+          .digest("hex")}  ${file}\n`,
+    );
+  writeFileSync(join(directory, "SHA256SUMS"), sums.join(""));
+  return candidate;
+}
+
+if (import.meta.main) {
+  const { values } = parseArgs({
+    options: { base: { type: "string" }, "plan-only": { type: "boolean" } },
+  });
+  const base = git(
+    "rev-parse",
+    "--verify",
+    "--end-of-options",
+    `${values.base ?? "origin/main"}^{commit}`,
+  );
+  const selected = planReleases(base);
+  const sources = packageSources();
+  const targets = selected.map(
+    (name) => `${name}@${sources.get(name).version}`,
+  );
+  console.log("Planned npm releases:", targets.join(", ") || "none");
+  if (values["plan-only"]) process.exit(0);
+  const clean = () => !git("status", "--porcelain");
+  const commit = clean() ? git("rev-parse", "HEAD") : null;
+  const parent = join(root, ".release");
+  mkdirSync(parent, { recursive: true });
+  const directory = process.env.INTLOOM_ARCHIVES_DIR
+    ? resolve(process.env.INTLOOM_ARCHIVES_DIR)
+    : mkdtempSync(join(parent, "npm-"));
+  mkdirSync(directory, { recursive: true });
+  assert.equal(
+    readdirSync(directory).length,
+    0,
+    "Use an empty candidate directory",
+  );
+  console.log("Preparing candidate:", directory);
+  execFileSync("bun", ["--no-env-file", "run", "verify"], {
+    cwd: root,
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      TURBO_FORCE: "true",
+      INTLOOM_REQUIRE_ARCHIVES: "0",
+      INTLOOM_ARCHIVES_DIR: directory,
+    },
+  });
+  if (commit)
+    assert.ok(
+      clean() && git("rev-parse", "HEAD") === commit,
+      "Checkout changed during verification",
+    );
+  if (process.env.GITHUB_ACTIONS) assert.equal(commit, process.env.GITHUB_SHA);
+  prepareCandidate(directory, { commit, base, selected });
+  console.log("Prepared", directory, commit ?? "(uncommitted local rehearsal)");
+}

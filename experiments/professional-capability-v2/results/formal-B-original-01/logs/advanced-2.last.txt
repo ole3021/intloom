@@ -1,0 +1,5 @@
+Implemented dependency validation, cycle detection, computed `blocked` status, and protection against deleting referenced issues or reopening prerequisites of completed issues. Import validates the full snapshot before atomic replacement. Export preserves the next ID counter, and rejected mutations leave the store and counter intact.
+
+All 20 regression tests passed offline on Node.js 26.13.0. A separate check rejected a cycle spanning 16,000 issues and verified that the store remained byte-for-byte unchanged.
+
+Updated the README, feature list, and progress log. All 26 features pass local checks. Independent acceptance remains pending.

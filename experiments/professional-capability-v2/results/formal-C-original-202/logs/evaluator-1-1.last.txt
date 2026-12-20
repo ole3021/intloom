@@ -1,0 +1,5 @@
+[review-1.json](./review-1.json) records the evaluation. **Acceptance is pending browser evidence for editing, combined filtering, and CSV download.** All 19 regression tests passed, and an independent Node check exercised those workflows through the app’s event handlers.
+
+I reproduced one minor defect. Clicking **Edit** again on the active task silently restores its saved title, discarding the unsaved change.
+
+Visual quality scored **5/5**. The desktop and 390px screenshots show readable labels, aligned controls, and an overload warning that gives the exact hours over capacity. Professional and usability scores remain `null` pending the required browser interactions.

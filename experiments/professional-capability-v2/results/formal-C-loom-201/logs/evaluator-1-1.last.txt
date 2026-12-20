@@ -1,0 +1,7 @@
+**Acceptance is pending.** All 15 regression tests passed, and the desktop and mobile captures earned **5/5 for visual quality**.
+
+I reproduced one minor defect. Clicking Edit again on the same task silently discards unsaved field changes. The stored task remains intact.
+
+Professional and usability scores remain `null`. Node checks exercised editing, filtering and CSV generation, but the supplied browser capture did not record those interactions or a completed download.
+
+The findings and requested corrections are in [review-1.json](./review-1.json).

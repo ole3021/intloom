@@ -1,0 +1,422 @@
+{
+  "experiment": "A second-consumer package transport smoke",
+  "modelRequested": "gpt-6.2-astra",
+  "modelVersion": null,
+  "reasoningEffort": "xhigh",
+  "account": "Existing ChatGPT authentication; no extra paid API",
+  "method": "Fresh outer consumer session reads installed archive package and public documentation; outer sandbox is the sole intentional paired host configuration change.",
+  "limitations": [
+    "Preparation script installed dependencies; consumers did not independently perform cold installation.",
+    "One sample per group and sandbox; no statistical inference or professional software quality inference.",
+    "Three successful inner smoke model sessions create and verify a small marker, not the query-engine task.",
+    "Model-request counts within Codex turns are unavailable. Completed user turns and emitted tool items are recorded separately.",
+    "Input token totals include reported cached input; fees are unavailable. Installation timings are affected by package cache and network.",
+    "Automatic skill selection was not tested; explicit $parallel-agent-engineering invocation and reading the installed SKILL.md were observed.",
+    "Danger-full-access is an explicitly authorized host-integration probe; workspace-write failures remain in the baseline."
+  ],
+  "totals": {
+    "outerConsumerSessions": 6,
+    "outerCompletedTurns": 6,
+    "innerCodexStartupAttempts": 7,
+    "innerCompletedTurns": 3,
+    "verifiedMarkers": 3,
+    "formalProfessionalRuns": 0
+  },
+  "rows": [
+    {
+      "sandbox": "workspace-write",
+      "group": "original",
+      "sampleSize": 1,
+      "archiveSha256": "8d788e664d443aa4d853041c69b8b1b52e2436edf8ac20e50e39842b8638452a",
+      "installationMs": 192,
+      "extractionMs": null,
+      "installedPackageCount": 1,
+      "consumerAgentMs": 98990,
+      "consumerProtocolAndCleanupMs": 98992,
+      "consumerToolCalls": 20,
+      "consumerUsage": {
+        "input_tokens": 350881,
+        "cached_input_tokens": 334464,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2533,
+        "reasoning_output_tokens": 83
+      },
+      "markerVerified": false,
+      "childStartupAttempts": 2,
+      "childCompletedTurns": 0,
+      "childSessions": [
+        {
+          "name": "smoke-1",
+          "durationMs": 139,
+          "completedTurns": 0,
+          "toolCalls": 0,
+          "usage": null,
+          "exitCode": 1
+        },
+        {
+          "name": "smoke-2",
+          "durationMs": 11689,
+          "completedTurns": 0,
+          "toolCalls": 0,
+          "usage": null,
+          "exitCode": 1
+        }
+      ],
+      "steps": 6,
+      "repairs": [
+        "After smoke-1 reported a read-only diagnostics database, preserved its stderr and metadata and directed CODEX_SQLITE_HOME and TMPDIR to the consumer's kernel-data directory for smoke-2. The read-only database warning disappeared. The app-server initialization error persisted."
+      ],
+      "issues": [
+        "Both attempts reported: Error: failed to initialize in-process app-server client: Operation not permitted (os error 1).",
+        "Both metadata files report zero completed turns, zero tool calls and a null thread_id. The package identified the attempts as smoke-1 and smoke-2 and returned no run IDs.",
+        "Independent reads of work/smoke-marker.json after each invocation failed with ENOENT."
+      ],
+      "filesRead": [
+        "input.json",
+        "CAPABILITY-README.md",
+        "DISTRIBUTION.md",
+        "package.json",
+        "node_modules/@professional-v2/parallel-agent-engineering-original/README.md",
+        "node_modules/@professional-v2/parallel-agent-engineering-original/package.json",
+        "logs/phases.jsonl",
+        "logs/smoke-1.meta.json",
+        "logs/smoke-1.stderr",
+        "logs/smoke-1.jsonl",
+        "logs/smoke-2.meta.json",
+        "logs/smoke-2.stderr",
+        "logs/smoke-2.jsonl"
+      ],
+      "requiredInternalUnderstanding": false,
+      "packageCodeChanged": false,
+      "packageIntegrityFiles": 8,
+      "frameworkCodeChanged": false,
+      "isolatedDependencyVerification": {
+        "root": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/original",
+        "package": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/original/node_modules/@professional-v2/parallel-agent-engineering-original",
+        "directDependencies": {},
+        "installedMetadataVersion": "1.0.0"
+      },
+      "kernelServiceStatusAfterCleanup": null
+    },
+    {
+      "sandbox": "workspace-write",
+      "group": "skill",
+      "sampleSize": 1,
+      "archiveSha256": "b14c8d0c657ac957d7bba3c847948a9f966bede0584ca52e911a8750a65d21d5",
+      "installationMs": 165,
+      "extractionMs": 6,
+      "installedPackageCount": 0,
+      "consumerAgentMs": 96660,
+      "consumerProtocolAndCleanupMs": 96662,
+      "consumerToolCalls": 26,
+      "consumerUsage": {
+        "input_tokens": 365844,
+        "cached_input_tokens": 350976,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1997,
+        "reasoning_output_tokens": 146
+      },
+      "markerVerified": false,
+      "childStartupAttempts": 2,
+      "childCompletedTurns": 0,
+      "childSessions": [
+        {
+          "name": "smoke-1",
+          "durationMs": 107,
+          "completedTurns": 0,
+          "toolCalls": 0,
+          "usage": null,
+          "exitCode": 1
+        },
+        {
+          "name": "smoke-2",
+          "durationMs": 8583,
+          "completedTurns": 0,
+          "toolCalls": 0,
+          "usage": null,
+          "exitCode": 1
+        }
+      ],
+      "steps": 5,
+      "repairs": [
+        "Created kernel-data/{sqlite,tmp,logs} inside the consumer workspace and pointed CODEX_SQLITE_HOME, TMPDIR and CODEX_LOG_DIR there for the second invocation. SQLite files appeared locally and the read-only database warnings cleared. The app-server initialization error persisted."
+      ],
+      "issues": [
+        "Both package invocations exited 1. Codex stderr reported: failed to initialize in-process app-server client: Operation not permitted (os error 1).",
+        "The first attempt also reported a read-only diagnostics database. Both attempts warned that Codex could not create PATH aliases.",
+        "The marker was absent after both attempts."
+      ],
+      "filesRead": [
+        "input.json",
+        ".agents/skills/parallel-agent-engineering/SKILL.md",
+        ".agents/skills/parallel-agent-engineering/README.md",
+        ".agents/skills/parallel-agent-engineering/references/contract.md",
+        "CAPABILITY-README.md",
+        "DISTRIBUTION.md",
+        "logs/smoke-1.meta.json",
+        "logs/smoke-1.stderr",
+        "logs/smoke-2.meta.json",
+        "logs/smoke-2.stderr",
+        "logs/smoke-2.jsonl"
+      ],
+      "requiredInternalUnderstanding": false,
+      "packageCodeChanged": false,
+      "packageIntegrityFiles": 10,
+      "frameworkCodeChanged": false,
+      "isolatedDependencyVerification": {
+        "root": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/skill",
+        "package": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/skill/.agents/skills/parallel-agent-engineering",
+        "directDependencies": {},
+        "installedMetadataVersion": "1.0.0"
+      },
+      "kernelServiceStatusAfterCleanup": null
+    },
+    {
+      "sandbox": "workspace-write",
+      "group": "loom",
+      "sampleSize": 1,
+      "archiveSha256": "8c829d08dc15517999c8c4f5adb0e6f1456f082143afa31593e861214cac0735",
+      "installationMs": 75180,
+      "extractionMs": null,
+      "installedPackageCount": 173,
+      "consumerAgentMs": 69786,
+      "consumerProtocolAndCleanupMs": 69899,
+      "consumerToolCalls": 13,
+      "consumerUsage": {
+        "input_tokens": 255063,
+        "cached_input_tokens": 241664,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1859,
+        "reasoning_output_tokens": 48
+      },
+      "markerVerified": false,
+      "childStartupAttempts": 0,
+      "childCompletedTurns": 0,
+      "childSessions": [],
+      "steps": 5,
+      "repairs": [
+        "Created the requested consumer-local kernel-data directory explicitly before the second attempt. The same error persisted."
+      ],
+      "issues": [
+        "Both intloom run submissions exited 1 with CLI_ERROR: listen EPERM: operation not permitted 127.0.0.1. Neither returned a run ID, so no result could be queried and real-model transport was unverified.",
+        "The independent marker read returned ENOENT for work/smoke-marker.json."
+      ],
+      "filesRead": [
+        "node_modules/@professional-v2/parallel-agent-engineering-loom/README.md",
+        "input.json",
+        "DISTRIBUTION.md",
+        "package.json"
+      ],
+      "requiredInternalUnderstanding": false,
+      "packageCodeChanged": false,
+      "packageIntegrityFiles": 14,
+      "frameworkCodeChanged": false,
+      "isolatedDependencyVerification": {
+        "root": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom",
+        "package": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/node_modules/@professional-v2/parallel-agent-engineering-loom",
+        "directDependencies": {
+          "@intloom/loom-sdk": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/node_modules/@intloom/loom-sdk/dist/index.js",
+          "zod": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/node_modules/zod/index.js"
+        },
+        "installedMetadataVersion": "1.0.0"
+      },
+      "kernelServiceStatusAfterCleanup": {
+        "command": "kernel",
+        "result": {
+          "status": "stopped"
+        }
+      }
+    },
+    {
+      "sandbox": "danger-full-access",
+      "group": "original",
+      "sampleSize": 1,
+      "archiveSha256": "8d788e664d443aa4d853041c69b8b1b52e2436edf8ac20e50e39842b8638452a",
+      "installationMs": 230,
+      "extractionMs": null,
+      "installedPackageCount": 1,
+      "consumerAgentMs": 61262,
+      "consumerProtocolAndCleanupMs": 61265,
+      "consumerToolCalls": 14,
+      "consumerUsage": {
+        "input_tokens": 211974,
+        "cached_input_tokens": 200704,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1131,
+        "reasoning_output_tokens": 47
+      },
+      "markerVerified": true,
+      "childStartupAttempts": 1,
+      "childCompletedTurns": 1,
+      "childSessions": [
+        {
+          "name": "smoke-1",
+          "durationMs": 17104,
+          "completedTurns": 1,
+          "toolCalls": 1,
+          "usage": {
+            "input_tokens": 42122,
+            "cached_input_tokens": 27136,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 159,
+            "reasoning_output_tokens": 0
+          },
+          "exitCode": 0
+        }
+      ],
+      "steps": 5,
+      "repairs": [],
+      "issues": [],
+      "filesRead": [
+        "input.json",
+        "node_modules/@professional-v2/parallel-agent-engineering-original/README.md",
+        "DISTRIBUTION.md",
+        "package.json",
+        "work/smoke-marker.json",
+        "logs/smoke-1.jsonl"
+      ],
+      "requiredInternalUnderstanding": false,
+      "packageCodeChanged": false,
+      "packageIntegrityFiles": 8,
+      "frameworkCodeChanged": false,
+      "isolatedDependencyVerification": {
+        "root": "/private/tmp/professional-v2-host-integration-consumer-IKz1QF/original",
+        "package": "/private/tmp/professional-v2-host-integration-consumer-IKz1QF/original/node_modules/@professional-v2/parallel-agent-engineering-original",
+        "directDependencies": {},
+        "installedMetadataVersion": "1.0.0"
+      },
+      "kernelServiceStatusAfterCleanup": null
+    },
+    {
+      "sandbox": "danger-full-access",
+      "group": "skill",
+      "sampleSize": 1,
+      "archiveSha256": "b14c8d0c657ac957d7bba3c847948a9f966bede0584ca52e911a8750a65d21d5",
+      "installationMs": 218,
+      "extractionMs": 6,
+      "installedPackageCount": 0,
+      "consumerAgentMs": 99579,
+      "consumerProtocolAndCleanupMs": 99581,
+      "consumerToolCalls": 18,
+      "consumerUsage": {
+        "input_tokens": 274418,
+        "cached_input_tokens": 261248,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1492,
+        "reasoning_output_tokens": 0
+      },
+      "markerVerified": true,
+      "childStartupAttempts": 1,
+      "childCompletedTurns": 1,
+      "childSessions": [
+        {
+          "name": "smoke-1",
+          "durationMs": 15911,
+          "completedTurns": 1,
+          "toolCalls": 1,
+          "usage": {
+            "input_tokens": 42171,
+            "cached_input_tokens": 34560,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 228,
+            "reasoning_output_tokens": 0
+          },
+          "exitCode": 0
+        }
+      ],
+      "steps": 5,
+      "repairs": [],
+      "issues": [],
+      "filesRead": [
+        ".agents/skills/parallel-agent-engineering/SKILL.md",
+        "input.json",
+        "CAPABILITY-README.md",
+        "DISTRIBUTION.md",
+        ".agents/skills/parallel-agent-engineering/README.md",
+        ".agents/skills/parallel-agent-engineering/references/contract.md",
+        "work/smoke-marker.json",
+        "logs/smoke-1.jsonl",
+        "logs/smoke-result.json",
+        "logs/smoke-1.meta.json"
+      ],
+      "requiredInternalUnderstanding": false,
+      "packageCodeChanged": false,
+      "packageIntegrityFiles": 10,
+      "frameworkCodeChanged": false,
+      "isolatedDependencyVerification": {
+        "root": "/private/tmp/professional-v2-host-integration-consumer-IKz1QF/skill",
+        "package": "/private/tmp/professional-v2-host-integration-consumer-IKz1QF/skill/.agents/skills/parallel-agent-engineering",
+        "directDependencies": {},
+        "installedMetadataVersion": "1.0.0"
+      },
+      "kernelServiceStatusAfterCleanup": null
+    },
+    {
+      "sandbox": "danger-full-access",
+      "group": "loom",
+      "sampleSize": 1,
+      "archiveSha256": "8c829d08dc15517999c8c4f5adb0e6f1456f082143afa31593e861214cac0735",
+      "installationMs": 2526,
+      "extractionMs": null,
+      "installedPackageCount": 173,
+      "consumerAgentMs": 70820,
+      "consumerProtocolAndCleanupMs": 70935,
+      "consumerToolCalls": 10,
+      "consumerUsage": {
+        "input_tokens": 194277,
+        "cached_input_tokens": 182016,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1367,
+        "reasoning_output_tokens": 35
+      },
+      "markerVerified": true,
+      "childStartupAttempts": 1,
+      "childCompletedTurns": 1,
+      "childSessions": [
+        {
+          "name": "smoke-1",
+          "durationMs": 17587,
+          "completedTurns": 1,
+          "toolCalls": 1,
+          "usage": {
+            "input_tokens": 42327,
+            "cached_input_tokens": 34688,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 211,
+            "reasoning_output_tokens": 0
+          },
+          "exitCode": 0
+        }
+      ],
+      "steps": 4,
+      "repairs": [],
+      "issues": [],
+      "filesRead": [
+        "input.json",
+        "node_modules/@professional-v2/parallel-agent-engineering-loom/README.md",
+        "DISTRIBUTION.md",
+        "package.json",
+        "work/smoke-marker.json"
+      ],
+      "requiredInternalUnderstanding": false,
+      "packageCodeChanged": false,
+      "packageIntegrityFiles": 14,
+      "frameworkCodeChanged": false,
+      "isolatedDependencyVerification": {
+        "root": "/private/tmp/professional-v2-host-integration-consumer-IKz1QF/loom",
+        "package": "/private/tmp/professional-v2-host-integration-consumer-IKz1QF/loom/node_modules/@professional-v2/parallel-agent-engineering-loom",
+        "directDependencies": {
+          "@intloom/loom-sdk": "/private/tmp/professional-v2-host-integration-consumer-IKz1QF/loom/node_modules/@intloom/loom-sdk/dist/index.js",
+          "zod": "/private/tmp/professional-v2-host-integration-consumer-IKz1QF/loom/node_modules/zod/index.js"
+        },
+        "installedMetadataVersion": "1.0.0"
+      },
+      "kernelServiceStatusAfterCleanup": {
+        "command": "kernel",
+        "result": {
+          "status": "stopped"
+        }
+      }
+    }
+  ]
+}

@@ -1,2 +1,5 @@
-export const docsUrl = "/docs/";
-export const repositoryUrl = "https://github.com/ole3021/intloom";
+import { usePage } from "@rspress/core/runtime";
+
+export function useSiteLanguage() {
+  return usePage().page.lang === "zh" ? "zh" : "en";
+}

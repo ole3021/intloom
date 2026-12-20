@@ -1,0 +1,18 @@
+[
+  {
+    "path": "cases/long-running-agents/loom",
+    "passed": true
+  },
+  {
+    "path": "cases/planner-generator-evaluator/loom",
+    "passed": true
+  },
+  {
+    "path": "cases/planner-generator-evaluator/revision-v2/loom",
+    "passed": true
+  },
+  {
+    "path": "cases/natural-language-authoring/loom",
+    "passed": true
+  }
+]

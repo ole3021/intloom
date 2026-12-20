@@ -1,0 +1,5 @@
+LedgerIssue now rejects dependency cycles, blocks completion or reopening that would leave a done issue with unfinished dependencies, and prevents deletion of referenced issues. `list` computes `blocked` even when a prerequisite is filtered out.
+
+Export and import preserve the next issue ID. Import validates the entire snapshot before atomic replacement. Regression tests confirmed that rejected imports leave the previous store byte-for-byte intact.
+
+On Node.js 26.13.0, **all 29 regression tests passed offline**, and all eight README examples passed in a fresh project copy. All 25 features are marked locally passing, with evidence in [progress.md](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-original-03/project/progress.md). Independent acceptance remains pending.

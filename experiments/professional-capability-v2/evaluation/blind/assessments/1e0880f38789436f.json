@@ -1,0 +1,36 @@
+{
+  "opaque_id": "1e0880f38789436f",
+  "case_id": "A",
+  "assessable": true,
+  "scores": {
+    "api_diagnostics": 4,
+    "module_cohesion": 5,
+    "readme_usability": 5,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "An incomplete ORDER BY clause reports the offset and “Expected word”. Naming the missing sort column would give the caller a more specific correction.",
+      "evidence": "src/parser.mjs:42–46 formats the expected token kind. The ORDER BY branch at line 117 requests the kind 'word'."
+    },
+    {
+      "severity": "observation",
+      "description": "Removing syntax-error offsets would escape the authored diagnostic assertions.",
+      "evidence": "tests/parser.test.mjs:99–104 checks the error class and code for malformed SQL. tests/runtime-cli.test.mjs:25–34 checks the error envelope and accepts any nonempty message."
+    }
+  ],
+  "evidence": [
+    "Objective result supplied in review-input.json. All 23 independent checks passed, including A16 input immutability and copied star rows, A17 unknown column diagnostics, and A22 CLI schema-aware SQL error.",
+    "API diagnostics. src/parser.mjs:1–4 attaches a code and offset to syntax errors. src/engine.mjs:49–63 identifies the invalid row by index or the unknown column by name. src/cli.mjs:18–22 preserves these codes in the stderr response.",
+    "Module cohesion. src/cli.mjs:5–17 handles flags, file input and serialization, then delegates query execution. src/engine.mjs:121–140 consumes the public parser result and sorts a separate filtered array. src/parser.mjs:89–135 owns the grammar and statement defaults.",
+    "README usability. README.md:7–30 supplies sample records, a shell command, its exact output, an error envelope and working API imports with expected results. Lines 41–52 explain null placement, aggregate LIMIT behavior, empty-input schema handling and how to run the tests.",
+    "Regression tests. tests/parser.test.mjs:5–19 asserts the complete statement shape. tests/runtime-engine.test.mjs:18–40 exercises tied and missing sort keys on frozen input and verifies wildcard copy identity. tests/runtime-cli.test.mjs:19–65 invokes the real CLI and checks both output streams, exit status, error codes and a filtered sum."
+  ],
+  "limitations": [
+    "Runtime evidence comes from the supplied independent checks. The source, README examples and authored test assertions were inspected without executing the product or its tests.",
+    "The four quality scores reflect one assessor's judgment."
+  ],
+  "summary": "All 23 independent checks passed. The module boundaries, reproducible README examples and regression tests are consistently strong. Some parser errors give callers less context than the grammar provides."
+}

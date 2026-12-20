@@ -1,28 +1,43 @@
 # @intloom/loom-sdk
 
-Use the SDK to write the behavior of a Loom command in TypeScript. Choose `defineCode` for deterministic work, `defineAgent` for model-directed work with tools, or `defineWorkflow` for explicit stages. The package manifest (`loom.yaml`) describes what callers provide and receive. Each component declares its own input and output schemas.
+Build Looms in TypeScript. Use `code()` for application logic, `agent()` for tasks that need a model, and `workflow()` to connect steps.
 
-## Write a file-producing command
+## Create a greeting
 
-Install the author dependencies in an npm project with `npm install -D @intloom/loom-sdk @intloom/compiler zod@~4.6.7`. Set the project's name, version and `"type": "module"`. Save the following as `report.ts`:
+Start in an empty directory with the Intloom CLI on your PATH. This example runs without a model.
+
+```sh
+npm init -y
+npm pkg set name=my-greeting type=module
+npm install @intloom/loom-sdk
+```
+
+Create `main.ts`:
 
 ```ts
-import { writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { defineCode, ResultFileSchema, resultFile, workDirectory } from "@intloom/loom-sdk";
-import { z } from "zod";
+import { code } from "@intloom/loom-sdk";
 
-export default defineCode({
-  id: "write",
-  inputSchema: z.strictObject({ message: z.string().min(1) }),
-  outputSchema: ResultFileSchema,
-  async execute({ inputData, context }) {
-    await writeFile(join(workDirectory(context.run), "report.txt"), inputData.message + "\n");
-    return resultFile("report.txt", "text/plain");
+export default code({
+  fn({ prompt }) {
+    return `Hello, ${prompt?.trim() || "World"}!`;
   },
 });
 ```
 
-Point a command at that file in `loom.yaml`. The [complete file-report fixture](../../test/integration/fixtures/file-report) includes the manifest and build command. The Compiler packages the entry, and the Kernel fixes the returned file version for retrieval after execution.
+Select the entry in `loom.yaml`:
 
-[Build a Loom](../compiler/README.md) · [SDK contracts and compiled-artifact definitions](../../docs/reference/sdk.md)
+```yaml
+schemaVersion: "0.6"
+name: Greeting
+entry: ./main.ts
+```
+
+## Run the Loom
+
+```sh
+intloom check
+intloom build
+intloom run ./dist --prompt Ada
+```
+
+Use the Run ID printed by `intloom run` in `intloom result RUN_ID`. The greeting is `Hello, Ada!`.

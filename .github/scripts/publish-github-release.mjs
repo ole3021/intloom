@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { verifyReleaseAssets } from "./verify-release-assets.mjs";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readCandidate } from "./npm-candidate.mjs";
+import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const [unit, tag, version, sha, dir] = process.argv.slice(2);
@@ -9,6 +10,7 @@ const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" }).trim();
 // biome-ignore lint/suspicious/noUndeclaredEnvVars: GitHub Actions runs this release script directly, outside Turbo.
 const repo = process.env.GITHUB_REPOSITORY;
 const assets = [];
+let notes = `releases/${unit}/${version}.md`;
 if (unit === "app") {
   const expected = [];
   for (const [target, extension] of Object.entries({
@@ -35,27 +37,20 @@ if (unit === "app") {
   );
   assets.push(...expected.map((name) => join(dir, name)));
 } else {
-  const candidate = JSON.parse(
-    readFileSync(join(dir, "candidate.json"), "utf8"),
+  assert.equal(unit, "npm");
+  const pkg = readCandidate(dir, sha).find(
+    (item) =>
+      item.publish &&
+      item.version === version &&
+      `${item.name}@${item.version}` === tag,
   );
-  const packages = candidate.packages
-    .filter(
-      (p) =>
-        (p.name === "intloom" || p.name === "@intloom/cli") ===
-        (unit === "cli"),
-    )
-    .map(({ name, version, file, integrity }) => ({
-      name,
-      version,
-      file,
-      integrity,
-    }));
-  assert.ok(packages.length);
-  assets.push(...packages.map((p) => join(dir, p.file)));
-  const manifest = join(dir, `${unit}-${version}-manifest.json`);
+  assert.ok(pkg, `No planned release for ${tag}`);
+  notes = `releases/npm/${pkg.name}/${version}.md`;
+  assets.push(join(dir, pkg.file));
+  const manifest = join(dir, pkg.file.replace(/\.tgz$/, "-manifest.json"));
   writeFileSync(
     manifest,
-    `${JSON.stringify({ commit: sha, packages }, null, 2)}\n`,
+    `${JSON.stringify({ commit: sha, package: pkg }, null, 2)}\n`,
   );
   assets.push(manifest);
 }
@@ -102,7 +97,7 @@ if (existing && !existing.draft) {
     "--title",
     tag,
     "--notes-file",
-    `releases/${unit}/${version}.md`,
+    notes,
     ...(prerelease ? ["--prerelease"] : []),
   );
 }

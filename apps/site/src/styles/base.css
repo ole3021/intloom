@@ -1,11 +1,29 @@
 /* biome-ignore-all lint/complexity/noImportantStyles: Motion preferences must override component animation declarations. */
 html {
   background: var(--site-color-background);
-  scroll-padding-top: calc(var(--site-header-height) + 16px);
   -webkit-font-smoothing: antialiased;
 }
 body {
   margin: 0;
+}
+.tabler-icon {
+  flex-shrink: 0;
+  stroke-width: var(--site-icon-stroke);
+  vertical-align: middle;
+}
+.rp-doc.rspress-doc {
+  font-family: var(--site-font-sans);
+  line-height: var(--site-leading-body);
+}
+.rp-doc.rspress-doc :is(p, li) {
+  max-width: 72ch;
+}
+.rp-doc.rspress-doc :is(h1, h2, h3) {
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.rp-doc.rspress-doc :is(code, pre) {
+  font-family: var(--site-font-mono);
 }
 *,
 *::before,
@@ -40,6 +58,9 @@ a {
 }
 [hidden] {
   display: none;
+}
+html:has([data-site-frame]) {
+  scroll-padding-top: calc(var(--site-header-height) + 16px);
 }
 html:has([data-site-frame][data-paused="false"]) {
   scroll-behavior: smooth;

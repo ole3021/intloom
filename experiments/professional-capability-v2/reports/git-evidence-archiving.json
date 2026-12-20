@@ -1,0 +1,306 @@
+[
+  {
+    "trial": "formal-A-loom-01",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-A-loom-01/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-A-loom-02",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-A-loom-02/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-A-loom-03",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-A-loom-03/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-A-original-01",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-A-original-01/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-A-original-02",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-A-original-02/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-A-original-03",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-A-original-03/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-A-skill-01",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-A-skill-01/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-A-skill-02",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-A-skill-02/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-A-skill-03",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-A-skill-03/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-B-loom-01",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-B-loom-01/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-B-loom-02",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-B-loom-02/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-B-loom-03",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-B-loom-03/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-B-original-01",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-B-original-01/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-B-original-02",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-B-original-02/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-B-original-03",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-B-original-03/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-B-skill-01",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-B-skill-01/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-B-skill-02",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-B-skill-02/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-B-skill-03",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-B-skill-03/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-C-loom-201",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-loom-201/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-C-loom-202",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-loom-202/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-C-loom-203",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-loom-203/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-C-original-01",
+    "snapshot": "artifact-at-abort",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-original-01/project-history-at-abort.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-C-original-201",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-original-201/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-C-original-202",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-original-202/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-C-original-203",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-original-203/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-C-skill-01",
+    "snapshot": "artifact-at-abort",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-skill-01/project-history-at-abort.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-C-skill-201",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-skill-201/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-C-skill-202",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-skill-202/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "formal-C-skill-203",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-skill-203/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "reuse-A-loom-01",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-A-loom-01/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "reuse-A-original-01",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-A-original-01/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "reuse-A-skill-01",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-A-skill-01/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "reuse-B-loom-01",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-B-loom-01/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "reuse-B-original-01",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-B-original-01/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "reuse-B-skill-01",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-B-skill-01/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "reuse-C-loom-201",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-loom-201/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "reuse-C-original-201",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-original-201/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  },
+  {
+    "trial": "reuse-C-skill-201",
+    "snapshot": "artifact",
+    "archived": true,
+    "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-skill-201/project-history.bundle",
+    "verified": true,
+    "reason": "Keep the copied product as ordinary source files; preserve real experimental Git history in a verified bundle. Live execution repository is untouched."
+  }
+]

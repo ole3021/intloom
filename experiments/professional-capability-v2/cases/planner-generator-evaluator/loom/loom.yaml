@@ -1,0 +1,7 @@
+schemaVersion: "0.6"
+name: Capacity-planner product engineering
+description: Plan, generate and evaluate an interactive weekly capacity-planning application.
+entry: ./src/main.ts
+requireWorkDir: true
+resources:
+  - ./resources/harness

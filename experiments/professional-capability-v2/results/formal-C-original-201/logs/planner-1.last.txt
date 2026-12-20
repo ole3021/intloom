@@ -1,0 +1,3 @@
+Created [plan.json](./plan.json) as the Generator handoff. It specifies the desktop and 390px mobile layouts, task workflows, and how capacity and CSV export stay tied to the selected week when filters change.
+
+Node.js 26 checks passed for the plan’s structure and all 30 selector and attribute names in the public interface. Browser interactions and screenshots remain pending for the Evaluator after implementation.

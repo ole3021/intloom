@@ -1,0 +1,17 @@
+$ node --test test/*.test.mjs
+✔ LoomOutcome v1 recognizes only valid root results and preserves JSON values and item order (1.855667ms)
+✔ UTF-8 helpers reject invalid input while preserving BOM, Unicode and line endings (0.201875ms)
+✔ shared readers select real definitions and schemas without running callbacks (0.48675ms)
+✔ questions preserve executable validators and expose only serializable descriptions (1.508875ms)
+✔ author declarations normalize defaults while preserving missing and empty inputs (1.261791ms)
+✔ Agent definitions retain callbacks and schemas without invoking them (0.821958ms)
+✔ Workflow declarations preserve functions and validate control graphs without executing (0.77625ms)
+✔ Skills use standard frontmatter metadata limits (0.203084ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 79.541625

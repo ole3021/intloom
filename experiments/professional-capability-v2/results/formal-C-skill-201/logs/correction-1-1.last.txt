@@ -1,0 +1,5 @@
+Corrected all four reported defects. Alex’s 24 h plus `1e-15` h now displays `0.000000000000001 h over capacity` and sets `data-overloaded="true"`. Mobile capacity bars share a right edge, the utilization scale uses 12px labels, the estimate placeholder shows `2.5`, and the export button’s accessible name is “Export CSV”.
+
+**All 20 regressions passed on Node.js 26.13.0.** [delivery.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-201/project/delivery.json) records the tested task ID, capacity changes, and CSV rows from the Node checks.
+
+Parent browser verification remains pending for the corrected 390px layout, invalid submission, edit and cancel, save, delete, combined filters and clear, and a CSV download with filters active.

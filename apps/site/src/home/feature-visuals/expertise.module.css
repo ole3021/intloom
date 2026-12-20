@@ -1,0 +1,136 @@
+/* The second combination keeps the method and replaces the other contents. */
+.knowledge {
+  --connect: linear(0 0% 3%, 1 14% 40%, 0 48% 100%);
+  --write: linear(0 0% 14%, 1 20% 36%, 0 42% 100%);
+  --included: 0;
+}
+.method {
+  --connect: linear(0 0% 10%, 1 24% 93%, 0 100%);
+  --write: linear(0 0% 24%, 1 30% 93%, 0 100%);
+}
+.rules {
+  --connect: linear(0 0% 48%, 1 62% 93%, 0 100%);
+  --write: linear(0 0% 62%, 1 68% 93%, 0 100%);
+}
+.checks {
+  --connect: linear(0 0% 58%, 1 72% 93%, 0 100%);
+  --write: linear(0 0% 72%, 1 79% 93%, 0 100%);
+}
+.source {
+  color: var(--signal);
+  animation: activate var(--cycle) var(--connect) infinite;
+}
+.knowledge .source {
+  color: var(--sub);
+  fill: var(--sub);
+}
+.port {
+  opacity: calc(1 - var(--included, 1));
+  animation: hide var(--cycle) var(--connect) infinite;
+}
+@keyframes hide {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.connection {
+  fill: none;
+  stroke: #599362;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--included, 1));
+  animation: connect var(--cycle) var(--connect) infinite;
+}
+.entry {
+  opacity: var(--included, 1);
+  animation: write var(--cycle) var(--write) infinite;
+}
+.lines {
+  transform-origin: 165px 0;
+  animation: draw var(--cycle) var(--write) infinite;
+}
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.sheet {
+  transform-origin: 129px 78px;
+  animation: extend var(--cycle) ease-in-out infinite;
+}
+.method .connection {
+  animation:
+    connect var(--cycle) var(--connect) infinite,
+    shorten var(--cycle) ease-in-out infinite;
+}
+.method .entry {
+  transform: translateY(-44px);
+  animation:
+    write var(--cycle) var(--write) infinite,
+    shift var(--cycle) ease-in-out infinite;
+}
+@keyframes activate {
+  from {
+    color: var(--sub);
+    fill: var(--sub);
+  }
+  to {
+    color: var(--signal);
+    fill: var(--ink);
+  }
+}
+@keyframes connect {
+  from {
+    stroke-dashoffset: 1;
+    stroke: var(--signal);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes write {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes extend {
+  0%,
+  46%,
+  100% {
+    transform: scaleY(0.81);
+  }
+  58%,
+  93% {
+    transform: scaleY(1);
+  }
+}
+@keyframes shorten {
+  0%,
+  46%,
+  100% {
+    d: var(--first);
+  }
+  58%,
+  93% {
+    d: var(--second);
+  }
+}
+@keyframes shift {
+  0%,
+  46%,
+  100% {
+    transform: none;
+  }
+  58%,
+  93% {
+    transform: translateY(-44px);
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "gitSha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "initialWorktree": "clean",
+  "node": "26.13.0",
+  "bun": "1.4.4",
+  "budgetUsd": 20,
+  "frameworkModified": false
+}

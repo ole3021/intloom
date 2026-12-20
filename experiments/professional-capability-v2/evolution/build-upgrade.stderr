@@ -1,0 +1,83 @@
+file:///Users/ole3021/ole3021/intloom/[eval1]:1
+import{readFile}from'node:fs/promises';import{pathToFileURL}from'node:url';import{join}from'node:path';const root=process.argv[1];const m=JSON.parse(await readFile(join(root,'loom.json'),'utf8'));const ns=await import(pathToFileURL(join(root,m.entry.module)));const s=ns.inputSchema;const v={caseId:'A',workspace:'/valid/work',logs:'/valid/logs',gitCommits:false};const samples=[v,{}, {...v,workspace:'relative'},{...v,effort:'unsupported'},{...v,caseId:'B'}];console.log(JSON.stringify({entry:{...m.entry},inputReference:m.inputSchema,inputFields:Object.keys(s.shape),samples:samples.map(x=>{const r=s.safeParse(x);return r.success?{accepted:true,data:r.data}:{accepted:false,issues:r.error.issues.map(({code,path,message})=>({code,path,message}))}}),outputChecks:[null,{case_id:'A',execution_type:'real_model_smoke',phase:null},{case_id:'A',workspace:'/valid/work',parallel_agents:2,actual_conflict:true,internal_acceptance:{passed:false,exit_code:1}}].map(x=>({accepted:ns.default.outputSchema.safeParse(x).success}))})));
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
+
+SyntaxError: Unexpected token ')'
+    at compileSourceTextModule (node:internal/modules/esm/utils:355:16)
+    at ModuleLoader.createModuleWrap (node:internal/modules/esm/loader:212:12)
+    at ModuleLoader.eval (node:internal/modules/esm/loader:250:23)
+    at node:internal/process/execution:81:24
+    at asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:11)
+    at Object.runEntryPointWithESMLoader (node:internal/modules/run_main:127:19)
+    at evalModuleEntryPoint (node:internal/process/execution:80:47)
+    at node:internal/main/eval_string:37:3
+
+Node.js v26.13.0
+node:internal/errors:999
+  const err = new Error(message);
+              ^
+
+Error: Command failed: /Users/ole3021/.local/share/fnm/node-versions/v26.13.0/installation/bin/node --input-type=module -e import{readFile}from'node:fs/promises';import{pathToFileURL}from'node:url';import{join}from'node:path';const root=process.argv[1];const m=JSON.parse(await readFile(join(root,'loom.json'),'utf8'));const ns=await import(pathToFileURL(join(root,m.entry.module)));const s=ns.inputSchema;const v={caseId:'A',workspace:'/valid/work',logs:'/valid/logs',gitCommits:false};const samples=[v,{}, {...v,workspace:'relative'},{...v,effort:'unsupported'},{...v,caseId:'B'}];console.log(JSON.stringify({entry:{...m.entry},inputReference:m.inputSchema,inputFields:Object.keys(s.shape),samples:samples.map(x=>{const r=s.safeParse(x);return r.success?{accepted:true,data:r.data}:{accepted:false,issues:r.error.issues.map(({code,path,message})=>({code,path,message}))}}),outputChecks:[null,{case_id:'A',execution_type:'real_model_smoke',phase:null},{case_id:'A',workspace:'/valid/work',parallel_agents:2,actual_conflict:true,internal_acceptance:{passed:false,exit_code:1}}].map(x=>({accepted:ns.default.outputSchema.safeParse(x).success}))}))); /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@professional-v2/parallel-agent-engineering-loom
+file:///Users/ole3021/ole3021/intloom/[eval1]:1
+import{readFile}from'node:fs/promises';import{pathToFileURL}from'node:url';import{join}from'node:path';const root=process.argv[1];const m=JSON.parse(await readFile(join(root,'loom.json'),'utf8'));const ns=await import(pathToFileURL(join(root,m.entry.module)));const s=ns.inputSchema;const v={caseId:'A',workspace:'/valid/work',logs:'/valid/logs',gitCommits:false};const samples=[v,{}, {...v,workspace:'relative'},{...v,effort:'unsupported'},{...v,caseId:'B'}];console.log(JSON.stringify({entry:{...m.entry},inputReference:m.inputSchema,inputFields:Object.keys(s.shape),samples:samples.map(x=>{const r=s.safeParse(x);return r.success?{accepted:true,data:r.data}:{accepted:false,issues:r.error.issues.map(({code,path,message})=>({code,path,message}))}}),outputChecks:[null,{case_id:'A',execution_type:'real_model_smoke',phase:null},{case_id:'A',workspace:'/valid/work',parallel_agents:2,actual_conflict:true,internal_acceptance:{passed:false,exit_code:1}}].map(x=>({accepted:ns.default.outputSchema.safeParse(x).success}))})));
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
+
+SyntaxError: Unexpected token ')'
+    at compileSourceTextModule (node:internal/modules/esm/utils:355:16)
+    at ModuleLoader.createModuleWrap (node:internal/modules/esm/loader:212:12)
+    at ModuleLoader.eval (node:internal/modules/esm/loader:250:23)
+    at node:internal/process/execution:81:24
+    at asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:11)
+    at Object.runEntryPointWithESMLoader (node:internal/modules/run_main:127:19)
+    at evalModuleEntryPoint (node:internal/process/execution:80:47)
+    at node:internal/main/eval_string:37:3
+
+Node.js v26.13.0
+
+    at genericNodeError (node:internal/errors:999:15)
+    at wrappedFn (node:internal/errors:544:14)
+    at checkExecSyncError (node:child_process:990:11)
+    at execFileSync (node:child_process:1026:15)
+    at snapshot (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/build-upgrade.mjs:54:52)
+    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/build-upgrade.mjs:61:16 {
+  status: 1,
+  signal: null,
+  output: [
+    null,
+    '',
+    'file:///Users/ole3021/ole3021/intloom/[eval1]:1\n' +
+      "import{readFile}from'node:fs/promises';import{pathToFileURL}from'node:url';import{join}from'node:path';const root=process.argv[1];const m=JSON.parse(await readFile(join(root,'loom.json'),'utf8'));const ns=await import(pathToFileURL(join(root,m.entry.module)));const s=ns.inputSchema;const v={caseId:'A',workspace:'/valid/work',logs:'/valid/logs',gitCommits:false};const samples=[v,{}, {...v,workspace:'relative'},{...v,effort:'unsupported'},{...v,caseId:'B'}];console.log(JSON.stringify({entry:{...m.entry},inputReference:m.inputSchema,inputFields:Object.keys(s.shape),samples:samples.map(x=>{const r=s.safeParse(x);return r.success?{accepted:true,data:r.data}:{accepted:false,issues:r.error.issues.map(({code,path,message})=>({code,path,message}))}}),outputChecks:[null,{case_id:'A',execution_type:'real_model_smoke',phase:null},{case_id:'A',workspace:'/valid/work',parallel_agents:2,actual_conflict:true,internal_acceptance:{passed:false,exit_code:1}}].map(x=>({accepted:ns.default.outputSchema.safeParse(x).success}))})));\n" +
+      '                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            \n' +
+      '\n' +
+      "SyntaxError: Unexpected token ')'\n" +
+      '    at compileSourceTextModule (node:internal/modules/esm/utils:355:16)\n' +
+      '    at ModuleLoader.createModuleWrap (node:internal/modules/esm/loader:212:12)\n' +
+      '    at ModuleLoader.eval (node:internal/modules/esm/loader:250:23)\n' +
+      '    at node:internal/process/execution:81:24\n' +
+      '    at asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:11)\n' +
+      '    at Object.runEntryPointWithESMLoader (node:internal/modules/run_main:127:19)\n' +
+      '    at evalModuleEntryPoint (node:internal/process/execution:80:47)\n' +
+      '    at node:internal/main/eval_string:37:3\n' +
+      '\n' +
+      'Node.js v26.13.0\n'
+  ],
+  pid: 67606,
+  stdout: '',
+  stderr: 'file:///Users/ole3021/ole3021/intloom/[eval1]:1\n' +
+    "import{readFile}from'node:fs/promises';import{pathToFileURL}from'node:url';import{join}from'node:path';const root=process.argv[1];const m=JSON.parse(await readFile(join(root,'loom.json'),'utf8'));const ns=await import(pathToFileURL(join(root,m.entry.module)));const s=ns.inputSchema;const v={caseId:'A',workspace:'/valid/work',logs:'/valid/logs',gitCommits:false};const samples=[v,{}, {...v,workspace:'relative'},{...v,effort:'unsupported'},{...v,caseId:'B'}];console.log(JSON.stringify({entry:{...m.entry},inputReference:m.inputSchema,inputFields:Object.keys(s.shape),samples:samples.map(x=>{const r=s.safeParse(x);return r.success?{accepted:true,data:r.data}:{accepted:false,issues:r.error.issues.map(({code,path,message})=>({code,path,message}))}}),outputChecks:[null,{case_id:'A',execution_type:'real_model_smoke',phase:null},{case_id:'A',workspace:'/valid/work',parallel_agents:2,actual_conflict:true,internal_acceptance:{passed:false,exit_code:1}}].map(x=>({accepted:ns.default.outputSchema.safeParse(x).success}))})));\n" +
+    '                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            \n' +
+    '\n' +
+    "SyntaxError: Unexpected token ')'\n" +
+    '    at compileSourceTextModule (node:internal/modules/esm/utils:355:16)\n' +
+    '    at ModuleLoader.createModuleWrap (node:internal/modules/esm/loader:212:12)\n' +
+    '    at ModuleLoader.eval (node:internal/modules/esm/loader:250:23)\n' +
+    '    at node:internal/process/execution:81:24\n' +
+    '    at asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:11)\n' +
+    '    at Object.runEntryPointWithESMLoader (node:internal/modules/run_main:127:19)\n' +
+    '    at evalModuleEntryPoint (node:internal/process/execution:80:47)\n' +
+    '    at node:internal/main/eval_string:37:3\n' +
+    '\n' +
+    'Node.js v26.13.0\n'
+}
+
+Node.js v26.13.0

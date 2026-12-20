@@ -1,0 +1,3 @@
+Wrote and validated [assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-606bd870c76b4864-3lPAln/assessment.json). All 24 supplied independent checks passed. The review found two minor issues: unclear retry guidance after a storage error and a regression test that requires an unspecified export order.
+
+The product was neither executed nor modified.

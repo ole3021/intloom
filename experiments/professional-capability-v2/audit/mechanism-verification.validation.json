@@ -1,0 +1,66 @@
+{
+  "at": "2026-12-10T18:24:41.396Z",
+  "fixture_only": true,
+  "fixture_root": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/mechanism-negative-fixtures-9x1ziB",
+  "model_calls": 0,
+  "browser_runs": 0,
+  "real_audit_sha256": "460874704ff34659b84777b6f08817d5df975ec73aec265d64becda6f533e71b",
+  "checks": [
+    {
+      "name": "Sequential session fixture is not verified as parallel",
+      "passed": true
+    },
+    {
+      "name": "Missing parent Git receipts stays unverified",
+      "passed": true
+    },
+    {
+      "name": "Missing retained Git tree stays unverified",
+      "passed": true
+    },
+    {
+      "name": "Missing Agent self-report remains missing, not false",
+      "passed": true
+    },
+    {
+      "name": "No clone command evidence stays unverified",
+      "passed": true
+    },
+    {
+      "name": "Claimed conflict without unmerged output is rejected",
+      "passed": true
+    },
+    {
+      "name": "SIGKILL without stop-proof is unverified",
+      "passed": true
+    },
+    {
+      "name": "Missing phase inventory cannot prove no replay",
+      "passed": true
+    },
+    {
+      "name": "Reused thread ID is not fresh",
+      "passed": true
+    },
+    {
+      "name": "Third correction violates max two",
+      "passed": true
+    },
+    {
+      "name": "Available claim with missing PNG cannot verify visual capture",
+      "passed": true
+    },
+    {
+      "name": "Internal false and external true remain distinct",
+      "passed": true
+    },
+    {
+      "name": "Global duplicate thread uses recorded",
+      "passed": true
+    },
+    {
+      "name": "Fixture run does not alter real audit",
+      "passed": true
+    }
+  ]
+}

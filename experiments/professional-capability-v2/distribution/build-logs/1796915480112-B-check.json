@@ -1,0 +1,2 @@
+{"command":"check","projectDir":"/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/cases/long-running-agent/loom","result":{"passed":false,"issues":[{"code":"TS2589","message":"Type instantiation is excessively deep and possibly infinite.","file":"src/main.ts","line":4,"column":16}]}}
+

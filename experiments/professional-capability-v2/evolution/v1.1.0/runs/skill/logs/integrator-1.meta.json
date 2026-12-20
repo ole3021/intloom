@@ -1,0 +1,23 @@
+{
+  "name": "integrator-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:10:54.992Z",
+  "duration_ms": 193358,
+  "exit_code": 0,
+  "thread_id": "01a260ef-c178-7d93-ba06-67173db37406",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 23,
+  "usage": {
+    "input_tokens": 579163,
+    "cached_input_tokens": 557056,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 6338,
+    "reasoning_output_tokens": 2575
+  },
+  "final": "The StreamQL parser, engine, and CLI work together. All 24 regression tests passed under both Bun 1.4.4 and Node.js 26.13.0. The [README](./README.md) includes verified public API examples and documents null handling.\n\n**The Git index still marks one file unmerged.** `feature-registry.json` contains both `parser` and `runtime`, but the read-only `.git` directory blocked staging. The harness still needs to stage that file to finish the merge. [delivery.json](./delivery.json) records the test results and sets `agentReportedSuccess` to `false` for that reason.",
+  "errors": []
+}

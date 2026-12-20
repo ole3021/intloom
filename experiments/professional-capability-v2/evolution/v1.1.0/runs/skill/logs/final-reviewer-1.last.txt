@@ -1,0 +1,3 @@
+**Rejected.** `SUM` raises `QUERY_TYPE_ERROR` when an intermediate addition overflows, even though every input and the exact final sum are finite. I reproduced this on Node 26.13.0. The Bun suite and all six supplied Node consumer checks passed.
+
+[Final review](./.v2/final-review.json)

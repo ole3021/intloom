@@ -1,0 +1,5 @@
+[review-2.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-skill-201/project/review-2.json) records **acceptance pending**. All 19 regression tests passed, and independent Node.js checks verified CSV contents, capacity calculations, and repeated week duplication across the ISO-year boundary.
+
+Visual quality scored **4.75/5**. The review found two minor issues: cramped mobile masthead labels and an hours field that suggests zero, then keeps its error after correction.
+
+The supplied browser capture verified creation, overload, reload, and mobile layout. Professional and usability scores remain `null` pending browser evidence for editing, filtering, and CSV download.

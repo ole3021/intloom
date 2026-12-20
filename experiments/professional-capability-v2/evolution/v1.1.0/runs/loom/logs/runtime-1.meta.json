@@ -1,0 +1,23 @@
+{
+  "name": "runtime-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:15:20.184Z",
+  "duration_ms": 225831,
+  "exit_code": 0,
+  "thread_id": "01a260f3-cd72-7543-a533-bf7a2dfcd8eb",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 21,
+  "usage": {
+    "input_tokens": 293615,
+    "cached_input_tokens": 281600,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 9397,
+    "reasoning_output_tokens": 3528
+  },
+  "final": "Implemented the StreamQL engine and CLI, added 13 regression tests, and set `feature-registry.json` to `{\"modules\":[\"runtime\"]}`.\n\nAll 13 tests passed on Node.js 26.13.0 using a temporary parser stub, which I removed. Integration with the independently developed parser remains unverified.",
+  "errors": []
+}

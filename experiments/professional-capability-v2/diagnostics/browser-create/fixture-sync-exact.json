@@ -1,0 +1,145 @@
+{
+  "id": "fixture-sync-exact",
+  "mode": "exact",
+  "instrumentLocks": false,
+  "console": [],
+  "errors": [],
+  "network": [],
+  "snapshots": [
+    {
+      "stage": "after-reload",
+      "at": 526.3000000715256,
+      "readyState": "complete",
+      "fixtureReady": true,
+      "secureContext": true,
+      "locksAvailable": true,
+      "fields": [
+        {
+          "id": "",
+          "name": "title",
+          "testId": "title-input",
+          "type": "text",
+          "value": "",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "Please fill out this field.",
+          "validity": {
+            "valid": false,
+            "valueMissing": true,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "",
+          "name": "assignee",
+          "testId": "assignee-input",
+          "type": "select-one",
+          "value": "Alex",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "",
+          "name": "week",
+          "testId": "week-input",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "",
+          "name": "estimate",
+          "testId": "estimate-input",
+          "type": "number",
+          "value": "",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "Please fill out this field.",
+          "validity": {
+            "valid": false,
+            "valueMissing": true,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "",
+          "name": "status",
+          "testId": "status-input",
+          "type": "select-one",
+          "value": "planned",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        }
+      ],
+      "cards": 1,
+      "alexLoad": "30",
+      "saveDisabled": false,
+      "alerts": [],
+      "scripts": [
+        {
+          "src": "",
+          "type": "module"
+        }
+      ],
+      "storage": {
+        "fixture-tasks": "[{\"title\":\"Release readiness\",\"assignee\":\"Alex\",\"week\":\"2026-W50\",\"estimate\":\"30\",\"status\":\"active\"}]"
+      },
+      "events": []
+    }
+  ],
+  "harnessObservation": {
+    "visible_tasks": 1,
+    "alex_load": "30",
+    "alex_overloaded": "true"
+  },
+  "reloadCards": 1
+}

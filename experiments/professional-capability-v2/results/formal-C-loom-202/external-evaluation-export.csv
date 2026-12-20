@@ -1,0 +1,5 @@
+id,title,assignee,week,estimate,status
+b61dfc7a-ef1a-4f86-9f31-d4ca2be5454b,"Editorial, ""Alpha""",Alex,2026-W50,20,planned
+d43ac879-2e32-4a46-80fe-ed6d4377832c,API handoff,Alex,2026-W50,10,done
+e92e2d12-96b9-4dc2-843d-15371bbf2575,Research review,Mei,2026-W50,8,planned
+dd01cba1-4f6b-4ae2-b7c5-618fae080a09,Completed audit,Sam,2026-W50,6,done

@@ -1,0 +1,31 @@
+{
+  "executionType": "post_run_deterministic_reviewer_claim_probe",
+  "runtime": "v26.13.0",
+  "modelCalls": 0,
+  "outcomes": [
+    {
+      "values": [
+        1e+308,
+        1e+308,
+        -1e+308
+      ],
+      "error": {
+        "code": "QUERY_TYPE_ERROR",
+        "message": "SUM(n) exceeds the finite number range."
+      }
+    },
+    {
+      "values": [
+        1e+308,
+        -1e+308,
+        1e+308
+      ],
+      "returned": [
+        {
+          "sum": 1e+308
+        }
+      ]
+    }
+  ],
+  "interpretation": "Observed order-dependent overflow behavior reproduced. Whether this boundary is disqualifying is the added Reviewer judgment, not established by the external 23-check gate or a comparative quality experiment."
+}

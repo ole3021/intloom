@@ -1,0 +1,6 @@
+schemaVersion: "0.6"
+name: Audit workflow recovery
+entry: ./src/main.ts
+requireWorkDir: true
+resources:
+  - wait.mjs

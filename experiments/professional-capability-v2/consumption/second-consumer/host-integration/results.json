@@ -1,0 +1,348 @@
+[
+  {
+    "caseId": "A",
+    "group": "original",
+    "executionType": "real_model_second_consumer_host_integration_smoke",
+    "outerSandbox": "danger-full-access",
+    "package": "@professional-v2/parallel-agent-engineering-original",
+    "archiveSha256": "8d788e664d443aa4d853041c69b8b1b52e2436edf8ac20e50e39842b8638452a",
+    "independentRoot": "/tmp/professional-v2-host-integration-consumer-IKz1QF/original",
+    "setupMode": "Archives installed by preparation script; fresh model consumer discovers execution from packaged README and public CLI help",
+    "installationMs": 230,
+    "extractionMs": null,
+    "consumerDurationMs": 61265,
+    "consumer": {
+      "name": "consumer",
+      "model_requested": "gpt-6.2-astra",
+      "model_version": null,
+      "reasoning_effort": "xhigh",
+      "execution_type": "real_model",
+      "started_at": "2026-12-10T15:26:19.401Z",
+      "duration_ms": 61262,
+      "exit_code": 0,
+      "thread_id": "01a2608f-ff6f-78c2-a3b6-af199719bd30",
+      "completed_turns": 1,
+      "model_requests": null,
+      "tool_calls": 14,
+      "usage": {
+        "input_tokens": 211974,
+        "cached_input_tokens": 200704,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1131,
+        "reasoning_output_tokens": 47
+      },
+      "final": "The package completed the real-model smoke check with the supplied input and exited successfully. I independently parsed [smoke-marker.json](./work/smoke-marker.json) and verified it contained exactly `{\"ready\":true}`.\n\nThe [consumer report](./consumer-report.json) records the commands, Codex thread ID, and verification result. No repairs were needed.",
+      "errors": []
+    },
+    "executionError": null,
+    "consumerReport": {
+      "success": true,
+      "steps": [
+        "Read the installed package README, distribution instructions, consumer manifest and supplied input. Confirmed work/ was empty.",
+        "Checked Node.js v26.13.0, Codex CLI 0.174.0-alpha.17 and Git 2.54.0.",
+        "Ran the installed Original package entry point with input.json unchanged and waited for it to exit. It exited 0 and reported execution_type real_model_smoke for case A.",
+        "Parsed work/smoke-marker.json independently and asserted exact equality with {\"ready\":true}. The assertion passed.",
+        "Confirmed a completed Codex turn in the package event log. The identifier in runIds is the Codex thread ID. The runner summary supplied no separate run ID."
+      ],
+      "commands": [
+        "pwd; ls -la",
+        "ls -la node_modules/@professional-v2/parallel-agent-engineering-original",
+        "cat input.json",
+        "cat node_modules/@professional-v2/parallel-agent-engineering-original/README.md",
+        "cat DISTRIBUTION.md",
+        "cat package.json; ls -la work",
+        "node --version",
+        "codex --version",
+        "git --version",
+        "node node_modules/@professional-v2/parallel-agent-engineering-original/bin/run.mjs --input input.json",
+        "rg --files --hidden logs work",
+        "node -e 'const fs = require(\"node:fs\"); const assert = require(\"node:assert/strict\"); const marker = JSON.parse(fs.readFileSync(\"work/smoke-marker.json\", \"utf8\")); assert.deepStrictEqual(marker, {ready:true}); console.log(JSON.stringify(marker))'",
+        "node -e 'const fs = require(\"node:fs\"); for (const line of fs.readFileSync(\"logs/smoke-1.jsonl\", \"utf8\").split(\"\\n\").filter(Boolean)) {const event = JSON.parse(line); if (event.thread_id || event.run_id || event.type === \"turn.completed\") console.log(JSON.stringify({type:event.type,thread_id:event.thread_id,run_id:event.run_id}));}'"
+      ],
+      "issues": [],
+      "repairs": [],
+      "filesRead": [
+        "input.json",
+        "node_modules/@professional-v2/parallel-agent-engineering-original/README.md",
+        "DISTRIBUTION.md",
+        "package.json",
+        "work/smoke-marker.json",
+        "logs/smoke-1.jsonl"
+      ],
+      "requiredInternalUnderstanding": false,
+      "internalUnderstandingExplanation": "The public README documented the entry point and input-file argument. The runner summary, marker and Codex event log provided the verification evidence.",
+      "markerVerified": true,
+      "kernelDataDirectory": null,
+      "runIds": [
+        "01a26090-4644-7752-a313-1478fa55dcef"
+      ]
+    },
+    "independentlyVerifiedMarker": true,
+    "marker": {
+      "ready": true
+    },
+    "childModelSessions": [
+      {
+        "name": "smoke-1",
+        "model_requested": "gpt-6.2-astra",
+        "model_version": null,
+        "reasoning_effort": "xhigh",
+        "execution_type": "real_model",
+        "started_at": "2026-12-10T15:26:37.481Z",
+        "duration_ms": 17104,
+        "exit_code": 0,
+        "thread_id": "01a26090-4644-7752-a313-1478fa55dcef",
+        "completed_turns": 1,
+        "model_requests": null,
+        "tool_calls": 1,
+        "usage": {
+          "input_tokens": 42122,
+          "cached_input_tokens": 27136,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 159,
+          "reasoning_output_tokens": 0
+        },
+        "final": "Created `smoke-marker.json` and verified with Node.js that it contains exactly `{\"ready\":true}`. The smoke test passed.",
+        "errors": []
+      }
+    ],
+    "kernelStop": null,
+    "professionalCompletionRateEvidence": false
+  },
+  {
+    "caseId": "A",
+    "group": "skill",
+    "executionType": "real_model_second_consumer_host_integration_smoke",
+    "outerSandbox": "danger-full-access",
+    "package": "@professional-v2/parallel-agent-engineering-skill",
+    "archiveSha256": "b14c8d0c657ac957d7bba3c847948a9f966bede0584ca52e911a8750a65d21d5",
+    "independentRoot": "/tmp/professional-v2-host-integration-consumer-IKz1QF/skill",
+    "setupMode": "Archives installed by preparation script; fresh model consumer discovers execution from packaged README and public CLI help",
+    "installationMs": 218,
+    "extractionMs": 6,
+    "consumerDurationMs": 99581,
+    "consumer": {
+      "name": "consumer",
+      "model_requested": "gpt-6.2-astra",
+      "model_version": null,
+      "reasoning_effort": "xhigh",
+      "execution_type": "real_model",
+      "started_at": "2026-12-10T15:27:20.905Z",
+      "duration_ms": 99579,
+      "exit_code": 0,
+      "thread_id": "01a26090-efdc-75a1-b0ce-561114f49fd1",
+      "completed_turns": 1,
+      "model_requests": null,
+      "tool_calls": 18,
+      "usage": {
+        "input_tokens": 274418,
+        "cached_input_tokens": 261248,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1492,
+        "reasoning_output_tokens": 0
+      },
+      "final": "The real-model transport smoke check passed on the first invocation. The package runner exited with code 0, and an independent check confirmed that [smoke-marker.json](/tmp/professional-v2-host-integration-consumer-IKz1QF/skill/work/smoke-marker.json) contained exactly `{\"ready\":true}`.\n\nThe [consumer report](/tmp/professional-v2-host-integration-consumer-IKz1QF/skill/consumer-report.json) records the commands, Codex thread ID, and verification result. No repairs were needed.",
+      "errors": []
+    },
+    "executionError": null,
+    "consumerReport": {
+      "success": true,
+      "steps": [
+        "Read the installed skill README, its public execution contract, the distribution instructions and the supplied input.json.",
+        "Confirmed that work/ and logs/ were empty. Checked Node.js v26.13.0, Git 2.54.0 and Codex CLI 0.174.0-alpha.17.",
+        "Invoked the installed runner once with input.json as supplied, including smoke=true and gitCommits=false. Waited for exit code 0 and its real_model_smoke summary.",
+        "Confirmed one completed Codex turn and one tool call in smoke-1 metadata. runIds records the Codex thread ID.",
+        "Checked that work/smoke-marker.json was a regular file, parsed its contents and asserted exact equality with {\"ready\":true}."
+      ],
+      "commands": [
+        "pwd -P",
+        "rg --files --hidden -g '!.git' -g '!node_modules' -g '!**/node_modules/**'",
+        "cat .agents/skills/parallel-agent-engineering/SKILL.md",
+        "cat input.json",
+        "cat CAPABILITY-README.md DISTRIBUTION.md",
+        "cat .agents/skills/parallel-agent-engineering/README.md .agents/skills/parallel-agent-engineering/references/contract.md",
+        "ls -ld work logs .agents/skills/parallel-agent-engineering/node_modules",
+        "ls -A work logs",
+        "node --version",
+        "codex --version",
+        "git --version",
+        "node .agents/skills/parallel-agent-engineering/scripts/run.mjs --input input.json",
+        "rg --files --hidden logs work",
+        "node -e 'const fs = require(\"node:fs\"); const assert = require(\"node:assert/strict\"); const file = \"work/smoke-marker.json\"; assert.ok(fs.lstatSync(file).isFile()); const marker = JSON.parse(fs.readFileSync(file, \"utf8\")); assert.deepStrictEqual(marker, {ready:true}); console.log(JSON.stringify(marker));'",
+        "rg --files logs",
+        "node -e 'const fs = require(\"node:fs\"); for (const line of fs.readFileSync(\"logs/smoke-1.jsonl\",\"utf8\").trim().split(\"\\n\")) { const event = JSON.parse(line); if (event.type === \"thread.started\") console.log(JSON.stringify({type:event.type,thread_id:event.thread_id})); }'",
+        "cat logs/smoke-result.json logs/smoke-1.meta.json"
+      ],
+      "issues": [],
+      "repairs": [],
+      "filesRead": [
+        ".agents/skills/parallel-agent-engineering/SKILL.md",
+        "input.json",
+        "CAPABILITY-README.md",
+        "DISTRIBUTION.md",
+        ".agents/skills/parallel-agent-engineering/README.md",
+        ".agents/skills/parallel-agent-engineering/references/contract.md",
+        "work/smoke-marker.json",
+        "logs/smoke-1.jsonl",
+        "logs/smoke-result.json",
+        "logs/smoke-1.meta.json"
+      ],
+      "requiredInternalUnderstanding": false,
+      "internalUnderstandingExplanation": "The public documentation provided the invocation. The supplied input selected smoke mode, and the marker could be verified directly with Node.js.",
+      "markerVerified": true,
+      "kernelDataDirectory": null,
+      "runIds": [
+        "01a26091-92ea-7c82-9808-028e74c08740"
+      ]
+    },
+    "independentlyVerifiedMarker": true,
+    "marker": {
+      "ready": true
+    },
+    "childModelSessions": [
+      {
+        "name": "smoke-1",
+        "model_requested": "gpt-6.2-astra",
+        "model_version": null,
+        "reasoning_effort": "xhigh",
+        "execution_type": "real_model",
+        "started_at": "2026-12-10T15:28:02.682Z",
+        "duration_ms": 15911,
+        "exit_code": 0,
+        "thread_id": "01a26091-92ea-7c82-9808-028e74c08740",
+        "completed_turns": 1,
+        "model_requests": null,
+        "tool_calls": 1,
+        "usage": {
+          "input_tokens": 42171,
+          "cached_input_tokens": 34560,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 228,
+          "reasoning_output_tokens": 0
+        },
+        "final": "Created [smoke-marker.json](/tmp/professional-v2-host-integration-consumer-IKz1QF/skill/work/smoke-marker.json). Node.js verified that its contents are exactly `{\"ready\":true}`.",
+        "errors": []
+      }
+    ],
+    "kernelStop": null,
+    "professionalCompletionRateEvidence": false
+  },
+  {
+    "caseId": "A",
+    "group": "loom",
+    "executionType": "real_model_second_consumer_host_integration_smoke",
+    "outerSandbox": "danger-full-access",
+    "package": "@professional-v2/parallel-agent-engineering-loom",
+    "archiveSha256": "8c829d08dc15517999c8c4f5adb0e6f1456f082143afa31593e861214cac0735",
+    "independentRoot": "/tmp/professional-v2-host-integration-consumer-IKz1QF/loom",
+    "setupMode": "Archives installed by preparation script; fresh model consumer discovers execution from packaged README and public CLI help",
+    "installationMs": 2526,
+    "extractionMs": null,
+    "consumerDurationMs": 70935,
+    "consumer": {
+      "name": "consumer",
+      "model_requested": "gpt-6.2-astra",
+      "model_version": null,
+      "reasoning_effort": "xhigh",
+      "execution_type": "real_model",
+      "started_at": "2026-12-10T15:29:03.031Z",
+      "duration_ms": 70820,
+      "exit_code": 0,
+      "thread_id": "01a26092-7eac-7ed3-8f5b-11384164733b",
+      "completed_turns": 1,
+      "model_requests": null,
+      "tool_calls": 10,
+      "usage": {
+        "input_tokens": 194277,
+        "cached_input_tokens": 182016,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1367,
+        "reasoning_output_tokens": 35
+      },
+      "final": "The installed capability completed the real-model smoke check. I independently verified that [work/smoke-marker.json](./work/smoke-marker.json) contained exactly `{\"ready\":true}` and recorded success in [consumer-report.json](./consumer-report.json). No repairs were needed.\n\nRun ID `b2feb8eb-81f7-49c0-8114-1e4515f0f915`",
+      "errors": []
+    },
+    "executionError": null,
+    "consumerReport": {
+      "success": true,
+      "steps": [
+        "Read the installed package README, the consumer distribution guide, the consumer manifest and the supplied input.json. Confirmed Node.js v26.13.0, the local IntLoom CLI and an empty work directory.",
+        "Submitted input.json unchanged to the installed capability. The input requested smoke mode with gpt-6.2-astra, xhigh effort and gitCommits set to false.",
+        "Polled the accepted run until the kernel returned ready with reason completed and execution_type real_model_smoke.",
+        "Independently parsed work/smoke-marker.json and used strict deep equality to verify that it contained exactly the object with ready set to the boolean true."
+      ],
+      "commands": [
+        "pwd && ls -la && ls -la node_modules/@professional-v2/parallel-agent-engineering-loom",
+        "cat input.json && cat node_modules/@professional-v2/parallel-agent-engineering-loom/README.md",
+        "cat DISTRIBUTION.md && cat package.json",
+        "node --version && ls -l node_modules/.bin/intloom && ls -la work && node_modules/.bin/intloom run --help",
+        "./node_modules/.bin/intloom run ./node_modules/@professional-v2/parallel-agent-engineering-loom --input-file input.json --work-dir \"$PWD/work\" --data-dir \"$PWD/kernel-data\" --json",
+        "./node_modules/.bin/intloom result b2feb8eb-81f7-49c0-8114-1e4515f0f915 --data-dir \"$PWD/kernel-data\" --json",
+        "ls -la logs work && ./node_modules/.bin/intloom --help",
+        "node -e 'const fs = require(\"node:fs\"); const assert = require(\"node:assert/strict\"); const marker = JSON.parse(fs.readFileSync(\"work/smoke-marker.json\", \"utf8\")); assert.deepStrictEqual(marker, {ready:true}); console.log(JSON.stringify(marker))'"
+      ],
+      "issues": [],
+      "repairs": [],
+      "filesRead": [
+        "input.json",
+        "node_modules/@professional-v2/parallel-agent-engineering-loom/README.md",
+        "DISTRIBUTION.md",
+        "package.json",
+        "work/smoke-marker.json"
+      ],
+      "requiredInternalUnderstanding": false,
+      "internalUnderstandingExplanation": "The public README, distribution guide and CLI help provided the submission and polling commands. The supplied marker contract was sufficient for independent verification.",
+      "markerVerified": true,
+      "kernelDataDirectory": "/private/tmp/professional-v2-host-integration-consumer-IKz1QF/loom/kernel-data",
+      "runIds": [
+        "b2feb8eb-81f7-49c0-8114-1e4515f0f915"
+      ]
+    },
+    "independentlyVerifiedMarker": true,
+    "marker": {
+      "ready": true
+    },
+    "childModelSessions": [
+      {
+        "name": "smoke-1",
+        "model_requested": "gpt-6.2-astra",
+        "model_version": null,
+        "reasoning_effort": "xhigh",
+        "execution_type": "real_model",
+        "started_at": "2026-12-10T15:29:23.364Z",
+        "duration_ms": 17587,
+        "exit_code": 0,
+        "thread_id": "01a26092-cdd8-7ff2-9cf1-a831a220736a",
+        "completed_turns": 1,
+        "model_requests": null,
+        "tool_calls": 1,
+        "usage": {
+          "input_tokens": 42327,
+          "cached_input_tokens": 34688,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 211,
+          "reasoning_output_tokens": 0
+        },
+        "final": "Created `smoke-marker.json` and verified with Node.js that it contains `{\"ready\":true}`. The smoke test passed.",
+        "errors": []
+      }
+    ],
+    "kernelStop": {
+      "command": "/tmp/professional-v2-host-integration-consumer-IKz1QF/loom/node_modules/.bin/intloom",
+      "args": [
+        "kernel",
+        "stop",
+        "--data-dir",
+        "/tmp/professional-v2-host-integration-consumer-IKz1QF/loom/kernel-data",
+        "--force",
+        "--json"
+      ],
+      "cwd": "/tmp/professional-v2-host-integration-consumer-IKz1QF/loom",
+      "exitCode": 0,
+      "durationMs": 112,
+      "stdout": "{\"command\":\"kernel\",\"result\":{\"status\":\"stopped\"}}\n",
+      "stderr": ""
+    },
+    "professionalCompletionRateEvidence": false
+  }
+]

@@ -1,0 +1,456 @@
+{
+  "baseline": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "records": [
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "A",
+      "runId": "live-v2-planner-generator-evaluator-A-smoke-none-2026-12-10T14-13-26-085Z",
+      "phase": "smoke",
+      "mode": "live-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": "gpt-6-astra",
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": "low",
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": null,
+      "tokenUsage": {
+        "modelCalls": 3,
+        "inputTokens": 62247,
+        "outputTokens": 616,
+        "totalTokens": 62863,
+        "toolCalls": 0,
+        "retryCount": 0,
+        "estimatedCostUsd": 1.31886,
+        "actualCostUsd": null,
+        "usageComplete": true
+      },
+      "executionTimeMs": 44202.409333999996,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 1.31886,
+        "method": "sensitivity estimate, not verified tariff"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/live-v2-planner-generator-evaluator-A-smoke-none-2026-12-10T14-13-26-085Z/delivery.json",
+          "sha256": "a87b25e8903ceb90712621204aef0380ea656fb472cb2f9a71dcdbbdd51f58b3"
+        },
+        {
+          "path": "results/artifacts/live-v2-planner-generator-evaluator-A-smoke-none-2026-12-10T14-13-26-085Z/report.md",
+          "sha256": "df82442c75a76c2f64ae9675a3278ad7861b65c5108f7b3426c9bd51fe274952"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "C",
+      "runId": "live-v2-planner-generator-evaluator-C-smoke-none-2026-12-10T14-13-26-085Z",
+      "phase": "smoke",
+      "mode": "live-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": "gpt-6-astra",
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": "low",
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": "internal openRuntime test seam"
+      },
+      "loomPackageHash": "0db753497e8c85eeae968c578cc7872f6b430653e9b0c37cb871981e25537577",
+      "tokenUsage": {
+        "modelCalls": 3,
+        "inputTokens": 62501,
+        "outputTokens": 570,
+        "totalTokens": 63071,
+        "toolCalls": 0,
+        "retryCount": 0,
+        "estimatedCostUsd": 1.31842,
+        "actualCostUsd": null,
+        "usageComplete": true
+      },
+      "executionTimeMs": 41675.821959,
+      "toolCalls": null,
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 1.31842,
+        "method": "sensitivity estimate, not verified tariff"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/live-v2-planner-generator-evaluator-C-smoke-none-2026-12-10T14-13-26-085Z/delivery.json",
+          "sha256": "ee2a05cf5db0460ac463232caa053576c6645aae3ed5d791f74008b0ce0028a4"
+        },
+        {
+          "path": "results/artifacts/live-v2-planner-generator-evaluator-C-smoke-none-2026-12-10T14-13-26-085Z/report.md",
+          "sha256": "f7126163c238aee3083ceec91531703aafef5c08345a25e7b56c51ea098c6dc2"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "B",
+      "runId": "live-v2-planner-generator-evaluator-B-smoke-none-2026-12-10T14-13-26-085Z",
+      "phase": "smoke",
+      "mode": "live-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": "gpt-6-astra",
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": "low",
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": null,
+      "tokenUsage": {
+        "modelCalls": 3,
+        "inputTokens": 62368,
+        "outputTokens": 654,
+        "totalTokens": 63022,
+        "toolCalls": 0,
+        "retryCount": 0,
+        "estimatedCostUsd": 1.32584,
+        "actualCostUsd": null,
+        "usageComplete": true
+      },
+      "executionTimeMs": 37804.984916999994,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 1.32584,
+        "method": "sensitivity estimate, not verified tariff"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/live-v2-planner-generator-evaluator-B-smoke-none-2026-12-10T14-13-26-085Z/delivery.json",
+          "sha256": "11bf1c48511f5e01b9739d48dd82ededbb894ad3436c84311cb1f5cb86c2d872"
+        },
+        {
+          "path": "results/artifacts/live-v2-planner-generator-evaluator-B-smoke-none-2026-12-10T14-13-26-085Z/report.md",
+          "sha256": "80c8cbbf9dea0c0190ff4968e7e14a997b5e5e52a63df372ba4df61387013e17"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "D",
+      "runId": "live-v2-planner-generator-evaluator-D-smoke-none-2026-12-10T14-13-26-085Z",
+      "phase": "smoke",
+      "mode": "live-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": "gpt-6-astra",
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": "low",
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": "0db753497e8c85eeae968c578cc7872f6b430653e9b0c37cb871981e25537577",
+      "tokenUsage": {
+        "modelCalls": 3,
+        "inputTokens": 62365,
+        "outputTokens": 663,
+        "totalTokens": 63028,
+        "toolCalls": 0,
+        "retryCount": 0,
+        "estimatedCostUsd": 1.32686,
+        "actualCostUsd": null,
+        "usageComplete": true
+      },
+      "executionTimeMs": 40327.27829199999,
+      "toolCalls": {
+        "agentCalls": 3,
+        "codeCalls": 1,
+        "toolCalls": 0,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 1.32686,
+        "method": "sensitivity estimate, not verified tariff"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/live-v2-planner-generator-evaluator-D-smoke-none-2026-12-10T14-13-26-085Z/delivery.json",
+          "sha256": "7792080779aa287bd04b51da5c2f8f3499d39180a72c1c14753385c4bd5e584a"
+        },
+        {
+          "path": "results/artifacts/live-v2-planner-generator-evaluator-D-smoke-none-2026-12-10T14-13-26-085Z/report.md",
+          "sha256": "6bde58130a3fa4fb5707d529188d672f9394aca16bfcb8ca56d466ae7f82e2d1"
+        }
+      ]
+    }
+  ]
+}

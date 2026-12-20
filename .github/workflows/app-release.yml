@@ -1,37 +1,15 @@
-name: App Release
-on:
-  pull_request:
-    branches: [main]
-    paths:
-      - apps/app/**
-      - apps/cli/**
-      - packages/kernel/**
-      - packages/compiler/**
-      - packages/loom-sdk/**
-      - releases/app/**
-      - test/integration/fixtures/file-report/**
-      - examples/meeting-notes/**
-      - .node-version
-      - package.json
-      - tsconfig.base.json
-      - turbo.json
-      - bun.lock
-      - .github/workflows/app-release.yml
-      - .github/scripts/publish-github-release.mjs
-      - .github/scripts/verify-release-assets.mjs
-  workflow_run:
-    workflows: [Framework CI]
-    types: [completed]
-    branches: [main]
+name: Publish · Studio
+# No automatic triggers until installer acceptance is restored.
+on: workflow_dispatch
 permissions: {contents: read, actions: read}
 concurrency:
   group: app-${{ github.event.pull_request.number || 'release' }}
-  queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   select:
     name: Check app release criteria
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    # Paused; restore after release acceptance is implemented.
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     outputs:
       enabled: ${{ steps.input.outputs.enabled }}
@@ -46,7 +24,8 @@ jobs:
   installers:
     name: Build and test installer (${{ matrix.os }})
     needs: select
-    if: ${{ !cancelled() && (github.event_name == 'pull_request' || needs.select.outputs.enabled == 'true') }}
+    # The former installer acceptance suite belongs to the archived implementation.
+    if: ${{ false }}
     strategy:
       fail-fast: false
       matrix:

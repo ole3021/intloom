@@ -1,0 +1,13 @@
+{
+  "name": "original-syntax",
+  "executable": "/Users/ole3021/.local/share/fnm/node-versions/v26.13.0/installation/bin/node",
+  "args": [
+    "--check",
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/sources/original/harness/main.mjs"
+  ],
+  "cwd": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/",
+  "durationMs": 17,
+  "exitCode": 0,
+  "stdout": "",
+  "stderr": ""
+}

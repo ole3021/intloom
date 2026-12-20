@@ -1,0 +1,7 @@
+**Acceptance is pending browser verification.** All 15 project tests passed. Independent Node checks also confirmed filtered-week duplication, ISO-year rollover, persistence, and CSV escaping.
+
+Visual quality scored **4.75/5**. Two minor issues surfaced: mobile capacity meters have inconsistent widths, and the estimate field suggests zero, which validation rejects.
+
+Professional quality and usability remain unscored because the supplied browser evidence omits editing, filtering, and CSV download. The duplicate-week button also awaits browser verification.
+
+The only file I wrote was [review-0.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/project/review-0.json).

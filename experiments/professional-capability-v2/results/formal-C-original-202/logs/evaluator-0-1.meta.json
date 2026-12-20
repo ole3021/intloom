@@ -1,0 +1,23 @@
+{
+  "name": "evaluator-0-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T18:18:53.971Z",
+  "duration_ms": 170459,
+  "exit_code": 0,
+  "thread_id": "01a2612d-fef8-7ee3-81a4-1642f22a4d89",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 20,
+  "usage": {
+    "input_tokens": 359656,
+    "cached_input_tokens": 322688,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 6556,
+    "reasoning_output_tokens": 2216
+  },
+  "final": "**Acceptance withheld.** All 16 project tests passed, but an independent check found that adding a valid `1e-15` hours to Alex’s 24-hour load still displays “Fully booked.” Opening and cancelling an edit also erased an unfinished new-task draft.\n\nVisual quality scored **4.75/5**. The desktop and mobile layouts were clear, with faint field borders as the main weakness. Professional and usability scores remain `null` because editing, filtering, and export were exercised in Node and still lack browser interaction evidence.\n\nThe only file I wrote was [review-0.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-original-202/project/review-0.json).",
+  "errors": []
+}

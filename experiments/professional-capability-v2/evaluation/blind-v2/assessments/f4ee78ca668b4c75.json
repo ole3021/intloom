@@ -1,0 +1,36 @@
+{
+  "opaque_id": "f4ee78ca668b4c75",
+  "case_id": "B",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 5,
+    "regression_tests": 4
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "Two ledger filenames can conflict in one directory. If .issues.json.lock already holds a JSON ledger, a mutation of issues.json tries to use that ledger as its SQLite lock and can fail with STORE_IO.",
+      "evidence": "src/store.mjs:65–75 derives the lock path from the basename and opens it before reading the target ledger. src/cli.mjs:46–49 maps SQLite errors to STORE_IO. This finding comes from source inspection."
+    },
+    {
+      "severity": "minor",
+      "description": "The progress log records manual checks for ID counter exhaustion and preservation of invalid UTF-8 bytes during import. The authored suite omits both cases.",
+      "evidence": "progress.md:84 records both as local CLI checks. tests/snapshots.test.mjs:64 rejects an out-of-range imported counter, and tests/storage.test.mjs:71–84 exercises corrupt stores using valid UTF-8 strings. Neither exercises the recorded boundary."
+    }
+  ],
+  "evidence": [
+    "review-input.json records 24 of 24 independent checks passing, including B07 completed dependent protects invariant, B19 import validates complete data atomically, and B23 corrupt store preserved.",
+    "src/issues.mjs:65–94 validates references, detects cycles iteratively, and checks every done issue against its prerequisites. Add, update and import share that validation. list indexes the full graph before filtering, so a hidden prerequisite still determines the visible issue's blocked flag (src/issues.mjs:161–173).",
+    "feature-list.json contains 27 distinct features with concrete checks and final passing flags. progress.md records four sessions, including four initial CLI failures and two later export failures. Session 2 explicitly withheld import credit when the unsupported action happened to return the expected error code. The final session ties the sigma and filename fixes to regressions present in tests/issues.test.mjs:149 and tests/storage.test.mjs:15 and leaves independent acceptance to the evaluator.",
+    "README.md:5–59 walks through all six actions from a fresh store, identifies the expected blocked issue, restores the exported counter after a deletion, and documents stdout envelopes, exit codes and error meanings. The documented ./init.sh command matches its original executable mode of 0755.",
+    "tests/helpers.mjs:15–44 launches a fresh CLI process and checks the response envelope and exit status. tests/dependencies.test.mjs covers reopening, shared prerequisites and a 12,000-issue chain. tests/snapshots.test.mjs checks both bytes and a fresh export after rejected imports. tests/storage.test.mjs holds an old file descriptor across replacement and checks interrupted and concurrent writers."
+  ],
+  "limitations": [
+    "This single-evaluator review used source inspection and the supplied independent results. Product scripts and authored tests were not run during review.",
+    "The session log is the available evidence for earlier checklist states and local run outcomes. The final snapshot cannot independently establish their chronology."
+  ],
+  "summary": "LedgerIssue passed all 24 independent checks. The dependency rules are consistent, the handoffs retain failures and verification details, and the README gives a usable end-to-end example. The remaining findings concern a lock-filename collision and two manual checks outside the regression suite."
+}

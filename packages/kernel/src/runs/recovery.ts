@@ -1,0 +1,211 @@
+import { runEffortSchema, type RunEffort } from "../protocol/effort.ts";
+import { z } from "zod";
+import { LoomError } from "../errors.ts";
+import { resolveDirectory } from "../paths.ts";
+import type { KernelData } from "../data.ts";
+import type { npmAcquisition } from "../installations/acquire.ts";
+import type { openBuilds } from "../installations/artifacts.ts";
+import { finalizeInterrupted } from "./finalize.ts";
+import type { RunRecords } from "./records.ts";
+import type { RunResult } from "./result.ts";
+import type { createAdmissions, Scheduling } from "./admission.ts";
+import {
+  environmentSchema,
+  RunInterruptedError,
+  type RunRecord,
+} from "./contracts.ts";
+
+export function createRecovery({
+  owner,
+  ensureOpen,
+  launch,
+  data,
+  runs,
+  active,
+  interrupted,
+  port,
+  npmPackages,
+  builds,
+  settingsForExecution,
+  trackAdmission,
+}: Scheduling & {
+  data: KernelData;
+  runs: RunRecords;
+  active: { has(id: string): boolean };
+  interrupted: string[];
+  port: number | undefined;
+  npmPackages: ReturnType<typeof npmAcquisition>;
+  builds: ReturnType<typeof openBuilds>;
+  settingsForExecution: ReturnType<
+    typeof createAdmissions
+  >["settingsForExecution"];
+  trackAdmission<T>(task: Promise<T>): Promise<T>;
+}) {
+  const finalizing = new Map<string, Promise<RunResult>>();
+  const resuming = new Set<string>();
+  const awaitingRecovery = new Set(port === undefined ? [] : interrupted);
+  let recoveryTimer: NodeJS.Timeout | undefined;
+  function settleInterruptedRun(run: RunRecord): Promise<RunResult> {
+    const { runId } = run;
+    const pending = finalizing.get(runId);
+    if (pending) return pending;
+    const promise = finalizeInterrupted(data, runs, run).finally(() =>
+      finalizing.delete(runId),
+    );
+    finalizing.set(runId, promise);
+    return promise;
+  }
+  function recoverInterruptedRuns() {
+    const settling = [];
+    for (const runId of awaitingRecovery) {
+      if (resuming.has(runId)) continue;
+      const status = runs.processStatus(runId);
+      if (status === "present") continue;
+      awaitingRecovery.delete(runId);
+      if (status === "stopped")
+        settling.push(settleInterruptedRun(runs.require(runId)));
+    }
+    if (awaitingRecovery.size)
+      recoveryTimer = setTimeout(recoverInterruptedRuns, 1000).unref();
+    // A Run missing finalization material must not prevent other Runs from settling.
+    return Promise.allSettled(settling);
+  }
+  return {
+    resuming,
+    finalizing,
+    recoverInterruptedRuns,
+    stop() {
+      clearTimeout(recoveryTimer);
+    },
+    resumeRun(
+      runId: string,
+      options: {
+        processesStopped?: true;
+        reasoningEffort?: RunEffort | null;
+        env?: Readonly<Record<string, string>>;
+      } = {},
+    ) {
+      ensureOpen();
+      if (resuming.has(runId))
+        return Promise.reject(
+          new LoomError(
+            "validation",
+            "Workflow Run is already being continued",
+          ),
+        );
+      resuming.add(runId);
+      return trackAdmission(
+        (async () => {
+          const { processesStopped, env, reasoningEffort } = z
+            .strictObject({
+              processesStopped: z.literal(true).optional(),
+              reasoningEffort: runEffortSchema.nullable().optional(),
+              env: environmentSchema.optional(),
+            })
+            .parse(options);
+          if (port !== undefined && finalizing.has(runId))
+            await finalizing.get(runId);
+          const run = runs.require(runId);
+          if (
+            run.entryKind !== "workflow" ||
+            !run.workflow ||
+            active.has(runId) ||
+            finalizing.has(runId) ||
+            (run.interruption && runs.cancellationReason(run) !== undefined) ||
+            (run.phase === "finished"
+              ? run.result?.execution.status !== "failed" ||
+                run.workflow.next === null
+              : !run.interruption)
+          )
+            throw new LoomError(
+              "validation",
+              "This Run has no failed Workflow Step to continue",
+            );
+          if (!processesStopped) {
+            const stopped = runs.processStatus(runId);
+            if (
+              run.phase === "finished"
+                ? stopped !== "untracked" && stopped !== "stopped"
+                : port === undefined || stopped !== "stopped"
+            )
+              throw new RunInterruptedError(run);
+          }
+          if (run.workflow.next === null) {
+            awaitingRecovery.delete(runId);
+            await settleInterruptedRun(run);
+            return;
+          }
+          const installation = npmPackages.watchBinding(run.loom.directory);
+          const bound = await builds.restore(run.loom);
+          const effort =
+            reasoningEffort === undefined
+              ? run.reasoningEffort
+              : (reasoningEffort ?? undefined);
+          const plan = await settingsForExecution(
+            run.loom,
+            bound,
+            installation,
+            effort,
+            run.workflow.next,
+          );
+          try {
+            if ((await resolveDirectory(run.workDir)) !== run.workDir)
+              throw new Error(
+                "The recorded path resolves to a different directory",
+              );
+          } catch (cause) {
+            throw new LoomError(
+              "validation",
+              "The original Workflow working directory is unavailable",
+              {
+                cause,
+                details: { workDir: run.workDir },
+              },
+            );
+          }
+          ensureOpen();
+          installation.check();
+          awaitingRecovery.delete(runId);
+          if (run.phase !== "finished") {
+            if (
+              finalizing.has(runId) ||
+              runs.require(runId).phase !== run.phase
+            )
+              throw new LoomError(
+                "validation",
+                "Workflow Run is already being continued",
+              );
+            await settleInterruptedRun(run);
+            ensureOpen();
+            installation.check();
+          }
+          launch(runs.restart(runId, owner, effort), bound, plan, env);
+        })().finally(() => resuming.delete(runId)),
+      );
+    },
+    async finalizeInterruptedRun(
+      runId: string,
+      confirmation: { processesStopped: true },
+    ) {
+      ensureOpen();
+      z.strictObject({ processesStopped: z.literal(true) }).parse(confirmation);
+      const run = runs.require(runId);
+      const interruption = run.interruption;
+      if (!interruption) throw new Error("Run is not interrupted");
+      if (run.result) return run.result;
+      return settleInterruptedRun(run);
+    },
+
+    async retryFinalization(runId: string) {
+      ensureOpen();
+      const run = runs.require(runId);
+      if (run.result) return run.result;
+      if (run.phase !== "finalizing" || run.interruption || active.has(runId))
+        throw new LoomError(
+          "validation",
+          "This Run is not awaiting finalization",
+        );
+      return settleInterruptedRun(run);
+    },
+  };
+}

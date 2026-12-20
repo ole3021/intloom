@@ -1,0 +1,3 @@
+Implemented the StreamQL engine and CLI, added 14 regression tests, and set `feature-registry.json` to `{"modules":["runtime"]}`. CLI argument, file-read, and JSON errors use `QUERY_TYPE_ERROR`, as does a numeric `SUM` overflow.
+
+All 14 tests passed on Node.js 26.13.0 using a temporary parser stub that returned known ASTs. I removed the stub and verified cleanup. End-to-end SQL parsing remains unverified until the independent parser is integrated.

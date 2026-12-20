@@ -1,0 +1,23 @@
+{
+  "name": "integrator-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:01:50.843Z",
+  "duration_ms": 187829,
+  "exit_code": 0,
+  "thread_id": "01a260e7-73d6-76c3-8973-5cf1009b0806",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 20,
+  "usage": {
+    "input_tokens": 466137,
+    "cached_input_tokens": 418048,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 6056,
+    "reasoning_output_tokens": 1939
+  },
+  "final": "Integrated the StreamQL parser, engine, and CLI. The README includes runnable API and CLI examples and documents how missing fields and nulls behave.\n\nAll 23 tests passed under both Bun 1.4.4 and Node.js 26.13.0. A separate Node query check also passed.\n\n**One merge step remains.** `feature-registry.json` contains both `parser` and `runtime`, but the read-only `.git` directory prevented Git from staging the resolution. Git still reports the file as unmerged, so `delivery.json` records `agentReportedSuccess` as `false`.",
+  "errors": []
+}

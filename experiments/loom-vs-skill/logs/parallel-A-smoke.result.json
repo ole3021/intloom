@@ -1,0 +1,54 @@
+{
+  "caseId": "parallel-agents",
+  "groupId": "A",
+  "runId": "parallel-A-smoke",
+  "phase": "smoke",
+  "evidenceLevel": "deterministic_git_coordination",
+  "model": null,
+  "configuration": {
+    "workerCount": 3,
+    "modelCalls": 0,
+    "retryBudgetPerPush": 8,
+    "isolation": "independent git clones; same host filesystem; not containers",
+    "interruption": "SIGTERM after persisted claim; fresh worker process resumes"
+  },
+  "tokenUsage": {
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  "executionTimeMs": 917.6795,
+  "toolCalls": null,
+  "toolCallsNote": "The script invokes local Git and Node; per-command counts were not instrumented.",
+  "runtimeReportedSuccess": true,
+  "internalAcceptanceResult": {
+    "passed": 3,
+    "total": 3,
+    "kind": "module smoke checks"
+  },
+  "independentEvaluationResult": {
+    "success": true,
+    "passed": 6,
+    "total": 6,
+    "kind": "external integration tests"
+  },
+  "failureReason": null,
+  "humanIntervention": 0,
+  "cost": {
+    "modelUsd": 0,
+    "totalUsd": null,
+    "note": "No model calls; host compute and authoring costs not monetized."
+  },
+  "pushRejections": 8,
+  "rebaseRetries": 8,
+  "recoverySuccess": true,
+  "recoveryIsAgentContextRecovery": false,
+  "initialGitSha": "2ae6bfcde423e56993c1817b156f5eec2fe22d64",
+  "finalGitSha": "00dab67c63bb266f769fe849cf576f74828baa77",
+  "artifacts": {
+    "workDirectory": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/loom-parallel-dSEQWz",
+    "events": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/parallel-A-smoke.jsonl",
+    "evaluation": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/parallel-A-smoke.tap",
+    "history": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/parallel-A-smoke.git-log.txt",
+    "artifactDirectory": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/parallel-A-smoke.artifact"
+  }
+}

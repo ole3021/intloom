@@ -1,0 +1,101 @@
+{
+  "trial_id": "formal-B-skill-03",
+  "group_id": "skill",
+  "case_id": "B",
+  "repetition": 3,
+  "opaque_id": "844498f6d74c4209",
+  "status": "running",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T18:37:44.981Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-844498f6d74c4209-nysjBG",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": []
+  },
+  "product_inventory_before": [
+    {
+      "path": ".gitignore",
+      "sha256": "1b771329296a2734a56e5336a0002bc5cca099e69535b447b0896a60075ef4ba",
+      "size": 57
+    },
+    {
+      "path": "feature-list.json",
+      "sha256": "e46d3e20eab52655602ff6eac5e1c304baeb7d0ec4630efb88e10c23f4e6663b",
+      "size": 10854
+    },
+    {
+      "path": "init.sh",
+      "sha256": "023d1e2684ed884fbd512177cc8b3d5007df5195f0bf3401ecf13c145ca0a3a7",
+      "size": 415
+    },
+    {
+      "path": "package.json",
+      "sha256": "343517be6f6120fb4d8e4b29e57ac7475f46b8d542a13567c5d072f0d35e9b90",
+      "size": 160
+    },
+    {
+      "path": "progress.md",
+      "sha256": "ba8f2cdb7842b112943852e65d02a3ef5168d559d9977a7ee2b1583fb057f575",
+      "size": 11333
+    },
+    {
+      "path": "README.md",
+      "sha256": "c9c08b049a770f2f5cc14d0ee580a56f74450f4cda0ce645dc328daad08edc0f",
+      "size": 5335
+    },
+    {
+      "path": "src/cli.mjs",
+      "sha256": "c0f1a9bd77ef92a73035eddf6f93e917b0af95986d25406684547e8718924fad",
+      "size": 1806
+    },
+    {
+      "path": "src/issues.mjs",
+      "sha256": "9213a55d74b31e5431ffa084c93d6a53262b71d1be3c4e2248114fdcf0c2390d",
+      "size": 6214
+    },
+    {
+      "path": "src/store.mjs",
+      "sha256": "93108c814fda40e25c41377b73ed2f65a356c2ba556f4bb3aa955bf16f57f43e",
+      "size": 2479
+    },
+    {
+      "path": "tests/cli.test.mjs",
+      "sha256": "b2e46faf4fe6e2c73da247bb1c9aedd91ba412cf64ff7b0729ba50f2ce326510",
+      "size": 2496
+    },
+    {
+      "path": "tests/dependencies.test.mjs",
+      "sha256": "a3704173c474f66032327c1579d8eeb8067ca84999cdf1832c498e589d512ae0",
+      "size": 5541
+    },
+    {
+      "path": "tests/helpers.mjs",
+      "sha256": "16c1b6fcca1d05950c9a3a242e54ef6caffdc869490d395135595b0f5ed40853",
+      "size": 1574
+    },
+    {
+      "path": "tests/issues.test.mjs",
+      "sha256": "900083446375170a4b420b052d5b759e6f428becbb80994c132797e2657da7f3",
+      "size": 7855
+    },
+    {
+      "path": "tests/scaffold.test.mjs",
+      "sha256": "ebcb3bd6143eeb431c7ded01eb1b5c70aac870a544021a79a7b331d9edb3af19",
+      "size": 935
+    },
+    {
+      "path": "tests/snapshots.test.mjs",
+      "sha256": "dfc3e1e058f74b079f84fd622ef354d530e9f414e62c4010d4b8bf9e96625f81",
+      "size": 4795
+    },
+    {
+      "path": "tests/storage.test.mjs",
+      "sha256": "7432559f626e70015a1f184bc6262c4e2968cd0041d417a2cf0789463973aaf6",
+      "size": 6660
+    }
+  ],
+  "screenshot_count": 0
+}

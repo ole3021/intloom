@@ -1,0 +1,13 @@
+{
+  "agentReportedSuccess": false,
+  "testsRun": [
+    "node --test tests/parser.test.mjs (10 passed)",
+    "node --test tests/engine.test.mjs (11 passed)",
+    "node --test tests/cli.test.mjs (4 passed)",
+    "npm --offline test (25 passed on Node.js v26.13.0)",
+    "Verified that the feature registry contains both modules and ran the README CLI example against its sample data."
+  ],
+  "knownLimitations": [
+    "The working-tree conflict in feature-registry.json is resolved. Git still reports it as unmerged because the sandbox prevents git add from writing .git/index.lock."
+  ]
+}

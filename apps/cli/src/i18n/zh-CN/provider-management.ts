@@ -1,0 +1,25 @@
+import type { providerManagement as english } from "../en/provider-management.ts";
+
+export const providerManagement: typeof english = {
+  applyTo: "选用范围",
+  use: "g 选用",
+  enabled: "m 启用清单",
+  search: "按名称、模板或 ID 搜索连接",
+  builtin: "共享目录",
+  manual: "手填",
+  extra: (count: number) => `另有 ${count} 个手填`,
+  direct: "直接引用",
+  inherited: "此处继承",
+  none: "已查范围内未发现",
+  checked: (areas: string) => `只检查了${areas}，其他位置未检查。`,
+  unchanged: "保留现有引用。失效的引用需要修复或更换。",
+  target: "确认更改连接目标？所有使用该连接的位置都可能需要重新授权。",
+  readonly: "仅供查看。请同步此账号后再编辑。",
+  filter: "f 筛选",
+  referenced: "已引用",
+  window: "上下文",
+  subset: "未来新增的目录模型将不再自动启用。",
+  disabled: "停用",
+  empty: "将停用全部模型。",
+  discarded: "移除模型自定义资料",
+};

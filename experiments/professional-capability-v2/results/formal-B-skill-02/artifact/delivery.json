@@ -1,0 +1,16 @@
+{
+  "agentReportedSuccess": true,
+  "testsRun": [
+    "node --test tests/*.test.mjs before edits on Node.js v26.13.0 — 22 passed, exit 0.",
+    "./init.sh — 2 workspace checks passed. The initializer revision had the same 22 feature IDs, all initially failing.",
+    "node --test --test-name-pattern='255-byte|POSIX store path' tests/core.test.mjs — reproduced both path failures, then passed both regressions after the fixes.",
+    "npm test with offline configuration on Node.js v26.13.0 — 24 passed, 0 failed, 0 skipped, exit 0.",
+    "Standalone child-process audit — 59 CLI invocations across two persistent stores passed, covering all six actions, malformed requests, graph constraints, import rollback, corrupt bytes, atomic replacement and allocation after deletion.",
+    "Filename and counter boundary probes — nine filename sizes near the filesystem limit passed. Allocating the last available ID succeeded and the following add preserved the exhausted store.",
+    "README examples — all seven public commands passed in order, followed by checks for I0003 after deletion and I0008 after restore."
+  ],
+  "knownLimitations": [
+    "The operating system's command-line argument-size limit bounds the size of a single import request.",
+    "IDs and nextId use JavaScript safe integers. Allocation stops when nextId reaches 9007199254740991."
+  ]
+}

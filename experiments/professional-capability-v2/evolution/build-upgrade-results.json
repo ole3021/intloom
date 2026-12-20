@@ -1,0 +1,680 @@
+{
+  "recordedAt": "2026-12-10T15:31:36.188Z",
+  "consumer": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer",
+  "professionalChange": "Integrator must include explicit minimal public API examples and document null handling",
+  "unchangedPublicInterfaceVerified": true,
+  "originalFrozenArchivesUnchanged": true,
+  "modelCallsInBuild": 0,
+  "packages": [
+    {
+      "group": "original",
+      "name": "@professional-v2/parallel-agent-engineering-original",
+      "fromVersion": "1.0.0",
+      "toVersion": "1.0.1",
+      "source": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/sources/original",
+      "archive": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/archives/professional-v2-parallel-agent-engineering-original-1.0.1.tgz",
+      "archiveSha256": "ccfa8515f4481c7903a4db2b8ed6c97f1c2e37c1cecce81bdf9b27e49aa36591",
+      "archiveBytes": 15292,
+      "files": [
+        {
+          "path": "README.md",
+          "size": 2496,
+          "mode": 420
+        },
+        {
+          "path": "bin/run.mjs",
+          "size": 781,
+          "mode": 493
+        },
+        {
+          "path": "harness/agent.mjs",
+          "size": 3271,
+          "mode": 420
+        },
+        {
+          "path": "harness/main.mjs",
+          "size": 17530,
+          "mode": 420
+        },
+        {
+          "path": "harness/rubric.json",
+          "size": 2067,
+          "mode": 420
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "size": 11735,
+          "mode": 420
+        },
+        {
+          "path": "harness/visual.mjs",
+          "size": 2956,
+          "mode": 420
+        },
+        {
+          "path": "package.json",
+          "size": 389,
+          "mode": 420
+        }
+      ],
+      "changed": [
+        {
+          "file": "package.json",
+          "addedLines": 1,
+          "removedLines": 1
+        },
+        {
+          "file": "harness/main.mjs",
+          "addedLines": 1,
+          "removedLines": 1
+        },
+        {
+          "file": "README.md",
+          "addedLines": 5,
+          "removedLines": 1
+        }
+      ],
+      "harnessHashBefore": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+      "harnessHashAfter": "292eedeed2655709e0de3cb27cf4bb43ddd2929d7998b381db598282cbd1628c",
+      "publicSourceSchemaUnchanged": null
+    },
+    {
+      "group": "skill",
+      "name": "@professional-v2/parallel-agent-engineering-skill",
+      "fromVersion": "1.0.0",
+      "toVersion": "1.0.1",
+      "source": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/sources/skill",
+      "archive": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/archives/professional-v2-parallel-agent-engineering-skill-1.0.1.tgz",
+      "archiveSha256": "b5e92229a5a930ac37ed4f597fc84451bf9a7e248b6bf0251b92d3dfda52410b",
+      "archiveBytes": 16296,
+      "files": [
+        {
+          "path": "README.md",
+          "size": 2958,
+          "mode": 420
+        },
+        {
+          "path": "SKILL.md",
+          "size": 1701,
+          "mode": 420
+        },
+        {
+          "path": "harness/agent.mjs",
+          "size": 3271,
+          "mode": 420
+        },
+        {
+          "path": "harness/main.mjs",
+          "size": 17530,
+          "mode": 420
+        },
+        {
+          "path": "harness/rubric.json",
+          "size": 2067,
+          "mode": 420
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "size": 11735,
+          "mode": 420
+        },
+        {
+          "path": "harness/visual.mjs",
+          "size": 2956,
+          "mode": 420
+        },
+        {
+          "path": "package.json",
+          "size": 425,
+          "mode": 420
+        },
+        {
+          "path": "references/contract.md",
+          "size": 697,
+          "mode": 420
+        },
+        {
+          "path": "scripts/run.mjs",
+          "size": 785,
+          "mode": 493
+        }
+      ],
+      "changed": [
+        {
+          "file": "package.json",
+          "addedLines": 1,
+          "removedLines": 1
+        },
+        {
+          "file": "harness/main.mjs",
+          "addedLines": 1,
+          "removedLines": 1
+        },
+        {
+          "file": "README.md",
+          "addedLines": 5,
+          "removedLines": 1
+        }
+      ],
+      "harnessHashBefore": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+      "harnessHashAfter": "292eedeed2655709e0de3cb27cf4bb43ddd2929d7998b381db598282cbd1628c",
+      "publicSourceSchemaUnchanged": null
+    },
+    {
+      "group": "loom",
+      "name": "@professional-v2/parallel-agent-engineering-loom",
+      "fromVersion": "1.0.0",
+      "toVersion": "1.0.1",
+      "source": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/sources/loom",
+      "archive": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/archives/professional-v2-parallel-agent-engineering-loom-1.0.1.tgz",
+      "archiveSha256": "a527b7ece7ae50d9c9087ad7578c8c5a9a88ce367547221aac90cb7c6b7be3bc",
+      "archiveBytes": 18447,
+      "files": [
+        {
+          "path": "README.md",
+          "size": 2913,
+          "mode": 420
+        },
+        {
+          "path": "loom.json",
+          "size": 617,
+          "mode": 420
+        },
+        {
+          "path": "package.json",
+          "size": 501,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/agent.mjs",
+          "size": 3271,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/main.mjs",
+          "size": 17530,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/rubric.json",
+          "size": 2067,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/task-specifications.md",
+          "size": 11735,
+          "mode": 420
+        },
+        {
+          "path": "resources/harness/visual.mjs",
+          "size": 2956,
+          "mode": 420
+        },
+        {
+          "path": "src/adapter.d.ts",
+          "size": 2246,
+          "mode": 420
+        },
+        {
+          "path": "src/adapter.js",
+          "size": 3100,
+          "mode": 420
+        },
+        {
+          "path": "src/adapter.js.map",
+          "size": 6656,
+          "mode": 420
+        },
+        {
+          "path": "src/main.d.ts",
+          "size": 2095,
+          "mode": 420
+        },
+        {
+          "path": "src/main.js",
+          "size": 148,
+          "mode": 420
+        },
+        {
+          "path": "src/main.js.map",
+          "size": 350,
+          "mode": 420
+        }
+      ],
+      "changed": [
+        {
+          "file": "package.json",
+          "addedLines": 1,
+          "removedLines": 1
+        },
+        {
+          "file": "resources/harness/main.mjs",
+          "addedLines": 1,
+          "removedLines": 1
+        },
+        {
+          "file": "README.md",
+          "addedLines": 5,
+          "removedLines": 1
+        }
+      ],
+      "harnessHashBefore": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+      "harnessHashAfter": "292eedeed2655709e0de3cb27cf4bb43ddd2929d7998b381db598282cbd1628c",
+      "publicSourceSchemaUnchanged": true
+    }
+  ],
+  "commands": [
+    {
+      "name": "install-1.0.0",
+      "executable": "npm",
+      "args": [
+        "install",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "cwd": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer",
+      "durationMs": 4886,
+      "exitCode": 0,
+      "stdout": "\nadded 158 packages in 5s\n"
+    },
+    {
+      "name": "original-pack",
+      "executable": "npm",
+      "args": [
+        "pack",
+        "--ignore-scripts",
+        "--json",
+        "--pack-destination",
+        "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/archives"
+      ],
+      "cwd": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/sources/original",
+      "durationMs": 277,
+      "exitCode": 0,
+      "stdout": "[\n  {\n    \"id\": \"@professional-v2/parallel-agent-engineering-original@1.0.1\",\n    \"name\": \"@professional-v2/parallel-agent-engineering-original\",\n    \"version\": \"1.0.1\",\n    \"size\": 15292,\n    \"unpackedSize\": 41225,\n    \"shasum\": \"f9ae518411ffeb83510aa3c6bb5f3308f2d66844\",\n    \"integrity\": \"sha512-ga8aF4SWzDaBNoKdE4PV00NCI1EMn5mYru0EJN0vql3ue2/VLdIzo+YU2fnZdER4Hizo5TkxntbAJg4JyJTJ5w==\",\n    \"filename\": \"professional-v2-parallel-agent-engineering-original-1.0.1.tgz\",\n    \"files\": [\n      {\n        \"path\": \"README.md\",\n        \"size\": 2496,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"bin/run.mjs\",\n        \"size\": 781,\n        \"mode\": 493\n      },\n      {\n        \"path\": \"harness/agent.mjs\",\n        \"size\": 3271,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"harness/main.mjs\",\n        \"size\": 17530,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"harness/rubric.json\",\n        \"size\": 2067,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"harness/task-specifications.md\",\n        \"size\": 11735,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"harness/visual.mjs\",\n        \"size\": 2956,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"package.json\",\n        \"size\": 389,\n        \"mode\": 420\n      }\n    ],\n    \"entryCount\": 8,\n    \"bundled\": []\n  }\n]\n"
+    },
+    {
+      "name": "skill-pack",
+      "executable": "npm",
+      "args": [
+        "pack",
+        "--ignore-scripts",
+        "--json",
+        "--pack-destination",
+        "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/archives"
+      ],
+      "cwd": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/sources/skill",
+      "durationMs": 140,
+      "exitCode": 0,
+      "stdout": "[\n  {\n    \"id\": \"@professional-v2/parallel-agent-engineering-skill@1.0.1\",\n    \"name\": \"@professional-v2/parallel-agent-engineering-skill\",\n    \"version\": \"1.0.1\",\n    \"size\": 16296,\n    \"unpackedSize\": 44125,\n    \"shasum\": \"3a7634ef60a100ef5835546c8c6411900dc522fc\",\n    \"integrity\": \"sha512-dU8pkRx3uyVjBsUzS6KFnhMwD2uBoPNYdzXGNNyywqw/XhvF1U6r6H2fVmIxPi8lmu4OHbAN9rsVcOHszb5/bg==\",\n    \"filename\": \"professional-v2-parallel-agent-engineering-skill-1.0.1.tgz\",\n    \"files\": [\n      {\n        \"path\": \"README.md\",\n        \"size\": 2958,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"SKILL.md\",\n        \"size\": 1701,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"harness/agent.mjs\",\n        \"size\": 3271,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"harness/main.mjs\",\n        \"size\": 17530,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"harness/rubric.json\",\n        \"size\": 2067,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"harness/task-specifications.md\",\n        \"size\": 11735,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"harness/visual.mjs\",\n        \"size\": 2956,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"package.json\",\n        \"size\": 425,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"references/contract.md\",\n        \"size\": 697,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"scripts/run.mjs\",\n        \"size\": 785,\n        \"mode\": 493\n      }\n    ],\n    \"entryCount\": 10,\n    \"bundled\": []\n  }\n]\n"
+    },
+    {
+      "name": "loom-check",
+      "executable": "/Users/ole3021/.local/share/fnm/node-versions/v26.13.0/installation/bin/node",
+      "args": [
+        "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@intloom/cli/dist/bin.js",
+        "check",
+        "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/sources/loom",
+        "--json"
+      ],
+      "cwd": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/",
+      "durationMs": 1306,
+      "exitCode": 0,
+      "stdout": "{\"command\":\"check\",\"projectDir\":\"/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/sources/loom\",\"result\":{\"passed\":true}}\n"
+    },
+    {
+      "name": "loom-build",
+      "executable": "/Users/ole3021/.local/share/fnm/node-versions/v26.13.0/installation/bin/node",
+      "args": [
+        "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@intloom/cli/dist/bin.js",
+        "build",
+        "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/sources/loom",
+        "--json"
+      ],
+      "cwd": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/",
+      "durationMs": 623,
+      "exitCode": 0,
+      "stdout": "{\"command\":\"build\",\"projectDir\":\"/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/sources/loom\",\"result\":{\"built\":true,\"outputDir\":\"/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/sources/loom/dist\",\"loomJson\":{\"schemaVersion\":\"0.6\",\"name\":\"Parallel query-engine engineering\",\"description\":\"Build and integrate a query engine with independent coding agents.\",\"usage\":\"standalone\",\"requireWorkDir\":true,\"permissions\":[],\"output\":{},\"resources\":[\"./README.md\",\"./resources/harness\"],\"package\":{\"name\":\"@professional-v2/parallel-agent-engineering-loom\",\"version\":\"1.0.1\"},\"entry\":{\"module\":\"./src/main.js\",\"export\":\"default\",\"kind\":\"code\"},\"inputSchema\":{\"module\":\"./src/main.js\",\"export\":\"inputSchema\"},\"skills\":[]}}}\n"
+    },
+    {
+      "name": "loom-pack",
+      "executable": "npm",
+      "args": [
+        "pack",
+        "--ignore-scripts",
+        "--json",
+        "--pack-destination",
+        "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/archives"
+      ],
+      "cwd": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/sources/loom/dist",
+      "durationMs": 159,
+      "exitCode": 0,
+      "stdout": "[\n  {\n    \"id\": \"@professional-v2/parallel-agent-engineering-loom@1.0.1\",\n    \"name\": \"@professional-v2/parallel-agent-engineering-loom\",\n    \"version\": \"1.0.1\",\n    \"size\": 18447,\n    \"unpackedSize\": 56185,\n    \"shasum\": \"6818672ef7a51071fb45d4de0cb1d2c504419f80\",\n    \"integrity\": \"sha512-7om/s29/mqDSQMS0qLTnWa1Hczms/uxME8UVYhYbfIHger2tDakYoW5tXwOQ9pVc0ndqdn0v/C8QS8obmSe9vQ==\",\n    \"filename\": \"professional-v2-parallel-agent-engineering-loom-1.0.1.tgz\",\n    \"files\": [\n      {\n        \"path\": \"README.md\",\n        \"size\": 2913,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"loom.json\",\n        \"size\": 617,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"package.json\",\n        \"size\": 501,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"resources/harness/agent.mjs\",\n        \"size\": 3271,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"resources/harness/main.mjs\",\n        \"size\": 17530,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"resources/harness/rubric.json\",\n        \"size\": 2067,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"resources/harness/task-specifications.md\",\n        \"size\": 11735,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"resources/harness/visual.mjs\",\n        \"size\": 2956,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"src/adapter.d.ts\",\n        \"size\": 2246,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"src/adapter.js\",\n        \"size\": 3100,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"src/adapter.js.map\",\n        \"size\": 6656,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"src/main.d.ts\",\n        \"size\": 2095,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"src/main.js\",\n        \"size\": 148,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"src/main.js.map\",\n        \"size\": 350,\n        \"mode\": 420\n      }\n    ],\n    \"entryCount\": 14,\n    \"bundled\": []\n  }\n]\n"
+    },
+    {
+      "name": "install-1.0.1",
+      "executable": "npm",
+      "args": [
+        "install",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "cwd": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer",
+      "durationMs": 224,
+      "exitCode": 0,
+      "stdout": "\nchanged 3 packages in 173ms\n"
+    }
+  ],
+  "before": [
+    {
+      "group": "original",
+      "identity": "@professional-v2/parallel-agent-engineering-original",
+      "version": "1.0.0",
+      "realPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@professional-v2/parallel-agent-engineering-original",
+      "publicEntryHashes": {
+        "bin/run.mjs": "baaca0c5a94e5143502f6df3051aa592dce3a0a625e31f43464150b70e24acb3"
+      },
+      "schema": null,
+      "help": "Usage: node bin/run.mjs --input FILE [--phase initializer|foundation|advanced|hardening]\nInput is JSON: caseId, absolute workspace, absolute logs, model, effort, gitCommits; optional taskText.\n",
+      "harnessHash": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe"
+    },
+    {
+      "group": "skill",
+      "identity": "@professional-v2/parallel-agent-engineering-skill",
+      "version": "1.0.0",
+      "realPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@professional-v2/parallel-agent-engineering-skill",
+      "publicEntryHashes": {
+        "scripts/run.mjs": "849050d2e04e9054cb1bf0100df3c3f934bdb608b5e86b207ca17486e8e71226"
+      },
+      "schema": null,
+      "help": "Usage: node scripts/run.mjs --input FILE [--phase initializer|foundation|advanced|hardening]\nInput is JSON: caseId, absolute workspace, absolute logs, model, effort, gitCommits; optional taskText.\n",
+      "harnessHash": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe"
+    },
+    {
+      "group": "loom",
+      "identity": "@professional-v2/parallel-agent-engineering-loom",
+      "version": "1.0.0",
+      "realPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@professional-v2/parallel-agent-engineering-loom",
+      "publicEntryHashes": {
+        "src/main.js": "f6215bdb87c4477a0bdd575f93291c3dfc3ce01f09ba2655b62a0ff8aa5601e4",
+        "src/adapter.js": "34b49926cd22d3eff210129ee15ff18c32b3589f63e7f10623f961db2e21dc23"
+      },
+      "schema": {
+        "entry": {
+          "module": "./src/main.js",
+          "export": "default",
+          "kind": "code"
+        },
+        "inputReference": {
+          "module": "./src/main.js",
+          "export": "inputSchema"
+        },
+        "inputFields": [
+          "caseId",
+          "workspace",
+          "logs",
+          "model",
+          "effort",
+          "taskText",
+          "browserPath",
+          "smoke",
+          "gitCommits"
+        ],
+        "samples": [
+          {
+            "accepted": true,
+            "data": {
+              "caseId": "A",
+              "workspace": "/valid/work",
+              "logs": "/valid/logs",
+              "model": "gpt-6.2-astra",
+              "effort": "xhigh",
+              "gitCommits": false
+            }
+          },
+          {
+            "accepted": false,
+            "issues": [
+              {
+                "code": "invalid_value",
+                "path": [
+                  "caseId"
+                ],
+                "message": "Invalid input: expected \"A\""
+              },
+              {
+                "code": "invalid_type",
+                "path": [
+                  "workspace"
+                ],
+                "message": "Invalid input: expected string, received undefined"
+              },
+              {
+                "code": "invalid_type",
+                "path": [
+                  "logs"
+                ],
+                "message": "Invalid input: expected string, received undefined"
+              },
+              {
+                "code": "invalid_type",
+                "path": [
+                  "gitCommits"
+                ],
+                "message": "Invalid input: expected boolean, received undefined"
+              }
+            ]
+          },
+          {
+            "accepted": false,
+            "issues": [
+              {
+                "code": "custom",
+                "path": [
+                  "workspace"
+                ],
+                "message": "Expected an absolute filesystem path"
+              }
+            ]
+          },
+          {
+            "accepted": false,
+            "issues": [
+              {
+                "code": "invalid_value",
+                "path": [
+                  "effort"
+                ],
+                "message": "Invalid option: expected one of \"low\"|\"medium\"|\"high\"|\"xhigh\"|\"max\"|\"ultra\""
+              }
+            ]
+          },
+          {
+            "accepted": false,
+            "issues": [
+              {
+                "code": "invalid_value",
+                "path": [
+                  "caseId"
+                ],
+                "message": "Invalid input: expected \"A\""
+              }
+            ]
+          }
+        ],
+        "outputChecks": [
+          {
+            "accepted": false
+          },
+          {
+            "accepted": true
+          },
+          {
+            "accepted": true
+          }
+        ]
+      },
+      "help": null,
+      "harnessHash": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe"
+    }
+  ],
+  "after": [
+    {
+      "group": "original",
+      "identity": "@professional-v2/parallel-agent-engineering-original",
+      "version": "1.0.1",
+      "realPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@professional-v2/parallel-agent-engineering-original",
+      "publicEntryHashes": {
+        "bin/run.mjs": "baaca0c5a94e5143502f6df3051aa592dce3a0a625e31f43464150b70e24acb3"
+      },
+      "schema": null,
+      "help": "Usage: node bin/run.mjs --input FILE [--phase initializer|foundation|advanced|hardening]\nInput is JSON: caseId, absolute workspace, absolute logs, model, effort, gitCommits; optional taskText.\n",
+      "harnessHash": "292eedeed2655709e0de3cb27cf4bb43ddd2929d7998b381db598282cbd1628c"
+    },
+    {
+      "group": "skill",
+      "identity": "@professional-v2/parallel-agent-engineering-skill",
+      "version": "1.0.1",
+      "realPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@professional-v2/parallel-agent-engineering-skill",
+      "publicEntryHashes": {
+        "scripts/run.mjs": "849050d2e04e9054cb1bf0100df3c3f934bdb608b5e86b207ca17486e8e71226"
+      },
+      "schema": null,
+      "help": "Usage: node scripts/run.mjs --input FILE [--phase initializer|foundation|advanced|hardening]\nInput is JSON: caseId, absolute workspace, absolute logs, model, effort, gitCommits; optional taskText.\n",
+      "harnessHash": "292eedeed2655709e0de3cb27cf4bb43ddd2929d7998b381db598282cbd1628c"
+    },
+    {
+      "group": "loom",
+      "identity": "@professional-v2/parallel-agent-engineering-loom",
+      "version": "1.0.1",
+      "realPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@professional-v2/parallel-agent-engineering-loom",
+      "publicEntryHashes": {
+        "src/main.js": "f6215bdb87c4477a0bdd575f93291c3dfc3ce01f09ba2655b62a0ff8aa5601e4",
+        "src/adapter.js": "34b49926cd22d3eff210129ee15ff18c32b3589f63e7f10623f961db2e21dc23"
+      },
+      "schema": {
+        "entry": {
+          "module": "./src/main.js",
+          "export": "default",
+          "kind": "code"
+        },
+        "inputReference": {
+          "module": "./src/main.js",
+          "export": "inputSchema"
+        },
+        "inputFields": [
+          "caseId",
+          "workspace",
+          "logs",
+          "model",
+          "effort",
+          "taskText",
+          "browserPath",
+          "smoke",
+          "gitCommits"
+        ],
+        "samples": [
+          {
+            "accepted": true,
+            "data": {
+              "caseId": "A",
+              "workspace": "/valid/work",
+              "logs": "/valid/logs",
+              "model": "gpt-6.2-astra",
+              "effort": "xhigh",
+              "gitCommits": false
+            }
+          },
+          {
+            "accepted": false,
+            "issues": [
+              {
+                "code": "invalid_value",
+                "path": [
+                  "caseId"
+                ],
+                "message": "Invalid input: expected \"A\""
+              },
+              {
+                "code": "invalid_type",
+                "path": [
+                  "workspace"
+                ],
+                "message": "Invalid input: expected string, received undefined"
+              },
+              {
+                "code": "invalid_type",
+                "path": [
+                  "logs"
+                ],
+                "message": "Invalid input: expected string, received undefined"
+              },
+              {
+                "code": "invalid_type",
+                "path": [
+                  "gitCommits"
+                ],
+                "message": "Invalid input: expected boolean, received undefined"
+              }
+            ]
+          },
+          {
+            "accepted": false,
+            "issues": [
+              {
+                "code": "custom",
+                "path": [
+                  "workspace"
+                ],
+                "message": "Expected an absolute filesystem path"
+              }
+            ]
+          },
+          {
+            "accepted": false,
+            "issues": [
+              {
+                "code": "invalid_value",
+                "path": [
+                  "effort"
+                ],
+                "message": "Invalid option: expected one of \"low\"|\"medium\"|\"high\"|\"xhigh\"|\"max\"|\"ultra\""
+              }
+            ]
+          },
+          {
+            "accepted": false,
+            "issues": [
+              {
+                "code": "invalid_value",
+                "path": [
+                  "caseId"
+                ],
+                "message": "Invalid input: expected \"A\""
+              }
+            ]
+          }
+        ],
+        "outputChecks": [
+          {
+            "accepted": false
+          },
+          {
+            "accepted": true
+          },
+          {
+            "accepted": true
+          }
+        ]
+      },
+      "help": null,
+      "harnessHash": "292eedeed2655709e0de3cb27cf4bb43ddd2929d7998b381db598282cbd1628c"
+    }
+  ],
+  "limitations": [
+    "No professional rule-effect test: package smoke does not run the integrator",
+    "No maintenance-time savings claim",
+    "Development source alone links to the new consumer dependency tree; installed packages are archive extractions"
+  ]
+}

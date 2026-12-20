@@ -1,0 +1,23 @@
+{
+  "name": "smoke-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:16:15.223Z",
+  "duration_ms": 17193,
+  "exit_code": 0,
+  "thread_id": "01a26086-c7a3-7420-b8e3-b9171bcdaf0f",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 1,
+  "usage": {
+    "input_tokens": 42541,
+    "cached_input_tokens": 27136,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 233,
+    "reasoning_output_tokens": 0
+  },
+  "final": "Smoke test passed. Node.js verified that [smoke-marker.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/smoke-A-skill-01/project/smoke-marker.json) contains `{\"ready\":true}`.",
+  "errors": []
+}

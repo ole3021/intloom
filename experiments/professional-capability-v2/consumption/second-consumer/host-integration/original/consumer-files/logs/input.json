@@ -1,0 +1,9 @@
+{
+  "caseId": "A",
+  "workspace": "/tmp/professional-v2-host-integration-consumer-IKz1QF/original/work",
+  "logs": "/tmp/professional-v2-host-integration-consumer-IKz1QF/original/logs",
+  "model": "gpt-6.2-astra",
+  "effort": "xhigh",
+  "gitCommits": false,
+  "smoke": true
+}

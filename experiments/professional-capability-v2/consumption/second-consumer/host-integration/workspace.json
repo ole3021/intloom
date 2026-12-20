@@ -1,0 +1,11 @@
+{
+  "base": "/tmp/professional-v2-host-integration-consumer-IKz1QF",
+  "startedAt": "2026-12-10T15:26:19.166Z",
+  "model": "gpt-6.2-astra",
+  "reasoningEffort": "xhigh",
+  "consumersConcurrent": 1,
+  "auth": "ChatGPT (codex login status observed)",
+  "formalProfessionalTask": false,
+  "outerSandbox": "danger-full-access",
+  "comparison": "Separate host-integration paired probe; preserves first workspace-write failures"
+}

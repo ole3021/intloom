@@ -1,0 +1,23 @@
+{
+  "name": "evaluator-0-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T18:19:41.303Z",
+  "duration_ms": 159150,
+  "exit_code": 0,
+  "thread_id": "01a2612e-b7dc-7043-9840-93f19eb25422",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 29,
+  "usage": {
+    "input_tokens": 453730,
+    "cached_input_tokens": 407808,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 5828,
+    "reasoning_output_tokens": 1836
+  },
+  "final": "**Changes requested.** Saving an edit erased an unfinished new-task draft. Switching the planning week during an edit and then cancelling also changed the draft’s assigned week.\n\nAll 17 project tests passed. The visual score was **4.75/5**. Professional and usability scores remain `null` pending browser evidence for editing, filtering, and CSV download. Independent Node checks covered those handlers and reproduced the draft loss.\n\nWrote and validated [review-0.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-202/project/review-0.json).",
+  "errors": []
+}

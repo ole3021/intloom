@@ -1,0 +1,27 @@
+{
+  "id": "smoke-C-skill-101",
+  "case_id": "C",
+  "group_id": "skill",
+  "repetition": 1,
+  "cohort": "browser-host-v1",
+  "distribution": {
+    "name": "@professional-v2/planner-generator-evaluator-skill",
+    "version": "1.0.1",
+    "manifest_sha256": "faf0e17ff78d9d8e0eee528048d54c75a99cc5afa19dca242ce8f7fc9e002916",
+    "harness_sha256": "5c22c5bf7b0337580d091cda60ef119e2c6f3570ef36c72881939db7546c9a24",
+    "visual_sha256": "f44e3273d15b82b0c5dc1b6e8454055ae126c47679fa9b4a98de9641e8027897"
+  },
+  "execution_type": "real_model_smoke",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T16:58:59.220Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-skill-101/project",
+  "package": "/tmp/intloom-v2-c-host-browser-1.0.1-D9KPqq/node_modules/@professional-v2/planner-generator-evaluator-skill",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 0,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": null
+}

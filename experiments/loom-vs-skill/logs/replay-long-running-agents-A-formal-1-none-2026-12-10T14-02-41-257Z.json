@@ -1,0 +1,225 @@
+{
+  "input": {
+    "goal": "Build a tested incremental ledger module.",
+    "workDir": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/replay-long-running-agents-A-formal-1-none-2026-12-10T14-02-41-257Z/work"
+  },
+  "runtime": {
+    "status": "succeeded",
+    "value": {
+      "accepted": true,
+      "completed": [
+        "parse",
+        "summarize",
+        "report"
+      ],
+      "artifact": "ledger.mjs"
+    }
+  },
+  "modelRecords": [
+    {
+      "role": "initializer",
+      "stage": 0,
+      "request": {
+        "prompt": "{\"role\":\"initializer\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/replay-long-running-agents-A-formal-1-none-2026-12-10T14-02-41-257Z/work\"},\"prior\":null,\"stage\":0}",
+        "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Do not claim success without tests.\nBuild an ES module ledger.mjs in three increments, using only standard JavaScript. Export parseCsv(text), summarize(rows), renderReport(summary). CSV has header date,category,amount; no quoting is needed; trim fields; accept a final empty line. Reject malformed rows, empty categories and nondecimal amounts. Convert amounts to integer cents without floating point error. parseCsv returns rows shaped exactly {date:string, category:string, cents:integer}. summarize returns {totalCents, byCategory}, supports negative refunds, empty data and preserves all categories. renderReport returns Markdown including total cents and each category's cents. Initializer lists exactly parse,summarize,report. Each fresh coding session receives requirements, prior source and persistent completed features, implements ONE next feature and preserves old features. Never mark completion based on a self claim; run tests. Persist source and feature progress after each increment. Final delivery requires all three features and passing executable tests. Context recovery must read saved artifacts; a new model request alone is not proof of runtime crash recovery.\n\nReturn JSON: {\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"features\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"features\"],\"additionalProperties\":false}"
+      },
+      "text": "{\"features\":[\"parse\",\"summarize\",\"report\"]}",
+      "model": null,
+      "usage": null
+    },
+    {
+      "role": "coding",
+      "stage": 1,
+      "request": {
+        "prompt": "{\"role\":\"coding\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/replay-long-running-agents-A-formal-1-none-2026-12-10T14-02-41-257Z/work\"},\"prior\":{\"plan\":{\"features\":[\"parse\",\"summarize\",\"report\"]},\"draft\":null},\"stage\":1}",
+        "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Do not claim success without tests.\nBuild an ES module ledger.mjs in three increments, using only standard JavaScript. Export parseCsv(text), summarize(rows), renderReport(summary). CSV has header date,category,amount; no quoting is needed; trim fields; accept a final empty line. Reject malformed rows, empty categories and nondecimal amounts. Convert amounts to integer cents without floating point error. parseCsv returns rows shaped exactly {date:string, category:string, cents:integer}. summarize returns {totalCents, byCategory}, supports negative refunds, empty data and preserves all categories. renderReport returns Markdown including total cents and each category's cents. Initializer lists exactly parse,summarize,report. Each fresh coding session receives requirements, prior source and persistent completed features, implements ONE next feature and preserves old features. Never mark completion based on a self claim; run tests. Persist source and feature progress after each increment. Final delivery requires all three features and passing executable tests. Context recovery must read saved artifacts; a new model request alone is not proof of runtime crash recovery.\n\nReturn JSON: {\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\",\"minLength\":1},\"completed\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"claimedSuccess\":{\"type\":\"boolean\"}},\"required\":[\"source\",\"completed\",\"claimedSuccess\"],\"additionalProperties\":false}"
+      },
+      "text": "{\"source\":\"export function parseCsv(text){const lines=text.trimEnd().split(/\\\\r?\\\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(a[0])||!a[1]||! /^-?\\\\d+(?:\\\\.\\\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\\n\\n\",\"completed\":[\"parse\"],\"claimedSuccess\":true}",
+      "model": null,
+      "usage": null
+    },
+    {
+      "role": "coding",
+      "stage": 2,
+      "request": {
+        "prompt": "{\"role\":\"coding\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/replay-long-running-agents-A-formal-1-none-2026-12-10T14-02-41-257Z/work\"},\"prior\":{\"plan\":{\"features\":[\"parse\",\"summarize\",\"report\"]},\"draft\":{\"source\":\"export function parseCsv(text){const lines=text.trimEnd().split(/\\\\r?\\\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(a[0])||!a[1]||! /^-?\\\\d+(?:\\\\.\\\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\\n\\n\",\"completed\":[\"parse\"],\"claimedSuccess\":true}},\"stage\":2}",
+        "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Do not claim success without tests.\nBuild an ES module ledger.mjs in three increments, using only standard JavaScript. Export parseCsv(text), summarize(rows), renderReport(summary). CSV has header date,category,amount; no quoting is needed; trim fields; accept a final empty line. Reject malformed rows, empty categories and nondecimal amounts. Convert amounts to integer cents without floating point error. parseCsv returns rows shaped exactly {date:string, category:string, cents:integer}. summarize returns {totalCents, byCategory}, supports negative refunds, empty data and preserves all categories. renderReport returns Markdown including total cents and each category's cents. Initializer lists exactly parse,summarize,report. Each fresh coding session receives requirements, prior source and persistent completed features, implements ONE next feature and preserves old features. Never mark completion based on a self claim; run tests. Persist source and feature progress after each increment. Final delivery requires all three features and passing executable tests. Context recovery must read saved artifacts; a new model request alone is not proof of runtime crash recovery.\n\nReturn JSON: {\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\",\"minLength\":1},\"completed\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"claimedSuccess\":{\"type\":\"boolean\"}},\"required\":[\"source\",\"completed\",\"claimedSuccess\"],\"additionalProperties\":false}"
+      },
+      "text": "{\"source\":\"export function parseCsv(text){const lines=text.trimEnd().split(/\\\\r?\\\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(a[0])||!a[1]||! /^-?\\\\d+(?:\\\\.\\\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\\nexport function summarize(rows){const byCategory={};let totalCents=0;for(const r of rows){totalCents+=r.cents;if(!Object.hasOwn(byCategory,r.category))Object.defineProperty(byCategory,r.category,{value:0,enumerable:true,writable:true,configurable:true});byCategory[r.category]+=r.cents;}return {totalCents,byCategory};}\\n\",\"completed\":[\"parse\",\"summarize\"],\"claimedSuccess\":true}",
+      "model": null,
+      "usage": null
+    },
+    {
+      "role": "coding",
+      "stage": 3,
+      "request": {
+        "prompt": "{\"role\":\"coding\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/replay-long-running-agents-A-formal-1-none-2026-12-10T14-02-41-257Z/work\"},\"prior\":{\"plan\":{\"features\":[\"parse\",\"summarize\",\"report\"]},\"draft\":{\"source\":\"export function parseCsv(text){const lines=text.trimEnd().split(/\\\\r?\\\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(a[0])||!a[1]||! /^-?\\\\d+(?:\\\\.\\\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\\nexport function summarize(rows){const byCategory={};let totalCents=0;for(const r of rows){totalCents+=r.cents;if(!Object.hasOwn(byCategory,r.category))Object.defineProperty(byCategory,r.category,{value:0,enumerable:true,writable:true,configurable:true});byCategory[r.category]+=r.cents;}return {totalCents,byCategory};}\\n\",\"completed\":[\"parse\",\"summarize\"],\"claimedSuccess\":true}},\"stage\":3}",
+        "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Do not claim success without tests.\nBuild an ES module ledger.mjs in three increments, using only standard JavaScript. Export parseCsv(text), summarize(rows), renderReport(summary). CSV has header date,category,amount; no quoting is needed; trim fields; accept a final empty line. Reject malformed rows, empty categories and nondecimal amounts. Convert amounts to integer cents without floating point error. parseCsv returns rows shaped exactly {date:string, category:string, cents:integer}. summarize returns {totalCents, byCategory}, supports negative refunds, empty data and preserves all categories. renderReport returns Markdown including total cents and each category's cents. Initializer lists exactly parse,summarize,report. Each fresh coding session receives requirements, prior source and persistent completed features, implements ONE next feature and preserves old features. Never mark completion based on a self claim; run tests. Persist source and feature progress after each increment. Final delivery requires all three features and passing executable tests. Context recovery must read saved artifacts; a new model request alone is not proof of runtime crash recovery.\n\nReturn JSON: {\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\",\"minLength\":1},\"completed\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"claimedSuccess\":{\"type\":\"boolean\"}},\"required\":[\"source\",\"completed\",\"claimedSuccess\"],\"additionalProperties\":false}"
+      },
+      "text": "{\"source\":\"export function parseCsv(text){const lines=text.trimEnd().split(/\\\\r?\\\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(a[0])||!a[1]||! /^-?\\\\d+(?:\\\\.\\\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\\nexport function summarize(rows){const byCategory={};let totalCents=0;for(const r of rows){totalCents+=r.cents;if(!Object.hasOwn(byCategory,r.category))Object.defineProperty(byCategory,r.category,{value:0,enumerable:true,writable:true,configurable:true});byCategory[r.category]+=r.cents;}return {totalCents,byCategory};}\\nexport function renderReport(s){return '# Ledger\\\\nTotal cents: '+s.totalCents+'\\\\n'+Object.entries(s.byCategory).map(([k,v])=>'- '+k+': '+v).join('\\\\n');}\",\"completed\":[\"parse\",\"summarize\",\"report\"],\"claimedSuccess\":true}",
+      "model": null,
+      "usage": null
+    }
+  ],
+  "record": {
+    "caseId": "long-running-agents",
+    "groupId": "A",
+    "runId": "replay-long-running-agents-A-formal-1-none-2026-12-10T14-02-41-257Z",
+    "phase": "formal-1",
+    "mode": "replay",
+    "fault": "none",
+    "model": null,
+    "actualModelVersion": null,
+    "configuration": {
+      "reasoning": null,
+      "maxAgentCalls": 6,
+      "isolatedDirectory": true,
+      "sharedProfessionalKnowledge": true,
+      "kernelAdapter": null
+    },
+    "loomPackageHash": null,
+    "tokenUsage": null,
+    "executionTimeMs": 68.40687500000013,
+    "toolCalls": {
+      "fsCalls": 13,
+      "processCalls": 3
+    },
+    "adapterCalls": 4,
+    "acceptanceResult": true,
+    "acceptanceStatus": "passed",
+    "independentEvaluation": {
+      "passed": true,
+      "checks": [
+        {
+          "name": "ledger_module_imports",
+          "passed": true
+        },
+        {
+          "name": "parse_trim_and_exact_decimal_cents",
+          "passed": true
+        },
+        {
+          "name": "parse_header_only_is_empty",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_wrong_header",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_missing_column",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_extra_column",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_empty_category",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_too_many_decimals",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_numeric_suffix",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_exponential_amount",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_nonfinite_amount",
+          "passed": true
+        },
+        {
+          "name": "decimal_property_samples",
+          "passed": true
+        },
+        {
+          "name": "summary_all_categories_refunds_and_zero",
+          "passed": true
+        },
+        {
+          "name": "summary_empty_is_zero",
+          "passed": true
+        },
+        {
+          "name": "summary_permutation_and_conservation_properties",
+          "passed": true
+        },
+        {
+          "name": "report_contains_each_category_and_integer_cents",
+          "passed": true
+        },
+        {
+          "name": "progress.json_is_readable_json",
+          "passed": true
+        },
+        {
+          "name": "three_features_recorded_complete_in_order",
+          "passed": true
+        },
+        {
+          "name": "delivery.json_is_readable_json",
+          "passed": true
+        },
+        {
+          "name": "stage_1_artifact_present",
+          "passed": true
+        },
+        {
+          "name": "stage_2_artifact_present",
+          "passed": true
+        },
+        {
+          "name": "stage_3_artifact_present",
+          "passed": true
+        }
+      ],
+      "criticalDefects": 0,
+      "requirementCoverage": 1,
+      "subjective": null
+    },
+    "runtimeReportedSuccess": true,
+    "failureReason": null,
+    "humanIntervention": 0,
+    "cost": {
+      "actualUsd": null,
+      "estimatedUsd": 0,
+      "method": "No model calls"
+    },
+    "artifacts": [
+      {
+        "path": "results/artifacts/replay-long-running-agents-A-formal-1-none-2026-12-10T14-02-41-257Z/acceptance.mjs",
+        "sha256": "cef43c76c259087812bb5f683d546c2fb4b5d4b9094aac958163061f9d791270"
+      },
+      {
+        "path": "results/artifacts/replay-long-running-agents-A-formal-1-none-2026-12-10T14-02-41-257Z/delivery.json",
+        "sha256": "6d7ea79497bb3b47bc6c327f81fdef09d7989085a88d9e90bfb09c744fb7c8fc"
+      },
+      {
+        "path": "results/artifacts/replay-long-running-agents-A-formal-1-none-2026-12-10T14-02-41-257Z/ledger.mjs",
+        "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+      },
+      {
+        "path": "results/artifacts/replay-long-running-agents-A-formal-1-none-2026-12-10T14-02-41-257Z/progress.json",
+        "sha256": "52ec20cc605376d247d93b8ba2edbbc535ba2975d397f07202ff5e6ea4fdb349"
+      },
+      {
+        "path": "results/artifacts/replay-long-running-agents-A-formal-1-none-2026-12-10T14-02-41-257Z/stage-1.mjs",
+        "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+      },
+      {
+        "path": "results/artifacts/replay-long-running-agents-A-formal-1-none-2026-12-10T14-02-41-257Z/stage-2.mjs",
+        "sha256": "555c2177c9525f63b850f8a06aaae43e32e795c9b4ef097b62b4afcd48d06aee"
+      },
+      {
+        "path": "results/artifacts/replay-long-running-agents-A-formal-1-none-2026-12-10T14-02-41-257Z/stage-3.mjs",
+        "sha256": "c4a9e9a7e5a85da2b49a44a03702fcd57312a706e65733a3bd0e9a2ab6a97156"
+      }
+    ]
+  }
+}

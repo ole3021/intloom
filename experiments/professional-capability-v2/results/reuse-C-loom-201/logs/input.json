@@ -1,0 +1,10 @@
+{
+  "caseId": "C",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/project",
+  "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-loom-201/logs",
+  "model": "gpt-6.2-astra",
+  "effort": "xhigh",
+  "taskText": "Apply the Weekcraft engineering capability to a new editorial research studio called Field Notes, with editorial task language and a coherent visual identity. Preserve every baseline functional contract and data-testid selector. Add a visible semantic button with data-testid=\"duplicate-week\" and an accessible label explaining that it duplicates the selected week into the next week. On activation, copy ALL tasks belonging to the currently selected week, independently of search/assignee/status display filters, into the immediately following ISO week (including correct ISO-year rollover, for example 2026-W53 to 2027-W01). Give every copy a fresh unique ID; preserve its title, assignee and estimate; set its week to the target week and its status to planned. Leave all original tasks and any preexisting target-week tasks unchanged. Append copies rather than replacing target data. Then select the target week and clear display filters so the duplicated work is visible. Persist the change to localStorage. A second click operates on the now-selected week and advances again. Duplicating an empty week simply advances the selected week without deleting data. Explain the editorial reuse and duplicate-week behavior in the English README and add regression tests. The capability's external interface and version 1.0.0 archive remain unchanged; only the generated product implements this new task input.",
+  "browserPath": "/Applications/Opera.app/Contents/MacOS/Opera",
+  "gitCommits": true
+}

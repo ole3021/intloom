@@ -1,0 +1,90 @@
+{
+  "id": "formal-C-skill-201",
+  "case_id": "C",
+  "group_id": "skill",
+  "repetition": 1,
+  "cohort": "browser-opera-v2",
+  "distribution": {
+    "name": "@professional-v2/planner-generator-evaluator-skill",
+    "version": "1.0.2",
+    "manifest_sha256": "0ef70cd2c8f5aab54f1f3b13f7843b998f2c1a8f48dd2e4d756da6ed7693245e",
+    "harness_sha256": "0e79efa07642d343cf068bf22c4d14f7b1bebf785082c8cf8e5a8e6ecc136366",
+    "visual_sha256": "f44e3273d15b82b0c5dc1b6e8454055ae126c47679fa9b4a98de9641e8027897"
+  },
+  "execution_type": "real_model",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T17:04:36.965Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-201/project",
+  "package": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-skill",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 0,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": null,
+  "execution_duration_ms": 1665430,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "acceptance": {
+    "kind": "independent_blackbox",
+    "passed": true,
+    "passed_checks": 19,
+    "total_checks": 19,
+    "failed_checks": 0,
+    "evaluator_exit": 0
+  },
+  "agent_reported": {
+    "agentReportedSuccess": true,
+    "testsRun": [
+      "The new Node event-handler regression reproduced the lost draft before the correction. After the correction it verified all five draft fields, including title whitespace, a fractional estimate and a different destination week. It exercised switching between saved rows, Cancel, Save changes, deleting the edited row, submitting the restored draft, and cancelling from an initially empty form after changing the planning week.",
+      "npm test passed all 21 tests on Node.js 26.13.0. The suite includes stable-ID CRUD and localStorage persistence, validation, weekly capacity, combined filters, CSV round trips and static HTTP responses.",
+      "node --check app.js passed.",
+      "A Node check read the field colors from styles.css and calculated contrast from relative luminance. Against white, the default outline (#7e8b7d) measured 3.57:1 and the hover outline (#627563) measured 4.95:1. Against the page background (#f7f6f0), they measured 3.30:1 and 4.57:1."
+    ],
+    "knownLimitations": [
+      "Browser capture is owned by the parent harness. Its evidence is still needed for an edit followed by Cancel with a pending new-task draft, a saved edit, combined filtering, and a completed CSV download while filters are active. The corrected field outlines also await visual review in the parent captures. Independent acceptance remains pending."
+    ]
+  },
+  "internal_acceptance": {
+    "accepted": false,
+    "scores": {
+      "professional": null,
+      "visual": 4.75,
+      "usability": null
+    },
+    "defects": [
+      {
+        "severity": "minor",
+        "description": "Selecting the pencil on a task already being edited silently discards the current edits.",
+        "evidence": "In a Node check of the app.js handlers, I opened a saved task, changed its title to “Tentative revised title”, then activated the same row’s pencil again. The editor immediately showed the stored title. The direct Cancel path worked correctly and restored a pending new-task draft, including its 3.25-hour estimate."
+      },
+      {
+        "severity": "minor",
+        "description": "The search, title and estimate placeholders fall just below 4.5:1 contrast for normal-sized text.",
+        "evidence": "The captures show these hints on white fields. The CSS placeholder color #717a72 measures 4.44:1 against white. The revised field outlines measure 3.57:1 and clearly define the controls. Visual subscores were 4/5 for color and contrast, 5/5 for hierarchy and typography (booked hours and the 6-hour excess stand out), 5/5 for spacing and alignment (the mobile roster tracks share both edges), and 5/5 for composition (the desktop list and editor stack cleanly at 390px with no observed horizontal overflow)."
+      }
+    ],
+    "requestedChanges": [
+      "When the selected row is already open for editing, focus its editor and preserve the current field values.",
+      "Darken the placeholder text slightly to reach at least 4.5:1 against the white fields.",
+      "Complete the evidence in the parent browser before acceptance. Record an edit and cancel, a saved edit and its capacity update, combined filters and clear, and a completed CSV download while a filter hides a task. Inspect the filename and rows. The supplied browser evidence establishes the empty state, creation, persistence after reload, Alex’s 30/24-hour overload, team load of 30/60 hours and mobile fit. All 21 Node regressions passed. Independent Node handler checks also verified validation, cancellation, a stable-ID move between weeks, combined filtering, deletion and the CSV Blob. With zero matching rows the Blob contained all three selected-week tasks, correctly escaped the multiline quoted title, and excluded the other week. Native edit, filter and download interactions remain unobserved, so professional quality and usability remain unscored."
+    ]
+  },
+  "duration_ms": 1667156,
+  "finished_at": "2026-12-10T17:32:24.121Z",
+  "completed_agent_sessions": 7,
+  "started_agent_sessions": 7,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 3602241,
+    "cached_input_tokens": 3366400,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 64568,
+    "reasoning_output_tokens": 18482
+  },
+  "token_usage_completeness": "complete_cli_reported_sessions",
+  "tool_calls": 153
+}

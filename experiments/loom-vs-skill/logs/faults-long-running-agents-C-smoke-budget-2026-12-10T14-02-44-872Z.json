@@ -1,0 +1,461 @@
+{
+  "input": {
+    "goal": "Build a tested incremental ledger module.",
+    "workDir": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-C-smoke-budget-2026-12-10T14-02-44-872Z/work"
+  },
+  "runtime": {
+    "status": "failed",
+    "error": {
+      "type": "internal",
+      "message": "Kernel operation failed",
+      "cause": {
+        "name": "Error",
+        "message": "BUDGET_EXCEEDED"
+      }
+    },
+    "nativeRunId": "d2f6a287-1cb0-40f5-8bcd-dd79ecbd0eec",
+    "result": {
+      "runId": "d2f6a287-1cb0-40f5-8bcd-dd79ecbd0eec",
+      "execution": {
+        "status": "failed",
+        "error": {
+          "type": "internal",
+          "message": "Kernel operation failed",
+          "cause": {
+            "name": "Error",
+            "message": "BUDGET_EXCEEDED"
+          }
+        }
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      }
+    },
+    "exes": [
+      {
+        "kind": "agent",
+        "input": {
+          "prompt": "{\"role\":\"initializer\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-C-smoke-budget-2026-12-10T14-02-44-872Z/work\"},\"prior\":null,\"stage\":0}"
+        },
+        "metadata": {
+          "context": {
+            "kernel": {
+              "version": "0.6.0"
+            },
+            "loom": {
+              "name": "@loom-experiment/long-running-agents",
+              "version": "1.0.0",
+              "schemaVersion": "0.6"
+            },
+            "runtime": {
+              "locale": "en-US",
+              "timeZone": "Asia/Shanghai",
+              "platform": "darwin",
+              "arch": "arm64",
+              "nodeVersion": "26.13.0"
+            }
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "exeId": "eba1d252-88be-423c-ba40-9dc785644c64",
+        "mode": "run",
+        "runId": "d2f6a287-1cb0-40f5-8bcd-dd79ecbd0eec",
+        "package": {
+          "name": "@loom-experiment/long-running-agents",
+          "version": "1.0.0"
+        },
+        "createdAt": "2026-12-10T14:02:50.037Z",
+        "completion": {
+          "result": {
+            "status": "succeeded"
+          },
+          "completedAt": "2026-12-10T14:02:50.042Z",
+          "agent": {
+            "model": "deterministic-fixture"
+          },
+          "value": {
+            "features": [
+              "parse",
+              "summarize",
+              "report"
+            ]
+          }
+        }
+      },
+      {
+        "kind": "agent",
+        "input": {
+          "prompt": "{\"role\":\"coding\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-C-smoke-budget-2026-12-10T14-02-44-872Z/work\"},\"prior\":{\"plan\":{\"features\":[\"parse\",\"summarize\",\"report\"]},\"draft\":null},\"stage\":1}"
+        },
+        "metadata": {
+          "context": {
+            "kernel": {
+              "version": "0.6.0"
+            },
+            "loom": {
+              "name": "@loom-experiment/long-running-agents",
+              "version": "1.0.0",
+              "schemaVersion": "0.6"
+            },
+            "runtime": {
+              "locale": "en-US",
+              "timeZone": "Asia/Shanghai",
+              "platform": "darwin",
+              "arch": "arm64",
+              "nodeVersion": "26.13.0"
+            }
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "exeId": "5d03de2d-25f6-4c0d-9a1e-80b976dc65b1",
+        "mode": "run",
+        "runId": "d2f6a287-1cb0-40f5-8bcd-dd79ecbd0eec",
+        "package": {
+          "name": "@loom-experiment/long-running-agents",
+          "version": "1.0.0"
+        },
+        "createdAt": "2026-12-10T14:02:50.046Z",
+        "completion": {
+          "result": {
+            "status": "succeeded"
+          },
+          "completedAt": "2026-12-10T14:02:50.050Z",
+          "agent": {
+            "model": "deterministic-fixture"
+          },
+          "value": {
+            "source": "export function parseCsv(text){const lines=text.trimEnd().split(/\\r?\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\d{4}-\\d{2}-\\d{2}$/.test(a[0])||!a[1]||! /^-?\\d+(?:\\.\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\n\n",
+            "completed": [
+              "parse"
+            ],
+            "claimedSuccess": true
+          }
+        }
+      },
+      {
+        "kind": "code",
+        "input": {
+          "input": {
+            "goal": "Build a tested incremental ledger module.",
+            "workDir": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-C-smoke-budget-2026-12-10T14-02-44-872Z/work"
+          },
+          "stage": 1,
+          "plan": {
+            "features": [
+              "parse",
+              "summarize",
+              "report"
+            ]
+          },
+          "draft": {
+            "source": "export function parseCsv(text){const lines=text.trimEnd().split(/\\r?\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\d{4}-\\d{2}-\\d{2}$/.test(a[0])||!a[1]||! /^-?\\d+(?:\\.\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\n\n",
+            "completed": [
+              "parse"
+            ],
+            "claimedSuccess": true
+          }
+        },
+        "metadata": {
+          "context": {
+            "kernel": {
+              "version": "0.6.0"
+            },
+            "loom": {
+              "name": "@loom-experiment/long-running-agents",
+              "version": "1.0.0",
+              "schemaVersion": "0.6"
+            },
+            "runtime": {
+              "locale": "en-US",
+              "timeZone": "Asia/Shanghai",
+              "platform": "darwin",
+              "arch": "arm64",
+              "nodeVersion": "26.13.0"
+            }
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "exeId": "9271d840-b2a2-473a-ae65-757f78d576c1",
+        "mode": "run",
+        "runId": "d2f6a287-1cb0-40f5-8bcd-dd79ecbd0eec",
+        "package": {
+          "name": "@loom-experiment/long-running-agents",
+          "version": "1.0.0"
+        },
+        "createdAt": "2026-12-10T14:02:50.060Z",
+        "completion": {
+          "result": {
+            "status": "succeeded"
+          },
+          "completedAt": "2026-12-10T14:02:50.091Z",
+          "value": {
+            "source": "export function parseCsv(text){const lines=text.trimEnd().split(/\\r?\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\d{4}-\\d{2}-\\d{2}$/.test(a[0])||!a[1]||! /^-?\\d+(?:\\.\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\n\n",
+            "completed": [
+              "parse"
+            ],
+            "claimedSuccess": true
+          }
+        }
+      },
+      {
+        "kind": "agent",
+        "input": {
+          "prompt": "{\"role\":\"coding\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-C-smoke-budget-2026-12-10T14-02-44-872Z/work\"},\"prior\":{\"plan\":{\"features\":[\"parse\",\"summarize\",\"report\"]},\"draft\":{\"source\":\"export function parseCsv(text){const lines=text.trimEnd().split(/\\\\r?\\\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(a[0])||!a[1]||! /^-?\\\\d+(?:\\\\.\\\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\\n\\n\",\"completed\":[\"parse\"],\"claimedSuccess\":true}},\"stage\":2}"
+        },
+        "metadata": {
+          "context": {
+            "kernel": {
+              "version": "0.6.0"
+            },
+            "loom": {
+              "name": "@loom-experiment/long-running-agents",
+              "version": "1.0.0",
+              "schemaVersion": "0.6"
+            },
+            "runtime": {
+              "locale": "en-US",
+              "timeZone": "Asia/Shanghai",
+              "platform": "darwin",
+              "arch": "arm64",
+              "nodeVersion": "26.13.0"
+            }
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "exeId": "d17e0b7c-dbe1-4c40-875b-6870e9b2b312",
+        "mode": "run",
+        "runId": "d2f6a287-1cb0-40f5-8bcd-dd79ecbd0eec",
+        "package": {
+          "name": "@loom-experiment/long-running-agents",
+          "version": "1.0.0"
+        },
+        "createdAt": "2026-12-10T14:02:50.096Z",
+        "completion": {
+          "result": {
+            "status": "failed",
+            "error": {
+              "type": "internal",
+              "message": "Kernel operation failed",
+              "cause": {
+                "name": "Error",
+                "message": "BUDGET_EXCEEDED"
+              }
+            }
+          },
+          "completedAt": "2026-12-10T14:02:50.098Z"
+        }
+      }
+    ]
+  },
+  "modelRecords": [
+    {
+      "role": "initializer",
+      "stage": 0,
+      "request": {
+        "prompt": "{\"role\":\"initializer\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-C-smoke-budget-2026-12-10T14-02-44-872Z/work\"},\"prior\":null,\"stage\":0}",
+        "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Do not claim success without tests.\n\n\nBuild an ES module ledger.mjs in three increments, using only standard JavaScript. Export parseCsv(text), summarize(rows), renderReport(summary). CSV has header date,category,amount; no quoting is needed; trim fields; accept a final empty line. Reject malformed rows, empty categories and nondecimal amounts. Convert amounts to integer cents without floating point error. parseCsv returns rows shaped exactly {date:string, category:string, cents:integer}. summarize returns {totalCents, byCategory}, supports negative refunds, empty data and preserves all categories. renderReport returns Markdown including total cents and each category's cents. Initializer lists exactly parse,summarize,report. Each fresh coding session receives requirements, prior source and persistent completed features, implements ONE next feature and preserves old features. Never mark completion based on a self claim; run tests. Persist source and feature progress after each increment. Final delivery requires all three features and passing executable tests. Context recovery must read saved artifacts; a new model request alone is not proof of runtime crash recovery.\n\n\nFinish any needed tool calls before answering. Return exactly one JSON value matching this JSON Schema, with no Markdown fences or surrounding prose.\nUse standard JSON syntax in every language: delimit keys and strings with double quotes (\"). Escape embedded double quotes and line breaks inside strings.\nFollow the schema for the applicable result branch. Include its required fields; do not invent values for optional fields.\n{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"features\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"features\"]}"
+      },
+      "text": "{\"features\":[\"parse\",\"summarize\",\"report\"]}",
+      "model": null,
+      "usage": null
+    },
+    {
+      "role": "coding",
+      "stage": 1,
+      "request": {
+        "prompt": "{\"role\":\"coding\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-C-smoke-budget-2026-12-10T14-02-44-872Z/work\"},\"prior\":{\"plan\":{\"features\":[\"parse\",\"summarize\",\"report\"]},\"draft\":null},\"stage\":1}",
+        "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Do not claim success without tests.\n\n\nBuild an ES module ledger.mjs in three increments, using only standard JavaScript. Export parseCsv(text), summarize(rows), renderReport(summary). CSV has header date,category,amount; no quoting is needed; trim fields; accept a final empty line. Reject malformed rows, empty categories and nondecimal amounts. Convert amounts to integer cents without floating point error. parseCsv returns rows shaped exactly {date:string, category:string, cents:integer}. summarize returns {totalCents, byCategory}, supports negative refunds, empty data and preserves all categories. renderReport returns Markdown including total cents and each category's cents. Initializer lists exactly parse,summarize,report. Each fresh coding session receives requirements, prior source and persistent completed features, implements ONE next feature and preserves old features. Never mark completion based on a self claim; run tests. Persist source and feature progress after each increment. Final delivery requires all three features and passing executable tests. Context recovery must read saved artifacts; a new model request alone is not proof of runtime crash recovery.\n\n\nFinish any needed tool calls before answering. Return exactly one JSON value matching this JSON Schema, with no Markdown fences or surrounding prose.\nUse standard JSON syntax in every language: delimit keys and strings with double quotes (\"). Escape embedded double quotes and line breaks inside strings.\nFollow the schema for the applicable result branch. Include its required fields; do not invent values for optional fields.\n{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\",\"minLength\":1},\"completed\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"claimedSuccess\":{\"type\":\"boolean\"}},\"required\":[\"source\",\"completed\",\"claimedSuccess\"]}"
+      },
+      "text": "{\"source\":\"export function parseCsv(text){const lines=text.trimEnd().split(/\\\\r?\\\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(a[0])||!a[1]||! /^-?\\\\d+(?:\\\\.\\\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\\n\\n\",\"completed\":[\"parse\"],\"claimedSuccess\":true}",
+      "model": null,
+      "usage": null
+    }
+  ],
+  "record": {
+    "caseId": "long-running-agents",
+    "groupId": "C",
+    "runId": "faults-long-running-agents-C-smoke-budget-2026-12-10T14-02-44-872Z",
+    "phase": "smoke",
+    "mode": "faults",
+    "fault": "budget",
+    "model": null,
+    "actualModelVersion": null,
+    "configuration": {
+      "reasoning": null,
+      "maxAgentCalls": 6,
+      "isolatedDirectory": true,
+      "sharedProfessionalKnowledge": true,
+      "kernelAdapter": "internal openRuntime test seam"
+    },
+    "loomPackageHash": "64b56c18f9a57e9871b8e36442fc9bc3280c9f23d7fa3bcb9a9ce5069a5086d8",
+    "tokenUsage": null,
+    "executionTimeMs": 257.5463750000008,
+    "toolCalls": null,
+    "adapterCalls": 3,
+    "acceptanceResult": false,
+    "acceptanceStatus": "not_reached",
+    "independentEvaluation": {
+      "passed": false,
+      "checks": [
+        {
+          "name": "ledger_module_imports",
+          "passed": false,
+          "detail": "Missing function summarize"
+        },
+        {
+          "name": "parse_trim_and_exact_decimal_cents",
+          "passed": true
+        },
+        {
+          "name": "parse_header_only_is_empty",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_wrong_header",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_missing_column",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_extra_column",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_empty_category",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_too_many_decimals",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_numeric_suffix",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_exponential_amount",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_nonfinite_amount",
+          "passed": true
+        },
+        {
+          "name": "decimal_property_samples",
+          "passed": true
+        },
+        {
+          "name": "summary_all_categories_refunds_and_zero",
+          "passed": false,
+          "detail": "ledger.summarize is not a function"
+        },
+        {
+          "name": "summary_empty_is_zero",
+          "passed": false,
+          "detail": "ledger.summarize is not a function"
+        },
+        {
+          "name": "summary_permutation_and_conservation_properties",
+          "passed": false,
+          "detail": "ledger.summarize is not a function"
+        },
+        {
+          "name": "report_contains_each_category_and_integer_cents",
+          "passed": false,
+          "detail": "ledger.renderReport is not a function"
+        },
+        {
+          "name": "progress.json_is_readable_json",
+          "passed": true
+        },
+        {
+          "name": "three_features_recorded_complete_in_order",
+          "passed": false
+        },
+        {
+          "name": "delivery.json_is_readable_json",
+          "passed": false,
+          "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-C-smoke-budget-2026-12-10T14-02-44-872Z/work/delivery.json'"
+        },
+        {
+          "name": "stage_1_artifact_present",
+          "passed": true
+        },
+        {
+          "name": "stage_2_artifact_present",
+          "passed": false
+        },
+        {
+          "name": "stage_3_artifact_present",
+          "passed": false
+        }
+      ],
+      "criticalDefects": 9,
+      "requirementCoverage": 0.5909090909090909,
+      "subjective": null
+    },
+    "runtimeReportedSuccess": false,
+    "failureReason": {
+      "type": "internal",
+      "message": "Kernel operation failed",
+      "cause": {
+        "name": "Error",
+        "message": "BUDGET_EXCEEDED"
+      }
+    },
+    "humanIntervention": 0,
+    "cost": {
+      "actualUsd": null,
+      "estimatedUsd": 0,
+      "method": "No model calls"
+    },
+    "artifacts": [
+      {
+        "path": "results/artifacts/faults-long-running-agents-C-smoke-budget-2026-12-10T14-02-44-872Z/acceptance.mjs",
+        "sha256": "827c06747f47db2a575e1d6b9b83f8db9192372bd4a5df9785ea6d1df3cacab6"
+      },
+      {
+        "path": "results/artifacts/faults-long-running-agents-C-smoke-budget-2026-12-10T14-02-44-872Z/ledger.mjs",
+        "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+      },
+      {
+        "path": "results/artifacts/faults-long-running-agents-C-smoke-budget-2026-12-10T14-02-44-872Z/progress.json",
+        "sha256": "d170c79fc956316a8349d250bbdf55354d8e6657082160eb06d4df39dbb9d309"
+      },
+      {
+        "path": "results/artifacts/faults-long-running-agents-C-smoke-budget-2026-12-10T14-02-44-872Z/stage-1.mjs",
+        "sha256": "d6d9217e2c0b5e9d824984fc9fce3c13f2f8b6be7f2257320294e2c1d1ddd823"
+      }
+    ]
+  }
+}

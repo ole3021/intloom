@@ -1,0 +1,520 @@
+import { isAbsolute } from "node:path";
+import type { RunPhase } from "@intloom/kernel";
+import type { CommandContext } from "@stricli/core";
+import { buildCommand } from "@stricli/core";
+import { environment, resumeRun } from "../operations/submit.ts";
+import { type EffortFlags, effortOptions, runEffort } from "./effort.ts";
+import { answer } from "./answer.ts";
+import { clientFor } from "./client.ts";
+import { installedName } from "./looms.ts";
+import { messages as m } from "./messages.ts";
+import {
+  argument,
+  type Common,
+  cli,
+  common,
+  env,
+  flag,
+  id,
+  oneRun,
+  option,
+  positiveInteger,
+  requestId,
+} from "./options.ts";
+import { perform, report, UsageError } from "./receipt.ts";
+import { run } from "./run.ts";
+import {
+  historyMark,
+  historyText,
+  outcomeText,
+  phaseLabels,
+  runListText,
+  runMark,
+  stateText,
+} from "./run-text.ts";
+import { action, type Line } from "./terminal.ts";
+
+const phases = Object.keys(phaseLabels) as RunPhase[];
+const runs = buildCommand({
+  docs: {
+    brief: m.runs,
+    customUsage: [
+      "[--active] [--loom NAME] [--limit N] [--json]",
+      "--status open --phase running [--cursor CURSOR]",
+    ],
+    fullDescription: m.runsOverview,
+  },
+  parameters: {
+    flags: {
+      ...common,
+      active: flag(m.active),
+      loom: option("NAME", m.filterLoom),
+      phase: {
+        kind: "enum",
+        optional: true,
+        values: phases,
+        brief: m.phase,
+      },
+      status: {
+        kind: "enum",
+        optional: true,
+        values: ["open", "ended"],
+        brief: m.status,
+      },
+      limit: {
+        ...option("N", m.limit),
+        parse(input: string) {
+          if (!/^\d+$/.test(input) || Number(input) < 1 || Number(input) > 1000)
+            throw new UsageError((t) => t.limitError, {
+              option: "--limit",
+              min: 1,
+              max: 1000,
+            });
+          return Number(input);
+        },
+      },
+      cursor: option("CURSOR", m.cursor),
+    },
+  },
+  func(
+    this: CommandContext,
+    flags: Common & {
+      active: boolean;
+      loom?: string;
+      phase?: RunPhase;
+      status?: "open" | "ended";
+      limit?: number;
+      cursor?: string;
+    },
+  ) {
+    return perform(this.process, "runs", flags, async (signal) => {
+      const { active, loom, cursor, status, phase } = flags;
+      const loomId = loom && (await installedName(loom));
+      const limit = flags.limit ?? (flags.json ? 100 : 10);
+      const client = await clientFor(flags, signal);
+      const page = await client.call(
+        "runs",
+        {
+          order: "desc",
+          active,
+          limit,
+          ...(loomId && { loomId }),
+          ...(phase && { phase }),
+          ...(status && { status }),
+          ...(cursor && { cursor }),
+        },
+        signal,
+      );
+      return report(flags, "runs", page, () => {
+        const filters = [
+          ...(active ? ["--active"] : []),
+          ...(loomId ? ["--loom", loomId] : []),
+          ...(phase ? ["--phase", phase] : []),
+          ...(status ? ["--status", status] : []),
+        ];
+        if (!page.entries.length)
+          return `${m.emptyRuns}  ${filters.join(" ") || m.all}${cursor ? `  ${m.lastPage}` : ""}`;
+        const rows: Line[] = [
+          `${m.runCount({ count: page.entries.length })}${filters.length ? `  ${filters.join(" ")}` : ""}`,
+          ...runListText(page.entries),
+        ];
+        if (page.nextCursor)
+          rows.push(
+            action(
+              m.nextPage,
+              cli(
+                flags,
+                "runs",
+                ...filters,
+                "--limit",
+                String(limit),
+                "--cursor",
+                page.nextCursor,
+              ),
+            ),
+          );
+        else if (page.entries.length === 1 && page.entries[0])
+          rows.push(action(m.view, cli(flags, "state", page.entries[0].runId)));
+        return rows;
+      });
+    });
+  },
+});
+
+const state = buildCommand({
+  docs: {
+    brief: m.state,
+    customUsage: ["<RUN_ID> [--questions] [--json]"],
+  },
+  parameters: {
+    flags: { ...common, questions: flag(m.questions) },
+    positional: oneRun,
+  },
+  func(
+    this: CommandContext,
+    flags: Common & { questions: boolean },
+    runId: string,
+  ) {
+    return perform(this.process, "state", flags, async (signal) => {
+      const client = await clientFor(flags, signal);
+      const read = await client.call("state", { runId }, signal);
+      if (read.status === "not-found")
+        return report(
+          flags,
+          "state",
+          read,
+          () => `${m.runNotFound}  ${runId}`,
+          1,
+        );
+      const current = read.snapshot.state;
+      const value = flags.questions
+        ? {
+            status: read.status,
+            snapshot: {
+              state: {
+                runId: current.runId,
+                status: current.status,
+                phase: current.phase,
+                resultReady: current.resultReady,
+                interruption: current.interruption,
+                questions: current.questions.map(
+                  ({ questionId, question, status, issues }) => ({
+                    questionId,
+                    question,
+                    status,
+                    issues,
+                  }),
+                ),
+              },
+            },
+          }
+        : read;
+      const mark =
+        current.status.kind !== "ended" &&
+        (current.interruption || current.questions.length)
+          ? "waiting"
+          : runMark(current);
+      return report({ ...flags, mark }, "state", value, () =>
+        stateText(current, flags),
+      );
+    });
+  },
+});
+
+const history = buildCommand({
+  docs: {
+    brief: m.history,
+    customUsage: [
+      "<RUN_ID> [--failures] [--json]",
+      "<RUN_ID> --entry HISTORY_ID",
+      "<RUN_ID> --exe EXE_ID",
+    ],
+    fullDescription: m.historyOverview,
+  },
+  parameters: {
+    flags: {
+      ...common,
+      failures: flag(m.filterFailures),
+      entry: {
+        ...option("HISTORY_ID", m.entry),
+        parse: positiveInteger,
+      },
+      exe: option("EXE_ID", m.execution, id),
+    },
+    positional: oneRun,
+  },
+  func(
+    this: CommandContext,
+    flags: Common & { failures: boolean; entry?: number; exe?: string },
+    runId: string,
+  ) {
+    return perform(this.process, "history", flags, async (signal) => {
+      const { failures, entry, exe } = flags;
+      if ([failures, entry, exe].filter(Boolean).length > 1)
+        throw new UsageError((t) => t.historyConflict);
+      const client = await clientFor(flags, signal);
+      const read = entry
+        ? await client.call(
+            "historyDetail",
+            { runId, historyId: entry },
+            signal,
+          )
+        : exe
+          ? await client.call("historyDetail", { runId, exeId: exe }, signal)
+          : await (await import("@intloom/kernel/client")).readRunHistory(
+              client,
+              runId,
+              signal,
+            );
+      if (read.status === "not-found")
+        return report(
+          flags,
+          "history",
+          read,
+          () =>
+            `${entry ? m.noEntry : exe ? m.noExecution : m.runNotFound}  ${entry ?? exe ?? runId}`,
+          1,
+        );
+      const value =
+        failures && "entries" in read
+          ? {
+              ...read,
+              entries: read.entries.filter(
+                (e) => "status" in e && e.status === "failed",
+              ),
+            }
+          : read;
+      return report(
+        { ...flags, mark: historyMark(value, failures) },
+        "history",
+        value,
+        () => historyText(value, runId, flags),
+      );
+    });
+  },
+});
+
+const locations = {
+  "not-found": m.runNotFound,
+  "not-recorded": m.fileNotRecorded,
+  "outside-work-dir": m.fileOutside,
+  unavailable: m.fileUnavailable,
+};
+const result = buildCommand({
+  docs: {
+    brief: m.result,
+    customUsage: [
+      "<RUN_ID> [--value | --files | --outputs] [--json]",
+      "<RUN_ID> --locate ABS_PATH [--json]",
+    ],
+    fullDescription: m.resultOverview,
+  },
+  parameters: {
+    flags: {
+      ...common,
+      value: flag(m.value),
+      files: flag(m.files),
+      outputs: flag(m.outputs),
+      locate: option("ABS_PATH", m.locate),
+    },
+    positional: oneRun,
+  },
+  func(
+    this: CommandContext,
+    flags: Common & {
+      value: boolean;
+      files: boolean;
+      outputs: boolean;
+      locate?: string;
+    },
+    runId: string,
+  ) {
+    return perform(this.process, "result", flags, async (signal) => {
+      const { value, files, outputs, locate } = flags;
+      if ([value, files, outputs, locate].filter(Boolean).length > 1)
+        throw new UsageError((t) => t.resultConflict);
+      if (locate && !isAbsolute(locate))
+        throw new UsageError((t) => t.locateAbsolute, {
+          option: "--locate",
+        });
+      const client = await clientFor(flags, signal);
+      if (locate) {
+        const location = await client.call(
+          "locateRunFile",
+          { runId, path: locate },
+          signal,
+        );
+        return report(
+          {
+            ...flags,
+            mark: location.status === "available" ? "done" : "failed",
+          },
+          "result",
+          location,
+          () =>
+            location.status === "available"
+              ? `${m.readable}  ${location.path}`
+              : `${locations[location.status]}  ${location.status === "not-found" ? runId : locate}`,
+          location.status === "available" ? 0 : 1,
+        );
+      }
+      const read = await client.call("result", { runId }, signal);
+      if (read.status === "not-found")
+        return report(
+          flags,
+          "result",
+          read,
+          () => `${m.runNotFound}  ${runId}`,
+          1,
+        );
+      if (read.status === "not-ready")
+        return report(
+          flags,
+          "result",
+          read,
+          () => [m.notReady, action(m.next, cli(flags, "state", runId))],
+          3,
+        );
+      const { outcome } = read;
+      const { readLoomOutcome } = await import("@intloom/loom-sdk");
+      const field = value
+        ? "value"
+        : files
+          ? "files"
+          : outputs
+            ? "outputs"
+            : undefined;
+      const projected = field
+        ? {
+            status: read.status,
+            outcome: {
+              runId: outcome.runId,
+              status: outcome.status,
+              error: outcome.error,
+              [field]: outcome[field],
+            },
+          }
+        : read;
+      return report(
+        {
+          ...flags,
+          mark:
+            outcome.status.reason === "completed"
+              ? "done"
+              : outcome.status.reason,
+        },
+        "result",
+        projected,
+        () => outcomeText(outcome, flags, readLoomOutcome, field),
+        outcome.status.reason === "completed" ? 0 : 1,
+      );
+    });
+  },
+});
+
+const cancellation = {
+  requested: m.cancelRequested,
+  "already-requested": m.cancelAlready,
+  finalizing: m.finishing,
+  ended: m.finished,
+};
+const cancel = buildCommand({
+  docs: { brief: m.cancel },
+  parameters: { flags: common, positional: oneRun },
+  func(this: CommandContext, flags: Common, runId: string) {
+    return perform(this.process, "cancel", flags, async (signal) => {
+      const client = await clientFor(flags, signal);
+      const read = await client.call("cancel", { runId }, signal);
+      if (read.status === "not-found")
+        return report(
+          flags,
+          "cancel",
+          read,
+          () => `${m.runNotFound}  ${runId}`,
+          1,
+        );
+      const label = cancellation[read.status];
+      return report(
+        { ...flags, mark: read.status === "ended" ? "info" : "waiting" },
+        "cancel",
+        read,
+        () => [
+          `${label}  ${runId}`,
+          action(m.next, cli(flags, "result", runId)),
+        ],
+      );
+    });
+  },
+});
+
+const resume = buildCommand({
+  docs: {
+    brief: m.resume,
+    customUsage: [
+      "<RUN_ID> [--env NAME]... [--json]",
+      "<RUN_ID> --clear-effort",
+      "<RUN_ID> --effort low --step-effort review=high",
+    ],
+    fullDescription: m.resumeOverview,
+  },
+  parameters: {
+    flags: {
+      ...common,
+      env,
+      ...effortOptions,
+      clearEffort: flag(m.clearEffort),
+    },
+    positional: oneRun,
+  },
+  func(
+    this: CommandContext,
+    flags: Common & EffortFlags & { env?: string[]; clearEffort: boolean },
+    runId: string,
+  ) {
+    return perform(this.process, "resume", flags, async (signal) => {
+      const effort = await runEffort(flags);
+      if (flags.clearEffort && effort.reasoningEffort)
+        throw new UsageError((t) => t.clearEffortConflict);
+      const runEnv = environment(flags.env);
+      const client = await clientFor(flags, signal);
+      const receipt = await resumeRun(
+        client,
+        {
+          runId,
+          ...runEnv,
+          ...(flags.clearEffort ? { reasoningEffort: null } : effort),
+        },
+        signal,
+      );
+      return report(flags, "resume", receipt, () => [
+        `${m.resumed}  ${receipt.runId}`,
+        action(m.next, cli(flags, "state", receipt.runId)),
+      ]);
+    });
+  },
+});
+
+const receipt = buildCommand({
+  docs: { brief: m.receipt, fullDescription: m.receiptOverview },
+  parameters: {
+    flags: common,
+    positional: {
+      kind: "tuple",
+      parameters: [argument("REQUEST_ID", m.requestId, requestId)],
+    },
+  },
+  func(this: CommandContext, flags: Common, requestId: string) {
+    return perform(this.process, "receipt", flags, async (signal) => {
+      const client = await clientFor(flags, signal);
+      const read = await client.call("receipt", { requestId }, signal);
+      if (read.status === "not-found")
+        return report(
+          { ...flags, mark: "waiting" },
+          "receipt",
+          read,
+          () => [
+            m.receiptPending,
+            action(m.checkReceipt, cli(flags, "receipt", requestId)),
+          ],
+          1,
+        );
+      return report(flags, "receipt", read, () => [
+        `${m.accepted}  ${read.runId}`,
+        `${m.requestIdLabel}  ${read.requestId}`,
+        action(m.next, cli(flags, "state", read.runId)),
+      ]);
+    });
+  },
+});
+
+export const runCommands = {
+  run,
+  receipt,
+  runs,
+  state,
+  answer,
+  history,
+  result,
+  cancel,
+  resume,
+};

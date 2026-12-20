@@ -1,0 +1,49 @@
+{
+  "success": false,
+  "steps": [
+    "Read the installed package README, the distribution usage instructions, the consumer package manifest and the supplied input.json.",
+    "Confirmed Node v26.13.0, located the Codex CLI, checked the installed IntLoom CLI help, and found the work and logs directories empty.",
+    "Submitted the supplied input.json unchanged through the installed IntLoom CLI with an explicit local kernel-data path. The command exited with status 1 before returning a run ID.",
+    "Checked the CLI's kernel options, created kernel-data explicitly and awaited a second submission. It exited with status 1 and the same loopback listen error.",
+    "Stopped submitting after the repeated blocker. Independently attempted to read and parse work/smoke-marker.json for exact comparison with {\"ready\":true}. The file was absent."
+  ],
+  "commands": [
+    "pwd",
+    "ls -la",
+    "rg --files --hidden -g '!node_modules' -g '!.git' -g '!.codex' -g '!.aws' -g '!.agents' -g '!archives/*.tgz' -g '!archives/*.tar.gz'",
+    "ls -la node_modules/@professional-v2/parallel-agent-engineering-loom",
+    "cat node_modules/@professional-v2/parallel-agent-engineering-loom/README.md",
+    "cat input.json",
+    "cat DISTRIBUTION.md",
+    "cat package.json",
+    "node --version",
+    "command -v intloom",
+    "command -v codex",
+    "ls -la work logs node_modules/.bin",
+    "node_modules/.bin/intloom run --help",
+    "./node_modules/.bin/intloom run ./node_modules/@professional-v2/parallel-agent-engineering-loom --input-file input.json --work-dir \"$PWD/work\" --data-dir \"$PWD/kernel-data\" --json",
+    "./node_modules/.bin/intloom --help",
+    "ls -la kernel-data work logs",
+    "./node_modules/.bin/intloom help kernel",
+    "mkdir -p kernel-data && ./node_modules/.bin/intloom run ./node_modules/@professional-v2/parallel-agent-engineering-loom --input-file input.json --work-dir \"$PWD/work\" --data-dir \"$PWD/kernel-data\" --json",
+    "node --input-type=module (readFileSync + JSON.parse + deepStrictEqual on work/smoke-marker.json)"
+  ],
+  "issues": [
+    "Both intloom run submissions exited 1 with CLI_ERROR: listen EPERM: operation not permitted 127.0.0.1. Neither returned a run ID, so no result could be queried and real-model transport was unverified.",
+    "The independent marker read returned ENOENT for work/smoke-marker.json."
+  ],
+  "repairs": [
+    "Created the requested consumer-local kernel-data directory explicitly before the second attempt. The same error persisted."
+  ],
+  "filesRead": [
+    "node_modules/@professional-v2/parallel-agent-engineering-loom/README.md",
+    "input.json",
+    "DISTRIBUTION.md",
+    "package.json"
+  ],
+  "requiredInternalUnderstanding": false,
+  "internalUnderstandingExplanation": "The public usage instructions and CLI help supplied the invocation. The CLI reported the loopback failure directly. No package or framework implementation inspection was necessary.",
+  "markerVerified": false,
+  "kernelDataDirectory": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/kernel-data",
+  "runIds": []
+}

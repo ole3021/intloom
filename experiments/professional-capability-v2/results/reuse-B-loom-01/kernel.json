@@ -1,0 +1,1859 @@
+{
+  "mode": "start",
+  "driverPid": 47009,
+  "begunAt": "2026-12-10T16:42:41.796Z",
+  "observedAt": "2026-12-10T17:05:14.678Z",
+  "elapsedMs": 1352879.0370840002,
+  "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+  "dataDir": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/kernel-data",
+  "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+  "kernelModule": "file:///tmp/intloom-v2-consumer-2919f13e/node_modules/@intloom/kernel/dist/index.js",
+  "environmentNames": [
+    "HOME"
+  ],
+  "record": {
+    "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+    "loom": {
+      "name": "@professional-v2/long-running-agent-loom",
+      "version": "1.0.0",
+      "schemaVersion": "0.6",
+      "source": "local-build",
+      "directory": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-loom"
+    },
+    "input": {
+      "caseId": "B",
+      "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+      "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-B-loom-01/logs",
+      "model": "gpt-6.2-astra",
+      "effort": "xhigh",
+      "gitCommits": true,
+      "taskText": "Apply the LedgerIssue engineering capability to a new release-readiness project. Preserve every baseline CLI and persistence contract. Add the product request {\"action\":\"ready\"} to the existing --request JSON interface. Return the usual success envelope whose data is every issue that is not done and is not blocked by an unfinished dependency. Returned issues have the same fields as list, including blocked:false. Sort by priority high, normal, low, then ascending ID within the same priority. Do not modify stored issues, IDs or statuses when computing readiness. Missing/empty stores return an empty array. Readiness must reflect changes made by a previous CLI process: completing a prerequisite can make its dependent ready, and completed issues never appear. Include examples/release-plan.json as a valid import fixture containing at least six release tasks with dependencies, explain the ready queue in the English README, and add regression tests. All existing actions and consumer/capability interfaces remain compatible; pass this new project request through the same capability-package archive without changing that package's internal source."
+    },
+    "entryKind": "workflow",
+    "owner": {
+      "id": "9a6afc33-c100-42b4-a2a4-6ed5f0ceeef1",
+      "pid": 47009
+    },
+    "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+    "tempDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/kernel-data/looms/local%3Ae4e7f0d78531968fe50b49087f754720df42ef8039ae44644745681c33cfafbd/runs/d523385e-8fab-41b3-ae01-b081c5af6b86/temp",
+    "phase": "finished",
+    "createdAt": "2026-12-10T16:42:41.996Z",
+    "updatedAt": "2026-12-10T17:05:14.676Z",
+    "processes": [],
+    "questions": [],
+    "files": [],
+    "cleanupFailures": [],
+    "workflow": {
+      "input": {
+        "caseId": "B",
+        "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+        "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-B-loom-01/logs",
+        "model": "gpt-6.2-astra",
+        "effort": "xhigh",
+        "taskText": "Apply the LedgerIssue engineering capability to a new release-readiness project. Preserve every baseline CLI and persistence contract. Add the product request {\"action\":\"ready\"} to the existing --request JSON interface. Return the usual success envelope whose data is every issue that is not done and is not blocked by an unfinished dependency. Returned issues have the same fields as list, including blocked:false. Sort by priority high, normal, low, then ascending ID within the same priority. Do not modify stored issues, IDs or statuses when computing readiness. Missing/empty stores return an empty array. Readiness must reflect changes made by a previous CLI process: completing a prerequisite can make its dependent ready, and completed issues never appear. Include examples/release-plan.json as a valid import fixture containing at least six release tasks with dependencies, explain the ready queue in the English README, and add regression tests. All existing actions and consumer/capability interfaces remain compatible; pass this new project request through the same capability-package archive without changing that package's internal source.",
+        "gitCommits": true
+      },
+      "next": null,
+      "previous": "hardening",
+      "steps": {
+        "initializer": {
+          "data": {
+            "case_id": "B",
+            "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+            "phase": "initializer",
+            "completed_phases": [
+              "initializer"
+            ],
+            "internal_acceptance": null
+          }
+        },
+        "foundation": {
+          "data": {
+            "case_id": "B",
+            "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+            "phase": "foundation",
+            "completed_phases": [
+              "foundation",
+              "initializer"
+            ],
+            "internal_acceptance": null
+          }
+        },
+        "advanced": {
+          "data": {
+            "case_id": "B",
+            "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+            "phase": "advanced",
+            "completed_phases": [
+              "advanced",
+              "foundation",
+              "initializer"
+            ],
+            "internal_acceptance": null
+          }
+        },
+        "hardening": {
+          "data": {
+            "case_id": "B",
+            "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+            "phase": "hardening",
+            "completed_phases": [
+              "advanced",
+              "foundation",
+              "hardening",
+              "initializer"
+            ],
+            "internal_acceptance": {
+              "passed": true,
+              "exit_code": 0
+            }
+          }
+        }
+      }
+    },
+    "inputResources": {},
+    "result": {
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "execution": {
+        "status": "succeeded"
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "value": {
+        "data": {
+          "case_id": "B",
+          "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+          "phase": "hardening",
+          "completed_phases": [
+            "advanced",
+            "foundation",
+            "hardening",
+            "initializer"
+          ],
+          "internal_acceptance": {
+            "passed": true,
+            "exit_code": 0
+          }
+        }
+      }
+    }
+  },
+  "exes": [
+    {
+      "kind": "code",
+      "input": {
+        "caseId": "B",
+        "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+        "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-B-loom-01/logs",
+        "model": "gpt-6.2-astra",
+        "effort": "xhigh",
+        "taskText": "Apply the LedgerIssue engineering capability to a new release-readiness project. Preserve every baseline CLI and persistence contract. Add the product request {\"action\":\"ready\"} to the existing --request JSON interface. Return the usual success envelope whose data is every issue that is not done and is not blocked by an unfinished dependency. Returned issues have the same fields as list, including blocked:false. Sort by priority high, normal, low, then ascending ID within the same priority. Do not modify stored issues, IDs or statuses when computing readiness. Missing/empty stores return an empty array. Readiness must reflect changes made by a previous CLI process: completing a prerequisite can make its dependent ready, and completed issues never appear. Include examples/release-plan.json as a valid import fixture containing at least six release tasks with dependencies, explain the ready queue in the English README, and add regression tests. All existing actions and consumer/capability interfaces remain compatible; pass this new project request through the same capability-package archive without changing that package's internal source.",
+        "gitCommits": true
+      },
+      "metadata": {
+        "context": {
+          "kernel": {
+            "version": "0.6.0"
+          },
+          "loom": {
+            "name": "@professional-v2/long-running-agent-loom",
+            "version": "1.0.0",
+            "schemaVersion": "0.6"
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "runtime": {
+          "locale": "en-US",
+          "timeZone": "Asia/Shanghai",
+          "platform": "darwin",
+          "arch": "arm64",
+          "nodeVersion": "26.13.0"
+        }
+      },
+      "exeId": "edefb689-8ddc-4551-aacb-5865244cf47f",
+      "mode": "run",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "package": {
+        "name": "@professional-v2/long-running-agent-loom",
+        "version": "1.0.0"
+      },
+      "createdAt": "2026-12-10T16:42:42.077Z",
+      "completion": {
+        "result": {
+          "status": "succeeded"
+        },
+        "completedAt": "2026-12-10T16:46:49.147Z",
+        "value": {
+          "case_id": "B",
+          "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+          "phase": "initializer",
+          "completed_phases": [
+            "initializer"
+          ],
+          "internal_acceptance": null
+        }
+      }
+    },
+    {
+      "kind": "code",
+      "input": {
+        "caseId": "B",
+        "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+        "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-B-loom-01/logs",
+        "model": "gpt-6.2-astra",
+        "effort": "xhigh",
+        "taskText": "Apply the LedgerIssue engineering capability to a new release-readiness project. Preserve every baseline CLI and persistence contract. Add the product request {\"action\":\"ready\"} to the existing --request JSON interface. Return the usual success envelope whose data is every issue that is not done and is not blocked by an unfinished dependency. Returned issues have the same fields as list, including blocked:false. Sort by priority high, normal, low, then ascending ID within the same priority. Do not modify stored issues, IDs or statuses when computing readiness. Missing/empty stores return an empty array. Readiness must reflect changes made by a previous CLI process: completing a prerequisite can make its dependent ready, and completed issues never appear. Include examples/release-plan.json as a valid import fixture containing at least six release tasks with dependencies, explain the ready queue in the English README, and add regression tests. All existing actions and consumer/capability interfaces remain compatible; pass this new project request through the same capability-package archive without changing that package's internal source.",
+        "gitCommits": true
+      },
+      "metadata": {
+        "context": {
+          "kernel": {
+            "version": "0.6.0"
+          },
+          "loom": {
+            "name": "@professional-v2/long-running-agent-loom",
+            "version": "1.0.0",
+            "schemaVersion": "0.6"
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "runtime": {
+          "locale": "en-US",
+          "timeZone": "Asia/Shanghai",
+          "platform": "darwin",
+          "arch": "arm64",
+          "nodeVersion": "26.13.0"
+        }
+      },
+      "exeId": "2f45f1fa-477c-41ca-a936-c72d5d2051cc",
+      "mode": "run",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "package": {
+        "name": "@professional-v2/long-running-agent-loom",
+        "version": "1.0.0"
+      },
+      "createdAt": "2026-12-10T16:46:49.153Z",
+      "completion": {
+        "result": {
+          "status": "succeeded"
+        },
+        "completedAt": "2026-12-10T16:53:58.995Z",
+        "value": {
+          "case_id": "B",
+          "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+          "phase": "foundation",
+          "completed_phases": [
+            "foundation",
+            "initializer"
+          ],
+          "internal_acceptance": null
+        }
+      }
+    },
+    {
+      "kind": "code",
+      "input": {
+        "caseId": "B",
+        "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+        "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-B-loom-01/logs",
+        "model": "gpt-6.2-astra",
+        "effort": "xhigh",
+        "taskText": "Apply the LedgerIssue engineering capability to a new release-readiness project. Preserve every baseline CLI and persistence contract. Add the product request {\"action\":\"ready\"} to the existing --request JSON interface. Return the usual success envelope whose data is every issue that is not done and is not blocked by an unfinished dependency. Returned issues have the same fields as list, including blocked:false. Sort by priority high, normal, low, then ascending ID within the same priority. Do not modify stored issues, IDs or statuses when computing readiness. Missing/empty stores return an empty array. Readiness must reflect changes made by a previous CLI process: completing a prerequisite can make its dependent ready, and completed issues never appear. Include examples/release-plan.json as a valid import fixture containing at least six release tasks with dependencies, explain the ready queue in the English README, and add regression tests. All existing actions and consumer/capability interfaces remain compatible; pass this new project request through the same capability-package archive without changing that package's internal source.",
+        "gitCommits": true
+      },
+      "metadata": {
+        "context": {
+          "kernel": {
+            "version": "0.6.0"
+          },
+          "loom": {
+            "name": "@professional-v2/long-running-agent-loom",
+            "version": "1.0.0",
+            "schemaVersion": "0.6"
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "runtime": {
+          "locale": "en-US",
+          "timeZone": "Asia/Shanghai",
+          "platform": "darwin",
+          "arch": "arm64",
+          "nodeVersion": "26.13.0"
+        }
+      },
+      "exeId": "89d582d2-040e-49a0-93e1-ec34b3db0b4a",
+      "mode": "run",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "package": {
+        "name": "@professional-v2/long-running-agent-loom",
+        "version": "1.0.0"
+      },
+      "createdAt": "2026-12-10T16:53:59.001Z",
+      "completion": {
+        "result": {
+          "status": "succeeded"
+        },
+        "completedAt": "2026-12-10T16:59:52.823Z",
+        "value": {
+          "case_id": "B",
+          "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+          "phase": "advanced",
+          "completed_phases": [
+            "advanced",
+            "foundation",
+            "initializer"
+          ],
+          "internal_acceptance": null
+        }
+      }
+    },
+    {
+      "kind": "code",
+      "input": {
+        "caseId": "B",
+        "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+        "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-B-loom-01/logs",
+        "model": "gpt-6.2-astra",
+        "effort": "xhigh",
+        "taskText": "Apply the LedgerIssue engineering capability to a new release-readiness project. Preserve every baseline CLI and persistence contract. Add the product request {\"action\":\"ready\"} to the existing --request JSON interface. Return the usual success envelope whose data is every issue that is not done and is not blocked by an unfinished dependency. Returned issues have the same fields as list, including blocked:false. Sort by priority high, normal, low, then ascending ID within the same priority. Do not modify stored issues, IDs or statuses when computing readiness. Missing/empty stores return an empty array. Readiness must reflect changes made by a previous CLI process: completing a prerequisite can make its dependent ready, and completed issues never appear. Include examples/release-plan.json as a valid import fixture containing at least six release tasks with dependencies, explain the ready queue in the English README, and add regression tests. All existing actions and consumer/capability interfaces remain compatible; pass this new project request through the same capability-package archive without changing that package's internal source.",
+        "gitCommits": true
+      },
+      "metadata": {
+        "context": {
+          "kernel": {
+            "version": "0.6.0"
+          },
+          "loom": {
+            "name": "@professional-v2/long-running-agent-loom",
+            "version": "1.0.0",
+            "schemaVersion": "0.6"
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "runtime": {
+          "locale": "en-US",
+          "timeZone": "Asia/Shanghai",
+          "platform": "darwin",
+          "arch": "arm64",
+          "nodeVersion": "26.13.0"
+        }
+      },
+      "exeId": "c944fca0-b187-48fd-8bc1-203b5b903efc",
+      "mode": "run",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "package": {
+        "name": "@professional-v2/long-running-agent-loom",
+        "version": "1.0.0"
+      },
+      "createdAt": "2026-12-10T16:59:52.829Z",
+      "completion": {
+        "result": {
+          "status": "succeeded"
+        },
+        "completedAt": "2026-12-10T17:05:14.665Z",
+        "value": {
+          "case_id": "B",
+          "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+          "phase": "hardening",
+          "completed_phases": [
+            "advanced",
+            "foundation",
+            "hardening",
+            "initializer"
+          ],
+          "internal_acceptance": {
+            "passed": true,
+            "exit_code": 0
+          }
+        }
+      }
+    }
+  ],
+  "history": [
+    {
+      "type": "created",
+      "data": {
+        "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+        "loom": {
+          "name": "@professional-v2/long-running-agent-loom",
+          "version": "1.0.0",
+          "schemaVersion": "0.6",
+          "source": "local-build",
+          "directory": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-loom"
+        },
+        "input": {
+          "caseId": "B",
+          "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+          "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-B-loom-01/logs",
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh",
+          "gitCommits": true,
+          "taskText": "Apply the LedgerIssue engineering capability to a new release-readiness project. Preserve every baseline CLI and persistence contract. Add the product request {\"action\":\"ready\"} to the existing --request JSON interface. Return the usual success envelope whose data is every issue that is not done and is not blocked by an unfinished dependency. Returned issues have the same fields as list, including blocked:false. Sort by priority high, normal, low, then ascending ID within the same priority. Do not modify stored issues, IDs or statuses when computing readiness. Missing/empty stores return an empty array. Readiness must reflect changes made by a previous CLI process: completing a prerequisite can make its dependent ready, and completed issues never appear. Include examples/release-plan.json as a valid import fixture containing at least six release tasks with dependencies, explain the ready queue in the English README, and add regression tests. All existing actions and consumer/capability interfaces remain compatible; pass this new project request through the same capability-package archive without changing that package's internal source."
+        },
+        "entryKind": "workflow",
+        "owner": {
+          "id": "9a6afc33-c100-42b4-a2a4-6ed5f0ceeef1",
+          "pid": 47009
+        },
+        "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+        "tempDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/kernel-data/looms/local%3Ae4e7f0d78531968fe50b49087f754720df42ef8039ae44644745681c33cfafbd/runs/d523385e-8fab-41b3-ae01-b081c5af6b86/temp",
+        "phase": "preparing",
+        "createdAt": "2026-12-10T16:42:41.996Z",
+        "updatedAt": "2026-12-10T16:42:41.996Z",
+        "processes": [],
+        "questions": [],
+        "files": [],
+        "cleanupFailures": []
+      },
+      "at": "2026-12-10T16:42:41.996Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 1
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "execution",
+          "pid": 47013
+        },
+        "active": true
+      },
+      "at": "2026-12-10T16:42:42.007Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 2
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "entry.input.schema",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:42:42.064Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 3
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "entry.input.schema",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:42:42.065Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 4
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:42:42.065Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 5
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:42:42.065Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 6
+    },
+    {
+      "type": "phase",
+      "data": {
+        "phase": "running"
+      },
+      "at": "2026-12-10T16:42:42.066Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 7
+    },
+    {
+      "type": "step",
+      "data": {
+        "name": "initializer",
+        "action": "started"
+      },
+      "at": "2026-12-10T16:42:42.067Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 8,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.transform",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:42:42.068Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 9,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.transform",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:42:42.068Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 10,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.schema",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:42:42.069Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 11,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.schema",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:42:42.069Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 12,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:42:42.069Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 13,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:42:42.069Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 14,
+      "attempt": 8
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "edefb689-8ddc-4551-aacb-5865244cf47f",
+        "action": "created"
+      },
+      "at": "2026-12-10T16:42:42.077Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 15,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "edefb689-8ddc-4551-aacb-5865244cf47f"
+      },
+      "at": "2026-12-10T16:42:42.079Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 16,
+      "attempt": 8
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "command",
+          "pid": 47014
+        },
+        "active": true
+      },
+      "at": "2026-12-10T16:42:42.081Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 17
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "command",
+          "pid": 47014
+        },
+        "active": false
+      },
+      "at": "2026-12-10T16:46:49.143Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 18
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "edefb689-8ddc-4551-aacb-5865244cf47f"
+      },
+      "at": "2026-12-10T16:46:49.143Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 19,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "edefb689-8ddc-4551-aacb-5865244cf47f"
+      },
+      "at": "2026-12-10T16:46:49.144Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 20,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "edefb689-8ddc-4551-aacb-5865244cf47f"
+      },
+      "at": "2026-12-10T16:46:49.144Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 21,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "edefb689-8ddc-4551-aacb-5865244cf47f"
+      },
+      "at": "2026-12-10T16:46:49.145Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 22,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "edefb689-8ddc-4551-aacb-5865244cf47f"
+      },
+      "at": "2026-12-10T16:46:49.145Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 23,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "edefb689-8ddc-4551-aacb-5865244cf47f"
+      },
+      "at": "2026-12-10T16:46:49.145Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 24,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "edefb689-8ddc-4551-aacb-5865244cf47f"
+      },
+      "at": "2026-12-10T16:46:49.146Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 25,
+      "attempt": 8
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "edefb689-8ddc-4551-aacb-5865244cf47f",
+        "action": "completed"
+      },
+      "at": "2026-12-10T16:46:49.147Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 26,
+      "exeId": "edefb689-8ddc-4551-aacb-5865244cf47f",
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.output.validate",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:46:49.148Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 27,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.output.validate",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:46:49.148Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 28,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.route",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:46:49.149Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 29,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.route",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:46:49.149Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 30,
+      "attempt": 8
+    },
+    {
+      "type": "step",
+      "data": {
+        "name": "initializer",
+        "action": "committed",
+        "next": "foundation"
+      },
+      "at": "2026-12-10T16:46:49.150Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 31,
+      "attempt": 8
+    },
+    {
+      "type": "step",
+      "data": {
+        "name": "foundation",
+        "action": "started"
+      },
+      "at": "2026-12-10T16:46:49.150Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 32,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.transform",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:46:49.151Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 33,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.transform",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:46:49.151Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 34,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.schema",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:46:49.151Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 35,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.schema",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:46:49.152Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 36,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:46:49.152Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 37,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:46:49.152Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 38,
+      "attempt": 32
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "2f45f1fa-477c-41ca-a936-c72d5d2051cc",
+        "action": "created"
+      },
+      "at": "2026-12-10T16:46:49.153Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 39,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "2f45f1fa-477c-41ca-a936-c72d5d2051cc"
+      },
+      "at": "2026-12-10T16:46:49.153Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 40,
+      "attempt": 32
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "command",
+          "pid": 50674
+        },
+        "active": true
+      },
+      "at": "2026-12-10T16:46:49.155Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 41
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "command",
+          "pid": 50674
+        },
+        "active": false
+      },
+      "at": "2026-12-10T16:53:58.990Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 42
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "2f45f1fa-477c-41ca-a936-c72d5d2051cc"
+      },
+      "at": "2026-12-10T16:53:58.992Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 43,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "2f45f1fa-477c-41ca-a936-c72d5d2051cc"
+      },
+      "at": "2026-12-10T16:53:58.992Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 44,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "2f45f1fa-477c-41ca-a936-c72d5d2051cc"
+      },
+      "at": "2026-12-10T16:53:58.993Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 45,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "2f45f1fa-477c-41ca-a936-c72d5d2051cc"
+      },
+      "at": "2026-12-10T16:53:58.993Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 46,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "2f45f1fa-477c-41ca-a936-c72d5d2051cc"
+      },
+      "at": "2026-12-10T16:53:58.994Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 47,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "2f45f1fa-477c-41ca-a936-c72d5d2051cc"
+      },
+      "at": "2026-12-10T16:53:58.994Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 48,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "2f45f1fa-477c-41ca-a936-c72d5d2051cc"
+      },
+      "at": "2026-12-10T16:53:58.994Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 49,
+      "attempt": 32
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "2f45f1fa-477c-41ca-a936-c72d5d2051cc",
+        "action": "completed"
+      },
+      "at": "2026-12-10T16:53:58.995Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 50,
+      "exeId": "2f45f1fa-477c-41ca-a936-c72d5d2051cc",
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.output.validate",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:53:58.996Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 51,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.output.validate",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:53:58.996Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 52,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.route",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:53:58.997Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 53,
+      "attempt": 32
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.route",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:53:58.997Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 54,
+      "attempt": 32
+    },
+    {
+      "type": "step",
+      "data": {
+        "name": "foundation",
+        "action": "committed",
+        "next": "advanced"
+      },
+      "at": "2026-12-10T16:53:58.998Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 55,
+      "attempt": 32
+    },
+    {
+      "type": "step",
+      "data": {
+        "name": "advanced",
+        "action": "started"
+      },
+      "at": "2026-12-10T16:53:58.998Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 56,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.transform",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:53:58.999Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 57,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.transform",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:53:58.999Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 58,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.schema",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:53:58.999Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 59,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.schema",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:53:59.000Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 60,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:53:59.000Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 61,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:53:59.000Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 62,
+      "attempt": 56
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "89d582d2-040e-49a0-93e1-ec34b3db0b4a",
+        "action": "created"
+      },
+      "at": "2026-12-10T16:53:59.001Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 63,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "89d582d2-040e-49a0-93e1-ec34b3db0b4a"
+      },
+      "at": "2026-12-10T16:53:59.001Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 64,
+      "attempt": 56
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "command",
+          "pid": 58708
+        },
+        "active": true
+      },
+      "at": "2026-12-10T16:53:59.003Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 65
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "command",
+          "pid": 58708
+        },
+        "active": false
+      },
+      "at": "2026-12-10T16:59:52.819Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 66
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "89d582d2-040e-49a0-93e1-ec34b3db0b4a"
+      },
+      "at": "2026-12-10T16:59:52.821Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 67,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "89d582d2-040e-49a0-93e1-ec34b3db0b4a"
+      },
+      "at": "2026-12-10T16:59:52.821Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 68,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "89d582d2-040e-49a0-93e1-ec34b3db0b4a"
+      },
+      "at": "2026-12-10T16:59:52.821Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 69,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "89d582d2-040e-49a0-93e1-ec34b3db0b4a"
+      },
+      "at": "2026-12-10T16:59:52.822Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 70,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "89d582d2-040e-49a0-93e1-ec34b3db0b4a"
+      },
+      "at": "2026-12-10T16:59:52.822Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 71,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "89d582d2-040e-49a0-93e1-ec34b3db0b4a"
+      },
+      "at": "2026-12-10T16:59:52.823Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 72,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "89d582d2-040e-49a0-93e1-ec34b3db0b4a"
+      },
+      "at": "2026-12-10T16:59:52.823Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 73,
+      "attempt": 56
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "89d582d2-040e-49a0-93e1-ec34b3db0b4a",
+        "action": "completed"
+      },
+      "at": "2026-12-10T16:59:52.823Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 74,
+      "exeId": "89d582d2-040e-49a0-93e1-ec34b3db0b4a",
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.output.validate",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:59:52.824Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 75,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.output.validate",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:59:52.825Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 76,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.route",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:59:52.825Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 77,
+      "attempt": 56
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.route",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:59:52.825Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 78,
+      "attempt": 56
+    },
+    {
+      "type": "step",
+      "data": {
+        "name": "advanced",
+        "action": "committed",
+        "next": "hardening"
+      },
+      "at": "2026-12-10T16:59:52.826Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 79,
+      "attempt": 56
+    },
+    {
+      "type": "step",
+      "data": {
+        "name": "hardening",
+        "action": "started"
+      },
+      "at": "2026-12-10T16:59:52.826Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 80,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.transform",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:59:52.827Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 81,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.transform",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:59:52.827Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 82,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.schema",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:59:52.828Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 83,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.schema",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:59:52.828Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 84,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T16:59:52.828Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 85,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T16:59:52.829Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 86,
+      "attempt": 80
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "c944fca0-b187-48fd-8bc1-203b5b903efc",
+        "action": "created"
+      },
+      "at": "2026-12-10T16:59:52.829Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 87,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "c944fca0-b187-48fd-8bc1-203b5b903efc"
+      },
+      "at": "2026-12-10T16:59:52.830Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 88,
+      "attempt": 80
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "command",
+          "pid": 68288
+        },
+        "active": true
+      },
+      "at": "2026-12-10T16:59:52.831Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 89
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "command",
+          "pid": 68288
+        },
+        "active": false
+      },
+      "at": "2026-12-10T17:05:14.661Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 90
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "c944fca0-b187-48fd-8bc1-203b5b903efc"
+      },
+      "at": "2026-12-10T17:05:14.662Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 91,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "c944fca0-b187-48fd-8bc1-203b5b903efc"
+      },
+      "at": "2026-12-10T17:05:14.663Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 92,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "c944fca0-b187-48fd-8bc1-203b5b903efc"
+      },
+      "at": "2026-12-10T17:05:14.663Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 93,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "c944fca0-b187-48fd-8bc1-203b5b903efc"
+      },
+      "at": "2026-12-10T17:05:14.664Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 94,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "c944fca0-b187-48fd-8bc1-203b5b903efc"
+      },
+      "at": "2026-12-10T17:05:14.664Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 95,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "c944fca0-b187-48fd-8bc1-203b5b903efc"
+      },
+      "at": "2026-12-10T17:05:14.664Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 96,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "c944fca0-b187-48fd-8bc1-203b5b903efc"
+      },
+      "at": "2026-12-10T17:05:14.665Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 97,
+      "attempt": 80
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "c944fca0-b187-48fd-8bc1-203b5b903efc",
+        "action": "completed"
+      },
+      "at": "2026-12-10T17:05:14.665Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 98,
+      "exeId": "c944fca0-b187-48fd-8bc1-203b5b903efc",
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.output.validate",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T17:05:14.666Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 99,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.output.validate",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T17:05:14.666Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 100,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.route",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T17:05:14.667Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 101,
+      "attempt": 80
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.route",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T17:05:14.667Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 102,
+      "attempt": 80
+    },
+    {
+      "type": "step",
+      "data": {
+        "name": "hardening",
+        "action": "committed",
+        "next": null
+      },
+      "at": "2026-12-10T17:05:14.667Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 103,
+      "attempt": 80
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "execution",
+          "pid": 47013
+        },
+        "active": false
+      },
+      "at": "2026-12-10T17:05:14.671Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 104
+    },
+    {
+      "type": "phase",
+      "data": {
+        "phase": "finalizing"
+      },
+      "at": "2026-12-10T17:05:14.672Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 105
+    },
+    {
+      "type": "finished",
+      "data": {
+        "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+        "execution": {
+          "status": "succeeded"
+        },
+        "files": [],
+        "outputs": {
+          "status": "none",
+          "issues": [],
+          "result": {},
+          "current": {}
+        },
+        "value": {
+          "data": {
+            "case_id": "B",
+            "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+            "phase": "hardening",
+            "completed_phases": [
+              "advanced",
+              "foundation",
+              "hardening",
+              "initializer"
+            ],
+            "internal_acceptance": {
+              "passed": true,
+              "exit_code": 0
+            }
+          }
+        }
+      },
+      "at": "2026-12-10T17:05:14.676Z",
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "historyId": 106
+    }
+  ],
+  "outcome": {
+    "status": "ready",
+    "outcome": {
+      "runId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "value": {
+        "case_id": "B",
+        "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+        "phase": "hardening",
+        "completed_phases": [
+          "advanced",
+          "foundation",
+          "hardening",
+          "initializer"
+        ],
+        "internal_acceptance": {
+          "passed": true,
+          "exit_code": 0
+        }
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      }
+    }
+  }
+}

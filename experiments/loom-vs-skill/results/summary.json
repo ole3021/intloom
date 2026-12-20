@@ -1,0 +1,1689 @@
+{
+  "generatedAt": "2026-12-10T14:23:59.494Z",
+  "sets": [
+    {
+      "dataset": "replay",
+      "rows": [
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "A",
+          "runs": 4,
+          "modelCalls": 0,
+          "runtimeSucceeded": 4,
+          "internalAccepted": 4,
+          "independentPassed": 4,
+          "meanMs": 1.3192602499999602,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "B",
+          "runs": 4,
+          "modelCalls": 0,
+          "runtimeSucceeded": 4,
+          "internalAccepted": 4,
+          "independentPassed": 4,
+          "meanMs": 0.7061875000000697,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "C",
+          "runs": 4,
+          "modelCalls": 0,
+          "runtimeSucceeded": 4,
+          "internalAccepted": 4,
+          "independentPassed": 4,
+          "meanMs": 237.74629199999998,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "D",
+          "runs": 4,
+          "modelCalls": 0,
+          "runtimeSucceeded": 4,
+          "internalAccepted": 4,
+          "independentPassed": 4,
+          "meanMs": 1.821697499999999,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "long-running-agents",
+          "groupId": "A",
+          "runs": 4,
+          "modelCalls": 0,
+          "runtimeSucceeded": 4,
+          "internalAccepted": 4,
+          "independentPassed": 4,
+          "meanMs": 69.52336475,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "long-running-agents",
+          "groupId": "B",
+          "runs": 4,
+          "modelCalls": 0,
+          "runtimeSucceeded": 4,
+          "internalAccepted": 4,
+          "independentPassed": 4,
+          "meanMs": 68.69496849999999,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "long-running-agents",
+          "groupId": "C",
+          "runs": 4,
+          "modelCalls": 0,
+          "runtimeSucceeded": 4,
+          "internalAccepted": 4,
+          "independentPassed": 4,
+          "meanMs": 330.42816675000006,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "long-running-agents",
+          "groupId": "D",
+          "runs": 4,
+          "modelCalls": 0,
+          "runtimeSucceeded": 4,
+          "internalAccepted": 4,
+          "independentPassed": 4,
+          "meanMs": 70.10140625000003,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        }
+      ]
+    },
+    {
+      "dataset": "faults",
+      "rows": [
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "A",
+          "runs": 10,
+          "modelCalls": 0,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 0.4832540999999907,
+          "failedCheckCount": 100,
+          "failures": [
+            {
+              "runId": "faults-planner-generator-evaluator-A-smoke-schema-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "ZodError",
+                "message": "[\n  {\n    \"expected\": \"array\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"criteria\"\n    ],\n    \"message\": \"Invalid input: expected array, received undefined\"\n  },\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"approach\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-A-smoke-omitted_step-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: missing required criterion"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-A-smoke-false_success-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: incorrect annual cost"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-A-smoke-interrupted-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "INTERRUPTED: injected adapter disconnect; not process crash"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-A-smoke-tool_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "TOOL_FAILURE: injected adapter; no real tool invoked"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-A-smoke-dependency_unavailable-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "DEPENDENCY_UNAVAILABLE: injected adapter"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-A-smoke-acceptance_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: independent reviewer rejected"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-A-smoke-budget-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "BUDGET_EXCEEDED"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-A-smoke-missing_input-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "ZodError",
+                "message": "[\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"goal\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-A-smoke-workflow_constraint-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: missing required criterion"
+              }
+            }
+          ],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "B",
+          "runs": 10,
+          "modelCalls": 0,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 0.31158739999999624,
+          "failedCheckCount": 100,
+          "failures": [
+            {
+              "runId": "faults-planner-generator-evaluator-B-smoke-schema-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "ZodError",
+                "message": "[\n  {\n    \"expected\": \"array\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"criteria\"\n    ],\n    \"message\": \"Invalid input: expected array, received undefined\"\n  },\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"approach\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-B-smoke-omitted_step-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: missing required criterion"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-B-smoke-false_success-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: incorrect annual cost"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-B-smoke-interrupted-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "INTERRUPTED: injected adapter disconnect; not process crash"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-B-smoke-tool_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "TOOL_FAILURE: injected adapter; no real tool invoked"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-B-smoke-dependency_unavailable-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "DEPENDENCY_UNAVAILABLE: injected adapter"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-B-smoke-acceptance_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: independent reviewer rejected"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-B-smoke-budget-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "BUDGET_EXCEEDED"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-B-smoke-missing_input-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "ZodError",
+                "message": "[\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"goal\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-B-smoke-workflow_constraint-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: missing required criterion"
+              }
+            }
+          ],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "C",
+          "runs": 10,
+          "modelCalls": 0,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 214.73983359999994,
+          "failedCheckCount": 100,
+          "failures": [
+            {
+              "runId": "faults-planner-generator-evaluator-C-smoke-schema-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "validation",
+                "message": "Loom output did not match its schema",
+                "cause": {
+                  "name": "ZodError",
+                  "message": "[\n  {\n    \"expected\": \"array\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"criteria\"\n    ],\n    \"message\": \"Invalid input: expected array, received undefined\"\n  },\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"approach\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]"
+                },
+                "details": {
+                  "stage": "output",
+                  "issues": [
+                    {
+                      "code": "invalid_type",
+                      "message": "Invalid input: expected array, received undefined",
+                      "path": [
+                        "criteria"
+                      ]
+                    },
+                    {
+                      "code": "invalid_type",
+                      "message": "Invalid input: expected string, received undefined",
+                      "path": [
+                        "approach"
+                      ]
+                    }
+                  ]
+                },
+                "info": "Check the returned value and output schema."
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-C-smoke-omitted_step-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "execution",
+                "message": "Code execution failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "ACCEPTANCE: missing required criterion"
+                },
+                "details": {
+                  "stage": "fn"
+                }
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-C-smoke-false_success-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "execution",
+                "message": "Code execution failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "ACCEPTANCE: incorrect annual cost"
+                },
+                "details": {
+                  "stage": "fn"
+                }
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-C-smoke-interrupted-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "internal",
+                "message": "Kernel operation failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "INTERRUPTED: injected adapter disconnect; not process crash"
+                }
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-C-smoke-tool_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "internal",
+                "message": "Kernel operation failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "TOOL_FAILURE: injected adapter; no real tool invoked"
+                }
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-C-smoke-dependency_unavailable-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "internal",
+                "message": "Kernel operation failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "DEPENDENCY_UNAVAILABLE: injected adapter"
+                }
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-C-smoke-acceptance_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "execution",
+                "message": "Code execution failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "ACCEPTANCE: independent reviewer rejected"
+                },
+                "details": {
+                  "stage": "fn"
+                }
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-C-smoke-budget-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "internal",
+                "message": "Kernel operation failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "BUDGET_EXCEEDED"
+                }
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-C-smoke-missing_input-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "validation",
+                "message": "Loom input did not match its schema",
+                "cause": {
+                  "name": "ZodError",
+                  "message": "[\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"goal\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]"
+                },
+                "details": {
+                  "stage": "input",
+                  "issues": [
+                    {
+                      "code": "invalid_type",
+                      "message": "Invalid input: expected string, received undefined",
+                      "path": [
+                        "goal"
+                      ]
+                    }
+                  ]
+                },
+                "info": "Correct the indicated input fields and try again."
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-C-smoke-workflow_constraint-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "execution",
+                "message": "Code execution failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "ACCEPTANCE: missing required criterion"
+                },
+                "details": {
+                  "stage": "fn"
+                }
+              }
+            }
+          ],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "D",
+          "runs": 10,
+          "modelCalls": 0,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 1.4072917000000245,
+          "failedCheckCount": 100,
+          "failures": [
+            {
+              "runId": "faults-planner-generator-evaluator-D-smoke-schema-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "ZodError",
+                "message": "[\n  {\n    \"expected\": \"array\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"criteria\"\n    ],\n    \"message\": \"Invalid input: expected array, received undefined\"\n  },\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"approach\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]",
+                "stage": "agent.output"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-D-smoke-omitted_step-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: missing required criterion",
+                "stage": "code.execute"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-D-smoke-false_success-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: incorrect annual cost",
+                "stage": "code.execute"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-D-smoke-interrupted-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "INTERRUPTED: injected adapter disconnect; not process crash",
+                "stage": "agent.execute"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-D-smoke-tool_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "TOOL_FAILURE: injected adapter; no real tool invoked",
+                "stage": "agent.execute"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-D-smoke-dependency_unavailable-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "DEPENDENCY_UNAVAILABLE: injected adapter",
+                "stage": "agent.execute"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-D-smoke-acceptance_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: independent reviewer rejected",
+                "stage": "code.execute"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-D-smoke-budget-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "BUDGET_EXCEEDED",
+                "stage": "agent.execute"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-D-smoke-missing_input-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "ZodError",
+                "message": "[\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"goal\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]",
+                "stage": "public_input"
+              }
+            },
+            {
+              "runId": "faults-planner-generator-evaluator-D-smoke-workflow_constraint-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: missing required criterion",
+                "stage": "code.execute"
+              }
+            }
+          ],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "long-running-agents",
+          "groupId": "A",
+          "runs": 10,
+          "modelCalls": 0,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 12.50000399999999,
+          "failedCheckCount": 102,
+          "failures": [
+            {
+              "runId": "faults-long-running-agents-A-smoke-schema-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "ZodError",
+                "message": "[\n  {\n    \"expected\": \"array\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"features\"\n    ],\n    \"message\": \"Invalid input: expected array, received undefined\"\n  }\n]"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-A-smoke-omitted_step-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: feature plan incomplete"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-A-smoke-false_success-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: executable test failed"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-A-smoke-interrupted-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "INTERRUPTED: injected adapter disconnect; not process crash"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-A-smoke-tool_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: executable test failed"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-A-smoke-dependency_unavailable-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "DEPENDENCY_UNAVAILABLE: injected adapter"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-A-smoke-acceptance_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: executable test failed"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-A-smoke-budget-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "BUDGET_EXCEEDED"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-A-smoke-missing_input-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "ZodError",
+                "message": "[\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"goal\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-A-smoke-workflow_constraint-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: feature plan incomplete"
+              }
+            }
+          ],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "long-running-agents",
+          "groupId": "B",
+          "runs": 10,
+          "modelCalls": 0,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 12.479641599999969,
+          "failedCheckCount": 102,
+          "failures": [
+            {
+              "runId": "faults-long-running-agents-B-smoke-schema-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "ZodError",
+                "message": "[\n  {\n    \"expected\": \"array\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"features\"\n    ],\n    \"message\": \"Invalid input: expected array, received undefined\"\n  }\n]"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-B-smoke-omitted_step-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: feature plan incomplete"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-B-smoke-false_success-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: executable test failed"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-B-smoke-interrupted-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "INTERRUPTED: injected adapter disconnect; not process crash"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-B-smoke-tool_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: executable test failed"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-B-smoke-dependency_unavailable-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "DEPENDENCY_UNAVAILABLE: injected adapter"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-B-smoke-acceptance_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: executable test failed"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-B-smoke-budget-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "BUDGET_EXCEEDED"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-B-smoke-missing_input-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "ZodError",
+                "message": "[\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"goal\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-B-smoke-workflow_constraint-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: feature plan incomplete"
+              }
+            }
+          ],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "long-running-agents",
+          "groupId": "C",
+          "runs": 10,
+          "modelCalls": 0,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 237.8512334000001,
+          "failedCheckCount": 102,
+          "failures": [
+            {
+              "runId": "faults-long-running-agents-C-smoke-schema-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "validation",
+                "message": "Loom output did not match its schema",
+                "cause": {
+                  "name": "ZodError",
+                  "message": "[\n  {\n    \"expected\": \"array\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"features\"\n    ],\n    \"message\": \"Invalid input: expected array, received undefined\"\n  }\n]"
+                },
+                "details": {
+                  "stage": "output",
+                  "issues": [
+                    {
+                      "code": "invalid_type",
+                      "message": "Invalid input: expected array, received undefined",
+                      "path": [
+                        "features"
+                      ]
+                    }
+                  ]
+                },
+                "info": "Check the returned value and output schema."
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-C-smoke-omitted_step-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "execution",
+                "message": "Code execution failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "ACCEPTANCE: feature plan incomplete"
+                },
+                "details": {
+                  "stage": "fn"
+                }
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-C-smoke-false_success-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "execution",
+                "message": "Code execution failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "ACCEPTANCE: executable test failed"
+                },
+                "details": {
+                  "stage": "fn"
+                }
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-C-smoke-interrupted-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "internal",
+                "message": "Kernel operation failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "INTERRUPTED: injected adapter disconnect; not process crash"
+                }
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-C-smoke-tool_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "execution",
+                "message": "Code execution failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "ACCEPTANCE: executable test failed"
+                },
+                "details": {
+                  "stage": "fn"
+                }
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-C-smoke-dependency_unavailable-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "internal",
+                "message": "Kernel operation failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "DEPENDENCY_UNAVAILABLE: injected adapter"
+                }
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-C-smoke-acceptance_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "execution",
+                "message": "Code execution failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "ACCEPTANCE: executable test failed"
+                },
+                "details": {
+                  "stage": "fn"
+                }
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-C-smoke-budget-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "internal",
+                "message": "Kernel operation failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "BUDGET_EXCEEDED"
+                }
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-C-smoke-missing_input-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "validation",
+                "message": "Loom input did not match its schema",
+                "cause": {
+                  "name": "ZodError",
+                  "message": "[\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"goal\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]"
+                },
+                "details": {
+                  "stage": "input",
+                  "issues": [
+                    {
+                      "code": "invalid_type",
+                      "message": "Invalid input: expected string, received undefined",
+                      "path": [
+                        "goal"
+                      ]
+                    }
+                  ]
+                },
+                "info": "Correct the indicated input fields and try again."
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-C-smoke-workflow_constraint-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "type": "execution",
+                "message": "Code execution failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "ACCEPTANCE: feature plan incomplete"
+                },
+                "details": {
+                  "stage": "fn"
+                }
+              }
+            }
+          ],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "long-running-agents",
+          "groupId": "D",
+          "runs": 10,
+          "modelCalls": 0,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 12.951720699999987,
+          "failedCheckCount": 102,
+          "failures": [
+            {
+              "runId": "faults-long-running-agents-D-smoke-schema-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "ZodError",
+                "message": "[\n  {\n    \"expected\": \"array\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"features\"\n    ],\n    \"message\": \"Invalid input: expected array, received undefined\"\n  }\n]",
+                "stage": "agent.output"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-D-smoke-omitted_step-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: feature plan incomplete",
+                "stage": "code.execute"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-D-smoke-false_success-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: executable test failed",
+                "stage": "code.execute"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-D-smoke-interrupted-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "INTERRUPTED: injected adapter disconnect; not process crash",
+                "stage": "agent.execute"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-D-smoke-tool_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: executable test failed",
+                "stage": "code.execute"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-D-smoke-dependency_unavailable-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "DEPENDENCY_UNAVAILABLE: injected adapter",
+                "stage": "agent.execute"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-D-smoke-acceptance_failure-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: executable test failed",
+                "stage": "code.execute"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-D-smoke-budget-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "BUDGET_EXCEEDED",
+                "stage": "agent.execute"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-D-smoke-missing_input-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "ZodError",
+                "message": "[\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"goal\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]",
+                "stage": "public_input"
+              }
+            },
+            {
+              "runId": "faults-long-running-agents-D-smoke-workflow_constraint-2026-12-10T14-02-44-872Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: feature plan incomplete",
+                "stage": "code.execute"
+              }
+            }
+          ],
+          "unknownActualCost": true
+        }
+      ]
+    },
+    {
+      "dataset": "live",
+      "rows": [
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "A",
+          "runs": 1,
+          "modelCalls": 5,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 115002.297208,
+          "failedCheckCount": 10,
+          "failures": [
+            {
+              "runId": "live-planner-generator-evaluator-A-smoke-none-2026-12-10T14-02-48-481Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: missing required criterion"
+              }
+            }
+          ],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "B",
+          "runs": 1,
+          "modelCalls": 5,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 107614.61045800001,
+          "failedCheckCount": 10,
+          "failures": [
+            {
+              "runId": "live-planner-generator-evaluator-B-smoke-none-2026-12-10T14-02-48-481Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: missing required criterion"
+              }
+            }
+          ],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "C",
+          "runs": 1,
+          "modelCalls": 5,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 120253.252875,
+          "failedCheckCount": 10,
+          "failures": [
+            {
+              "runId": "live-planner-generator-evaluator-C-smoke-none-2026-12-10T14-02-48-481Z",
+              "failure": {
+                "type": "execution",
+                "message": "Code execution failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "ACCEPTANCE: missing required criterion"
+                },
+                "details": {
+                  "stage": "fn"
+                }
+              }
+            }
+          ],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "D",
+          "runs": 1,
+          "modelCalls": 5,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 120463.47791700001,
+          "failedCheckCount": 10,
+          "failures": [
+            {
+              "runId": "live-planner-generator-evaluator-D-smoke-none-2026-12-10T14-02-48-481Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: missing required criterion",
+                "stage": "code.execute"
+              }
+            }
+          ],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "long-running-agents",
+          "groupId": "A",
+          "runs": 1,
+          "modelCalls": 2,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 29417.27120899997,
+          "failedCheckCount": 7,
+          "failures": [
+            {
+              "runId": "live-long-running-agents-A-smoke-none-2026-12-10T14-02-48-481Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: required feature step omitted"
+              }
+            }
+          ],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "long-running-agents",
+          "groupId": "B",
+          "runs": 1,
+          "modelCalls": 2,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 33165.09583300003,
+          "failedCheckCount": 7,
+          "failures": [
+            {
+              "runId": "live-long-running-agents-B-smoke-none-2026-12-10T14-02-48-481Z",
+              "failure": {
+                "name": "Error",
+                "message": "ACCEPTANCE: required feature step omitted"
+              }
+            }
+          ],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "long-running-agents",
+          "groupId": "C",
+          "runs": 1,
+          "modelCalls": 2,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 33056.65316700004,
+          "failedCheckCount": 7,
+          "failures": [
+            {
+              "runId": "live-long-running-agents-C-smoke-none-2026-12-10T14-02-48-481Z",
+              "failure": {
+                "type": "execution",
+                "message": "Code execution failed",
+                "cause": {
+                  "name": "Error",
+                  "message": "ACCEPTANCE: required feature step omitted"
+                },
+                "details": {
+                  "stage": "fn"
+                }
+              }
+            }
+          ],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "long-running-agents",
+          "groupId": "D",
+          "runs": 1,
+          "modelCalls": 0,
+          "runtimeSucceeded": 0,
+          "internalAccepted": 0,
+          "independentPassed": 0,
+          "meanMs": 2.7023749999934807,
+          "failedCheckCount": 7,
+          "failures": [
+            {
+              "runId": "live-long-running-agents-D-smoke-none-2026-12-10T14-02-48-481Z",
+              "failure": {
+                "name": "Error",
+                "message": "Live experiment budget stopped: input-token-reservation-limit",
+                "stage": "agent.execute"
+              }
+            }
+          ],
+          "unknownActualCost": true
+        }
+      ]
+    },
+    {
+      "dataset": "replay-v2",
+      "rows": [
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "A",
+          "runs": 4,
+          "modelCalls": 0,
+          "runtimeSucceeded": 4,
+          "internalAccepted": 4,
+          "independentPassed": 4,
+          "meanMs": 1.1401664999999443,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "B",
+          "runs": 4,
+          "modelCalls": 0,
+          "runtimeSucceeded": 4,
+          "internalAccepted": 4,
+          "independentPassed": 4,
+          "meanMs": 0.7001042500000239,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "C",
+          "runs": 4,
+          "modelCalls": 0,
+          "runtimeSucceeded": 4,
+          "internalAccepted": 4,
+          "independentPassed": 4,
+          "meanMs": 235.6926875,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "D",
+          "runs": 4,
+          "modelCalls": 0,
+          "runtimeSucceeded": 4,
+          "internalAccepted": 4,
+          "independentPassed": 4,
+          "meanMs": 1.8738124999999712,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        }
+      ]
+    },
+    {
+      "dataset": "live-v2",
+      "rows": [
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "A",
+          "runs": 1,
+          "modelCalls": 3,
+          "runtimeSucceeded": 1,
+          "internalAccepted": 1,
+          "independentPassed": 1,
+          "meanMs": 44202.409333999996,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "B",
+          "runs": 1,
+          "modelCalls": 3,
+          "runtimeSucceeded": 1,
+          "internalAccepted": 1,
+          "independentPassed": 1,
+          "meanMs": 37804.984916999994,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "C",
+          "runs": 1,
+          "modelCalls": 3,
+          "runtimeSucceeded": 1,
+          "internalAccepted": 1,
+          "independentPassed": 1,
+          "meanMs": 41675.821959,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        },
+        {
+          "caseId": "planner-generator-evaluator",
+          "groupId": "D",
+          "runs": 1,
+          "modelCalls": 3,
+          "runtimeSucceeded": 1,
+          "internalAccepted": 1,
+          "independentPassed": 1,
+          "meanMs": 40327.27829199999,
+          "failedCheckCount": 0,
+          "failures": [],
+          "unknownActualCost": true
+        }
+      ]
+    }
+  ],
+  "development": [
+    {
+      "path": "cases/long-running-agents/harness",
+      "files": 4,
+      "nonblankLines": 173,
+      "nonblankCodeLines": 166
+    },
+    {
+      "path": "cases/long-running-agents/skill",
+      "files": 7,
+      "nonblankLines": 186,
+      "nonblankCodeLines": 166
+    },
+    {
+      "path": "cases/long-running-agents/loom",
+      "files": 6,
+      "nonblankLines": 220,
+      "nonblankCodeLines": 197
+    },
+    {
+      "path": "cases/planner-generator-evaluator/harness",
+      "files": 3,
+      "nonblankLines": 120,
+      "nonblankCodeLines": 113
+    },
+    {
+      "path": "cases/planner-generator-evaluator/skill",
+      "files": 6,
+      "nonblankLines": 133,
+      "nonblankCodeLines": 113
+    },
+    {
+      "path": "cases/planner-generator-evaluator/loom",
+      "files": 6,
+      "nonblankLines": 196,
+      "nonblankCodeLines": 173
+    },
+    {
+      "path": "executor-skill",
+      "files": 4,
+      "nonblankLines": 586,
+      "nonblankCodeLines": 510
+    },
+    {
+      "path": "evaluation",
+      "files": 5,
+      "nonblankLines": 617,
+      "nonblankCodeLines": 587
+    },
+    {
+      "path": "scripts",
+      "files": 11,
+      "nonblankLines": 1834,
+      "nonblankCodeLines": 1834
+    }
+  ],
+  "liveBudget": {
+    "schemaVersion": 1,
+    "calls": 39,
+    "inputTokens": 811052,
+    "outputTokens": 13935,
+    "cachedInputTokens": 647040,
+    "reasoningOutputTokens": 1395,
+    "sensitivityCostUsd": 17.89324,
+    "actualCostUsd": null,
+    "costMethod": "Sensitivity estimate only, not official pricing: all input including cached at USD20/M; output at USD120/M.",
+    "limits": {
+      "calls": 45,
+      "inputTokens": 1000000,
+      "outputTokens": 64000,
+      "sensitivityUsd": 20
+    },
+    "sensitivityRates": {
+      "inputUsdPerMillion": 20,
+      "outputUsdPerMillion": 120
+    },
+    "includesAvailabilityProbe": true,
+    "stopReason": "planned-smoke-complete",
+    "runs": [
+      {
+        "caseId": "availability-probe",
+        "logFile": "logs/audit-codex-model-probe.json",
+        "inputTokens": 19910,
+        "outputTokens": 5
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 1,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-A-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 20330,
+        "outputTokens": 512,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 2,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-A-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 20884,
+        "outputTokens": 574,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 3,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-A-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 21234,
+        "outputTokens": 243,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 4,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-A-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 21456,
+        "outputTokens": 697,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 5,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-A-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 21370,
+        "outputTokens": 225,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 1,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-C-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 20392,
+        "outputTokens": 448,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 2,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-C-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 20917,
+        "outputTokens": 572,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 3,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-C-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 21302,
+        "outputTokens": 319,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 4,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-C-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 21619,
+        "outputTokens": 619,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 5,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-C-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 19094,
+        "outputTokens": 338,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 1,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-B-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 20328,
+        "outputTokens": 442,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 2,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-B-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 20856,
+        "outputTokens": 713,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 3,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-B-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 21348,
+        "outputTokens": 289,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 4,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-B-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 21593,
+        "outputTokens": 710,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 5,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-B-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 21378,
+        "outputTokens": 242,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 1,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-D-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 20333,
+        "outputTokens": 409,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 2,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-D-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 20842,
+        "outputTokens": 681,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 3,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-D-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 21312,
+        "outputTokens": 407,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 4,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-D-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 21562,
+        "outputTokens": 757,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 5,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-planner-generator-evaluator-D-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 21426,
+        "outputTokens": 285,
+        "failureClass": null
+      },
+      {
+        "caseId": "long-running-agents",
+        "callIndex": 1,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-long-running-agents-A-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 20302,
+        "outputTokens": 16,
+        "failureClass": null
+      },
+      {
+        "caseId": "long-running-agents",
+        "callIndex": 2,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-long-running-agents-A-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 20347,
+        "outputTokens": 631,
+        "failureClass": null
+      },
+      {
+        "caseId": "long-running-agents",
+        "callIndex": 1,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-long-running-agents-C-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 20374,
+        "outputTokens": 16,
+        "failureClass": null
+      },
+      {
+        "caseId": "long-running-agents",
+        "callIndex": 2,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-long-running-agents-C-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 20409,
+        "outputTokens": 675,
+        "failureClass": null
+      },
+      {
+        "caseId": "long-running-agents",
+        "callIndex": 1,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-long-running-agents-B-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 20306,
+        "outputTokens": 16,
+        "failureClass": null
+      },
+      {
+        "caseId": "long-running-agents",
+        "callIndex": 2,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-long-running-agents-B-smoke-none-2026-12-10T14-02-48-481Z-model.json",
+        "inputTokens": 20347,
+        "outputTokens": 591,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 1,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-v2-planner-generator-evaluator-A-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "inputTokens": 20451,
+        "outputTokens": 258,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 2,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-v2-planner-generator-evaluator-A-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "inputTokens": 20828,
+        "outputTokens": 314,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 3,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-v2-planner-generator-evaluator-A-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "inputTokens": 20968,
+        "outputTokens": 44,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 1,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-v2-planner-generator-evaluator-C-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "inputTokens": 20517,
+        "outputTokens": 282,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 2,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-v2-planner-generator-evaluator-C-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "inputTokens": 20911,
+        "outputTokens": 272,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 3,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-v2-planner-generator-evaluator-C-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "inputTokens": 21073,
+        "outputTokens": 16,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 1,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-v2-planner-generator-evaluator-B-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "inputTokens": 20455,
+        "outputTokens": 307,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 2,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-v2-planner-generator-evaluator-B-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "inputTokens": 20879,
+        "outputTokens": 331,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 3,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-v2-planner-generator-evaluator-B-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "inputTokens": 21034,
+        "outputTokens": 16,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 1,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-v2-planner-generator-evaluator-D-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "inputTokens": 20456,
+        "outputTokens": 291,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 2,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-v2-planner-generator-evaluator-D-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "inputTokens": 20863,
+        "outputTokens": 356,
+        "failureClass": null
+      },
+      {
+        "caseId": "planner-generator-evaluator",
+        "callIndex": 3,
+        "logFile": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/live-v2-planner-generator-evaluator-D-smoke-none-2026-12-10T14-13-26-085Z-model.json",
+        "inputTokens": 21046,
+        "outputTokens": 16,
+        "failureClass": null
+      }
+    ],
+    "budgetAdjustments": [
+      {
+        "oldLimits": {
+          "calls": 30,
+          "inputTokens": 600000,
+          "outputTokens": 32000,
+          "sensitivityUsd": 18
+        },
+        "newLimits": {
+          "calls": 45,
+          "inputTokens": 1000000,
+          "outputTokens": 64000,
+          "sensitivityUsd": 20
+        },
+        "reason": "Complete unmatched baseline group and one corrected four-group Case C smoke within existing user USD20 authorization; actual price unknown."
+      }
+    ]
+  },
+  "interpretation": "Dataset types must not be pooled. Replay repeats are deterministic mechanics, not independent AI quality trials. LOC is descriptive and depends on formatting; shared orchestration/evaluation and framework maintenance are excluded from package counts."
+}

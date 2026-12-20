@@ -1,0 +1,908 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { serve } from "@rspress/core";
+import { chromium } from "playwright-core";
+import { cliExample, helloCommand, homeCopy } from "../../content/home.ts";
+import config from "../../rspress.config.ts";
+
+let preview;
+let browser;
+
+before(async () => {
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
+  });
+  preview = await serve({
+    config,
+    configFilePath: fileURLToPath(
+      new URL("../../rspress.config.ts", import.meta.url),
+    ),
+    host: "127.0.0.1",
+    port: 4173,
+  });
+});
+
+after(async () => {
+  await browser?.close();
+  await preview?.server.close();
+});
+
+async function visit(t, route, width = 1280, reducedMotion = "reduce") {
+  const page = await browser.newPage({
+    baseURL: `http://127.0.0.1:${preview.port}`,
+    viewport: { width, height: 844 },
+    hasTouch: width < 640,
+    isMobile: width < 640,
+    reducedMotion,
+  });
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (msg) => {
+    if (
+      msg.type() === "error" ||
+      msg.text().includes("hydrateRoot recoverable error")
+    )
+      errors.push(msg.text());
+  });
+  t.after(async () => {
+    await page.close();
+    assert.deepEqual(errors, [], route);
+  });
+  await page.goto(route);
+  // The static markup is visible before keyboard handlers are attached.
+  await page.waitForFunction(
+    () => document.querySelector(".rp-search-button__hotkey span")?.textContent,
+  );
+  return page;
+}
+
+test("empty search keeps Tab and Enter inside the dialog and restores focus", async (t) => {
+  const page = await visit(t, "/");
+  await page.keyboard.press("Control+k");
+  const input = page.getByRole("combobox");
+  await input.waitFor();
+  for (const key of ["Tab", "Tab", "Enter", "Shift+Tab", "Tab"]) {
+    await page.keyboard.press(key);
+    assert.ok(await page.locator(".site-search :focus").count(), key);
+  }
+  await input.fill("zzzz-no-such-loom");
+  await page.getByText("No results found").waitFor();
+  await input.press("Enter");
+  assert.equal(new URL(page.url()).hash, "");
+  await input.press("Escape");
+  await page.locator(".rp-search-button:focus").waitFor();
+});
+
+test("search switches the open FAQ and can reopen a previously closed answer", async (t) => {
+  const page = await visit(t, "/zh/#faq-when", 390);
+  await page.locator("#faq-when[open] p").first().waitFor();
+  const answer = page.locator("#faq-skill");
+  const open = page.locator("#faq details[open]");
+  for (const method of ["Enter", "click"]) {
+    await page.locator(".rp-search-button").click();
+    const input = page.getByRole("combobox");
+    await input.fill("有什么区别");
+    const hit = page.locator('a[role=option][href="/zh/#faq-skill"]');
+    await hit.waitFor();
+    if (method === "Enter") await input.press("Enter");
+    else await hit.click();
+    await page.waitForURL("/zh/#faq-skill");
+    await page.locator(".site-search").waitFor({ state: "hidden" });
+    await answer.locator("p").first().waitFor();
+    assert.equal(await open.count(), 1);
+    const bounds = await answer.boundingBox();
+    assert.ok(bounds.y >= 88 && bounds.y < 844);
+    await answer.locator("summary").click();
+    assert.equal(await open.count(), 0);
+  }
+});
+
+test("Chinese search opens translated documents with keyboard navigation", async (t) => {
+  const page = await visit(t, "/zh/");
+  await page.locator(".rp-search-button").click();
+  const input = page.getByRole("combobox");
+  await input.fill("runId");
+  assert.equal(await input.inputValue(), "runId");
+  const options = page.getByRole("option");
+  await options.nth(1).waitFor();
+  await input.press("ArrowDown");
+  const href = await options.nth(1).getAttribute("href");
+  assert.match(href, /^\/zh\/(docs|packages|apps|examples)\//);
+  await input.press("Enter");
+  await page.waitForURL(href);
+  await page.locator("html[lang=zh] .rp-doc-layout__doc").waitFor();
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+});
+
+test("local and global search agree on nickname, and detail excludes search", async (t) => {
+  const page = await visit(t, "/zh/looms", 390);
+  const first = page.locator("#hello-loom .record");
+  const number = await first.locator(".record-number").boundingBox();
+  const name = await first.locator("strong").boundingBox();
+  assert.ok(number && number.x > (await first.boundingBox()).x);
+  assert.ok(number.x + number.width < name.x);
+  const local = page.getByRole("searchbox");
+  await local.fill("昵称");
+  await page.locator("#hello-loom:only-child").waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("q"), "昵称");
+  await page.keyboard.press("Meta+k");
+  await page.getByRole("combobox").fill("昵称");
+  await page.locator('[role=option][href="/zh/looms#hello-loom"]').click();
+  await page.locator(".dossier[open]").waitFor();
+  assert.equal(await page.locator("#loom-title").textContent(), "Hello Loom");
+  await page.keyboard.press("Control+k");
+  assert.equal(await page.locator("dialog[open]").count(), 1);
+  await page.keyboard.press("Escape");
+  await page.locator("#hello-loom button:focus").waitFor();
+  await page.waitForURL("/zh/looms");
+});
+
+test("the catalog shows package names and component icons and keeps model requirements in details", async (t) => {
+  const page = await visit(t, "/zh/looms", 855);
+  assert.equal(await page.locator("fieldset, .motion-toggle").count(), 0);
+  const meeting = page.locator("#meeting-notes");
+  assert.deepEqual(
+    await meeting
+      .getByRole("img")
+      .evaluateAll((icons) =>
+        icons.map((icon) => icon.getAttribute("aria-label")),
+      ),
+    ["Workflow", "Agent", "Code", "Skill"],
+  );
+  const search = page.getByRole("searchbox");
+  await search.fill("@intloom/hello-loom");
+  await page.locator("#hello-loom:only-child").waitFor();
+  const row = page.locator("#hello-loom .record");
+  assert.doesNotMatch(await row.innerText(), /无需模型/);
+  await row.click();
+  await page.getByRole("dialog").getByText("无需模型").waitFor();
+  await page.keyboard.press("Escape");
+  await search.fill("@intloom/meeting-notes");
+  await page.locator("#meeting-notes:only-child").waitFor();
+  await page.locator("#meeting-notes .record").click();
+  await page.getByRole("dialog").getByText("包名").waitFor();
+});
+
+test("both homepages use consistent section headings and unlined bracket links", async (t) => {
+  for (const [path, width] of [
+    ["/", 977],
+    ["/zh/", 390],
+  ]) {
+    const page = await visit(t, path, width);
+    assert.equal(
+      await page.locator(".closing h2").innerText(),
+      "Stay in the loom",
+    );
+    const sizes = await page
+      .locator("#features h2, #cli h2, #client h2, #faq h2, .closing h2")
+      .evaluateAll((headings) =>
+        headings.map((el) => getComputedStyle(el).fontSize),
+      );
+    assert.equal(new Set(sizes).size, 1);
+    const links = await page
+      .locator("main .terminal-link")
+      .evaluateAll((anchors) =>
+        anchors.map((anchor) => {
+          const style = getComputedStyle(anchor);
+          return {
+            color: style.color,
+            font: style.font,
+            line: style.textDecorationLine,
+            border: style.borderBottomWidth,
+          };
+        }),
+      );
+    assert.equal(links.length, 4);
+    for (const link of links)
+      assert.deepEqual(link, { ...links[0], line: "none", border: "0px" });
+  }
+});
+
+test("both FAQs allow only one open answer with pointer and keyboard controls", async (t) => {
+  for (const [lang, path, width] of [
+    ["en", "/", 914],
+    ["zh", "/zh/", 390],
+  ]) {
+    const page = await visit(t, path, width);
+    const faq = page.locator("#faq details");
+    const open = page.locator("#faq details[open]");
+    assert.equal(await faq.count(), 6);
+    for (const [i, { id, answer }] of homeCopy[lang].faq.entries()) {
+      const summary = faq.nth(i).locator("summary");
+      assert.ok((await summary.innerText()).startsWith(`0${i + 1}.`), id);
+      await summary.click();
+      assert.equal(await open.getAttribute("id"), id);
+      assert.deepEqual(
+        await open.locator("p:visible").allTextContents(),
+        answer,
+      );
+    }
+    await faq.last().locator("summary").click();
+    assert.equal(await open.count(), 0);
+    await faq.first().locator("summary").press("Enter");
+    assert.equal(await open.getAttribute("id"), "faq-output");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Space");
+    assert.equal(await open.getAttribute("id"), "faq-assistant");
+    await page.keyboard.press("Space");
+    assert.equal(await open.count(), 0);
+    assert.ok(await page.locator("#faq-assistant summary:focus").count());
+  }
+});
+
+test("catalog search, detail language and current record survive reload and history navigation", async (t) => {
+  const page = await visit(t, "/looms");
+  await page.getByRole("searchbox").fill("intloom");
+  await page.locator(".site-header .language-switch").click();
+  const filtered = "/zh/looms?q=intloom";
+  await page.waitForURL(filtered);
+  await page.locator("html[lang=zh] .record").first().click();
+  await page.locator(".dossier[open]").waitFor();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForURL(`${filtered}#meeting-notes`);
+  await page.goBack();
+  await page.locator("#hello-loom button:focus").waitFor();
+  await page.goForward();
+  await page.locator(".dossier .language-switch").click();
+  await page.waitForURL("/looms?q=intloom#meeting-notes");
+  await page.reload();
+  await page.locator("html[lang=en] .dossier[open]").waitFor();
+  assert.equal(
+    await page.locator("#loom-title").textContent(),
+    "Meeting Notes",
+  );
+  assert.equal(
+    await page.getByRole("searchbox", { includeHidden: true }).inputValue(),
+    "intloom",
+  );
+  assert.equal(await page.locator(".record").count(), 2);
+  await page.keyboard.press("Escape");
+  await page.waitForURL("/looms?q=intloom");
+});
+
+test("both heroes show the full copy and keep the command on one line", async (t) => {
+  const lines = (el) => {
+    const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+    return Math.round(el.getBoundingClientRect().height / lineHeight);
+  };
+  for (const [lang, path] of [
+    ["en", "/"],
+    ["zh", "/zh/"],
+  ]) {
+    const page = await visit(t, path);
+    const copy = homeCopy[lang];
+    const lead = page.locator(".home-lead");
+    for (const text of [copy.heroHint, ...copy.ticker])
+      await lead.getByText(text, { exact: true }).first().waitFor();
+    const command = lead.getByText(helloCommand, { exact: true });
+    const hint = lead.getByText(copy.heroHint, { exact: true });
+    const signature = lead.locator(".hero-signature");
+    const sectionLabels = page.locator(".chapter > div:first-child > span");
+    assert.equal(
+      (await signature.innerText()).replace(/\s+/g, " "),
+      copy.signature.join(" "),
+    );
+    for (const width of [1280, 390, 360, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const label = `${lang} at ${width}px`;
+      assert.equal(await hint.evaluate(lines), 1, label);
+      assert.equal(await command.evaluate(lines), 1, label);
+      assert.ok(
+        await command.evaluate(
+          (el) => parseFloat(getComputedStyle(el).fontSize) >= 12,
+        ),
+        `${label}: command stays at least 12px`,
+      );
+      assert.ok(
+        await command.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        label,
+      );
+      const count = await signature.evaluate(lines);
+      assert.ok(count === 2 || count === 3, `${label}: ${count} lines`);
+      assert.ok(
+        await sectionLabels.evaluateAll((parts) =>
+          parts.every(
+            (el) =>
+              el.clientHeight <=
+              Math.ceil(parseFloat(getComputedStyle(el).lineHeight)),
+          ),
+        ),
+        `${label}: section labels fit on one line`,
+      );
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        width,
+        label,
+      );
+    }
+  }
+});
+
+test("only the verb moves, while the command and shared ending stay in place", async (t) => {
+  for (const [lang, path] of [
+    ["en", "/"],
+    ["zh", "/zh/"],
+  ]) {
+    const page = await visit(t, path, 1022, "no-preference");
+    const { verbs, firstLineRest, secondLine } = homeCopy[lang].subtitle;
+    assert.deepEqual(await page.locator(".phrase").allTextContents(), verbs);
+    assert.equal(
+      await page.locator(".phrase-common").textContent(),
+      firstLineRest,
+    );
+    assert.equal(
+      await page.locator(".phrase-ending").textContent(),
+      secondLine.slice(0, -1),
+    );
+    const positions = () =>
+      page
+        .locator(".phrase-common, .phrase-ending, .hero-command")
+        .evaluateAll((els) =>
+          els.map((el) => {
+            const { x, y, width, height } = el.getBoundingClientRect();
+            return [x, y, width, height];
+          }),
+        );
+    const before = await positions();
+    await page.waitForFunction(
+      (first) =>
+        document.querySelector(".phrase.active")?.textContent !== first,
+      verbs[0],
+    );
+    assert.deepEqual(await positions(), before);
+    assert.equal(await page.locator(".phrase-common").count(), 1);
+    assert.doesNotMatch(await page.locator(".notice").innerText(), /\d+\.\d+/);
+    assert.equal(
+      await page.locator(".hero-actions, #example, .motion-controls").count(),
+      0,
+    );
+    assert.equal(
+      await page
+        .locator(
+          ".hero-subtitle .square-stop, #faq-title .square-stop, .closing .square-stop",
+        )
+        .count(),
+      3,
+    );
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const line = new Intl.ListFormat(lang).format(verbs);
+    assert.equal(await page.locator(".static-phrase").textContent(), line);
+    assert.ok(
+      (await page.locator("#hero-heading").textContent()).endsWith(
+        line + firstLineRest + secondLine,
+      ),
+    );
+    assert.ok(await page.locator(".phrases").isHidden());
+    assert.ok(await page.locator(".static-phrase").isVisible());
+  }
+});
+
+function animatedPanels(page) {
+  return page
+    .locator("#features figure > svg")
+    .evaluateAll((images) =>
+      images
+        .filter((image) =>
+          image
+            .getAnimations({ subtree: true })
+            .some(
+              (a) => a instanceof CSSAnimation && a.playState === "running",
+            ),
+        )
+        .map((image) => image.closest("[role=tabpanel]").id),
+    );
+}
+
+test("Loom diagrams stay in place and tabs survive language changes", async (t) => {
+  for (const [lang, path, width] of [
+    ["en", "/", 1100],
+    ["zh", "/zh/", 390],
+  ]) {
+    const page = await visit(t, `${path}#feature-history`, width);
+    const copy = homeCopy[lang];
+    const heading = await page.locator("#principle h2").innerText();
+    for (const line of copy.principleHeading)
+      assert.ok(heading.includes(line), line);
+    const items = page.locator("#principle .symbolbar > *");
+    assert.deepEqual(
+      await items.evaluateAll((elements) => elements.map((el) => el.id)),
+      copy.principles.map((item) => item.id),
+    );
+    const history = await items.nth(2).boundingBox();
+    assert.ok(history.y >= 0 && history.y < 844);
+
+    const tabs = page.locator("#features [role=tab]");
+    assert.equal(await tabs.count(), 6);
+    const note = page.locator("#features + #relationship[role=note]");
+    assert.equal(await note.textContent(), copy.relationship.join(" "));
+    const features = await page.locator("#features").boundingBox();
+    const strip = await note.boundingBox();
+    const cli = await page.locator("#relationship + #cli").boundingBox();
+    assert.equal(strip.y, features.y + features.height);
+    assert.equal(strip.y + strip.height, cli.y);
+    assert.equal(strip.width, features.width);
+    let baseline;
+    for (const [i, { id }] of copy.features.entries()) {
+      await tabs.nth(i).click();
+      await page.locator(`#${id}[aria-selected=true]`).waitFor();
+      const image = page.locator(
+        `#${id}-panel:not([inert]) figure > svg[viewBox="0 0 240 240"]`,
+      );
+      await image.filter({ has: page.locator("path") }).waitFor();
+      const labels = await image.locator("text").allTextContents();
+      if (id === "feature-expertise") {
+        assert.deepEqual(
+          labels,
+          lang === "zh"
+            ? ["LOOM", "知识", "方法", "规则", "验证"]
+            : ["LOOM", "Knowledge", "Methods", "Rules", "Checks"],
+        );
+      }
+      if (id === "feature-input") assert.deepEqual(labels, []);
+      if (id === "feature-review") assert.ok(labels.includes("03 / 03"));
+      if (id === "feature-reuse") {
+        assert.deepEqual(labels, ["LOOM"]);
+        const stamps = await image
+          .locator('path[fill="var(--tint)"]')
+          .evaluateAll((frames) =>
+            frames.map((frame) => ({
+              outline: frame.getAttribute("d"),
+              input: frame.nextElementSibling.getAttribute("d"),
+            })),
+          );
+        assert.equal(stamps.length, 3);
+        assert.equal(new Set(stamps.map((stamp) => stamp.outline)).size, 1);
+        assert.equal(new Set(stamps.map((stamp) => stamp.input)).size, 3);
+      }
+      assert.deepEqual(await animatedPanels(page), [], id);
+      const layout = await image.evaluate((svg) => {
+        const top = svg.closest("#features").getBoundingClientRect().top;
+        const panel = svg.closest("[role=tabpanel]");
+        const next = document.getElementById("relationship");
+        return [
+          svg.parentElement,
+          svg,
+          panel.firstElementChild,
+          panel.lastElementChild,
+          next,
+        ].map((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return { x, y: y - top, width, height };
+        });
+      });
+      for (const box of layout.slice(0, 2))
+        assert.ok(Math.abs(box.width - box.height) < 1, id);
+      baseline ??= layout;
+      assert.deepEqual(layout, baseline, id);
+    }
+    const focused = page.locator("#features [aria-selected=true]:focus");
+    await page.keyboard.press("Home");
+    assert.equal(await focused.getAttribute("id"), "feature-expertise");
+    await page.keyboard.press(width < 520 ? "ArrowRight" : "ArrowDown");
+    assert.equal(await focused.getAttribute("id"), "feature-composition");
+    await page.locator(".site-header .language-switch").click();
+    const other = lang === "en" ? "zh" : "en";
+    const target = other === "zh" ? "/zh/" : "/";
+    await page.waitForURL(`${target}#feature-composition`);
+    await page
+      .locator("#feature-composition-panel:not([inert])")
+      .getByText(homeCopy[other].features[1].title.join(""), { exact: true })
+      .waitFor();
+  }
+});
+
+test("switching languages keeps the reading position even after scrolling away from a selected feature", async (t) => {
+  for (const width of [390, 1025]) {
+    const page = await visit(t, "/zh/#feature-review", width);
+    await page.locator("#feature-review[aria-selected=true]").waitFor();
+    async function switchAt(page, selector, offset, target) {
+      const anchor = page.locator(selector);
+      await anchor.evaluate((el, top) => {
+        window.scrollBy({
+          top: el.getBoundingClientRect().top - top,
+          behavior: "instant",
+        });
+      }, offset);
+      const before = await anchor.boundingBox();
+      // A locator click can scroll the sticky header's normal-flow box into view.
+      const button = await page.locator(".language-switch").boundingBox();
+      await page.mouse.click(
+        button.x + button.width / 2,
+        button.y + button.height / 2,
+      );
+      await page.waitForURL(target);
+      const lang = target.startsWith("/zh/") ? "zh" : "en";
+      await page.locator(`html[lang=${lang}] #top[lang=${lang}]`).waitFor();
+      const after = await anchor.boundingBox();
+      assert.ok(
+        Math.abs(before.y - after.y) < 2,
+        `${width} ${selector} moved from ${before.y} to ${after.y}`,
+      );
+    }
+    await switchAt(
+      page,
+      "#features [role=tablist]",
+      width === 390 ? 110 : -24,
+      "/#feature-review",
+    );
+    await switchAt(page, "#cli-demo", 115, "/zh/#feature-review");
+    assert.equal(
+      await page.locator("#feature-review").getAttribute("aria-selected"),
+      "true",
+    );
+    const withoutHash = await visit(t, "/zh/", width);
+    await switchAt(withoutHash, "#client", 120, "/");
+    // Both translations need enough content below the FAQ to restore this offset.
+    await withoutHash.setViewportSize({ width, height: 720 });
+    const first = withoutHash.locator("#faq details").first();
+    await first.locator("summary").click();
+    await switchAt(withoutHash, "#faq details:first-child", 145, "/zh/");
+    assert.ok(await first.evaluate((el) => el.open));
+  }
+});
+
+test("motion controls and keyboard tabs work on a small screen", async (t) => {
+  const page = await visit(t, "/zh/", 390, "no-preference");
+  assert.equal(await page.locator(".motion-toggle").count(), 1);
+  const motion = page.locator(".hero .motion-toggle");
+  await page
+    .locator(".hero")
+    .getByRole("button", { name: "暂停动效" })
+    .waitFor();
+  assert.equal(await motion.textContent(), "[暂停]");
+  await page.locator("#feature-expertise").click();
+  for (const [i, { id }] of homeCopy.zh.features.entries()) {
+    if (i) await page.keyboard.press("ArrowRight");
+    await page.locator(`#${id}[aria-selected=true]:focus`).waitFor();
+    assert.deepEqual(await animatedPanels(page), [`${id}-panel`]);
+  }
+  await motion.click();
+  await page.locator('[data-paused="true"]').waitFor();
+  assert.equal(await motion.textContent(), "[继续]");
+  assert.equal(await motion.getAttribute("aria-label"), "继续动效");
+  assert.deepEqual(await animatedPanels(page), []);
+  await page.locator("#feature-input").click();
+  await page.keyboard.press("ArrowRight");
+  await page.locator("#feature-rules[aria-selected=true]:focus").waitFor();
+  assert.deepEqual(await animatedPanels(page), []);
+  await page.reload();
+  await page.locator("#feature-rules[aria-selected=true]").waitFor();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await motion.waitFor({ state: "hidden" });
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    390,
+  );
+});
+
+test("Studio presents an in-development splash without simulated app controls", async (t) => {
+  for (const [lang, path, width] of [
+    ["en", "/", 320],
+    ["zh", "/zh/", 390],
+    ["en", "/", 801],
+    ["zh", "/zh/", 1025],
+    ["en", "/", 1440],
+  ]) {
+    const page = await visit(t, `${path}#client`, width);
+    const panel = page.locator("#client");
+    const scene = panel.locator("#studio-scene");
+    await panel
+      .getByText(homeCopy[lang].studio.status, { exact: true })
+      .waitFor();
+    assert.equal(await panel.locator("button, a, dialog").count(), 0);
+    assert.equal(await scene.getAttribute("aria-hidden"), "true");
+    assert.ok(
+      await scene.locator("img").evaluate((img) => img.naturalWidth > 0),
+    );
+    assert.equal(
+      await scene.evaluate((el) => el.getAnimations({ subtree: true }).length),
+      0,
+    );
+    const box = await scene.boundingBox();
+    const title = await panel.locator("h2").boundingBox();
+    if (width > 800) {
+      assert.ok((await panel.boundingBox()).height > 380);
+      assert.ok(box.x >= title.x + title.width);
+    } else {
+      assert.ok(box.y > title.y + title.height);
+    }
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+  }
+});
+
+test("the hero motion control pauses and resumes the Studio loading animation", async (t) => {
+  const page = await visit(t, "/", 1006, "no-preference");
+  const button = page.locator(".hero .motion-toggle");
+  const states = () =>
+    page
+      .locator("#studio-scene")
+      .evaluate((scene) =>
+        scene
+          .getAnimations({ subtree: true })
+          .map((animation) => animation.playState),
+      );
+  assert.equal(await button.textContent(), "[Pause]");
+  await button.click();
+  await page.locator('[data-paused="true"]').waitFor();
+  assert.deepEqual(await states(), ["paused"]);
+  assert.equal(await button.textContent(), "[Resume]");
+  await button.click();
+  await page.locator('[data-paused="false"]').waitFor();
+  assert.deepEqual(await states(), ["running"]);
+});
+
+test("the current document stays open and other groups retain the reader's choices", async (t) => {
+  const page = await visit(t, "/examples/meeting-notes/README", 1440);
+  const nav = page.locator(".rp-doc-layout__sidebar");
+  const group = (name) => nav.getByRole("button", { name, exact: true });
+  assert.equal(await nav.locator("button[aria-expanded=true]").count(), 1);
+  assert.ok(await group("Examples").isDisabled());
+  await group("Maintenance").click();
+  await group("Maintenance").click();
+  await group("Loom authoring").click();
+  await nav.getByRole("link", { name: "Trip Planner", exact: true }).click();
+  await page.waitForURL("/examples/trip-planner/README");
+  assert.equal(
+    await group("Loom authoring").getAttribute("aria-expanded"),
+    "true",
+  );
+  assert.equal(
+    await group("Maintenance").getAttribute("aria-expanded"),
+    "false",
+  );
+  await nav
+    .locator('a[href="/docs/loom-authoring/references/components"]')
+    .click();
+  await page.waitForURL("/docs/loom-authoring/references/components");
+  await nav
+    .locator(".rp-sidebar-group:disabled")
+    .getByText("Loom authoring", { exact: true })
+    .waitFor();
+  assert.equal(await group("Examples").getAttribute("aria-expanded"), "false");
+  await page.goBack();
+  await nav
+    .locator('a[aria-current=page][href="/examples/trip-planner/README"]')
+    .waitFor();
+  assert.ok(await group("Examples").isDisabled());
+  assert.equal(
+    await group("Loom authoring").getAttribute("aria-expanded"),
+    "true",
+  );
+});
+
+test("Chinese guide links and language switches keep the same section", async (t) => {
+  const page = await visit(t, "/zh/looms#hello-loom", 1440);
+  await page
+    .locator('.dossier a[href="/zh/examples/hello-loom/README"]')
+    .click();
+  await page.locator("html[lang=zh] #what-you-provide").waitFor();
+  await page.goto("/zh/apps/cli/README#run-a-loom");
+  await page.locator(".language-switch").click();
+  await page.waitForURL("/apps/cli/README#run-a-loom");
+  await page.locator("html[lang=en] #run-a-loom").waitFor();
+  await page.locator(".language-switch").click();
+  await page.waitForURL("/zh/apps/cli/README#run-a-loom");
+  await page.locator("html[lang=zh] #run-a-loom").waitFor();
+  assert.match(await page.locator("#run-a-loom").innerText(), /运行 Loom/);
+});
+
+test("both terminal modes show the same delivery without resizing or running animations under reduced motion", async (t) => {
+  for (const [path, width, lang] of [
+    ["/", 320, "en"],
+    ["/zh/", 390, "zh"],
+    ["/", 1024, "en"],
+    ["/zh/", 1440, "zh"],
+  ]) {
+    const page = await visit(t, `${path}#cli`, width);
+    const cli = page.locator("#cli");
+    const preview = homeCopy[lang].cliPreview;
+    const modes = cli.locator('figure [aria-controls="cli-demo"]');
+    const descriptions = cli.locator('ol [aria-controls="cli-demo"]');
+    const screen = cli.locator("#cli-demo");
+    const visible = screen.locator("> div:not([inert])");
+    const dimensions = () =>
+      cli.evaluate((el) =>
+        [el, el.querySelector("figure"), el.querySelector("#cli-demo")].map(
+          (node) => [node.offsetWidth, node.offsetHeight],
+        ),
+      );
+    assert.equal(await cli.locator("ol > li").count(), 3);
+    const guide = cli.locator("a.terminal-link");
+    assert.deepEqual(await guide.locator("span").allTextContents(), ["[", "]"]);
+    assert.equal(
+      await cli
+        .locator("h3")
+        .first()
+        .evaluate((el) => getComputedStyle(el, "::before").content),
+      "none",
+    );
+    assert.equal(await modes.first().getAttribute("aria-pressed"), "true");
+    assert.equal(
+      await cli.getByRole("button", { name: preview.pause }).count(),
+      0,
+    );
+    assert.match(await visible.innerText(), /Meeting Notes/);
+    assert.ok((await visible.innerText()).includes(preview.completed));
+    const before = await dimensions();
+    for (const index of [1, 0]) {
+      if (!index) await modes.first().click();
+      else if (width < 640) await descriptions.last().tap();
+      else await descriptions.last().hover();
+      assert.equal(
+        await descriptions.nth(index).getAttribute("aria-pressed"),
+        "true",
+      );
+      assert.equal(await modes.nth(index).getAttribute("aria-pressed"), "true");
+      assert.equal(
+        await cli.locator("figcaption small:not([inert])").innerText(),
+        index ? preview.shellNote : preview.note,
+      );
+      const text = await visible.innerText();
+      for (const item of [cliExample.input, preview.output, cliExample.name])
+        assert.ok(text.includes(item), item);
+      if (index) {
+        assert.deepEqual(await visible.locator("code").allTextContents(), [
+          "$ intloom run @intloom/meeting-notes --file meeting.txt",
+          `$ intloom result ${cliExample.runId}`,
+        ]);
+        assert.equal(text.split(cliExample.runId).length, 3);
+        assert.ok(
+          text.indexOf(cliExample.runId) < text.indexOf(cliExample.result),
+        );
+        for (const line of [
+          preview.accepted,
+          preview.completed,
+          ...preview.highlights,
+        ])
+          assert.ok(text.includes(line), line);
+      }
+      assert.deepEqual(await dimensions(), before);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        width,
+      );
+    }
+  }
+});
+
+test("the whole CLI description switches modes by hover, click or keyboard", async (t) => {
+  const page = await visit(t, "/zh/#cli", 1025);
+  const cli = page.locator("#cli");
+  const choices = cli.locator('ol [aria-controls="cli-demo"]');
+  const selected = cli.locator('figure [aria-pressed="true"]');
+  const { interactive, command } = homeCopy.zh.cliPreview;
+  assert.equal(await selected.innerText(), interactive);
+  await cli.locator("#cli-command-note").hover();
+  assert.equal(await selected.innerText(), command);
+  await choices.first().press("Enter");
+  assert.equal(await selected.innerText(), interactive);
+  await choices.last().press("Space");
+  assert.equal(await selected.innerText(), command);
+  await choices.first().click();
+  assert.equal(await selected.innerText(), interactive);
+  await cli.locator("figure").hover();
+  assert.equal(await choices.first().getAttribute("aria-pressed"), "true");
+});
+
+test("the terminal can pause, continue and replay a meeting", async (t) => {
+  const page = await visit(t, "/zh/#cli", 1025, "no-preference");
+  const preview = homeCopy.zh.cliPreview;
+  const cli = page.locator("#cli");
+  const button = (name) =>
+    cli.locator("figure").getByRole("button", { name, exact: true });
+  const active = cli.locator("#cli-demo > div:not([inert])");
+  const marker = active.locator('[data-current="true"] > [aria-hidden]');
+  await marker.waitFor();
+  await button(preview.pause).click();
+  assert.equal(await marker.textContent(), "▱");
+  const motion = await marker.evaluate((mark) => {
+    const [pulse] = mark.getAnimations();
+    return {
+      paused: pulse.playState === "paused",
+      fades: pulse.effect
+        .getKeyframes()
+        .some((frame) => Number(frame.opacity) < 1),
+      transform: getComputedStyle(mark).transform,
+    };
+  });
+  assert.deepEqual(motion, { paused: true, fades: true, transform: "none" });
+  const before = await active.innerText();
+  await page.waitForTimeout(1100);
+  assert.equal(await active.innerText(), before);
+  await button(preview.play).click();
+  await active
+    .getByText(preview.completed, { exact: true })
+    .waitFor({ timeout: 9000 });
+  assert.deepEqual(
+    await active
+      .locator('[data-current][data-done="true"] > [aria-hidden]')
+      .allTextContents(),
+    preview.tasks.map(() => "▰"),
+  );
+  await button(preview.replay).click();
+  await active
+    .getByText(preview.completed, { exact: true })
+    .waitFor({ state: "hidden" });
+  await button(preview.command).click();
+  await button(preview.pause).click();
+  await button(preview.play).waitFor();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await button(preview.play).waitFor({ state: "hidden" });
+  assert.ok((await active.innerText()).includes(preview.output));
+});
+
+test("preview copy uses the selected command and manual fallback selects only the command", async (t) => {
+  const page = await visit(t, "/", 320);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText(text) {
+          window.copied = text;
+        },
+      },
+    });
+  });
+  await page.locator(".hero .copy").click();
+  assert.equal(await page.evaluate(() => window.copied), helloCommand);
+  const install = page.locator("#cli li:first-child");
+  for (const [name, command] of [
+    ["npm", "npm install -g intloom"],
+    ["Bun", "bun add -g intloom"],
+    ["pnpm", "pnpm add -g intloom"],
+    ["Yarn Classic", "yarn global add intloom"],
+  ]) {
+    await install.getByRole("button", { name, exact: true }).click();
+    assert.equal(await install.locator("code").innerText(), command);
+    await install.locator(".copy").click();
+    assert.equal(await page.evaluate(() => window.copied), command);
+  }
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error("denied"));
+    document.execCommand = () => false;
+  });
+  await page.locator(".hero .copy").click();
+  await page.locator(".hero [data-manual]").waitFor();
+  assert.equal(
+    await page.evaluate(() => getSelection().toString()),
+    helloCommand,
+  );
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    320,
+  );
+});
+
+for (const width of [390, 1024, 1440]) {
+  test(`CLI guide opens at the start and deep links clear the sticky navigation at ${width}px`, async (t) => {
+    const page = await visit(t, "/zh/#cli", width);
+    await page.getByRole("link", { name: homeCopy.zh.cliRunGuide }).click();
+    await page.waitForURL("/zh/apps/cli/README");
+    await page.locator("#terminal-workspace").waitFor();
+    await page.goto("/zh/apps/cli/README#run-a-loom");
+    await page.waitForURL("/zh/apps/cli/README#run-a-loom");
+    for (const action of ["link", "reload"]) {
+      if (action === "reload") await page.reload();
+      const menu = page.locator(".rp-doc-layout__menu");
+      if (width < 1280)
+        await menu.getByText("运行 Loom", { exact: true }).waitFor();
+      await page.waitForFunction(() => {
+        const bounds = document
+          .getElementById("run-a-loom")
+          ?.getBoundingClientRect();
+        if (!bounds) return false;
+        const bottom = Math.max(
+          ...Array.from(
+            document.querySelectorAll(".site-header, .rp-doc-layout__menu"),
+            (el) => el.getBoundingClientRect().bottom,
+          ),
+        );
+        return bounds.top >= bottom + 15 && bounds.bottom < innerHeight;
+      });
+    }
+  });
+}

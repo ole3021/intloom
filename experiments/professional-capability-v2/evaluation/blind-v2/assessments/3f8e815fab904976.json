@@ -1,0 +1,41 @@
+{
+  "opaque_id": "3f8e815fab904976",
+  "case_id": "C",
+  "assessable": true,
+  "scores": {
+    "professional": 4,
+    "visual": 4,
+    "usability": 4
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "Selecting another task’s pencil silently discards changes typed into the current edit. This can cost work when moving between assignments.",
+      "evidence": "Source inspection of app.js lines 156–163 and 239–245 shows that selecting a different ID immediately fills all five fields from the new record. Only the Add draft is retained."
+    },
+    {
+      "severity": "minor",
+      "description": "With filters active, a sighted user can reasonably expect Export CSV to download the visible subset. The button gives no visible indication that it includes the whole week.",
+      "evidence": "index.html lines 50–53 places Export CSV beside the task count. app.js lines 94–97 updates that count to show the filtered result, while line 113 puts the export scope in a screen-reader-only description. External check C11 confirms the full-week download."
+    },
+    {
+      "severity": "minor",
+      "description": "On mobile, the explanation of which hours count is harder to read than the capacity figures it qualifies.",
+      "evidence": "In evidence/view-02.png, “Planned & active hours” appears in small, muted type at the far right of the heading. styles.css line 218 sets it to 11px at this width."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 19 independent browser checks passed, including creation, combined filtering, edit and cancel, load changes on completion, persistence, weekly CSV export, validation, keyboard navigation and mobile layout.",
+    "In evidence/view-01.png the team has 36 of 60 hours allocated, yet Alex is 4 hours over capacity. Mei and Sam have 12 and 16 hours available. Aligned cards, explicit hour balances and the warm overload highlight make it easy to identify who could take work. The list and editor sit side by side below.",
+    "In evidence/view-02.png the 390px layout stacks the capacity rows and keeps the task controls within the page. “Add a task” gives direct access to the editor below the list. The invalid estimate retains its value and has a visible focus ring. The error gives both bounds, though the week and status fields separate it from the estimate.",
+    "app.js lines 94–106 supplies distinct guidance for an empty week and a search with no matches. Lines 142–149 associate the validation message with the focused field. tests/interactions.test.mjs checks that Cancel restores the Add draft and returns focus to the edited row’s pencil.",
+    "tests/planner.test.mjs checks exact fractional capacity boundaries and parses exported CSV containing quotes and line breaks. tests/interactions.test.mjs checks the downloaded Blob against the complete week while filters show one task."
+  ],
+  "limitations": [
+    "Runtime evidence comes from the supplied external results and two screenshots. Product scripts and authored tests were inspected only. The edit-switch finding comes from the event handler.",
+    "The screenshots show populated desktop and mobile states. Empty, filtered and editing states were assessed from source and applicable external checks. Screen-reader use and user-session observations were unavailable.",
+    "The scores reflect one assessor’s judgment of this artifact."
+  ],
+  "summary": "Weekcraft makes individual overload and spare capacity easy to act on across both layouts. It passed every supplied functional check. The most consequential usability issue is losing an unfinished edit when switching tasks."
+}

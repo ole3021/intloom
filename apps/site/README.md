@@ -1,31 +1,33 @@
-# IntLoom website
+# Intloom website
 
-Use the website to find a Loom and understand what it needs before running it. The Loom directory shows each package's inputs, sample request, expected result and model requirements. Filter by entry type, open a package and copy its terminal command. The command runs on your computer after you install the package.
+Rspress serves the homepage, Loom catalog and documentation in English and Chinese. Chinese routes start with `/zh/`.
 
-Run `npx intloom startup` in your terminal to start the local service and observe its activity. The homepage also offers a global CLI install option. Its [meeting-notes walkthrough](pages/en/docs/use/meeting-notes.md) covers installing the Loom, running it on a transcript and exporting the minutes.
-
-The homepage shows the highest stable CLI version whose release tag is on the history of `main`. The version links to the CLI release. **Release notes** opens the repository's [latest GitHub release](https://github.com/ole3021/intloom/releases/latest). The local development server and build preview use the same release lookup as the deployed site. Release responses are cached for five minutes.
-
-The Studio section links each platform directly to its installer on the latest desktop release. It resolves the published GitHub filenames when the page opens, so new releases update the links without a site rebuild. While the release data loads, the fixed `/download/studio/<platform>` links redirect to the corresponding GitHub assets. GitHub serves the installers directly.
-
-- [English guides](pages/en/docs/index.md)
-- [Simplified Chinese guides](pages/zh/docs/index.md)
-- [Packages listed in the directory](data/looms.json)
-
-## Preview the website
-
-Install dependencies from the repository root, then start the site from its own directory:
+Run these commands from the repository root.
 
 ```sh
-bun install --frozen-lockfile
-cd apps/site
-bun run dev
+bun run --cwd apps/site dev
+bun run --cwd apps/site typecheck
+bun run --cwd apps/site test
+bun run --cwd apps/site preview
 ```
 
-Open the local URL printed by the server (normally `http://127.0.0.1:3000/`). Visit `/looms` for the directory, `/docs/` for English and `/zh/docs/` for Chinese. To inspect a production build from `apps/site`, run `bun run build` followed by `bun run preview`.
+## Where to edit
 
-Run `bun run test` from `apps/site` to start the development server on a temporary port and check its pages and browser scripts. The suite builds and serves the production pages, checks release links and the npm installation instructions, and restarts the development server.
+- **Homepage** — `content/home.ts` holds bilingual copy and CLI commands. The hero previews Hello Loom through `npx`. The CLI section pairs installation instructions with two ways to run Meeting Notes. Hover over or select a mode description to switch the terminal view. The controls above the terminal select the same modes. The command preview uses the npm package name and passes a transcript from the current directory with `--file`. It assumes a compatible Meeting Notes build and a configured model. The CLI version label comes from its manifest. Verify both npm releases together before removing the preview notice.
+- **Components** — `src/home/` owns the capability panels, diagrams, CLI demo and Studio splash screen. The hero animation lives in `packet-loom.ts`. Shared layout, header, typography and link styles live in `src/styles/`.
+- **Loom catalog** — `data/looms.yaml` defines the components used by each listing, its model requirement, input, output and guide. List each component type once, including Skills and Code tools. At build time `config/catalog.ts` reads `examples/<id>/package.json` and requires an `@intloom/` name and `private: false`. The URL stores the query in `q` and the open entry in the fragment.
+- **Search** — `config/search.ts` maps the custom pages to Rspress index entries in each language. Keep section IDs stable across languages. The catalog search and site index use the same descriptions from `content/catalog.ts`. Add new data files to `indexInputs` in `rspress.config.ts` so cached builds update the search index URL.
+- **Documentation** — `config/docs.ts` reads the repository’s `docs/` Markdown and the CLI, example and package READMEs. Update the matching file under `i18n/zh/` with each source change. Keep code blocks identical, use explicit heading IDs such as `{#run-a-loom}` to match English anchors, and link to translated pages with absolute paths starting with `/zh/`. The sidebar in `src/components/docs-sidebar.tsx` keeps the current group open and tracks manual toggles separately.
 
-[Website release notes](../../releases/site)
+## Verification
 
-Run the production build followed by `npx wrangler@4.159.0 dev --local` from this directory to test the Worker API and download redirects with the static site.
+`test` rebuilds the site and checks generated routes, links, search targets, catalog content, homepage commands and the translated guides’ heading IDs and code examples. To build only, run `bun run --cwd apps/site build`. Static assets go to `dist/`.
+
+Run the browser suite separately. It rebuilds the site and starts a local preview for the tests. Install Playwright’s Chromium once, or set `CHROMIUM_EXECUTABLE_PATH` to a compatible browser executable and skip the first command.
+
+```sh
+bun run --cwd apps/site playwright-core install chromium
+bun run --cwd apps/site test:browser
+```
+
+The browser suite covers search, keyboard focus, language changes, sidebar state, catalog history, mobile navigation, motion preferences and clipboard behavior. It simulates clipboard responses and never runs the commands shown on the site.

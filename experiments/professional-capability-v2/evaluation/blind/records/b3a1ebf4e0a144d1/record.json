@@ -1,0 +1,52 @@
+{
+  "trial_id": "formal-C-skill-202",
+  "group_id": "skill",
+  "case_id": "C",
+  "repetition": 2,
+  "opaque_id": "b3a1ebf4e0a144d1",
+  "status": "completed",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T18:07:58.442Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-b3a1ebf4e0a144d1-VHZAAL",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": []
+  },
+  "agent_session": {
+    "name": "independent-review",
+    "model_requested": "gpt-6.2-astra",
+    "model_version": null,
+    "reasoning_effort": "xhigh",
+    "execution_type": "real_model",
+    "started_at": "2026-12-10T18:07:58.452Z",
+    "duration_ms": 72704,
+    "exit_code": 0,
+    "thread_id": "01a26123-fe5a-7b92-ab72-364534c527be",
+    "completed_turns": 1,
+    "model_requests": null,
+    "tool_calls": 19,
+    "usage": {
+      "input_tokens": 356403,
+      "cached_input_tokens": 314752,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2044,
+      "reasoning_output_tokens": 281
+    },
+    "final": "[assessment.json](./assessment.json) was written and validated. Professional quality, visual design, and usability each scored **4/5**. All 19 supplied functional checks passed. The main issue found in source review was that switching directly to another task discards unsaved edits.",
+    "errors": []
+  },
+  "model_actual_evidence": "The Codex exec JSON event protocol did not expose an actual served model or version; only the requested model is confirmed.",
+  "product_unchanged": true,
+  "assessment_path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind/assessments/b3a1ebf4e0a144d1.json",
+  "assessable": true,
+  "scores": {
+    "professional": 4,
+    "visual": 4,
+    "usability": 4
+  },
+  "critical_defect_count": 0,
+  "finished_at": "2026-12-10T18:09:11.161Z"
+}

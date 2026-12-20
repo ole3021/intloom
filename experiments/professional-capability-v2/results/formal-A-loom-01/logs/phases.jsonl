@@ -1,0 +1,6 @@
+{"role":"runtime","name":"runtime-1","event":"start","at":"2026-12-10T15:24:59.028Z"}
+{"role":"parser","name":"parser-1","event":"start","at":"2026-12-10T15:24:59.028Z"}
+{"role":"parser","name":"parser-1","event":"complete","at":"2026-12-10T15:27:48.864Z"}
+{"role":"runtime","name":"runtime-1","event":"complete","at":"2026-12-10T15:29:55.538Z"}
+{"role":"integrator","name":"integrator-1","event":"start","at":"2026-12-10T15:29:55.703Z"}
+{"role":"integrator","name":"integrator-1","event":"complete","at":"2026-12-10T15:33:06.994Z"}

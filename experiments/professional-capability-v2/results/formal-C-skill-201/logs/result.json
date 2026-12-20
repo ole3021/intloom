@@ -1,0 +1,119 @@
+{
+  "case_id": "C",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-201/project",
+  "iterations": 3,
+  "internal_acceptance": {
+    "accepted": false,
+    "scores": {
+      "professional": null,
+      "visual": 4.75,
+      "usability": null
+    },
+    "defects": [
+      {
+        "severity": "minor",
+        "description": "Selecting the pencil on a task already being edited silently discards the current edits.",
+        "evidence": "In a Node check of the app.js handlers, I opened a saved task, changed its title to “Tentative revised title”, then activated the same row’s pencil again. The editor immediately showed the stored title. The direct Cancel path worked correctly and restored a pending new-task draft, including its 3.25-hour estimate."
+      },
+      {
+        "severity": "minor",
+        "description": "The search, title and estimate placeholders fall just below 4.5:1 contrast for normal-sized text.",
+        "evidence": "The captures show these hints on white fields. The CSS placeholder color #717a72 measures 4.44:1 against white. The revised field outlines measure 3.57:1 and clearly define the controls. Visual subscores were 4/5 for color and contrast, 5/5 for hierarchy and typography (booked hours and the 6-hour excess stand out), 5/5 for spacing and alignment (the mobile roster tracks share both edges), and 5/5 for composition (the desktop list and editor stack cleanly at 390px with no observed horizontal overflow)."
+      }
+    ],
+    "requestedChanges": [
+      "When the selected row is already open for editing, focus its editor and preserve the current field values.",
+      "Darken the placeholder text slightly to reach at least 4.5:1 against the white fields.",
+      "Complete the evidence in the parent browser before acceptance. Record an edit and cancel, a saved edit and its capacity update, combined filters and clear, and a completed CSV download while a filter hides a task. Inspect the filename and rows. The supplied browser evidence establishes the empty state, creation, persistence after reload, Alex’s 30/24-hour overload, team load of 30/60 hours and mobile fit. All 21 Node regressions passed. Independent Node handler checks also verified validation, cancellation, a stable-ID move between weeks, combined filtering, deletion and the CSV Blob. With zero matching rows the Blob contained all three selected-week tasks, correctly escaped the multiline quoted title, and excluded the other week. Native edit, filter and download interactions remain unobserved, so professional quality and usability remain unscored."
+    ]
+  },
+  "evaluations": [
+    {
+      "accepted": false,
+      "scores": {
+        "professional": null,
+        "visual": 4.5,
+        "usability": null
+      },
+      "defects": [
+        {
+          "severity": "minor",
+          "description": "An accepted fractional estimate can push someone over capacity while the summary still says “At capacity”.",
+          "evidence": "An independent Node check submitted two valid active estimates for Alex in 2026-W50, 24 h and 0.000000000000001 h. capacityForWeek returned load 24, balance 0 and overloaded false. planner.js converts the summed decimal digits to Number before comparing the load to 24. This affects estimates near the precision limit. The ordinary 30 h overload is correct in both populated screenshots."
+        },
+        {
+          "severity": "minor",
+          "description": "The mobile capacity bars use different track widths, making utilization harder to compare down the roster.",
+          "evidence": "In the 390px capture, all tracks start near x=65. Alex’s full track ends near x=245, while Mei’s and Sam’s end near x=269. Each row reserves space independently for its balance text. The mobile utilization scale also drops to 10px. Visual subscores are 4 for hierarchy and typography, 4 for spacing and alignment, 5 for color and contrast, and 5 for composition. The empty desktop view gives a clear next action, the overload is legible in words and color, and the mobile panels fit without horizontal scrolling."
+        },
+        {
+          "severity": "minor",
+          "description": "The empty Estimate field suggests 0 hours, a value the form rejects.",
+          "evidence": "All three captures show a gray 0 beside the hour unit. index.html sets the placeholder to 0, and validateTask rejects zero. A positive example would communicate a valid entry before submission."
+        },
+        {
+          "severity": "minor",
+          "description": "The export button’s accessible name interrupts the wording shown on the button.",
+          "evidence": "The button reads “Export CSV” in both layouts. In index.html its aria-label is “Export week CSV”. The visible two-word label is absent as a contiguous phrase from the accessible name, which can make the control harder to target by voice."
+        }
+      ],
+      "requestedChanges": [
+        "Keep the decimal sum exact through the capacity comparison and balance calculation. Add a regression for Alex at 24 h plus 1e-15 h and verify that the displayed excess and overload attribute agree.",
+        "Give the three mobile load tracks a common right edge and increase the utilization scale’s text size. Check the 390px layout with both available and over-capacity labels.",
+        "Replace the estimate placeholder with a valid example such as 2.5.",
+        "Let the visible “Export CSV” text name the button, or use an accessible name such as “Export CSV for this week”.",
+        "Complete the parent browser capture for invalid submission, edit and cancel, save, delete, combined filters and clear, and CSV download with a filter active. Record the task ID, the capacity before and after, and the downloaded rows. Existing browser observations cover creation, reload and mobile width. All 17 project regressions passed on Node.js 26.13.0, and independent model checks verified stable-ID edits, rejected edits, combined filters, weekly loads, deletion and escaped CSV contents. The missing browser interactions leave professional quality and usability unscored."
+      ]
+    },
+    {
+      "accepted": false,
+      "scores": {
+        "professional": null,
+        "visual": 4.75,
+        "usability": null
+      },
+      "defects": [
+        {
+          "severity": "minor",
+          "description": "The search and task fields have faint boundaries against the white panels.",
+          "evidence": "Color and contrast scored 4/5. The screenshots show the faint outlines, and the 1px input border in styles.css (#cdd3c9) measures 1.53:1 against white. Hierarchy and typography scored 5/5 because the booked hours and Alex’s 6-hour excess are easy to find. Spacing and alignment scored 5/5 for the aligned load figures and labeled fields. Desktop and mobile composition scored 5/5 because the side-by-side desktop panels become a readable single column at 390px, with no observed horizontal overflow."
+        },
+        {
+          "severity": "minor",
+          "description": "Opening a saved task for editing discards an in-progress new task. Cancel returns to an empty form.",
+          "evidence": "An independent Node check invoked the app.js handlers with a new-task title of “Finish the new brief” and an estimate of 3. After opening a saved row and choosing Cancel, both draft fields were empty. The two saved tasks remained intact. openEditor overwrites the shared fields, and cancel invokes resetEditor without restoring the previous draft."
+        }
+      ],
+      "requestedChanges": [
+        "Complete the browser evidence before acceptance. The supplied captures demonstrate creation, reload persistence, overload feedback and the mobile layout. All 20 project tests passed. An independent Node check also exercised validation, edit, cancel, delete, combined filters and capacity updates, and verified the weekly CSV Blob and filename with zero matching rows. Record an edit and cancel, a saved edit, combined filtering and a completed CSV download through the parent browser. Those browser interactions remain unverified, so the professional and usability scores are pending.",
+        "Increase the contrast of the input outlines so the field boundaries remain easy to locate against the panels.",
+        "Preserve a pending new-task draft when opening an existing task, and restore its fields when the user cancels the edit."
+      ]
+    },
+    {
+      "accepted": false,
+      "scores": {
+        "professional": null,
+        "visual": 4.75,
+        "usability": null
+      },
+      "defects": [
+        {
+          "severity": "minor",
+          "description": "Selecting the pencil on a task already being edited silently discards the current edits.",
+          "evidence": "In a Node check of the app.js handlers, I opened a saved task, changed its title to “Tentative revised title”, then activated the same row’s pencil again. The editor immediately showed the stored title. The direct Cancel path worked correctly and restored a pending new-task draft, including its 3.25-hour estimate."
+        },
+        {
+          "severity": "minor",
+          "description": "The search, title and estimate placeholders fall just below 4.5:1 contrast for normal-sized text.",
+          "evidence": "The captures show these hints on white fields. The CSS placeholder color #717a72 measures 4.44:1 against white. The revised field outlines measure 3.57:1 and clearly define the controls. Visual subscores were 4/5 for color and contrast, 5/5 for hierarchy and typography (booked hours and the 6-hour excess stand out), 5/5 for spacing and alignment (the mobile roster tracks share both edges), and 5/5 for composition (the desktop list and editor stack cleanly at 390px with no observed horizontal overflow)."
+        }
+      ],
+      "requestedChanges": [
+        "When the selected row is already open for editing, focus its editor and preserve the current field values.",
+        "Darken the placeholder text slightly to reach at least 4.5:1 against the white fields.",
+        "Complete the evidence in the parent browser before acceptance. Record an edit and cancel, a saved edit and its capacity update, combined filters and clear, and a completed CSV download while a filter hides a task. Inspect the filename and rows. The supplied browser evidence establishes the empty state, creation, persistence after reload, Alex’s 30/24-hour overload, team load of 30/60 hours and mobile fit. All 21 Node regressions passed. Independent Node handler checks also verified validation, cancellation, a stable-ID move between weeks, combined filtering, deletion and the CSV Blob. With zero matching rows the Blob contained all three selected-week tasks, correctly escaped the multiline quoted title, and excluded the other week. Native edit, filter and download interactions remain unobserved, so professional quality and usability remain unscored."
+      ]
+    }
+  ]
+}

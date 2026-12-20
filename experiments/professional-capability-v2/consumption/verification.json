@@ -1,0 +1,1324 @@
+{
+  "recordedAt": "2026-12-10T15:21:41.879Z",
+  "consumer": "/tmp/intloom-v2-consumer-2919f13e",
+  "canonicalConsumer": "/private/tmp/intloom-v2-consumer-2919f13e",
+  "scope": "Independent installed artifacts and boundary preparation; not model/business acceptance",
+  "modelCalls": 0,
+  "generatedProjectWrites": 0,
+  "aggregateInstall": {
+    "reportedAddedPackages": 163,
+    "reportedDurationSeconds": 7,
+    "scope": "One combined install of nine capabilities plus four local framework packages; not per-group latency",
+    "actualInstalledPackageEntries": 163,
+    "rawLockPackageEntries": 182,
+    "lockPathObservation": "This macOS lock records canonical ../../private/tmp paths; dependency closure uses existing installed package.json files only, excluding uninstalled platform optionals."
+  },
+  "packages": [
+    {
+      "caseId": "A",
+      "group": "original",
+      "name": "@professional-v2/parallel-agent-engineering-original",
+      "installedPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-original",
+      "realPath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-original",
+      "rootIsSymlink": false,
+      "withinConsumer": true,
+      "outsideAuthor": true,
+      "symlinks": [],
+      "escapedInstalledFiles": [],
+      "copiedArchiveMatchesOriginal": true,
+      "archiveHashMatchesInventory": true,
+      "fileChecks": [
+        {
+          "path": "README.md",
+          "bytes": 2290,
+          "sha256": "d6ed475a9d435522ab3d657c1ce37b4634b30863ef0e2a14de1be7db41626d49",
+          "matchesArchive": true
+        },
+        {
+          "path": "bin/run.mjs",
+          "bytes": 781,
+          "sha256": "baaca0c5a94e5143502f6df3051aa592dce3a0a625e31f43464150b70e24acb3",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/agent.mjs",
+          "bytes": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/main.mjs",
+          "bytes": 17457,
+          "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/rubric.json",
+          "bytes": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "bytes": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/visual.mjs",
+          "bytes": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+          "matchesArchive": true
+        },
+        {
+          "path": "package.json",
+          "bytes": 389,
+          "sha256": "02191a374a74daa33e7cd02995685d5ca2788451ade344eb0d983028519f69d4",
+          "matchesArchive": true
+        }
+      ],
+      "absoluteAuthorPathReferences": [],
+      "sourceMapMetadata": [],
+      "sharedResourceHashesMatch": true,
+      "probe": {
+        "kind": "help-and-pre-I/O-invalid-input",
+        "modelCalls": 0,
+        "generatedProjectWrites": 0,
+        "helpExitCode": 0,
+        "help": "Usage: node bin/run.mjs --input FILE [--phase initializer|foundation|advanced|hardening]\nInput is JSON: caseId, absolute workspace, absolute logs, model, effort, gitCommits; optional taskText.\n",
+        "invalidCaseRejected": true,
+        "error": "Invalid input contract"
+      },
+      "executionStatus": "Not assessed here; coordinator records real model smoke and formal runs separately"
+    },
+    {
+      "caseId": "A",
+      "group": "skill",
+      "name": "@professional-v2/parallel-agent-engineering-skill",
+      "installedPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-skill",
+      "realPath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-skill",
+      "rootIsSymlink": false,
+      "withinConsumer": true,
+      "outsideAuthor": true,
+      "symlinks": [],
+      "escapedInstalledFiles": [],
+      "copiedArchiveMatchesOriginal": true,
+      "archiveHashMatchesInventory": true,
+      "fileChecks": [
+        {
+          "path": "README.md",
+          "bytes": 2752,
+          "sha256": "97bfa2c8120f9ab6351ed65b71612e7001fb812547e1afdbba112645c57ccdbb",
+          "matchesArchive": true
+        },
+        {
+          "path": "SKILL.md",
+          "bytes": 1701,
+          "sha256": "e8f981369e4e66e4c80a26fa63d98abe064675fb282cf2bde858e8b31f667179",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/agent.mjs",
+          "bytes": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/main.mjs",
+          "bytes": 17457,
+          "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/rubric.json",
+          "bytes": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "bytes": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/visual.mjs",
+          "bytes": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+          "matchesArchive": true
+        },
+        {
+          "path": "package.json",
+          "bytes": 425,
+          "sha256": "77ee2432222bc05476e37cb20076994a5f1f7741ee3083df8a2f80fca0d83b8b",
+          "matchesArchive": true
+        },
+        {
+          "path": "references/contract.md",
+          "bytes": 697,
+          "sha256": "8c70ec81afbea56c6ded8cb265a1802132370b6db689f463aa643819c675d4bc",
+          "matchesArchive": true
+        },
+        {
+          "path": "scripts/run.mjs",
+          "bytes": 785,
+          "sha256": "849050d2e04e9054cb1bf0100df3c3f934bdb608b5e86b207ca17486e8e71226",
+          "matchesArchive": true
+        }
+      ],
+      "absoluteAuthorPathReferences": [],
+      "sourceMapMetadata": [],
+      "sharedResourceHashesMatch": true,
+      "probe": {
+        "kind": "help-and-pre-I/O-invalid-input",
+        "modelCalls": 0,
+        "generatedProjectWrites": 0,
+        "helpExitCode": 0,
+        "help": "Usage: node scripts/run.mjs --input FILE [--phase initializer|foundation|advanced|hardening]\nInput is JSON: caseId, absolute workspace, absolute logs, model, effort, gitCommits; optional taskText.\n",
+        "invalidCaseRejected": true,
+        "error": "Invalid input contract"
+      },
+      "executionStatus": "Not assessed here; coordinator records real model smoke and formal runs separately"
+    },
+    {
+      "caseId": "A",
+      "group": "loom",
+      "name": "@professional-v2/parallel-agent-engineering-loom",
+      "installedPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-loom",
+      "realPath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-loom",
+      "rootIsSymlink": false,
+      "withinConsumer": true,
+      "outsideAuthor": true,
+      "symlinks": [],
+      "escapedInstalledFiles": [],
+      "copiedArchiveMatchesOriginal": true,
+      "archiveHashMatchesInventory": true,
+      "fileChecks": [
+        {
+          "path": "README.md",
+          "bytes": 2707,
+          "sha256": "910d1daf76eadf6aec4491a6de50d40146cf638a6ea698d28c2612585959a0d2",
+          "matchesArchive": true
+        },
+        {
+          "path": "loom.json",
+          "bytes": 617,
+          "sha256": "536103db24c69c36695266adf667d7b9a9926a695722909ec1f47af5e6ca9a95",
+          "matchesArchive": true
+        },
+        {
+          "path": "package.json",
+          "bytes": 501,
+          "sha256": "680349f53459e4025014387daf7b8614c5ee9085f4334b20d906e316bf4cde5d",
+          "matchesArchive": true
+        },
+        {
+          "path": "resources/harness/agent.mjs",
+          "bytes": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+          "matchesArchive": true
+        },
+        {
+          "path": "resources/harness/main.mjs",
+          "bytes": 17457,
+          "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+          "matchesArchive": true
+        },
+        {
+          "path": "resources/harness/rubric.json",
+          "bytes": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+          "matchesArchive": true
+        },
+        {
+          "path": "resources/harness/task-specifications.md",
+          "bytes": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+          "matchesArchive": true
+        },
+        {
+          "path": "resources/harness/visual.mjs",
+          "bytes": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/adapter.d.ts",
+          "bytes": 2246,
+          "sha256": "97c2fd25175d9adf64d920492053f38118adde3141e24d0513374b37806bbc71",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/adapter.js",
+          "bytes": 3100,
+          "sha256": "34b49926cd22d3eff210129ee15ff18c32b3589f63e7f10623f961db2e21dc23",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/adapter.js.map",
+          "bytes": 6656,
+          "sha256": "a3240e0422d7d4ae5e6dad21ab1382821abb31a354a1fd8b15eda0e990a69b4b",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/main.d.ts",
+          "bytes": 2095,
+          "sha256": "2e713343114ca10de3548f413bf11669ed68874802457d873fdfb190be78282d",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/main.js",
+          "bytes": 148,
+          "sha256": "f6215bdb87c4477a0bdd575f93291c3dfc3ce01f09ba2655b62a0ff8aa5601e4",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/main.js.map",
+          "bytes": 350,
+          "sha256": "db63edaf422f7c9137d18cacf79ae1aa217340f31e4fb5c2b9add2f8177f1c34",
+          "matchesArchive": true
+        }
+      ],
+      "absoluteAuthorPathReferences": [],
+      "sourceMapMetadata": [
+        {
+          "path": "src/adapter.js.map",
+          "sources": [
+            "../../src/adapter.ts"
+          ],
+          "embeddedSources": 1
+        },
+        {
+          "path": "src/main.js.map",
+          "sources": [
+            "../../src/main.ts"
+          ],
+          "embeddedSources": 1
+        }
+      ],
+      "sharedResourceHashesMatch": true,
+      "probe": {
+        "kind": "definition-only-schema-probe",
+        "modelCalls": 0,
+        "generatedProjectWrites": 0,
+        "manifest": {
+          "schemaVersion": "0.6",
+          "name": "Parallel query-engine engineering",
+          "description": "Build and integrate a query engine with independent coding agents.",
+          "usage": "standalone",
+          "requireWorkDir": true,
+          "permissions": [],
+          "output": {},
+          "resources": [
+            "./README.md",
+            "./resources/harness"
+          ],
+          "package": {
+            "name": "@professional-v2/parallel-agent-engineering-loom",
+            "version": "1.0.0"
+          },
+          "entry": {
+            "module": "./src/main.js",
+            "export": "default",
+            "kind": "code"
+          },
+          "inputSchema": {
+            "module": "./src/main.js",
+            "export": "inputSchema"
+          },
+          "skills": []
+        },
+        "inputFields": [
+          "caseId",
+          "workspace",
+          "logs",
+          "model",
+          "effort",
+          "taskText",
+          "browserPath",
+          "smoke",
+          "gitCommits"
+        ],
+        "checks": [
+          {
+            "name": "empty-input",
+            "accepted": false,
+            "expectedAccepted": false,
+            "passed": true,
+            "issues": [
+              {
+                "path": [
+                  "caseId"
+                ],
+                "code": "invalid_value",
+                "message": "Invalid input: expected \"A\""
+              },
+              {
+                "path": [
+                  "workspace"
+                ],
+                "code": "invalid_type",
+                "message": "Invalid input: expected string, received undefined"
+              },
+              {
+                "path": [
+                  "logs"
+                ],
+                "code": "invalid_type",
+                "message": "Invalid input: expected string, received undefined"
+              },
+              {
+                "path": [
+                  "gitCommits"
+                ],
+                "code": "invalid_type",
+                "message": "Invalid input: expected boolean, received undefined"
+              }
+            ]
+          },
+          {
+            "name": "wrong-case",
+            "accepted": false,
+            "expectedAccepted": false,
+            "passed": true,
+            "issues": [
+              {
+                "path": [
+                  "caseId"
+                ],
+                "code": "invalid_value",
+                "message": "Invalid input: expected \"A\""
+              }
+            ]
+          },
+          {
+            "name": "relative-workspace",
+            "accepted": false,
+            "expectedAccepted": false,
+            "passed": true,
+            "issues": [
+              {
+                "path": [
+                  "workspace"
+                ],
+                "code": "custom",
+                "message": "Expected an absolute filesystem path"
+              }
+            ]
+          },
+          {
+            "name": "invalid-effort",
+            "accepted": false,
+            "expectedAccepted": false,
+            "passed": true,
+            "issues": [
+              {
+                "path": [
+                  "effort"
+                ],
+                "code": "invalid_value",
+                "message": "Invalid option: expected one of \"low\"|\"medium\"|\"high\"|\"xhigh\"|\"max\"|\"ultra\""
+              }
+            ]
+          },
+          {
+            "name": "defaults-valid",
+            "accepted": true,
+            "expectedAccepted": true,
+            "passed": true,
+            "parsed": {
+              "caseId": "A",
+              "workspace": "/unused-v2-schema-probe/work",
+              "logs": "/unused-v2-schema-probe/logs",
+              "model": "gpt-6.2-astra",
+              "effort": "xhigh",
+              "gitCommits": false
+            }
+          }
+        ],
+        "workflowStepNames": [],
+        "outputSchemas": true
+      },
+      "executionStatus": "Not assessed here; coordinator records real model smoke and formal runs separately"
+    },
+    {
+      "caseId": "B",
+      "group": "original",
+      "name": "@professional-v2/long-running-agent-original",
+      "installedPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-original",
+      "realPath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-original",
+      "rootIsSymlink": false,
+      "withinConsumer": true,
+      "outsideAuthor": true,
+      "symlinks": [],
+      "escapedInstalledFiles": [],
+      "copiedArchiveMatchesOriginal": true,
+      "archiveHashMatchesInventory": true,
+      "fileChecks": [
+        {
+          "path": "README.md",
+          "bytes": 2514,
+          "sha256": "9e51023054597eb38832437c6fff3d39b8654e2f95c334046d6f748bc89ad312",
+          "matchesArchive": true
+        },
+        {
+          "path": "bin/run.mjs",
+          "bytes": 781,
+          "sha256": "baaca0c5a94e5143502f6df3051aa592dce3a0a625e31f43464150b70e24acb3",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/agent.mjs",
+          "bytes": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/main.mjs",
+          "bytes": 17457,
+          "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/rubric.json",
+          "bytes": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "bytes": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/visual.mjs",
+          "bytes": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+          "matchesArchive": true
+        },
+        {
+          "path": "package.json",
+          "bytes": 398,
+          "sha256": "37a8538ff539f7407b019c618a9e3da1ae9af9bbe1113ed962cd233c056d38b2",
+          "matchesArchive": true
+        }
+      ],
+      "absoluteAuthorPathReferences": [],
+      "sourceMapMetadata": [],
+      "sharedResourceHashesMatch": true,
+      "probe": {
+        "kind": "help-and-pre-I/O-invalid-input",
+        "modelCalls": 0,
+        "generatedProjectWrites": 0,
+        "helpExitCode": 0,
+        "help": "Usage: node bin/run.mjs --input FILE [--phase initializer|foundation|advanced|hardening]\nInput is JSON: caseId, absolute workspace, absolute logs, model, effort, gitCommits; optional taskText.\n",
+        "invalidCaseRejected": true,
+        "error": "Invalid input contract"
+      },
+      "executionStatus": "Not assessed here; coordinator records real model smoke and formal runs separately"
+    },
+    {
+      "caseId": "B",
+      "group": "skill",
+      "name": "@professional-v2/long-running-agent-skill",
+      "installedPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-skill",
+      "realPath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-skill",
+      "rootIsSymlink": false,
+      "withinConsumer": true,
+      "outsideAuthor": true,
+      "symlinks": [],
+      "escapedInstalledFiles": [],
+      "copiedArchiveMatchesOriginal": true,
+      "archiveHashMatchesInventory": true,
+      "fileChecks": [
+        {
+          "path": "README.md",
+          "bytes": 2960,
+          "sha256": "b88c7be4ddf6658bf7f34fb064058351027952c1b18eb596dd01965ded54d690",
+          "matchesArchive": true
+        },
+        {
+          "path": "SKILL.md",
+          "bytes": 1785,
+          "sha256": "a66450688016428dd85e3d44f8074ca28d7f07e1e6ea23e9a9a1e9d05497d013",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/agent.mjs",
+          "bytes": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/main.mjs",
+          "bytes": 17457,
+          "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/rubric.json",
+          "bytes": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "bytes": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/visual.mjs",
+          "bytes": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+          "matchesArchive": true
+        },
+        {
+          "path": "package.json",
+          "bytes": 434,
+          "sha256": "9cb48f6983ee393eeb8f47ca9f6efad29e032b94568892cedb100accbaa07633",
+          "matchesArchive": true
+        },
+        {
+          "path": "references/contract.md",
+          "bytes": 770,
+          "sha256": "268dbc6780ced06ca505db07740c814fe4f52f3f1c55cd786af8fc8ed2fea291",
+          "matchesArchive": true
+        },
+        {
+          "path": "scripts/run.mjs",
+          "bytes": 785,
+          "sha256": "849050d2e04e9054cb1bf0100df3c3f934bdb608b5e86b207ca17486e8e71226",
+          "matchesArchive": true
+        }
+      ],
+      "absoluteAuthorPathReferences": [],
+      "sourceMapMetadata": [],
+      "sharedResourceHashesMatch": true,
+      "probe": {
+        "kind": "help-and-pre-I/O-invalid-input",
+        "modelCalls": 0,
+        "generatedProjectWrites": 0,
+        "helpExitCode": 0,
+        "help": "Usage: node scripts/run.mjs --input FILE [--phase initializer|foundation|advanced|hardening]\nInput is JSON: caseId, absolute workspace, absolute logs, model, effort, gitCommits; optional taskText.\n",
+        "invalidCaseRejected": true,
+        "error": "Invalid input contract"
+      },
+      "executionStatus": "Not assessed here; coordinator records real model smoke and formal runs separately"
+    },
+    {
+      "caseId": "B",
+      "group": "loom",
+      "name": "@professional-v2/long-running-agent-loom",
+      "installedPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-loom",
+      "realPath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-loom",
+      "rootIsSymlink": false,
+      "withinConsumer": true,
+      "outsideAuthor": true,
+      "symlinks": [],
+      "escapedInstalledFiles": [],
+      "copiedArchiveMatchesOriginal": true,
+      "archiveHashMatchesInventory": true,
+      "fileChecks": [
+        {
+          "path": "README.md",
+          "bytes": 2944,
+          "sha256": "b95afeceb323bfe17da3ee8a383502c0a74ceb18b306121d525d2192b75068f1",
+          "matchesArchive": true
+        },
+        {
+          "path": "loom.json",
+          "bytes": 660,
+          "sha256": "e6274b21c0a82079526a51152f8afb152a9bda9ef7fc1a1c4b6fafaaec44c896",
+          "matchesArchive": true
+        },
+        {
+          "path": "package.json",
+          "bytes": 510,
+          "sha256": "ed44666f832e25f68a9f228531a66a1d2ddbddf2d77d0507119124493be4a50b",
+          "matchesArchive": true
+        },
+        {
+          "path": "resources/harness/agent.mjs",
+          "bytes": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+          "matchesArchive": true
+        },
+        {
+          "path": "resources/harness/main.mjs",
+          "bytes": 17457,
+          "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+          "matchesArchive": true
+        },
+        {
+          "path": "resources/harness/rubric.json",
+          "bytes": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+          "matchesArchive": true
+        },
+        {
+          "path": "resources/harness/task-specifications.md",
+          "bytes": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+          "matchesArchive": true
+        },
+        {
+          "path": "resources/harness/visual.mjs",
+          "bytes": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/adapter.d.ts",
+          "bytes": 2263,
+          "sha256": "5ce7a9ff0a2c748e923ad7c6a434b73958ee34f98a238ee11a131c588ae7f96d",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/adapter.js",
+          "bytes": 3104,
+          "sha256": "8e6f6454db6754de1931c37a952cf829fcb928a2297d3e36ffce716032ab15fa",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/adapter.js.map",
+          "bytes": 6687,
+          "sha256": "eae6bbcd33c7846cf4827c58df0a6f44eb2266ac084037caf0b76f3e5d2d5b99",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/main.d.ts",
+          "bytes": 387,
+          "sha256": "30045643ac35a48fbb473c5801311edff2db99fb2c2e6d0b56a338e0c022a52b",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/main.js",
+          "bytes": 609,
+          "sha256": "8adfa9bb17e80ba026e8886478e70dead07c0fed84283ee781353fa8a168ff40",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/main.js.map",
+          "bytes": 1470,
+          "sha256": "4b4b8bb691a48a5f5b0c5174781daba1b2b51d0f56e4a5ac0cb0b738b943dcda",
+          "matchesArchive": true
+        }
+      ],
+      "absoluteAuthorPathReferences": [],
+      "sourceMapMetadata": [
+        {
+          "path": "src/adapter.js.map",
+          "sources": [
+            "../../src/adapter.ts"
+          ],
+          "embeddedSources": 1
+        },
+        {
+          "path": "src/main.js.map",
+          "sources": [
+            "../../src/main.ts"
+          ],
+          "embeddedSources": 1
+        }
+      ],
+      "sharedResourceHashesMatch": true,
+      "probe": {
+        "kind": "definition-only-schema-probe",
+        "modelCalls": 0,
+        "generatedProjectWrites": 0,
+        "manifest": {
+          "schemaVersion": "0.6",
+          "name": "Persistent issue-tracker engineering",
+          "description": "Build an issue tracker incrementally with persistent progress and resumable stages.",
+          "usage": "standalone",
+          "requireWorkDir": true,
+          "permissions": [],
+          "output": {},
+          "resources": [
+            "./README.md",
+            "./resources/harness"
+          ],
+          "package": {
+            "name": "@professional-v2/long-running-agent-loom",
+            "version": "1.0.0"
+          },
+          "entry": {
+            "module": "./src/main.js",
+            "export": "default",
+            "kind": "workflow"
+          },
+          "inputSchema": {
+            "module": "./src/main.js",
+            "export": "default",
+            "property": "inputSchema"
+          },
+          "skills": []
+        },
+        "inputFields": [
+          "caseId",
+          "workspace",
+          "logs",
+          "model",
+          "effort",
+          "taskText",
+          "browserPath",
+          "smoke",
+          "gitCommits"
+        ],
+        "checks": [
+          {
+            "name": "empty-input",
+            "accepted": false,
+            "expectedAccepted": false,
+            "passed": true,
+            "issues": [
+              {
+                "path": [
+                  "caseId"
+                ],
+                "code": "invalid_value",
+                "message": "Invalid input: expected \"B\""
+              },
+              {
+                "path": [
+                  "workspace"
+                ],
+                "code": "invalid_type",
+                "message": "Invalid input: expected string, received undefined"
+              },
+              {
+                "path": [
+                  "logs"
+                ],
+                "code": "invalid_type",
+                "message": "Invalid input: expected string, received undefined"
+              },
+              {
+                "path": [
+                  "gitCommits"
+                ],
+                "code": "invalid_type",
+                "message": "Invalid input: expected boolean, received undefined"
+              }
+            ]
+          },
+          {
+            "name": "wrong-case",
+            "accepted": false,
+            "expectedAccepted": false,
+            "passed": true,
+            "issues": [
+              {
+                "path": [
+                  "caseId"
+                ],
+                "code": "invalid_value",
+                "message": "Invalid input: expected \"B\""
+              }
+            ]
+          },
+          {
+            "name": "relative-workspace",
+            "accepted": false,
+            "expectedAccepted": false,
+            "passed": true,
+            "issues": [
+              {
+                "path": [
+                  "workspace"
+                ],
+                "code": "custom",
+                "message": "Expected an absolute filesystem path"
+              }
+            ]
+          },
+          {
+            "name": "invalid-effort",
+            "accepted": false,
+            "expectedAccepted": false,
+            "passed": true,
+            "issues": [
+              {
+                "path": [
+                  "effort"
+                ],
+                "code": "invalid_value",
+                "message": "Invalid option: expected one of \"low\"|\"medium\"|\"high\"|\"xhigh\"|\"max\"|\"ultra\""
+              }
+            ]
+          },
+          {
+            "name": "defaults-valid",
+            "accepted": true,
+            "expectedAccepted": true,
+            "passed": true,
+            "parsed": {
+              "caseId": "B",
+              "workspace": "/unused-v2-schema-probe/work",
+              "logs": "/unused-v2-schema-probe/logs",
+              "model": "gpt-6.2-astra",
+              "effort": "xhigh",
+              "gitCommits": false
+            }
+          }
+        ],
+        "workflowStepNames": [
+          "initializer",
+          "foundation",
+          "advanced",
+          "hardening"
+        ],
+        "outputSchemas": [
+          {
+            "step": "initializer",
+            "present": true
+          },
+          {
+            "step": "foundation",
+            "present": true
+          },
+          {
+            "step": "advanced",
+            "present": true
+          },
+          {
+            "step": "hardening",
+            "present": true
+          }
+        ]
+      },
+      "executionStatus": "Not assessed here; coordinator records real model smoke and formal runs separately"
+    },
+    {
+      "caseId": "C",
+      "group": "original",
+      "name": "@professional-v2/planner-generator-evaluator-original",
+      "installedPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-original",
+      "realPath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-original",
+      "rootIsSymlink": false,
+      "withinConsumer": true,
+      "outsideAuthor": true,
+      "symlinks": [],
+      "escapedInstalledFiles": [],
+      "copiedArchiveMatchesOriginal": true,
+      "archiveHashMatchesInventory": true,
+      "fileChecks": [
+        {
+          "path": "README.md",
+          "bytes": 2307,
+          "sha256": "305103fa1aadb9b79281c40b0aeeb643786e1254104dc9a1d89a2e9b5cb719d5",
+          "matchesArchive": true
+        },
+        {
+          "path": "bin/run.mjs",
+          "bytes": 781,
+          "sha256": "baaca0c5a94e5143502f6df3051aa592dce3a0a625e31f43464150b70e24acb3",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/agent.mjs",
+          "bytes": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/main.mjs",
+          "bytes": 17457,
+          "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/rubric.json",
+          "bytes": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "bytes": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/visual.mjs",
+          "bytes": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+          "matchesArchive": true
+        },
+        {
+          "path": "package.json",
+          "bytes": 461,
+          "sha256": "d5c9afe44c3ce97b1620a3e0869d14550cec308ef58318d86e08b455adea0c54",
+          "matchesArchive": true
+        }
+      ],
+      "absoluteAuthorPathReferences": [],
+      "sourceMapMetadata": [],
+      "sharedResourceHashesMatch": true,
+      "probe": {
+        "kind": "help-and-pre-I/O-invalid-input",
+        "modelCalls": 0,
+        "generatedProjectWrites": 0,
+        "helpExitCode": 0,
+        "help": "Usage: node bin/run.mjs --input FILE [--phase initializer|foundation|advanced|hardening]\nInput is JSON: caseId, absolute workspace, absolute logs, model, effort, gitCommits; optional taskText.\n",
+        "invalidCaseRejected": true,
+        "error": "Invalid input contract"
+      },
+      "executionStatus": "Not assessed here; coordinator records real model smoke and formal runs separately"
+    },
+    {
+      "caseId": "C",
+      "group": "skill",
+      "name": "@professional-v2/planner-generator-evaluator-skill",
+      "installedPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-skill",
+      "realPath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-skill",
+      "rootIsSymlink": false,
+      "withinConsumer": true,
+      "outsideAuthor": true,
+      "symlinks": [],
+      "escapedInstalledFiles": [],
+      "copiedArchiveMatchesOriginal": true,
+      "archiveHashMatchesInventory": true,
+      "fileChecks": [
+        {
+          "path": "README.md",
+          "bytes": 2771,
+          "sha256": "2cb8b726b33c6acd20e4b537731b11ffbf4f2975f2bc304e8903d684ce72533a",
+          "matchesArchive": true
+        },
+        {
+          "path": "SKILL.md",
+          "bytes": 1719,
+          "sha256": "5cd7f0d0d952aeae1a940d6c39a50c7feb0b6176f80b93544ba3c5555ddd1d2f",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/agent.mjs",
+          "bytes": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/main.mjs",
+          "bytes": 17457,
+          "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/rubric.json",
+          "bytes": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/task-specifications.md",
+          "bytes": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+          "matchesArchive": true
+        },
+        {
+          "path": "harness/visual.mjs",
+          "bytes": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+          "matchesArchive": true
+        },
+        {
+          "path": "package.json",
+          "bytes": 497,
+          "sha256": "a22f062dc495771d56753667c173ed575a9815261d60e9903fb5a73ce035199e",
+          "matchesArchive": true
+        },
+        {
+          "path": "references/contract.md",
+          "bytes": 697,
+          "sha256": "f285d86fc072b4cc9fd4026e932b4052d72a44be258db2c7376b934017d4a0a0",
+          "matchesArchive": true
+        },
+        {
+          "path": "scripts/run.mjs",
+          "bytes": 785,
+          "sha256": "849050d2e04e9054cb1bf0100df3c3f934bdb608b5e86b207ca17486e8e71226",
+          "matchesArchive": true
+        }
+      ],
+      "absoluteAuthorPathReferences": [],
+      "sourceMapMetadata": [],
+      "sharedResourceHashesMatch": true,
+      "probe": {
+        "kind": "help-and-pre-I/O-invalid-input",
+        "modelCalls": 0,
+        "generatedProjectWrites": 0,
+        "helpExitCode": 0,
+        "help": "Usage: node scripts/run.mjs --input FILE [--phase initializer|foundation|advanced|hardening]\nInput is JSON: caseId, absolute workspace, absolute logs, model, effort, gitCommits; optional taskText.\n",
+        "invalidCaseRejected": true,
+        "error": "Invalid input contract"
+      },
+      "executionStatus": "Not assessed here; coordinator records real model smoke and formal runs separately"
+    },
+    {
+      "caseId": "C",
+      "group": "loom",
+      "name": "@professional-v2/planner-generator-evaluator-loom",
+      "installedPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-loom",
+      "realPath": "/private/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-loom",
+      "rootIsSymlink": false,
+      "withinConsumer": true,
+      "outsideAuthor": true,
+      "symlinks": [],
+      "escapedInstalledFiles": [],
+      "copiedArchiveMatchesOriginal": true,
+      "archiveHashMatchesInventory": true,
+      "fileChecks": [
+        {
+          "path": "README.md",
+          "bytes": 2725,
+          "sha256": "ca998eebc688955226333edc572413b7cd41c1c6358decf7158dc5b9eecad219",
+          "matchesArchive": true
+        },
+        {
+          "path": "loom.json",
+          "bytes": 635,
+          "sha256": "0a43bce7b2cdc425024baad3c89e8eca71bd158632ae2fa7f28fdc56e0eb612a",
+          "matchesArchive": true
+        },
+        {
+          "path": "package.json",
+          "bytes": 549,
+          "sha256": "5be7cd215b84fab8728b438b070a4ead4737809dce41293acfc106e966eded83",
+          "matchesArchive": true
+        },
+        {
+          "path": "resources/harness/agent.mjs",
+          "bytes": 3271,
+          "sha256": "817395e158771038855c7e8e88f9c89056583f250aea50b6ee5fefcad324080b",
+          "matchesArchive": true
+        },
+        {
+          "path": "resources/harness/main.mjs",
+          "bytes": 17457,
+          "sha256": "75dd9d8db93f89c08923b5f37cbca55d508b95294e729b27a452332c69182cfe",
+          "matchesArchive": true
+        },
+        {
+          "path": "resources/harness/rubric.json",
+          "bytes": 2067,
+          "sha256": "0efb60aaa46c9a2fa6f9fe958acccee67e8711f18daa61bceec4e75215a33235",
+          "matchesArchive": true
+        },
+        {
+          "path": "resources/harness/task-specifications.md",
+          "bytes": 11735,
+          "sha256": "cb605e67a584ee85cb49d14d066a62f2b1f8e92e245dfab7884b1b1e418fd714",
+          "matchesArchive": true
+        },
+        {
+          "path": "resources/harness/visual.mjs",
+          "bytes": 2956,
+          "sha256": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/adapter.d.ts",
+          "bytes": 3510,
+          "sha256": "2b60bc370a188078344d48b74f7beaf4d99b94393a3158f89ef667ea5789bb93",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/adapter.js",
+          "bytes": 3102,
+          "sha256": "8020f345c247dd70565fc1852fecfed1b5508afdda3b2205ecbc2a1ca7a437d8",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/adapter.js.map",
+          "bytes": 6668,
+          "sha256": "da4c14231dba79b0d4b744f6bff7c47d813d01b0d8c1b7eca72c49e509610a3d",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/main.d.ts",
+          "bytes": 3782,
+          "sha256": "ed57f748bf9704e8a667575c407ed4f30602bcc646f18333bd3b0e5a0b4fc83d",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/main.js",
+          "bytes": 148,
+          "sha256": "f6215bdb87c4477a0bdd575f93291c3dfc3ce01f09ba2655b62a0ff8aa5601e4",
+          "matchesArchive": true
+        },
+        {
+          "path": "src/main.js.map",
+          "bytes": 350,
+          "sha256": "db63edaf422f7c9137d18cacf79ae1aa217340f31e4fb5c2b9add2f8177f1c34",
+          "matchesArchive": true
+        }
+      ],
+      "absoluteAuthorPathReferences": [],
+      "sourceMapMetadata": [
+        {
+          "path": "src/adapter.js.map",
+          "sources": [
+            "../../src/adapter.ts"
+          ],
+          "embeddedSources": 1
+        },
+        {
+          "path": "src/main.js.map",
+          "sources": [
+            "../../src/main.ts"
+          ],
+          "embeddedSources": 1
+        }
+      ],
+      "sharedResourceHashesMatch": true,
+      "probe": {
+        "kind": "definition-only-schema-probe",
+        "modelCalls": 0,
+        "generatedProjectWrites": 0,
+        "manifest": {
+          "schemaVersion": "0.6",
+          "name": "Capacity-planner product engineering",
+          "description": "Plan, generate and evaluate an interactive weekly capacity-planning application.",
+          "usage": "standalone",
+          "requireWorkDir": true,
+          "permissions": [],
+          "output": {},
+          "resources": [
+            "./README.md",
+            "./resources/harness"
+          ],
+          "package": {
+            "name": "@professional-v2/planner-generator-evaluator-loom",
+            "version": "1.0.0"
+          },
+          "entry": {
+            "module": "./src/main.js",
+            "export": "default",
+            "kind": "code"
+          },
+          "inputSchema": {
+            "module": "./src/main.js",
+            "export": "inputSchema"
+          },
+          "skills": []
+        },
+        "inputFields": [
+          "caseId",
+          "workspace",
+          "logs",
+          "model",
+          "effort",
+          "taskText",
+          "browserPath",
+          "smoke",
+          "gitCommits"
+        ],
+        "checks": [
+          {
+            "name": "empty-input",
+            "accepted": false,
+            "expectedAccepted": false,
+            "passed": true,
+            "issues": [
+              {
+                "path": [
+                  "caseId"
+                ],
+                "code": "invalid_value",
+                "message": "Invalid input: expected \"C\""
+              },
+              {
+                "path": [
+                  "workspace"
+                ],
+                "code": "invalid_type",
+                "message": "Invalid input: expected string, received undefined"
+              },
+              {
+                "path": [
+                  "logs"
+                ],
+                "code": "invalid_type",
+                "message": "Invalid input: expected string, received undefined"
+              },
+              {
+                "path": [
+                  "gitCommits"
+                ],
+                "code": "invalid_type",
+                "message": "Invalid input: expected boolean, received undefined"
+              }
+            ]
+          },
+          {
+            "name": "wrong-case",
+            "accepted": false,
+            "expectedAccepted": false,
+            "passed": true,
+            "issues": [
+              {
+                "path": [
+                  "caseId"
+                ],
+                "code": "invalid_value",
+                "message": "Invalid input: expected \"C\""
+              }
+            ]
+          },
+          {
+            "name": "relative-workspace",
+            "accepted": false,
+            "expectedAccepted": false,
+            "passed": true,
+            "issues": [
+              {
+                "path": [
+                  "workspace"
+                ],
+                "code": "custom",
+                "message": "Expected an absolute filesystem path"
+              }
+            ]
+          },
+          {
+            "name": "invalid-effort",
+            "accepted": false,
+            "expectedAccepted": false,
+            "passed": true,
+            "issues": [
+              {
+                "path": [
+                  "effort"
+                ],
+                "code": "invalid_value",
+                "message": "Invalid option: expected one of \"low\"|\"medium\"|\"high\"|\"xhigh\"|\"max\"|\"ultra\""
+              }
+            ]
+          },
+          {
+            "name": "defaults-valid",
+            "accepted": true,
+            "expectedAccepted": true,
+            "passed": true,
+            "parsed": {
+              "caseId": "C",
+              "workspace": "/unused-v2-schema-probe/work",
+              "logs": "/unused-v2-schema-probe/logs",
+              "model": "gpt-6.2-astra",
+              "effort": "xhigh",
+              "gitCommits": false
+            }
+          }
+        ],
+        "workflowStepNames": [],
+        "outputSchemas": true
+      },
+      "executionStatus": "Not assessed here; coordinator records real model smoke and formal runs separately"
+    }
+  ],
+  "allNinePrepared": true,
+  "formalExecution": "Intentionally not assessed; root owns live run evidence"
+}

@@ -1,0 +1,3 @@
+Implemented the StreamQL engine and CLI, added 11 regression tests, and set `feature-registry.json` to `{"modules":["runtime"]}`.
+
+All 11 tests passed on Node.js 26.13.0 using a temporary stub that supplied the frozen parser AST. The stub was removed. End-to-end verification with the independently developed parser remains pending.

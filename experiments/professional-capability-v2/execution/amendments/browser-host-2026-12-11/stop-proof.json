@@ -1,0 +1,33 @@
+{
+  "at": "2026-12-10T16:53:17.165Z",
+  "stopped": [
+    {
+      "pid": 49149,
+      "absent": true
+    },
+    {
+      "pid": 207,
+      "absent": true
+    },
+    {
+      "pid": 211,
+      "absent": true
+    },
+    {
+      "pid": 25316,
+      "absent": true
+    },
+    {
+      "pid": 25318,
+      "absent": true
+    },
+    {
+      "pid": 46265,
+      "absent": true
+    },
+    {
+      "pid": 47684,
+      "absent": true
+    }
+  ]
+}

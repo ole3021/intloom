@@ -1,0 +1,23 @@
+{
+  "name": "runtime-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:38:35.314Z",
+  "duration_ms": 308644,
+  "exit_code": 0,
+  "thread_id": "01a2609b-3a4a-7d02-acd7-cf4f6073e990",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 19,
+  "usage": {
+    "input_tokens": 363754,
+    "cached_input_tokens": 331904,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 12723,
+    "reasoning_output_tokens": 5567
+  },
+  "final": "Implemented the StreamQL engine, CSV-capable CLI, and runtime feature registry. The CLI preserves JSON input types by default. With `--format csv`, it preserves nonempty cells as strings, maps empty cells to `null`, and emits JSON results.\n\nAll 15 regression tests passed on Node.js 26 using a temporary parser fixture. A separate CLI check round-tripped 1,331 CSV records exactly. The fixture was removed after testing.\n\nFull integration verification awaits the independently developed parser. The README and `examples/inventory.csv` also remain pending in the combined project.",
+  "errors": []
+}

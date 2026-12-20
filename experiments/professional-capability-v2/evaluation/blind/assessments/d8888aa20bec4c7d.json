@@ -1,0 +1,40 @@
+{
+  "opaque_id": "d8888aa20bec4c7d",
+  "case_id": "C",
+  "assessable": true,
+  "scores": {
+    "professional": 4,
+    "visual": 4,
+    "usability": 4
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "Selecting a second task's pencil silently discards unsaved edits to the first task.",
+      "evidence": "In app.js lines 241–248, startEdit saves a draft only when leaving Add mode. Selecting a different task while editing immediately fills the form with the second task. tests/app.test.mjs lines 104–119 cover repeated selection of the same task."
+    },
+    {
+      "severity": "minor",
+      "description": "When a newly saved task falls outside the active filters, the confirmation gives its week but leaves the user to work out why it is missing from the list.",
+      "evidence": "app.js lines 167–175 apply the current filters and show the result count. Lines 272–282 rebuild the list and announce the save with the week alone."
+    },
+    {
+      "severity": "minor",
+      "description": "The pencil and trash icons are harder to pick out at a glance than the task names and status labels, especially on mobile.",
+      "evidence": "Both evidence/view-01.png and evidence/view-02.png show small outline icons at the far right of each row. styles.css lines 173–175 and 247–248 give the icons 16 px and the mobile buttons 44 px. The issue is visual prominence, and the touch targets are generous."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 19 independent checks passed. These include creation, combined filters, editing and cancellation, capacity release on completion, reload persistence, whole-week CSV escaping, validation, keyboard navigation and the mobile layout.",
+    "In evidence/view-01.png the team has 24 h available, yet Alex is at 28 of 24 h. The explicit ‘Over by 4 h’ label beside Mei's 12 h and Sam's 16 h available makes it clear who can take work. The dark team panel leads into aligned individual summaries above the task list and form.",
+    "In evidence/view-02.png at 390 px, each task title sits above its assignee, status, hours and actions. The list header offers a shortcut to the form below. The invalid estimate −1 remains visible with a message giving the accepted range. app.js lines 206–214 associate that message with the field and focus it on validation failure.",
+    "app.js lines 137–175 give an empty week an add-task action and a filtered list with zero results guidance to clear filters. Lines 217–265 change the form heading and save label during editing, restore an unfinished add draft and provide a return-focus target.",
+    "Authored tests assert concrete outcomes. tests/app.test.mjs lines 196–228 check that three filters leave capacity intact and export still includes the quoted multiline task. tests/planner.test.mjs lines 130–145 check fractional loads immediately below, at and above capacity."
+  ],
+  "limitations": [
+    "Interaction results come from the supplied evaluation. Product scripts and authored tests were inspected without execution. The edit-switch and filtered-save findings come from source inspection.",
+    "Visual judgments cover one populated desktop capture and one mobile validation capture. Empty and editing states were assessed from source. One assessor reviewed the artifact without a live screen-reader session or user study."
+  ],
+  "summary": "Weekcraft makes individual overload and spare capacity easy to see on both layouts. All 19 external checks passed. Silent loss of an in-progress edit when switching tasks is the clearest usability issue."
+}

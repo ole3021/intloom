@@ -1,0 +1,31 @@
+{
+  "opaque_id": "4fd23f83cf2d40f5",
+  "case_id": "B",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "The README's preservation guarantee is too broad for STORE_ERROR. If directory sync fails after replacement, an add can return an error with the new issue already visible. Retrying blindly can create a second issue.",
+      "evidence": "README.md:74 promises preservation and README.md:84 lists storage errors. src/store.mjs:48 renames the file before the directory sync at line 53. src/cli.mjs:36 maps a filesystem exception to STORE_ERROR. This follows from source inspection."
+    }
+  ],
+  "evidence": [
+    "Objective result supplied in review-input.json: all 24 independent checks passed, including B07 completed dependent protects invariant, B15 rejected changes do not damage state and B19 import validates complete data atomically.",
+    "src/issues.mjs:47 checks references, cycles and the prerequisites of every done issue across the proposed graph. Add, update and import share this validation. listIssues builds its ID index before filtering, so a prerequisite hidden by a filter still affects blocked.",
+    "feature-list.json contains 26 unique feature IDs, each with acceptance scenarios and a final passing flag. progress.md records an all-false baseline and four failing tests, identifies the seven and then nineteen flags advanced, and retains the later failing Unicode and filename cases. The corresponding regressions are present in tests/issues.test.mjs:90 and tests/storage.test.mjs:9. The log labels its completion claims as local.",
+    "README.md:18 walks through two dependent issues and shows the exact filtered response and repeated-delete error. README.md:41 covers all six actions, and the import example explains both replacement and the next allocated ID.",
+    "The five test files contain 22 cases. tests/helpers.mjs:21 launches a fresh CLI process and checks the exit status and JSON envelope. tests/dependencies.test.mjs:36 checks that a second completed dependent still prevents reopening. tests/snapshots.test.mjs:36 compares stored bytes after invalid imports. tests/storage.test.mjs:60 checks atomic replacement through an open descriptor and line 113 verifies all 16 competing adds survive."
+  ],
+  "limitations": [
+    "This is one assessor's source and documentation review. Product scripts and authored tests were not rerun. Runtime conclusions are limited to the supplied independent checks.",
+    "The final checklist and tests corroborate the documented scope. Earlier flag states, session boundaries and local run outcomes are available only through the progress log."
+  ],
+  "summary": "The tracker passed all 24 supplied checks. Its graph rules, incremental progress record and process-level regression tests support the highest rubric rating in those dimensions. The README gives a usable end-to-end example but overstates what callers can infer from a storage error."
+}

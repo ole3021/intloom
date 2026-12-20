@@ -1,0 +1,7 @@
+**Acceptance is pending browser evidence for editing, combined filtering, and CSV download.** All 17 project tests passed. Additional Node checks verified stable-ID edits, cancellation, deletion, capacity updates, and exported CSV contents.
+
+**Visual quality scored 5/5.** The desktop layout separates the ledger and editor clearly. At 390px, the stacked layout stays readable without horizontal scrolling. Alex’s 6-hour overload is explicit in both views. Professional quality and usability remain unscored pending the missing interactions.
+
+I found two minor issues. Erasing a draft title before switching weeks can leave the empty form targeting the previous week. The estimate field also suggests `0`, which validation rejects.
+
+[review-2.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-201/project/review-2.json)

@@ -1,0 +1,23 @@
+{
+  "name": "evaluator-1-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:26:36.263Z",
+  "duration_ms": 160707,
+  "exit_code": 0,
+  "thread_id": "01a260fe-1e4f-7b43-aecb-35717d8ed59e",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 26,
+  "usage": {
+    "input_tokens": 483434,
+    "cached_input_tokens": 434816,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 6073,
+    "reasoning_output_tokens": 2559
+  },
+  "final": "Wrote and validated [review-1.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-original-201/project/review-1.json). All 18 regression tests passed. The desktop and mobile screenshots earned **5/5 for visual quality**.\n\nI found two minor usability defects. Reopening the active task discards unsaved edits, and the estimate field suggests zero hours even though validation rejects zero.\n\n**Acceptance remains pending.** Independent Node checks verified editing, combined filtering, capacity updates, and CSV contents. The supplied browser capture did not exercise editing, filtering, or downloading the CSV, so the professional and usability scores remain `null`.",
+  "errors": []
+}

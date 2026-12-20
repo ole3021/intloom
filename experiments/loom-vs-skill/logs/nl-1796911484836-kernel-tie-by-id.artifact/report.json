@@ -1,0 +1,26 @@
+{
+  "status": "recommended",
+  "recommendedId": "a",
+  "reason": "Lowest first-year cost among vendors satisfying the supplied budget and security requirements.",
+  "vendors": [
+    {
+      "id": "z",
+      "sourceId": "z",
+      "annualCost": 120,
+      "eligible": true,
+      "risks": []
+    },
+    {
+      "id": "a",
+      "sourceId": "a",
+      "annualCost": 120,
+      "eligible": true,
+      "risks": []
+    }
+  ],
+  "limitations": [
+    "Synthetic experimental data; no external vendor verification.",
+    "Taxes are excluded.",
+    "Costs cover the first year and use the same supplied currency unit."
+  ]
+}

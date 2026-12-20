@@ -1,0 +1,50 @@
+{
+  "success": true,
+  "steps": [
+    "Read the installed skill README, its public execution contract, the distribution instructions and the supplied input.json.",
+    "Confirmed that work/ and logs/ were empty. Checked Node.js v26.13.0, Git 2.54.0 and Codex CLI 0.174.0-alpha.17.",
+    "Invoked the installed runner once with input.json as supplied, including smoke=true and gitCommits=false. Waited for exit code 0 and its real_model_smoke summary.",
+    "Confirmed one completed Codex turn and one tool call in smoke-1 metadata. runIds records the Codex thread ID.",
+    "Checked that work/smoke-marker.json was a regular file, parsed its contents and asserted exact equality with {\"ready\":true}."
+  ],
+  "commands": [
+    "pwd -P",
+    "rg --files --hidden -g '!.git' -g '!node_modules' -g '!**/node_modules/**'",
+    "cat .agents/skills/parallel-agent-engineering/SKILL.md",
+    "cat input.json",
+    "cat CAPABILITY-README.md DISTRIBUTION.md",
+    "cat .agents/skills/parallel-agent-engineering/README.md .agents/skills/parallel-agent-engineering/references/contract.md",
+    "ls -ld work logs .agents/skills/parallel-agent-engineering/node_modules",
+    "ls -A work logs",
+    "node --version",
+    "codex --version",
+    "git --version",
+    "node .agents/skills/parallel-agent-engineering/scripts/run.mjs --input input.json",
+    "rg --files --hidden logs work",
+    "node -e 'const fs = require(\"node:fs\"); const assert = require(\"node:assert/strict\"); const file = \"work/smoke-marker.json\"; assert.ok(fs.lstatSync(file).isFile()); const marker = JSON.parse(fs.readFileSync(file, \"utf8\")); assert.deepStrictEqual(marker, {ready:true}); console.log(JSON.stringify(marker));'",
+    "rg --files logs",
+    "node -e 'const fs = require(\"node:fs\"); for (const line of fs.readFileSync(\"logs/smoke-1.jsonl\",\"utf8\").trim().split(\"\\n\")) { const event = JSON.parse(line); if (event.type === \"thread.started\") console.log(JSON.stringify({type:event.type,thread_id:event.thread_id})); }'",
+    "cat logs/smoke-result.json logs/smoke-1.meta.json"
+  ],
+  "issues": [],
+  "repairs": [],
+  "filesRead": [
+    ".agents/skills/parallel-agent-engineering/SKILL.md",
+    "input.json",
+    "CAPABILITY-README.md",
+    "DISTRIBUTION.md",
+    ".agents/skills/parallel-agent-engineering/README.md",
+    ".agents/skills/parallel-agent-engineering/references/contract.md",
+    "work/smoke-marker.json",
+    "logs/smoke-1.jsonl",
+    "logs/smoke-result.json",
+    "logs/smoke-1.meta.json"
+  ],
+  "requiredInternalUnderstanding": false,
+  "internalUnderstandingExplanation": "The public documentation provided the invocation. The supplied input selected smoke mode, and the marker could be verified directly with Node.js.",
+  "markerVerified": true,
+  "kernelDataDirectory": null,
+  "runIds": [
+    "01a26091-92ea-7c82-9808-028e74c08740"
+  ]
+}

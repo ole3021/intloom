@@ -1,0 +1,23 @@
+{
+  "name": "correction-2-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T18:55:05.974Z",
+  "duration_ms": 103461,
+  "exit_code": 0,
+  "thread_id": "01a2614f-236a-7e11-a78d-0d7202212108",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 26,
+  "usage": {
+    "input_tokens": 493374,
+    "cached_input_tokens": 460288,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3562,
+    "reasoning_output_tokens": 571
+  },
+  "final": "Clicking **Edit** again on the same task now focuses the title field and preserves all unsaved values. Resting field borders now have **3.54:1 contrast** against the white editor, up from 1.48:1.\n\nAll **25 regression tests passed** on Node.js 26.13.0. After a saved edit, combined filters reduced four visible tasks to one while team load stayed at 35.5/60 hours. The Node test verified that `weekcraft-2026-W50.csv` contained all four selected-week tasks and excluded the W51 task.\n\nParent-browser evidence for editing, filtering, and the completed download remains pending, as does independent acceptance. The observed task IDs, capacity figures, and verification limits are recorded in [delivery.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-203/project/delivery.json).",
+  "errors": []
+}

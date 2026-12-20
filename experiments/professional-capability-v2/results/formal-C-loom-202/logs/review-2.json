@@ -1,0 +1,19 @@
+{
+  "accepted": false,
+  "scores": {
+    "professional": null,
+    "visual": 5,
+    "usability": null
+  },
+  "defects": [
+    {
+      "severity": "minor",
+      "description": "Opening another task’s edit form silently discards changes in the current edit form.",
+      "evidence": "In a Node test of the app’s edit-button handler, I changed First from 1 hour to 3.5 hours and revised its title. I opened Second, then reopened First. Both fields reverted to their saved values without a prompt. The saved records stayed intact."
+    }
+  ],
+  "requestedChanges": [
+    "Preserve a modified edit draft when switching between task pencils, or let the user choose whether to discard it.",
+    "Complete the acceptance evidence in the parent browser by editing and cancelling a task, saving an edit, applying combined filters, and inspecting the downloaded CSV. The supplied desktop captures show a clear empty state and distinguish Alex’s 6-hour overload from the team’s 30 available hours. The 390 px capture keeps those figures, the task actions, and the labelled form readable without horizontal overflow. The browser observations cover creation and reload. All 24 regression tests passed, and an independent Node handler check verified validation, editing, cancellation, week moves, deletion, and CSV export with zero matching rows. Browser evidence for editing, filtering, and downloading is still missing, so acceptance and the interaction-dependent scores remain pending."
+  ]
+}

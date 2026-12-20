@@ -1,0 +1,24 @@
+.stage {
+  --ink: #e6ebe7;
+  --sub: #a4aaa5;
+  --wire: #646e67;
+  --metal: #252a26;
+  --dark: #151815;
+  --tint: #18321c;
+  --signal: var(--site-color-accent);
+  --cycle: 6s;
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--ink);
+  stroke-width: 1.2;
+  fill: var(--ink);
+  font: 12px var(--site-font-mono);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* The static drawings show the outcome, even when switching tabs while paused. */
+:global([data-site-frame][data-paused="true"]) .stage * {
+  animation-name: none;
+}

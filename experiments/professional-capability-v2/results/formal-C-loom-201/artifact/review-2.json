@@ -1,0 +1,25 @@
+{
+  "accepted": false,
+  "scores": {
+    "professional": null,
+    "visual": 5,
+    "usability": null
+  },
+  "defects": [
+    {
+      "severity": "minor",
+      "description": "Clearing a new-task draft can leave an empty form pointed at the previous week. The next task then disappears from the week the user is planning.",
+      "evidence": "In the Node handler check, I typed and erased a title in W51, then selected W52 with the rest of the form at its defaults. The ledger showed W52 and the form still showed W51. Adding a two-hour task saved it to W51 and left the W52 ledger empty. The form input listener in app.js sets dirty on the first keystroke, and changeWeek uses that flag even after the fields return to their defaults."
+    },
+    {
+      "severity": "minor",
+      "description": "The empty estimate field suggests zero hours, a value the form rejects.",
+      "evidence": "Both desktop and mobile captures show 0 as the estimate placeholder. The number input in index.html also has min=\"0\". Submitting zero in the Node handler regression displays the error that an estimate must be greater than zero and at most 80 hours."
+    }
+  ],
+  "requestedChanges": [
+    "When all new-task fields return to their defaults, let the form follow the next selected week. Preserve a populated draft or a deliberately chosen task week. Cover typing and erasing the title before switching weeks.",
+    "Use a valid estimate example such as 2.5 in the empty field. Keep fractional estimates and the existing positive-hours validation.",
+    "Complete the browser evidence before acceptance. The supplied captures establish creation, reload persistence, Alex at 30 of 24 hours with a 6-hour overload, and a 390px layout without horizontal overflow. All 17 project tests passed, and additional Node handler checks verified stable-ID edits, cancellation, deletion, combined filters, weekly loads and CSV bytes. In the parent browser, record a keyboard edit and cancel, a saved status change with its resulting load, and a combined filter. Activate Export CSV while filtered and inspect the downloaded file for its name, header and all selected-week rows. The professional and usability scores remain open pending those observations."
+  ]
+}

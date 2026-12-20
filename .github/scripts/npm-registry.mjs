@@ -1,7 +1,8 @@
 import timers from "node:timers/promises";
 
 export async function lookupRegistry(registry, name, ref, waitForVersion) {
-  const url = `${registry}/${encodeURIComponent(name)}/${encodeURIComponent(ref)}`;
+  const url = `${registry}/${encodeURIComponent(name)}${ref ? `/${encodeURIComponent(ref)}` : ""}`;
+  const label = ref ? `${name}@${ref}` : name;
   const deadline = Date.now() + 10 * 60_000;
   let backoff = 2000;
   let reason;
@@ -22,10 +23,17 @@ export async function lookupRegistry(registry, name, ref, waitForVersion) {
       response = undefined;
     }
     if (response?.ok) {
+      if (!ref) {
+        if (
+          metadata?.name !== name ||
+          !metadata.versions ||
+          !metadata["dist-tags"]
+        )
+          throw new Error(`Registry returned invalid metadata for ${name}`);
+        return metadata;
+      }
       if (typeof metadata?.version !== "string")
-        throw new Error(
-          `Registry returned invalid metadata for ${name}@${ref}`,
-        );
+        throw new Error(`Registry returned invalid metadata for ${label}`);
       if (!waitForVersion || metadata.version === waitForVersion)
         return metadata;
       reason = `registry serves ${metadata.version}`;
@@ -39,7 +47,7 @@ export async function lookupRegistry(registry, name, ref, waitForVersion) {
         response.status !== 429 &&
         response.status < 500
       ) {
-        throw new Error(`Registry lookup for ${name}@${ref} failed: ${reason}`);
+        throw new Error(`Registry lookup for ${label} failed: ${reason}`);
       }
     }
     const retryAfter = response?.headers.get("retry-after");
@@ -53,12 +61,12 @@ export async function lookupRegistry(registry, name, ref, waitForVersion) {
     );
     if (pause <= 0) break;
     console.log(
-      `Waiting for ${name}@${ref}: ${reason}. Checking again in ${Math.ceil(pause / 1000)}s.`,
+      `Waiting for ${label}: ${reason}. Checking again in ${Math.ceil(pause / 1000)}s.`,
     );
     await timers.setTimeout(pause);
     backoff = Math.min(backoff * 2, 30_000);
   }
   throw new Error(
-    `Timed out reading ${name}@${ref}${waitForVersion ? ` (expected ${waitForVersion})` : ""} from npm after 10 minutes: ${reason}`,
+    `Timed out reading ${label}${waitForVersion ? ` (expected ${waitForVersion})` : ""} from npm after 10 minutes: ${reason}`,
   );
 }

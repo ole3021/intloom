@@ -1,0 +1,23 @@
+{
+  "name": "correction-1-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T18:22:20.455Z",
+  "duration_ms": 210060,
+  "exit_code": 0,
+  "thread_id": "01a26131-2598-7ea3-a18d-3ec28ca3f068",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 33,
+  "usage": {
+    "input_tokens": 623300,
+    "cached_input_tokens": 584832,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 8484,
+    "reasoning_output_tokens": 3480
+  },
+  "final": "Saving or cancelling an edit now restores all five fields of an unfinished Add task, including its original week. A blank form still defaults to the viewed week. Input outline contrast increased from 1.55:1 to 3.53:1 against white.\n\nAll **22 Node tests passed**. The regressions reproduced both reported failures before the fix and verified that exporting with combined filters includes every task in the selected week.\n\nIndependent acceptance still requires parent-browser evidence for both edit sequences, combined filters, and an actual CSV download. The capture steps and test results are in [delivery.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-202/project/delivery.json).",
+  "errors": []
+}

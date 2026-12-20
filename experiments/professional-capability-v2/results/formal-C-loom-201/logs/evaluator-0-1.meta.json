@@ -1,0 +1,23 @@
+{
+  "name": "evaluator-0-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:43:51.483Z",
+  "duration_ms": 191336,
+  "exit_code": 0,
+  "thread_id": "01a2610d-ea21-7590-9774-27312f50df30",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 27,
+  "usage": {
+    "input_tokens": 428903,
+    "cached_input_tokens": 388736,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 7737,
+    "reasoning_output_tokens": 2965
+  },
+  "final": "**Acceptance withheld.** All 14 project tests passed, but an independent check found that adding `1e-15` hours to Alex’s full 24-hour week still displays “At capacity.” The 390px capture also shows that the overload label shortens Alex’s meter, making it harder to compare with the others.\n\n**Visual quality scored 4.75/5.** Professional and usability scores remain `null` because editing, validation, filtering, and CSV export were exercised in Node but lack browser interaction evidence.\n\n[Read review-0.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-201/project/review-0.json)",
+  "errors": []
+}
