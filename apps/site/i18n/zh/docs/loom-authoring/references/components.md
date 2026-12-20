@@ -87,6 +87,8 @@ RUN 中的 Code 上下文提供只读的 ISO 时间戳 `startedAt`。它表示�
 
 调用 `context.fs`、`context.process.run` 和 `context.user.ask` 时，将顶层可选参数设为 `undefined` 与省略该键含义相同。例如，可以向 `fs.save` 传入 `description: settings.description`，或向 `process.run` 传入 `timeoutMs: settings.timeoutMs`。遇到未知键、缺少必填参数，或 `args`、`env` 内含有 `undefined` 时，校验会失败。业务值和存储数据仍必须是 JSON。
 
+调用 `context.user.ask` 时，把问题写在 `question` 中，把作答要求和示例写在 `context` 中。用 `mode` 和选项指定作答方式。可选的 `schema` 接受 Zod 或 JSON Schema，用于校验提交的答案。使用者看不到 `schema`，也看不到其中的说明。
+
 `context.storage` 按键存储 JSON 值。`get`、`set`、`delete` 和 `list` 方法默认作用于当前 Run。传入 `{ scope: "loom" }` 即可在此 Loom 的多次 Run 之间共享值。键不存在时返回 `undefined`，不会转去另一个作用域查找。已存入的 `null` 仍返回 `null`。
 
 ```ts
@@ -231,8 +233,8 @@ export default workflow()
 | 目标 | 含义 | 执行边界 |
 | --- | --- | --- |
 | `exec` | 同一个包中的 Code 或 Agent 定义 | Code 或 Agent 的 EXE |
-| `workflow` | 同一个包中的 Workflow 定义 | 沿用同一个 RUN，不创建 Workflow EXE |
-| `loom` | 已声明的 npm 依赖提供的公开 Loom 入口 | 子 RUN |
+| `workflow`（规划中） | 同一个包中的 Workflow 定义 | 沿用同一个 RUN，不创建 Workflow EXE |
+| `loom`（规划中） | 已声明的 npm 依赖提供的公开 Loom 入口 | 子 RUN |
 
 Step 中的数据按以下顺序流转。
 
@@ -253,9 +255,9 @@ first Workflow input / previous actual Step result
 
 可选回调 `input.transform(value, step)` 和 `output.transform(value, step)` 会收到只读视图，其中包括 `step.name`、`step.previous?.name`、`step.input` 和 `step.steps`。未执行的位置没有结果。回调可以是异步的，只负责适配数据，不会获得 Kernel 工具。各边界的可选 schema 与对应的转换函数一起声明。
 
-可以导出 `workflow().step(...)` 生成的构建器，在 `.build()` 前继续追加步骤。输入映射须适用于 `exec` 可能选中的每个组件。显式输出映射需返回 Step 结果或用 `undefined` 表示空结果。Code 可以没有返回值，Agent 解析后的结果须为 JSON。
-
 ### 结果和流程控制 {#result-and-control}
+
+可以导出 `workflow().step(...)` 生成的构建器，在 `.build()` 前继续追加步骤。转换函数须适用于 `exec` 可能选中的每个组件。显式的输出转换函数应返回 Step 结果，也可以用 `undefined` 表示空结果。Code 可以没有返回值，Agent 解析后的结果须为 JSON。
 
 Step 结果可包含可选的 `next`，`data` 和 `error` 至多包含一个。如果没有输出转换，选中的 Code 或 Agent 结果会变成 `{ data: value }`，返回 `void` 时则得到空的 Step 结果。无需在每个 `fn` 中处理 Workflow 流程控制。
 
@@ -266,6 +268,6 @@ Step 结果可包含可选的 `next`，`data` 和 `error` 至多包含一个。�
 - 作者指定的 Step 名不能以 `_` 开头或结尾。
 - 初版契约不包含 `when`、`until`、`repeat`、`max`、`nextInput` 和 `returns`。
 
-Workflow 完成时，会记录最终 Step 的 `{ data }`、`{ error }` 或无返回值这一事实。Kernel 通过 `RunOutcome.value` 直接向客户端提供选中的业务值。显式的 `data: null` 仍是业务值。嵌套 Workflow 完成后会返回父级 Step，不会结束整个 RUN。
+Workflow 完成时，会记录最终 Step 的 `{ data }`、`{ error }` 或无返回值这一事实。Kernel 通过 `RunOutcome.value` 直接向客户端提供选中的业务值。显式的 `data: null` 仍是业务值。按照目前的规划，嵌套 Workflow 完成后将返回父级 Step，整个 RUN 仍可继续执行。
 
 返回的 `error` 分支可以作为业务数据参与路由。抛出异常或取消属于不同的执行结果，不要将技术故障解释为业务拒绝。

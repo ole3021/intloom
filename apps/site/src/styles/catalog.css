@@ -10,25 +10,28 @@
   gap: var(--site-spacing-05);
 }
 .catalog-intro {
-  padding-block: clamp(1.5rem, 3vw, 2.5rem);
+  padding-block: clamp(2rem, 4vw, 3.75rem);
   border-bottom: 1px solid var(--line);
 }
 .catalog-intro > div {
   grid-column: 1 / 3;
 }
 .catalog h1 {
-  margin-bottom: var(--site-spacing-03);
-  font-size: var(--site-text-section);
+  margin-bottom: var(--site-spacing-05);
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
   text-transform: uppercase;
-  font-weight: var(--site-weight-normal);
-  letter-spacing: -0.045em;
-  line-height: var(--site-leading-heading);
+  font-weight: var(--site-weight-emphasis);
+  letter-spacing: -0.062em;
+  line-height: 1.03;
 }
 .catalog h1:lang(zh) {
-  letter-spacing: -0.015em;
+  font-weight: var(--site-weight-heading);
+  letter-spacing: -0.032em;
+  line-height: 1.16;
 }
 .catalog-intro p {
   color: var(--muted);
+  font-size: clamp(1rem, 1.3vw, 1.1875rem);
   line-height: var(--site-leading-body);
   text-wrap: balance;
 }
@@ -65,9 +68,9 @@
   padding-bottom: var(--site-section-space);
 }
 .ledger-heading {
-  min-height: var(--site-control-size);
+  min-height: 54px;
   padding-block: var(--site-spacing-03);
-  border-bottom: 1px solid var(--site-link-border);
+  border-bottom: 1px solid #454945;
 }
 .ledger-heading [role="status"] {
   white-space: nowrap;
@@ -79,14 +82,25 @@
 .record {
   text-align: left;
   width: 100%;
-  padding: var(--site-spacing-04) 0;
+  padding: clamp(1.25rem, 1.75vw, 1.875rem) 0;
   border: 0;
   border-bottom: 1px solid var(--line);
-  background: none;
+  background: transparent;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+.record:is(:hover, :focus-visible, :active) {
+  background-color: color-mix(in srgb, var(--green) 5.5%, var(--ground));
+  box-shadow: inset 2px 0 var(--green);
+}
+.record:focus-visible {
+  outline-offset: -2px;
 }
 .record-number {
   justify-self: center;
-  font: var(--site-weight-normal) var(--site-text-lead) / 1 var(--mono);
+  font: var(--site-type-label);
+  letter-spacing: 0.06em;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -96,13 +110,13 @@
   gap: var(--site-spacing-02);
 }
 .record-copy strong {
-  font-size: var(--site-text-lead);
+  font-size: clamp(1.3125rem, 1.94vw, 1.8125rem);
   font-weight: var(--site-weight-heading);
-  line-height: 1.25;
-  letter-spacing: -0.02em;
+  line-height: 1.2;
+  letter-spacing: -0.034em;
 }
 .record-copy > span {
-  font-size: var(--site-text-note);
+  font-size: clamp(0.9375rem, 1.15vw, 1.0625rem);
   color: var(--muted);
   line-height: 1.45;
 }
@@ -111,6 +125,7 @@
 }
 .record-package {
   font: var(--site-type-control);
+  color: #cacaca;
   overflow-wrap: anywhere;
 }
 .record-components {
@@ -125,12 +140,8 @@
 .record > svg {
   justify-self: center;
   color: var(--muted);
-  transition: transform 180ms var(--site-motion-ease);
 }
-.record:is(:hover, :focus-visible) > svg {
-  color: var(--green);
-  transform: rotate(90deg);
-}
+.record:is(:hover, :focus-visible, :active) > :is(.record-number, svg),
 .record-components > span:hover {
   color: var(--green);
 }
@@ -313,8 +324,14 @@ html:has(.dossier[open]) {
   }
   .record {
     grid-template-columns: auto minmax(0, 1fr) auto 18px;
-    gap: var(--site-spacing-02) var(--site-spacing-03);
-    padding-inline: var(--site-spacing-03);
+    gap: var(--site-spacing-03);
+    padding-inline: var(--site-spacing-04) var(--site-spacing-03);
+  }
+  .record-number {
+    font-size: 0.6875rem;
+  }
+  .record-copy strong {
+    font-size: clamp(1.125rem, 5.1vw, 1.375rem);
   }
   .record-copy,
   .record-meta {
@@ -333,16 +350,23 @@ html:has(.dossier[open]) {
     height: 16px;
   }
   .record > svg {
-    grid-column: 4;
+    grid-column: -2;
     grid-row: 1;
-  }
-}
-@media (max-width: 400px) {
-  .record-components {
-    gap: var(--site-spacing-02);
   }
   .record-package {
     font-size: var(--site-text-label);
+  }
+}
+@media (max-width: 430px) {
+  .record {
+    grid-template-columns: auto minmax(0, 1fr) 18px;
+  }
+  .record-components {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    gap: var(--site-spacing-02);
+  }
+  .record-package {
     letter-spacing: -0.025em;
   }
 }

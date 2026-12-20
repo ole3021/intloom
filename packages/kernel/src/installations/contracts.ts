@@ -82,6 +82,13 @@ export const acquireLoomSchema = packageIdentitySchema
   })
   .extend({ reasoningEffort: runEffortSchema.optional() });
 export type AcquireLoomInput = z.input<typeof acquireLoomSchema>;
+export const upgradeLoomSchema = packageIdentitySchema.pick({ name: true });
+export type UpgradeLoomInput = z.input<typeof upgradeLoomSchema>;
+export const loomUpgradeSchema = packageIdentitySchema.extend({
+  previousVersion: packageIdentitySchema.shape.version,
+  status: z.enum(["upgraded", "current"]),
+});
+export type LoomUpgrade = z.infer<typeof loomUpgradeSchema>;
 export type LocalLoomSelection = z.input<typeof localSelectionSchema>;
 export type ListLoomsOptions = z.input<typeof listLoomsSchema>;
 export type LoadLoomInput = z.input<typeof loadLoomSchema>;

@@ -371,6 +371,10 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       );
       const record = await kernel.getRun(runId);
       assert.equal(result.value.data.summary, "- Start with 10%.");
+      assert.deepEqual(result.value.data.data, {
+        delivered: true,
+        reason: "delivered",
+      });
       const entries = await executions(runId);
       const date = new Intl.DateTimeFormat("en-CA", {
         timeZone: entries[0].metadata.context.runtime.timeZone,
@@ -418,6 +422,10 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       result.value.data.summary,
       "- Lee will check progress on Friday.",
     );
+    assert.deepEqual(result.value.data.data, {
+      delivered: true,
+      reason: "delivered",
+    });
     assert.equal(
       (await executions(runId)).filter(({ kind }) => kind === "agent").length,
       5,
@@ -467,6 +475,10 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
         readLoomOutcome(outcome.value).summary,
         "The selected file contains no meeting text.",
       );
+      assert.deepEqual(readLoomOutcome(outcome.value).data, {
+        delivered: false,
+        reason: "empty_input",
+      });
       assert.deepEqual(outcome.status, {
         kind: "ended",
         reason: "completed",
@@ -497,17 +509,23 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
         },
       ],
     };
-    for (const [responses, expectedError] of [
-      [[{ valid: false, type: null, reason: "Agenda only" }], "Agenda only"],
+    for (const [responses, expectedError, reason] of [
+      [
+        [{ valid: false, type: null, reason: "Agenda only" }],
+        "Agenda only",
+        "not_meeting",
+      ],
       [
         [analysis, minutes, feedback, minutes, recheck],
         "The revised minutes did not pass review.",
+        "review_failed",
       ],
     ]) {
       replies = [...responses];
       const startCalls = calls.length;
       const { runId, result } = await checkDelivery();
       assert.equal(result.value.error.summary, expectedError);
+      assert.deepEqual(result.value.error.data, { delivered: false, reason });
       if (responses.length > 1)
         assert.deepEqual(result.value.error.items, [
           { label: "Missing owner", text: "Name Lee" },

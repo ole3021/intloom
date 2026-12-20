@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="zh" viewBox="0 0 720 415" width="720" height="415" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">从源码到保留的安装副本</title>
+<desc id="desc">Compiler 先加载编译后的模块，读取入口选中的定义，再加载组装好的包，核对定义和文件。Kernel 保留构建及依赖。预览只读清单，执行时加载保留的模块。</desc>
+<style>
+  text { font: 17px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
+  .label, .focus { font-size: 18px; font-weight: 500 }
+  .sub { font-size: 16px; fill: #bdc7bf }
+  .mono, .key { font: 16px ui-monospace, Menlo, Consolas, monospace; fill: #bdc7bf }
+  .key, .focus { fill: #1ed63b }
+  .panel { fill: #1a1e1b; stroke: #616e64 }
+  .highlight { fill: #142b19; stroke: #1ed63b; stroke-width: 1.5 }
+  .arrow, .wire, .optional { stroke: #9ca79f; stroke-width: 1.7 }
+  .arrow, .optional { marker-end: url(#tip) }
+  .pass { stroke: #1ed63b; stroke-width: 2; marker-end: url(#success) }
+  .guide { stroke: #67746a; stroke-width: 1.4 }
+  .guide, .optional { stroke-dasharray: 4 5 }
+</style>
+<defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.85" fill="#323a34"/></pattern>
+  <marker id="tip" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#9ca79f" stroke-width="1.8" fill="none"/></marker>
+  <marker id="success" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#1ed63b" stroke-width="2" fill="none"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#111311"/>
+<rect width="100%" height="100%" fill="url(#dots)"/>
+<path d="M7 6 1 12l6 6M17 6l6 6-6 6M14 3l-4 18" transform="translate(23 22)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="60" y="40" class="mono" text-anchor="start">package.json  +  loom.yaml  +  TypeScript</text>
+<path class="arrow" d="M35 54V72" fill="none"/>
+<rect x="22" y="75" width="298" height="104" class="panel"/>
+<text x="42" y="106" class="key" text-anchor="start">01</text>
+<text x="81" y="106" class="label" text-anchor="start">编译并检查定义</text>
+<text x="42" y="136" class="sub" text-anchor="start">在新进程中加载编译后的模块</text>
+<text x="42" y="159" class="sub" text-anchor="start">读取入口选中的定义</text>
+<path class="arrow" d="M320 127H373" fill="none"/>
+<rect x="376" y="75" width="322" height="104" class="panel"/>
+<text x="396" y="106" class="key" text-anchor="start">02</text>
+<text x="435" y="106" class="label" text-anchor="start">组装并再次核验</text>
+<text x="396" y="136" class="sub" text-anchor="start">收集 Skill 和资源</text>
+<text x="396" y="159" class="sub" text-anchor="start">重新加载包，核对定义和文件</text>
+<path class="arrow" d="M537 179V198H173V216" fill="none"/>
+<g class="node">
+<rect x="22" y="219" width="298" height="72" class="panel"/>
+<path d="M2 7 12 2l10 5v11l-10 5-10-5zM2 7l10 5 10-5M12 12v11M7 4.5l10 5V14" transform="translate(34 231)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="66" y="249" class="label" text-anchor="start">选中的软件包</text>
+<text x="36" y="275" class="sub" text-anchor="start">本地构建或已安装的 npm 包</text>
+</g>
+<path class="arrow" d="M320 255H373" fill="none"/>
+<g class="node">
+<rect x="376" y="219" width="322" height="72" class="highlight"/>
+<path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3" transform="translate(388 231)" fill="none" stroke="#1ed63b" stroke-width="1.7"/>
+<text x="420" y="249" class="focus" text-anchor="start">Kernel 保留安装副本</text>
+<text x="390" y="275" class="sub" text-anchor="start">核验文件和依赖</text>
+</g>
+<path class="arrow" d="M537 291V305H173V318" fill="none"/>
+<path class="arrow" d="M537 305V318" fill="none"/>
+<g class="node">
+<rect x="22" y="321" width="298" height="72" class="panel"/>
+<path d="M1 12Q12-4 23 12 12 28 1 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0" transform="translate(34 333)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="66" y="351" class="label" text-anchor="start">预览</text>
+<text x="36" y="377" class="sub" text-anchor="start">读取 loom.json 中的元数据</text>
+</g>
+<g class="node">
+<rect x="376" y="321" width="322" height="72" class="panel"/>
+<path d="M3 3h7v7H3zM14 14h7v7h-7zM6 10v8h5M13 6h5v5" transform="translate(388 333)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="420" y="351" class="label" text-anchor="start">执行</text>
+<text x="390" y="377" class="sub" text-anchor="start">加载保留的模块</text>
+</g>
+</svg>

@@ -26,6 +26,8 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
   const work = join(root, "work");
   mkdirSync(work, { recursive: true });
   const versions = {};
+  const legacy = new Map();
+  let latest = "2.0.0";
   const archives = new Map();
   const requests = [];
   let current = "1.0.0";
@@ -48,10 +50,13 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       res.end(
         JSON.stringify({
           name,
-          "dist-tags": { latest: "2.0.0", stable: current },
+          "dist-tags": { latest, stable: current },
           versions,
         }),
       );
+    } else if (legacy.has(path)) {
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify(legacy.get(path)));
     } else if (archives.has(path)) res.end(archives.get(path));
     else {
       res.writeHead(404);
@@ -68,6 +73,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     npm_config_cache: join(root, "cache"),
     npm_config_tag: "stable",
     npm_config_offline: "false",
+    npm_config_prefer_offline: "true",
     npm_config_update_notifier: "false",
     npm_config_fetch_retries: "0",
     npm_config_audit: "false",
@@ -216,6 +222,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     assert.equal(readFileSync(startupResult, "utf8"), "false");
     const service = (await call(["kernel", "status"])).result;
     assert.equal(service.globalModulesDir, modules);
+    assert.equal(service.supportsLoomUpgrade, true);
     assert.equal(service.protocolVersion, "0.13");
     function post(operation, input) {
       return fetch(
@@ -345,6 +352,25 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       JSON.parse(readFileSync(join(slot, "package.json"))).version,
       "1.0.0",
     );
+    const upgrade = ["loom", "upgrade", name];
+    assert.deepEqual(
+      await call(upgrade, 0, { npm_config_prefix: otherPrefix }),
+      {
+        command: "loom upgrade",
+        result: {
+          status: "upgraded",
+          name,
+          previousVersion: "1.0.0",
+          version: "2.0.0",
+        },
+      },
+    );
+    assert.equal(existsSync(otherPrefix), false);
+    assert.equal((await inspect()).loom.version, "2.0.0");
+    requests.length = 0;
+    assert.equal((await call(upgrade)).result.status, "current");
+    assert.ok(requests.includes(`/${name}`));
+    assert.ok(!requests.some((path) => path.startsWith("/tar/")));
 
     const code = await call(["run", `${name}@1.1.0`]);
     const waiting = await t.waitFor(
@@ -420,6 +446,11 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
 
     const beforeFailure = (await inspect()).loom;
     assert.equal(beforeFailure.version, "1.0.0");
+    for (latest of ["4.0.0", "5.0.0"]) {
+      assert.equal((await call(upgrade, 1)).error.type, "load");
+      assert.deepEqual((await inspect()).loom, beforeFailure);
+    }
+    latest = "2.0.0";
     const mismatched = await call(["run", `${name}@4.0.0`], 1);
     assert.match(
       mismatched.error.message,
@@ -442,11 +473,96 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       JSON.parse(readFileSync(join(slot, "package.json"))).version,
       "3.0.0",
     );
+    assert.deepEqual((await call(upgrade)).result, {
+      name,
+      status: "current",
+      previousVersion: "3.0.0",
+      version: "3.0.0",
+    });
     requests.length = 0;
     renameSync(slot, `${slot}-broken`);
     symlinkSync(`${slot}-absent`, slot);
     await call(["run", name], 1);
     assert.deepEqual(requests, []);
+    for (const [oldName, previousVersion] of [
+      ["@intloom/hello-loom", "0.0.0"],
+      ["@intloom/meeting-notes", "1.0.1"],
+    ]) {
+      const old = join(modules, oldName);
+      mkdirSync(old, { recursive: true });
+      const oldMeta = { name: oldName, version: previousVersion };
+      writeFileSync(join(old, "package.json"), JSON.stringify(oldMeta));
+      for (const args of [
+        ["loom", "info", oldName],
+        ["run", "--package", oldName],
+        ["run", oldName],
+        ["run", `${oldName}@2.0.0`],
+      ]) {
+        const failure = await call(args, 1);
+        assert.equal(failure.error.type, "load");
+        assert.equal(failure.error.details.reason, "incompatible-loom");
+        assert.ok(failure.error.info.includes(`loom upgrade ${oldName}`));
+        assert.ok(failure.error.info.includes("--data-dir"));
+      }
+      assert.deepEqual(
+        JSON.parse(readFileSync(join(old, "package.json"))),
+        oldMeta,
+      );
+      assert.deepEqual(requests, []);
+      const dir = join(root, "migrate", oldName);
+      mkdirSync(dir, { recursive: true });
+      const pkg = {
+        name: oldName,
+        version: "2.0.0",
+        type: "module",
+        loom: "./loom.json",
+      };
+      writeFileSync(join(dir, "package.json"), JSON.stringify(pkg));
+      writeFileSync(
+        join(dir, "main.js"),
+        `export default {kind:"code",fn(){return "ok"}};`,
+      );
+      writeFileSync(
+        join(dir, "loom.json"),
+        JSON.stringify({
+          schemaVersion: "0.6",
+          name: "Migrated",
+          package: { name: oldName, version: pkg.version },
+          entry: { kind: "code", module: "main.js", export: "default" },
+        }),
+      );
+      sealFixture(scratch, dir);
+      const [packed] = JSON.parse(
+        execFileSync("npm", ["pack", "--json", "--ignore-scripts"], {
+          cwd: dir,
+          env: ctx,
+          encoding: "utf8",
+        }),
+      );
+      const path = `/tar/${packed.filename}`;
+      archives.set(path, readFileSync(join(dir, packed.filename)));
+      legacy.set(`/${oldName}`, {
+        name: oldName,
+        "dist-tags": { latest: pkg.version },
+        versions: {
+          [pkg.version]: {
+            ...pkg,
+            dist: { integrity: packed.integrity, tarball: url + path },
+          },
+        },
+      });
+      assert.deepEqual((await call(["loom", "upgrade", oldName])).result, {
+        name: oldName,
+        previousVersion,
+        version: pkg.version,
+        status: "upgraded",
+      });
+      assert.equal(
+        (await call(["loom", "info", oldName])).result.loom.version,
+        pkg.version,
+      );
+      requests.length = 0;
+    }
     assert.deepEqual(
       (await call(["runs"])).result.entries.map((r) => r.runId).sort(),
       [

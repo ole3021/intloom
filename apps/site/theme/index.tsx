@@ -1,9 +1,10 @@
 import { useLocation, usePage } from "@rspress/core/runtime";
 import {
   Layout as BaseLayout,
+  Link,
   useActiveAnchor as useThemeAnchor,
 } from "@rspress/core/theme-original";
-import site from "../package.json";
+import type { ComponentProps } from "react";
 import { useHomeLanguageScroll } from "../src/components/language-switch.tsx";
 import { TerminalLink } from "../src/components/terminal-link.tsx";
 import {
@@ -90,7 +91,7 @@ function SiteLayout() {
       <BaseLayout
         bottom={
           <footer className="site-footer">
-            <span>Intloom / {site.version}</span>
+            <span>Intloom</span>
             <TerminalLink href="#top">
               {zh ? "返回顶部" : "Back to top"}
             </TerminalLink>
@@ -100,9 +101,16 @@ function SiteLayout() {
     </div>
   );
 }
+// Rspress intercepts internal links, including anchors with a download filename.
+function DocLink(props: ComponentProps<typeof Link>) {
+  return props.download !== undefined ? <a {...props} /> : <Link {...props} />;
+}
+
 export function Layout() {
   const custom = usePage().page.pageType === "custom";
   return (
-    <MotionProvider>{custom ? <SiteLayout /> : <BaseLayout />}</MotionProvider>
+    <MotionProvider>
+      {custom ? <SiteLayout /> : <BaseLayout components={{ a: DocLink }} />}
+    </MotionProvider>
   );
 }

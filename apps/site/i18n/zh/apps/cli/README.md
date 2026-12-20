@@ -4,6 +4,10 @@
 
 **只使用可信的 Loom 及其依赖。** 检查和构建都会加载作者代码。运行中的 Loom 可以用当前账户的权限访问文件和执行命令。权限摘要说明预期用途，Kernel 不提供安全沙箱，也不会逐项请求批准。
 
+用 `npm install -g intloom` 或 `bun add -g intloom` 在本机安装 CLI。请保留 npm 以便管理 Loom。如果你刚用 `npx intloom run @intloom/hello-loom` 试过 Hello Loom，请保留提交回执里的 Run ID。安装后可以在同一数据目录下执行 `intloom state RUN_ID` 和 `intloom result RUN_ID`。
+
+`@intloom/cli` 提供 CLI 实现，也为项目开发提供同名命令。在同一前缀下全局安装两个包可能导致 `EEXIST`。若之前单独用 npm 全局安装了 `@intloom/cli`，请等活动任务结束后停服，执行 `npm uninstall -g @intloom/cli`，再安装 `intloom`。保留项目内的开发依赖。
+
 ## 终端工作台 {#terminal-workspace}
 
 ```sh
@@ -37,7 +41,7 @@ intloom RUN_ID
 | 操作 | 按键和效果 |
 | --- | --- |
 | 切换模型或账号 | 在用途上按 Enter。列表优先显示当前选择、其他连接上的同型号和当前连接的其他模型。选中候选按 Enter，核对账号、范围和强度后按 `y`。确认时按 Enter 取消。再次选择当前项不会写入。 |
-| 搜索模型 | 按 `/` 输入多个词，例如 `公司 sol`。每个词可以分别匹配连接、模板、模型的名称或 ID。按 Enter 结束输入。用 `c` 限定到单个连接。Esc 依次清除搜索、取消连接筛选、返回。 |
+| 搜索模型 | 按 `/` 输入多个词，例如 `work gpt`。每个词可以分别匹配连接、模板、模型的名称或 ID。按 Enter 结束输入。用 `c` 限定到单个连接。Esc 依次清除搜索、取消连接筛选、返回。 |
 | 切换范围 | 按 `v` 在全局和当前项目或独立 Loom 间切换。项目内的项目 Loom 共用设置。独立 Loom 直接继承全局，即使工作目录指向项目。修改全局会保留已有的本层覆盖。 |
 | 恢复继承 | 在覆盖项按 `r`，预览恢复后的选择，按 `y` 删除覆盖。在全局使用此操作会清除该用途。引用缺失或失效时需手动处理，系统不会自动切换账号。 |
 | 保存强度 | 在用途上或单项确认时按 `e`。对继承项保存强度会把连接和模型一起固定在本层。更换模型或账号时默认为自动强度，按需指定支持的档位或服务默认。 |
@@ -97,14 +101,17 @@ intloom state "$run_id" --json
 intloom result "$run_id" --json
 ```
 
-要运行独立的 npm Loom，请提供包名，或指定确切版本。
+直接在 `run` 后写目标时，CLI 会先检查当前目录下是否有同名路径，再尝试按包名或 `NAME@VERSION` 解析。用 `./name` 可以明确选择本地构建。即使有同名路径，也可以用 `--package NAME` 明确选择已安装的包。
+
+例如，当前目录下没有 `./@intloom/hello-loom` 这个路径时，下面的命令会运行独立的 npm 包：
 
 ```sh
-intloom run @example/welcome-loom --input '{"nickname":"Ada"}'
-intloom run @example/welcome-loom@2.0.0 --input '{"nickname":"Ada"}'
+intloom run @intloom/hello-loom --input '{"nickname":"Ada"}'
 ```
 
-只提供包名时，优先使用已安装的版本，不查询注册表。如果包尚未安装，Kernel 会让 npm 按包名安装，使用 npm 配置的标签。指定确切版本即授权在服务选定的全局安装前缀下安装、升级或降级。运行结束后，该版本仍会保留。安装损坏、加载出错或 Kernel 无法匹配安装前缀时，CLI 会报告问题，不会启动 Run。已存在的目录仍按路径处理。使用 `./name` 可明确选择本地构建产物。
+只提供包名时，优先使用已安装的版本，不查询注册表。如果包尚未安装，Kernel 会让 npm 按配置的标签安装。指定确切版本即授权在服务选定的全局安装前缀下安装、升级或降级。运行结束后，该版本仍会保留。安装损坏、加载出错或 Kernel 无法匹配安装前缀时，CLI 会报告问题，不会启动 Run。
+
+如果 `intloom help loom` 列出了 `upgrade`，可用 `intloom loom upgrade @intloom/hello-loom` 升级已全局安装的独立 Loom，不启动 Run。该命令查询 npm 的 `latest` 标签，只安装更高版本。安装可能执行包内脚本，请先核对来源，升级后用 `intloom loom info @intloom/hello-loom` 检查要求。使用 `--json` 时，`result` 包含 `name`、`previousVersion`、`version` 和 `status`（`upgraded` 或 `current`）。CLI 识别出不兼容的旧安装时会提示升级。如果当前服务不支持升级，请等待活动任务结束，再用更新后的 CLI 重启服务。
 
 如需**只选择已安装的包**（包括项目 Loom），请使用以下形式。
 
@@ -113,13 +120,13 @@ intloom run --package @example/welcome-loom --input '{"nickname":"Ada"}'
 intloom run --package @example/project-loom --project ./my-project --input-file input.json
 ```
 
-按包选择时，Kernel 遵循[包发现和项目依赖规则](/zh/docs/loom-authoring/references/runtime#package-discovery-and-dependencies)。服务启动时通过 `npm root -g` 查找全局包。没有全局目录时，项目仍然可以使用自己的本地安装。要改用其他全局根目录，请用 `kernel start --global-modules-dir DIR` 启动相应数据目录的 Kernel。`--package` 只选择已安装的包。
+按包选择时，Kernel 遵循[包发现和项目依赖规则](/zh/docs/loom-authoring/references/runtime#package-discovery-and-dependencies)。服务启动时通过 `npm root -g` 查找全局包。没有全局目录时，项目仍然可以使用自己的本地安装。要改用其他全局根目录，请用 `kernel start --global-modules-dir DIR` 启动相应数据目录的 Kernel。
 
 | 选项 | 含义 |
 | --- | --- |
 | `--package NAME` | 按名称选择已安装的包，代替构建目录 |
 | `--project DIR` | 为 `--package` 选择项目 |
-| `--global-modules-dir DIR` | 覆盖 npm 全局模块目录 |
+| `--global-modules-dir DIR` | 只适用于 npm 包。服务已在运行时，必须与服务使用的全局目录一致 |
 | `--input JSON` | 提供 JSON 值，保留原始类型 |
 | `--input-file FILE` | 从 UTF-8 文件读取 JSON。用 `-` 从标准输入读取 |
 | `--work-dir DIR` | 选择独立 Loom 的业务工作目录。不能与 `--project` 同用 |
@@ -130,7 +137,11 @@ intloom run --package @example/project-loom --project ./my-project --input-file 
 | `--request-id UUID` | 提供唯一的提交 ID。默认由 CLI 生成 |
 | `--json` | 受理后输出 `{"command":"run","runId":"…","requestId":"…"}` |
 
-使用 `loom list` 和 `loom info TARGET --inputs` 查找 Loom 并了解所需输入。在 `--input`、`--input-file` 或简写字段（`--prompt TEXT`、`--field KEY=VALUE`、`--file PATH`、`--folder PATH`）中选择一种输入方式。复杂输入请使用完整 JSON。只有 `run` 和 `answer` 会在终端中询问缺少的简单值。非交互运行未提供输入时会提交 `{}`，Loom 可能拒绝该输入。`--attach-file PATH` 和 `--attach-dir PATH` 为 Code 或 Workflow 单独提供输入资源。Agent 入口不接受附件。JSON 字符串、数字、数组及其他 JSON 值会直接传入，不会包在 `prompt` 对象中。文件和标准输入必须是有效的 UTF-8。CLI 在打开 Kernel 数据目录之前就会拒绝编码错误或格式不正确的 JSON。有效的 JSON 仍可能无法通过 Loom 的输入 schema 校验。CLI 中的相对路径以调用方的工作目录为基准。JSON 业务输入中的路径遵循该 Loom 的契约，CLI 不会改写。
+使用 `loom list` 和 `loom info TARGET --inputs` 查找 Loom 并了解所需输入。在 `--input`、`--input-file` 或简写字段（`--prompt TEXT`、`--field KEY=VALUE`、`--file PATH`、`--folder PATH`）中选择一种输入方式。只有 `run` 和 `answer` 会在终端中询问缺少的简单值。非交互运行未提供输入时会提交 `{}`，Loom 可能拒绝该输入。
+
+复杂输入请使用完整 JSON。JSON 字符串、数字、数组及其他 JSON 值会直接传入，不会包在 `prompt` 对象中。文件和标准输入必须是有效的 UTF-8。CLI 在打开 Kernel 数据目录之前就会拒绝编码错误或格式不正确的 JSON。有效的 JSON 仍可能无法通过 Loom 的输入 schema 校验。CLI 中的相对路径以调用方的工作目录为基准。JSON 业务输入中的路径遵循该 Loom 的契约，CLI 不会改写。
+
+对于 Code 和 Workflow 入口，Kernel 会单独检查并记录 `--attach-file PATH` 和 `--attach-dir PATH` 指定的路径。SDK 的执行上下文不提供附件列表。要把路径传给 Loom，请用 `--file` 填写 `files`，用 `--folder` 填写 `folders`，或按要求填写 Loom 自己定义的输入字段。Agent 入口不接受附件。
 
 Kernel 在受理 Run 前会检查整个 Loom 所需的模型用途。某项用途未配置时，Kernel 会返回错误，不生成 Run ID。只执行 Code 的 Run 无需模型。
 
@@ -187,7 +198,7 @@ intloom provider update openai_compatible local --name Lab --model team/chat --m
 intloom provider update openai_api_key home --all-models
 ```
 
-修改个别字段时，其他设置保持不变。重复指定 `--model` 可替换启用列表。`--no-models` 停用所有模型。`--all-models` 移除显式列表，改为跟随模板。共享目录和账号目录保留用户补充的模型资料。手填连接没有目录，此操作会清空列表及其资料。要配置模型的详细资料，请用 `provider add TYPE --input-file FILE` 或 `provider update TYPE INSTANCE --input-file FILE` 提供**单个实例**的完整替换内容。`-` 表示标准输入。`provider show --json` 返回的 `result.config` 是相同格式的对象。也可手动编辑数据目录中的 `providers.json`。
+修改个别字段时，其他设置保持不变。重复指定 `--model` 可替换启用列表。`--no-models` 停用所有模型。`--all-models` 移除显式列表，改为跟随模板。共享目录和账号目录保留用户补充的模型资料。手填连接没有目录，此操作会清空列表及其资料。要配置模型的详细资料，请用 `provider add TYPE --input-file FILE` 或 `provider update TYPE INSTANCE --input-file FILE` 提供**单个实例**的完整替换内容。`-` 表示标准输入。`provider show TYPE INSTANCE --json` 返回的 `result.config` 是相同格式的对象。也可手动编辑数据目录中的 `providers.json`。
 
 ## 按用途选择模型 {#choose-models-by-purpose}
 
@@ -238,7 +249,9 @@ printf '%s\n' '{"default":{"type":"openai_api_key","instance":"work","model":"gp
   intloom config set --loom ./my-loom/dist --input-file -
 ```
 
-使用 `config show --effective` 查看选择的模型、来源及无法解析的引用。加上 `--project DIR` 可查看该项目的生效配置。要检查指定构建产物或已安装的包，请使用 `--loom TARGET`。如果是项目中已启用的包，还需加上 `--project DIR`。选中 Loom 后，报告还会列出实际绑定、所需及缺失的模型用途，以及工作目录的选择方式（项目 `project`、请求 `request`、保存的 `loom` 设置、按次分配的 `run` 或必须提供的 `required`）。`--work-dir DIR` 用于预览独立 Loom 的一次性工作目录。这些查询不会安装包或创建 Run。`config set --loom PACKAGE_NAME` 为该独立 npm 安装保存设置。
+使用 `config show --effective` 查看选择的模型、来源及无法解析的引用。加上 `--project DIR` 可查看该项目的生效配置。要检查指定构建产物或已安装的包，请使用 `--loom TARGET`。如果是项目中已启用的包，还需加上 `--project DIR`。选中 Loom 后，报告还会列出实际绑定、所需及缺失的模型用途，以及工作目录的选择方式（项目 `project`、请求 `request`、保存的 `loom` 设置、按次分配的 `run` 或必须提供的 `required`）。`--work-dir DIR` 用于预览独立 Loom 的一次性工作目录。这些查询不会安装包或创建 Run。
+
+不加 `--project DIR` 时，`loom info` 和带 `--loom TARGET` 的 `config` 命令都会优先选择同名本地路径。要为全局安装的包修改设置，请先用 `config show --effective --loom TARGET --json` 确认 `result.loom.source` 为 `npm-global`。如果看到 `local-build`，请换到没有同名路径的目录再查一次。
 
 ## 找回提交回执 {#recover-a-submission-receipt}
 
@@ -272,15 +285,21 @@ intloom receipt "$request_id" --json
 
 `result RUN_ID` 读取最新结果。可选择 `--value`、`--files` 或 `--outputs` 之一，限定回执内容。业务结果给出的位置仅供参考。文件回执记录一次写入。使用 `result RUN_ID --locate ABSOLUTE_PATH` 检查文件当前是否可用。工作台将已记录的文件交给 macOS 的 `open` 或 Linux 的 `xdg-open` 之前，会再次通过 Kernel 检查。移动文件不会改写原回执。
 
+`completed` 也可能只有说明，没有文件。对于 Meeting Notes，请查看 `result.outcome.value.summary` 中的说明，并用 `result.outcome.files` 核对实际写入的文件。如果有 `result.outcome.value.data`，脚本还可以读取其中的 `delivered` 和 `reason`。较早的版本即使保存了文件，也可能没有 `data`。
+
 ## 管理本地 Kernel {#manage-the-local-kernel}
 
 运行、查询和设置命令共用 `--data-dir` 对应的常驻服务。`kernel status` 只探测状态。`kernel start` 启动或复用服务。客户端退出后服务仍继续运行。如果存在活跃的 Run 或正在提交的请求，`kernel stop` 和 `kernel restart` 会返回 `confirmation-required`，退出码为 1。请先检查 `runs --active`。只有同意取消**该实例的所有活跃 Run** 时才使用 `--force`。工作台会列出受影响的 Run 供你确认。强制关闭可能在受理前拒绝提交。正常停止会等待清理完成。服务操作、Run 请求和事件共用同一个本机回环 HTTP 端口，无需令牌或登录。
 
 重启正在运行的服务会保留其全局 npm 模块目录。用 `kernel restart --global-modules-dir DIR` 切换目录。如果服务尚未运行，`kernel restart` 使用与 `kernel start` 相同的目录发现规则。
 
+遇到 npm 权限错误时，请执行 `intloom kernel status --json`。服务运行时，对照 `result.globalModulesDir` 和 `npm root -g` 显示的目录，检查目录与 npm 缓存的写入权限。服务已停止或未设置全局目录时，没有这个字段。若需切换前缀，请先用 `intloom runs --active` 检查任务，等任务结束再执行 `intloom kernel stop`。确认停服成功后，在当前终端执行 `export npm_config_prefix="$HOME/.local"` 和 `intloom kernel start`。换用其他目录会使用独立的安装、独立 Loom 设置和存储。
+
 工作台复用当前连接刷新状态，断开后会重新发现服务。每条新命令都会检查本地服务端点。如果端点不可用，客户端会检查该目录的调度记录。遇到繁忙的查询时可按 Ctrl-C 中断。如果查询超时，`--json` 会报告 `error.details.stage` 为 `discovery`、`error.details.sqliteCode` 为 `SQLITE_BUSY`，并提供 `waitedMs` 和 `attempts`。其他 SQLite 繁忙错误会在详情中标明是 `startup`、`operation` 还是 `store`。重试前请检查 `kernel status` 和对应的 Run。回执丢失时，CLI 不会自动重新发送提交请求。
 
-客户端在发送操作前会检查协议。本地协议 `0.13` 需要匹配的 Kernel 版本。如果数据目录仍由旧服务占用，请用匹配的 CLI 检查进行中的 Run，等待运行结束并停止旧服务，再启动本版本。切换版本前，请在服务停止后备份数据目录。回滚时，使用该备份的独立副本启动匹配的旧版包。保留新版数据目录不变。重启不会续跑失败的步骤。
+CLI 和 Kernel 都需要使用本地协议 `0.13`，软件包版本可以不同。执行 `loom upgrade` 前，CLI 还会检查正在运行的服务是否支持升级。
+
+如果旧服务使用的协议不兼容，请用兼容的 CLI 检查进行中的 Run，等待运行结束并停止旧服务，再启动本版本。切换版本前，请在服务停止后备份数据目录。回滚时，使用该备份的独立副本启动匹配的旧版包。保留新版数据目录不变。重启不会续跑失败的步骤。
 
 ## JSON、帮助和退出码 {#json-help-and-exit-codes}
 

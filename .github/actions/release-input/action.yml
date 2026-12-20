@@ -1,5 +1,5 @@
 name: Resolve a legacy application release
-description: Archived candidate format for the paused website and Studio jobs.
+description: Archived candidate format for the paused Studio jobs.
 inputs:
   run-id: {required: true, description: CI run ID}
   unit: {required: true, description: Application release unit}

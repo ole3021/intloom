@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" viewBox="0 0 336 540" width="336" height="540" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">From source to a retained installation</title>
+<desc id="desc">Compiler loads the compiled modules to read the selected definitions, then loads the assembled package to verify its definitions and files. Kernel retains the build and dependencies. Preview reads the manifest; execution loads the retained modules.</desc>
+<style>
+  text { font: 16px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
+  .label, .focus { font-size: 17px; font-weight: 500 }
+  .sub { font-size: 16px; fill: #bdc7bf }
+  .mono, .key { font: 16px ui-monospace, Menlo, Consolas, monospace; fill: #bdc7bf }
+  .key, .focus { fill: #1ed63b }
+  .panel { fill: #1a1e1b; stroke: #616e64 }
+  .highlight { fill: #142b19; stroke: #1ed63b; stroke-width: 1.5 }
+  .arrow, .wire, .optional { stroke: #9ca79f; stroke-width: 1.7 }
+  .arrow, .optional { marker-end: url(#tip) }
+  .pass { stroke: #1ed63b; stroke-width: 2; marker-end: url(#success) }
+  .guide { stroke: #67746a; stroke-width: 1.4 }
+  .guide, .optional { stroke-dasharray: 4 5 }
+</style>
+<defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.85" fill="#323a34"/></pattern>
+  <marker id="tip" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#9ca79f" stroke-width="1.8" fill="none"/></marker>
+  <marker id="success" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#1ed63b" stroke-width="2" fill="none"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#111311"/>
+<rect width="100%" height="100%" fill="url(#dots)"/>
+<path d="M7 6 1 12l6 6M17 6l6 6-6 6M14 3l-4 18" transform="translate(17 26)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="57" y="32" class="mono" text-anchor="start">package.json + loom.yaml</text>
+<text x="57" y="55" class="sub" text-anchor="start">Selected TypeScript modules</text>
+<path class="arrow" d="M29 58V82" fill="none"/>
+<text x="20" y="106" class="key" text-anchor="start">01</text>
+<text x="57" y="106" class="label" text-anchor="start">Compile &amp; inspect</text>
+<text x="57" y="130" class="sub" text-anchor="start">Load the compiled modules</text>
+<path class="arrow" d="M29 118V159" fill="none"/>
+<text x="20" y="184" class="key" text-anchor="start">02</text>
+<text x="57" y="184" class="label" text-anchor="start">Assemble &amp; verify</text>
+<text x="57" y="208" class="sub" text-anchor="start">Gather Skills and resources</text>
+<text x="57" y="230" class="sub" text-anchor="start">Reload and check the build</text>
+<path class="arrow" d="M29 196V272H49" fill="none"/>
+<rect x="52" y="252" width="269" height="103" class="highlight"/>
+<text x="66" y="278" class="body" text-anchor="start">Local build or npm package</text>
+<text x="66" y="309" class="focus" text-anchor="start">Kernel retains a copy</text>
+<text x="66" y="334" class="sub" text-anchor="start">Verify files and dependencies</text>
+<path class="wire" d="M52 330H29V488" fill="none"/>
+<path class="arrow" d="M29 401H49" fill="none"/>
+<path class="arrow" d="M29 488H49" fill="none"/>
+<g class="node">
+<rect x="52" y="365" width="269" height="72" class="panel"/>
+<path d="M1 12Q12-4 23 12 12 28 1 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0" transform="translate(64 377)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="96" y="395" class="label" text-anchor="start">Preview</text>
+<text x="66" y="421" class="sub" text-anchor="start">Read metadata from loom.json</text>
+</g>
+<g class="node">
+<rect x="52" y="452" width="269" height="72" class="panel"/>
+<path d="M3 3h7v7H3zM14 14h7v7h-7zM6 10v8h5M13 6h5v5" transform="translate(64 464)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="96" y="482" class="label" text-anchor="start">Execution</text>
+<text x="66" y="508" class="sub" text-anchor="start">Load the retained modules</text>
+</g>
+</svg>

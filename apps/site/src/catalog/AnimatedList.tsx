@@ -1,6 +1,5 @@
 import { useContext, useEffect, useRef, type ReactNode } from "react";
 import { MotionPaused } from "../motion/motion-provider.tsx";
-import styles from "./animated-list.module.css";
 
 export function AnimatedList({
   children,
@@ -9,17 +8,13 @@ export function AnimatedList({
   children: ReactNode;
   className?: string;
 }) {
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLUListElement>(null);
   const seen = useRef(new WeakSet<Element>());
   const paused = useContext(MotionPaused);
   // biome-ignore lint/correctness/useExhaustiveDependencies: Filtering replaces DOM rows that must be observed again.
   useEffect(() => {
-    const element = root.current;
-    const list = element?.querySelector("ul");
-    const highlight = element?.querySelector<HTMLElement>(
-      "[data-list-highlight]",
-    );
-    if (!element || !list || !highlight) return;
+    const list = root.current;
+    if (!list) return;
     const rows = Array.from(list.children) as HTMLElement[];
     const animations: Animation[] = [];
     const observer = new IntersectionObserver(
@@ -55,24 +50,6 @@ export function AnimatedList({
     rows.forEach((row) => {
       observer.observe(row);
     });
-    const show = (target: EventTarget | null) => {
-      const row = target instanceof Element ? target.closest("li") : null;
-      if (!row || !list.contains(row)) {
-        highlight.style.opacity = "0";
-        return;
-      }
-      highlight.style.height = `${row.clientHeight}px`;
-      highlight.style.transform = `translateY(${row.offsetTop}px)`;
-      highlight.style.opacity = "1";
-    };
-    const enter = (event: Event) => show(event.target);
-    const leave = () =>
-      show(
-        element.contains(document.activeElement)
-          ? document.activeElement
-          : null,
-      );
-    const blur = (event: FocusEvent) => show(event.relatedTarget);
     const keydown = (event: KeyboardEvent) => {
       const buttons = Array.from(
         list.querySelectorAll<HTMLButtonElement>("li > button"),
@@ -100,34 +77,18 @@ export function AnimatedList({
         behavior: paused ? "instant" : "smooth",
       });
     };
-    const resize = new ResizeObserver(leave);
-    resize.observe(list);
-    element.addEventListener("pointerover", enter);
-    element.addEventListener("pointerleave", leave);
-    element.addEventListener("focusin", enter);
-    element.addEventListener("focusout", blur);
-    element.addEventListener("keydown", keydown);
+    list.addEventListener("keydown", keydown);
     return () => {
       observer.disconnect();
-      resize.disconnect();
       animations.forEach((animation) => {
         animation.cancel();
       });
-      element.removeEventListener("pointerover", enter);
-      element.removeEventListener("pointerleave", leave);
-      element.removeEventListener("focusin", enter);
-      element.removeEventListener("focusout", blur);
-      element.removeEventListener("keydown", keydown);
+      list.removeEventListener("keydown", keydown);
     };
   }, [children, paused]);
   return (
-    <div ref={root} className={styles.root}>
-      <div
-        className={styles.highlight}
-        data-list-highlight
-        aria-hidden="true"
-      />
-      <ul className={`${styles.list} ${className}`}>{children}</ul>
-    </div>
+    <ul ref={root} className={className}>
+      {children}
+    </ul>
   );
 }

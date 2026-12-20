@@ -10,17 +10,13 @@
 
 ## 2. 准备元数据和依赖 {#2-prepare-metadata-and-dependencies}
 
-要在新目录中创建最小源码包，请使用 `intloom dev init ./my-loom --name @your-scope/my-loom`，再安装声明的依赖。起始模板使用默认的 `LoomInput`，无需模型。下例展示如何为 Loom 提供自己的公开输入。
+用 `intloom dev init ./my-loom --name @your-scope/my-loom` 在新目录中创建源码包。初始项目使用默认的 `LoomInput`，无需模型。下例将 `prompt` 改为必填的 `nickname`。
 
-最小元数据示例如下。
+将以下字段合并到 `my-loom/package.json`，保留自动生成的包名、版本、`private`、`type` 和 `dependencies`：
 
 ```json
 {
-  "name": "@your-scope/welcome-loom",
-  "version": "1.0.0",
-  "description": "Receive a personal greeting and a brief Intloom introduction.",
-  "private": true,
-  "type": "module",
+  "description": "Enter a nickname to receive a personal welcome to Intloom.",
   "scripts": {
     "typecheck": "intloom check",
     "build": "intloom build",
@@ -29,11 +25,11 @@
 }
 ```
 
-保留模板的 `@intloom/loom-sdk` 依赖。如果项目自带 CLI，将 `@intloom/cli` 放在 `devDependencies`。参阅[推荐目录和依赖规则](/zh/docs/loom-authoring/references/package#source-package)。构建时无须自行安装 TypeScript、创建 `tsconfig.json` 或指定编译参数。
+在 `dependencies` 中保留 `@intloom/loom-sdk`。如果项目自带 CLI，将兼容的 `@intloom/cli` 放在 `devDependencies`。在 `my-loom` 目录中安装依赖，例如运行 `npm install`。参阅[推荐目录和依赖规则](/zh/docs/loom-authoring/references/package#source-package)。构建时无须单独安装 TypeScript 或创建 `tsconfig.json`。
 
 ## 3. 定义最小 Code {#3-define-a-minimal-code}
 
-创建 `main.ts`。
+用以下内容替换 `my-loom/main.ts`：
 
 ```ts
 import { code, entry } from "@intloom/loom-sdk";
@@ -47,7 +43,7 @@ const greet = code({
   inputSchema,
   fn({ nickname }, context) {
     context.signal.throwIfAborted();
-    return `Hello, ${nickname}! Welcome to Intloom ${context.kernel.version}.`;
+    return `Hello, ${nickname}! Welcome to Intloom.`;
   },
   outputSchema: z.string(),
 });
@@ -55,16 +51,16 @@ const greet = code({
 export default entry({ inputSchema, exec: greet });
 ```
 
-创建 `loom.yaml`。
+更新 `my-loom/loom.yaml`：
 
 ```yaml
 schemaVersion: "0.6"
 name: Personal welcome
-description: Receive a friendly greeting and a short Intloom introduction.
+description: Enter a nickname to receive a personal welcome to Intloom.
 entry: ./main.ts
 ```
 
-公开输入为 `{ "nickname": "Ada" }`。选定的公开 schema 在调用 `fn` 前解析一次输入，函数直接返回字符串。这里无需包装为 Workflow 结果，也不需要声明文件产物。异步业务逻辑可以使用异步 `fn`，定义形式不变。
+在 `my-loom/README.md` 中说明新的输入方式 `{ "nickname": "Ada" }` 和预期的问候语。选定的公开 schema 在调用 `fn` 前解析一次输入，函数直接返回字符串。这里无需包装为 Workflow 结果，也不需要声明文件产物。异步业务逻辑可以使用异步 `fn`，定义形式不变。
 
 将任务的 I/O 放在 `fn` 内。[入口](/zh/docs/loom-authoring/references/package#public-input)选择公开 schema 和可选适配器。这里同一个 schema 也为 `greet` 提供类型，使它可作为 Step 复用。导入外部模块时使用已声明的依赖，导入同包辅助模块时使用普通相对路径。
 
@@ -79,7 +75,7 @@ bun run typecheck
 bun run build
 ```
 
-如果 shell 的路径中已有 `intloom`（即已加入 `PATH`），也可以显式指定项目。
+如果 `intloom` 已加入 `PATH`，也可以在 `my-loom` 的上一级目录运行以下命令：
 
 ```sh
 intloom check ./my-loom
@@ -103,11 +99,13 @@ intloom build ./my-loom
 
 **加载定义不提供沙箱隔离。** 两个进程在**各自加载时**都会以自身权限执行模块顶层代码，可能产生副作用。启动或关闭进程不会撤销文件系统或网络操作。只检查可信源码，将业务 I/O 放在执行函数中。这两次加载都不构成 Kernel RUN，也不能证明任意运行时值的有效性、业务正确性、未来依赖环境的兼容性或模型可靠性。
 
-Compiler 只在当前环境中加载并读取准备好的产物，不做独立安装，也不调用 Kernel。构建成功后，可以用 CLI 通过 Kernel 运行指定的构建产物。
+Compiler 只在当前环境中加载并读取准备好的产物，不做独立安装，也不调用 Kernel。构建成功后，在 `my-loom` 的上一级目录执行：
 
 ```sh
 intloom run ./my-loom/dist --input '{"nickname":"Ada"}'
 ```
+
+将回执中的任务编号填入 `intloom result RUN_ID --value`。结果就绪后，应能看到问候语 `Hello, Ada! Welcome to Intloom.`。
 
 使用项目本地可执行文件时，可在该项目中通过上面的 `start` 脚本执行 `bun run start --input '{"nickname":"Ada"}'`。运行是显式发起的业务操作，不会自动重新构建。输入文件、模型、工作目录和提问方式见 [CLI 指南](/zh/apps/cli/README#run-a-loom)。宿主仍可使用 [Kernel 库](/zh/packages/kernel/README#code-runs)。在同一路径重新构建同一个 Loom 会复用其数据。桌面端尚未接入运行能力，详见[实现状态](/zh/docs/loom-authoring/references/status)。
 

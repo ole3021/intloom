@@ -15,6 +15,7 @@ export const save = code({
         });
         return outcome({
           summary,
+          data: { delivered: true, reason: "delivered" },
           items: [{ label: "Minutes", text: draft.title, path: filename }],
         });
       } catch (error) {

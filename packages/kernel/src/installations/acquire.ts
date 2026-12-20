@@ -1,17 +1,45 @@
 import { execFile } from "node:child_process";
 import { lstat, realpath, mkdir, mkdtemp, rename, rm } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
+import { packageIdentitySchema } from "@intloom/loom-sdk/framework";
+import { gt } from "semver";
 import { readCompiledLoom } from "./compiled.ts";
 import { promisify } from "node:util";
 import { LoomError } from "../errors.ts";
 import { resolvePath } from "../paths.ts";
 import {
   acquireLoomSchema,
+  upgradeLoomSchema,
   type AcquireLoomInput,
   type LoadedLoom,
+  type LoomUpgrade,
+  type UpgradeLoomInput,
 } from "./contracts.ts";
 
 const exec = promisify(execFile);
+
+function npmFailure(
+  cause: NodeJS.ErrnoException & { stderr?: string },
+  message: string,
+  name: string,
+  globalModulesDir: string,
+) {
+  const code =
+    cause.stderr?.match(/^npm (?:error|ERR!) code ([A-Z0-9_]+)$/m)?.[1] ??
+    cause.code;
+  const permission = code === "EACCES" || code === "EPERM" || code === "EROFS";
+  return new LoomError("load", `${message}${code ? ` (${code})` : ""}`, {
+    details: {
+      name,
+      globalModulesDir,
+      ...(code && { code }),
+      ...(permission && { reason: "npm-permission" }),
+    },
+    ...(permission && {
+      info: "Check write access to the Kernel's npm global directory and npm cache. To change the prefix, let active Runs finish, stop the Kernel and restart with a writable npm prefix.",
+    }),
+  });
+}
 
 export async function npmGlobalDirectory(prefix?: string) {
   const { stdout } = await exec("npm", [
@@ -88,14 +116,27 @@ export function npmAcquisition(
   let previous = Promise.resolve();
   let installing: string | undefined;
   const revisions = new Map<string, number>();
-  async function acquire({ name, version, reasoningEffort }: AcquireLoomInput) {
+  function schedule<T>(operation: (root: string) => Promise<T>) {
     if (!globalRoot)
       throw new LoomError(
         "load",
         "This Kernel has no npm global modules directory",
       );
-    signal.throwIfAborted();
-    const directory = join(globalRoot, name);
+    const root = globalRoot;
+    const pending = previous.then(() => {
+      signal.throwIfAborted();
+      return operation(root);
+    });
+    previous = pending.then(
+      () => {},
+      () => {},
+    );
+    return pending;
+  }
+
+  async function acquire(root: string, request: AcquireLoomInput) {
+    const { name, version, reasoningEffort } = request;
+    const directory = join(root, name);
     const replacing = await installationExists(directory);
     if (replacing) {
       const current = await load(
@@ -109,13 +150,89 @@ export function npmAcquisition(
         throw new LoomError("load", "Cannot replace a linked npm package");
     }
 
-    await verifiedNpmPrefix(globalRoot, requestedDirectory ?? globalRoot);
+    await verifiedNpmPrefix(root, requestedDirectory ?? root);
+    return install(root, request, replacing);
+  }
+
+  async function upgrade(root: string, name: string): Promise<LoomUpgrade> {
+    const directory = join(root, name);
+    if (!(await installationExists(directory)))
+      throw new LoomError("load", `No global installation of ${name}`, {
+        details: { name, globalModulesDir: root },
+      });
+    if ((await realpath(directory)) !== directory)
+      throw new LoomError("load", "Cannot replace a linked npm package");
+    let previousVersion: string;
+    let legacy = false;
+    try {
+      previousVersion = (await load(name)).loom.version;
+    } catch (cause) {
+      if (
+        !(cause instanceof LoomError) ||
+        cause.details?.reason !== "incompatible-loom" ||
+        cause.details.directory !== directory ||
+        typeof cause.details.version !== "string"
+      )
+        throw cause;
+      previousVersion = cause.details.version;
+      legacy = true;
+    }
+    await verifiedNpmPrefix(root, requestedDirectory ?? root);
+    const { stdout } = await exec(
+      "npm",
+      [
+        "view",
+        "--json",
+        // npm gives prefer-offline precedence over prefer-online.
+        "--no-prefer-offline",
+        "--prefer-online",
+        "--no-update-notifier",
+        "--",
+        `${name}@latest`,
+        "version",
+      ],
+      { signal },
+    ).catch((cause) => {
+      throw npmFailure(
+        cause,
+        `npm could not look up ${name}@latest`,
+        name,
+        root,
+      );
+    });
+    let version: string;
+    try {
+      version = packageIdentitySchema.shape.version.parse(JSON.parse(stdout));
+    } catch {
+      throw new LoomError("load", `Invalid npm version for ${name}@latest`);
+    }
+    if (!gt(version, previousVersion)) {
+      if (legacy)
+        throw new LoomError("load", `No newer release of ${name} is available`);
+      return {
+        status: "current",
+        name,
+        previousVersion,
+        version: previousVersion,
+      };
+    }
+    await install(root, { name, version }, true);
+    return { status: "upgraded", name, previousVersion, version };
+  }
+
+  async function install(
+    root: string,
+    { name, version, reasoningEffort }: AcquireLoomInput,
+    replacing: boolean,
+  ) {
     const spec = version === undefined ? name : `${name}@${version}`;
-    await mkdir(globalRoot, { recursive: true });
-    const stage = await mkdtemp(join(globalRoot, ".intloom-"));
-    const backup = join(stage, "previous");
+    const directory = join(root, name);
+    let stage: string | undefined;
     let saved = false;
     try {
+      await mkdir(root, { recursive: true });
+      stage = await mkdtemp(join(root, ".intloom-"));
+      const backup = join(stage, "previous");
       await exec(
         "npm",
         [
@@ -128,15 +245,8 @@ export function npmAcquisition(
           spec,
         ],
         { signal },
-      ).catch((cause: NodeJS.ErrnoException & { stderr?: string }) => {
-        const reason =
-          cause.stderr?.match(/^npm (?:error|ERR!) code ([A-Z0-9_]+)$/m)?.[1] ??
-          cause.code;
-        throw new LoomError(
-          "load",
-          `npm could not install ${spec}${reason === undefined ? "" : ` (${reason})`}`,
-          { details: { globalModulesDir: globalRoot } },
-        );
+      ).catch((cause) => {
+        throw npmFailure(cause, `npm could not install ${spec}`, name, root);
       });
       const candidate = join(stage, "lib", "node_modules", name);
       const { manifest } = await readCompiledLoom(candidate);
@@ -185,24 +295,30 @@ export function npmAcquisition(
       return installed;
     } catch (cause) {
       if (cause instanceof LoomError) throw cause;
+      if (cause instanceof Error && "code" in cause)
+        throw npmFailure(
+          cause as NodeJS.ErrnoException,
+          `Could not prepare npm Loom ${spec}`,
+          name,
+          root,
+        );
       throw new LoomError("load", `Could not prepare npm Loom ${spec}`, {
         cause,
       });
     } finally {
       installing = undefined;
       // If rollback itself failed, leave the previous installation intact.
-      if (!saved) await rm(stage, { recursive: true, force: true });
+      if (stage && !saved) await rm(stage, { recursive: true, force: true });
     }
   }
   return {
     acquire(input: AcquireLoomInput) {
       const request = acquireLoomSchema.parse(input);
-      const operation = previous.then(() => acquire(request));
-      previous = operation.then(
-        () => {},
-        () => {},
-      );
-      return operation;
+      return schedule((root) => acquire(root, request));
+    },
+    upgrade(input: UpgradeLoomInput) {
+      const { name } = upgradeLoomSchema.parse(input);
+      return schedule((root) => upgrade(root, name));
     },
     /** Validate both ends of admission; an intervening replacement invalidates the selection. */
     watchBinding(directory: string) {

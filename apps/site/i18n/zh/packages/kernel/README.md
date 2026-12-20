@@ -59,6 +59,10 @@ const read = await kernel.call("result", { runId });
 
 `acquireLoom({name, version?})` 在版本匹配或只提供包名时，会复用有效的全局独立包。需要替换时，`src/installations/acquire.ts` 先检查 npm 安装前缀，在临时前缀下安装并验证内容，然后切换指定包的安装位置。验证失败会保留原包。已在使用旧版本的 Run 继续使用各自锁定的构建产物。
 
+`upgradeLoom({ name })` 查询全局已安装的独立 Loom 在 npm 上的 `latest` 标签。仅在版本更高时复用安装队列和校验替换流程，不创建 Run。结果包含 `name`、`previousVersion`、实际安装的 `version` 和 `status`（`upgraded` 或 `current`）。HTTP 客户端调用前应检查服务的 `supportsLoomUpgrade`。使用相同协议的旧服务可能不支持升级。
+
+`src/installations/npm.ts` 能识别 Hello Loom 和 Meeting Notes 的部分旧版本。这些版本的 `package.json` 还没有 `loom` 字段。读取时会报告 `details.reason: "incompatible-loom"`，只有显式升级才能替换。升级不会替换其他损坏的安装、符号链接或项目依赖。安装权限错误归为 `load`（HTTP 400），包含 `details.reason: "npm-permission"`、`code` 和 `globalModulesDir`。更换目录会改变安装、独立 Loom 设置和 Loom KV 的作用域，因此 Kernel 保留所选目录。
+
 ### 设置与目录 {#settings-and-directories}
 
 `getSettings` 返回所选范围保存的配置，`setSettings` 整体替换该范围，`{}` 清空它。对应的嵌入式操作为 `getGlobalSettings` / `setGlobalSettings`、`getProjectSettings` / `setProjectSettings` 和 `getLoomSettings` / `setLoomSettings`。使用 `setModel` 单独修改一个用途，传入 `model: null` 删除该用途的本层选择。项目和独立 Loom 分别按用途继承全局。覆盖会替换整条引用，包括可选参数。嵌入式宿主的 `modelOverrides` 优先级最高，只对当前进程生效。

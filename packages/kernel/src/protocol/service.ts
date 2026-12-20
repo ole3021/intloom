@@ -18,6 +18,8 @@ import type {
   ListLoomsOptions,
   LoomListEntry,
   AcquireLoomInput,
+  UpgradeLoomInput,
+  LoomUpgrade,
   LocalLoomSelection,
 } from "../installations/contracts.ts";
 import type { Page } from "../persistence/pagination.ts";
@@ -54,6 +56,7 @@ export const kernelServiceInfoSchema = z.object({
   // Earlier development hosts advertised an integer. Identify them before dispatch.
   protocolVersion: z.union([z.string().min(1), z.int()]),
   globalModulesDir: z.string().optional(),
+  supportsLoomUpgrade: z.boolean().optional(),
   accepting: z.boolean().optional(),
 });
 export type KernelServiceInfo = Omit<
@@ -91,6 +94,7 @@ export interface KernelOperations {
   >;
   loadLoom: Call<LoomSelection, LoadedLocalLoom | LoadedLoom>;
   acquireLoom: Call<AcquireLoomInput, LoadedLoom>;
+  upgradeLoom: Call<UpgradeLoomInput, LoomUpgrade>;
   listLooms: Call<ListLoomsOptions, readonly LoomListEntry[]>;
   startRun: Call<StartRunInput, RunId & { readonly requestId: string }>;
   receipt: Call<

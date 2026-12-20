@@ -1,6 +1,6 @@
 # Examples
 
-These examples use the IntLoom `0.6.0` framework and declaration format `0.6`. Their READMEs describe what users supply and receive. The [Loom authoring reference](../docs/loom-authoring/README.md) and [authoring skill](../docs/loom-authoring/SKILL.md) cover definitions and tools.
+These examples use Loom declaration format `0.6`. Their READMEs describe what users supply and receive. The [Loom authoring reference](../docs/loom-authoring/README.md) and [authoring skill](../docs/loom-authoring/SKILL.md) cover definitions and tools.
 
 Read [implementation status](../docs/loom-authoring/references/status.md) before adding capabilities to an example.
 

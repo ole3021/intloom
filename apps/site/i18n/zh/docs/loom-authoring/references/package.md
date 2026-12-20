@@ -42,7 +42,7 @@ Compiler 使用固定的严格 TypeScript 规则，忽略 `tsconfig.json`，无�
 - `name` 是完整的 npm 包名，`version` 是这个包自身的语义化版本。
 - `type` 设为 `"module"`。
 - `description` 向用户简要说明这项能力的用途，省去框架实现细节。
-- `dependencies` 列出生成的 JavaScript **或公开类型声明**所需的包，包括业务库和子 Loom。
+- `dependencies` 列出生成的 JavaScript **或公开类型声明**所需的包，包括其中引用的 SDK 和业务库。
 - `devDependencies` 列出作者使用的开发工具。使用 CLI 时，如果项目自带 CLI，就在此处声明 `@intloom/cli`。CLI 自己依赖 Compiler，因此 Loom 无须重复声明 Compiler。
 - 集中提供或全局安装的 CLI 可以替代本地的工具依赖。若作者源码或已发布的声明文件需要 SDK 才能解析导入，CLI 无法替代这项 SDK 依赖。
 - 需要分发的依赖应使用可安装的包版本或 URL，避免使用仅在当前工作区有效的路径。
@@ -84,7 +84,7 @@ Compiler 使用固定的严格 TypeScript 规则，忽略 `tsconfig.json`，无�
 ```yaml
 schemaVersion: "0.6"
 name: Personal welcome
-description: Receive a friendly greeting and a short Intloom introduction.
+description: Enter a nickname to receive a personal welcome to Intloom.
 entry: ./main.ts
 ```
 
@@ -95,6 +95,8 @@ entry: ./main.ts
 ## 公开输入 {#public-input}
 
 通过 `entry()` 一并定义公开输入 schema、可选适配器和选定的 Code、Agent 或 Workflow 的类型关系。通过 `entry` 字段在 `loom.yaml` 中选定该导出项。未提供自定义 schema 时，调用方传入 `LoomInput`，其中 `prompt`、`files` 和 `folders` 均为可选字段。自定义 schema 会完全取代这个结构。
+
+如果 Code 需要读取文件或目录，请在公开输入中提供路径。CLI 用 `--file` 填写 `files`，用 `--folder` 填写 `folders`。对于 Code 和 Workflow 入口，Kernel 会将 `--attach-file` 和 `--attach-dir` 指定的附件作为 `inputResources` 单独检查和记录。附件不会填入公开输入，SDK 的执行上下文也不提供附件列表。
 
 ```ts
 import { code, entry } from "@intloom/loom-sdk";
@@ -111,11 +113,11 @@ export default entry({
 
 也可以直接导出组件。直接导出的 Code 或 Agent 可以使用同一模块导出的 `inputSchema`，包括重新导出的 schema。直接导出的 Workflow 使用 `workflow(schema)`，还可以将该 schema 以 `inputSchema` 的名称重新导出，供使用方引用。在这种形式下，可以通过 YAML 中的 `fromEntryInput: ./src/adapt.ts#adapt` 指定单独的适配器。Compiler 会拒绝相互冲突的声明。无论采用哪种形式，Compiler 都会依据公开输入 schema 和目标组件检查适配器的参数类型与异步解析后的返回类型，检查过程中不会调用该函数。为 Step 显式声明 schema，可以在运行时校验动态值。请在 Run 中用实际数据测试，也要覆盖未标注类型的 JavaScript 代码。
 
-客户端调用与跨 Loom 调用使用同一套公开输入契约。跨包调用应使用对方的公开入口，不要自建私有输入协议或导入其他 Loom 的内部函数。
+客户端根据 Loom 的公开输入契约提供材料。规划中的跨 Loom 调用也将使用同一套契约。当前尚不支持跨 Loom 执行，请勿依赖另一个 Loom 的内部函数或自建私有输入协议。
 
 ### 描述输入并交付结果 {#describe-the-input-and-deliver-a-result}
 
-用 `inputDescription` 指定静态文案和控件。这个例子只把任务发给模型，交付时再把调用方提供的编号和回复放在一起。
+用 `inputDescription` 指定静态文案和控件。这个例子只把任务发给模型，交付时再把调用方提供的业务编号和回复放在一起。该编号与查询提交回执所用的 `requestId` 相互独立。
 
 ```ts
 import { agent, entry, type InputDescription } from "@intloom/loom-sdk";
@@ -127,7 +129,7 @@ const inputSchema = z.object({
 });
 const inputDescription = {
   fields: {
-    reference: { label: "Request ID", placeholder: "A-12" },
+    reference: { label: "Case number", placeholder: "A-12" },
     task: { control: "multiline", description: "Describe the decision." },
   },
 } satisfies InputDescription<typeof inputSchema>;

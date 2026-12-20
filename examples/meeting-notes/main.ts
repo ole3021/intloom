@@ -23,6 +23,7 @@ const minutes = workflow(inputSchema)
           : {
               error: outcome({
                 summary: "The selected file contains no meeting text.",
+                data: { delivered: false, reason: "empty_input" },
               }),
               next: "_completed_",
             },
@@ -38,7 +39,13 @@ const minutes = workflow(inputSchema)
       transform: (result) =>
         result.valid
           ? { data: result }
-          : { error: outcome({ summary: result.reason }), next: "_completed_" },
+          : {
+              error: outcome({
+                summary: result.reason,
+                data: { delivered: false, reason: "not_meeting" },
+              }),
+              next: "_completed_",
+            },
     },
   })
   .step("draft", {
@@ -96,6 +103,7 @@ const minutes = workflow(inputSchema)
           : {
               error: outcome({
                 summary: "The revised minutes did not pass review.",
+                data: { delivered: false, reason: "review_failed" },
                 items: verdict.issues.map(({ problem, revision }) => ({
                   label: problem,
                   text: revision,

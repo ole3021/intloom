@@ -4,6 +4,7 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import {
+  chmodSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -62,6 +63,103 @@ test("installed command CLI lifecycle", async (t) => {
   }
 
   await t.test(
+    "npx offers a local CLI before the next command and preserves machine receipts",
+    (t) => {
+      const loom = built(
+        author,
+        "welcome",
+        "code",
+        `export default {kind:"code",fn(){return "Welcome\\n".repeat(9)}};`,
+      );
+      const { dataDir, outcome } = instance(t, "npx 中文");
+      const agent = built(
+        author,
+        "needs-model",
+        "agent",
+        `export default {kind:"agent",instructions:"Reply briefly."};`,
+      );
+      const missing = raw(["run", agent, "--data-dir", dataDir], {
+        env: { npm_command: "exec", npm_lifecycle_event: "npx" },
+      });
+      assert.equal(missing.status, 1);
+      assert.match(missing.stderr, /bun add -g intloom\n.*intloom config show/);
+      const invoke = (args, lang) =>
+        execFileSync(
+          "npx",
+          ["--offline", "intloom", ...args, "--data-dir", dataDir],
+          {
+            cwd: installation.tools,
+            env: { ...env, INTLOOM_CLI_LANG: lang },
+            encoding: "utf8",
+            timeout: 30000,
+          },
+        );
+      for (const lang of ["en", "zh-CN"]) {
+        const text = invoke(["run", loom], lang);
+        assert.match(text, /npm install -g intloom\n.*bun add -g intloom\n/);
+        const id = text.match(/intloom state ([\da-f-]{36})/)[1];
+        assert.ok(text.trimEnd().endsWith(`--data-dir '${dataDir}'`));
+        assert.equal(outcome(id).value, "Welcome\n".repeat(9));
+        const preview = invoke(["result", id], lang);
+        assert.match(preview, /bun add -g intloom\n.*intloom result /);
+        assert.ok(preview.includes(`${id} --value --data-dir '${dataDir}'`));
+        assert.equal(
+          JSON.parse(invoke(["state", id, "--json"], lang)).result.snapshot
+            .state.runId,
+          id,
+        );
+        const direct = raw(["state", id, "--data-dir", dataDir]);
+        assert.ok(direct.stdout.includes(`intloom result ${id}`));
+        assert.doesNotMatch(direct.stdout, /install -g|add -g/);
+        assert.doesNotMatch(
+          raw(["result", id, "--data-dir", dataDir]).stdout,
+          /未记录交付文件/,
+        );
+      }
+    },
+  );
+
+  await t.test(
+    "npm directory permission errors identify the active root and safe recovery",
+    {
+      skip: process.getuid() === 0,
+    },
+    (t) => {
+      const prefix = join(scratch, "read-only-prefix");
+      const modules = join(prefix, "lib/node_modules");
+      const extra = { npm_config_prefix: prefix, npm_config_offline: "true" };
+      const { dataDir, call } = instance(t, "npm 权限", extra);
+      mkdirSync(modules, { recursive: true });
+      chmodSync(modules, 0o555);
+      try {
+        const args = ["run", "@fixture/absent"];
+        const { error } = call(args, 1);
+        assert.equal(error.type, "load");
+        assert.equal(error.details.reason, "npm-permission");
+        assert.equal(error.details.code, "EACCES");
+        assert.equal(error.details.globalModulesDir, modules);
+        const terminal = raw([...args, "--data-dir", dataDir], { env: extra });
+        assert.equal(terminal.status, 1);
+        assert.ok(terminal.stderr.includes(modules));
+        assert.ok(
+          terminal.stderr.includes(
+            `intloom kernel stop --data-dir '${dataDir}'`,
+          ),
+        );
+        assert.match(terminal.stderr, /npm_config_prefix/);
+        assert.ok(
+          raw(["kernel", "status", "--data-dir", dataDir]).stdout.includes(
+            modules,
+          ),
+        );
+        assert.deepEqual(call(["runs"]).result.entries, []);
+      } finally {
+        chmodSync(modules, 0o755);
+      }
+    },
+  );
+
+  await t.test(
     "TTY style is independent of JSON, errors and redirected text",
     () => {
       const dataDir = join(scratch, "终端 样式");
@@ -110,6 +208,7 @@ test("installed command CLI lifecycle", async (t) => {
         "build",
         "loom list",
         "loom info",
+        "loom upgrade",
         "run",
         "receipt",
         "runs",
@@ -219,6 +318,9 @@ test("installed command CLI lifecycle", async (t) => {
         ["run", "./missing", "--global-modules-dir", ".", "--json"],
         ["run", "./missing", "--effort", "low", "--effort", "high", "--json"],
         ["loom", "info", "./missing", "--step-effort", "review=", "--json"],
+        ["loom", "upgrade", "./missing", "--json"],
+        ["loom", "upgrade", "example@latest", "--json"],
+        ["loom", "upgrade", "example", "--project", ".", "--json"],
         ["resume", unknown, "--clear-effort", "--effort", "low", "--json"],
         ["history", unknown, "--entry", "1", "--exe", unknown, "--json"],
         ["kernel", "status", "--force", "--json"],

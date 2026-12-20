@@ -4,7 +4,7 @@ ${name} open [target] [--data-dir DIR]
 ${name} <command> [arguments]
 
 Develop      init   check   build
-Use a Loom   loom list   loom info   run   receipt
+Use a Loom   loom list   loom info   loom upgrade   run   receipt
 Manage Runs  runs   state   answer   result   history   cancel   resume
 Settings     config show   config model   config inherit   config set
 Providers    provider catalog   provider list   provider show
@@ -19,6 +19,8 @@ Recent Runs  ${name} runs --limit 5
 -V, --version   Show the version
 help <command>  Show usage, e.g. ${name} help run`,
   next: "Next",
+  installCli:
+    "To use intloom in your terminal, install it once with npm or Bun:",
   more: "Details",
   usage: "Usage",
   flags: "Options",
@@ -110,11 +112,28 @@ help <command>  Show usage, e.g. ${name} help run`,
   host: "Host",
   requiredModels: "Required models",
   missingModels: "Missing models",
-  loom: "Find Looms and check their requirements.",
+  loom: "Find, inspect and upgrade Looms.",
   loomList:
     "List installed or project-enabled Looms without installing any packages.",
   noneEnabled: "No Looms enabled",
-  noneInstalled: "No Looms installed",
+  noneInstalled: "No compatible Looms found",
+  loomUpgrade:
+    "Upgrade a globally installed standalone Loom to npm’s latest release.",
+  upgradeTarget: "Installed standalone npm package name without a version.",
+  upgradeOverview:
+    "Checks the latest tag and installs only a newer version. This can run npm install scripts. No Run is created. Review the updated Loom before running it.",
+  upgraded: "Upgraded",
+  currentLoom: "No newer release",
+  restartToUpgrade:
+    "The running Kernel does not support Loom upgrades. Let active Runs finish, then restart it with the updated CLI.",
+  npmDirectory: "Global npm directory",
+  npmPermission:
+    "npm access denied. Check write access to the Kernel’s global directory and npm cache.",
+  npmRecovery:
+    "To use a writable prefix for this shell, wait for active Runs to finish and stop the Kernel. A different directory has separate installations, Loom settings and storage.",
+  afterStop: "After a successful stop",
+  retry:
+    "Check the new directory before retrying. Upgrading an existing installation requires access to its original directory.",
   unavailable: "Unavailable",
   example: "Example",
   loomInfo:
@@ -539,8 +558,7 @@ help <command>  Show usage, e.g. ${name} help run`,
     `${key} does not accept paths. Use ${example}.`,
   runCount: ({ count }: { count: number }) =>
     `${count} ${count === 1 ? "Run" : "Runs"} on this page`,
-  missingModelHint: ({ command }: { command: string }) =>
-    `Check missing model purposes with ${command}.`,
+  missingModelHint: "Check missing model purposes",
   interruptedBy: ({ signal }: { signal: string }) => `Interrupted (${signal})`,
 };
 export type CommandMessages = typeof command;

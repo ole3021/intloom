@@ -10,5 +10,5 @@
     "noEmit": true,
     "resolveJsonModule": true
   },
-  "include": ["rspress.config.ts", "theme", "pages", "src"]
+  "include": ["rspress.config.ts", "theme", "pages", "src", "diagrams"]
 }

@@ -7,7 +7,7 @@ import { color, Line } from "../ui/chrome.tsx";
 import { date, t } from "../ui/messages.ts";
 import { project, status } from "../session/model.ts";
 import type { Navigation } from "../navigation.ts";
-import { busyMessage } from "../../i18n/common.ts";
+import { busyMessage, common } from "../../i18n/common.ts";
 import { useRead } from "../read.ts";
 import { receiptLines } from "./run.ts";
 
@@ -105,6 +105,14 @@ export function Outcome({ result }: { result: RunOutcome | undefined }) {
       <Line fg={result.error ? color.failed : color.focus}>
         {`${t.conclusion}   ${t[result.status.reason]}`}
       </Line>
+      {(result.files.length > 0 ||
+        (business && result.status.reason === "completed")) && (
+        <Line fg={color.ink}>
+          {result.files.length
+            ? `${t.files}  ${result.files.length}`
+            : common.noDelivery}
+        </Line>
+      )}
       {result.error && (
         <text fg={color.failed} wrapMode="char">
           {`${busyMessage(result.error.details) ?? result.error.message}\n${json(result.error)}`}
@@ -121,12 +129,11 @@ export function Outcome({ result }: { result: RunOutcome | undefined }) {
       <text fg={color.muted} wrapMode="char">
         {`${t.workDir}  ${result.workDir}`}
       </text>
-      <text fg={color.ink} wrapMode="char">
-        {[
-          `${t.files}  ${result.files.length}`,
-          ...result.files.map((file) => file.path),
-        ].join("\n")}
-      </text>
+      {result.files.length > 0 && (
+        <text fg={color.ink} wrapMode="char">
+          {result.files.map((file) => file.path).join("\n")}
+        </text>
+      )}
       <text
         fg={
           result.outputs.status === "incomplete" ? color.pending : color.muted

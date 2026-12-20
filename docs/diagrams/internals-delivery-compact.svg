@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" viewBox="0 0 336 478" width="336" height="478" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">What the Run result contains</title>
+<desc id="desc">Kernel records the validated return value and confirmed writes separately. It cleans up, checks declared paths, then commits the result and ended status. Clients can inspect value, files and outputs independently.</desc>
+<style>
+  text { font: 16px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
+  .label, .focus { font-size: 17px; font-weight: 500 }
+  .sub { font-size: 16px; fill: #bdc7bf }
+  .mono, .key { font: 16px ui-monospace, Menlo, Consolas, monospace; fill: #bdc7bf }
+  .key, .focus { fill: #1ed63b }
+  .panel { fill: #1a1e1b; stroke: #616e64 }
+  .highlight { fill: #142b19; stroke: #1ed63b; stroke-width: 1.5 }
+  .arrow, .wire, .optional { stroke: #9ca79f; stroke-width: 1.7 }
+  .arrow, .optional { marker-end: url(#tip) }
+  .pass { stroke: #1ed63b; stroke-width: 2; marker-end: url(#success) }
+  .guide { stroke: #67746a; stroke-width: 1.4 }
+  .guide, .optional { stroke-dasharray: 4 5 }
+</style>
+<defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.85" fill="#323a34"/></pattern>
+  <marker id="tip" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#9ca79f" stroke-width="1.8" fill="none"/></marker>
+  <marker id="success" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#1ed63b" stroke-width="2" fill="none"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#111311"/>
+<rect width="100%" height="100%" fill="url(#dots)"/>
+<path d="M7 6 1 12l6 6M17 6l6 6-6 6M14 3l-4 18" transform="translate(42 18)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="79" y="35" class="label" text-anchor="start">Validated return</text>
+<text x="79" y="58" class="sub" text-anchor="start">Entry or terminal step</text>
+<path class="wire" d="M37 30H20" fill="none"/>
+<path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6" transform="translate(42 89)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="79" y="106" class="label" text-anchor="start">Confirmed writes</text>
+<text x="79" y="129" class="sub" text-anchor="start">Recorded during execution</text>
+<path class="wire" d="M37 101H20" fill="none"/>
+<path class="arrow" d="M20 30V187H44" fill="none"/>
+<path d="M2 7 12 2l10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" transform="translate(53 175)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="91" y="193" class="label" text-anchor="start">Finalize</text>
+<text x="52" y="219" class="sub" text-anchor="start">Clean up and check paths</text>
+<path class="pass" d="M169 232V259" fill="none"/>
+<rect x="15" y="262" width="306" height="198" class="highlight"/>
+<path d="M3 6a9 4 0 1 0 18 0A9 4 0 1 0 3 6v12a9 4 0 1 0 18 0V6M3 12a9 4 0 1 0 18 0" transform="translate(27 277)" fill="none" stroke="#1ed63b" stroke-width="1.7"/>
+<text x="61" y="295" class="focus" text-anchor="start">Run result</text>
+<text x="29" y="321" class="sub" text-anchor="start">Commit result and ended status</text>
+<text x="29" y="360" class="key" text-anchor="start">value</text>
+<text x="112" y="360" class="body" text-anchor="start">Business value</text>
+<text x="29" y="395" class="key" text-anchor="start">files</text>
+<text x="112" y="395" class="body" text-anchor="start">Latest receipt per path</text>
+<text x="29" y="430" class="key" text-anchor="start">outputs</text>
+<text x="112" y="430" class="body" text-anchor="start">Declared path checks</text>
+</svg>

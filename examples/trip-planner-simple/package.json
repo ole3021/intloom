@@ -12,6 +12,6 @@
     "@intloom/loom-sdk": "0.6.0"
   },
   "devDependencies": {
-    "@intloom/cli": "0.6.0"
+    "@intloom/cli": "0.6.1"
   }
 }

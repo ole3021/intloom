@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useTerminalDimensions } from "@opentui/react";
 import type { LoomListEntry } from "@intloom/kernel";
-import { describeError } from "../../i18n/common.ts";
+import { describeError, loomUpgradeHint } from "../../i18n/common.ts";
 import { visibleFields } from "../../operations/fields.ts";
 import {
   SubmissionUnknownError,
@@ -18,10 +18,13 @@ import { useModelStatus } from "../settings/data.ts";
 export function loomLabel(entry: LoomListEntry) {
   return entry.status === "available" ? entry.name : entry.packageName;
 }
-export function loomDescription(entry: LoomListEntry) {
-  return entry.status === "available"
-    ? (entry.description ?? entry.packageName)
-    : entry.error.message;
+export function loomDescription(entry: LoomListEntry, dataDir?: string) {
+  if (entry.status === "available")
+    return entry.description ?? entry.packageName;
+  return (
+    loomUpgradeHint(entry.error.details, dataDir)?.command ??
+    entry.error.message
+  );
 }
 function Description({ loaded }: { loaded: Loaded }) {
   const groups = visibleFields(loaded);
@@ -149,7 +152,7 @@ export function Explorer({
   async function launch() {
     if (lock.current) return;
     if (item?.status === "unavailable") {
-      setMessage(item.error.message);
+      setMessage(loomDescription(item, api.dataDir));
       return;
     }
     if (!loaded && !item) return;
@@ -295,13 +298,13 @@ export function Explorer({
       ) : (
         <box flexGrow={1} minHeight={0} marginTop={1} gap={1} overflow="hidden">
           {details ? (
-            <Line>
+            <text wrapMode="char">
               {item?.status === "unavailable"
-                ? item.error.message
+                ? plain(loomDescription(item, api.dataDir))
                 : preview.error
                   ? ""
                   : t.loading}
-            </Line>
+            </text>
           ) : matches.length ? (
             matches.slice(offset, offset + page).map((entry) => {
               const active = item === entry;
@@ -332,7 +335,7 @@ export function Explorer({
                     </Line>
                   </box>
                   <Line fg={color.muted}>
-                    {`  ${plain(loomDescription(entry))}`}
+                    {`  ${plain(loomDescription(entry, api.dataDir))}`}
                   </Line>
                 </box>
               );

@@ -242,7 +242,6 @@ interface Messages {
 }
 
 export interface Versions {
-  kernel: string;
   loom: string;
   declaration: string;
 }
@@ -273,7 +272,6 @@ Hello Loom needs no AI model setup and does not create or change your files.`;
   return `${introduction}
 
 ${versionTitle}
-IntLoom: ${versions.kernel}
 Hello Loom: ${versions.loom}
 ${formatLabel}: ${versions.declaration}`;
 }

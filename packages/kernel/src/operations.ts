@@ -72,6 +72,7 @@ export function applicationOperations(
     },
     loadLoom: (selection) => kernel.loadLoom(selection),
     acquireLoom: (input) => kernel.acquireLoom(input),
+    upgradeLoom: (input) => kernel.upgradeLoom(input),
     async listLooms(options) {
       if (!options.projectDir) await kernel.refreshLooms();
       return kernel.listLooms(options);

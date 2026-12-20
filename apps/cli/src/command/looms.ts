@@ -4,6 +4,8 @@ import type {
 } from "@intloom/kernel/protocol";
 import type { CommandContext } from "@stricli/core";
 import { buildCommand, buildRouteMap } from "@stricli/core";
+import { loomUpgradeHint } from "../i18n/common.ts";
+import { command as english } from "../i18n/en/command.ts";
 import { loomTarget } from "../selection.ts";
 import { clientFor } from "./client.ts";
 import {
@@ -20,6 +22,7 @@ import {
   cli,
   common,
   flag,
+  globalModulesDir,
   project,
 } from "./options.ts";
 import { perform, report, UsageError } from "./receipt.ts";
@@ -115,6 +118,14 @@ export const loom = buildRouteMap({
             ];
             for (const entry of entries) {
               if (entry.status === "unavailable") {
+                const upgrade = loomUpgradeHint(
+                  entry.error.details,
+                  flags.dataDir,
+                );
+                if (upgrade) {
+                  lines.push(upgrade.message, action(m.next, upgrade.command));
+                  continue;
+                }
                 lines.push(
                   `${entry.packageName}  ${m.unavailable}  ${entry.error.message}`,
                 );
@@ -146,6 +157,49 @@ export const loom = buildRouteMap({
               );
             return lines;
           });
+        });
+      },
+    }),
+    upgrade: buildCommand({
+      docs: {
+        brief: m.loomUpgrade,
+        customUsage: ["<NAME> [--global-modules-dir DIR] [--json]"],
+        fullDescription: m.upgradeOverview,
+      },
+      parameters: {
+        flags: { ...common, globalModulesDir },
+        positional: {
+          kind: "tuple",
+          parameters: [argument("NAME", m.upgradeTarget)],
+        },
+      },
+      func(
+        this: CommandContext,
+        flags: Common & { globalModulesDir?: string },
+        target: string,
+      ) {
+        return perform(this.process, "loom upgrade", flags, async (signal) => {
+          const name = await installedName(target);
+          const client = await clientFor(flags, signal);
+          if (!client.info.supportsLoomUpgrade) {
+            const { LoomError } = await import("@intloom/kernel/protocol");
+            throw new LoomError("load", english.restartToUpgrade, {
+              details: { reason: "upgrade-unsupported" },
+              info: cli(flags, "kernel", "restart"),
+            });
+          }
+          const result = await client.call("upgradeLoom", { name }, signal);
+          return report(
+            { ...flags, mark: "done" },
+            "loom upgrade",
+            result,
+            () => [
+              result.status === "upgraded"
+                ? `${m.upgraded}  ${name}  ${result.previousVersion} → ${result.version}`
+                : `${m.currentLoom}  ${name}@${result.version}`,
+              action(m.next, cli(flags, "loom", "info", name)),
+            ],
+          );
         });
       },
     }),

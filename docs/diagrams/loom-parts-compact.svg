@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" viewBox="0 0 336 418" width="336" height="418" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Checking a survey claim</title>
+<desc id="desc">A tool confirms that 8 out of 10 is 80%. AI checks who the article calls “users”. The report recommends specifying that 8 of the 10 trial participants would keep using the product.</desc>
+<style>
+  text { font: 16px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
+  .label, .focus { font-size: 17px; font-weight: 500 }
+  .sub { font-size: 16px; fill: #bdc7bf }
+  .mono, .key { font: 16px ui-monospace, Menlo, Consolas, monospace; fill: #bdc7bf }
+  .key, .focus { fill: #1ed63b }
+  .panel { fill: #1a1e1b; stroke: #616e64 }
+  .highlight { fill: #142b19; stroke: #1ed63b; stroke-width: 1.5 }
+  .arrow, .wire, .optional { stroke: #9ca79f; stroke-width: 1.7 }
+  .arrow, .optional { marker-end: url(#tip) }
+  .pass { stroke: #1ed63b; stroke-width: 2; marker-end: url(#success) }
+  .guide { stroke: #67746a; stroke-width: 1.4 }
+  .guide, .optional { stroke-dasharray: 4 5 }
+</style>
+<defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.85" fill="#323a34"/></pattern>
+  <marker id="tip" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#9ca79f" stroke-width="1.8" fill="none"/></marker>
+  <marker id="success" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#1ed63b" stroke-width="2" fill="none"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#111311"/>
+<rect width="100%" height="100%" fill="url(#dots)"/>
+<path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6" transform="translate(9 19)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="45" y="37" class="label" text-anchor="start">Article and survey</text>
+<path class="wire" d="M21 50V244" fill="none"/>
+<path class="arrow" d="M21 121H41" fill="none"/>
+<rect x="44" y="65" width="248" height="112" class="panel"/>
+<text x="62" y="92" class="label" text-anchor="start">Calculation tool</text>
+<rect x="62" y="106" width="13" height="21" fill="#1ed63b" stroke="#1ed63b"/>
+<rect x="82" y="106" width="13" height="21" fill="#1ed63b" stroke="#1ed63b"/>
+<rect x="102" y="106" width="13" height="21" fill="#1ed63b" stroke="#1ed63b"/>
+<rect x="122" y="106" width="13" height="21" fill="#1ed63b" stroke="#1ed63b"/>
+<rect x="142" y="106" width="13" height="21" fill="#1ed63b" stroke="#1ed63b"/>
+<rect x="162" y="106" width="13" height="21" fill="#1ed63b" stroke="#1ed63b"/>
+<rect x="182" y="106" width="13" height="21" fill="#1ed63b" stroke="#1ed63b"/>
+<rect x="202" y="106" width="13" height="21" fill="#1ed63b" stroke="#1ed63b"/>
+<rect x="222" y="106" width="13" height="21" fill="#1a1e1b" stroke="#9ca79f"/>
+<rect x="242" y="106" width="13" height="21" fill="#1a1e1b" stroke="#9ca79f"/>
+<text x="62" y="156" class="key" text-anchor="start">8 ÷ 10 = 80%</text>
+<path class="arrow" d="M21 244H41" fill="none"/>
+<rect x="44" y="192" width="248" height="104" class="panel"/>
+<text x="62" y="221" class="label" text-anchor="start">AI checks the wording</text>
+<text x="62" y="250" class="body" text-anchor="start">Who are the “users”?</text>
+<text x="62" y="276" class="sub" text-anchor="start">10 trial participants</text>
+<path class="wire" d="M292 121H315V244H292" fill="none"/>
+<path class="pass" d="M315 244V356H295" fill="none"/>
+<rect x="44" y="311" width="248" height="91" class="highlight"/>
+<text x="62" y="338" class="focus" text-anchor="start">Review report</text>
+<text x="62" y="364" class="body" text-anchor="start">8 of 10 trial users would</text>
+<text x="62" y="386" class="body" text-anchor="start">keep using the product.</text>
+</svg>

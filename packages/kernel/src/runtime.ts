@@ -22,6 +22,7 @@ import { npmAcquisition } from "./installations/acquire.ts";
 import {
   listLoomsSchema,
   type AcquireLoomInput,
+  type UpgradeLoomInput,
   type LocalLoomSelection,
   type ListLoomsOptions,
   type LoadedLocalLoom,
@@ -341,6 +342,10 @@ export async function openRuntime(
     acquireLoom(input: AcquireLoomInput) {
       ensureOpen();
       return trackStarting(npmPackages.acquire(input));
+    },
+    upgradeLoom(input: UpgradeLoomInput) {
+      ensureOpen();
+      return trackStarting(npmPackages.upgrade(input));
     },
     async effectiveSettings(scope: SettingsScope) {
       ensureOpen();

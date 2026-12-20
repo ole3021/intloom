@@ -1,0 +1,30 @@
+# Tracing Execution: history {#history}
+
+`history` shows what happened in order. To see whether the first Meeting Notes draft passed review, look at what followed `review`: did the Loom save immediately or go to `revise` first?
+
+## From Summary to Detail {#detail}
+
+```sh
+intloom history RUN_ID
+intloom history RUN_ID --json
+intloom history RUN_ID --failures
+intloom history RUN_ID --entry HISTORY_ID --json
+intloom history RUN_ID --exe EXE_ID --json
+```
+
+Text highlights key events. JSON lists ordered summaries under `result.entries`. Choose at most one of these options:
+
+- `--failures` keeps entries with `status` equal to `failed`. A negative review can be a normal business decision and may be absent here.
+- `--entry` takes a positive integer `historyId` from a summary and returns the recorded `result.entry.data`.
+- `--exe` takes an `exeId` and returns `result.execution`. Each time a Workflow step invokes its component, that invocation receives a new ID. Code tools called during an Agent execution appear under that Agent's `toolCalls`.
+
+A step can fail while transforming data or choosing the next step after the component has returned. Check the surrounding events, especially after a continuation. A successful retry leaves the earlier failure in history.
+
+## Check Model Usage {#usage}
+
+Find an entry in `result.entries` with `type` set to `agent-receipt`. For the first Meeting Notes review, look for `review` in `effort.step`. If you read that record with `--entry`, these fields are under `result.entry.data.facts`:
+
+- `model` identifies the model used. `effort.requested` is the level sent in the request. It can be absent when using the service default.
+- `effort.reported` and `usage.reasoningTokens` are the level and reasoning token count reported by the service. It may supply only some of these details. A reported `0` is a known count. A missing count is unknown.
+
+Use [state](state.md#usage) to check how many invocations reported each total. Remove inputs, answers, and sensitive details before sharing history.

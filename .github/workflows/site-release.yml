@@ -1,47 +1,63 @@
 name: Deploy · Website
-# No automatic triggers until preview and production acceptance are restored.
-on: workflow_dispatch
-permissions: {contents: read, actions: read}
+run-name: Deploy website · CI ${{ github.event.workflow_run.id || inputs.run_id }}
+on:
+  workflow_run:
+    workflows: [CI · Verify]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id: {required: true, type: string, description: Successful main CI run ID}
+permissions: {contents: read, actions: read, pull-requests: read}
+env:
+  RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
 jobs:
   select:
     name: Choose deployment target
-    # Paused; restore after site acceptance is implemented.
-    if: ${{ false }}
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'pull_request' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))))
     runs-on: ubuntu-24.04
-    permissions: {contents: read, actions: read, pull-requests: read}
     outputs:
       channel: ${{ steps.target.outputs.channel }}
       pr: ${{ steps.target.outputs.pr }}
-      sha: ${{ github.event.workflow_run.head_sha }}
-      version: ${{ steps.release.outputs.version }}
+      sha: ${{ steps.target.outputs.sha }}
+      artifact: ${{ steps.target.outputs.artifact }}
     steps:
       - uses: actions/checkout@v7
         with: {persist-credentials: false}
-      - uses: ./.github/actions/release-input
-        id: release
-        if: github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository
-        with: {unit: site, run-id: "${{ github.event.workflow_run.id }}"}
+      - uses: actions/setup-node@v7
+        with: {node-version-file: .node-version, package-manager-cache: false}
       - id: target
+        run: node .github/scripts/site-target.mjs >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN: ${{ github.event.workflow_run.id }}
-          SOURCE: ${{ github.event.workflow_run.event }}
-          SHA: ${{ github.event.workflow_run.head_sha }}
-          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
-          RELEASE: ${{ steps.release.outputs.enabled }}
+      - uses: ./.github/actions/download-npm-candidate
+        if: steps.target.outputs.npm
+        with: {run-id: "${{ env.RUN_ID }}", artifact: "${{ steps.target.outputs.npm }}"}
+      - name: Wait for this commit's planned npm releases
+        if: steps.target.outputs.npm
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.target.outputs.sha }}
         run: |
           set -euo pipefail
-          if [[ "$RELEASE" == true ]]; then echo "channel=production" >> "$GITHUB_OUTPUT"; exit; fi
-          [[ "$SOURCE" == pull_request ]] || exit 0
-          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" --jq '[.artifacts[] | select(.name=="site-pr" and (.expired|not))] | length')
-          [[ "$count" == 1 ]] || exit 0
-          gh run download "$RUN" -n site-pr -D "$RUNNER_TEMP/pr"
-          pr=$(cat "$RUNNER_TEMP/pr/pr-number")
-          [[ "$pr" =~ ^[1-9][0-9]*$ ]]
-          current=$(bash .github/scripts/site-preview-current.sh "$pr")
-          [[ "$current" == true ]] || exit 0
-          echo "channel=preview" >> "$GITHUB_OUTPUT"
-          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          plan="$RUNNER_TEMP/candidate/candidate.json"
+          jq -e --arg sha "$SHA" '.commit == $sha' "$plan" >/dev/null
+          planned=$(jq -c '[.packages[] | select(.publish) | "\(.name)@\(.version)"]' "$plan")
+          [[ "$planned" != '[]' ]] || exit 0
+          while true; do
+            missing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+              jq -sr --arg sha "$SHA" --argjson planned "$planned" '
+                ($planned - [.[][] | select(.draft == false and .target_commitish == $sha) | .tag_name])[]')
+            [[ -n "$missing" ]] || break
+            echo "Waiting for: $missing"
+            if (( SECONDS >= 1800 )); then echo "Timed out waiting for the releases above." >&2; exit 1; fi
+            sleep 30
+          done
   deploy:
     name: Deploy site
     needs: select
@@ -56,57 +72,67 @@ jobs:
       url: ${{ steps.deploy.outputs.url }}
     steps:
       - uses: actions/checkout@v7
-        with: {ref: "${{ needs.select.outputs.channel == 'production' && needs.select.outputs.sha || github.sha }}", persist-credentials: false}
+        # Only trusted main supplies scripts and the Wrangler configuration, including for previews.
+        with: {persist-credentials: false}
       - uses: actions/setup-node@v7
         with: {node-version-file: .node-version, package-manager-cache: false}
       - uses: actions/download-artifact@v8
-        with: {name: site-dist, path: apps/site/dist, run-id: "${{ github.event.workflow_run.id }}", github-token: "${{ github.token }}"}
+        with:
+          artifact-ids: ${{ needs.select.outputs.artifact }}
+          merge-multiple: true
+          path: apps/site/dist
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
       - name: Install pinned deployment tool outside the downloaded website
         working-directory: ${{ runner.temp }}
         run: npm install --prefix cf-tool --no-audit --no-fund wrangler@4.159.0
-      - id: deploy
+      - name: Check the current main or PR head again after approval
+        id: current
         env:
           GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.select.outputs.pr }}
+          SHA: ${{ needs.select.outputs.sha }}
+        run: node .github/scripts/site-target.mjs current >> "$GITHUB_OUTPUT"
+      - id: deploy
+        if: steps.current.outputs.current == 'true'
+        env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CHANNEL: ${{ needs.select.outputs.channel }}
           PR: ${{ needs.select.outputs.pr }}
           SHA: ${{ needs.select.outputs.sha }}
-          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
-          VERSION: ${{ needs.select.outputs.version }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/site-output.jsonl
         run: |
           set -euo pipefail
           tool="$RUNNER_TEMP/cf-tool/node_modules/.bin/wrangler"
           if [[ "$CHANNEL" == preview ]]; then
-            current=$(bash .github/scripts/site-preview-current.sh "$PR")
-            [[ "$current" == true ]] || exit 0
             GITHUB_SHA="$SHA" PULL_REQUEST_NUMBER="$PR" PULL_REQUEST_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$PR" \
-              "$tool" preview --config apps/site/wrangler.jsonc --name "pr-$PR" --tag "${SHA:0:12}" --message "PR #$PR"
+              "$tool" preview --config apps/site/wrangler.jsonc --ignore-base-config --name "pr-$PR" --tag "${SHA:0:12}" --message "PR #$PR"
             url=$(jq -ser 'map(select(.type == "preview")) | last.preview_urls[0] | select(type == "string")' "$WRANGLER_OUTPUT_FILE_PATH")
             deployment=$(jq -ser 'map(select(.type == "preview")) | last.deployment_id' "$WRANGLER_OUTPUT_FILE_PATH")
           else
-            current=$(gh api "repos/$GITHUB_REPOSITORY/contents/apps/site/package.json?ref=main" --jq .content | base64 -d | jq -r .version)
-            [[ "$current" == "$VERSION" ]] || exit 0
-            "$tool" deploy --config apps/site/wrangler.jsonc
+            "$tool" deploy --config apps/site/wrangler.jsonc --tag "${SHA:0:12}"
             url=$(jq -ser 'map(select(.type == "deploy")) | last.targets[0]' "$WRANGLER_OUTPUT_FILE_PATH")
             deployment=$(jq -ser 'map(select(.type == "deploy")) | last.version_id' "$WRANGLER_OUTPUT_FILE_PATH")
           fi
-          [[ "$url" == https://* ]]
+          [[ "$url" == https://* ]] || exit 1
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Site $CHANNEL · $SHA · $deployment · $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify deployed website
+        if: steps.deploy.outputs.url
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
           for attempt in 1 2 3 4 5; do
-            curl -fsSL --retry 4 --retry-all-errors -o "$RUNNER_TEMP/home.html" "${url%/}/"
-            if node apps/site/test/verify-cli-release.mjs "$RUNNER_TEMP/home.html"; then break; fi
+            if bash .github/scripts/verify-site.sh "$URL"; then exit 0; fi
             [[ "$attempt" -lt 5 ]] || exit 1
             sleep 5
           done
-          for path in /docs/ /zh/docs/ /looms; do curl -fsSL --retry 4 --retry-all-errors -o /dev/null "${url%/}$path"; done
-          curl -fsS --retry 4 --retry-all-errors "${url%/}/api/releases" | jq -e '.studio.version and .cli.version' >/dev/null
-          for platform in macos-arm64 macos-x64 windows-x64 linux-x64; do
-            target=$(curl -fsSI --retry 4 --retry-all-errors -o /dev/null -w '%{http_code} %{redirect_url}' "${url%/}/download/studio/$platform")
-            [[ "$target" == "302 $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/app-v"* ]]
-          done
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "Site $CHANNEL $VERSION · $SHA · $deployment · $url" >> "$GITHUB_STEP_SUMMARY"
-          if [[ "$CHANNEL" == preview ]]; then
-            gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success -f context='Site preview' -f target_url="$url"
-          fi
+      - name: Link the verified preview to the PR commit
+        if: steps.deploy.outputs.url && needs.select.outputs.channel == 'preview'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.select.outputs.sha }}
+          URL: ${{ steps.deploy.outputs.url }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success -f context='Site preview' -f target_url="$URL"

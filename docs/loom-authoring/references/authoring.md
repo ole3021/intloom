@@ -10,17 +10,13 @@ Write user-facing package descriptions and a README. Keep author tooling and fra
 
 ## 2. Prepare metadata and dependencies
 
-For a minimal source package in a new directory, use `intloom dev init ./my-loom --name @your-scope/my-loom`, then install its declared dependencies. The starter uses the default `LoomInput` and needs no model. The following example shows how to give a Loom its own public input.
+Create a new source package with `intloom dev init ./my-loom --name @your-scope/my-loom`. The starter uses the default `LoomInput` and needs no model. The following example replaces `prompt` with a required `nickname`.
 
-A minimal metadata example is:
+Merge these fields into `my-loom/package.json`. Keep the generated name, version, `private`, `type` and `dependencies` fields:
 
 ```json
 {
-  "name": "@your-scope/welcome-loom",
-  "version": "1.0.0",
-  "description": "Receive a personal greeting and a brief Intloom introduction.",
-  "private": true,
-  "type": "module",
+  "description": "Enter a nickname to receive a personal welcome to Intloom.",
   "scripts": {
     "typecheck": "intloom check",
     "build": "intloom build",
@@ -29,11 +25,11 @@ A minimal metadata example is:
 }
 ```
 
-Keep the starter's `@intloom/loom-sdk` dependency. If the CLI is local to your project, add `@intloom/cli` to `devDependencies`. See the [recommended layout and dependency rules](package.md#source-package). You do not need TypeScript, a `tsconfig.json` or compiler options to build.
+Keep `@intloom/loom-sdk` in `dependencies`. If the project supplies its own CLI, add a compatible `@intloom/cli` to `devDependencies`. Install dependencies from inside `my-loom`, for example with `npm install`. See the [recommended layout and dependency rules](package.md#source-package). You don't need to install TypeScript separately or supply a `tsconfig.json`.
 
 ## 3. Define a minimal Code
 
-Create `main.ts`:
+Replace `my-loom/main.ts` with:
 
 ```ts
 import { code, entry } from "@intloom/loom-sdk";
@@ -47,7 +43,7 @@ const greet = code({
   inputSchema,
   fn({ nickname }, context) {
     context.signal.throwIfAborted();
-    return `Hello, ${nickname}! Welcome to Intloom ${context.kernel.version}.`;
+    return `Hello, ${nickname}! Welcome to Intloom.`;
   },
   outputSchema: z.string(),
 });
@@ -55,16 +51,16 @@ const greet = code({
 export default entry({ inputSchema, exec: greet });
 ```
 
-Create `loom.yaml`:
+Update `my-loom/loom.yaml`:
 
 ```yaml
 schemaVersion: "0.6"
 name: Personal welcome
-description: Receive a friendly greeting and a short Intloom introduction.
+description: Enter a nickname to receive a personal welcome to Intloom.
 entry: ./main.ts
 ```
 
-The public input is `{ "nickname": "Ada" }`. The selected public schema parses it once before `fn`; the function returns a string directly. It needs neither a Workflow result wrapper nor a file artifact declaration. Async business work may use an async `fn` without changing the definition form.
+Update `my-loom/README.md` to describe the new input, `{ "nickname": "Ada" }`, and the greeting. The selected public schema parses the input once before `fn`; the function returns a string directly. It needs neither a Workflow result wrapper nor a file artifact declaration. Async business work may use an async `fn` without changing the definition form.
 
 Keep task I/O inside `fn`. The [entry](package.md#public-input) selects the public schema and optional adapter. Here the same schema also types `greet` for reuse as a Step. Use declared dependencies for external imports and ordinary relative imports for same-package helpers.
 
@@ -79,7 +75,7 @@ bun run typecheck
 bun run build
 ```
 
-If `intloom` is on your shell's `PATH`, you can also select a project explicitly:
+If `intloom` is on your shell's `PATH`, you can also run these commands from the parent directory of `my-loom`:
 
 ```sh
 intloom check ./my-loom
@@ -103,11 +99,13 @@ These are two definition-loading processes per preparation, separate from the Ty
 
 **Definition loading is not a sandbox.** Module top-level code runs during **both passes**, with each process's permissions, and can cause side effects; starting or closing a process does not undo filesystem/network activity. Only check trusted source and keep business I/O in execution functions. Neither pass is a Kernel RUN or proof of arbitrary runtime values, business correctness, future dependency environments or model reliability.
 
-Compiler stops at loading and reading the prepared output in the current environment. It does not install independently or call Kernel. After a successful build, the CLI can run the selected build through Kernel:
+Compiler stops at loading and reading the prepared output in the current environment. It does not install independently or call Kernel. After a successful build, run the following from the parent directory of `my-loom`:
 
 ```sh
 intloom run ./my-loom/dist --input '{"nickname":"Ada"}'
 ```
+
+Use the returned Run ID in `intloom result RUN_ID --value`. Once ready, the greeting should read `Hello, Ada! Welcome to Intloom.`
 
 For a project-local executable, the `start` script above runs it with `bun run start --input '{"nickname":"Ada"}'` from that project. Run is an explicit business operation; it does not automatically rebuild. Follow the [CLI guide](../../../apps/cli/README.md#run-a-loom) for input files, models, working directories and questions. The [Kernel library](../../../packages/kernel/README.md#code-runs) remains available for hosts. Rebuilding the same Loom at that path reuses its data. Desktop run integration is not implemented; see [status](status.md).
 

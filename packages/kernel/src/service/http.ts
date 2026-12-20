@@ -93,6 +93,7 @@ export async function listenKernel(options: ServerOptions) {
     port: address.port,
     kernelVersion: kernel.kernelVersion,
     protocolVersion: kernelProtocolVersion,
+    supportsLoomUpgrade: true,
     ...(kernel.globalModulesDir && {
       globalModulesDir: kernel.globalModulesDir,
     }),

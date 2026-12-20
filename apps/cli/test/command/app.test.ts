@@ -14,6 +14,7 @@ const commands = [
   "build",
   "loom list",
   "loom info",
+  "loom upgrade",
   "run",
   "receipt",
   "runs",

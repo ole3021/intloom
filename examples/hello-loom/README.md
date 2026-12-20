@@ -4,7 +4,7 @@ Hello Loom is Intloom's welcome Loom. Tell it what to call you, and it gives you
 
 ## What you provide
 
-Provide a nickname of up to 50 characters, such as **Ada**. Use one nonblank line. Surrounding spaces are ignored. You do not need to provide a file, select a folder or configure an AI model.
+Enter a nickname such as **Ada** on one line. After trimming surrounding whitespace, it must contain 1–50 Unicode code points. For example, 😀 counts as one, while a flag made from two regional indicators counts as two. You do not need to provide a file, select a folder or configure an AI model.
 
 ## What you receive
 
@@ -12,7 +12,7 @@ Provide a nickname of up to 50 characters, such as **Ada**. Use one nonblank lin
 - The current time and time zone of the computer running Intloom.
 - The nearby city and weather, when available.
 - A brief explanation of Intloom and how Looms help you complete tasks.
-- Version information for Intloom and Hello Loom.
+- The Hello Loom version and package format.
 
 The result is a text response. Hello Loom does not create or modify files.
 
@@ -24,4 +24,4 @@ Hello Loom requests nearby weather from wttr.in over HTTPS. The service sees the
 
 ## Availability
 
-This edition works with Intloom 0.6.0. No model account is required.
+Once installed, open the Intloom workspace, press `n` and search for **Hello Loom**. You can use it without a model account.

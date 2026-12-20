@@ -6,8 +6,8 @@
     en: Get a greeting and the local time.
     zh: 输入昵称，获得问候语和本地时间。
   input:
-    en: 'A nickname of up to 50 characters, for example {"nickname":"Ada"}.'
-    zh: '输入不超过 50 个字符的昵称，例如 {"nickname":"Ada"}。'
+    en: 'A one-line nickname, for example {"nickname":"Ada"}. Use 1–50 Unicode code points after trimming surrounding whitespace.'
+    zh: '输入一行昵称，例如 {"nickname":"Ada"}。去除首尾空白后，长度须为 1 至 50 个 Unicode 码点。'
   output:
     en: A greeting, local time, nearby weather when available, and a short introduction to Intloom.
     zh: 一段包含问候、本地时间和 Intloom 简介的文字。能获取天气时，也会带上附近天气。

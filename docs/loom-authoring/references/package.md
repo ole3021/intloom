@@ -42,7 +42,7 @@ Import JSON data from a dedicated file, such as `import settings from "./setting
 - `name` is the complete npm package identity; `version` is that package's own semantic version.
 - `type` is `"module"`.
 - `description` is a short explanation of the capability for users, not its framework implementation.
-- `dependencies` contains packages required by emitted JavaScript **or public declarations**, including business libraries and child Looms.
+- `dependencies` contains packages required by emitted JavaScript **or public declarations**, including the SDK and any business libraries they reference.
 - `devDependencies` contains author tools. When using the CLI, declare `@intloom/cli` here if the project supplies its own CLI. The CLI owns its Compiler dependency; the Loom does not need to declare Compiler as well.
 - A centrally or globally supplied CLI can replace that local tool dependency. It cannot replace an SDK dependency needed to resolve imports in the author's source or published declarations.
 - Use installable package versions or URLs for distributable dependencies, not workspace-only paths.
@@ -84,7 +84,7 @@ In `loom.yaml`, `entry`, `agent` and `fromEntryInput` must start with `./` and p
 ```yaml
 schemaVersion: "0.6"
 name: Personal welcome
-description: Receive a friendly greeting and a short Intloom introduction.
+description: Enter a nickname to receive a personal welcome to Intloom.
 entry: ./main.ts
 ```
 
@@ -95,6 +95,8 @@ The compiled `loom.json` includes the permission summary for inspection before e
 ## Public input
 
 Use `entry()` to type the public schema, optional adapter and selected Code, Agent or Workflow together. The `entry` field in `loom.yaml` selects this export. Without a custom schema, callers supply `LoomInput`, with optional `prompt`, `files` and `folders`. A custom schema replaces that structure completely.
+
+If Code needs a file or directory, include the path in the public input. The CLI sets `files` with `--file` and `folders` with `--folder`. For Code and Workflow entries, Kernel checks and records separate attachments from `--attach-file` and `--attach-dir` as `inputResources`. They don't populate the public input, and the SDK exposes no attachment list in the execution context.
 
 ```ts
 import { code, entry } from "@intloom/loom-sdk";
@@ -111,11 +113,11 @@ The caller submits `z.input<typeof schema>`. Kernel parses it once and awaits th
 
 You can also export a bare component. A bare Code or Agent can use an exported `inputSchema` in the same module, including a re-export. A bare Workflow uses `workflow(schema)`. It may re-export that same schema as `inputSchema` for consumers. In this form, `fromEntryInput: ./src/adapt.ts#adapt` in YAML can select a separate adapter. Compiler rejects conflicting declarations. In both forms, it checks the adapter's parameter and awaited result against the public schema and target without invoking the function. An explicit Step schema can guard a dynamic value at runtime. Test actual data, including any untyped JavaScript, in a Run.
 
-The same public input contract applies to client invocations and cross-Loom calls. Do not create a private cross-package input protocol or import another Loom's internal functions instead of its public entry.
+Clients use the Loom's public input contract. The planned cross-Loom call would use that same contract. Cross-Loom execution is unavailable; avoid relying on another Loom's internal functions or inventing a private input protocol.
 
 ### Describe the input and deliver a result
 
-Use `inputDescription` for static text and controls. This example sends the model only the task and returns the caller's reference alongside the reply.
+Use `inputDescription` for static text and controls. This example sends the model only the task and returns the caller's reference alongside the reply. The business reference is independent of the `requestId` used to look up a submission receipt.
 
 ```ts
 import { agent, entry, type InputDescription } from "@intloom/loom-sdk";
@@ -127,7 +129,7 @@ const inputSchema = z.object({
 });
 const inputDescription = {
   fields: {
-    reference: { label: "Request ID", placeholder: "A-12" },
+    reference: { label: "Case number", placeholder: "A-12" },
     task: { control: "multiline", description: "Describe the decision." },
   },
 } satisfies InputDescription<typeof inputSchema>;

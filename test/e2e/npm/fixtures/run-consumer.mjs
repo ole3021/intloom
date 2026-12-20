@@ -113,6 +113,7 @@ try {
   assert.match(result.value, /Offline City/);
   assert.ok(result.value.includes("Ada"));
   assert.ok(result.value.includes(`Hello Loom: ${loom.version}`));
+  assert.doesNotMatch(result.value, /Intloom[:：]|\bIntloom\s+v?\d+\./i);
 } finally {
   await hello.stop();
 }

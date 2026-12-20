@@ -11,6 +11,7 @@ import type {
   RunState,
 } from "@intloom/kernel/protocol";
 import { locale } from "../i18n/resolve.ts";
+import { common } from "../i18n/common.ts";
 import { effortText } from "./effort.ts";
 import { errorText } from "./errors.ts";
 import { messages as m } from "./messages.ts";
@@ -119,10 +120,13 @@ export function stateText(
   return lines;
 }
 
-function preview(text: string, command: string) {
-  if (text.length <= 640 && text.split("\n").length <= 8) return text;
+function preview(text: string, command: string): Line[] {
+  if (text.length <= 640 && text.split("\n").length <= 8) return [text];
   const start = text.split("\n", 8).join("\n").slice(0, 640);
-  return `${start}…\n${m.moreChars({ count: text.length - start.length })}  ${command}`;
+  return [
+    `${start}…`,
+    action(m.moreChars({ count: text.length - start.length }), command),
+  ];
 }
 
 export function outcomeText(
@@ -144,6 +148,8 @@ export function outcomeText(
     );
   else if (!field && value !== undefined) {
     const delivered = readLoomOutcome(value);
+    if (delivered && status.reason === "completed" && !files.length)
+      lines.push(common.noDelivery);
     const body = delivered
       ? [
           delivered.summary,
@@ -155,7 +161,7 @@ export function outcomeText(
       : typeof value === "string"
         ? value
         : JSON.stringify(value);
-    lines.push(preview(body, cli(flags, "result", runId, "--value")));
+    lines.push(...preview(body, cli(flags, "result", runId, "--value")));
   }
   if (field === "files" || (!field && files.length)) {
     lines.push(m.fileCount({ count: files.length }));
@@ -166,7 +172,10 @@ export function outcomeText(
       );
     if (visible.length < files.length)
       lines.push(
-        `${m.moreFiles({ count: files.length - visible.length })}  ${cli(flags, "result", runId, "--files")}`,
+        action(
+          m.moreFiles({ count: files.length - visible.length }),
+          cli(flags, "result", runId, "--files"),
+        ),
       );
   }
   if (field === "outputs" || (!field && outputs.status !== "none")) {
@@ -185,7 +194,10 @@ export function outcomeText(
       lines.push(`  ${issue.name}  ${issue.reason}  ${issue.path}`);
     if (!field && outputs.issues.length > 3)
       lines.push(
-        `${m.moreIssues({ count: outputs.issues.length - 3 })}  ${cli(flags, "result", runId, "--outputs")}`,
+        action(
+          m.moreIssues({ count: outputs.issues.length - 3 }),
+          cli(flags, "result", runId, "--outputs"),
+        ),
       );
   }
   if (!field && status.reason === "failed")
@@ -348,7 +360,16 @@ export function historyText(
   );
   if (count)
     visible.push(
-      `${m.moreRecords({ count })}  ${cli(flags, "history", runId, ...(flags.failures ? ["--failures"] : []), "--json")}`,
+      action(
+        m.moreRecords({ count }),
+        cli(
+          flags,
+          "history",
+          runId,
+          ...(flags.failures ? ["--failures"] : []),
+          "--json",
+        ),
+      ),
     );
   if (failure)
     visible.push(

@@ -3,8 +3,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parseDocument } from "yaml";
 import { checksFor } from "../../.github/scripts/ci-scope.mjs";
+import { siteTarget } from "../../.github/scripts/site-target.mjs";
 
-test("CI verifies pushes and PRs, gates npm publishing, and keeps Studio and website deployment paused", () => {
+test("CI gates npm publishing and website deployment and keeps Studio paused", () => {
   // biome-ignore lint/suspicious/noTemplateCurlyInString: GitHub Actions expressions are literal YAML values.
   const paused = "${{ false }}";
   const directory = new URL("../../.github/workflows/", import.meta.url);
@@ -36,6 +37,11 @@ test("CI verifies pushes and PRs, gates npm publishing, and keeps Studio and web
       assert.deepEqual(workflow.on.push.branches, ["**"]);
       assert.deepEqual(workflow.on.pull_request.branches, ["main"]);
       assert.deepEqual(workflow.permissions, { contents: "read" });
+      const site = workflow.jobs.site.steps.at(-1);
+      assert.equal(site.uses, "actions/upload-artifact@v7");
+      assert.equal(site.with.name, "site-dist");
+      assert.equal(site.with.path, "apps/site/dist");
+      assert.equal(site.with["if-no-files-found"], "error");
       assert.match(
         workflow.jobs.checks.name,
         /'Branch checks' \|\| 'Merge checks'/,
@@ -60,6 +66,29 @@ test("CI verifies pushes and PRs, gates npm publishing, and keeps Studio and web
           job,
         );
       }
+    } else if (name === "site-release.yml") {
+      assert.deepEqual(workflow.on.workflow_run, {
+        workflows: ["CI · Verify"],
+        types: ["completed"],
+      });
+      assert.equal(workflow.on.workflow_dispatch.inputs.run_id.required, true);
+      const { select, deploy } = workflow.jobs;
+      assert.match(select.if, /github\.ref == 'refs\/heads\/main'/);
+      assert.match(select.if, /workflow_run\.conclusion == 'success'/);
+      assert.equal(deploy.needs, "select");
+      assert.equal(deploy.steps[0].with.ref, undefined);
+      const download = deploy.steps.find(
+        (step) => step.uses === "actions/download-artifact@v8",
+      );
+      assert.match(
+        download.with["artifact-ids"],
+        /needs\.select\.outputs\.artifact/,
+      );
+      assert.equal(download.with.path, "apps/site/dist");
+      assert.match(
+        deploy.steps.find((step) => step.id === "deploy").if,
+        /steps\.current\.outputs\.current == 'true'/,
+      );
     } else if (name === "publish-package.yml") {
       assert.deepEqual(Object.keys(workflow.on), ["workflow_call"]);
       assert.equal(workflow.jobs.publish.environment, "npm");
@@ -92,6 +121,72 @@ test("CI verifies pushes and PRs, gates npm publishing, and keeps Studio and web
       }
     }
   }
+});
+
+test("site deployment accepts a current main merge or an open same-repository PR", () => {
+  const repo = "owner/project";
+  const sha = "a".repeat(40);
+  const run = {
+    path: ".github/workflows/verify.yml",
+    head_repository: { full_name: repo },
+    conclusion: "success",
+    event: "push",
+    head_branch: "main",
+    head_sha: sha,
+  };
+  const pull = {
+    number: 8,
+    state: "closed",
+    base: { ref: "main", repo: { full_name: repo } },
+    head: { sha, repo: { full_name: repo } },
+    merged_at: "2026-01-01T00:00:00Z",
+    merge_commit_sha: sha,
+  };
+  const site = { name: "site-dist", id: 12, expired: false };
+  const artifacts = [site];
+  const main = { object: { sha } };
+  const responses = {
+    "actions/runs/1": run,
+    "actions/runs/1/artifacts": { artifacts },
+    "git/ref/heads/main": main,
+    [`commits/${sha}/pulls`]: [pull],
+    "pulls/8": pull,
+  };
+  const select = (manual = false) =>
+    siteTarget({ repo, runId: "1", manual }, (path) => responses[path]);
+
+  assert.deepEqual(select(), {
+    channel: "production",
+    sha,
+    artifact: site.id,
+    npm: undefined,
+  });
+  artifacts.push({ name: "npm-candidate", id: 13, expired: false });
+  assert.equal(select(true).npm, 13);
+  main.object.sha = "b".repeat(40);
+  assert.equal(select(), undefined);
+  assert.throws(() => select(true), /no longer matches/);
+  main.object.sha = sha;
+  pull.merged_at = null;
+  assert.throws(() => select(), /merged PR/);
+
+  run.event = "pull_request";
+  run.pull_requests = [{ number: 8, base: pull.base, head: { sha } }];
+  assert.equal(select(), undefined);
+  pull.state = "open";
+  assert.deepEqual(select(), { channel: "preview", pr: 8, sha, artifact: 12 });
+  assert.throws(() => select(true));
+  pull.head.repo.full_name = "fork/project";
+  assert.equal(select(), undefined);
+  pull.head.repo.full_name = repo;
+  pull.head.sha = "c".repeat(40);
+  assert.equal(select(), undefined);
+  site.expired = true;
+  assert.throws(() => select(), /Expired/);
+  artifacts.shift();
+  assert.equal(select(), undefined);
+  run.conclusion = "failure";
+  assert.throws(() => select());
 });
 
 test("check scope isolates Docs and experiments and runs regression on product and shared changes", () => {

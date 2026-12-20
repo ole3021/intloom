@@ -1,0 +1,36 @@
+# ExecutionInfo, CodeContext, and AgentContext {#context}
+
+Kernel supplies `CodeContext` as the second argument to `fn` and `AgentContext` to the dynamic `instructions` callback. Both extend the readonly `ExecutionInfo` fields below.
+
+## Shared ExecutionInfo {#info}
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `mode` | `"run"` | Current execution mode |
+| `runId` | `string` | Task identity, retained on continuation |
+| `stepName?` | `string` | Workflow position when applicable |
+| `startedAt` | `string` | Original Run start time in ISO format, unchanged on continuation |
+| `workDir` | `string` | Absolute business working directory |
+| `tempDir` | `string` | Run-specific scratch directory, subject to cleanup |
+
+For a standalone Loom, a Run selection takes precedence over the saved directory. Otherwise Kernel allocates a directory unless `requireWorkDir` prevents it. A project Loom uses its project root. See [loom.yaml](loom-yaml.md#fields).
+
+## CodeContext {#code}
+
+| Additional field | Contents |
+| --- | --- |
+| `exeId` | ID of this invocation. A retry gets a new one. Tools share their Agent's ID |
+| `kernel` | `KernelInfo` with framework `version` |
+| `loom` | `LoomInfo` with actual package `name`, `version`, and declaration `schemaVersion` |
+| `runtime` | `ExecutionRuntimeInfo` with string fields `locale`, `timeZone`, `platform`, `arch`, `nodeVersion` |
+| `signal` | `AbortSignal` for cancellation |
+| `fs`, `process` | [File operations](fs.md) and [managed commands](process.md) |
+| `storage`, `user` | [Business storage](storage.md) and [questions](ask.md) |
+
+`runtime` describes the Kernel process. EXE metadata separately describes the worker or model adapter. `kernel` exposes version information only. There is no `context.exec`, `context.reject`, or `context.scope`.
+
+## AgentContext {#agent}
+
+`AgentContext` adds the final `prompt: string` to `ExecutionInfo`. Instructions are resolved before the EXE begins, so this callback has no `exeId` or Code tools. For operations the model may request, declare [Code tools](tools.md).
+
+Entry adapters, Step transforms, and Zod callbacks receive their own documented arguments. They don't receive these contexts. For directory and date choices, see [Using Context](../develop/context.md).

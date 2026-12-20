@@ -32,9 +32,9 @@ The reference files own the contract. The [Agent authoring skill](SKILL.md) uses
 - **Code:** a definition object whose `fn` performs business work.
 - **Agent:** an author definition assembled into an executable agent by the Kernel using host configuration.
 - **Workflow:** an ordered, branching process coordinated by the Kernel Runtime.
-- **Step:** a named position in a Workflow, targeting Code/Agent, another same-package Workflow, or another Loom's public entry.
-- **RUN:** one invocation of a Loom. Same-package Workflows share it; a cross-Loom call creates a child RUN.
-- **EXE:** one actual Code or Agent execution. Workflows and step transformations do not create their own EXEs.
+- **Step:** a named position in a Workflow. The current implementation accepts a Code or Agent in the same package. Nested Workflows and calls to another Loom are planned.
+- **RUN:** one accepted invocation of a Loom. All Steps in a Workflow share its RUN.
+- **EXE:** one invocation of a Code or Agent entry or Step. An Agent's Code tools share its EXE. Workflow coordination and Step transforms have no EXEs of their own.
 
 ## Who reads what?
 

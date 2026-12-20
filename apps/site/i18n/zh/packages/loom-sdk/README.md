@@ -4,7 +4,7 @@
 
 ## 创建问候语 {#create-a-greeting}
 
-在空目录中开始，确保能从终端运行 `intloom`。这个示例无需模型。
+先确认能从终端运行 Intloom CLI，再进入一个空目录。这个示例无需模型。
 
 ```sh
 npm init -y

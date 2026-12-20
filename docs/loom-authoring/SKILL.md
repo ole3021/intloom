@@ -11,14 +11,14 @@ This is a coding-agent workflow, not a runtime Agent definition or a Skill that 
 
 ## Load only the relevant reference
 
-Read [implementation status](references/status.md) first. Then load the files needed for the task:
+Read [implementation status](references/status.md) first. Then consult the references needed for the task:
 
 - [Package and declaration](references/package.md): metadata, public input, dependency ownership, README and resources.
 - [Code, Agent and Workflow](references/components.md): definition semantics, schemas, step control and data flow.
 - [Execution model](references/runtime.md): package resolution, RUN/EXE boundaries, directories, results and recovery.
 - [Authoring and verification](references/authoring.md): a minimal design example, CLI commands and delivery checks.
 
-These files are the canonical contract shared with the human documentation. Do not copy a second definition into this skill or infer new APIs from legacy tutorials.
+These references are the canonical contract shared with the human documentation. Do not copy a second definition into this skill or infer new APIs from legacy tutorials.
 
 ## Workflow
 
@@ -54,7 +54,7 @@ Preserve unrelated work and agreed package identities/versions. A request to doc
 
 Use existing compatible `intloom check` and `intloom build` commands. Resolve real diagnostics at their owner rather than teaching a second Compiler rule. Checking imports top-level code and is not a security sandbox or business RUN.
 
-For an authorized actual Run, use `intloom run` with an explicit built directory or `--package NAME` to select an existing installation. A positional standalone npm name or exact version authorizes [acquisition in the Kernel's global prefix](../../apps/cli/README.md#run-a-loom). No form builds the source before running. Unlike checking, running executes business functions and can invoke services or write files.
+For an authorized Run, use `intloom run` with an explicit build directory or `--package NAME` to select an existing installation. The CLI checks positional targets for a matching local path first. If the target resolves to a standalone npm package name or exact version, it authorizes [acquisition in the Kernel's global prefix](../../apps/cli/README.md#run-a-loom). No form builds the source before running. Running executes business functions and can invoke services or write files.
 
 Follow the verification reference: types/definitions, deterministic business tests, fresh output, independent archive/declaration consumption and actual compatible Kernel execution are separate evidence. Live model/service and platform verification must be reported separately. Check the package's user README and included files as part of the actual output.
 

@@ -1,8 +1,26 @@
 import { locale } from "./resolve.ts";
+import { commandLine } from "../operations/quote.ts";
 import { common as english } from "./en/common.ts";
 
 export const common =
   locale === "zh-CN" ? (await import("./zh-CN/common.ts")).common : english;
+
+export function loomUpgradeHint(details: unknown, dataDir?: string) {
+  if (
+    details &&
+    typeof details === "object" &&
+    "reason" in details &&
+    details.reason === "incompatible-loom" &&
+    "name" in details &&
+    typeof details.name === "string" &&
+    "version" in details &&
+    typeof details.version === "string"
+  )
+    return {
+      message: common.incompatible(details.name, details.version),
+      command: commandLine(dataDir, "loom", "upgrade", details.name),
+    };
+}
 
 export function busyMessage(details: unknown) {
   if (
@@ -25,11 +43,13 @@ export function busyMessage(details: unknown) {
   }
 }
 
-export function describeError(error: unknown): string {
+export function describeError(error: unknown, dataDir?: string): string {
   if (!(error instanceof Error)) return String(error);
   if ("details" in error) {
     const busy = busyMessage(error.details);
     if (busy) return busy;
+    const upgrade = loomUpgradeHint(error.details, dataDir);
+    if (upgrade) return `${upgrade.message}\n${upgrade.command}`;
   }
   return "localizedMessage" in error
     ? String(error.localizedMessage)

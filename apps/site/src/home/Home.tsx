@@ -100,7 +100,7 @@ export default function Home() {
               <em className="square-stop">{copy.faqHeading[1]}</em>
             </h2>
             <p>{copy.faqIntro}</p>
-            <TerminalLink href="/docs/loom-authoring/references/authoring">
+            <TerminalLink href="/docs/develop/first-loom">
               {copy.faqGuide}
             </TerminalLink>
           </div>
@@ -123,9 +123,11 @@ export default function Home() {
         </div>
       </section>
       <section className="closing">
-        <h2 lang="en">
-          Stay in <em className="square-stop">the loom</em>
-        </h2>
+        <div className="closing-title">
+          <h2 lang="en">
+            Stay in <em className="square-stop">the loom</em>
+          </h2>
+        </div>
         <div className="textlinks">
           <TerminalLink href="/looms">{copy.looms}</TerminalLink>
           <TerminalLink href="/docs/">{copy.docs}</TerminalLink>

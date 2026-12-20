@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="zh" viewBox="0 0 720 398" width="720" height="398" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">从快照开始订阅后续事件</title>
+<desc id="desc">同一个 SQLite 事务更新历史和当前记录。快照包含状态、修订号和游标。客户端从游标之后继续接收事件，按 Run ID 单独读取结果。</desc>
+<style>
+  text { font: 17px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
+  .label, .focus { font-size: 18px; font-weight: 500 }
+  .sub { font-size: 16px; fill: #bdc7bf }
+  .mono, .key { font: 16px ui-monospace, Menlo, Consolas, monospace; fill: #bdc7bf }
+  .key, .focus { fill: #1ed63b }
+  .panel { fill: #1a1e1b; stroke: #616e64 }
+  .highlight { fill: #142b19; stroke: #1ed63b; stroke-width: 1.5 }
+  .arrow, .wire, .optional { stroke: #9ca79f; stroke-width: 1.7 }
+  .arrow, .optional { marker-end: url(#tip) }
+  .pass { stroke: #1ed63b; stroke-width: 2; marker-end: url(#success) }
+  .guide { stroke: #67746a; stroke-width: 1.4 }
+  .guide, .optional { stroke-dasharray: 4 5 }
+</style>
+<defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.85" fill="#323a34"/></pattern>
+  <marker id="tip" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#9ca79f" stroke-width="1.8" fill="none"/></marker>
+  <marker id="success" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#1ed63b" stroke-width="2" fill="none"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#111311"/>
+<rect width="100%" height="100%" fill="url(#dots)"/>
+<path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6" transform="translate(24 27)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="62" y="45" class="body" text-anchor="start">步骤提交、回答或文件回执</text>
+<path class="arrow" d="M358 39H416" fill="none"/>
+<path d="M3 6a9 4 0 1 0 18 0A9 4 0 1 0 3 6v12a9 4 0 1 0 18 0V6M3 12a9 4 0 1 0 18 0" transform="translate(432 27)" fill="none" stroke="#1ed63b" stroke-width="1.7"/>
+<text x="467" y="45" class="focus" text-anchor="start">同一个 SQLite 事务</text>
+<path class="arrow" d="M546 63V80H176V102" fill="none"/>
+<path class="arrow" d="M546 80V102" fill="none"/>
+<g class="node">
+<rect x="22" y="105" width="308" height="72" class="panel"/>
+<path d="M1 12Q12-4 23 12 12 28 1 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0" transform="translate(34 117)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="66" y="135" class="label" text-anchor="start">快照</text>
+<text x="36" y="161" class="sub" text-anchor="start">状态、修订号和游标</text>
+</g>
+<g class="node">
+<rect x="390" y="105" width="308" height="72" class="panel"/>
+<path d="M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 7v6l3 2" transform="translate(402 117)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="434" y="135" class="label" text-anchor="start">历史</text>
+<text x="404" y="161" class="sub" text-anchor="start">按顺序记录的事件与详情</text>
+</g>
+<path class="guide" d="M176 177V198H360V226" fill="none"/>
+<text x="189" y="237" class="sub" text-anchor="middle">已记录的事件</text>
+<text x="531" y="237" class="sub" text-anchor="middle">订阅后续事件</text>
+<path class="wire" d="M75 268H360" fill="none"/>
+<path class="pass" d="M360 268h332.5" fill="none"/>
+<circle cx="75" cy="268" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<circle cx="170" cy="268" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<circle cx="265" cy="268" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<circle cx="455" cy="268" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<circle cx="550" cy="268" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<circle cx="645" cy="268" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<path d="M360 235v50" stroke="#1ed63b" stroke-width="2"/>
+<rect x="354" y="262" width="12" height="12" class="highlight"/>
+<text x="360" y="310" class="key" text-anchor="middle">快照游标</text>
+<path d="M3 5h18v15H3zM7 9l3 3-3 3M13 15h4" transform="translate(127 346)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="168" y="364" class="mono" text-anchor="start">Run ID</text>
+<path class="arrow" d="M251 358H317" fill="none"/>
+<text x="341" y="364" class="label" text-anchor="start">单独读取任务结果</text>
+</svg>

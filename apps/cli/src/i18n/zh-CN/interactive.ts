@@ -201,7 +201,7 @@ export const interactive = {
   providerKeys: "m 模型   a 授权   x 删除",
   noProviders: "添加实例后即可选择模型。",
   "new": "n 新建",
-  noLooms: "此范围没有已安装的 Loom。",
+  noLooms: "此范围未发现兼容的 Loom。",
   noMatches: "没有匹配的 Loom。",
   close: ". 关闭",
   scroll: "↑↓ 滚动",

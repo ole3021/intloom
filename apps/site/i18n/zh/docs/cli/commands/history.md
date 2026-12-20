@@ -1,0 +1,30 @@
+# 追查执行过程：history {#history}
+
+`history` 按发生顺序显示任务记录。要知道 Meeting Notes 的初稿有没有通过复核，可以查找 `review` 之后是直接保存，还是先进入 `revise`。
+
+## 从摘要找到详情 {#detail}
+
+```sh
+intloom history RUN_ID
+intloom history RUN_ID --json
+intloom history RUN_ID --failures
+intloom history RUN_ID --entry HISTORY_ID --json
+intloom history RUN_ID --exe EXE_ID --json
+```
+
+文本突出关键事件。JSON 中的 `result.entries` 按顺序列出摘要。以下三个选项每次只能选一个：
+
+- `--failures` 只保留 `status` 为 `failed` 的记录。复核判定不合格可能属于正常的业务结果，未必会出现在这里。
+- `--entry` 使用摘要里的正整数 `historyId`，读取当时记录的 `result.entry.data`。
+- `--exe` 使用 `exeId` 读取 `result.execution`。Workflow 步骤每次调用组件都会产生新的执行编号。Agent 执行期间调用的 Code 工具记在该 Agent 的 `toolCalls` 中。
+
+组件返回之后，步骤还可能在整理数据或选择下一步时失败。核对前后记录，尤其是续跑过的任务。一次续跑成功后，之前的失败仍然留在历史中。
+
+## 核对模型用量 {#usage}
+
+在 `result.entries` 中找到 `type` 为 `agent-receipt` 的记录。要核对 Meeting Notes 的第一次复核，找 `effort.step` 为 `review` 的那一条。用 `--entry` 单独查询时，以下字段在 `result.entry.data.facts` 中：
+
+- `model` 是使用的模型。`effort.requested` 是请求中指定的推理强度，采用服务默认值时可以省略。
+- `effort.reported` 是服务报告的强度，`usage.reasoningTokens` 是服务报告的推理用量。服务可能只提供其中一部分。`0` 是已知数值，缺省表示未知。
+
+如需查看各项用量覆盖了多少次调用，请用 [state](/zh/docs/cli/commands/state#usage)。分享记录前请删去输入、回答和其他敏感信息。

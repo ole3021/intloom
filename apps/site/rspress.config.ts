@@ -2,6 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "@rspress/core";
+import { authoringDownloads } from "./config/authoring.ts";
 import { parseCatalog } from "./config/catalog.ts";
 import { documentation, readingFiles, repository } from "./config/docs.ts";
 import { indexSitePages } from "./config/search.ts";
@@ -46,12 +47,7 @@ export default defineConfig({
   markdown: { link: { checkDeadLinks: { excludes: ["package.json"] } } },
   themeConfig: {
     darkMode: "force-dark",
-    sidebar: Object.fromEntries(
-      ["/docs/", "/examples/", "/packages/", "/apps/cli/"].flatMap((prefix) => [
-        [prefix, docs.sidebar],
-        [`/zh${prefix}`, zhDocs.sidebar],
-      ]),
-    ),
+    sidebar: { ...docs.sidebar, ...zhDocs.sidebar },
   },
   builderConfig: {
     server: { host: "127.0.0.1", publicDir: false, htmlFallback: false },
@@ -71,12 +67,20 @@ export default defineConfig({
       },
     },
     output: {
-      copy: manifestPackages.flatMap((pkg) =>
-        ["", "zh/"].map((prefix) => ({
-          from: resolve(repository, "packages", pkg, "package.json"),
-          to: `${prefix}packages/${pkg}/package.json`,
-        })),
-      ),
+      copy: [
+        { from: resolve(repository, "docs/diagrams"), to: "docs/diagrams" },
+        {
+          from: resolve(site, "i18n/zh/docs/diagrams"),
+          to: "zh/docs/diagrams",
+        },
+        ...manifestPackages.flatMap((pkg) =>
+          ["", "zh/"].map((prefix) => ({
+            from: resolve(repository, "packages", pkg, "package.json"),
+            to: `${prefix}packages/${pkg}/package.json`,
+          })),
+        ),
+        ...authoringDownloads,
+      ],
     },
     tools: {
       rspack: {

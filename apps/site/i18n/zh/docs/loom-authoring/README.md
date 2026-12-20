@@ -32,9 +32,9 @@
 - **Code** 是定义对象，由其中的 `fn` 执行业务逻辑。
 - **Agent** 是作者提供的定义，Kernel 依据宿主配置将其组装成可执行的智能体。
 - **Workflow** 是由 Kernel Runtime 协调的有序流程，可以包含分支。
-- **Step** 是 Workflow 中有名称的位置，目标可以是 Code、Agent、同一个包内的另一个 Workflow，或另一个 Loom 的公开入口。
-- **RUN** 指一次 Loom 调用。同包内的 Workflow 共用该 RUN，跨 Loom 调用会创建子 RUN。
-- **EXE** 指一次实际的 Code 或 Agent 执行。Workflow 和步骤转换本身不生成 EXE。
+- **Step** 是 Workflow 中有名称的步骤。当前只能调用同包的 Code 或 Agent。嵌套 Workflow 和跨 Loom 调用仍在规划中。
+- **RUN** 指一次已受理的 Loom 调用。一个 Workflow 的所有步骤都属于同一个 RUN。
+- **EXE** 记录入口或步骤对 Code 或 Agent 的一次调用。Agent 调用的 Code 工具共用它的 EXE。Workflow 编排和步骤转换本身不生成 EXE。
 
 ## 不同读者应该看什么？ {#who-reads-what}
 

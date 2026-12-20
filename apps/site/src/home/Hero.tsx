@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { IconTools } from "@tabler/icons-react";
+import { IconTerminal2 } from "@tabler/icons-react";
 import kernelPackage from "../../../../packages/kernel/package.json";
 import { helloCommand, homeCopy, subtitleText } from "../../content/home.ts";
 import { useSiteLanguage } from "../site.ts";
@@ -33,12 +33,10 @@ export function Hero() {
     <>
       <div className="notice">
         <span>
-          <IconTools size={14} aria-hidden="true" />
-          {zh
-            ? "开发中，尚不适合生产环境。"
-            : "In development. Not ready for production."}
+          <IconTerminal2 size={14} aria-hidden="true" />
+          {copy.availability}
         </span>
-        <span className="dev-status">STATUS / PREVIEW</span>
+        <span>macOS / Linux</span>
       </div>
       <section className="hero" ref={hero} aria-labelledby="hero-heading">
         <canvas ref={canvas} aria-hidden="true" tabIndex={-1} />

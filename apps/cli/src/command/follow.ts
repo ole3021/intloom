@@ -56,6 +56,8 @@ export async function follow(runId: string, dataDir?: string) {
     const result = read.outcome;
     const business = readLoomOutcome(result.value);
     if (business) {
+      if (result.status.reason === "completed" && !result.files.length)
+        console.error(common.noDelivery);
       console.log(business.summary);
       for (const item of business.items ?? []) {
         console.log(`${item.label} · ${item.text}`);
