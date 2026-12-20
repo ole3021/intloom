@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { common, describeError } from "./i18n/common.ts";
 import { isTerminal } from "./i18n/resolve.ts";
+import { cliName } from "./operations/quote.ts";
 import { route } from "./route.ts";
 
 async function main() {
@@ -24,11 +25,7 @@ async function main() {
         next.dataDir,
       );
     case "usage":
-      console.error(
-        isTerminal
-          ? common.target
-          : common.terminal(process.env.INTLOOM_CLI_NAME ?? "intloom"),
-      );
+      console.error(isTerminal ? common.target : common.terminal(cliName));
       return 2;
   }
 }

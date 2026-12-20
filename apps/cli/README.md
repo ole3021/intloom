@@ -2,6 +2,8 @@
 
 Use Node.js **26.4.0 or later** on macOS or Linux. Run `intloom` in a terminal for the workspace or use individual commands in a script. Both use the same local Kernel, data directory and Run IDs. This checkout uses Loom format `0.6` and local service protocol `0.13`. Check [implementation status](../../docs/loom-authoring/references/status.md) before choosing a package version.
 
+**Use trusted Looms and dependencies.** Checking and building load author code. A running Loom can access files and run commands with your account's permissions. The permission summary describes intended use. Kernel provides no sandbox or per-operation approval prompt.
+
 ## Terminal workspace
 
 ```sh
@@ -51,6 +53,8 @@ In Run Setup, press `f` or open the reasoning effort row to adjust only the curr
 
 A single target opens a Run, build, installed package or project without installing or running it. Commands take precedence. Use `./runs` for a directory named `runs` or `intloom open TARGET` for an explicit target. Press Esc to go back. Ctrl-C closes the workspace and leaves the service and Runs running. Unsubmitted drafts last only for this workspace session.
 
+From a Run's details, press `n` to prepare a new Run with the original input, supported attachments and any explicitly requested working directory. The workspace checks the current build and installed dependencies against the recorded binding before prefilling the draft. If either changed, review the Loom in Explorer. Starting a new Run requires confirmation.
+
 The full workspace runs in a separate Node process with experimental FFI for OpenTUI. It needs a usable terminal on all three standard streams. Without a terminal, a bare invocation prints help. A Run ID follows that Run until a question needs attention, the Run is interrupted or a result is available. Use `state` and `result` for one-shot reads. The command path does not initialize the renderer. If a workspace launch reports a missing platform library, reinstall with optional dependencies enabled.
 
 English is the default. The CLI selects Simplified Chinese for the system time zones `Asia/Shanghai` and `Asia/Urumqi`. Set `INTLOOM_CLI_LANG=en`, `zh-CN` or `auto` for one invocation. This affects interface text. Command names, option values, JSON keys, timestamps in receipts and content from Looms retain their original meaning.
@@ -87,7 +91,7 @@ The starter uses `main.ts` at the package root. No compiler options or `tsconfig
 `run` exits once Kernel accepts the request. **Migrate scripts that captured an entire line of text to `--json`.** This example uses jq to read the ID, then checks the same Run from other processes.
 
 ```sh
-receipt=$(intloom run ./my-loom/dist --input '{"nickname":"Ada"}' --json) || exit $?
+receipt=$(intloom run ./my-greeting/dist --prompt Ada --json) || exit $?
 run_id=$(printf '%s\n' "$receipt" | jq -er '.runId') || exit $?
 intloom state "$run_id" --json
 intloom result "$run_id" --json
@@ -130,9 +134,13 @@ Use `loom list` and `loom info TARGET --inputs` for discovery. Choose one of `--
 
 Kernel checks the model purposes required by the whole Loom before accepting a Run. A missing purpose produces an error without a Run ID. Code-only Runs need no model.
 
+If a standalone Loom's saved working directory moves, use `--work-dir DIR` to override it for one Run. To repair the saved path, read `config show --loom TARGET --json`, update `workDir` in its `result` object and pass that whole object to `config set --loom TARGET --input-file FILE`. Without an override, an unavailable saved directory blocks the Run.
+
 Code workers receive Kernel's baseline environment and any variables explicitly selected with `--env`. For example, `--env SERVICE_API_KEY` passes the invoking shell's value to this Run. If that command starts Kernel, the selected names are omitted from the new service's environment. A missing variable or a `NAME=value` argument is an input error. The diagnostic does not print the supplied value. Keep model provider credentials out of `--env`.
 
 The workspace can show a Loom's field labels, examples of what to type, choice labels and path pickers. Inspect the actual keys with `intloom loom info TARGET --inputs`. Use `--field source=notes.txt` for a single path named `source`. `--file` and `--folder` supply the `files` and `folders` arrays. For a different array key, use the workspace or whole JSON. Meeting Notes accepts exactly one file. Selecting a path in a business field leaves attachments and access permissions unchanged.
+
+For an input with several alternatives, supply the distinguishing string value, for example `--field mode=count --field value=17`. The CLI uses literal and enum values to select the matching field types before converting `17`. If the alternatives still imply different types, use complete JSON. A terminal can prompt for remaining required fields even when you supplied paths. Both interfaces reject JSON numbers that overflow to infinity.
 
 ## Connect a provider
 
@@ -238,7 +246,7 @@ For automation, save a fresh UUID before each submission and pass it to `run`. T
 
 ```sh
 request_id=$(node -p 'crypto.randomUUID()')
-intloom run ./my-loom/dist --request-id "$request_id" --input '{"nickname":"Ada"}' --json
+intloom run ./my-greeting/dist --request-id "$request_id" --prompt Ada --json
 intloom receipt "$request_id" --json
 ```
 
@@ -267,6 +275,8 @@ In the workspace, press `h` for History or `l` for events. Press `/` and filter 
 ## Manage the local Kernel
 
 Run, query and settings commands acquire the same persistent service for their `--data-dir`. `kernel status` only probes. `kernel start` starts or reuses the service. The service stays running when clients exit. With active Runs or submissions in progress, `kernel stop` and `kernel restart` return `confirmation-required` and exit 1. Check `runs --active` first. Use `--force` only to agree to cancel **all active Runs of that instance**. The workspace shows the affected Runs for confirmation. Forced shutdown can reject a submission before acceptance. A normal stop waits for cleanup. Service operations, Run requests and events use the same loopback HTTP port, without a token or login.
+
+Restarting a running service keeps its global npm modules directory. Use `kernel restart --global-modules-dir DIR` to switch directories. With no running service, `kernel restart` follows the same discovery rules as `kernel start`.
 
 The workspace reuses its current connection for status refreshes and discovers the service again after disconnection. A new command checks the local service endpoint. If the endpoint is unavailable, the client checks the directory's scheduling record. A busy lookup can be interrupted with Ctrl-C. If it times out, `--json` reports `error.details.stage` as `discovery` and `error.details.sqliteCode` as `SQLITE_BUSY`, with `waitedMs` and `attempts`. Other SQLite busy errors identify `startup`, `operation` or `store` in the error details. Check `kernel status` and the relevant Run before trying again. The CLI never automatically resends a submission with a lost receipt.
 

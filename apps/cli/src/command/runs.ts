@@ -19,6 +19,7 @@ import {
   oneRun,
   option,
   positiveInteger,
+  requestId,
 } from "./options.ts";
 import { perform, report, UsageError } from "./receipt.ts";
 import { run } from "./run.ts";
@@ -479,7 +480,7 @@ const receipt = buildCommand({
     flags: common,
     positional: {
       kind: "tuple",
-      parameters: [argument("REQUEST_ID", m.requestId, id)],
+      parameters: [argument("REQUEST_ID", m.requestId, requestId)],
     },
   },
   func(this: CommandContext, flags: Common, requestId: string) {

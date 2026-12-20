@@ -79,7 +79,11 @@ function control(
       }
     }
     signal.throwIfAborted();
-    const client = await clientFor(flags, signal).catch((error: unknown) => {
+    const modules = flags.globalModulesDir ?? previous?.info.globalModulesDir;
+    const client = await clientFor(
+      modules ? { ...flags, globalModulesDir: modules } : flags,
+      signal,
+    ).catch((error: unknown) => {
       if (operation === "restart" && previous)
         throw new ServiceError("restart", error);
       throw error;

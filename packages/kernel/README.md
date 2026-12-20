@@ -71,7 +71,7 @@ The SDK and `setModel` offer these three purposes. The reader also accepts older
 
 Preview checks local configuration and any in-memory account list for the current login without making a network request. Before starting or executing a continuation, Kernel checks the purposes required by the entry and every Agent Step, including conditional branches. For those Provider references it also checks authorization status and subscription account visibility. A shared catalog cannot establish account access. A broken reference blocks Runs requiring it without switching models. Code-only Runs need no model.
 
-A project Run uses the project root. A standalone Run uses its explicit `workDir`, then its saved Loom directory, then its own `runs/<runId>/` if automatic allocation is allowed. `requireWorkDir: true` requires a selected directory.
+A project Run uses the project root. A standalone Run uses its explicit `workDir`, then its saved Loom directory, then its own `runs/<runId>/` if automatic allocation is allowed. `requireWorkDir: true` requires a selected directory. Preview shows the saved path even if it has moved, so a client can replace or clear it. Admission validates the selected directory and rejects an unavailable path without falling back to automatic allocation.
 
 The selection's `effectiveModels` maps configured purposes to `{ model, source, issue? }`, where an issue describes a local resolution failure. `source` is `global`, `project`, `loom` or the embedded host's `host` override. `workDir` describes the chosen path and its source, or just `run` / `required` before a directory is known. A selection may include a one-time `workDir` for this preview. Only a new submission creates the Run and applies its current settings.
 

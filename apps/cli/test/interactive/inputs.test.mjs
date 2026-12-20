@@ -113,6 +113,14 @@ test("missing schema, arrays and primitive JSON are retained exactly", () => {
   }
   assert.throws(() => requestFor(createDraft(loaded)), SyntaxError);
 });
+test("JSON numbers that would turn into null are rejected before submission", () => {
+  const whole = createDraft(loaded);
+  whole.values.set("json", '{"amount":1e400}');
+  assert.throws(() => requestFor(whole), SyntaxError);
+  const draft = createDraft(withSchema(object({ data: { type: "array" } })));
+  draft.values.set("0.data", "[-1e400]");
+  assert.throws(() => requestFor(draft), SyntaxError);
+});
 test("only active fields are sent and business files do not become attached resources", () => {
   const draft = createDraft(
     withSchema({
@@ -177,6 +185,8 @@ test("new Runs prefill only explicit working directories, input and attachments"
     inputResources: source.inputResources,
     envNames: [],
   });
+  const agent = createDraft({ ...loaded, entryKind: "agent" }, source);
+  assert.deepEqual(requestFor(agent), { input: 0, envNames: [] });
   const explicit = { ...source, workDirSource: "request" };
   assert.equal(
     requestFor(createDraft(loaded, explicit)).workDir,

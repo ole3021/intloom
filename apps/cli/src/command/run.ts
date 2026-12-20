@@ -16,11 +16,11 @@ import {
   common,
   env,
   globalModulesDir,
-  id,
   inputFile,
   option,
   path,
   project,
+  requestId,
   workDir,
 } from "./options.ts";
 import { canPrompt } from "./prompts.ts";
@@ -60,7 +60,7 @@ export const run = buildCommand({
       ...common,
       ...effortOptions,
       package: option("NAME", m.packageFlag),
-      requestId: option("UUID", m.requestIdFlag, id),
+      requestId: option("UUID", m.requestIdFlag, requestId),
       project,
       prompt: option("TEXT", m.prompt, (value) => value),
       field: {
@@ -174,7 +174,7 @@ export const run = buildCommand({
           : await completeFields(
               selected.input,
               fields,
-              canPrompt(flags) && !flags.file?.length && !flags.folder?.length,
+              canPrompt(flags),
               signal,
             );
       const resources = {

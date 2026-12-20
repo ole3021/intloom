@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type {
   RunEffort,
   RunHit,
@@ -6,6 +7,7 @@ import type {
 import type { Loaded, Row, WorkspaceApi } from "../operations/workspace.ts";
 import type { QuestionDraft } from "./detail/question.tsx";
 import type { Draft } from "./setup/inputs.ts";
+import { t } from "./ui/messages.ts";
 
 export type Creation = Extract<RunHistoryEntry, { type: "created" }>["data"];
 export type Page = "runs" | "looms" | "service" | "inbox" | "settings";
@@ -16,6 +18,24 @@ export type ModelTarget =
       guide?: boolean;
     }
   | { name: string; projectDir?: string };
+
+export async function loadTarget(api: WorkspaceApi, target: ModelTarget) {
+  if (!("loom" in target)) return api.loadLoom(target);
+  const { loom, reasoningEffort } = target;
+  if (loom.source === "installed") throw new Error(t.bindingChanged);
+  const loaded = await api.loadLoom({
+    ...(loom.source === "local-build"
+      ? { directory: loom.directory }
+      : {
+          name: loom.name,
+          ...(loom.projectDir && { projectDir: loom.projectDir }),
+        }),
+    ...(reasoningEffort && { reasoningEffort }),
+  });
+  if (!isDeepStrictEqual(loaded.loom, loom)) throw new Error(t.bindingChanged);
+  return loaded;
+}
+
 export interface Navigation {
   api: WorkspaceApi;
   stopped: boolean;

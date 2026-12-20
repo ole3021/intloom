@@ -11,7 +11,7 @@ import {
 } from "@intloom/kernel/protocol";
 import { useState } from "react";
 import type { Loaded, WorkspaceApi } from "../../operations/workspace.ts";
-import type { ModelTarget } from "../navigation.ts";
+import { loadTarget, type ModelTarget } from "../navigation.ts";
 import { useRead } from "../read.ts";
 import { t } from "../ui/messages.ts";
 
@@ -99,29 +99,6 @@ export function useModelStatus(
     // Discard the previous preview before leaving Setup. Activity restores its state on return.
     invalidate: () => setRevision((value) => value + 1),
   };
-}
-
-async function loadTarget(api: WorkspaceApi, target: ModelTarget) {
-  if (!("loom" in target)) return api.loadLoom(target);
-  const { loom, reasoningEffort } = target;
-  if (loom.source === "installed") throw new Error(t.bindingChanged);
-  const loaded = await api.loadLoom({
-    ...(loom.source === "local-build"
-      ? { directory: loom.directory }
-      : {
-          name: loom.name,
-          ...(loom.projectDir && { projectDir: loom.projectDir }),
-        }),
-    ...(reasoningEffort && { reasoningEffort }),
-  });
-  if (
-    loaded.loom.name !== loom.name ||
-    loaded.loom.source !== loom.source ||
-    loaded.loom.directory !== loom.directory ||
-    (loom.buildId !== undefined && loaded.loom.buildId !== loom.buildId)
-  )
-    throw new Error(t.bindingChanged);
-  return loaded;
 }
 
 const globalScope = { scope: "global" } as const;

@@ -1,23 +1,26 @@
 import { resolve } from "node:path";
-import { quote } from "../operations/quote.ts";
+import { commandLine } from "../operations/quote.ts";
+import { isUuid } from "../route.ts";
 import { messages as m } from "./messages.ts";
 
-export const cliName = process.env.INTLOOM_CLI_NAME ?? "intloom";
+export { cliName } from "../operations/quote.ts";
 export type Common = { json: boolean; dataDir?: string };
 
 export function cli(flags: Common, ...args: string[]) {
-  if (flags.dataDir) args.push("--data-dir", flags.dataDir);
-  return [cliName, ...args.map(quote)].join(" ");
+  return commandLine(flags.dataDir, ...args);
 }
 
 export function text(input: string) {
   if (!input.length) throw new Error(m.nonempty);
   return input;
 }
-export function id(input: string) {
-  if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(input))
-    throw new Error(m.uuid);
+// Callers own request IDs. Kernel-generated Run, question and EXE IDs are lowercase.
+export function requestId(input: string) {
+  if (!isUuid(input)) throw new Error(m.uuid);
   return input;
+}
+export function id(input: string) {
+  return requestId(input).toLowerCase();
 }
 export function positiveInteger(input: string) {
   if (!/^\d+$/.test(input) || !Number.isSafeInteger(+input) || +input < 1)

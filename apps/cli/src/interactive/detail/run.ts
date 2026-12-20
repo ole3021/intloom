@@ -5,8 +5,7 @@ import { describeError } from "../../i18n/common.ts";
 import type { RunView, WorkspaceApi } from "../../operations/workspace.ts";
 import { t } from "../ui/messages.ts";
 import { forecast, effortNote } from "../setup/effort.tsx";
-import { project } from "../session/model.ts";
-import type { Navigation } from "../navigation.ts";
+import { loadTarget, type Navigation } from "../navigation.ts";
 
 export function useRun(api: WorkspaceApi, runId: string) {
   const [view, setView] = useState<RunView>();
@@ -53,19 +52,7 @@ export async function rerun(
     response.entry.type !== "created"
   )
     throw new Error(t.notFound);
-  const { loom } = state;
-  const projectDir = project(state);
-  const loaded = await nav.api.loadLoom(
-    loom.source === "local-build"
-      ? { directory: loom.directory }
-      : { name: loom.name, ...(projectDir && { projectDir }) },
-  );
-  if (
-    loaded.loom.name !== loom.name ||
-    loaded.loom.version !== loom.version ||
-    loaded.loom.directory !== loom.directory
-  )
-    throw new Error(t.bindingChanged);
+  const loaded = await loadTarget(nav.api, { loom: state.loom });
   nav.setup(loaded, response.entry.data);
 }
 export function eventName({ type }: HistorySummary) {

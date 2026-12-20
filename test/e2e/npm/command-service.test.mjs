@@ -1,7 +1,13 @@
 // biome-ignore-all lint/suspicious/noUndeclaredEnvVars: Runs independently against packaged CLI archives.
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
@@ -164,6 +170,40 @@ test("developer, discovery, settings and Kernel text from the installed CLI", as
   );
 
   await t.test(
+    "a moved working directory can be overridden and repaired from the installed CLI",
+    (t) => {
+      const { call, submit, outcome } = installation.instance(t, "moved");
+      const catalog = join(scratch, "work-dir-modules");
+      const name = "work-dir-loom";
+      built(
+        catalog,
+        name,
+        "code",
+        'export default {kind:"code",fn:(_,c)=>c.workDir};',
+      );
+      call(["kernel", "start", "--global-modules-dir", catalog]);
+      const saved = join(scratch, "original");
+      const moved = join(scratch, "new location");
+      mkdirSync(saved);
+      const set = ["config", "set", "--loom", name, "--input-file", "-"];
+      call(set, 0, { input: JSON.stringify({ workDir: saved }) });
+      renameSync(saved, moved);
+      assert.equal(
+        call(["run", "--package", name], 1).error.type,
+        "validation",
+      );
+      assert.deepEqual(call(["runs"]).result.entries, []);
+      assert.equal(outcome(submit(name, "--work-dir", moved)).value, moved);
+      assert.equal(
+        call(["config", "show", "--loom", name]).result.workDir,
+        saved,
+      );
+      call(set, 0, { input: JSON.stringify({ workDir: moved }) });
+      assert.equal(outcome(submit(name)).value, moved);
+    },
+  );
+
+  await t.test(
     "Loom and config text identify scope and input, preserve data-dir and reflect replacement",
     (t) => {
       const { dataDir, call, outcome } = installation.instance(
@@ -243,6 +283,18 @@ test("developer, discovery, settings and Kernel text from the installed CLI", as
       const current = call(["kernel", "status"]).result;
       assert.notEqual(current.instanceId, info.instanceId);
       assert.ok(restarted.includes(current.instanceId));
+      assert.equal(current.globalModulesDir, catalog);
+      assert.deepEqual(call(selection).result.loom, full.loom);
+      const other = join(scratch, "different modules");
+      mkdirSync(other);
+      const switched = call([
+        "kernel",
+        "restart",
+        "--global-modules-dir",
+        other,
+      ]);
+      assert.equal(switched.result.globalModulesDir, other);
+      assert.deepEqual(call(["loom", "list"]).result, []);
       assert.match(show(["kernel", "stop"]), /已停止/);
       assert.match(show(["kernel", "status"]), /未启动/);
     },

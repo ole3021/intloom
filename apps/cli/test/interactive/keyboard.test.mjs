@@ -147,6 +147,8 @@ test("workspace opens with no Runs and sends optional fields only after explicit
   assert.match(await press("ESCAPE"), /› Notes/);
   assert.match(await press("TAB"), /@example\/notes/);
   assert.match(await press("RETURN"), /topic/);
+  assert.ok(frame().includes(t.attachFiles), frame());
+  assert.ok(frame().includes(t.attachDirs), frame());
   assert.equal(launches.length, 0);
   await press("RETURN", ..."x y.", "TAB", "RETURN");
   assert.equal(launches.length, 1, frame());
@@ -903,6 +905,35 @@ test("opening new Run from history keeps false and does not resubmit automatical
   assert.equal(calls.length, 1);
   assert.deepEqual(calls[0][1], { input: false, envNames: [] });
 });
+test("New Run checks both the build and its installed dependencies before prefilling history", async (context) => {
+  const original = { ...loom, buildId: "build", installationId: "tree" };
+  let current = original;
+  const { press, frame } = await render(
+    context,
+    {
+      async *watch() {
+        yield { state: { ...ended, loom: original }, history, outcome: result };
+      },
+      loadLoom: async () => ({ ...loaded, loom: current }),
+      historyDetail: async () => ({
+        status: "found",
+        entry: { type: "created", data: { ...state, input: "old input" } },
+      }),
+    },
+    { initialRunId: runId },
+  );
+  for (const change of [
+    { buildId: "rebuilt" },
+    { installationId: "changed" },
+  ]) {
+    current = { ...original, ...change };
+    await press("n");
+    assert.ok(frame().includes(t.bindingChanged.slice(0, 10)), frame());
+    assert.doesNotMatch(frame(), /old input/);
+  }
+  current = { ...original };
+  assert.match(await press("n"), /old input/);
+});
 test("the workspace cancels obsolete requests and preserves live search while opening a receipt", async (context) => {
   const searches = [];
   const details = [];
@@ -1630,6 +1661,8 @@ test("a single Agent can bypass an unsupported saved level with a service defaul
   );
   await press("RETURN");
   assert.ok(frame().includes(t.effortIssues.unsupported_effort), frame());
+  assert.ok(!frame().includes(t.attachFiles), frame());
+  assert.ok(!frame().includes(t.attachDirs), frame());
   assert.ok(frame().includes(t.preflight.adjust), frame());
   await press("TAB", "RETURN");
   assert.equal(launches.length, 0);

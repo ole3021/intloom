@@ -194,7 +194,7 @@ export const loom = buildRouteMap({
             flags.inputs ? { loom, input } : info,
             () => {
               const heading = `${loom.name}@${loom.version}  ${loom.source}`;
-              const inputs = `${m.input}\n  ${describeInputs(input).replaceAll("\n", "\n  ")}`;
+              const inputs = `${m.input}\n  ${describeInputs(info).replaceAll("\n", "\n  ")}`;
               if (flags.inputs) return `${heading}\n${inputs}`;
               const lines: Line[] = [heading, info.name];
               if (info.description) lines.push(info.description);

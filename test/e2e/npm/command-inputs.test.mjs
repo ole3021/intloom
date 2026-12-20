@@ -106,6 +106,7 @@ test("installed run and answer inputs", async (t) => {
       ["run", form, "--prompt", "test", "--field", "prompt=other"],
       ["run", form, "--field", "name=1", "--input-file", "-"],
       ["run", form, "--prompt", "test", "--input", "{}"],
+      ["run", form, "--request-id", "11111111-1111-1111-1111-111111111111"],
       ["answer", randomUUID()],
       ["answer", randomUUID(), "--yes", "--no"],
       ["answer", randomUUID(), "--text", "kept-private", "--skip"],
@@ -160,7 +161,7 @@ test("installed run and answer inputs", async (t) => {
         outcome(submit(form, "--input", JSON.stringify(expected))).value,
         expected,
       );
-      for (const arg of ["count=1.5", "paid=no", "unknown=x"]) {
+      for (const arg of ["count=1.5", "paid=no", "kind=bad", "unknown=x"]) {
         assert.equal(
           call(["run", form, "--field", arg], 2).error.code,
           "INPUT_ERROR",
@@ -278,6 +279,37 @@ test("installed run and answer inputs", async (t) => {
       const { outcome, dataDir } = installation.instance(t, "paths");
       const file = join(installation.runtime, "notes.txt");
       writeFileSync(file, "source");
+      const tagged = echo(
+        "tagged",
+        `z.discriminatedUnion("mode", [
+          z.strictObject({mode:z.literal("file"),files:z.array(z.string()),value:z.int()}),
+          z.strictObject({mode:z.literal("folder"),folders:z.array(z.string()),value:z.string()})
+        ])`,
+      );
+      for (const [mode, path, value] of [
+        ["file", "notes.txt", 17],
+        ["folder", ".", "17"],
+      ]) {
+        const reply = tty(
+          [
+            "run",
+            tagged,
+            "--field",
+            `mode=${mode}`,
+            `--${mode}`,
+            path,
+            "--data-dir",
+            dataDir,
+          ],
+          ["17"],
+        );
+        assert.match(reply.stderr, /value/);
+        assert.deepEqual(outcome(submitted(reply)).value, {
+          mode,
+          [`${mode}s`]: [mode === "file" ? file : installation.runtime],
+          value,
+        });
+      }
       for (const prefix of [
         "./note",
         `../${basename(installation.runtime)}/note`,

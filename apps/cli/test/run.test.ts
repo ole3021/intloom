@@ -449,7 +449,7 @@ test("a lost submission reply can be looked up without replaying the request", a
 test("run and receipt expose both IDs and distinguish missing receipts", async (t) => {
   const f = await fixture(t, 'export default {kind:"code", fn:()=>42};');
   const location = ["--data-dir", f.dataDir];
-  const requestId = randomUUID();
+  const requestId = randomUUID().toUpperCase();
   const pending = await invoke(["receipt", requestId, ...location]);
   assert.equal(pending.code, 1);
   assert.match(pending.err, /may still be in progress/);
@@ -472,6 +472,14 @@ test("run and receipt expose both IDs and distinguish missing receipts", async (
   assert.equal(read.code, 0);
   assert.ok(read.out.includes(`Request ID  ${requestId}`));
   assert.ok(read.out.includes(`state ${runId}`));
+  const state = await invoke([
+    "state",
+    runId.toUpperCase(),
+    ...location,
+    "--json",
+  ]);
+  assert.equal(state.code, 0, state.err);
+  assert.equal(JSON.parse(state.out).result.snapshot.state.runId, runId);
 });
 
 function scriptedModels(t: TestContext) {

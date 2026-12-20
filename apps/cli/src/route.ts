@@ -33,7 +33,13 @@ type Route =
   | { mode: "follow"; runId: string; dataDir?: string };
 
 export function isUuid(value: string): boolean {
-  return /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(value);
+  return (
+    /^[\da-f]{8}-[\da-f]{4}-[1-8][\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(
+      value,
+    ) ||
+    value === "00000000-0000-0000-0000-000000000000" ||
+    value === "ffffffff-ffff-ffff-ffff-ffffffffffff"
+  );
 }
 
 export function route(args: string[], terminal: boolean): Route {

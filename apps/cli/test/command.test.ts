@@ -49,6 +49,28 @@ test("one executable routes by syntax before inspecting any target", () => {
     assert.equal(route(args, true).mode, "usage");
 });
 
+test("workspace receipt recovery keeps the launcher and quoted data directory", () => {
+  const workspace = new URL("../dist/operations/workspace.js", import.meta.url);
+  const child = spawnSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `import {SubmissionUnknownError} from ${JSON.stringify(workspace.href)};
+       console.log(new SubmissionUnknownError('${id}', '/data dir').lookup);`,
+    ],
+    {
+      env: { ...process.env, INTLOOM_CLI_NAME: "intloom-dev" },
+      encoding: "utf8",
+    },
+  );
+  assert.equal(child.status, 0, child.stderr);
+  assert.equal(
+    child.stdout.trim(),
+    `intloom-dev receipt ${id} --data-dir '/data dir'`,
+  );
+});
+
 test("help and version never load Kernel, Compiler, prompts or the renderer", () => {
   const cli = fileURLToPath(new URL("../dist/bin.js", import.meta.url));
   const hook =

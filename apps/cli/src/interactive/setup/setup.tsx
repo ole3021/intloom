@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { selectPurpose } from "@intloom/kernel/protocol";
 import type { TextareaRenderable } from "@opentui/core";
 import { useTerminalDimensions } from "@opentui/react";
-import { fieldGroups } from "../../operations/fields.ts";
+import { visibleFields } from "../../operations/fields.ts";
 import { SubmissionUnknownError } from "../../operations/workspace.ts";
 import { color, Footer, Line, Menu, useSingleKey } from "../ui/chrome.tsx";
 import { inputError, requestFor, type Draft } from "./inputs.ts";
@@ -48,7 +48,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
   const lock = useRef(false);
   const editor = useRef<TextareaRenderable>(null);
   const { width, height } = useTerminalDimensions();
-  const groups = fieldGroups(loaded.input);
+  const groups = visibleFields(loaded);
   const fields = groups[branch];
   const controls: Control[] = fields
     ? fields.map((field) => ({
@@ -85,16 +85,17 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
       path: "directory",
       single: true,
     });
-  controls.push(
-    { id: "files", label: t.attachFiles, hint: t.attachHint, path: "file" },
-    {
-      id: "folders",
-      label: t.attachDirs,
-      hint: t.attachHint,
-      path: "directory",
-    },
-    { id: "env", label: t.env, hint: t.envHint },
-  );
+  if (loaded.entryKind !== "agent")
+    controls.push(
+      { id: "files", label: t.attachFiles, hint: t.attachHint, path: "file" },
+      {
+        id: "folders",
+        label: t.attachDirs,
+        hint: t.attachHint,
+        path: "directory",
+      },
+    );
+  controls.push({ id: "env", label: t.env, hint: t.envHint });
   const plan = loaded.effortPlan ?? [];
   const missing = new Set(
     loaded.missingModels.map((key) =>

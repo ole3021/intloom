@@ -71,7 +71,7 @@ SDK 和 `setModel` 只提供这三种用途。读取旧构建和设置时，`sel
 
 预览检查本机配置和当前登录在内存中的账号列表，不发起网络请求。开始或实际续跑前，Kernel 核对入口与全部 Agent Step 使用的用途，包括条件分支。对于这些用途的 Provider 引用，还会检查授权状态和订阅账号的可见模型。共享目录不能证明账号有调用权限。失效的引用会阻止需要它的 Run，不会改用其他模型。纯 Code 无须模型。
 
-项目 Run 使用项目根目录。独立 Run 依次选用显式指定的 `workDir`、该 Loom 保存的工作目录，以及允许自动分配时专属于此 Run 的 `runs/<runId>/`。设置 `requireWorkDir: true` 后，必须选定目录。
+项目 Run 使用项目根目录。独立 Run 依次选用显式指定的 `workDir`、该 Loom 保存的工作目录，以及允许自动分配时专属于此 Run 的 `runs/<runId>/`。设置 `requireWorkDir: true` 后，必须选定目录。目录移动后，预览仍会显示保存的路径，方便客户端替换或清除设置。受理时会校验实际选用的目录，路径不可用就拒绝请求，不会改用自动分配的目录。
 
 选择结果中的 `effectiveModels` 将已配置的模型用途映射到 `{ model, source, issue? }`，其中 issue 说明本机引用问题。`source` 可为 `global`、`project`、`loom`，或由嵌入式宿主覆盖时的 `host`。`workDir` 描述所选路径及来源。尚未确定目录时，它只标明 `run` 或 `required`。选择时可传入仅对本次预览有效的 `workDir`。只有发起新提交时，才会创建 Run 并应用当时的设置。
 

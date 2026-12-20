@@ -1,9 +1,9 @@
 import { resolve } from "node:path";
 import type { JsonValue } from "@intloom/loom-sdk/framework";
-import { InputError } from "../../input.ts";
+import { InputError, parseJsonInput } from "../../input.ts";
 import { describeError } from "../../i18n/common.ts";
 import {
-  fieldGroups,
+  visibleFields,
   pathInput,
   parseScalar,
   type Field,
@@ -30,16 +30,18 @@ export function createDraft(loaded: Loaded, previous?: Creation): Draft {
     values.set("json", JSON.stringify(previous.input, null, 2));
     if (previous.workDirSource === "request")
       values.set("workDir", previous.workDir);
-    if (previous.inputResources?.files)
-      values.set("files", previous.inputResources.files.join("\n"));
-    if (previous.inputResources?.folders)
-      values.set("folders", previous.inputResources.folders.join("\n"));
+    if (loaded.entryKind !== "agent") {
+      if (previous.inputResources?.files)
+        values.set("files", previous.inputResources.files.join("\n"));
+      if (previous.inputResources?.folders)
+        values.set("folders", previous.inputResources.folders.join("\n"));
+    }
   }
   return {
     id,
     loaded,
     source,
-    branch: previous ? fieldGroups(loaded.input).length : 0,
+    branch: previous ? visibleFields(loaded).length : 0,
     values,
     error: "",
     unknown: false,
@@ -64,7 +66,7 @@ export function inputError(error: unknown) {
   return describeError(error);
 }
 export function noInput(loaded: Loaded) {
-  const groups = fieldGroups(loaded.input);
+  const groups = visibleFields(loaded);
   return groups.length === 1 && groups[0]?.length === 0;
 }
 export function canStart(loaded: Loaded) {
@@ -87,7 +89,7 @@ function parse(field: Field, value: string): JsonValue {
       return result;
     }
     case "json":
-      return JSON.parse(value);
+      return parseJsonInput(value);
     default: {
       const parsed = parseScalar(field, value);
       if (
@@ -105,7 +107,7 @@ export function requestFor({
   values,
   reasoningEffort,
 }: Draft): RunRequest {
-  const fields = fieldGroups(loaded.input)[branch];
+  const fields = visibleFields(loaded)[branch];
   let input: JsonValue;
   if (fields) {
     const obj: Record<string, JsonValue> = Object.create(null);
@@ -118,7 +120,7 @@ export function requestFor({
       obj[field.key] = parse(field, value);
     }
     input = obj;
-  } else input = JSON.parse(values.get("json") ?? "");
+  } else input = parseJsonInput(values.get("json") ?? "");
   const workDir =
     loaded.workDir.source !== "project" && values.get("workDir")?.trim();
   if (!workDir && loaded.workDir.source === "required")

@@ -6,7 +6,9 @@ import {
   fieldGroups,
   parseScalar,
   pathInput,
+  visibleFields,
 } from "../operations/fields.ts";
+import type { Loaded } from "../operations/workspace.ts";
 import { quote } from "../operations/quote.ts";
 import { CommandInputError, UsageError } from "./errors.ts";
 import { messages as m } from "./messages.ts";
@@ -32,8 +34,9 @@ function example({ key, kind, choices, paths, enumLabels }: Field, text = m) {
     : example;
 }
 
-export function describeInputs(input: Input) {
-  const options = fieldGroups(input);
+export function describeInputs(loaded: Pick<Loaded, "input" | "entryKind">) {
+  const { input } = loaded;
+  const options = visibleFields(loaded);
   const title = [input.display?.label, input.display?.description]
     .filter(Boolean)
     .join("  ");
@@ -110,11 +113,20 @@ export async function completeFields(
 ) {
   const available = fieldGroups(input);
   if (!available.length) return values;
+  const supplied = Object.entries(values);
   const matches = available.filter((fields) =>
-    Object.keys(values).every((key) => fields.some((f) => f.key === key)),
+    supplied.every(([key, raw]) => {
+      const field = fields.find((f) => f.key === key);
+      return (
+        field &&
+        (!field.choices.length ||
+          typeof raw !== "string" ||
+          field.choices.includes(raw))
+      );
+    }),
   );
   if (!matches.length) throw new CommandInputError((t) => t.noMatchingFields);
-  for (const [key, raw] of Object.entries(values)) {
+  for (const [key, raw] of supplied) {
     const candidates = matches.map((fields) =>
       fields.find((f) => f.key === key),
     );

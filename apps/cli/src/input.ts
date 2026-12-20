@@ -55,6 +55,14 @@ function readStdin(input: Readable, signal: AbortSignal): Promise<Buffer> {
   });
 }
 
+export function parseJsonInput(text: string): JsonValue {
+  return JSON.parse(text, (_, value: unknown) => {
+    if (typeof value === "number" && !Number.isFinite(value))
+      throw new SyntaxError("Expected a finite number");
+    return value;
+  });
+}
+
 export async function readJsonInput(
   input: string | undefined,
   file: string | undefined,
@@ -74,11 +82,7 @@ export async function readJsonInput(
         : new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
             raw,
           );
-    return JSON.parse(text, (_, value: unknown) => {
-      if (typeof value === "number" && !Number.isFinite(value))
-        throw new SyntaxError("Expected a finite number");
-      return value;
-    });
+    return parseJsonInput(text);
   } catch (error) {
     throw new InputError(
       error instanceof SyntaxError ? "invalidJson" : "invalidEncoding",
@@ -116,7 +120,7 @@ export function answerFor(
     return { status: "answered", value: { kind: "option", value: text } };
   let values: JsonValue;
   try {
-    values = JSON.parse(raw);
+    values = parseJsonInput(raw);
   } catch {
     throw invalid("choicesArray");
   }

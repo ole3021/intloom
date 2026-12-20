@@ -2,6 +2,8 @@
 
 在 macOS 或 Linux 上使用 Node.js **26.4.0 或更高版本**。在终端运行 `intloom` 可打开工作台，也可以在脚本中逐条调用命令。两种模式共用本地 Kernel、数据目录和 Run ID。当前源码使用 Loom 格式 `0.6` 和本地服务协议 `0.13`。选择包版本前，请先查看[实现状态](/zh/docs/loom-authoring/references/status)。
 
+**只使用可信的 Loom 及其依赖。** 检查和构建都会加载作者代码。运行中的 Loom 可以用当前账户的权限访问文件和执行命令。权限摘要说明预期用途，Kernel 不提供安全沙箱，也不会逐项请求批准。
+
 ## 终端工作台 {#terminal-workspace}
 
 ```sh
@@ -51,6 +53,8 @@ intloom RUN_ID
 
 只提供一个目标时，CLI 会打开对应的 Run、构建产物、已安装的包或项目，不会执行安装或启动运行。命令名优先。请使用 `./runs` 表示 `runs` 目录，也可以用 `intloom open TARGET` 明确指定目标。按 Esc 返回。按 Ctrl-C 会关闭工作台，服务和 Run 仍继续运行。未提交的草稿仅保留到本次工作台会话结束。
 
+在 Run 详情中按 `n` 可用原始输入、受支持的附件和当时显式指定的工作目录新建草稿。工作台会先按原记录核对当前构建及安装的依赖。如果其中任何一项有变化，请回到浏览页核对 Loom。确认提交后才会启动新的 Run。
+
 完整工作台在独立的 Node 进程中运行，通过实验性的 FFI 使用 OpenTUI。标准输入、标准输出和标准错误都需要连接到可用终端。没有终端时，直接调用 CLI 会打印帮助信息。传入 Run ID 后，CLI 会持续跟踪该 Run，直到出现待处理的问题、运行中断或结果就绪。要单次读取状态或结果，请用 `state` 和 `result`。单条命令不会初始化渲染器。如果启动工作台时提示缺少平台库，请启用可选依赖并重新安装。
 
 默认界面语言为英文。系统时区为 `Asia/Shanghai` 或 `Asia/Urumqi` 时，CLI 会选用简体中文。可以为单次调用设置 `INTLOOM_CLI_LANG=en`、`zh-CN` 或 `auto`。这项设置只影响界面文字。命令名、选项值、JSON 键、回执中的时间戳和 Loom 返回的内容保持原意。
@@ -87,7 +91,7 @@ intloom check ./my-loom --json
 Kernel 受理请求后，`run` 即退出。**原来截取整行文本的脚本请改用 `--json`。** 下例用 jq 读取 ID，再从其他进程查询同一次 Run。
 
 ```sh
-receipt=$(intloom run ./my-loom/dist --input '{"nickname":"Ada"}' --json) || exit $?
+receipt=$(intloom run ./my-greeting/dist --prompt Ada --json) || exit $?
 run_id=$(printf '%s\n' "$receipt" | jq -er '.runId') || exit $?
 intloom state "$run_id" --json
 intloom result "$run_id" --json
@@ -130,9 +134,13 @@ intloom run --package @example/project-loom --project ./my-project --input-file 
 
 Kernel 在受理 Run 前会检查整个 Loom 所需的模型用途。某项用途未配置时，Kernel 会返回错误，不生成 Run ID。只执行 Code 的 Run 无需模型。
 
+如果独立 Loom 保存的工作目录已移动，可用 `--work-dir DIR` 为本次 Run 指定新目录。要修复保存的路径，先用 `config show --loom TARGET --json` 读取设置，修改 `result` 对象里的 `workDir`，再将该对象完整写入文件，交给 `config set --loom TARGET --input-file FILE`。未指定新目录时，保存的目录不可用会阻止 Run 启动。
+
 Code 工作进程会收到 Kernel 的基础环境以及通过 `--env` 显式选择的变量。例如，`--env SERVICE_API_KEY` 会将当前 shell 中该变量的值传给这次 Run。如果此命令同时启动了 Kernel，新服务的环境中会省略所选变量。变量不存在或使用 `NAME=value` 形式的参数都会产生输入错误。诊断信息不会打印传入的值。请勿通过 `--env` 传递模型供应商凭据。
 
 工作台可显示 Loom 提供的字段名、输入提示、选项名称和路径选择器。用 `intloom loom info TARGET --inputs` 查看实际键名。单个路径字段 `source` 可用 `--field source=notes.txt`。`--file` 和 `--folder` 分别传入 `files` 和 `folders` 数组。其他键名的路径数组可用工作台或完整 JSON 提交。Meeting Notes 只接受一个文件。选择业务字段中的路径不会附加资源或授予访问权限。
+
+如果输入有多个分支，可提供区分分支的字符串，例如 `--field mode=count --field value=17`。CLI 先根据字面量和枚举值判断适用的字段类型，再转换 `17`。如果类型仍有歧义，请提交完整 JSON。即使已提供路径，终端也能补问其他必填项。两种入口都会拒绝超出有限数值范围的 JSON 数字。
 
 ## 添加模型连接 {#connect-a-provider}
 
@@ -238,7 +246,7 @@ printf '%s\n' '{"default":{"type":"openai_api_key","instance":"work","model":"gp
 
 ```sh
 request_id=$(node -p 'crypto.randomUUID()')
-intloom run ./my-loom/dist --request-id "$request_id" --input '{"nickname":"Ada"}' --json
+intloom run ./my-greeting/dist --request-id "$request_id" --prompt Ada --json
 intloom receipt "$request_id" --json
 ```
 
@@ -267,6 +275,8 @@ intloom receipt "$request_id" --json
 ## 管理本地 Kernel {#manage-the-local-kernel}
 
 运行、查询和设置命令共用 `--data-dir` 对应的常驻服务。`kernel status` 只探测状态。`kernel start` 启动或复用服务。客户端退出后服务仍继续运行。如果存在活跃的 Run 或正在提交的请求，`kernel stop` 和 `kernel restart` 会返回 `confirmation-required`，退出码为 1。请先检查 `runs --active`。只有同意取消**该实例的所有活跃 Run** 时才使用 `--force`。工作台会列出受影响的 Run 供你确认。强制关闭可能在受理前拒绝提交。正常停止会等待清理完成。服务操作、Run 请求和事件共用同一个本机回环 HTTP 端口，无需令牌或登录。
+
+重启正在运行的服务会保留其全局 npm 模块目录。用 `kernel restart --global-modules-dir DIR` 切换目录。如果服务尚未运行，`kernel restart` 使用与 `kernel start` 相同的目录发现规则。
 
 工作台复用当前连接刷新状态，断开后会重新发现服务。每条新命令都会检查本地服务端点。如果端点不可用，客户端会检查该目录的调度记录。遇到繁忙的查询时可按 Ctrl-C 中断。如果查询超时，`--json` 会报告 `error.details.stage` 为 `discovery`、`error.details.sqliteCode` 为 `SQLITE_BUSY`，并提供 `waitedMs` 和 `attempts`。其他 SQLite 繁忙错误会在详情中标明是 `startup`、`operation` 还是 `store`。重试前请检查 `kernel status` 和对应的 Run。回执丢失时，CLI 不会自动重新发送提交请求。
 

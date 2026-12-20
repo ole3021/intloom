@@ -118,11 +118,8 @@ export function createAdmissions({
       return { source: "project", path: loom.projectDir };
     }
     if (path !== undefined) return { source: "request", path };
-    if (saved !== undefined)
-      return {
-        source: "loom",
-        path: await resolveWorkDirectory(saved, data.dataDir),
-      };
+    // A moved directory must remain visible for repair. Admission checks it if selected.
+    if (saved !== undefined) return { source: "loom", path: saved };
     return { source: required ? "required" : "run" };
   }
   async function inspectLoom<T extends StartRunInput["loom"]>(

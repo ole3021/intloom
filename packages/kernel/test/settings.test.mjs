@@ -1,6 +1,6 @@
 import { seal } from "./fixtures/seal.mjs";
 import assert from "node:assert/strict";
-import { chmod, mkdir, writeFile } from "node:fs/promises";
+import { chmod, mkdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { openRuntime } from "../dist/runtime.js";
@@ -112,6 +112,24 @@ test("standalone settings persist by installation, replace omitted keys, and yie
   });
   const reset = await runAgent(server, local, "global/default");
   assert.ok(reset.workDir.endsWith(`/runs/${reset.runId}`));
+});
+
+test("a missing saved workDir can be inspected and overridden but never silently replaced", async (t) => {
+  const { kernel, directory, loom, workspace, root, start } =
+    await runtimeFixture(t);
+  await kernel.setLoomSettings(loom, { workDir: workspace });
+  const moved = join(root, "moved");
+  await rename(workspace, moved);
+  assert.deepEqual((await kernel.loadLoom({ directory })).workDir, {
+    source: "loom",
+    path: workspace,
+  });
+  await assert.rejects(start(), /Invalid workDir/);
+  assert.deepEqual((await kernel.listRuns()).entries, []);
+  const { runId } = await start({}, { workDir: moved });
+  assert.equal((await kernel.waitRun(runId)).execution.status, "succeeded");
+  assert.equal((await kernel.getRun(runId)).workDir, moved);
+  assert.deepEqual(await kernel.getLoomSettings(loom), { workDir: workspace });
 });
 
 test("two projects using the same npm installation select their own thinking tier across upgrades", async (t) => {

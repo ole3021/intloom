@@ -1,4 +1,4 @@
-import { quote } from "./quote.ts";
+import { commandLine } from "./quote.ts";
 import { execFile } from "node:child_process";
 import { resolve, join } from "node:path";
 import { stat } from "node:fs/promises";
@@ -117,7 +117,6 @@ export interface WorkspaceApi {
   ): Promise<ServiceView>;
 }
 export interface WorkspaceOptions {
-  commandName?: string;
   dataDir?: string;
   initialRunId?: string;
   initialLoom?: Loaded;
@@ -128,8 +127,7 @@ export class SubmissionUnknownError extends Error {
   readonly lookup?: string;
   constructor(requestId?: string, dataDir?: string) {
     super(common.unknown);
-    if (requestId)
-      this.lookup = `intloom receipt ${requestId}${dataDir ? ` --data-dir ${quote(dataDir)}` : ""}`;
+    if (requestId) this.lookup = commandLine(dataDir, "receipt", requestId);
   }
   describe(message: string) {
     return this.lookup

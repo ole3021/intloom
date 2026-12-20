@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useTerminalDimensions } from "@opentui/react";
 import type { LoomListEntry } from "@intloom/kernel";
 import { describeError } from "../../i18n/common.ts";
-import { fieldGroups } from "../../operations/fields.ts";
+import { visibleFields } from "../../operations/fields.ts";
 import {
   SubmissionUnknownError,
   type Loaded,
@@ -24,7 +24,7 @@ export function loomDescription(entry: LoomListEntry) {
     : entry.error.message;
 }
 function Description({ loaded }: { loaded: Loaded }) {
-  const groups = fieldGroups(loaded.input);
+  const groups = visibleFields(loaded);
   return (
     <scrollbox
       focused

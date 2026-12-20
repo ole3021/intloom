@@ -74,6 +74,58 @@ test("the command and workspace project the same input branches and typed scalar
   assert.throws(() => collectFields({ field: ["invalid"] }), UsageError);
 });
 
+test("explicit string choices resolve a branch before scalar conversion", async () => {
+  const input: LoomInputDescription = {
+    kind: "custom",
+    schema: {
+      oneOf: [
+        {
+          type: "object",
+          properties: {
+            mode: { type: "string", const: "count" },
+            value: { type: "integer" },
+          },
+        },
+        {
+          type: "object",
+          properties: {
+            mode: { type: "string", enum: ["name", "code"] },
+            value: { type: "string" },
+          },
+        },
+      ],
+    },
+  };
+  const complete = (...field: string[]) =>
+    completeFields(
+      input,
+      collectFields({ field }),
+      false,
+      AbortSignal.timeout(5000),
+    );
+  assert.equal((await complete("value=17", "mode=count")).value, 17);
+  assert.equal((await complete("mode=code", "value=017")).value, "017");
+  await assert.rejects(complete("value=17"), CommandInputError);
+  await assert.rejects(complete("mode=other", "value=17"), CommandInputError);
+});
+
+test("Agent guidance hides unsupported default paths and preserves custom fields", () => {
+  const paths = { type: "array", items: { type: "string" } };
+  const schema = {
+    type: "object",
+    properties: { prompt: { type: "string" }, files: paths, folders: paths },
+  };
+  const input = { kind: "default", schema } as const;
+  const agent = describeInputs({ input, entryKind: "agent" });
+  assert.match(agent, /--prompt/);
+  assert.doesNotMatch(agent, /--file|--folder/);
+  assert.match(describeInputs({ input, entryKind: "code" }), /--file/);
+  assert.match(
+    describeInputs({ input: { kind: "custom", schema }, entryKind: "agent" }),
+    /--folder/,
+  );
+});
+
 test("display labels preserve keys, enum values and path cardinality", async () => {
   const input: LoomInputDescription = {
     kind: "custom",
@@ -98,7 +150,7 @@ test("display labels preserve keys, enum values and path cardinality", async () 
       },
     },
   };
-  const usage = describeInputs(input);
+  const usage = describeInputs({ input, entryKind: "workflow" });
   assert.match(usage, /Transcript \(source\).*source=PATH/);
   assert.match(usage, /short \(Brief\).*full/);
   const complete = (file: string[]) =>
@@ -138,7 +190,7 @@ test("literal choices keep their schema order and partial labels", async () => {
   const [fields] = fieldGroups(input);
   assert.deepEqual(fields?.[0]?.choices, ["brief", "full"]);
   assert.equal(fields?.[2]?.kind, "json");
-  const usage = describeInputs(input);
+  const usage = describeInputs({ input, entryKind: "code" });
   assert.match(usage, /brief.*full \(All notes\)/);
   assert.match(usage, /md \(Markdown\)/);
   const values = await completeFields(
@@ -203,6 +255,9 @@ test("piped whole input decodes strict UTF-8 and releases the stream on interrup
     reason: "invalidEncoding",
   });
   await assert.rejects(read(Readable.from(["{"])), { reason: "invalidJson" });
+  await assert.rejects(read(Readable.from(['{"amount":1e400}'])), {
+    reason: "invalidJson",
+  });
   const stream = new Readable({ read() {} });
   const pending = read(stream);
   const reason = new Error("stop");
