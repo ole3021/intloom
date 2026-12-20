@@ -1,6 +1,6 @@
 # IntLoom
 
-This checkout implements the **0.6.0 authoring and runtime core**: SDK definitions → Compiler check/build → compiled package → Kernel Code, Agent or flat Workflow RUN. It includes packaged Agent Skills, managed same-Loom Code tools, persistent Stores, cancellation and explicit Workflow continuation. Loom declarations use format `0.6`.
+IntLoom lets you package a method as a Loom and run it locally. Define Code, an Agent or a flat Workflow with the SDK, check and build the package with Compiler, then run the result with Kernel. Looms can include Agent Skills, same-Loom Code tools and persistent Stores. Kernel supports cancellation and explicit Workflow continuation.
 
 The [Loom authoring contract](docs/loom-authoring/README.md) and [implementation status](docs/loom-authoring/references/status.md) describe the paths demonstrated by Hello Loom, Trip Planner Simple, Trip Planner and Meeting Notes. The [CLI](apps/cli/README.md) requires Node.js 26.4.0 or later. Run `intloom` for the interactive workspace and use `--json` for scripts. Both modes share Run IDs through local Kernel protocol `0.13`. Hosts can also use the Kernel library directly. Desktop run integration is not implemented.
 
@@ -37,4 +37,4 @@ Start with the [SDK quickstart](packages/loom-sdk/README.md) or [examples](examp
 | `apps/site` | Bilingual Rspress homepage and Loom catalog, with repository documentation |
 | `examples/*` | Hello Loom, Trip Planner Simple, Trip Planner and Meeting Notes, all using declaration format `0.6` |
 
-See [development and verification](docs/maintainers/development.md) for commands and check coverage. Release and deployment workflows are paused.
+See [development and verification](docs/maintainers/development.md) for commands and check coverage, and [publishing npm packages](releases/README.md) for release preparation.

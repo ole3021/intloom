@@ -12,6 +12,7 @@ import { z } from "zod";
 import { loomErrorDataSchema } from "../errors.ts";
 import {
   localLoomBindingSchema,
+  loomUpgradeSchema,
   npmLoomBindingSchema,
 } from "../installations/contracts.ts";
 import type { RunStateEvent } from "./event.ts";
@@ -81,6 +82,7 @@ const schemas = {
     installedPreview,
   ]),
   acquireLoom: installedPreview,
+  upgradeLoom: loomUpgradeSchema,
   listLooms: listed.array(),
   startRun: receipt,
   receipt: z.union([missing, receipt.extend({ status: found })]),
@@ -158,6 +160,8 @@ export function decodeResult<K extends keyof KernelOperations>(
 ): KernelOperations[K]["result"] {
   const result = schemas[operation].parse(value);
   if (request && typeof request === "object" && !Array.isArray(result)) {
+    if (operation === "upgradeLoom" && "name" in request && "name" in result)
+      match(request.name, result.name, "package name");
     if ("requestId" in request && "requestId" in result)
       match(request.requestId, result.requestId, "requestId");
     if ("questionId" in request && "question" in result)

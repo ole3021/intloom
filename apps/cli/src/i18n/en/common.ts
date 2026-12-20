@@ -1,6 +1,9 @@
 export const common = {
   status: "Status:",
   delivered: "Delivered",
+  noDelivery: "No file delivery recorded",
+  incompatible: (name: string, version: string) =>
+    `${name}@${version} is incompatible. Its package.json has no loom field.`,
   cause: "Cause:",
   node: "IntLoom CLI requires Node.js 26.4.0 or later.",
   terminal: (name: string) =>

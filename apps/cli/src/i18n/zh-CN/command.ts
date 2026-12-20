@@ -6,7 +6,7 @@ ${name} open [目标] [--data-dir DIR]
 ${name} <命令> [参数]
 
 开发 Loom    init   check   build
-选用 Loom    loom list   loom info   run   receipt
+选用 Loom    loom list   loom info   loom upgrade   run   receipt
 管理任务     runs   state   answer   result   history   cancel   resume
 配置         config show   config model   config inherit   config set
 模型连接     provider catalog   provider list   provider show
@@ -21,6 +21,8 @@ ${name} <命令> [参数]
 -V, --version  查看版本
 help <命令>  查看用法，例如 ${name} help run`,
   next: "下一步",
+  installCli:
+    "如需在终端直接使用 intloom，请用 npm 或 Bun 安装一次，任选其一：",
   more: "详情",
   usage: "用法",
   flags: "选项",
@@ -106,10 +108,25 @@ help <命令>  查看用法，例如 ${name} help run`,
   host: "宿主",
   requiredModels: "所需模型",
   missingModels: "缺少模型",
-  loom: "查找 Loom 并查看运行要求。",
+  loom: "查找、查看和升级 Loom。",
   loomList: "列出全局已安装或项目启用的 Loom，不安装新包。",
   noneEnabled: "暂无已启用的 Loom",
-  noneInstalled: "暂无已安装的 Loom",
+  noneInstalled: "未发现兼容的 Loom",
+  loomUpgrade: "将全局安装的独立 Loom 升级到 npm 的最新发布版。",
+  upgradeTarget: "全局已安装的独立 Loom 包名，省略版本号。",
+  upgradeOverview:
+    "查询 latest 标签，仅安装更高版本。升级可能执行 npm 安装脚本，不会创建 Run。请在运行前检查更新后的 Loom。",
+  upgraded: "已升级",
+  currentLoom: "没有更新的版本",
+  restartToUpgrade:
+    "当前 Kernel 不支持升级 Loom。请等待活动任务结束，再用更新后的 CLI 重启服务。",
+  npmDirectory: "npm 全局目录",
+  npmPermission:
+    "npm 访问被拒绝。请检查 Kernel 使用的全局目录和 npm 缓存的写入权限。",
+  npmRecovery:
+    "如需在当前终端切换到可写目录，请等待活动任务结束后停服。不同目录的 Loom 安装、Loom 设置和存储相互独立。",
+  afterStop: "停服成功后",
+  retry: "请核对新目录后再试。如需升级原安装，请先恢复原目录的访问权限。",
   unavailable: "不可用",
   example: "运行示例",
   loomInfo: "查看实际来源、版本、输入、权限和运行要求。",
@@ -478,6 +495,6 @@ help <命令>  查看用法，例如 ${name} help run`,
   scalarExpected: ({ key, example }) => `请使用 ${example} 提供 ${key}。`,
   noPaths: ({ key, example }) => `${key} 不接受路径列表，请使用 ${example}。`,
   runCount: ({ count }) => `本页 ${count} 条任务`,
-  missingModelHint: ({ command }) => `请用 ${command} 查看缺失的模型用途。`,
+  missingModelHint: "查看缺失的模型用途",
   interruptedBy: ({ signal }) => `已中断（${signal}）`,
 };

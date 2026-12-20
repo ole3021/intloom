@@ -37,7 +37,7 @@
   white-space: pre-wrap;
 }
 @media (max-width: 520px) {
-  .home .notice .dev-status {
+  .home .notice > span:last-child {
     display: none;
   }
 }
@@ -284,6 +284,13 @@
     padding: calc(2 * var(--site-section-space) - var(--site-spacing-05))
       var(--site-section-inset) var(--site-spacing-05);
   }
+  .closing h2 {
+    font-size: clamp(1.6875rem, 4.18vw, 4.25rem);
+    font-weight: var(--site-weight-emphasis);
+    letter-spacing: -0.058em;
+    line-height: 1.04;
+    text-transform: uppercase;
+  }
   .closing h2 em,
   .faq h2 em {
     white-space: nowrap;
@@ -316,6 +323,14 @@
     }
     .closing {
       gap: var(--site-spacing-03);
+    }
+    .closing-title {
+      /* Keep the original title width for wrapping the localized links. */
+      flex: 1 1 12.75rem;
+      container-type: inline-size;
+    }
+    .closing h2 {
+      font-size: min(11cqi, clamp(1.625rem, 8.2vw, 3rem));
     }
     .faq-intro {
       max-width: none;

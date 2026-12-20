@@ -158,8 +158,26 @@ export const run = buildCommand({
         const scope = flags.project ? ["--project", flags.project] : [];
         const target =
           loom.source === "local-build" ? loom.directory : loom.name;
-        throw new Error(
-          `${m.missingModelConfig}  ${missingModels.join(m.listSep)}\n${m.configure}  ${cli(flags, "config", "show", "--effective", "--loom", target, ...scope)}`,
+        return report(
+          flags,
+          "run",
+          undefined,
+          () => [
+            `run  ${m.missingModelConfig}  ${missingModels.join(m.listSep)}`,
+            action(
+              m.configure,
+              cli(
+                flags,
+                "config",
+                "show",
+                "--effective",
+                "--loom",
+                target,
+                ...scope,
+              ),
+            ),
+          ],
+          1,
         );
       }
       if (

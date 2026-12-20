@@ -4,7 +4,7 @@ Hello Loom 是 Intloom 的入门示例。告诉它该怎么称呼你，你会收
 
 ## 你需要提供什么 {#what-you-provide}
 
-输入一个不超过 50 个字符的昵称，例如 **Ada**。昵称须写在一行内，不能留空。首尾空格会被忽略。无需提供文件、选择文件夹或配置 AI 模型。
+输入一行昵称，例如 **Ada**。去除首尾空白后，昵称须有 1 至 50 个 Unicode 码点。例如，😀 算 1 个码点，由两个区域指示符组成的旗帜算 2 个。无需提供文件、选择文件夹或配置 AI 模型。
 
 ## 你会得到什么 {#what-you-receive}
 
@@ -12,7 +12,7 @@ Hello Loom 是 Intloom 的入门示例。告诉它该怎么称呼你，你会收
 - 运行 Intloom 的电脑当前的时间和时区。
 - 附近的城市和天气信息（如能获取）。
 - 一段介绍 Intloom 以及如何用 Loom 完成任务的简短说明。
-- Intloom 和 Hello Loom 的版本信息。
+- Hello Loom 的版本和包格式。
 
 结果以文字返回。Hello Loom 不会创建或修改文件。
 
@@ -24,4 +24,4 @@ Hello Loom 通过 HTTPS 向 wttr.in 查询附近的天气。该服务会看到�
 
 ## 可用性 {#availability}
 
-已发布的 Intloom 版本暂时还不能使用这一版 Hello Loom。
+安装后，打开 Intloom 工作台，按 `n` 搜索 **Hello Loom**。无需注册模型账号。

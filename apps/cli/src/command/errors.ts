@@ -53,7 +53,7 @@ export function errorText(error: LoomErrorData | LoomError) {
     typeof cause.message === "string"
   ) {
     const reason = cause.message.split(/\r?\n/, 1)[0];
-    if (reason && reason !== message) lines.push(reason);
+    if (reason && reason !== "[" && reason !== message) lines.push(reason);
   }
   if (
     Array.isArray(details?.steps) &&

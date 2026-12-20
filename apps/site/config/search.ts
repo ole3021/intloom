@@ -26,6 +26,7 @@ export function indexSitePages(pages: PageIndexInfo[], catalog: LoomListing[]) {
           "main",
           copy.headline,
           [
+            copy.availability,
             subtitleText(lang),
             copy.heroHint,
             helloCommand,
@@ -104,7 +105,20 @@ export function indexSitePages(pages: PageIndexInfo[], catalog: LoomListing[]) {
         item.title,
         catalogText(item, lang),
       ]);
-    } else continue;
+    } else {
+      // Rspress includes explicit Markdown IDs in snippets. Removing them
+      // shifts the starting offset of every subsequent heading.
+      const { content, toc } = page;
+      if (!content.includes(" {#")) continue;
+      page.content = content.slice(0, toc[0]?.charIndex);
+      for (const [i, section] of toc.entries()) {
+        const block = content.slice(section.charIndex, toc[i + 1]?.charIndex);
+        section.charIndex = page.content.length;
+        section.text = section.text.replaceAll("`", "");
+        page.content += block.replace(` {#${section.id}}`, "");
+      }
+      continue;
+    }
     page.content = "";
     page.toc = sections.map(([id, text, body]) => {
       const charIndex = page.content.length;

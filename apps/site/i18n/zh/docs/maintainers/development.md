@@ -2,7 +2,7 @@
 
 使用 Node 26.13.0 和 Bun 1.4.4。Bun 管理依赖并执行工作区脚本。库和 CLI 构建会生成供 Node 使用的 ESM JavaScript 和类型声明。
 
-请阅读 [Loom 实现状态](/zh/docs/loom-authoring/references/status)，了解 0.6.0 当前支持的 Code、Agent 和扁平 Workflow 执行路径。核心检查通过不代表整个工作区验证通过。
+请阅读 [Loom 实现状态](/zh/docs/loom-authoring/references/status)，了解当前支持的 Code、Agent 和扁平 Workflow 执行路径。核心检查通过不代表整个工作区验证通过。
 
 ## 命令 {#commands}
 
@@ -20,7 +20,7 @@
 
 Biome 会检查 `apps/site` 中的网站代码。引入的独立首页参考、打包的预览及设计技能中的副本作为设计快照保留，不按应用源码格式化。
 
-`bun run release:prepare` 会报告发布准备已暂停，并以失败状态退出。发布和部署工作流仍处于停用状态。`Framework CI` 在 Linux 和 macOS 上运行验证，随后在两个平台上使用 Node 26.4.0 和 26.13.0 验证同一批[七份归档](#test-scope)。仅验证库的作业在 Node 22.22.0、24.0.0 和 26.0.0 上以严格模式安装 SDK、Compiler 和 Kernel，构建并运行一个 Code Loom，还会检查安装 CLI 时是否因不满足 Node 版本要求而失败。
+`bun run release:prepare --plan-only` 列出受影响的 npm 包。`bun run release:prepare` 还会重新运行验证并在本机生成归档，不会发布。`CI · Verify` 在 Linux 和 macOS 上运行验证，随后在两个平台上使用 Node 26.4.0 和 26.13.0 验证同一批[七份归档](#test-scope)。仅验证库的作业在 Node 22.22.0、24.0.0 和 26.0.0 上以严格模式安装 SDK、Compiler 和 Kernel，构建并运行一个 Code Loom，还会检查安装 CLI 时是否因不满足 Node 版本要求而失败。
 
 首次检出仓库并按锁文件完成第一次安装后，请准备工作区中编写 Loom 所需的可执行文件。
 

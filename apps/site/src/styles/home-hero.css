@@ -26,7 +26,10 @@
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    background: linear-gradient(108deg, #0f0f0fd4, #0f0f0f95 55%, #0f0f0f4d);
+    background:
+      radial-gradient(ellipse 58% 53% at 23% 27%, #0f0f0f70, transparent),
+      radial-gradient(ellipse 42% 20% at 80% 91%, #0f0f0f54, transparent),
+      linear-gradient(108deg, #0f0f0fac, #0f0f0f80 55%, #0f0f0f4d);
   }
   .hero-content {
     position: relative;
@@ -186,7 +189,7 @@
       padding-top: clamp(24px, 6svh, 50px);
     }
     .veil {
-      background: #0f0f0f70;
+      background: linear-gradient(#0f0f0f9e 30%, #0f0f0f58 62%, #0f0f0fa6 92%);
     }
     .hero-meta {
       gap: 5px;

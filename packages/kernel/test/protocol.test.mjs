@@ -10,6 +10,23 @@ test("responses validate identities and operation-specific alternatives before r
     requestId = randomUUID(),
     other = randomUUID();
   const accepted = { runId, requestId };
+  const upgrade = {
+    name: "example",
+    previousVersion: "1.0.0",
+    version: "1.1.0",
+    status: "upgraded",
+  };
+  assert.deepEqual(
+    decodeResult("upgradeLoom", upgrade, { name: "example" }),
+    upgrade,
+  );
+  assert.throws(
+    () => decodeResult("upgradeLoom", upgrade, { name: "other" }),
+    /package name/,
+  );
+  assert.throws(() =>
+    decodeResult("upgradeLoom", { ...upgrade, version: "latest" }),
+  );
   assert.deepEqual(decodeResult("startRun", accepted, { requestId }), accepted);
   assert.throws(() => decodeResult("startRun", { runId }));
   assert.throws(() => decodeResult("startRun", { runId, requestId: "wrong" }));

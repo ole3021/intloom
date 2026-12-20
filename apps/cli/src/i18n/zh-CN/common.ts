@@ -2,6 +2,9 @@ import type { common as english } from "../en/common.ts";
 export const common: typeof english = {
   status: "状态",
   delivered: "已交付",
+  noDelivery: "未记录交付文件",
+  incompatible: (name, version) =>
+    `${name}@${version} 与当前 Kernel 不兼容，package.json 缺少 loom 字段。`,
   cause: "原因",
   node: "IntLoom CLI 需要 Node.js 26.4.0 或更高版本。",
   terminal: (name) =>

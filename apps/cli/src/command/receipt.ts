@@ -1,5 +1,6 @@
 import type { StricliProcess } from "@stricli/core";
 import { command as english } from "../i18n/en/command.ts";
+import { loomUpgradeHint } from "../i18n/common.ts";
 import { InputError } from "../input.ts";
 import {
   CommandInputError,
@@ -123,9 +124,11 @@ export async function perform(
       typeof cause.details.runId === "string"
         ? cause.details.runId
         : undefined;
+    const upgrade = loomUpgradeHint(cause?.details, format.dataDir);
     if (!format.json) {
       let detail = cause ? errorText(cause) : message;
       let hint: Line | undefined;
+      const recovery: Line[] = [];
       if (uncertain) {
         detail = m.submissionUnknown;
         hint = next(m.checkReceipt, cli(format, "receipt", requestId));
@@ -137,20 +140,33 @@ export async function perform(
           m.answerAgain,
           cli(format, "answer", format.question.questionId),
         );
+      } else if (upgrade) {
+        detail = upgrade.message;
+        hint = next(m.next, upgrade.command);
+      } else if (cause?.details?.reason === "upgrade-unsupported") {
+        detail = m.restartToUpgrade;
+        hint = next(m.next, cli(format, "kernel", "restart"));
+      } else if (cause?.details?.reason === "npm-permission") {
+        const { name, code, globalModulesDir } = cause.details;
+        detail = `${name}  (${code})  ${m.npmPermission}`;
+        recovery.push(
+          `${m.npmDirectory}  ${globalModulesDir}`,
+          "  npm root -g",
+          m.npmRecovery,
+          next(m.viewRuns, cli(format, "runs", "--active")),
+          next(m.next, cli(format, "kernel", "stop")),
+          `${m.afterStop}  export npm_config_prefix="$HOME/.local"`,
+          next(m.next, cli(format, "kernel", "start")),
+          m.retry,
+        );
       } else if (cause?.details?.missingModels) {
-        hint = m.missingModelHint({
-          command: cli(
-            format,
-            "config",
-            "show",
-            "--effective",
-            "--loom",
-            "TARGET",
-          ),
-        });
+        hint = next(
+          m.missingModelHint,
+          cli(format, "config", "show", "--effective", "--loom", "TARGET"),
+        );
       }
       writeText(
-        [`${command}  ${detail}`, ...(hint ? [hint] : [])],
+        [`${command}  ${detail}`, ...recovery, ...(hint ? [hint] : [])],
         io.exitCode,
         signal.aborted
           ? "cancelled"
@@ -173,7 +189,7 @@ export async function perform(
           details: cause?.details,
           info: uncertain
             ? cli(format, "receipt", requestId, "--json")
-            : cause?.info,
+            : (upgrade?.command ?? cause?.info),
         },
       }),
     );

@@ -1,0 +1,36 @@
+# Build Artifacts and loom.json {#artifact}
+
+`dist/` is the installable package root. `dist/loom.json` describes the selected exports, public input, model requirements, resources, and file inventory. The executable functions and Zod schemas remain in the JavaScript modules.
+
+## Package Contents {#files}
+
+| Path | Purpose |
+| --- | --- |
+| `package.json` | Identity, runtime and declaration dependencies, public metadata, and generated exports |
+| `loom.json` | Compiled declaration and artifact metadata |
+| `*.js`, `*.mjs` | ESM implementations, preserving module layout |
+| `*.d.ts`, `*.d.mts` | Type declarations for consumers |
+| `*.js.map`, `*.mjs.map` | Source maps with embedded TypeScript source |
+| `README.md`, resources, Skills | Root README when present, explicit resources, and selected Skill trees |
+
+The package exposes exactly two npm paths: the root `.` for the selected module and its types, and `./loom.json` for the manifest. Selecting a named export doesn't create a new default export. Re-export shared types from the entry module. Development scripts, `devDependencies`, and `publishConfig` stay in the source project. The build preserves `private`.
+
+## Compiled References {#references}
+
+`package.name` and `package.version` identify the npm package. `name` is the display name. `entry` gives `module`, `export`, and `kind` (`code`, `agent`, or `workflow`). `inputSchema` and `fromEntryInput` refer to exports when present. A bare Workflow schema can select the `inputSchema` property.
+
+`skills` records paths and metadata. Optional `tools.entry` and `tools.steps` supply parameter projections. The manifest carries no live model connection, credentials, Run records, or dynamically saved file paths.
+
+## Artifact Fields {#inventory}
+
+| Field under `artifact` | Contract |
+| --- | --- |
+| `formatVersion` | Number `1`, independent of `schemaVersion: "0.6"` |
+| `files` | Sorted, unique `{ path, sha256 }` entries, including `package.json` and excluding `loom.json` |
+| `buildId` | SHA-256 of the normalized manifest including the inventory, excluding the ID itself |
+| `definition.input` | `kind` of `default` or `custom`, optional `schema` hint and `display` information |
+| `definition.requiredModels` | Distinct required purposes across all branches |
+| `definition.entryAgent?`, `definition.steps?` | Agent position information, step names, component kinds, suggestions, and route maps as applicable |
+| `definition.toEntryOutput?` | `true` when the entry has an output adapter |
+
+Rebuild after changing packaged files. A build ID covers the submitted package; Kernel's installation ID also accounts for resolved dependencies. For verification, compare the archive with `artifact.files` plus `loom.json` and [install it separately](../develop/distribution.md#consumer). See [build and load internals](../internals/loading.md).

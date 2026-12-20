@@ -163,7 +163,17 @@ jobs:
       - run: node --test test/engineering/authoring-docs.test.mjs
       - run: bun run --cwd apps/site typecheck
       - run: bun run --cwd apps/site test
-      - run: CHROMIUM_EXECUTABLE_PATH="$(command -v google-chrome)" bun run --cwd apps/site test:browser
+      - name: Run browser tests against the same build
+        working-directory: apps/site
+        run: CHROMIUM_EXECUTABLE_PATH="$(command -v google-chrome)" node --test test/browser/*.test.mjs
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          name: site-dist
+          path: apps/site/dist
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
   checks:
     name: ${{ github.event_name == 'push' && github.ref != 'refs/heads/main' && 'Branch checks' || 'Merge checks' }}
     if: always()

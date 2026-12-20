@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { act, createElement } from "react";
 import { testRender } from "@opentui/react/test-utils";
+import { outcome } from "@intloom/loom-sdk";
+import { common } from "../../dist/i18n/common.js";
 import { Workspace } from "../../dist/interactive/workspace.js";
 import { t } from "../../dist/interactive/ui/messages.js";
 import { SubmissionUnknownError } from "../../dist/operations/workspace.js";
@@ -154,6 +156,29 @@ test("workspace opens with no Runs and sends optional fields only after explicit
   assert.equal(launches.length, 1, frame());
   assert.equal(launches[0][1].input.topic, "x y.");
   assert.ok(frame().includes(runId), frame());
+});
+test("Explorer offers an upgrade in the same data directory for an incompatible installation", async (context) => {
+  const name = "@intloom/hello-loom";
+  const { press, frame } = await render(context, {
+    dataDir: "/tmp/old data",
+    listLooms: async () => [
+      {
+        status: "unavailable",
+        packageName: name,
+        error: {
+          type: "load",
+          message: "Missing loom field",
+          details: { reason: "incompatible-loom", name, version: "0.0.0" },
+        },
+      },
+    ],
+  });
+  assert.ok((await press("n")).includes(t.unavailable), frame());
+  await press("ESCAPE", "TAB");
+  assert.ok(
+    frame().includes(`intloom loom upgrade ${name} --data-dir '/tmp/old data'`),
+    frame(),
+  );
 });
 test("draft survives Escape and Space palette without sending to Kernel", async (context) => {
   const { press, frame } = await render(context, {}, { initialLoom: loaded });
@@ -769,6 +794,28 @@ const result = {
   outputs: { status: "none", issues: [], current: {}, result: {} },
   value: false,
 };
+test("a completed business result can explain why no file was delivered", async (context) => {
+  const value = outcome({
+    summary: "Agenda only",
+    data: { delivered: false, reason: "not_meeting" },
+  });
+  const { frame } = await render(
+    context,
+    {
+      async *watch() {
+        yield {
+          state: ended,
+          history,
+          outcome: { ...result, value, files: [] },
+        };
+      },
+    },
+    { initialRunId: runId },
+  );
+  assert.ok(frame().includes(t.completed), frame());
+  assert.ok(frame().includes(common.noDelivery), frame());
+  assert.match(frame(), /Agenda only/);
+});
 test("a completed Run keeps false and opens only the selected recorded file", async (context) => {
   const calls = [];
   const { press, frame } = await render(

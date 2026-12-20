@@ -28,6 +28,7 @@ const contours: readonly (readonly Point[])[] = [
 ];
 const width = 1000;
 const assemblyMs = 3000;
+const squareScale = 1.6;
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const mix = (a: number, b: number, ratio: number) => a + (b - a) * ratio;
 const mod = (value: number, period: number) =>
@@ -72,28 +73,29 @@ function intersections(points: readonly Point[], y: number) {
 
 function makeField(height: number, scale: number, subtitleTop: number) {
   const background = [];
+  // Bound the dots in CSS pixels before converting to the 1000-unit field.
+  const dotSize = Math.max(2.4, Math.min(4.5, (width * scale) / 320)) / scale;
   const rows = Math.min(95, Math.max(32, Math.round(height / 9.5)));
   const pitch = height / rows;
   for (let r = 0; r < rows; r++) {
     const count = 13 + Math.floor(hash(r, 17) * 13),
       period = width / count,
-      direction = r % 7 === 0 ? -1 : 1;
+      direction = r % 7 === 0 ? -1 : 1,
+      speed = direction * (14 + hash(r, 7) * 75);
     for (let j = 0; j < count; j++) {
       const q = hash(r, j),
-        n2 = hash(j, r + 99),
-        n3 = hash(r + 71, j + 12),
-        alpha = 0.1 + q * 0.15 + n3 * 0.03;
+        weight = hash(background.length, 83),
+        size = dotSize * (0.76 + weight * 0.46);
       background.push({
-        x: (j + hash(r, 21)) * period,
-        y: r * pitch,
-        w: period * (0.19 + q * 1.06),
-        h: pitch * (n3 > 0.78 ? 0.72 : n3 > 0.43 ? 0.43 : 0.22),
-        speed: direction * (14 + hash(r, 7) * 75) * (1 + n2 * 0.32),
+        x: (j + hash(r, 21) + q * 0.5) * period,
+        y: (r + 0.5) * pitch - size / 2,
+        size,
+        speed: speed * (1 + hash(j, r + 99) * 0.32),
         phase: q * Math.PI * 2,
         color:
-          n2 > 0.91
-            ? `rgba(30,214,59,${alpha * 0.68})`
-            : `rgba(140,140,140,${alpha})`,
+          weight > 0.51
+            ? `rgba(30,214,59,${0.14 + weight * 0.23})`
+            : `rgba(140,140,140,${0.1 + q * 0.17})`,
       });
     }
   }
@@ -140,7 +142,7 @@ function makeField(height: number, scale: number, subtitleTop: number) {
           w: Math.max(0.5, span - Math.min(1.4, span * 0.12)),
           h: stripePitch * 0.72,
           row,
-          q,
+          size: dotSize * (1 + hash(background.length + i, 83) * 0.58),
           delay: hash(i, 52) * 0.16,
           arrival: 1 - (135 / assemblyMs) * edgeWeight,
           responseMs: 75 + hash(i, 97) * (170 - 35 * edgeWeight),
@@ -192,13 +194,26 @@ export function mountPacketLoom(
     wordClock = 0,
     visible = false,
     paused = true;
+  // Grow squares about their centers without changing travel or the final stripes.
+  const fillPacket = (
+    x: number,
+    y: number,
+    square: number,
+    stripeWidth = 0,
+    stripeHeight = 0,
+  ) => {
+    const side = square * squareScale;
+    const pad = (side - square) / 2;
+    ctx.fillRect(x - pad, y - pad, side + stripeWidth, side + stripeHeight);
+  };
   function paint(dt = 0, snap = false) {
     if (!ctx || !field) return;
     ctx.clearRect(0, 0, width, height);
     for (const b of field.background) {
-      const x = mod(b.x + time * b.speed + b.w, width + b.w * 2) - b.w;
+      const x = mod(b.x + time * b.speed + b.size, width + b.size) - b.size;
       ctx.fillStyle = b.color;
-      ctx.fillRect(x, b.y + Math.sin(time * 0.65 + b.phase) * 1.25, b.w, b.h);
+      const y = b.y + Math.sin(time * 0.65 + b.phase) * 1.25;
+      fillPacket(x, y, b.size);
     }
     const offsetX = assemblyPoint ? (assemblyPoint[0] - 0.5) * width : 0;
     const offsetY = assemblyPoint
@@ -228,14 +243,14 @@ export function mountPacketLoom(
       }
       const fraction = clamp((progress - p.delay) / (p.arrival - p.delay));
       const blend = (fraction * (3 - fraction * fraction)) / 2;
-      const freeWidth = p.w * (0.76 + p.q * 0.57);
+      const stretch = blend * blend * (3 - 2 * blend);
       const x = reflect(
         p.ax * width +
           Math.sin(ambientTime * p.frequency * 0.72 + p.phase) * p.amp +
           Math.sin(ambientTime * 0.39 + p.phase * 1.8) * 45,
-        width - freeWidth,
+        width - p.size,
       );
-      const travel = height - p.h;
+      const travel = height - p.size;
       const y = reflect(
         p.ay * travel +
           Math.cos(ambientTime * p.frequency * 0.55 + p.phase) * 24 +
@@ -248,11 +263,12 @@ export function mountPacketLoom(
         Math.sin(time * 0.72 + p.row * 0.22) * 1.1;
       const microY = Math.cos(vibrationPhase) * Math.min(1.8, p.h * 0.19);
       ctx.fillStyle = p.color;
-      ctx.fillRect(
+      fillPacket(
         mix(x, p.x + p.offsetX + driftX + microX, blend),
         mix(y, p.y + p.offsetY + driftY + microY, blend),
-        mix(freeWidth, p.w, blend),
-        p.h,
+        p.size * (1 - stretch),
+        p.w * stretch,
+        p.h * stretch,
       );
     }
   }

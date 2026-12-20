@@ -4,12 +4,22 @@ import { formatWelcome } from "../src/greeting.ts";
 import { helloInputSchema } from "../main.ts";
 import { localWeather } from "../src/weather.ts";
 
-test("Hello accepts a trimmed, nonblank, single-line nickname of at most 50 characters", () => {
+test("Hello accepts a trimmed, nonblank, single-line nickname of at most 50 Unicode code points", () => {
   const nickname = "😀".repeat(50);
   assert.equal(
     helloInputSchema.parse({ nickname: ` ${nickname} ` }).nickname,
     nickname,
   );
+  for (const unit of ["e\u0301", "🇨🇳"]) {
+    assert.ok(
+      helloInputSchema.safeParse({ nickname: unit.repeat(25) }).success,
+    );
+    assert.equal(
+      helloInputSchema.safeParse({ nickname: unit.repeat(26) }).success,
+      false,
+    );
+  }
+  assert.ok(helloInputSchema.safeParse({ nickname: "é".repeat(50) }).success);
   for (const [nickname, message] of [
     [42, "Enter your nickname as text."],
     [" \t ", "Your nickname cannot be blank."],
@@ -17,7 +27,7 @@ test("Hello accepts a trimmed, nonblank, single-line nickname of at most 50 char
       "Ada\nLovelace",
       "Use one line without control characters for your nickname.",
     ],
-    ["😀".repeat(51), "Use at most 50 characters for your nickname."],
+    ["😀".repeat(51), "Use at most 50 Unicode code points for your nickname."],
   ]) {
     const result = helloInputSchema.safeParse({ nickname });
     assert.equal(result.success, false);
@@ -33,10 +43,10 @@ const welcome = {
   locale: "en-US",
   timeZone: "Asia/Shanghai",
   weather: { city: "Example City", celsius: 0, sky: "clear" },
-  versions: { kernel: "2.0.0", loom: "3.0.0", declaration: "0.6" },
+  versions: { loom: "3.0.0", declaration: "0.6" },
 };
 
-test("the greeting uses local time, literal names, weather and host versions", () => {
+test("the greeting uses local time, literal names and weather", () => {
   for (const [utc, greeting] of [
     [22, "Good morning"],
     [4, "Good afternoon"],
@@ -49,12 +59,21 @@ test("the greeting uses local time, literal names, weather and host versions", (
       response,
       /\(Asia\/Shanghai\)\nWeather: Example City · Clear · 0 °C/,
     );
-    assert.ok(
-      response.includes(
-        "IntLoom: 2.0.0\nHello Loom: 3.0.0\nPackage format: 0.6",
-      ),
-    );
     assert.doesNotMatch(response, /Code|Agent|Workflow|Kernel|meeting-notes/);
+  }
+});
+
+test("the greeting lists the Loom version and package format without the Intloom version", () => {
+  for (const [locale, heading, format] of [
+    ["en-US", "Versions", "Package format"],
+    ["zh-CN", "版本信息", "包格式"],
+    ["zh-TW", "版本資訊", "包格式"],
+  ]) {
+    const response = formatWelcome({ ...welcome, now: new Date(0), locale });
+    assert.ok(
+      response.endsWith(`${heading}\nHello Loom: 3.0.0\n${format}: 0.6\n`),
+    );
+    assert.doesNotMatch(response, /Intloom[:：]|\bIntloom\s+v?\d+\./i);
   }
 });
 

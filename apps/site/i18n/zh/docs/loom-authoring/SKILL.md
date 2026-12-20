@@ -11,14 +11,14 @@ compatibility: 需要能访问本目录中的参考文件，并具备受支持�
 
 ## 只加载相关参考资料 {#load-only-the-relevant-reference}
 
-先阅读[实现状态](/zh/docs/loom-authoring/references/status)，再按任务需要加载相应文件。
+先阅读[实现状态](/zh/docs/loom-authoring/references/status)，再按任务需要查阅相应资料。
 
 - [包与声明](/zh/docs/loom-authoring/references/package)涵盖元数据、公开输入、依赖归属、README 和资源。
 - [Code、Agent 和 Workflow](/zh/docs/loom-authoring/references/components)涵盖定义语义、schema、步骤控制和数据流。
 - [执行模型](/zh/docs/loom-authoring/references/runtime)涵盖包解析、RUN 与 EXE 的边界、目录、结果和恢复。
 - [编写与验证](/zh/docs/loom-authoring/references/authoring)提供最小设计示例、CLI 命令和交付检查。
 
-这些文件是与人类读者共用的权威契约。不要在本技能中再复制一份定义，也不要从旧教程推断新 API。
+这些参考资料是与人类读者共用的权威契约。不要在本技能中再复制一份定义，也不要从旧教程推断新 API。
 
 ## 工作流程 {#workflow}
 
@@ -54,7 +54,7 @@ SDK 负责按共用语义读取定义。宿主负责文件解析、导入和执�
 
 使用已有的兼容命令 `intloom check` 和 `intloom build`。遇到诊断问题时从负责该行为的源头修复，不要另外规定一套 Compiler 规则。检查会导入模块并执行顶层代码，既不提供安全沙箱，也不构成业务 RUN。
 
-获得实际运行授权后，使用 `intloom run` 并明确指定构建目录，或通过 `--package NAME` 选择已安装的包。将独立 npm 包名或确切版本作为位置参数，即授权[在 Kernel 的全局安装前缀下获取包](/zh/apps/cli/README#run-a-loom)。各种运行方式都不会预先构建源码。运行会执行业务函数，可能调用服务或写入文件，检查则不会执行业务函数。
+获得运行授权后，使用 `intloom run` 明确指定构建目录，或通过 `--package NAME` 选择已安装的包。对于位置参数，CLI 会先检查是否存在同名本地路径。若参数被解析为独立 npm 包名或确切版本，就表示授权[在 Kernel 的全局安装前缀下获取包](/zh/apps/cli/README#run-a-loom)。各种运行方式都不会预先构建源码。运行会执行业务函数，可能调用服务或写入文件。
 
 遵循验证参考，分别记录类型和定义检查、确定性业务测试、全新构建产物、独立使用归档和声明、通过兼容 Kernel 实际运行的证据。真实模型或服务验证以及各平台验证必须单独报告。检查实际产物时也要核对包内面向用户的 README 和随包文件。
 

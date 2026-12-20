@@ -20,7 +20,7 @@ import { action } from "./terminal.ts";
 
 type KernelFlags = Common & { force?: boolean; globalModulesDir?: string };
 function readyText(info: KernelServiceInfo) {
-  return `${m.ready}  ${info.kernelVersion}\n${m.instance}  ${info.instanceId}\n${m.dataDirLabel}  ${info.dataDir}`;
+  return `${m.ready}  ${info.kernelVersion}\n${m.instance}  ${info.instanceId}\n${m.dataDirLabel}  ${info.dataDir}\n${m.npmDirectory}  ${info.globalModulesDir ?? m.none}`;
 }
 
 function control(

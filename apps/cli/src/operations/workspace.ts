@@ -62,6 +62,7 @@ type Reply<K extends keyof KernelOperations> = Promise<
   KernelOperations[K]["result"]
 >;
 export interface WorkspaceApi {
+  readonly dataDir?: string;
   providerCatalog(): Reply<"providerCatalog">;
   listProviders(
     input?: KernelOperations["listProviders"]["input"],
@@ -293,6 +294,7 @@ export function workspaceApi(
   const locateFile = (runId: string, path: string) =>
     read((c) => c.call("locateRunFile", { runId, path }));
   return {
+    dataDir: location.dataDir,
     providerCatalog: () => read((c) => c.call("providerCatalog", {})),
     listProviders: (input = {}) => read((c) => c.call("listProviders", input)),
     saveProvider: (input) => write((c) => c.call("saveProvider", input)),

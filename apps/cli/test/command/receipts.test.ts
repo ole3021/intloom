@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { AgentFacts, HistorySummary } from "@intloom/kernel";
-import type { RunState } from "@intloom/kernel/protocol";
+import type { RunState, RunOutcome } from "@intloom/kernel/protocol";
+import { outcome, readLoomOutcome } from "@intloom/loom-sdk";
+import { common } from "../../src/i18n/common.ts";
 import { messages as m } from "../../src/command/messages.ts";
-import { historyText, stateText } from "../../src/command/run-text.ts";
+import {
+  historyText,
+  stateText,
+  outcomeText,
+} from "../../src/command/run-text.ts";
 
 const runId = "10000000-0000-4000-8000-000000000001";
 const exeId = "20000000-0000-4000-8000-000000000002";
@@ -11,6 +17,46 @@ const at = "2026-04-11T01:01:01Z";
 const flags = { json: false, failures: false };
 const pkg = { name: "notes", version: "1.0.0" };
 const t = m.effort;
+
+test("file receipts remain distinct from the business summary and plain text", () => {
+  const result: RunOutcome = {
+    status: { kind: "ended", reason: "completed" },
+    runId,
+    workDir: "/notes",
+    outputs: { status: "none", issues: [], result: {}, current: {} },
+    files: [],
+    value: outcome({
+      summary: "Review failed",
+      data: { delivered: false, reason: "review_failed" },
+    }),
+  };
+  const human = outcomeText(result, flags, readLoomOutcome);
+  assert.ok(human.includes(common.noDelivery));
+  assert.ok(human.includes("Review failed"));
+  assert.ok(
+    !outcomeText(
+      { ...result, value: "Hello" },
+      flags,
+      readLoomOutcome,
+    ).includes(common.noDelivery),
+  );
+  assert.ok(
+    !outcomeText(result, flags, readLoomOutcome, "value").includes(
+      common.noDelivery,
+    ),
+  );
+  const recorded = outcomeText(
+    {
+      ...result,
+      value: outcome({ summary: "Reviewed" }),
+      files: [{ change: "created", path: "/notes/minutes.md" }],
+    },
+    flags,
+    readLoomOutcome,
+  );
+  assert.ok(recorded.includes(m.fileCount({ count: 1 })));
+  assert.ok(!recorded.includes(common.noDelivery));
+});
 
 function receiptViews(facts: AgentFacts) {
   const entry = {

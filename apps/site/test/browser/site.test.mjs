@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { serve } from "@rspress/core";
 import { chromium } from "playwright-core";
 import { cliExample, helloCommand, homeCopy } from "../../content/home.ts";
+import { diagrams } from "../../diagrams/generate.ts";
 import config from "../../rspress.config.ts";
 
 let preview;
@@ -83,7 +85,7 @@ test("search switches the open FAQ and can reopen a previously closed answer", a
   for (const method of ["Enter", "click"]) {
     await page.locator(".rp-search-button").click();
     const input = page.getByRole("combobox");
-    await input.fill("有什么区别");
+    await input.fill("Loom 与 Skill 有什么区别");
     const hit = page.locator('a[role=option][href="/zh/#faq-skill"]');
     await hit.waitFor();
     if (method === "Enter") await input.press("Enter");
@@ -114,6 +116,92 @@ test("Chinese search opens translated documents with keyboard navigation", async
   await page.waitForURL(href);
   await page.locator("html[lang=zh] .rp-doc-layout__doc").waitFor();
   assert.equal(await page.locator("dialog[open]").count(), 0);
+});
+
+test("search opens the matching guide section and language changes keep its anchor", async (t) => {
+  const page = await visit(t, "/zh/docs/", 390);
+  await page.locator(".rp-search-button").click();
+  await page.getByRole("combobox").fill("输入昵称，启动任务");
+  const path = "/docs/guide/quick-start#start";
+  await page.locator(`[role=option][href="/zh${path}"]`).click();
+  await page.waitForURL(`/zh${path}`);
+  await page.locator(".rspress-doc h2#start").waitFor();
+  await page.locator(".language-switch").click();
+  await page.waitForURL(path);
+  await page.locator("html[lang=en] .rspress-doc h2#start").waitFor();
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    390,
+  );
+});
+
+test("documentation diagrams follow language and available reading width", async (t) => {
+  const page = await visit(t, "/zh/docs/internals/architecture", 390);
+  const image = page.locator(".docs-diagram img");
+  for (const [width, layout] of [
+    [320, "-compact"],
+    [768, ""],
+    [820, "-compact"],
+    [1280, ""],
+  ]) {
+    await page.setViewportSize({ width, height: 844 });
+    const file = `/zh/docs/diagrams/internals-architecture${layout}.svg`;
+    await page.waitForFunction((file) => {
+      const img = document.querySelector(".docs-diagram img");
+      return img?.complete && img.naturalWidth && img.currentSrc.endsWith(file);
+    }, file);
+    assert.ok(
+      await image.evaluate((img) => {
+        const bounds = img.closest("figure").getBoundingClientRect();
+        const box = img.getBoundingClientRect();
+        return (
+          box.left >= bounds.left &&
+          box.right <= bounds.right &&
+          Math.abs(
+            box.height - (box.width * img.naturalHeight) / img.naturalWidth,
+          ) < 1
+        );
+      }),
+      `${width}px`,
+    );
+  }
+  await page.locator(".language-switch").click();
+  await page.locator("html[lang=en] .docs-diagram img").waitFor();
+  await image.evaluate((img) => img.decode());
+  assert.equal(
+    await image.evaluate((img) => new URL(img.currentSrc).pathname),
+    "/docs/diagrams/internals-architecture.svg",
+  );
+});
+
+test("SVG labels fit their canvases and nodes in both languages", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  for (const { lang, files } of diagrams()) {
+    for (const { filename } of files) {
+      const path = `${lang === "zh" ? "/zh" : ""}/docs/diagrams/${filename}`;
+      await page.goto(`http://127.0.0.1:${preview.port}${path}`);
+      const overflow = await page.evaluate(() => {
+        const svg = document.documentElement;
+        const canvas = svg.viewBox.baseVal;
+        const outside = [];
+        for (const label of svg.querySelectorAll("text")) {
+          const box = label.getBBox();
+          const bounds =
+            label.closest(".node")?.querySelector("rect").getBBox() ?? canvas;
+          if (
+            box.x < bounds.x ||
+            box.y < bounds.y ||
+            box.x + box.width > bounds.x + bounds.width ||
+            box.y + box.height > bounds.y + bounds.height
+          )
+            outside.push(label.textContent);
+        }
+        return outside;
+      });
+      assert.deepEqual(overflow, [], path);
+    }
+  }
 });
 
 test("local and global search agree on nickname, and detail excludes search", async (t) => {
@@ -165,18 +253,56 @@ test("the catalog shows package names and component icons and keeps model requir
   await page.getByRole("dialog").getByText("包名").waitFor();
 });
 
-test("both homepages use consistent section headings and unlined bracket links", async (t) => {
-  for (const [path, width] of [
-    ["/", 977],
-    ["/zh/", 390],
+test("catalog highlighting follows the hovered or keyboard-focused row", async (t) => {
+  const page = await visit(t, "/looms");
+  const rows = page.locator(".record");
+  const highlighted = () =>
+    rows.evaluateAll((buttons) =>
+      buttons
+        .filter((button) => getComputedStyle(button).boxShadow !== "none")
+        .map((button) => button.closest("li").id),
+    );
+  assert.deepEqual(await highlighted(), []);
+  await rows.first().hover();
+  assert.deepEqual(await highlighted(), ["hello-loom"]);
+  await rows.last().hover();
+  assert.deepEqual(await highlighted(), ["meeting-notes"]);
+  const search = page.getByRole("searchbox");
+  await search.hover();
+  await search.press("Tab");
+  assert.deepEqual(await highlighted(), ["hello-loom"]);
+  await page.keyboard.press("ArrowDown");
+  assert.deepEqual(await highlighted(), ["meeting-notes"]);
+  await page.keyboard.press("Enter");
+  await page.locator(".dossier[open]").waitFor();
+  assert.equal(
+    await page.locator("#loom-title").textContent(),
+    "Meeting Notes",
+  );
+});
+
+test("both homepages keep the closing title distinct and bracket links unlined", async (t) => {
+  for (const [path, width, sameRow] of [
+    ["/", 977, true],
+    ["/zh/", 520, true],
+    ["/", 520, false],
+    ["/zh/", 390, false],
   ]) {
     const page = await visit(t, path, width);
-    assert.equal(
-      await page.locator(".closing h2").innerText(),
-      "Stay in the loom",
-    );
+    const title = page.locator(".closing h2");
+    assert.equal(await title.innerText(), "STAY IN THE LOOM");
+    const closing = await title.boundingBox();
+    const actions = await page.locator(".closing .textlinks").boundingBox();
+    if (sameRow) {
+      assert.ok(closing.x + closing.width < actions.x);
+      assert.ok(
+        Math.abs(closing.y + closing.height - actions.y - actions.height) < 1,
+      );
+    } else {
+      assert.ok(closing.y + closing.height < actions.y);
+    }
     const sizes = await page
-      .locator("#features h2, #cli h2, #client h2, #faq h2, .closing h2")
+      .locator("#features h2, #cli h2, #client h2, #faq h2")
       .evaluateAll((headings) =>
         headings.map((el) => getComputedStyle(el).fontSize),
       );
@@ -318,6 +444,27 @@ test("both heroes show the full copy and keep the command on one line", async (t
       );
     }
   }
+});
+
+test("hero squares assemble and release immediately under reduced motion", async (t) => {
+  const page = await visit(t, "/", 1440);
+  const canvas = page.locator(".hero canvas");
+  const coverage = () =>
+    canvas.evaluate((el) => {
+      const { width, height } = el;
+      const { data } = el.getContext("2d").getImageData(0, 0, width, height);
+      let painted = 0;
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i]) painted++;
+      }
+      return painted / (width * height);
+    });
+  const idle = await coverage();
+  assert.ok(idle > 0.1 && idle < 0.13, `Idle canvas coverage: ${idle}`);
+  await page.locator(".hero").hover();
+  assert.ok((await coverage()) > idle * 2);
+  await page.locator(".site-brand").hover();
+  assert.equal(await coverage(), idle);
 });
 
 test("only the verb moves, while the command and shared ending stay in place", async (t) => {
@@ -636,12 +783,13 @@ test("the hero motion control pauses and resumes the Studio loading animation", 
   assert.deepEqual(await states(), ["running"]);
 });
 
-test("the current document stays open and other groups retain the reader's choices", async (t) => {
+test("supplement groups remember manual choices and support keyboard toggling", async (t) => {
   const page = await visit(t, "/examples/meeting-notes/README", 1440);
   const nav = page.locator(".rp-doc-layout__sidebar");
   const group = (name) => nav.getByRole("button", { name, exact: true });
+  const examples = group("Examples");
   assert.equal(await nav.locator("button[aria-expanded=true]").count(), 1);
-  assert.ok(await group("Examples").isDisabled());
+  assert.equal(await examples.getAttribute("aria-expanded"), "true");
   await group("Maintenance").click();
   await group("Maintenance").click();
   await group("Loom authoring").click();
@@ -660,19 +808,138 @@ test("the current document stays open and other groups retain the reader's choic
     .click();
   await page.waitForURL("/docs/loom-authoring/references/components");
   await nav
-    .locator(".rp-sidebar-group:disabled")
-    .getByText("Loom authoring", { exact: true })
+    .locator(
+      'a[aria-current=page][href="/docs/loom-authoring/references/components"]',
+    )
     .waitFor();
-  assert.equal(await group("Examples").getAttribute("aria-expanded"), "false");
+  assert.equal(await examples.getAttribute("aria-expanded"), "false");
   await page.goBack();
-  await nav
-    .locator('a[aria-current=page][href="/examples/trip-planner/README"]')
-    .waitFor();
-  assert.ok(await group("Examples").isDisabled());
+  const current = nav.locator(
+    'a[aria-current=page][href="/examples/trip-planner/README"]',
+  );
+  await current.waitFor();
+  await examples.press("Enter");
+  assert.equal(await examples.getAttribute("aria-expanded"), "false");
+  assert.ok(await current.isHidden());
+  await page.keyboard.press("Space");
+  await current.waitFor();
+  assert.equal(await examples.getAttribute("aria-expanded"), "true");
   assert.equal(
     await group("Loom authoring").getAttribute("aria-expanded"),
     "true",
   );
+});
+
+for (const width of [390, 1440]) {
+  test(`chapters open directly to articles and collapse on the current page at ${width}px`, async (t) => {
+    const page = await visit(t, "/zh/docs/reference/files", width);
+    const nav = page.locator(".rp-doc-layout__sidebar");
+    const group = (name) => nav.getByRole("button", { name, exact: true });
+    const toggle = (target) => (width === 390 ? target.tap() : target.click());
+    if (width === 390) {
+      assert.ok(await nav.isHidden());
+      await page.locator(".rp-sidebar-menu__left").click();
+    }
+    const active = nav.locator("[aria-current=page]");
+    await active.waitFor();
+    assert.equal(await nav.locator("button").count(), 8);
+    assert.equal(await nav.getByRole("link").count(), 30);
+    assert.equal(await active.getAttribute("href"), "/zh/docs/reference/files");
+    const reference = group("Loom 技术参考");
+    assert.equal(await reference.getAttribute("aria-expanded"), "true");
+    const title = await reference.boundingBox();
+    const bounds = await active.boundingBox();
+    assert.equal(title.y, (await nav.boundingBox()).y);
+    assert.ok(
+      bounds.y >= title.y + title.height && bounds.y + bounds.height < 844,
+    );
+    await toggle(reference);
+    assert.equal(await reference.getAttribute("aria-expanded"), "false");
+    assert.ok(await active.isHidden());
+    const manual = group("Intloom CLI 使用手册");
+    await toggle(manual);
+    assert.equal(await nav.getByRole("link").count(), 31);
+    await toggle(nav.locator('a[href="/zh/docs/cli/commands/run"]'));
+    await page.waitForURL("/zh/docs/cli/commands/run");
+    await page.locator(".rspress-doc h1#run").waitFor();
+    if (width === 390) {
+      await nav.waitFor({ state: "hidden" });
+      await page.locator(".rp-sidebar-menu__left").click();
+    }
+    await nav
+      .locator('[aria-current=page][href="/zh/docs/cli/commands/run"]')
+      .waitFor();
+    assert.equal(await reference.getAttribute("aria-expanded"), "false");
+    await toggle(manual.locator("svg"));
+    assert.equal(await manual.getAttribute("aria-expanded"), "false");
+    assert.ok(await active.isHidden());
+    await toggle(manual);
+    assert.equal(await manual.getAttribute("aria-expanded"), "true");
+    await active.waitFor();
+    assert.equal(new URL(page.url()).pathname, "/zh/docs/cli/commands/run");
+  });
+}
+
+test("collapsing a long chapter keeps its title in view and the article in place", async (t) => {
+  const page = await visit(t, "/docs/cli/dev/run#environment", 1440);
+  const nav = page.locator(".rp-doc-layout__sidebar");
+  const manual = nav.getByRole("button", { name: "Intloom CLI Manual" });
+  const reference = nav.getByRole("button", {
+    name: "Loom Technical Reference",
+  });
+  await page.waitForFunction(() => scrollY > 0);
+  const position = await page.evaluate(() => scrollY);
+  await reference.click();
+  await manual.click();
+  assert.equal(await manual.getAttribute("aria-expanded"), "false");
+  assert.equal(await reference.getAttribute("aria-expanded"), "true");
+  const pane = await nav.boundingBox();
+  const title = await manual.boundingBox();
+  assert.ok(
+    title.y >= pane.y && title.y + title.height <= pane.y + pane.height,
+  );
+  await manual.click();
+  const article = await nav.locator("[aria-current=page]").boundingBox();
+  assert.ok(article.y + article.height <= pane.y + pane.height);
+  assert.equal(await page.evaluate(() => scrollY), position);
+});
+
+test("a collapsed chapter reopens when a body link leads to another article", async (t) => {
+  const page = await visit(t, "/zh/docs/cli/workspace/setup", 1440);
+  const nav = page.locator(".rp-doc-layout__sidebar");
+  const manual = nav.getByRole("button", { name: "Intloom CLI 使用手册" });
+  await manual.click();
+  assert.equal(await manual.getAttribute("aria-expanded"), "false");
+  await page
+    .locator('.rspress-doc a[href="/zh/docs/cli/workspace/models"]')
+    .click();
+  await nav
+    .locator('a[aria-current=page][href="/zh/docs/cli/workspace/models"]')
+    .waitFor();
+  assert.equal(await manual.getAttribute("aria-expanded"), "true");
+});
+
+test("both AI resources download from each guide and reference page without navigating away", async (t) => {
+  for (const prefix of ["", "/zh"]) {
+    for (const article of ["develop/with-ai", "reference/overview"]) {
+      const path = `${prefix}/docs/${article}`;
+      const page = await visit(t, path, prefix ? 390 : 1440);
+      for (const name of ["loom-authoring.md", "loom-authoring.tar.gz"]) {
+        const [download] = await Promise.all([
+          page.waitForEvent("download"),
+          page.locator(`a[download="${name}"]`).click(),
+        ]);
+        assert.equal(download.suggestedFilename(), name);
+        const data = readFileSync(await download.path());
+        assert.ok(
+          data.equals(
+            readFileSync(new URL(`../../dist/${name}`, import.meta.url)),
+          ),
+        );
+        assert.equal(new URL(page.url()).pathname, path);
+      }
+    }
+  }
 });
 
 test("Chinese guide links and language switches keep the same section", async (t) => {
@@ -881,8 +1148,9 @@ for (const width of [390, 1024, 1440]) {
   test(`CLI guide opens at the start and deep links clear the sticky navigation at ${width}px`, async (t) => {
     const page = await visit(t, "/zh/#cli", width);
     await page.getByRole("link", { name: homeCopy.zh.cliRunGuide }).click();
-    await page.waitForURL("/zh/apps/cli/README");
-    await page.locator("#terminal-workspace").waitFor();
+    await page.waitForURL("/zh/docs/cli/overview");
+    await page.locator(".rspress-doc h1#cli").waitFor();
+    assert.equal(await page.evaluate(() => scrollY), 0);
     await page.goto("/zh/apps/cli/README#run-a-loom");
     await page.waitForURL("/zh/apps/cli/README#run-a-loom");
     for (const action of ["link", "reload"]) {

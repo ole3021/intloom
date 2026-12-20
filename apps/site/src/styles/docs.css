@@ -22,6 +22,15 @@ html:has(.rp-doc-layout__doc) {
   margin-top: 8px;
   border-top: 1px solid var(--site-color-border);
 }
+.rp-doc-layout__sidebar .rp-sidebar-group:lang(zh) {
+  letter-spacing: normal;
+  text-transform: none;
+}
+@media (width <= 768px) {
+  .rp-doc-layout__sidebar:not(.rp-doc-layout__sidebar--open) {
+    visibility: hidden;
+  }
+}
 .rp-doc-layout__sidebar .rp-sidebar-item,
 .rp-doc-footer .rp-prev-next-page__item {
   border-radius: 0;
@@ -73,7 +82,28 @@ html:has(.rp-doc-layout__doc) {
 .rp-doc-layout__doc .rspress-doc :is(th, td) code {
   white-space: normal;
 }
+.rp-doc-layout__doc .docs-diagram {
+  margin: 1.5rem 0;
+}
+.docs-diagram img {
+  display: block;
+  margin-inline: auto;
+  min-width: min(100%, 24rem);
+  max-width: 100%;
+  height: auto;
+  outline: 1px solid var(--site-color-border);
+  outline-offset: -1px;
+}
+.rp-doc-layout__sidebar {
+  scroll-padding-block-start: calc(
+    var(--site-control-size) +
+    var(--site-spacing-03)
+  );
+}
 .rp-doc-layout__sidebar button.rp-sidebar-group {
+  position: sticky;
+  top: calc(-1 * var(--rp-sidebar-padding));
+  z-index: 1;
   width: 100%;
   display: flex;
   justify-content: space-between;
@@ -83,17 +113,25 @@ html:has(.rp-doc-layout__doc) {
   padding-inline: 10px;
   padding-block: 8px;
   font-weight: 600;
-  background: transparent;
+  background: var(--site-color-background);
   color: var(--site-color-muted);
   cursor: pointer;
 }
-.rp-doc-layout__sidebar button.rp-sidebar-group:disabled {
-  opacity: 1;
+.rp-doc-layout__sidebar button.rp-sidebar-group[data-current] {
   color: var(--site-color-text);
-  cursor: default;
 }
 .rp-sidebar-group[aria-expanded="true"] svg {
   transform: rotate(90deg);
+}
+.rp-doc-layout__sidebar .rp-sidebar-group svg {
+  flex-shrink: 0;
+}
+.rp-doc-layout__sidebar .rp-sidebar-item[data-context="topic-start"] {
+  margin-top: var(--site-spacing-05);
+}
+.rp-doc-layout__sidebar .rp-sidebar-item__left {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .rp-doc-layout__sidebar .rp-sidebar-item--group-item {
   display: flex;
@@ -105,7 +143,7 @@ html:has(.rp-doc-layout__doc) {
   text-decoration: none;
   font-size: var(--site-text-nav);
 }
-.rp-doc-layout__sidebar .rp-sidebar-item:hover:not(:disabled) {
+.rp-doc-layout__sidebar .rp-sidebar-item:hover {
   color: var(--site-color-text);
   background: var(--site-color-surface);
 }

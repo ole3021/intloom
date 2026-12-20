@@ -205,7 +205,7 @@ export const interactive = {
   providerKeys: "m Models   a Authorize   x Remove",
   noProviders: "Add a connection to start choosing models.",
   "new": "n New",
-  noLooms: "No installed Looms here.",
+  noLooms: "No compatible Looms found here.",
   noMatches: "No matching Looms.",
   close: ". Close",
   scroll: "↑↓ Scroll",

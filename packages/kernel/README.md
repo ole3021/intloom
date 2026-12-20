@@ -59,6 +59,10 @@ Each selection returns a binding and the current settings, model availability an
 
 `acquireLoom({name, version?})` reuses a valid standalone global package for a matching version or bare name. For a replacement, `src/installations/acquire.ts` checks the npm prefix, installs into a temporary prefix, verifies the contents, then switches the requested package slot. A failed validation leaves the old package in place. Runs already using the previous version continue from their own pinned build.
 
+`upgradeLoom({ name })` checks npm's `latest` tag for an installed global standalone Loom. It uses the same queue and verified replacement path only for a newer version, without starting a Run. The result contains `name`, `previousVersion`, the installed `version` and `status` (`upgraded` or `current`). HTTP clients should check `supportsLoomUpgrade` on the service before calling this operation. An older service can use the same protocol without offering upgrades.
+
+`src/installations/npm.ts` recognizes specific versions of Hello Loom and Meeting Notes that predate the `loom` field in `package.json`. Reads report `details.reason: "incompatible-loom"`; only an explicit upgrade may replace them. Unknown damaged installations, symlinks and project dependencies are excluded. Installation permission errors are `load` errors (HTTP 400) with `details.reason: "npm-permission"`, `code` and `globalModulesDir`. Kernel keeps the selected directory because changing it changes the installation, standalone settings and Loom KV scope.
+
 ### Settings and directories
 
 `getSettings` reads one owner's saved settings. `setSettings` replaces them and `{}` clears them. The embedded equivalents are `getGlobalSettings` / `setGlobalSettings`, `getProjectSettings` / `setProjectSettings` and `getLoomSettings` / `setLoomSettings`. Use `setModel` to change just one purpose or pass `model: null` to clear that choice. A project and a standalone Loom each inherit missing purposes directly from global settings. Each override replaces the entire reference, including its options. An embedded host's `modelOverrides` take precedence for that process only.

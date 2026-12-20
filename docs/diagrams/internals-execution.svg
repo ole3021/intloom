@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" viewBox="0 0 720 440" width="720" height="440" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Run admission and step commits</title>
+<desc id="desc">Kernel checks the installation, models and directory before issuing a receipt and Run ID. Invalid input can end the Run with zero EXEs. Each Workflow step invocation gets one EXE. The step must finish output processing and routing before it can commit.</desc>
+<style>
+  text { font: 17px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
+  .label, .focus { font-size: 18px; font-weight: 500 }
+  .sub { font-size: 16px; fill: #bdc7bf }
+  .mono, .key { font: 16px ui-monospace, Menlo, Consolas, monospace; fill: #bdc7bf }
+  .key, .focus { fill: #1ed63b }
+  .panel { fill: #1a1e1b; stroke: #616e64 }
+  .highlight { fill: #142b19; stroke: #1ed63b; stroke-width: 1.5 }
+  .arrow, .wire, .optional { stroke: #9ca79f; stroke-width: 1.7 }
+  .arrow, .optional { marker-end: url(#tip) }
+  .pass { stroke: #1ed63b; stroke-width: 2; marker-end: url(#success) }
+  .guide { stroke: #67746a; stroke-width: 1.4 }
+  .guide, .optional { stroke-dasharray: 4 5 }
+</style>
+<defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.85" fill="#323a34"/></pattern>
+  <marker id="tip" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#9ca79f" stroke-width="1.8" fill="none"/></marker>
+  <marker id="success" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#1ed63b" stroke-width="2" fill="none"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#111311"/>
+<rect width="100%" height="100%" fill="url(#dots)"/>
+<g class="node">
+<rect x="22" y="22" width="172" height="72" class="panel"/>
+<path d="M3 5h18v15H3zM7 9l3 3-3 3M13 15h4" transform="translate(34 34)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="66" y="52" class="label" text-anchor="start">Request</text>
+<text x="36" y="78" class="sub" text-anchor="start">ID · Loom · JSON</text>
+</g>
+<path class="arrow" d="M194 58H230" fill="none"/>
+<g class="node">
+<rect x="233" y="22" width="228" height="72" class="panel"/>
+
+<text x="247" y="52" class="label" text-anchor="start">Check requirements</text>
+<text x="247" y="78" class="sub" text-anchor="start">Build · models · directory</text>
+</g>
+<path class="arrow" d="M461 58H497" fill="none"/>
+<g class="node">
+<rect x="500" y="22" width="198" height="72" class="highlight"/>
+<path d="M4 12l5 5L20 6" transform="translate(512 34)" fill="none" stroke="#1ed63b" stroke-width="1.7"/>
+<text x="544" y="52" class="focus" text-anchor="start">Run accepted</text>
+<text x="514" y="78" class="sub" text-anchor="start">Receipt + Run ID</text>
+</g>
+<path class="arrow" d="M599 94V144H135V178" fill="none"/>
+<text x="135" y="131" class="body" text-anchor="start">Parse input and apply the adapter</text>
+<text x="581" y="131" class="mono" text-anchor="end">preparing</text>
+<rect x="69" y="181" width="629" height="165" class="panel"/>
+<text x="89" y="210" class="label" text-anchor="start">Each Workflow step</text>
+<text x="678" y="210" class="key" text-anchor="end">1 EXE per invocation</text>
+<path class="optional" d="M135 144H34V394H229" fill="none"/>
+<text x="47" y="381" class="sub" text-anchor="start">Input error: 0 EXEs</text>
+<circle cx="135" cy="264" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<text x="135" y="247" class="body" text-anchor="middle">Prepare</text>
+<path class="arrow" d="M142 264H272" fill="none"/>
+<circle cx="282" cy="264" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<text x="282" y="247" class="body" text-anchor="middle">Invoke</text>
+<path class="arrow" d="M289 264H419" fill="none"/>
+<circle cx="429" cy="264" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<text x="429" y="247" class="body" text-anchor="middle">Transform &amp; route</text>
+<path class="arrow" d="M436 264H566" fill="none"/>
+<circle cx="576" cy="264" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<text x="576" y="247" class="body" text-anchor="middle">Commit</text>
+
+<path class="optional" d="M576 271V307Q576 323 560 323H151Q135 323 135 307V274" fill="none"/>
+<text x="355" y="310" class="sub" text-anchor="middle">Next step</text>
+<path class="arrow" d="M583 264H643Q665 264 665 286V367" fill="none"/>
+<rect x="232" y="370" width="466" height="48" class="panel"/>
+<text x="253" y="400" class="label" text-anchor="start">Finalize the Run</text>
+<path class="arrow" d="M426 394H486" fill="none"/>
+<text x="511" y="400" class="label" text-anchor="start">Read the result</text>
+</svg>

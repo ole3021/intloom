@@ -1,6 +1,8 @@
 import { globSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { SidebarItem } from "@rspress/core";
+import { outline } from "./outline.ts";
 
 export const repository = fileURLToPath(new URL("../../../", import.meta.url));
 export const readingFiles = [
@@ -10,8 +12,7 @@ export const readingFiles = [
   "apps/cli/README.md",
 ];
 
-const sections = [
-  { en: "Documentation", zh: "使用指南", prefix: "docs/" },
+const supplements = [
   { en: "Loom authoring", zh: "编写 Loom", prefix: "docs/loom-authoring/" },
   { en: "Command line", zh: "命令行", prefix: "apps/cli/" },
   { en: "Maintenance", zh: "开发与维护", prefix: "docs/maintainers/" },
@@ -24,10 +25,11 @@ export function documentation(lang: "en" | "zh" = "en") {
   const prefix = lang === "zh" ? "/zh" : "";
   const base =
     lang === "zh" ? resolve(repository, "apps/site/i18n/zh") : repository;
-  const sidebar = sections.map((section) => ({
+  const sources = supplements.map((section) => ({
     text: section[lang],
-    items: [] as { text: string; link: string }[],
+    items: [] as SidebarItem[],
   }));
+  const articles = new Map<string, SidebarItem>();
   const pages = globSync(readingFiles, { cwd: repository })
     .sort()
     .map((filename) => {
@@ -42,11 +44,35 @@ export function documentation(lang: "en" | "zh" = "en") {
         readFileSync(filepath, "utf8")
           .match(/^# (.+)$/m)?.[1]
           ?.replace(/\s*\{#[^}]+\}$/, "") ?? file;
-      const group = sections.findLastIndex(({ prefix }) =>
+      const group = supplements.findIndex(({ prefix }) =>
         file.startsWith(prefix),
       );
-      sidebar[group]?.items.push({ text: title, link: routePath });
+      const item = { text: title.replaceAll("`", ""), link: routePath };
+      const source = sources[group];
+      if (source) source.items.push(item);
+      else articles.set(file, item);
       return { filepath, routePath };
     });
+
+  const chapters = outline.map(([en, zh, entries]) => ({
+    text: lang === "zh" ? zh : en,
+    items: entries.map((entry) => {
+      const path = typeof entry === "string" ? entry : entry.topicStart;
+      const file = `docs/${path}.md`;
+      const page = articles.get(file);
+      if (!page) throw new Error(`Missing or duplicate article: ${file}`);
+      articles.delete(file);
+      if (typeof entry !== "string") page.context = "topic-start";
+      return page;
+    }),
+  }));
+  const sidebar = {
+    [`${prefix}/docs/`]: chapters,
+    ...Object.fromEntries(
+      supplements.map((section) => [`${prefix}/${section.prefix}`, sources]),
+    ),
+  };
+  if (articles.size)
+    throw new Error(`Missing from outline: ${[...articles.keys()]}`);
   return { pages, sidebar };
 }

@@ -1,0 +1,53 @@
+# Starting a Task: run {#run}
+
+`intloom run` submits a new task. As soon as the local service accepts it, the command returns a `runId` for [reading the result](result.md) and a `requestId` for [looking up the submission](receipt.md).
+
+## Choose the Loom to Run {#target}
+
+The following are alternatives. Each line attempts to create a new run:
+
+```sh
+intloom run --package @intloom/hello-loom --field nickname=Ada
+intloom run @intloom/hello-loom --field nickname=Ada
+intloom run ./my-greeting/dist --prompt Ada
+```
+
+When you put the target directly after `run`, the CLI checks for a matching path in the current directory first, even if the target looks like a package name or includes a version. For example, if `./@intloom/hello-loom` exists, the second command selects that path. Use the first command to run the installed package.
+
+| Form | Selection rule |
+| --- | --- |
+| `--package NAME` | Use only an existing installation. Add `--project DIR` for an enabled project package |
+| `./path` | Explicitly select a local build directory |
+| `NAME` with no matching path | Reuse the installed version. If absent, install globally with npm's configured default tag |
+| `NAME@VERSION` with no matching path | Request an exact version. This authorizes a global install, upgrade, or downgrade that persists after the run |
+
+Choose either a positional target or `--package`. If the diagnostic recommends [loom upgrade](loom.md#upgrade), update the installed Loom before retrying. Repair other broken installations separately. Installation and execution can both run package code, so [check the source](../../guide/security.md).
+
+## Supply Input {#input}
+
+Inspect the fields with [loom info](loom.md#inputs). Choose one of these forms:
+
+1. Field shortcuts: `--prompt TEXT`, `--field KEY=VALUE`, `--file PATH`, and `--folder DIR`. The last two populate the `files` and `folders` arrays. Use `--field source=notes.txt` for a custom scalar path.
+2. A whole JSON value: `--input '{"nickname":"Ada"}'`. Strings, numbers, and arrays retain their types. Use this form when alternative input shapes make field types ambiguous.
+3. A UTF-8 JSON file: `--input-file input.json`. Use `--input-file -` to read standard input. Paths inside JSON follow the Loom's own conventions.
+
+To supply one plain text file to Meeting Notes after [configuring its models](config.md):
+
+```sh
+intloom run --package @intloom/meeting-notes --file "./Team Notes.txt" --json
+```
+
+In a terminal, the CLI can prompt for missing simple fields. A noninteractive run with no input submits `{}`, which may fail the Loom's own validation.
+
+## Attachments, Directories, and Environment {#resources}
+
+- For Code or Workflow entries, `--attach-file PATH` and `--attach-dir DIR` can be repeated. The service checks and records the paths separately. The [SDK doesn't expose the attachment list](../../reference/loom-input.md#attachments). Use `--file` or `--folder` to populate `files` or `folders`. Agent entries reject attachments.
+- `--work-dir DIR` overrides a standalone Loom's saved working directory for one run. Projects use their own directory. You can't combine `--project` and `--work-dir`.
+- `--env NAME` passes a variable from the invoking shell to Code. Repeat it for each name. A missing variable or `NAME=value` is an error. Manage model accounts with [provider](provider.md).
+- `--data-dir DIR` selects the service's data directory. `--global-modules-dir DIR` applies only to npm packages and must match the directory of a running service. To change it, see [kernel](kernel.md#modules).
+
+## Override Reasoning Effort {#effort}
+
+`--effort LEVEL` applies to all Agents in this run. `--step-effort STEP=LEVEL` takes priority for one named step. Repeat it for different steps. `@author` uses supported author suggestions. `@service` omits the effort parameter. `none` is a literal level supported by some models.
+
+Code-only runs need no model and reject effort options. All potentially required models are checked before acceptance. For automation, specify a request ID in advance with `--request-id UUID`. See [Scripts and Exit Codes](scripts.md).

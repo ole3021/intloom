@@ -12,7 +12,11 @@ export {
 } from "./status.ts";
 export { runOutcomeSchema, type RunOutcome } from "./outcome.ts";
 export type { RunFileLocation, RunOutcomeRead } from "./response.ts";
-export type { AcquireLoomInput } from "../installations/contracts.ts";
+export type {
+  AcquireLoomInput,
+  UpgradeLoomInput,
+  LoomUpgrade,
+} from "../installations/contracts.ts";
 export type { RunExecution } from "../executions/contracts.ts";
 export type {
   HistoryPageOptions,

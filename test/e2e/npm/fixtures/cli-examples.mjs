@@ -207,6 +207,10 @@ export function verifyCliExamples({
     "The selected file contains no meeting text.",
   );
   assert.deepEqual(retried.requests, []);
+  assert.deepEqual(retried.output.result.value.data, {
+    delivered: false,
+    reason: "empty_input",
+  });
   record(retried.output.result, "workflow", {
     exes: ["code"],
     steps: ["prepare"],
@@ -235,6 +239,10 @@ export function verifyCliExamples({
     meeting.result.files[0].path,
   );
   assert.equal(meeting.result.files.length, 1);
+  assert.deepEqual(meeting.result.value.data, {
+    delivered: true,
+    reason: "delivered",
+  });
   assert.match(
     readFileSync(meeting.result.files[0].path, "utf8"),
     /Ada will confirm the rollout on Friday/,

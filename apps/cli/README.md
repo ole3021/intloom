@@ -4,6 +4,10 @@ Use Node.js **26.4.0 or later** on macOS or Linux. Run `intloom` in a terminal f
 
 **Use trusted Looms and dependencies.** Checking and building load author code. A running Loom can access files and run commands with your account's permissions. The permission summary describes intended use. Kernel provides no sandbox or per-operation approval prompt.
 
+Install `intloom` globally with `npm install -g intloom` or `bun add -g intloom`. Keep npm available for Looms. If you tried `npx intloom run @intloom/hello-loom`, keep the Run ID from the submission receipt. After installation, use `intloom state RUN_ID` and `intloom result RUN_ID` with the same data directory.
+
+`@intloom/cli` implements the CLI and provides the same command for project development. Installing both packages globally in the same prefix can cause `EEXIST`. To switch from a separate global npm installation of `@intloom/cli`, let active Runs finish, stop the Kernel and use `npm uninstall -g @intloom/cli` before installing `intloom`. Keep project-local dependencies.
+
 ## Terminal workspace
 
 ```sh
@@ -37,7 +41,7 @@ Press `m` while browsing Runs, Looms or Run Setup to edit the selection for futu
 | Action | Keys and effect |
 | --- | --- |
 | Switch a model or account | Press Enter on a purpose. The current choice comes first, followed by other connections with the same model ID, then other models on the current connection. Press Enter on a candidate, review the account, scope and effort, then press `y`. Enter at confirmation cancels. Selecting the current choice makes no change. |
-| Find a model | Press `/` and type words such as `work sol`. Each word can match a different part of the connection, template or model name or ID. Press Enter to finish searching. Use `c` to restrict the results to one connection. Esc clears the search, then the connection filter, then returns. |
+| Find a model | Press `/` and type words such as `work gpt`. Each word can match a different part of the connection, template or model name or ID. Press Enter to finish searching. Use `c` to restrict the results to one connection. Esc clears the search, then the connection filter, then returns. |
 | Change scope | Use `v` to switch between Global and the current project or standalone Loom. A project shares its settings across its project Looms. Standalone Looms inherit directly from Global, even when their working directory is a project. Changing Global leaves an explicit local override in effect. |
 | Restore inheritance | Press `r` on an override to preview the selection that will take over. Press `y` to remove the override. At Global this clears the purpose. Missing or broken references require attention and never silently switch accounts. |
 | Set effort | Press `e` on a purpose or during single-model review. Saving effort on an inherited choice pins the entire connection and model locally. Replacing a model or account starts with automatic effort. Choose a supported level or the service default explicitly if needed. |
@@ -97,14 +101,17 @@ intloom state "$run_id" --json
 intloom result "$run_id" --json
 ```
 
-To run a standalone npm Loom, supply its name or an exact version:
+For positional targets, `run` checks for a matching local path before interpreting the target as a package name or `NAME@VERSION`. Use `./name` to select a local build explicitly. Use `--package NAME` to select an existing installation even when the same path exists locally.
+
+For example, if there is no `./@intloom/hello-loom` path, this command runs the standalone npm package:
 
 ```sh
-intloom run @example/welcome-loom --input '{"nickname":"Ada"}'
-intloom run @example/welcome-loom@2.0.0 --input '{"nickname":"Ada"}'
+intloom run @intloom/hello-loom --input '{"nickname":"Ada"}'
 ```
 
-A bare name uses the installed version without checking the registry. If the package is absent, Kernel asks npm to install the bare name, using npm's configured tag. An exact version authorizes a global install, upgrade or downgrade in the service's selected prefix. The version stays installed after the Run. A broken installation, a load error, or a prefix Kernel cannot match is reported without starting a Run. Existing directories keep their path meaning. Use `./name` to unambiguously select a local build.
+A bare package name uses the installed version without checking the registry. If the package is absent, Kernel asks npm to install it using npm's configured tag. An exact version authorizes a global install, upgrade or downgrade in the service's selected prefix. The version stays installed after the Run. A broken installation, a load error, or a prefix Kernel cannot match is reported without starting a Run.
+
+If `intloom help loom` lists `upgrade`, use `intloom loom upgrade @intloom/hello-loom` to update an existing global standalone installation without starting a Run. It checks npm's `latest` tag and only installs a newer version. Installation can run package scripts. Check the source first, then review `intloom loom info @intloom/hello-loom` before running. With `--json`, `result` includes `name`, `previousVersion`, `version` and `status` (`upgraded` or `current`). The CLI suggests this command for recognized incompatible installations. If the service lacks upgrade support, wait for active Runs to finish and restart it with the updated CLI.
 
 To select **only an existing installation**, including a project Loom:
 
@@ -113,13 +120,13 @@ intloom run --package @example/welcome-loom --input '{"nickname":"Ada"}'
 intloom run --package @example/project-loom --project ./my-project --input-file input.json
 ```
 
-The package form uses Kernel's [discovery and project dependency rules](../../docs/loom-authoring/references/runtime.md#package-discovery-and-dependencies). The service discovers global packages using `npm root -g` at startup. A project can still use its own installation when there is no global directory. To select a different global root, start that directory's Kernel with `kernel start --global-modules-dir DIR`. `--package` selects an existing installation.
+The package form uses Kernel's [discovery and project dependency rules](../../docs/loom-authoring/references/runtime.md#package-discovery-and-dependencies). The service discovers global packages using `npm root -g` at startup. A project can still use its own installation when there is no global directory. To select a different global root, start that directory's Kernel with `kernel start --global-modules-dir DIR`.
 
 | Option | Meaning |
 | --- | --- |
 | `--package NAME` | Select an installed package instead of a build directory |
 | `--project DIR` | Select a project for `--package` |
-| `--global-modules-dir DIR` | Override the npm global modules directory |
+| `--global-modules-dir DIR` | For npm packages only. Must match the global directory if the service is running |
 | `--input JSON` | Supply a JSON value, preserving its type |
 | `--input-file FILE` | Read JSON from a UTF-8 file. `-` reads stdin |
 | `--work-dir DIR` | Select a standalone Loom's business working directory. Cannot be combined with `--project` |
@@ -130,7 +137,11 @@ The package form uses Kernel's [discovery and project dependency rules](../../do
 | `--request-id UUID` | Supply a unique submission ID. The CLI generates one by default |
 | `--json` | Write `{"command":"run","runId":"…","requestId":"…"}` on acceptance |
 
-Use `loom list` and `loom info TARGET --inputs` for discovery. Choose one of `--input`, `--input-file` or shorthand fields (`--prompt TEXT`, `--field KEY=VALUE`, `--file PATH`, `--folder PATH`). Use whole JSON for complex inputs. Only `run` and `answer` can ask for missing simple values in a terminal. With no supplied input a noninteractive run submits `{}`, which a Loom may reject. `--attach-file PATH` and `--attach-dir PATH` supply separate input resources to Code or Workflow. An Agent entry cannot take attachments. JSON strings, numbers, arrays and other JSON values are passed without wrapping them in a `prompt` object. Files and stdin must contain valid UTF-8. The CLI rejects invalid encoding or malformed JSON before opening the Kernel data directory. Valid JSON may still fail the Loom's input schema. Relative CLI paths resolve against the caller's working directory. Paths inside a JSON business input follow that Loom's contract. The CLI does not rewrite them.
+Use `loom list` and `loom info TARGET --inputs` for discovery. Choose one of `--input`, `--input-file` or shorthand fields (`--prompt TEXT`, `--field KEY=VALUE`, `--file PATH`, `--folder PATH`). Only `run` and `answer` can ask for missing simple values in a terminal. With no supplied input a noninteractive run submits `{}`, which a Loom may reject.
+
+Use whole JSON for complex inputs. JSON strings, numbers, arrays and other JSON values are passed without wrapping them in a `prompt` object. Files and stdin must contain valid UTF-8. The CLI rejects invalid encoding or malformed JSON before opening the Kernel data directory. Valid JSON may still fail the Loom's input schema. Relative CLI paths resolve against the caller's working directory. Paths inside a JSON business input follow that Loom's contract. The CLI does not rewrite them.
+
+For Code and Workflow entries, Kernel checks and records paths from `--attach-file PATH` and `--attach-dir PATH` separately. The SDK exposes no attachment list in the execution context. To pass paths to the Loom, use `--file` for `files`, `--folder` for `folders` or the Loom's own input fields. Agent entries reject attachments.
 
 Kernel checks the model purposes required by the whole Loom before accepting a Run. A missing purpose produces an error without a Run ID. Code-only Runs need no model.
 
@@ -187,7 +198,7 @@ intloom provider update openai_compatible local --name Lab --model team/chat --m
 intloom provider update openai_api_key home --all-models
 ```
 
-Editing individual fields preserves other settings. Repeating `--model` replaces the enabled list. `--no-models` disables all models. `--all-models` removes the explicit list and follows the template. Model edits become hints on shared and account catalogs. Manual connections have no catalog, so this clears their list and metadata. For advanced metadata, `provider add TYPE --input-file FILE` or `provider update TYPE INSTANCE --input-file FILE` accepts a complete replacement for **one** instance. Use `-` for stdin. With `--json`, `provider show` returns that object under `result.config`. The editable file in the data directory is `providers.json`.
+Editing individual fields preserves other settings. Repeating `--model` replaces the enabled list. `--no-models` disables all models. `--all-models` removes the explicit list and follows the template. Model edits become hints on shared and account catalogs. Manual connections have no catalog, so this clears their list and metadata. For advanced metadata, `provider add TYPE --input-file FILE` or `provider update TYPE INSTANCE --input-file FILE` accepts a complete replacement for **one** instance. Use `-` for stdin. `provider show TYPE INSTANCE --json` returns that object under `result.config`. The editable file in the data directory is `providers.json`.
 
 ## Choose models by purpose
 
@@ -238,7 +249,9 @@ printf '%s\n' '{"default":{"type":"openai_api_key","instance":"work","model":"gp
   intloom config set --loom ./my-loom/dist --input-file -
 ```
 
-Use `config show --effective` for model selections, their sources and any unresolved references. Add `--project DIR` for that project's view. To inspect a particular build or installed package, use `--loom TARGET`. For an enabled project package add `--project DIR`. The selected Loom's report also includes its actual binding, required and missing model purposes, and the working-directory choice (`project`, `request`, saved `loom`, per-`run`, or `required`). `--work-dir DIR` previews a one-time standalone directory. These reads do not install a package or create a Run. `config set --loom PACKAGE_NAME` saves settings for that standalone npm installation.
+Use `config show --effective` for model selections, their sources and any unresolved references. Add `--project DIR` for that project's view. To inspect a particular build or installed package, use `--loom TARGET`. For an enabled project package add `--project DIR`. The selected Loom's report also includes its actual binding, required and missing model purposes, and the working-directory choice (`project`, `request`, saved `loom`, per-`run`, or `required`). `--work-dir DIR` previews a one-time standalone directory. These reads do not install a package or create a Run.
+
+Without `--project DIR`, both `loom info` and `config` with `--loom TARGET` check for a local path before looking up a package name. Before changing settings for a global installation, run `config show --effective --loom TARGET --json` and confirm `result.loom.source` is `npm-global`. If it says `local-build`, switch to a directory without a matching path and check again.
 
 ## Recover a submission receipt
 
@@ -272,15 +285,21 @@ In the workspace, press `h` for History or `l` for events. Press `/` and filter 
 
 `result RUN_ID` reads the latest outcome. Use one of `--value`, `--files` or `--outputs` to narrow the receipt. A business location is a hint. A file receipt records a write. Check current availability with `result RUN_ID --locate ABSOLUTE_PATH`. The workspace checks a recorded file again with Kernel before sending it to macOS `open` or Linux `xdg-open`. Moving a file does not rewrite the original receipt.
 
+`completed` can include an explanation without a file. For Meeting Notes, read `result.outcome.value.summary` for the decision and `result.outcome.files` for confirmed writes. If `result.outcome.value.data` is present, scripts can also read its `delivered` and `reason` fields. Older builds can omit `data` even when they save a file.
+
 ## Manage the local Kernel
 
 Run, query and settings commands acquire the same persistent service for their `--data-dir`. `kernel status` only probes. `kernel start` starts or reuses the service. The service stays running when clients exit. With active Runs or submissions in progress, `kernel stop` and `kernel restart` return `confirmation-required` and exit 1. Check `runs --active` first. Use `--force` only to agree to cancel **all active Runs of that instance**. The workspace shows the affected Runs for confirmation. Forced shutdown can reject a submission before acceptance. A normal stop waits for cleanup. Service operations, Run requests and events use the same loopback HTTP port, without a token or login.
 
 Restarting a running service keeps its global npm modules directory. Use `kernel restart --global-modules-dir DIR` to switch directories. With no running service, `kernel restart` follows the same discovery rules as `kernel start`.
 
+For npm permission errors, run `intloom kernel status --json`. When the service is running, compare `result.globalModulesDir` with `npm root -g` and check write access to the directory and npm cache. The field is absent when the service is stopped or has no global directory. If you need a new prefix, check `intloom runs --active`, wait for Runs to finish, then run `intloom kernel stop`. After a successful stop, set `export npm_config_prefix="$HOME/.local"` in your shell and run `intloom kernel start`. A different root has separate installations, standalone settings and Loom storage.
+
 The workspace reuses its current connection for status refreshes and discovers the service again after disconnection. A new command checks the local service endpoint. If the endpoint is unavailable, the client checks the directory's scheduling record. A busy lookup can be interrupted with Ctrl-C. If it times out, `--json` reports `error.details.stage` as `discovery` and `error.details.sqliteCode` as `SQLITE_BUSY`, with `waitedMs` and `attempts`. Other SQLite busy errors identify `startup`, `operation` or `store` in the error details. Check `kernel status` and the relevant Run before trying again. The CLI never automatically resends a submission with a lost receipt.
 
-Clients check the protocol before sending operations. Local protocol `0.13` requires a matching Kernel version. If an older service owns the data directory, use its matching CLI to check ongoing Runs, wait for them to finish and stop that service before starting this version. Back up the stopped data directory before switching versions. To roll back, start the matching older packages with a separate copy of that backup. Keep the newer data directory intact. A restart does not resume failed steps.
+The CLI and Kernel must agree on local protocol `0.13`. Their package versions can differ. The CLI also checks whether the running service supports `loom upgrade` before requesting an upgrade.
+
+If an older service uses an incompatible protocol, use a compatible CLI to check ongoing Runs, wait for them to finish and stop that service before starting this version. Back up the stopped data directory before switching versions. To roll back, start the matching older packages with a separate copy of that backup. Keep the newer data directory intact. A restart does not resume failed steps.
 
 ## JSON, help and exit codes
 

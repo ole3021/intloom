@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="zh" viewBox="0 0 720 356" width="720" height="356" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Run 结果包含哪些内容</title>
+<desc id="desc">Kernel 分别记录通过校验的返回值和确认的写入。收尾时清理资源、检查声明路径，再提交结果和结束状态。客户端可分别查看业务值、文件回执和输出检查。</desc>
+<style>
+  text { font: 17px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
+  .label, .focus { font-size: 18px; font-weight: 500 }
+  .sub { font-size: 16px; fill: #bdc7bf }
+  .mono, .key { font: 16px ui-monospace, Menlo, Consolas, monospace; fill: #bdc7bf }
+  .key, .focus { fill: #1ed63b }
+  .panel { fill: #1a1e1b; stroke: #616e64 }
+  .highlight { fill: #142b19; stroke: #1ed63b; stroke-width: 1.5 }
+  .arrow, .wire, .optional { stroke: #9ca79f; stroke-width: 1.7 }
+  .arrow, .optional { marker-end: url(#tip) }
+  .pass { stroke: #1ed63b; stroke-width: 2; marker-end: url(#success) }
+  .guide { stroke: #67746a; stroke-width: 1.4 }
+  .guide, .optional { stroke-dasharray: 4 5 }
+</style>
+<defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.85" fill="#323a34"/></pattern>
+  <marker id="tip" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#9ca79f" stroke-width="1.8" fill="none"/></marker>
+  <marker id="success" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#1ed63b" stroke-width="2" fill="none"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#111311"/>
+<rect width="100%" height="100%" fill="url(#dots)"/>
+<path d="M7 6 1 12l6 6M17 6l6 6-6 6M14 3l-4 18" transform="translate(61 36)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="97" y="54" class="label" text-anchor="start">通过校验的返回值</text>
+<text x="97" y="81" class="sub" text-anchor="start">来自入口或终止步骤</text>
+<path class="wire" d="M48 48H26" fill="none"/>
+<path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6" transform="translate(61 121)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="97" y="139" class="label" text-anchor="start">已确认的写入</text>
+<text x="97" y="166" class="sub" text-anchor="start">执行期间登记写入回执</text>
+<path class="wire" d="M48 133H26" fill="none"/>
+<path class="arrow" d="M26 48V249H58" fill="none"/>
+<path d="M2 7 12 2l10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" transform="translate(70 237)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="109" y="255" class="label" text-anchor="start">收尾</text>
+<text x="70" y="285" class="sub" text-anchor="start">清理资源，检查声明路径</text>
+<path class="pass" d="M213 249H365V174H393" fill="none"/>
+<rect x="396" y="24" width="302" height="308" class="highlight"/>
+<path d="M3 6a9 4 0 1 0 18 0A9 4 0 1 0 3 6v12a9 4 0 1 0 18 0V6M3 12a9 4 0 1 0 18 0" transform="translate(415 44)" fill="none" stroke="#1ed63b" stroke-width="1.7"/>
+<text x="455" y="62" class="focus" text-anchor="start">任务结果</text>
+<text x="416" y="90" class="sub" text-anchor="start">提交结果和结束状态</text>
+<text x="416" y="139" class="key" text-anchor="start">value</text>
+<text x="416" y="164" class="body" text-anchor="start">业务返回值</text>
+<text x="416" y="209" class="key" text-anchor="start">files</text>
+<text x="416" y="234" class="body" text-anchor="start">每个路径的最新回执</text>
+<text x="416" y="279" class="key" text-anchor="start">outputs</text>
+<text x="416" y="304" class="body" text-anchor="start">声明路径检查</text>
+</svg>

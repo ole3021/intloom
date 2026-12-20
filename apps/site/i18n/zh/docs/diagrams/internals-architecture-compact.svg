@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="zh" viewBox="0 0 336 498" width="336" height="498" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Loom 的构建与运行</title>
+<desc id="desc">Compiler 把 SDK 定义、TypeScript 和资源构建成 Loom 包。Kernel 选用本地构建或已安装的 npm 包，管理执行进程、模型、工具和记录，并向 CLI 提供进度与结果。</desc>
+<style>
+  text { font: 16px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
+  .label, .focus { font-size: 17px; font-weight: 500 }
+  .sub { font-size: 16px; fill: #bdc7bf }
+  .mono, .key { font: 16px ui-monospace, Menlo, Consolas, monospace; fill: #bdc7bf }
+  .key, .focus { fill: #1ed63b }
+  .panel { fill: #1a1e1b; stroke: #616e64 }
+  .highlight { fill: #142b19; stroke: #1ed63b; stroke-width: 1.5 }
+  .arrow, .wire, .optional { stroke: #9ca79f; stroke-width: 1.7 }
+  .arrow, .optional { marker-end: url(#tip) }
+  .pass { stroke: #1ed63b; stroke-width: 2; marker-end: url(#success) }
+  .guide { stroke: #67746a; stroke-width: 1.4 }
+  .guide, .optional { stroke-dasharray: 4 5 }
+</style>
+<defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.85" fill="#323a34"/></pattern>
+  <marker id="tip" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#9ca79f" stroke-width="1.8" fill="none"/></marker>
+  <marker id="success" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#1ed63b" stroke-width="2" fill="none"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#111311"/>
+<rect width="100%" height="100%" fill="url(#dots)"/>
+<text x="16" y="30" class="key" text-anchor="start">01</text>
+<text x="49" y="30" class="label" text-anchor="start">构建</text>
+<text x="320" y="30" class="mono" text-anchor="end">intloom build</text>
+<g class="node">
+<rect x="14" y="48" width="144" height="72" class="panel"/>
+<path d="M7 6 1 12l6 6M17 6l6 6-6 6M14 3l-4 18" transform="translate(26 60)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="58" y="78" class="label" text-anchor="start">Loom 源码</text>
+<text x="28" y="104" class="sub" text-anchor="start">SDK · TS · 资源</text>
+</g>
+<path class="arrow" d="M158 84H179" fill="none"/>
+<g class="node">
+<rect x="182" y="48" width="140" height="72" class="panel"/>
+<path d="M2 7 12 2l10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" transform="translate(194 60)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="226" y="78" class="label" text-anchor="start">Compiler</text>
+<text x="196" y="104" class="sub" text-anchor="start">编译与核验</text>
+</g>
+<path class="arrow" d="M252 120V147" fill="none"/>
+<g class="node">
+<rect x="182" y="150" width="140" height="72" class="panel"/>
+<path d="M2 5h7l3 3h10v12H2zM2 11h20" transform="translate(194 162)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="226" y="180" class="label" text-anchor="start">dist/</text>
+<text x="196" y="206" class="sub" text-anchor="start">本地构建</text>
+</g>
+<path class="optional" d="M182 186H161" fill="none"/>
+<g class="node">
+<rect x="14" y="150" width="144" height="72" class="panel"/>
+<path d="M2 7 12 2l10 5v11l-10 5-10-5zM2 7l10 5 10-5M12 12v11M7 4.5l10 5V14" transform="translate(26 162)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="58" y="180" class="label" text-anchor="start">npm</text>
+<text x="28" y="206" class="sub" text-anchor="start">已安装</text>
+</g>
+<path class="wire" d="M86 222V238H252V222" fill="none"/>
+<path class="arrow" d="M252 238V273" fill="none"/>
+<text x="16" y="263" class="key" text-anchor="start">02</text>
+<text x="49" y="263" class="label" text-anchor="start">运行</text>
+<text x="238" y="262" class="sub" text-anchor="end">选择构建</text>
+<g class="node">
+<rect x="14" y="276" width="76" height="72" class="panel"/>
+
+<text x="28" y="306" class="label" text-anchor="start">CLI</text>
+<text x="28" y="332" class="sub" text-anchor="start">客户端</text>
+</g>
+<g class="node">
+<rect x="199" y="276" width="123" height="72" class="highlight"/>
+<path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3" transform="translate(211 288)" fill="none" stroke="#1ed63b" stroke-width="1.7"/>
+<text x="243" y="306" class="focus" text-anchor="start">Kernel</text>
+<text x="213" y="332" class="sub" text-anchor="start">受理 Run</text>
+</g>
+<path class="arrow" d="M90 306H196" fill="none"/>
+<text x="144" y="296" class="sub" text-anchor="middle">提交 Run</text>
+<path class="arrow" d="M199 320H93" fill="none"/>
+<text x="144" y="341" class="sub" text-anchor="middle">进度与结果</text>
+<path class="wire" d="M260 348V373H64M260 373H272" fill="none"/>
+<path class="arrow" d="M64 373V392" fill="none"/>
+<rect x="16" y="395" width="96" height="88" class="panel"/>
+<path d="M3 3h7v7H3zM14 14h7v7h-7zM6 10v8h5M13 6h5v5" transform="translate(52 404)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="64" y="447" class="body" text-anchor="middle">执行进程</text>
+<text x="64" y="469" class="sub" text-anchor="middle">调用组件</text>
+<path class="arrow" d="M168 373V392" fill="none"/>
+<rect x="120" y="395" width="96" height="88" class="panel"/>
+<path d="M3 7h18v13H3zM12 7V3M9 3h6M8 11v3m8-3v3M9 17h6M1 12v4m22-4v4" transform="translate(156 404)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="168" y="447" class="body" text-anchor="middle">模型与工具</text>
+<text x="168" y="469" class="sub" text-anchor="middle">按需调用</text>
+<path class="arrow" d="M272 373V392" fill="none"/>
+<rect x="224" y="395" width="96" height="88" class="panel"/>
+<path d="M3 6a9 4 0 1 0 18 0A9 4 0 1 0 3 6v12a9 4 0 1 0 18 0V6M3 12a9 4 0 1 0 18 0" transform="translate(260 404)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="272" y="447" class="body" text-anchor="middle">运行记录</text>
+<text x="272" y="469" class="sub" text-anchor="middle">状态与结果</text>
+</svg>

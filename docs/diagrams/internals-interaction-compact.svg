@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" viewBox="0 0 336 561" width="336" height="561" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">A valid answer to user.ask</title>
+<desc id="desc">Code waits for the client to answer. The execution process validates the reply. Kernel records a valid answer or permitted skip before Code continues. An invalid answer or deferral leaves the question open.</desc>
+<style>
+  text { font: 16px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
+  .label, .focus { font-size: 17px; font-weight: 500 }
+  .sub { font-size: 16px; fill: #bdc7bf }
+  .mono, .key { font: 16px ui-monospace, Menlo, Consolas, monospace; fill: #bdc7bf }
+  .key, .focus { fill: #1ed63b }
+  .panel { fill: #1a1e1b; stroke: #616e64 }
+  .highlight { fill: #142b19; stroke: #1ed63b; stroke-width: 1.5 }
+  .arrow, .wire, .optional { stroke: #9ca79f; stroke-width: 1.7 }
+  .arrow, .optional { marker-end: url(#tip) }
+  .pass { stroke: #1ed63b; stroke-width: 2; marker-end: url(#success) }
+  .guide { stroke: #67746a; stroke-width: 1.4 }
+  .guide, .optional { stroke-dasharray: 4 5 }
+</style>
+<defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.85" fill="#323a34"/></pattern>
+  <marker id="tip" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#9ca79f" stroke-width="1.8" fill="none"/></marker>
+  <marker id="success" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#1ed63b" stroke-width="2" fill="none"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#111311"/>
+<rect width="100%" height="100%" fill="url(#dots)"/>
+<rect x="11" y="17" width="76" height="40" class="panel"/>
+<text x="49" y="43" class="label" text-anchor="middle">Code</text>
+<path class="guide" d="M49 57V417" fill="none"/>
+<rect x="130" y="17" width="76" height="40" class="panel"/>
+<text x="168" y="43" class="label" text-anchor="middle">Kernel</text>
+<path class="guide" d="M168 57V417" fill="none"/>
+<rect x="249" y="17" width="76" height="40" class="panel"/>
+<text x="287" y="43" class="label" text-anchor="middle">Client</text>
+<path class="guide" d="M287 57V417" fill="none"/>
+<path class="arrow" d="M53 102H164" fill="none"/>
+<text x="108.5" y="93" class="body" text-anchor="middle">user.ask()</text>
+<rect x="120" y="119" width="96" height="32" class="panel"/>
+<text x="168" y="140" class="mono" text-anchor="middle">pending</text>
+<path class="arrow" d="M172 192H283" fill="none"/>
+<text x="227.5" y="183" class="body" text-anchor="middle">questionId</text>
+<path class="arrow" d="M283 235H172" fill="none"/>
+<text x="227.5" y="226" class="body" text-anchor="middle">Answer</text>
+<path class="arrow" d="M164 277H53" fill="none"/>
+<text x="108.5" y="268" class="body" text-anchor="middle">Validate</text>
+<path class="optional" d="M53 319H164" fill="none"/>
+<text x="108.5" y="310" class="body" text-anchor="middle">Valid</text>
+<rect x="75" y="336" width="186" height="33" class="highlight"/>
+<text x="168" y="359" class="focus" text-anchor="middle">Record decision</text>
+<path class="pass" d="M164 411H53" fill="none"/>
+<text x="108.5" y="402" class="body" text-anchor="middle">Resume</text>
+<path class="optional" d="M172 411H283" fill="none"/>
+<text x="227.5" y="402" class="body" text-anchor="middle">accepted</text>
+<text x="14" y="461" class="sub" text-anchor="start">Invalid answer</text>
+<text x="144" y="461" class="mono" text-anchor="start">pending</text>
+<text x="322" y="461" class="sub" text-anchor="end">Correct it</text>
+<text x="14" y="498" class="sub" text-anchor="start">Defer if allowed</text>
+<text x="144" y="498" class="mono" text-anchor="start">deferred</text>
+<text x="322" y="498" class="sub" text-anchor="end">Return later</text>
+<text x="14" y="535" class="sub" text-anchor="start">Skip if allowed</text>
+<text x="144" y="535" class="mono" text-anchor="start">skipped</text>
+<text x="322" y="535" class="sub" text-anchor="end">Continue</text>
+</svg>

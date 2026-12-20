@@ -1,4 +1,5 @@
 .section-label {
+  position: relative;
   font: var(--site-type-label);
   display: flex;
   align-items: baseline;
@@ -11,6 +12,26 @@
   padding: 10px var(--site-section-inset);
   border-bottom: 1px solid var(--site-color-border);
   color: var(--site-color-muted);
+}
+.section-label::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--site-section-inset) / 2);
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 6px;
+  height: 18px;
+  background: repeating-linear-gradient(
+    135deg,
+    #799377a8 0 1px,
+    transparent 1px 4px
+  );
+}
+@media (max-width: 640px) {
+  .section-label::before {
+    width: 4px;
+    height: 16px;
+  }
 }
 .section-label > span:first-child {
   white-space: nowrap;

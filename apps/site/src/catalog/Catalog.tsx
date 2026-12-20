@@ -67,7 +67,7 @@ export default function Catalog() {
       </header>
       <section className="ledger" aria-label={t.title}>
         <div className="ledger-heading">
-          <span>{t.preview}</span>
+          <span>{t.packages}</span>
           <span role="status">
             {matches.length} / {entries.length}
           </span>

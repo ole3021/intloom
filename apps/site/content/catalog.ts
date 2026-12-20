@@ -1,12 +1,11 @@
 import type { LoomListing } from "../config/catalog.ts";
-import site from "../package.json" with { type: "json" };
 
 export const catalogCopy = {
   en: {
     title: "Loom index",
     intro: "Check inputs, outputs and model requirements.",
     search: "Search Looms and packages",
-    preview: `Source examples / ${site.version} preview`,
+    packages: "npm packages",
     detail: "Loom details",
     empty: "No matching Looms",
     reset: "Clear search",
@@ -25,7 +24,7 @@ export const catalogCopy = {
     title: "Loom 目录",
     intro: "选择 Loom，查看输入、交付物和模型要求。",
     search: "搜索 Loom 或包名",
-    preview: `源码示例 / ${site.version} 预览`,
+    packages: "npm 软件包",
     detail: "Loom 详情",
     empty: "没有匹配的 Loom",
     reset: "清空搜索",

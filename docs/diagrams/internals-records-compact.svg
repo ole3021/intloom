@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" viewBox="0 0 336 478" width="336" height="478" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Starting a subscription from a snapshot</title>
+<desc id="desc">One SQLite transaction updates history and current records. A snapshot includes the state, revision and cursor. The client follows events after that cursor and reads the result separately by Run ID.</desc>
+<style>
+  text { font: 16px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
+  .label, .focus { font-size: 17px; font-weight: 500 }
+  .sub { font-size: 16px; fill: #bdc7bf }
+  .mono, .key { font: 16px ui-monospace, Menlo, Consolas, monospace; fill: #bdc7bf }
+  .key, .focus { fill: #1ed63b }
+  .panel { fill: #1a1e1b; stroke: #616e64 }
+  .highlight { fill: #142b19; stroke: #1ed63b; stroke-width: 1.5 }
+  .arrow, .wire, .optional { stroke: #9ca79f; stroke-width: 1.7 }
+  .arrow, .optional { marker-end: url(#tip) }
+  .pass { stroke: #1ed63b; stroke-width: 2; marker-end: url(#success) }
+  .guide { stroke: #67746a; stroke-width: 1.4 }
+  .guide, .optional { stroke-dasharray: 4 5 }
+</style>
+<defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.85" fill="#323a34"/></pattern>
+  <marker id="tip" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#9ca79f" stroke-width="1.8" fill="none"/></marker>
+  <marker id="success" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#1ed63b" stroke-width="2" fill="none"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#111311"/>
+<rect width="100%" height="100%" fill="url(#dots)"/>
+<path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6" transform="translate(17 17)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="52" y="35" class="body" text-anchor="start">Commit, answer or file receipt</text>
+<path class="arrow" d="M29 47V68" fill="none"/>
+<path d="M3 6a9 4 0 1 0 18 0A9 4 0 1 0 3 6v12a9 4 0 1 0 18 0V6M3 12a9 4 0 1 0 18 0" transform="translate(17 74)" fill="none" stroke="#1ed63b" stroke-width="1.7"/>
+<text x="52" y="92" class="focus" text-anchor="start">One SQLite transaction</text>
+<path class="wire" d="M29 104V244" fill="none"/>
+<path class="arrow" d="M29 156H52" fill="none"/>
+<path class="arrow" d="M29 244H52" fill="none"/>
+<g class="node">
+<rect x="55" y="120" width="265" height="72" class="panel"/>
+<path d="M1 12Q12-4 23 12 12 28 1 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0" transform="translate(67 132)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="99" y="150" class="label" text-anchor="start">Snapshot</text>
+<text x="69" y="176" class="sub" text-anchor="start">State + revision + cursor</text>
+</g>
+<g class="node">
+<rect x="55" y="208" width="265" height="72" class="panel"/>
+<path d="M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 7v6l3 2" transform="translate(67 220)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="99" y="238" class="label" text-anchor="start">History</text>
+<text x="69" y="264" class="sub" text-anchor="start">Ordered events and details</text>
+</g>
+<text x="90.6" y="325" class="sub" text-anchor="middle">Recorded events</text>
+<text x="245.4" y="325" class="sub" text-anchor="middle">Follow new events</text>
+<path class="wire" d="M39 356H168" fill="none"/>
+<path class="pass" d="M168 356h150.5" fill="none"/>
+<circle cx="39" cy="356" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<circle cx="82" cy="356" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<circle cx="125" cy="356" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<circle cx="211" cy="356" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<circle cx="254" cy="356" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<circle cx="297" cy="356" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<path d="M168 323v50" stroke="#1ed63b" stroke-width="2"/>
+<rect x="162" y="350" width="12" height="12" class="highlight"/>
+<text x="168" y="398" class="key" text-anchor="middle">Snapshot cursor</text>
+<text x="16" y="451" class="mono" text-anchor="start">Run ID</text>
+<path class="arrow" d="M84 445H120" fill="none"/>
+<text x="134" y="451" class="body" text-anchor="start">Look up the result</text>
+</svg>

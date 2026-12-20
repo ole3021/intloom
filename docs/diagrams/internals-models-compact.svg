@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" viewBox="0 0 336 552" width="336" height="552" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Model rounds in one Agent EXE</title>
+<desc id="desc">The Agent position and user settings determine the model and effort. Tool results go back to the model within the same Agent EXE. The Agent returns the final text unless a result schema requires JSON parsing and validation.</desc>
+<style>
+  text { font: 16px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
+  .label, .focus { font-size: 17px; font-weight: 500 }
+  .sub { font-size: 16px; fill: #bdc7bf }
+  .mono, .key { font: 16px ui-monospace, Menlo, Consolas, monospace; fill: #bdc7bf }
+  .key, .focus { fill: #1ed63b }
+  .panel { fill: #1a1e1b; stroke: #616e64 }
+  .highlight { fill: #142b19; stroke: #1ed63b; stroke-width: 1.5 }
+  .arrow, .wire, .optional { stroke: #9ca79f; stroke-width: 1.7 }
+  .arrow, .optional { marker-end: url(#tip) }
+  .pass { stroke: #1ed63b; stroke-width: 2; marker-end: url(#success) }
+  .guide { stroke: #67746a; stroke-width: 1.4 }
+  .guide, .optional { stroke-dasharray: 4 5 }
+</style>
+<defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.85" fill="#323a34"/></pattern>
+  <marker id="tip" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#9ca79f" stroke-width="1.8" fill="none"/></marker>
+  <marker id="success" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#1ed63b" stroke-width="2" fill="none"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#111311"/>
+<rect width="100%" height="100%" fill="url(#dots)"/>
+<path d="M3 7h18v13H3zM12 7V3M9 3h6M8 11v3m8-3v3M9 17h6M1 12v4m22-4v4" transform="translate(17 25)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="52" y="32" class="label" text-anchor="start">Agent position + settings</text>
+<text x="52" y="55" class="sub" text-anchor="start">Model and reasoning effort</text>
+<path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6" transform="translate(17 85)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="52" y="92" class="label" text-anchor="start">Instructions + Skills</text>
+<text x="52" y="115" class="sub" text-anchor="start">Prompt and result format</text>
+<path class="arrow" d="M168 128V151" fill="none"/>
+<g class="node">
+<rect x="51" y="154" width="234" height="72" class="highlight"/>
+<path d="M3 7h18v13H3zM12 7V3M9 3h6M8 11v3m8-3v3M9 17h6M1 12v4m22-4v4" transform="translate(63 166)" fill="none" stroke="#1ed63b" stroke-width="1.7"/>
+<text x="95" y="184" class="focus" text-anchor="start">Model provider</text>
+<text x="65" y="210" class="sub" text-anchor="start">Prompt + available tools</text>
+</g>
+<path class="arrow" d="M51 190H22V318H48" fill="none"/>
+<g class="node">
+<rect x="51" y="282" width="234" height="72" class="panel"/>
+<path d="M7 6 1 12l6 6M17 6l6 6-6 6M14 3l-4 18" transform="translate(63 294)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="95" y="312" class="label" text-anchor="start">Tool request</text>
+<text x="65" y="338" class="sub" text-anchor="start">Check inputs, run Code</text>
+</g>
+<path class="pass" d="M168 282V229" fill="none"/>
+<text x="181" y="260" class="sub" text-anchor="start">Tool result</text>
+<path class="arrow" d="M285 190H314V419H288" fill="none"/>
+<rect x="51" y="373" width="234" height="93" class="panel"/>
+<text x="65" y="401" class="label" text-anchor="start">Final answer</text>
+<text x="65" y="427" class="sub" text-anchor="start">Return text by default</text>
+<text x="65" y="448" class="sub" text-anchor="start">Schema: validate JSON</text>
+<path class="arrow" d="M168 466V483" fill="none"/>
+<text x="168" y="505" class="key" text-anchor="middle">One Agent EXE</text>
+<text x="168" y="531" class="body" text-anchor="middle">Conclusion + reported usage</text>
+</svg>

@@ -4,7 +4,7 @@
 
 The homepage motion was refined through multiple rejected variants and a selected Packet Loom implementation. Preserve it unless the user specifically requests a new motion direction. Do not revert to Matrix rain, Git graph lines, generic particle grids, neon glow, an independent logo overlay, or pointer-local brightness effects.
 
-The artwork expresses independent signals organizing into a coherent capability. Every animated logo fragment is a real moving horizontal packet. Background and brand packets are visually one material, even if two logical collections are used by the implementation. Do not render a separate filled polygon behind/above them or reveal a fixed logo merely through a mask, opacity, or spotlight.
+Background and logo fragments share the same field of green and gray squares. Each logo fragment stretches into a horizontal stripe as it approaches its target and returns to a square on release. The background squares keep moving independently. Do not render a separate filled polygon behind/above them or reveal a fixed logo merely through a mask, opacity, or spotlight.
 
 - **Ambient:** background packets and dispersed logo packets flow throughout the Hero, including above the subtitle and behind the headline. On release, logo packets return to this same full-height field.
 - **Assembling:** pointer entry starts assembly immediately. Each packet aims at its own place in the silhouette centered on the latest pointer position, anywhere in the Hero. Packets respond at different rates; changing direction bends their paths without restarting assembly or translating an intact mark. Background packets continue flowing with no brightness change.
@@ -14,7 +14,7 @@ The artwork expresses independent signals organizing into a coherent capability.
 
 ## Current reference parameters
 
-These values describe the homepage baseline. The standalone reference predates the darker logo packets and continuous per-packet pointer tracking.
+These values describe the homepage baseline in `apps/site/src/home/packet-loom.ts`. The standalone reference predates the square field and continuous per-packet pointer tracking.
 
 | Parameter | Reference value |
 |---|---|
@@ -32,9 +32,10 @@ These values describe the homepage baseline. The standalone reference predates t
 | Logo target width | `min(1000*0.82, logicalHeight*1.43)` |
 | Manual placement without a pointer | Centered horizontally, lower in the Hero above the bottom controls |
 | Background rows | 32–95, approximately logicalHeight / 9.5 |
-| Background packets per row | 13–25; different lengths, heights, velocities |
+| Background packets per row | 13–25 squares with varying sizes and velocities |
+| Square size | Scale the 2.4–4.5 CSS pixel base side by 1.6 around each square’s center (3.84–7.2 CSS pixels before individual variation). Apply this to the background and the larger dispersed logo squares. The scale fades out as each logo square becomes a stripe. |
 | Background velocity | 14–89 logical units/sec before per-packet multiplier; occasional reversed lanes |
-| Background palette | Neutral gray RGB(140,140,140); sparse theme green; subdued opacity |
+| Background palette | Neutral gray RGB(140,140,140) and theme green in roughly equal proportions; subdued opacity |
 | Logo packet palette | Green RGB(30,214,59) at 18.5–32.5% opacity, or neutral RGB(224,224,224) at 16–30%; stable across hover states |
 | Pixel ratio cap | 1.8 |
 | Frame delta cap | 45ms |

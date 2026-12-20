@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="zh" viewBox="0 0 336 556" width="336" height="556" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Run 受理与步骤提交</title>
+<desc id="desc">Kernel 核对安装、模型和工作目录，受理后生成回执和 Run ID。输入错误时，任务可能在第一条 EXE 产生前就结束。Workflow 每次调用步骤组件产生一条 EXE，完成输出转换和路由选择后才能提交步骤。</desc>
+<style>
+  text { font: 16px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
+  .label, .focus { font-size: 17px; font-weight: 500 }
+  .sub { font-size: 16px; fill: #bdc7bf }
+  .mono, .key { font: 16px ui-monospace, Menlo, Consolas, monospace; fill: #bdc7bf }
+  .key, .focus { fill: #1ed63b }
+  .panel { fill: #1a1e1b; stroke: #616e64 }
+  .highlight { fill: #142b19; stroke: #1ed63b; stroke-width: 1.5 }
+  .arrow, .wire, .optional { stroke: #9ca79f; stroke-width: 1.7 }
+  .arrow, .optional { marker-end: url(#tip) }
+  .pass { stroke: #1ed63b; stroke-width: 2; marker-end: url(#success) }
+  .guide { stroke: #67746a; stroke-width: 1.4 }
+  .guide, .optional { stroke-dasharray: 4 5 }
+</style>
+<defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.85" fill="#323a34"/></pattern>
+  <marker id="tip" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#9ca79f" stroke-width="1.8" fill="none"/></marker>
+  <marker id="success" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#1ed63b" stroke-width="2" fill="none"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#111311"/>
+<rect width="100%" height="100%" fill="url(#dots)"/>
+<circle cx="31" cy="35" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<text x="54" y="32" class="label" text-anchor="start">执行请求</text>
+<text x="54" y="55" class="sub" text-anchor="start">编号 · Loom · JSON</text>
+<path class="arrow" d="M31 42V85" fill="none"/>
+<circle cx="31" cy="95" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<text x="54" y="93" class="label" text-anchor="start">检查运行条件</text>
+<text x="54" y="116" class="sub" text-anchor="start">安装 · 模型 · 工作目录</text>
+<path class="arrow" d="M31 102V147" fill="none"/>
+<rect x="15" y="150" width="306" height="72" class="highlight"/>
+<path d="M4 12l5 5L20 6" transform="translate(24 161)" fill="none" stroke="#1ed63b" stroke-width="1.7"/>
+<text x="57" y="179" class="focus" text-anchor="start">受理 Run</text>
+<text x="57" y="204" class="body" text-anchor="start">回执和 Run ID</text>
+<text x="305" y="204" class="mono" text-anchor="end">preparing</text>
+<path class="arrow" d="M31 222V253" fill="none"/>
+<circle cx="31" cy="263" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<text x="54" y="259" class="label" text-anchor="start">解析输入，执行入口适配</text>
+<text x="54" y="282" class="sub" text-anchor="start">输入错误：0 条 EXE</text>
+<path class="optional" d="M31 270V491" fill="none"/>
+<path class="arrow" d="M38 263H43V324H68" fill="none"/>
+<circle cx="78" cy="324" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<text x="98" y="330" class="label" text-anchor="start">准备输入</text>
+<path class="arrow" d="M78 331V356" fill="none"/>
+<circle cx="78" cy="366" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<text x="98" y="372" class="label" text-anchor="start">调用组件</text>
+<path class="arrow" d="M78 373V398" fill="none"/>
+<circle cx="78" cy="408" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<text x="98" y="414" class="label" text-anchor="start">转换并选择路由</text>
+<path class="arrow" d="M78 415V440" fill="none"/>
+<circle cx="78" cy="450" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
+<text x="98" y="456" class="label" text-anchor="start">提交步骤</text>
+
+<text x="185" y="372" class="key" text-anchor="start">1 条 EXE</text>
+<path class="optional" d="M85 450Q92 450 92 461Q92 472 104 472H267Q287 472 287 452V344Q287 324 267 324H181" fill="none"/>
+<text x="267" y="451" class="sub" text-anchor="end">下一步</text>
+<path class="arrow" d="M78 457V491" fill="none"/>
+<rect x="15" y="494" width="306" height="46" class="panel"/>
+<text x="29" y="523" class="body" text-anchor="start">任务收尾</text>
+<path class="arrow" d="M131 517H182" fill="none"/>
+<text x="203" y="523" class="body" text-anchor="start">读取结果</text>
+</svg>

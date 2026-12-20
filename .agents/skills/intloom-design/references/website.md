@@ -10,17 +10,17 @@ This specification is grounded in the final approved design conversation and the
 2. One large, left-aligned headline: `An AI-native framework for`. Allow it to wrap naturally on narrow screens.
 3. A flush-left continuation at the same size and color, with a deliberate two-line break for each rotating ending:
    - Use the localized phrases in `apps/site/content/home.ts` for the three rotating endings.
-   - Green verb; the whole ending phrase slides vertically as a unit. 2.9s cycle and 520ms slide, no blinking cursor or extra gaps. Reserve sufficient height for longer phrases. Expose the full non-rotating sentence to assistive technology; render it visually under reduced motion.
+   - Only the green verb slides vertically. Keep the shared ending and command in place. Use a 2.9s cycle and 520ms slide. Expose the full non-rotating sentence to assistive technology; render it visually under reduced motion.
 4. Left-aligned copyable command below the subtitle:
    - `$` prompt, `npx intloom run @intloom/hello-loom` command, icon-only Tabler copy button with an accessible name. On successful copy, briefly show a green check in the same space.
    - Copy exactly the command, without the prompt. Show the checked icon only after success, with no error popup. Confirm the package/command against the current repository or registry before calling it verified.
-   - Place the first Loom/CLI link directly above the command. Place the supporting two-line subtitle at the lower right. The metadata row begins with a green square followed by `FIG.01 /` and the current kernel version and ends with the animation status. The green ticker follows this row directly.
-5. Full-field Packet Loom background extends behind title, subtitle and command. Logo packets drift throughout that field and gather around a moving pointer anywhere in the Hero, completing the mark when it rests. See motion reference. Dark enough to preserve reading hierarchy. Do not make a separate tall decorative section that pushes useful content below the fold.
-6. End of Hero: compact metadata/status and optional accessible motion controls. The green capability ticker is the first-screen lower edge on sufficiently tall devices. Its content: `PACKAGE & REUSE ▪ FLEXIBLE EXECUTION ▪ DEFINED OUTCOMES ▪ TRACEABLE RUNS`. Expose a single static accessible text equivalent; support stopping motion and avoid duplicate announcements. Allow short screens to scroll instead of clipping the heading or command.
+   - Place the localized `heroHint` directly above the command and the supporting statement at the lower right. The metadata row begins with a green square followed by `FIG.01 /` and the current kernel version and ends with the motion control. The green ticker follows this row directly.
+5. The [Packet Loom background](motion.md) extends behind the title, subtitle and command. Scattered squares gather around the pointer anywhere in the Hero and form the striped mark when it rests. Keep the field dark enough to preserve reading hierarchy.
+6. The localized `ticker` from `apps/site/content/home.ts` sits at the bottom of the first viewport on sufficiently tall devices. Expose a single static accessible text equivalent and support stopping motion. Allow scrolling on short screens so the heading and command stay visible.
 
 ## Information architecture
 
-Use the actual current homepage modules as source of truth. The standalone reference organizes the following content in connected sections. Section numbers aid scanning; do not require these exact numbers on every future page.
+Use `apps/site/src/home/Home.tsx` for the section order and `apps/site/content/home.ts` for localized copy. A short, muted diagonal hatch sits to the left of each chapter number. The table below describes the older standalone reference.
 
 | Section | Purpose / implementation |
 |---|---|
@@ -33,6 +33,11 @@ Use the actual current homepage modules as source of truth. The standalone refer
 | Closing/footer | Concise brand sign-off, useful links, real version/release information if applicable, back-to-top anchor. |
 
 Clear product narrative: what Intloom is → how Looms work → try it → use/create a capability. Avoid flattening the site into an empty art page, duplicative copy, or a grid of generic marketing promises. Keep headline approachable for nontechnical users; implementation detail is progressive disclosure.
+
+## Approved sign-off and Loom catalog
+
+- Set `STAY IN THE LOOM` in bold capitals with `THE LOOM` and the square stop in green. Keep the title and links aligned at the bottom. The links use the shared bracket style without underlines and wrap when space runs out.
+- Keep catalog search beside the introduction on wide screens and below it on narrow screens. Emphasize the title and Loom names over row numbers and package names. Hover and keyboard focus tint the row green and add a thin green leading edge. Keep the visible keyboard outline. The highlight belongs to the row; omit any sliding gray layer.
 
 ## Functional preservation
 

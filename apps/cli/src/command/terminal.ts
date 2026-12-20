@@ -1,4 +1,5 @@
 import { stripVTControlCharacters as plain } from "node:util";
+import { messages as m } from "./messages.ts";
 
 type Tone = "brand" | "bold" | "muted" | "warn" | "error";
 const marks = {
@@ -57,6 +58,10 @@ export function writeText(
   const stream = code ? process.stderr : process.stdout;
   const rows = typeof message === "string" ? [message] : message;
   const tty = styled(stream);
+  let suggestInstall =
+    process.env.npm_command === "exec" &&
+    process.env.npm_lifecycle_event === "npx" &&
+    !process.env.INTLOOM_CLI_NAME;
   // Only CLI-authored actions get command emphasis. Never parse a Loom's text for styling.
   const lines = rows.flatMap((row): { text: string; mark?: Mark }[] => {
     if (typeof row === "string")
@@ -64,8 +69,16 @@ export function writeText(
         .split("\n")
         .map((text) => ({ text }));
     if ("mark" in row) return [{ text: plain(row.text), mark: row.mark }];
+    const line = {
+      text: `${paint("brand", row.label, stream)}  ${plain(row.command)}`,
+    };
+    if (!suggestInstall || !row.command.startsWith("intloom ")) return [line];
+    suggestInstall = false;
     return [
-      { text: `${paint("brand", row.label, stream)}  ${plain(row.command)}` },
+      { text: m.installCli },
+      { text: "  npm install -g intloom" },
+      { text: "  bun add -g intloom" },
+      line,
     ];
   });
 

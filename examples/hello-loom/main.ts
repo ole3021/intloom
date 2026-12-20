@@ -9,7 +9,7 @@ export const helloInputSchema = z.object({
     .trim()
     .min(1, { error: "Your nickname cannot be blank.", abort: true })
     .max(50, {
-      error: "Use at most 50 characters for your nickname.",
+      error: "Use at most 50 Unicode code points for your nickname.",
       abort: true,
     })
     .regex(
@@ -17,13 +17,15 @@ export const helloInputSchema = z.object({
       /^[^\x00-\x1f\x7f-\x9f\u2028\u2029]+$/,
       { error: "Use one line without control characters for your nickname." },
     )
-    .describe("What should I call you? Use a nickname of up to 50 characters."),
+    .describe(
+      "What should I call you? Use a nickname of up to 50 Unicode code points.",
+    ),
 });
 
 const welcome = code({
   inputSchema: helloInputSchema,
   outputSchema: z.string(),
-  async fn({ nickname }, { signal, runtime, kernel, loom }) {
+  async fn({ nickname }, { signal, runtime, loom }) {
     const weather = await localWeather(signal);
     return formatWelcome({
       nickname,
@@ -32,7 +34,6 @@ const welcome = code({
       now: new Date(),
       weather,
       versions: {
-        kernel: kernel.version,
         loom: loom.version,
         declaration: loom.schemaVersion,
       },

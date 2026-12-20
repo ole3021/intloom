@@ -29,7 +29,7 @@ Intloom is an AI-native framework for packaging reusable agent capabilities, run
 | Brand accent | `#1ED63B` |
 | Type | Modern sans-serif for natural language; monospace for commands, navigation, metadata and execution information |
 | Static logo | Original three independent inclined shapes: first green and solid, middle and right light and solid. Use the repository's actual vector asset. |
-| Animated logo | Deconstruct ALL three segments into horizontal packets, including the green segment; 72% stripe height / 28% row gap. |
+| Animated logo | Scattered squares stretch into horizontal stripes across all three segments, including the green segment; 72% stripe height / 28% row gap. |
 | Functional icons | Tabler Icons. Symbol-first, icon-optional; use standard icons when they improve comprehension. |
 | Same-page link | Green `#` prefix, e.g. `# overview`. |
 | Same-site link | Green brackets, e.g. `[ docs ]`. |
@@ -49,13 +49,13 @@ The primary palette is not a restriction to literally three RGB values. Use neut
 
 ## Homepage contract — preserve approved direction
 
-When working on the website homepage, read [website.md](references/website.md) and [motion.md](references/motion.md). Use the included actual reference code and screenshots rather than redesigning from memory.
+When working on the website homepage, read [website.md](references/website.md) and [motion.md](references/motion.md). Build previews and capture screenshots from the current `apps/site` checkout. The bundled standalone page and screenshots document an earlier iteration.
 
 - Compact framed navigation, original logo, Docs/Looms/search/GitHub, truthful development or release status.
 - Hero: keep `for` in the fixed headline. Set each rotating phrase on two lines in the same display type, using the localized line breaks in `apps/site/content/home.ts`. Highlight only the action verb. Keep the command stable during rotation and supply all three endings for reduced motion and accessibility. Place the supporting statement at the lower right above the controls.
 - Copyable command, left-aligned under the subtitle: `npx intloom run @intloom/hello-loom`. Verify actual execution and package availability separately; do not invent installation or release information.
 - Preserve the approved Packet Loom Hero: background signals and idle logo packets drift across the full Hero, including behind the headline. Packets begin gathering on pointer entry anywhere in the Hero. Each continuously adjusts its path as the pointer moves; faster and slower packets catch up to form the complete three-part logo when the pointer rests. Keep slight drift after assembly. **No hover brightness boost, no independent overlaid or permanently visible Hero logo.**
-- First viewport should end at the green `PACKAGE & REUSE ▪ FLEXIBLE EXECUTION ▪ DEFINED OUTCOMES ▪ TRACEABLE RUNS` band on suitable screens. Short viewports may scroll rather than clip content.
+- End the first viewport at the green band on suitable screens. Use the localized ticker from `apps/site/content/home.ts`. Allow scrolling on short viewports so all content remains visible.
 - Retain clear functional sections, including the operating principle, Loom capabilities, CLI and setup, available Looms, authoring and supported clients where present in the current source. Use actual site data and routes. Do not replace live features with the standalone demo.
 
 ## Future evolution

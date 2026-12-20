@@ -233,8 +233,8 @@ Use `workflow(schema)` for custom public input. The implemented flat path uses `
 | Target | Meaning | Execution boundary |
 | --- | --- | --- |
 | `exec` | Same-package Code or Agent definition | Code/Agent EXE |
-| `workflow` | Same-package Workflow definition | Same RUN; no Workflow EXE |
-| `loom` | A declared npm dependency's public Loom entry | Child RUN |
+| `workflow` (planned) | Same-package Workflow definition | Same RUN; no Workflow EXE |
+| `loom` (planned) | A declared npm dependency's public Loom entry | Child RUN |
 
 Step data flow is:
 
@@ -268,6 +268,6 @@ Step results contain optional `next` and at most one of `data` or `error`. Witho
 - Author Step names cannot begin or end with `_`.
 - `when`, `until`, `repeat`, `max`, `nextInput` and `returns` are not part of this initial contract.
 
-At completion, the Workflow records the terminal Step's `{ data }`, `{ error }` or no value. Kernel exposes the selected business value directly to clients in `RunOutcome.value`. An explicit `data: null` remains a business value. A nested Workflow completes back into its parent Step; it does not end the whole RUN.
+At completion, the Workflow records the terminal Step's `{ data }`, `{ error }` or no value. Kernel exposes the selected business value directly to clients in `RunOutcome.value`. An explicit `data: null` remains a business value. In the planned nested form, a Workflow would return to its parent Step without ending the whole RUN.
 
 A returned `error` branch can be routed as business data. Throwing or cancellation is a different execution outcome; do not turn a technical failure into a business rejection.

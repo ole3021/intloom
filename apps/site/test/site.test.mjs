@@ -14,6 +14,7 @@ import {
   installTools,
   subtitleText,
 } from "../content/home.ts";
+import { diagrams } from "../diagrams/generate.ts";
 import cli from "../../cli/package.json" with { type: "json" };
 const dist = new URL("../dist/", import.meta.url);
 const origin = "https://site.test";
@@ -38,29 +39,63 @@ for (const filename of globSync("**/*.html", { cwd: fileURLToPath(dist) })) {
   const commands = [];
   const urls = [];
   const links = [];
+  const articleLinks = [];
+  const codeByHeading = new Map();
   const sections = [];
   const currentLinks = [];
   const headerControls = [];
-  const visit = (node, inHeader = false) => {
+  const sidebar = [];
+  const selected = [];
+  const neighbors = [];
+  const structure = [];
+  const visit = (node, inHeader = false, inArticle = false) => {
     const attrs = Object.fromEntries(
       (node.attrs ?? []).map((attr) => [attr.name, attr.value]),
     );
     if (node.tagName === "header" && attrs.class === "site-header")
       inHeader = true;
+    if (attrs.class?.split(" ").includes("rspress-doc")) inArticle = true;
     if (inHeader && attrs["aria-current"]) currentLinks.push(attrs.href);
     if (inHeader && ["a", "button"].includes(node.tagName))
       headerControls.push({ tag: node.tagName, ...attrs });
     if (node.tagName === "section" && attrs.id) sections.push(attrs.id);
-    if (node.tagName === "a" && attrs.href) links.push(attrs.href);
+    if (node.tagName === "a" && attrs.href) {
+      links.push(attrs.href);
+      if (inArticle) articleLinks.push(attrs.href.split("#")[0]);
+      if (attrs.class?.includes("rp-sidebar-item")) {
+        sidebar.push(attrs.href);
+        if (attrs["aria-current"] === "page") selected.push(attrs.href);
+      }
+      if (attrs.class?.includes("rp-prev-next-page__item"))
+        neighbors.push(attrs.href);
+    }
+    if (
+      inArticle &&
+      /^(h[1-6]|p|blockquote|ul|ol|li|pre|table|tr|td|th|figure)$/.test(
+        node.tagName,
+      )
+    )
+      structure.push(node.tagName);
+    if (attrs.id && /^h[1-6]$/.test(node.tagName)) headings.push(attrs.id);
     for (const key of ["href", "src"]) if (attrs[key]) urls.push(attrs[key]);
+    if (inArticle && node.tagName === "source" && attrs.srcset)
+      urls.push(attrs.srcset);
     const text =
       node.nodeName === "#text"
         ? node.value
         : (node.childNodes ?? [])
-            .map((child) => visit(child, inHeader))
+            .map((child) => visit(child, inHeader, inArticle))
             .join("");
+    if (
+      inArticle &&
+      node.tagName === "code" &&
+      node.parentNode.tagName !== "pre"
+    ) {
+      const heading = headings.at(-1);
+      if (!codeByHeading.has(heading)) codeByHeading.set(heading, new Set());
+      codeByHeading.get(heading).add(text);
+    }
     if (attrs.id) anchors.set(attrs.id, text);
-    if (attrs.id && /^h[1-6]$/.test(node.tagName)) headings.push(attrs.id);
     if (
       node.tagName === "code" &&
       node.parentNode.attrs.some(
@@ -78,11 +113,68 @@ for (const filename of globSync("**/*.html", { cwd: fileURLToPath(dist) })) {
     anchors,
     urls,
     links,
+    articleLinks,
+    codeByHeading,
     sections,
     currentLinks,
     headerControls,
+    sidebar,
+    selected,
+    neighbors,
+    structure,
   });
 }
+
+function articles(group) {
+  return group.items.map((item) => {
+    assert.ok(item.link && !("items" in item), `${group.text}: ${item.text}`);
+    return item.link;
+  });
+}
+
+test("each of the eight chapters links directly to its articles in reading order", () => {
+  for (const [lang, home] of locales) {
+    const { sidebar } = documentation(lang);
+    const chapters = sidebar[`${home}docs/`];
+    const paths = chapters.flatMap(articles);
+    assert.deepEqual(
+      chapters.map((chapter) => chapter.items.length),
+      [3, 5, 8, 11, 31, 18, 30, 8],
+    );
+    const articlesInOutline = new Set(paths);
+    assert.equal(articlesInOutline.size, 114);
+    assert.equal(paths[0], `${home}docs/`);
+    const reachable = new Set([paths[0]]);
+    for (const path of reachable)
+      for (const target of pages.get(path).articleLinks)
+        if (articlesInOutline.has(target)) reachable.add(target);
+    assert.deepEqual(reachable, articlesInOutline, `${home}docs/ body links`);
+    for (const [i, path] of paths.entries()) {
+      const page = pages.get(path);
+      assert.deepEqual(page.sidebar, paths, path);
+      assert.deepEqual(page.selected, [path], path);
+      assert.deepEqual(
+        page.neighbors,
+        [paths[i - 1], paths[i + 1]].filter(Boolean),
+        path,
+      );
+      assert.equal(
+        page.structure.filter((tag) => tag === "h1").length,
+        1,
+        path,
+      );
+      assert.equal(new Set(page.headings).size, page.headings.length, path);
+      if (path.includes("/internals/"))
+        assert.ok(page.structure.includes("figure"), path);
+    }
+    const supplements = sidebar[`${home}examples/`].flatMap(articles);
+    for (const path of supplements) {
+      assert.ok(!paths.includes(path), path);
+      assert.deepEqual(pages.get(path).sidebar, supplements, path);
+      assert.deepEqual(pages.get(path).selected, [path], path);
+    }
+  }
+});
 
 test("the shared header identifies the current section on direct entry", () => {
   for (const path of ["/", "/zh/"])
@@ -132,6 +224,7 @@ test("both homepages separate four Intloom principles from six Loom capabilities
     assert.equal(copy.signature.length, 2);
     assert.equal(copy.ticker.length, 8);
     for (const text of [
+      copy.availability,
       copy.heroHint,
       ...copy.signature,
       copy.ticker.join(" "),
@@ -196,9 +289,7 @@ test("both homepages separate four Intloom principles from six Loom capabilities
     assert.equal(page.anchors.get("faq-title"), copy.faqHeading.join(" "));
     assert.ok(faq.includes(copy.faqIntro));
     assert.ok(faq.includes(copy.faqGuide));
-    assert.ok(
-      page.urls.includes(`${path}docs/loom-authoring/references/authoring`),
-    );
+    assert.ok(page.urls.includes(`${path}docs/develop/first-loom`));
     for (const { id, question, answer } of copy.faq) {
       const text = page.anchors.get(id);
       for (const paragraph of [question, ...answer])
@@ -255,7 +346,7 @@ test("the CLI section installs without a version pin and previews Meeting Notes 
       /hello[- ]loom|npx |intloom-dev|json|\bjq\b|--work-dir/i,
     );
     assert.ok(cli.includes(`intloom result ${cliExample.runId}`));
-    assert.ok(page.urls.includes(`${path}apps/cli/README`));
+    assert.ok(page.urls.includes(`${path}docs/cli/overview`));
   }
 });
 
@@ -313,6 +404,7 @@ test("the search index targets individual features, FAQs and Loom inputs and out
       "faq-author",
     ]);
     for (const text of [
+      copy.availability,
       subtitleText(lang),
       copy.heroHint,
       helloCommand,
@@ -356,7 +448,7 @@ test("the search index targets individual features, FAQs and Loom inputs and out
 
     const catalogPath = `${path}looms`;
     const list = pages.get(catalogPath);
-    assert.ok(list.anchors.get("main").includes(catalogCopy[lang].preview));
+    assert.ok(list.anchors.get("main").includes(catalogCopy[lang].packages));
     const catalog = indexedSections(
       index,
       catalogPath,
@@ -377,15 +469,18 @@ test("the search index targets individual features, FAQs and Loom inputs and out
         assert.ok(catalog.get(entry.id).includes(term), `${entry.id} ${term}`);
     }
     assert.ok(catalog.get("hello-loom").includes("@intloom/hello-loom"));
-    for (const { routePath } of documentation(lang).pages)
-      assert.ok(
-        index.some((item) => item.routePath === routePath && item.content),
-        routePath,
-      );
+    const docs = documentation(lang);
+    for (const { routePath } of docs.pages) {
+      const entry = index.find((item) => item.routePath === routePath);
+      assert.ok(entry?.content, routePath);
+      assert.doesNotMatch(entry.content, / \{#[\w-]+\}$/m, routePath);
+    }
+    for (const route of docs.sidebar[`${path}docs/`].flatMap(articles))
+      indexedSections(index, route, pages.get(route).headings.slice(1));
   }
 });
 
-test("the translated guides preserve section IDs, source examples and internal destinations", () => {
+test("translated articles and supplements preserve structure, code and links", () => {
   const sources = new Map(
     documentation("zh").pages.map((page) => [page.routePath, page.filepath]),
   );
@@ -393,6 +488,13 @@ test("the translated guides preserve section IDs, source examples and internal d
     const en = pages.get(routePath);
     const zh = pages.get(`/zh${routePath}`);
     assert.deepEqual(zh.headings, en.headings, routePath);
+    assert.deepEqual(zh.structure, en.structure, routePath);
+    assert.deepEqual(zh.codeByHeading, en.codeByHeading, routePath);
+    assert.deepEqual(
+      zh.links.map((href) => href.replace(/^\/zh\//, "/")),
+      en.links,
+      routePath,
+    );
     const code = (file) =>
       readFileSync(file, "utf8").match(/^```[^\n]*\n[\s\S]*?^```/gm) ?? [];
     const translated = sources.get(`/zh${routePath}`);
@@ -408,6 +510,26 @@ test("the translated guides preserve section IDs, source examples and internal d
   for (const item of entries) {
     assert.ok(pages.has(item.guide), item.guide);
     assert.ok(pages.has(`/zh${item.guide}`), item.guide);
+  }
+});
+
+test("documentation figures and both published SVG layouts match their drawings", () => {
+  for (const { lang, docs, article, figure, files } of diagrams()) {
+    const base = lang === "zh" ? "zh/docs" : "docs";
+    const route = `/${base}/${article}`;
+    const markdown = readFileSync(new URL(`${article}.md`, docs), "utf8");
+    assert.ok(markdown.includes(figure), `Regenerate the figure for ${route}`);
+    const references = pages
+      .get(route)
+      .urls.map((url) => new URL(url, origin + route).href);
+    for (const { filename, source } of files) {
+      const path = `${base}/diagrams/${filename}`;
+      assert.ok(
+        references.includes(`${origin}/${path}`),
+        `${route} -> ${path}`,
+      );
+      assert.equal(read(path), source, `Regenerate ${path}`);
+    }
   }
 });
 

@@ -2,6 +2,7 @@ import { lstat, readdir, realpath } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { loomIdSchema } from "@intloom/loom-sdk/framework";
 import { satisfies, validRange } from "semver";
+import { z } from "zod";
 import { LoomError, toErrorData } from "../errors.ts";
 import { resolvePath } from "../paths.ts";
 import {
@@ -27,6 +28,45 @@ function verifyPackage(bound: BoundLoom, name: string) {
     throw new LoomError("load", `Installed package does not match ${name}`, {
       details: { name, actualName: bound.manifest.package.name },
     });
+}
+
+// These published packages predate the marker. Its absence alone does not
+// identify a Loom or authorize replacing a damaged installation.
+function legacyInstallation(
+  root: string,
+  name: string,
+  directory: string,
+  metadata: unknown,
+) {
+  if (
+    directory !== join(root, name) ||
+    !metadata ||
+    typeof metadata !== "object" ||
+    Object.hasOwn(metadata, "loom") ||
+    !("name" in metadata) ||
+    metadata.name !== name ||
+    !("version" in metadata)
+  )
+    return;
+  const { version } = metadata;
+  if (
+    (name === "@intloom/hello-loom" && version === "0.0.0") ||
+    (name === "@intloom/meeting-notes" && version === "1.0.1")
+  )
+    return new LoomError(
+      "load",
+      `${name}@${version} is incompatible: package.json has no loom field`,
+      {
+        details: {
+          reason: "incompatible-loom",
+          name,
+          version,
+          directory,
+          globalModulesDir: root,
+        },
+        info: "Upgrade the installed standalone Loom before using it.",
+      },
+    );
 }
 
 function listed(
@@ -69,6 +109,15 @@ async function discoverGlobal(root: string) {
       metadata = await readPackageMetadata(directory);
     } catch {
       // A package without a readable marker is not discoverable by enumeration.
+      continue;
+    }
+    const legacy = legacyInstallation(root, name, directory, metadata);
+    if (legacy) {
+      found.push({
+        status: "unavailable",
+        packageName: name,
+        error: toErrorData(legacy),
+      });
       continue;
     }
     if (
@@ -214,7 +263,17 @@ export async function openNpmLooms(
 
       const { directory } = location;
       candidateDirectory = directory;
-      const bound = await readCompiledLoom(directory);
+      const metadata = await readPackageMetadata(directory);
+      if (location.source === "npm-global" && !project) {
+        const legacy = legacyInstallation(
+          location.globalModulesDir,
+          name,
+          directory,
+          metadata,
+        );
+        if (legacy) throw legacy;
+      }
+      const bound = await readCompiledLoom(directory, metadata);
       verifyPackage(bound, name);
       const { usage, schemaVersion, package: identity } = bound.manifest;
       if (projectDir === undefined && usage === "project")
@@ -248,10 +307,16 @@ export async function openNpmLooms(
     } catch (cause) {
       if (cause instanceof LoomError) throw cause;
       throw new LoomError("load", `Could not load npm Loom ${name}`, {
-        cause,
+        ...(cause instanceof z.ZodError ? {} : { cause }),
         info: "Check the dependency installation and compiled Loom files.",
         details: {
           name,
+          ...(cause instanceof z.ZodError && {
+            issues: cause.issues.map(({ path, message }) => ({
+              path: path.map(String),
+              message,
+            })),
+          }),
           ...(projectDir === undefined ? {} : { projectDir }),
           ...(candidateDirectory === undefined
             ? {}

@@ -25,7 +25,7 @@ export function CliSetup() {
         <div className={styles.introduction}>
           <h2 id="cli-title">{copy.cliTitle}</h2>
           <p>{copy.cliIntro}</p>
-          <TerminalLink className={styles.guide} href="/apps/cli/README">
+          <TerminalLink className={styles.guide} href="/docs/cli/overview">
             {copy.cliRunGuide}
           </TerminalLink>
         </div>

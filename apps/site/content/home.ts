@@ -19,6 +19,7 @@ export const installTools = [
 
 export const homeCopy = {
   en: {
+    availability: "Install the Intloom CLI from npm.",
     headline: "An AI-native framework for",
     signature: [
       "Make expertise reusable and shareable.",
@@ -174,8 +175,9 @@ export const homeCopy = {
         "Follow progress, answer questions when prompted, and open delivered files.",
       shellHint:
         "Use --file to pass the meeting transcript. Keep the Run ID to check the result later.",
-      shellNote: `CLI ${cliRelease} preview. The current npm release uses different arguments.`,
-      note: "This preview skips some steps and shortens file paths.",
+      shellNote:
+        "Set the default and reasoning models before running Meeting Notes.",
+      note: "This demo skips some steps and shortens file paths.",
     },
     studio: {
       label: "Desktop app",
@@ -245,6 +247,7 @@ export const homeCopy = {
     ],
   },
   zh: {
+    availability: "可通过 npm 安装 Intloom CLI。",
     headline: "一个 AI 原生框架，让你可以",
     signature: ["让专家经验可复用、可分享，", "让专业级 AI 能力触手可及。"],
     ticker: [
@@ -387,7 +390,8 @@ export const homeCopy = {
       workspaceHint:
         "在工作台查看进度、按需回答问题，完成后可直接打开交付文件。",
       shellHint: "用 --file 传入会议记录文件。记下运行 ID，稍后就能查看结果。",
-      shellNote: `此命令适用于 CLI ${cliRelease} 预览版，当前 npm 发布版的参数不同。`,
+      shellNote:
+        "运行 Meeting Notes 前，请先为 default 和 reasoning 配置模型。",
       note: "演示省略了部分操作，文件路径已简写。",
     },
     studio: {

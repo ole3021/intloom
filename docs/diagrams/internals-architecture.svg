@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" viewBox="0 0 720 442" width="720" height="442" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Building and running a Loom</title>
+<desc id="desc">Compiler builds the Loom from SDK definitions, TypeScript and resources. Kernel selects a local build or an installed npm package, manages execution, models, tools and records, and reports progress and results to the CLI.</desc>
+<style>
+  text { font: 17px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
+  .label, .focus { font-size: 18px; font-weight: 500 }
+  .sub { font-size: 16px; fill: #bdc7bf }
+  .mono, .key { font: 16px ui-monospace, Menlo, Consolas, monospace; fill: #bdc7bf }
+  .key, .focus { fill: #1ed63b }
+  .panel { fill: #1a1e1b; stroke: #616e64 }
+  .highlight { fill: #142b19; stroke: #1ed63b; stroke-width: 1.5 }
+  .arrow, .wire, .optional { stroke: #9ca79f; stroke-width: 1.7 }
+  .arrow, .optional { marker-end: url(#tip) }
+  .pass { stroke: #1ed63b; stroke-width: 2; marker-end: url(#success) }
+  .guide { stroke: #67746a; stroke-width: 1.4 }
+  .guide, .optional { stroke-dasharray: 4 5 }
+</style>
+<defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.85" fill="#323a34"/></pattern>
+  <marker id="tip" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#9ca79f" stroke-width="1.8" fill="none"/></marker>
+  <marker id="success" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#1ed63b" stroke-width="2" fill="none"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#111311"/>
+<rect width="100%" height="100%" fill="url(#dots)"/>
+<text x="22" y="32" class="key" text-anchor="start">01</text>
+<text x="58" y="32" class="label" text-anchor="start">Build</text>
+<text x="135" y="32" class="mono" text-anchor="start">intloom build</text>
+<g class="node">
+<rect x="22" y="52" width="178" height="72" class="panel"/>
+<path d="M7 6 1 12l6 6M17 6l6 6-6 6M14 3l-4 18" transform="translate(34 64)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="66" y="82" class="label" text-anchor="start">Loom source</text>
+<text x="36" y="108" class="sub" text-anchor="start">SDK · TS · files</text>
+</g>
+<path class="arrow" d="M200 88H285" fill="none"/>
+<g class="node">
+<rect x="288" y="52" width="146" height="72" class="panel"/>
+<path d="M2 7 12 2l10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" transform="translate(300 64)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="332" y="82" class="label" text-anchor="start">Compiler</text>
+<text x="302" y="108" class="sub" text-anchor="start">Build &amp; verify</text>
+</g>
+<path class="arrow" d="M434 88H459" fill="none"/>
+<g class="node">
+<rect x="462" y="52" width="105" height="72" class="panel"/>
+<path d="M2 5h7l3 3h10v12H2zM2 11h20" transform="translate(474 64)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="506" y="82" class="label" text-anchor="start">dist/</text>
+<text x="476" y="108" class="sub" text-anchor="start">Local</text>
+</g>
+<path class="optional" d="M567 88H592" fill="none"/>
+<g class="node">
+<rect x="595" y="52" width="103" height="72" class="panel"/>
+<path d="M2 7 12 2l10 5v11l-10 5-10-5zM2 7l10 5 10-5M12 12v11M7 4.5l10 5V14" transform="translate(607 64)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="639" y="82" class="label" text-anchor="start">npm</text>
+<text x="609" y="108" class="sub" text-anchor="start">Installed</text>
+</g>
+<text x="698" y="32" class="sub" text-anchor="end">Optional: publish &amp; install</text>
+<path class="wire" d="M515 124V156H647V124" fill="none"/>
+<path class="arrow" d="M515 156V202" fill="none"/>
+<text x="533" y="183" class="sub" text-anchor="start">Select one build</text>
+<text x="22" y="181" class="key" text-anchor="start">02</text>
+<text x="58" y="181" class="label" text-anchor="start">Run</text>
+<g class="node">
+<rect x="22" y="205" width="178" height="72" class="panel"/>
+<path d="M3 5h18v15H3zM7 9l3 3-3 3M13 15h4" transform="translate(34 217)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="66" y="235" class="label" text-anchor="start">CLI</text>
+<text x="36" y="261" class="sub" text-anchor="start">Workspace or shell</text>
+</g>
+<path class="arrow" d="M200 231H392" fill="none"/>
+<text x="297" y="219" class="sub" text-anchor="middle">Submit Run</text>
+<path class="arrow" d="M395 251H203" fill="none"/>
+<text x="297" y="275" class="sub" text-anchor="middle">Progress and result</text>
+<g class="node">
+<rect x="395" y="205" width="240" height="72" class="highlight"/>
+<path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3" transform="translate(407 217)" fill="none" stroke="#1ed63b" stroke-width="1.7"/>
+<text x="439" y="235" class="focus" text-anchor="start">Kernel</text>
+<text x="409" y="261" class="sub" text-anchor="start">Verify, admit, schedule</text>
+</g>
+<path class="wire" d="M515 277V315M126 315H594" fill="none"/>
+<path class="arrow" d="M126 315V344" fill="none"/>
+<g class="node">
+<rect x="22" y="347" width="208" height="72" class="panel"/>
+<path d="M3 3h7v7H3zM14 14h7v7h-7zM6 10v8h5M13 6h5v5" transform="translate(34 359)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="66" y="377" class="label" text-anchor="start">Execution</text>
+<text x="36" y="403" class="sub" text-anchor="start">Code or Agent</text>
+</g>
+<path class="arrow" d="M360 315V344" fill="none"/>
+<g class="node">
+<rect x="256" y="347" width="208" height="72" class="panel"/>
+<path d="M3 7h18v13H3zM12 7V3M9 3h6M8 11v3m8-3v3M9 17h6M1 12v4m22-4v4" transform="translate(268 359)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="300" y="377" class="label" text-anchor="start">Models &amp; tools</text>
+<text x="270" y="403" class="sub" text-anchor="start">Called on demand</text>
+</g>
+<path class="arrow" d="M594 315V344" fill="none"/>
+<g class="node">
+<rect x="490" y="347" width="208" height="72" class="panel"/>
+<path d="M3 6a9 4 0 1 0 18 0A9 4 0 1 0 3 6v12a9 4 0 1 0 18 0V6M3 12a9 4 0 1 0 18 0" transform="translate(502 359)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="534" y="377" class="label" text-anchor="start">Run records</text>
+<text x="504" y="403" class="sub" text-anchor="start">State, history, result</text>
+</g>
+</svg>

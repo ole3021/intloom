@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" viewBox="0 0 336 562" width="336" height="562" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Settling an interrupted Run</title>
+<desc id="desc">The result remains not-ready until the service confirms the old processes have stopped. Kernel checks for cancellation, recorded completion or unfinished work. Only an explicit resume of an eligible Workflow retries a step.</desc>
+<style>
+  text { font: 16px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
+  .label, .focus { font-size: 17px; font-weight: 500 }
+  .sub { font-size: 16px; fill: #bdc7bf }
+  .mono, .key { font: 16px ui-monospace, Menlo, Consolas, monospace; fill: #bdc7bf }
+  .key, .focus { fill: #1ed63b }
+  .panel { fill: #1a1e1b; stroke: #616e64 }
+  .highlight { fill: #142b19; stroke: #1ed63b; stroke-width: 1.5 }
+  .arrow, .wire, .optional { stroke: #9ca79f; stroke-width: 1.7 }
+  .arrow, .optional { marker-end: url(#tip) }
+  .pass { stroke: #1ed63b; stroke-width: 2; marker-end: url(#success) }
+  .guide { stroke: #67746a; stroke-width: 1.4 }
+  .guide, .optional { stroke-dasharray: 4 5 }
+</style>
+<defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.85" fill="#323a34"/></pattern>
+  <marker id="tip" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#9ca79f" stroke-width="1.8" fill="none"/></marker>
+  <marker id="success" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M3 1 10 6 3 11" stroke="#1ed63b" stroke-width="2" fill="none"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#111311"/>
+<rect width="100%" height="100%" fill="url(#dots)"/>
+<path d="M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 7v6l3 2" transform="translate(16 17)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="52" y="35" class="label" text-anchor="start">Interrupted Run</text>
+<path class="arrow" d="M28 49V74" fill="none"/>
+<path d="M28 77l12 12-12 12-12-12Z" fill="#111311" stroke="#e1e7e2" stroke-width="2"/>
+<text x="53" y="82" class="label" text-anchor="start">Processes stopped?</text>
+<path class="arrow" d="M40 89V125H176" fill="none"/>
+<text x="52" y="116" class="sub" text-anchor="start">Unconfirmed</text>
+<rect x="179" y="105" width="141" height="40" class="panel"/>
+<text x="249" y="131" class="mono" text-anchor="middle">not-ready</text>
+<path class="arrow" d="M28 101V188" fill="none"/>
+<text x="50" y="169" class="sub" text-anchor="start">Confirmed</text>
+<path d="M3 6a9 4 0 1 0 18 0A9 4 0 1 0 3 6v12a9 4 0 1 0 18 0V6M3 12a9 4 0 1 0 18 0" transform="translate(16 196)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="52" y="214" class="label" text-anchor="start">Check existing records</text>
+<path class="wire" d="M28 229V365" fill="none"/>
+<path class="arrow" d="M28 259H50" fill="none"/>
+<text x="65" y="258" class="label" text-anchor="start">Cancellation</text>
+<text x="65" y="279" class="sub" text-anchor="start">Takes priority</text>
+<path class="arrow" d="M28 312H50" fill="none"/>
+<text x="65" y="311" class="label" text-anchor="start">Recorded delivery</text>
+<text x="65" y="332" class="sub" text-anchor="start">Recover the result</text>
+<path class="arrow" d="M28 365H50" fill="none"/>
+<text x="65" y="364" class="label" text-anchor="start">Unfinished work</text>
+<text x="65" y="385" class="sub" text-anchor="start">May end in failure</text>
+<path class="optional" d="M76 396V423" fill="none"/>
+<path d="M3 5h18v15H3zM7 9l3 3-3 3M13 15h4" transform="translate(64 431)" fill="none" stroke="#e1e7e2" stroke-width="1.7"/>
+<text x="99" y="438" class="label" text-anchor="start">Explicit resume</text>
+<text x="99" y="461" class="sub" text-anchor="start">Eligible Workflow only</text>
+<path class="pass" d="M76 462V496" fill="none"/>
+<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" transform="translate(64 503)" fill="none" stroke="#1ed63b" stroke-width="1.7"/>
+<text x="99" y="510" class="focus" text-anchor="start">Retry the step</text>
+<text x="99" y="533" class="sub" text-anchor="start">Same Run, new EXE</text>
+</svg>
