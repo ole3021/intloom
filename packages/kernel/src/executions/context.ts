@@ -14,6 +14,7 @@ export function executionContext(
   binding: RunProcessBinding,
   exeId: string,
   signal: AbortSignal,
+  stepName?: string,
 ) {
   const pending = new Set<Promise<unknown>>();
   function track<T>(promise: Promise<T>): Promise<T> {
@@ -67,6 +68,8 @@ export function executionContext(
   } = {
     mode: "run",
     runId: binding.runId,
+    exeId,
+    ...(stepName !== undefined && { stepName }),
     startedAt: binding.startedAt,
     workDir: binding.workDir,
     tempDir: binding.tempDir,

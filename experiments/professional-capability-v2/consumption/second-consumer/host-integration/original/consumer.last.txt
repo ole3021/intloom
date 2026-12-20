@@ -1,0 +1,3 @@
+The package completed the real-model smoke check with the supplied input and exited successfully. I independently parsed [smoke-marker.json](./work/smoke-marker.json) and verified it contained exactly `{"ready":true}`.
+
+The [consumer report](./consumer-report.json) records the commands, Codex thread ID, and verification result. No repairs were needed.

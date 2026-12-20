@@ -1,0 +1,6 @@
+---
+name: professional-method
+description: Professional execution and acceptance criteria for this capability.
+---
+
+Build an ES module ledger.mjs in three increments, using only standard JavaScript. Export parseCsv(text), summarize(rows), renderReport(summary). CSV has header date,category,amount; no quoting is needed; trim fields; accept a final empty line. Reject malformed rows, empty categories and nondecimal amounts. Convert amounts to integer cents without floating point error. parseCsv returns rows shaped exactly {date:string, category:string, cents:integer}. summarize returns {totalCents, byCategory}, supports negative refunds, empty data and preserves all categories. renderReport returns Markdown including total cents and each category's cents. Initializer lists exactly parse,summarize,report. Each fresh coding session receives requirements, prior source and persistent completed features, implements ONE next feature and preserves old features. Never mark completion based on a self claim; run tests. Persist source and feature progress after each increment. Final delivery requires all three features and passing executable tests. Context recovery must read saved artifacts; a new model request alone is not proof of runtime crash recovery.

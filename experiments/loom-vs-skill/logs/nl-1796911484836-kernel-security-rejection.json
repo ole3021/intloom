@@ -1,0 +1,43 @@
+{
+  "runId": "19d92402-3300-41e0-b546-58498ec14c3e",
+  "execution": {
+    "status": "succeeded"
+  },
+  "files": [
+    {
+      "path": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/nl-1796911484836-kernel-security-rejection.artifact/report.json",
+      "change": "created"
+    },
+    {
+      "path": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/nl-1796911484836-kernel-security-rejection.artifact/report.md",
+      "change": "created"
+    }
+  ],
+  "outputs": {
+    "status": "none",
+    "issues": [],
+    "result": {},
+    "current": {}
+  },
+  "value": {
+    "status": "rejected",
+    "recommendedId": null,
+    "reason": "No vendor satisfies the supplied budget and security requirements; recommendation rejected.",
+    "vendors": [
+      {
+        "id": "unsafe",
+        "sourceId": "unsafe",
+        "annualCost": 120,
+        "eligible": false,
+        "risks": [
+          "Required security condition is not satisfied."
+        ]
+      }
+    ],
+    "limitations": [
+      "Synthetic experimental data; no external vendor verification.",
+      "Taxes are excluded.",
+      "Costs cover the first year and use the same supplied currency unit."
+    ]
+  }
+}

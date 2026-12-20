@@ -1,0 +1,12 @@
+{
+  "agentReportedSuccess": false,
+  "testsRun": [
+    "node --test tests/parser.test.mjs (9 passed)",
+    "node --test tests/runtime-engine.test.mjs (9 passed)",
+    "node --test tests/runtime-cli.test.mjs (4 passed)",
+    "npm test (22 passed on Node.js 26.13.0)"
+  ],
+  "knownLimitations": [
+    "feature-registry.json contains both parser and runtime in the working tree. The workspace makes .git read-only, so git add could not create .git/index.lock and the index still marks the registry as unmerged."
+  ]
+}

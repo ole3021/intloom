@@ -129,7 +129,7 @@ export async function callWorkflow(
         }),
       );
       exeId = ready.exeId;
-      const context = executionContext(peer, binding, exeId, signal);
+      const context = executionContext(peer, binding, exeId, signal, name);
       worker.bindContext(context);
       completion = await execCode(
         definition,

@@ -1,130 +1,78 @@
-.introduction {
-  align-self: center;
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: var(--site-column-gap);
 }
-.introduction p {
-  max-width: 440px;
-  color: var(--site-color-muted);
-  font-size: var(--site-text-body);
-  line-height: var(--site-leading-body);
-}
-.preview {
-  align-self: center;
-  min-width: 0;
-  margin: 0;
-  border: 1px solid var(--site-color-border);
-  background: var(--site-color-surface);
-}
-.titlebar,
-.selected,
-.steps button,
-.scene h3 {
+.title {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
 }
-.titlebar {
-  gap: 10px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--site-color-border);
-  color: var(--site-color-muted);
+.title h2 {
+  white-space: nowrap;
+}
+.title > span {
+  padding: 3px 6px;
+  color: var(--green);
+  background: #1ed63b0d;
+  border: 1px solid #1ed63b52;
   font: var(--site-type-label);
 }
-.titlebar img {
-  width: 24px;
+.title > span:lang(en) {
+  font-size: 0.6875rem;
 }
-.workspace {
-  padding: clamp(12px, 3vw, 26px);
-  background-image: radial-gradient(#a2aca01a 0.8px, transparent 0.8px);
-  background-size: 12px 12px;
-}
-.scene {
-  min-height: 178px;
-  animation: arrive 300ms var(--site-motion-ease);
-}
-.scene h3 {
-  gap: 6px;
-  margin: 0 0 16px;
-  font-size: 1.125rem;
+.studio:global(.section-body) p.lead {
+  margin: var(--site-spacing-06) 0 var(--site-spacing-03);
+  font-size: var(--site-text-lead);
+  color: var(--ink);
   font-weight: var(--site-weight-heading);
 }
-.selected {
-  gap: 12px;
-  min-height: 54px;
-  padding: 12px;
-  font-size: var(--site-text-note);
-}
-.selected > svg {
-  flex-shrink: 0;
-}
-.selected {
-  position: relative;
-  border: 1px solid var(--site-color-border);
-  background: var(--site-color-surface-raised);
-}
-.selected > svg,
-.scene :where(h3) svg {
-  color: var(--site-color-accent-light);
-}
-.progress {
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background: var(--site-color-accent);
-  transform-origin: left;
-  animation: trace 4.2s linear both;
-}
-.paper {
-  padding: 12px 14px;
-  border: 1px solid var(--site-color-border);
-  border-left: 3px solid var(--site-color-accent);
-  background: var(--site-color-surface-raised);
-}
-.steps {
+.splash {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-top: 1px solid var(--site-color-border);
+  place-items: center;
+  align-content: center;
+  gap: var(--site-spacing-06);
+  height: clamp(310px, 27vw, 390px);
+  background: #171817;
+  border: 1px solid var(--rule);
 }
-.steps button {
-  gap: 7px;
-  justify-content: center;
-  min-height: 44px;
-  border: 0;
-  background: var(--site-color-surface);
-  color: var(--site-color-muted);
-  font: var(--site-type-control);
+.splash img {
+  width: clamp(88px, 20%, 140px);
 }
-.steps button + button {
-  border-left: 1px solid var(--site-color-border);
+.loader {
+  width: 66px;
+  height: 7px;
+  transform: skewX(-30deg);
+  background:
+    linear-gradient(90deg, #ffffff38 25%, var(--green) 50%, #ffffff38 75%) 50% /
+    240% 100%;
+  mask-image: repeating-linear-gradient(
+    90deg,
+    black 0 6px,
+    transparent 6px 10px
+  );
+  animation: sweep 2.4s ease-in-out infinite;
 }
-.steps button[aria-pressed="true"] {
-  background: var(--site-color-surface-raised);
-  box-shadow: inset 0 -2px var(--site-color-accent);
-  color: var(--site-color-accent-light);
-}
-.steps button:hover {
-  color: var(--site-color-text);
-}
-@keyframes arrive {
+@keyframes sweep {
   from {
-    transform: translateY(6px);
+    background-position: 100%;
   }
+  80%,
   to {
-    transform: translateY(0);
+    background-position: 0%;
   }
 }
-@keyframes trace {
-  from {
-    transform: scaleX(0.05);
+@media (max-width: 800px) {
+  .studio {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--site-spacing-06);
   }
-  to {
-    transform: scaleX(1);
+  .studio:global(.section-body) p.lead {
+    margin-top: var(--site-spacing-05);
   }
-}
-@media (max-width: 760px) {
-  .introduction p {
-    max-width: 560px;
+  .splash {
+    height: clamp(224px, 58vw, 320px);
   }
 }

@@ -1,321 +1,472 @@
+import cli from "../../cli/package.json" with { type: "json" };
+
+export const cliRelease = cli.version;
 export const helloCommand = "npx intloom run @intloom/hello-loom";
-export const cliRelease = "0.4.0";
+const meetingFile = "meeting.txt";
+export const cliExample = {
+  name: "Meeting Notes",
+  input: `/notes/${meetingFile}`,
+  run: ["intloom run", "@intloom/meeting-notes", `--file ${meetingFile}`],
+  runId: "bff3f795-a23c-4e3a-b608-5bd5402f34ca",
+  result: "intloom result",
+} as const;
 export const installTools = [
-  { name: "npm", install: "npm install -g" },
-  { name: "Bun", install: "bun add -g" },
-  { name: "pnpm", install: "pnpm add -g" },
-  { name: "Yarn Classic", install: "yarn global add" },
+  { name: "npm", install: "npm install -g intloom" },
+  { name: "Bun", install: "bun add -g intloom" },
+  { name: "pnpm", install: "pnpm add -g intloom" },
+  { name: "Yarn Classic", install: "yarn global add intloom" },
 ] as const;
 
 export const homeCopy = {
   en: {
     headline: "An AI-native framework for",
-    signature: ["Expert-level AI capabilities.", "Without the complexity."],
+    signature: [
+      "Make expertise reusable and shareable.",
+      "Bring expert-level AI capabilities within everyone’s reach.",
+    ],
     ticker: [
-      "Rules in code",
-      "Agent judgment",
-      "Workflow checkpoints",
-      "Traceable runs",
+      "Packaged Expertise",
+      "Agent Autonomy",
+      "Deterministic Execution",
+      "Model Flexibility",
+      "Traceable Execution",
+      "Resumable Execution",
+      "Verifiable Outcomes",
+      "Reuse & Distribution",
     ],
     subtitle: {
-      phrases: [
-        ["packaging", " reusable", " agent capabilities"],
-        ["running", " packaged", " expert-level agents"],
-        ["observing", " agent runs", " with control"],
-      ],
-      punctuation: ".",
+      verbs: ["packaging", "executing", "sharing"],
+      firstLineRest: " AI-powered",
+      secondLine: " capabilities.",
     },
-    proposed: "Planned CLI command · not available yet",
-    cliLink: "Set up the CLI",
+    heroHint: "Run your first Loom. No AI model setup required.",
     docs: "Read the docs",
     looms: "Explore Looms",
     principleLabel: "What is Intloom?",
-    principles: [
-      "Outcome-driven.",
-      "Reliable by design.",
-      "Observable by default.",
-      "Simple to develop.",
-    ],
+    principleMeta: "BENEFITS",
+    principleHeading: ["Professional-grade AI.", "Without the complexity."],
     principleNote:
-      "Intloom runs Loom packages that give agents expert methods and tools to turn raw input into finished work.",
+      "Intloom is a general-purpose framework for running Looms. Give it the details it needs, and it uses AI reasoning and code to follow an expert’s method and deliver a clear result.",
+    principles: [
+      {
+        id: "feature-simplicity",
+        label: "Simplicity",
+        body: "Provide what the task needs. No advanced AI skills required.",
+      },
+      {
+        id: "feature-models",
+        label: "Model Agnostic",
+        body: "Choose a compatible model without committing to one provider or AI app.",
+      },
+      {
+        id: "feature-history",
+        label: "Governed Execution",
+        body: "Intloom enforces rules and logs progress. Confirm decisions and resume eligible steps.",
+      },
+      {
+        id: "feature-outcome",
+        label: "Outcome First",
+        body: "Start with a clear deliverable and the criteria it needs to meet.",
+      },
+    ],
     featuresLabel: "What is a Loom?",
-    featureHeading: "A Loom gives agents expertise and direction.",
+    featuresMeta: "CAPABILITIES",
+    featureHeading: "Turn expertise into a capability you can run.",
     featureIntro:
-      "A Loom can put rules in code, set the order of steps in a workflow, and check the result against the task’s criteria.",
+      "A Loom is a standalone package of expertise you can run, reuse and share. It brings together the methods, agents, Skills, tools, logic and delivery standards a task needs, so you can keep using and improving it.",
     features: [
       {
-        label: "Agent",
-        short: "Agent",
-        title: "Give the agent skills and tools.",
-        body: "Trip Planner’s skill guides its planning decisions. When a traveler asks for less walking, the agent can call a tool to read advice for a gentler pace.",
-        flow: "Less walking → look up pace guidance → adapt the itinerary",
+        id: "feature-expertise",
+        label: "Expertise",
+        title: ["Turn expertise into a method AI can follow."],
+        body: "A Loom captures how experts work, what they know, how they make decisions and which pitfalls they watch for. AI can then apply that method to the task.",
+        benefit:
+          "Experts can pass on what they know, and more people can put it to use.",
       },
       {
-        label: "Code",
-        short: "Code",
-        title: "Write the rule once.",
-        body: "Hello Loom uses a function to choose a greeting from the nickname, language, and local time. A Code entry can do this without a model.",
-        flow: "Nickname + local time → personal greeting",
+        id: "feature-composition",
+        label: "Composition",
+        title: ["Combine the capabilities each task needs."],
+        body: "A Loom can combine agents, Skills, tools, code and workflows. It can handle a simple task on its own or divide complex work among several agents.",
+        benefit:
+          "Complex tasks become easier to break down, maintain and improve.",
       },
       {
-        label: "Workflow",
-        short: "Workflow",
-        title: "Put review before delivery.",
-        body: "Meeting Notes drafts the minutes, reviews them, and can revise once. The workflow only sends an approved draft to the file-writing step.",
-        flow: "Draft → review → deliver, or revise once",
+        id: "feature-input",
+        label: "Interaction",
+        title: ["Ask when a decision is yours to make."],
+        body: "A Loom can specify what you need to provide up front, when to ask for your confirmation and how each choice affects what happens next.",
+        benefit:
+          "You stay in control of key decisions with less back-and-forth.",
       },
       {
-        label: "Validation",
-        short: "Validation",
-        title: "Check the minutes against the source.",
-        body: "Meeting Notes compares the draft and its highlights with the original transcript. The reviewer checks for accuracy and omissions, then approves the draft or identifies what needs to change.",
-        flow: "Transcript + draft → review → approval or issues",
+        id: "feature-rules",
+        label: "Rules",
+        title: ["Combine AI judgment with deterministic execution."],
+        body: "A Loom defines where an agent can use its judgment and where it must follow set rules. It can specify the order of steps, when to branch and what to do in each case.",
+        benefit:
+          "Clear rules reduce uncertainty in AI decisions and give you more control.",
       },
       {
-        label: "Build",
-        short: "Build",
-        title: "Build a package for one task.",
-        body: "Declare the entry in loom.yaml, check the project, then build it. The dist/ directory holds the package that Intloom can load.",
-        flow: "Author project → check → build → dist/",
+        id: "feature-review",
+        label: "Standards",
+        title: ["Define what to deliver and what counts as done."],
+        body: "A Loom can set the content, format and acceptance criteria for a deliverable up front. These requirements guide the work and provide a way to check the final result.",
+        benefit:
+          "You can verify quality against clear criteria, reducing misunderstandings and rework.",
       },
       {
-        label: "Share",
-        short: "Share",
-        title: "Pass on a working package.",
-        body: "Share the built Loom so someone else can load it in a compatible Intloom host. The same Hello Loom greets each person by their own nickname.",
-        flow: "One package → independent runs → personal greetings",
+        id: "feature-reuse",
+        label: "Sharing",
+        title: ["Package once. Reuse and share."],
+        body: "A Loom bundles the method, tools, execution logic and delivery standards for a task into a standalone package. You can install it, run it repeatedly, share it and keep it up to date.",
+        benefit:
+          "More people can use proven methods without building them from scratch.",
       },
     ],
-    example: {
-      title: "What a Loom delivers",
-      intro:
-        "Intloom ran Meeting Notes on two synthetic inputs. This Loom checks that the source is a meeting before drafting, then reviews the minutes against the source before saving.",
-      runs: [
-        {
-          input: "Release meeting transcript",
-          finding:
-            "The minutes kept the November 30 date for the 10% rollout. They also made clear that nobody had set a date for the full rollout.",
-          result: "1 Markdown file + highlights",
-        },
-        {
-          input: "Plant care instructions",
-          finding:
-            "Meeting Notes identified the text as unrelated to a meeting and returned that reason. The run stopped before drafting.",
-          result: "No file created",
-        },
-      ],
-      guide: "Read the Meeting Notes guide",
-    },
+    relationship: [
+      "A Loom packages expertise. Intloom runs it.",
+      "Agents can also call Looms via the CLI.",
+    ],
     cliLabel: "Intloom CLI",
-    cliTitle: "Run a Loom from the terminal.",
+    cliTitle: "Run your Looms from the terminal.",
+    cliIntro:
+      "Install Intloom, connect your preferred AI models, and run Looms interactively or through the command line.",
     cliInstall: "Install the CLI",
     cliInstallNote:
-      "On macOS or Linux, use Node 22 (22.22 or later), 24 or 26. Choose a package manager, install the CLI and check its version.",
+      "Use Node.js 26.4.0 or later on macOS or Linux. Choose your package manager.",
     cliManager: "Package manager",
-    cliStart: "Start the local service",
-    cliStartNote:
-      "Run this from any directory. Once the service is ready, press Ctrl+C to leave the status view. The service stays running.",
-    cliRun: "Install and run a Loom",
-    cliRunNote:
-      "Install a Loom built for CLI 0.4 by package name or archive path. Use its name to list its commands, then run one with a JSON input file. Follow the result using the returned run ID.",
-    cliTemplates: "Replace uppercase names with the values for your Loom.",
-    cliDevNote:
-      "Working from the 0.6.0 checkout? Its CLI checks, builds and runs Looms through Compiler and Kernel.",
-    cliSetupGuide: "Set up the development CLI",
-    cliRunGuide: "Run with the development CLI",
-    studioLabel: "Desktop",
-    studioIntro:
-      "Studio is the desktop interface under development. This preview illustrates how a meeting transcript could become reviewed minutes. Kernel integration is planned.",
-    studioDemo: "Studio concept preview",
-    scenes: ["Library", "Run history", "Result"],
-    sceneTitles: ["Meeting Notes", "Review minutes", "Reviewed minutes"],
-    sceneText: [
-      "Input · meeting transcript",
-      "Draft → review → save",
-      "Decision · Pilot with 10% of accounts.",
-    ],
-    faqTitle: "Frequently asked questions",
+    cliModes: {
+      interactive:
+        "Type intloom to open the workspace. Press n to choose a Loom or Space to find model settings.",
+      command:
+        "Start a Loom with intloom run. Use intloom result with the Run ID to see what it delivered.",
+    },
+    cliRunGuide: "Read CLI Documentation",
+    cliPreview: {
+      label: "CLI demo",
+      interactive: "Interactive",
+      command: "Command-line",
+      pause: "Pause demo",
+      play: "Resume demo",
+      replay: "Replay demo",
+      explore: "Loom Explorer",
+      select: "Select",
+      start: "Start",
+      detail: "Run Detail",
+      tasks: [
+        "Read transcript",
+        "Analyze meeting",
+        "Draft minutes",
+        "Review against source",
+        "Save minutes",
+      ],
+      running: "Running",
+      completed: "Completed",
+      accepted: "Run accepted",
+      highlights: [
+        "Start with a 10% rollout.",
+        "Maya will check the results on Friday.",
+      ],
+      output: "2026-12-18-Rollout review.md",
+      created: "Created",
+      workspaceHint:
+        "Follow progress, answer questions when prompted, and open delivered files.",
+      shellHint:
+        "Use --file to pass the meeting transcript. Keep the Run ID to check the result later.",
+      shellNote: `CLI ${cliRelease} preview. The current npm release uses different arguments.`,
+      note: "This preview skips some steps and shortens file paths.",
+    },
+    studio: {
+      label: "Desktop app",
+      status: "IN DEVELOPMENT",
+      lead: "Run Looms without the terminal.",
+      intro:
+        "Discover Looms, manage runs, and access your results — all in one desktop workspace.",
+    },
+    faqLabel: "Common questions",
+    faqHeading: ["About", "Intloom"],
+    faqIntro:
+      "Learn when to use a Loom, how to check its results, and how to share your own methods.",
+    faqGuide: "Write your first Loom",
     faq: [
       {
-        question: "When does a task need a Loom?",
-        answer:
-          "A Loom is useful when the input changes but the method or quality standard should stay the same. Meeting minutes, for instance, need to reflect each new discussion while keeping decisions separate from open questions.",
+        id: "faq-output",
+        question: "What can Intloom do for me?",
+        answer: [
+          "With Intloom, you can use methods built by experts without having to master AI technology, write complex prompts or design workflows.",
+          "Choose the right Loom and provide the information it needs. Intloom follows the expert’s method to produce the promised result, whether that’s a report, a document, code or another deliverable you can use.",
+        ],
       },
       {
-        question: "What stays in human hands?",
-        answer:
-          "The author sets the rules for the task. The person running it chooses the input and can answer questions or decline permission requests through the host. Afterward, they can inspect the result and decide whether to use it.",
+        id: "faq-assistant",
+        question: "Why use a Loom instead of asking an AI assistant directly?",
+        answer: [
+          "AI assistants are good at understanding what you want, reasoning through unfamiliar situations and solving problems. A Loom brings an expert’s knowledge, methods, tools and delivery standards together in a reusable package.",
+          "You don’t have to explain the task, guide each step or define what counts as a good result every time. A Loom combines AI reasoning with expert practice so you can reuse and manage the same approach across tasks.",
+        ],
       },
       {
-        question: "Does every Loom need an AI model?",
-        answer:
-          "No. A Loom can be a single function that applies a known rule without calling a model. Use an agent when the work calls for interpretation or judgment.",
+        id: "faq-reliability",
+        question: "How does Intloom make results more reliable?",
+        answer: [
+          "Intloom combines AI reasoning with code that executes predefined rules. This lets experts specify which decisions to leave to AI and which rules to enforce every time.",
+          "A Loom can define the expected result, require specific steps and ask for human confirmation. Intloom records progress so you can trace what happened and resume eligible workflow steps after an interruption.",
+          "Automated checks can verify explicit delivery criteria. Conclusions that rely on professional judgment still need evidence, testing or independent review.",
+        ],
       },
       {
-        question: "What happens if a result fails review?",
-        answer:
-          "The Loom’s author defines what happens next. Meeting Notes revises a rejected draft once and checks it again. If it still fails, it returns an explanation and saves no minutes.",
+        id: "faq-skill",
+        question: "How is a Loom different from a Skill?",
+        answer: [
+          "A Skill gives an agent specialized knowledge, methods and instructions. A Loom is a standalone package you can run and share to carry out a task from start to finish.",
+          "A Loom can bring together multiple agents, Skills, tools, code and an optional workflow. It defines the inputs, interactions, outputs and acceptance criteria.",
+          "You can use both together. A Skill can be part of a Loom, giving its agents the expertise they need to complete the task.",
+        ],
       },
-    ],
-    principleHeading: [
-      "Agents provide",
-      "intelligence.",
-      "IntLoom deliver",
-      "reliable results.",
+      {
+        id: "faq-when",
+        question: "Which tasks are a good fit for a Loom?",
+        answer: [
+          "Consider creating a Loom for any task with a clear goal, expertise worth capturing or a method you can use again.",
+          "Looms can handle everyday tasks like preparing meeting minutes and converting documents, as well as more complex work like market research, software development and business analysis. Each Loom preserves the method so you and others can use that expertise again.",
+          "A Loom doesn’t require a complex workflow or multiple agents.",
+        ],
+      },
+      {
+        id: "faq-author",
+        question: "How can I reuse and distribute a Loom?",
+        answer: [
+          "A Loom packages expertise as standalone software. You can version, maintain, publish and share it like any other software package.",
+          "Developers and domain experts can keep improving a Loom. Anyone with a compatible Intloom environment can install and run it without rebuilding its agents, Skills, tools or execution logic.",
+          "The Loom format is independent of any particular model provider, IDE or AI assistant. You can preserve and share your expertise across AI applications.",
+        ],
+      },
     ],
   },
   zh: {
     headline: "一个 AI 原生框架，让你可以",
-    signature: ["轻松使用专业级 AI 能力，", "无需复杂操作。"],
-    ticker: ["代码表达规则", "Agent 自主判断", "工作流检查点", "运行可追溯"],
+    signature: ["让专家经验可复用、可分享，", "让专业级 AI 能力触手可及。"],
+    ticker: [
+      "经验封装",
+      "Agent 自主判断",
+      "确定性执行",
+      "模型可选",
+      "运行可追溯",
+      "中断可恢复",
+      "成果可验证",
+      "复用与分发",
+    ],
     subtitle: {
-      phrases: [
-        ["封装", "可复用的", " Agent 能力"],
-        ["运行", "已封装的", "专家级 Agent"],
-        ["观察", "并掌控", " Agent 的执行过程"],
-      ],
-      punctuation: "。",
+      verbs: ["封装", "运行", "分享"],
+      firstLineRest: " AI 驱动的",
+      secondLine: "专业能力。",
     },
-    proposed: "规划中的 CLI 命令 · 尚未开放",
-    cliLink: "安装 CLI",
-    docs: "阅读文档（英文）",
+    heroHint: "运行你的第一个 Loom，无需配置 AI 模型。",
+    docs: "阅读文档",
     looms: "浏览 Loom 目录",
     principleLabel: "什么是 Intloom？",
-    principles: ["结果驱动、", "原生可靠、", "默认透明、", "开发简洁。"],
+    principleMeta: "核心价值",
+    principleHeading: ["专业级 AI 能力。", "无需复杂操作。"],
     principleNote:
-      "Intloom 运行 Loom 包，让 Agent 借助专业方法和工具，把原始输入变成可用的成果。",
+      "Intloom 是一个运行 Loom 的通用执行框架。它将专家经验、AI 推理与程序执行相结合，让你只需提供必要的信息，就能按照专业方法完成任务，获得明确的成果。",
+    principles: [
+      {
+        id: "feature-simplicity",
+        label: "简单使用",
+        body: "无需掌握复杂的 AI 技术，只需提供必要的输入。",
+      },
+      {
+        id: "feature-models",
+        label: "模型独立",
+        body: "不绑定特定模型厂商或 AI 应用，可按需选择兼容的模型。",
+      },
+      {
+        id: "feature-history",
+        label: "可控执行",
+        body: "按规则执行并记录进度，支持人工确认和符合条件的任务续跑。",
+      },
+      {
+        id: "feature-outcome",
+        label: "成果导向",
+        body: "围绕明确的交付成果和验收标准组织执行。",
+      },
+    ],
     featuresLabel: "什么是 Loom？",
-    featureHeading: "Loom 让 Agent 有专长，做事有章法。",
+    featuresMeta: "主要能力",
+    featureHeading: "将专业经验，封装成可运行的能力。",
     featureIntro:
-      "Loom 可以用代码落实规则，用工作流规定哪些步骤必须先做，再按任务标准验证结果。",
+      "Loom 是一个可独立运行、复用和分发的专业能力包。它将完成一项任务所需的专业经验、Agent、Skill、工具、执行逻辑与交付标准组织在一起，让专业能力能够被持续使用和改进。",
     features: [
       {
-        label: "Agent",
-        short: "Agent",
-        title: "给 Agent 配上技能和工具。",
-        body: "Trip Planner 的 Skill 指导 Agent 安排行程。旅客想少走路时，Agent 可以调用工具，查阅慢节奏出行的建议，再据此调整行程。",
-        flow: "少走路的偏好 → 查阅建议 → 调整行程",
+        id: "feature-expertise",
+        label: "专业方法",
+        title: ["将专业经验转化为", "可执行的方法。"],
+        body: "Loom 将专家在实践中积累的知识、工作方法、判断依据和注意事项封装在一起，让 AI 能够遵循专业方法完成任务。",
+        benefit: "让专业经验得以传承，降低使用专业能力的门槛。",
       },
       {
-        label: "Code",
-        short: "Code",
-        title: "把明确的规则写成函数。",
-        body: "Hello Loom 根据昵称、语言和当地时间选择问候语。用 Code 作为入口就能完成，不需要调用模型。",
-        flow: "昵称 + 当地时间 → 个性化问候",
+        id: "feature-composition",
+        label: "灵活组织",
+        title: ["根据任务需要，", "自由组合能力。"],
+        body: "Loom 支持将 Agent、Skill、工具、代码和工作流灵活组合。既可以独立完成简单任务，也可以组织多个 Agent 分工协作。",
+        benefit: "让复杂任务更容易拆分、维护和持续改进。",
       },
       {
-        label: "Workflow",
-        short: "流程",
-        title: "把复核放在交付之前。",
-        body: "Meeting Notes 先拟稿，再复核，必要时修订一次。只有通过复核的草稿才进入文件写入步骤。",
-        flow: "起草 → 复核 → 交付，或修订一次",
+        id: "feature-input",
+        label: "清晰交互",
+        title: ["在需要你决定时提问。"],
+        body: "Loom 可以定义任务开始前需要哪些输入、执行过程中何时需要确认，以及你的每一次选择将如何影响后续工作。",
+        benefit: "减少不必要的沟通，让关键决定始终掌握在你手中。",
       },
       {
-        label: "验证",
-        short: "验证",
-        title: "对照原文，核实纪要。",
-        body: "Meeting Notes 将纪要草稿和要点逐一与会议原文比对，检查有无失实或遗漏。复核通过就交付，有问题就指出需要修改的地方。",
-        flow: "原文 + 草稿 → 复核 → 通过或列出问题",
+        id: "feature-rules",
+        label: "执行规则",
+        title: ["让 AI 判断与", "确定性执行协同工作。"],
+        body: "Loom 可以明确哪些环节由 Agent 自主判断，哪些步骤必须按照预设规则执行，并定义执行顺序、分支条件和处理方式。",
+        benefit: "减少 AI 自主决策带来的不确定性，让执行过程更加可控。",
       },
       {
-        label: "构建",
-        short: "构建",
-        title: "把一项任务做成包。",
-        body: "在 loom.yaml 中声明入口，检查项目后再构建。dist/ 目录里就是 Intloom 可以加载的包。",
-        flow: "作者项目 → 检查 → 构建 → dist/",
+        id: "feature-review",
+        label: "交付标准",
+        title: ["明确交付什么，", "怎样才算完成。"],
+        body: "Loom 可以预先定义交付成果的内容、格式和验收条件，让任务围绕明确的目标执行，并对最终结果进行检查和验证。",
+        benefit: "让成果质量有据可查，减少理解偏差和重复返工。",
       },
       {
-        label: "分享",
-        short: "分享",
-        title: "把可运行的包交给别人。",
-        body: "别人可以在兼容的 Intloom 宿主中加载构建好的 Loom 包。同一个 Hello Loom 接收不同昵称，就能分别给出问候。",
-        flow: "同一个包 → 独立运行 → 个性化问候",
+        id: "feature-reuse",
+        label: "复用与分发",
+        title: ["一次封装，", "持续使用与分享。"],
+        body: "Loom 将完成任务所需的专业方法、执行能力和交付标准封装为独立的能力包，可以被安装、反复运行、分享和持续更新。",
+        benefit: "让更多人直接使用成熟的专业能力，无需从头构建。",
       },
     ],
-    example: {
-      title: "一次 Loom 运行能交付什么？",
-      intro:
-        "Intloom 用两份合成材料分别运行了 Meeting Notes。这个 Loom 先判断输入是不是会议记录，再起草纪要；只有与原文核对通过，才会保存文件。",
-      runs: [
-        {
-          input: "发布协调会记录",
-          finding:
-            "纪要保留了已定事项：11 月 30 日开始 10% 灰度发布。同时明确写出，全量发布日期尚未确定。",
-          result: "1 份 Markdown 纪要及会议要点",
-        },
-        {
-          input: "盆栽养护说明",
-          finding:
-            "Meeting Notes 识别出这份材料不是会议记录，说明原因后结束运行，没有进入起草环节。",
-          result: "未生成文件",
-        },
-      ],
-      guide: "查看 Meeting Notes 指南（英文）",
-    },
+    relationship: [
+      "Loom 封装专业能力，Intloom 负责运行。",
+      "Agent 也可以通过 CLI 调用 Loom。",
+    ],
     cliLabel: "Intloom CLI",
-    cliTitle: "在终端运行 Loom。",
+    cliTitle: "从终端开始，运行你的 Loom。",
+    cliIntro:
+      "安装 Intloom，连接你选择的 AI 模型，通过交互式界面或命令行运行 Loom。",
     cliInstall: "安装 CLI",
     cliInstallNote:
-      "在 macOS 或 Linux 上，使用 Node 22（至少 22.22）、24 或 26。选择包管理器，安装 CLI 并确认版本。",
+      "在 macOS 或 Linux 上使用 Node.js 26.4.0 或更高版本。选择你熟悉的包管理器。",
     cliManager: "选择包管理器",
-    cliStart: "启动本地服务",
-    cliStartNote:
-      "在任意目录执行。服务就绪后，按 Ctrl+C 退出状态视图即可继续输入命令，服务仍在运行。",
-    cliRun: "安装并运行 Loom",
-    cliRunNote:
-      "用包名或压缩包路径安装适用于 CLI 0.4 的 Loom。按名称查看它支持的命令，选择命令并传入 JSON 输入文件，再用返回的运行 ID 查看结果。",
-    cliTemplates: "将大写占位符替换为实际的包名、命令和运行 ID。",
-    cliDevNote:
-      "使用 0.6.0 源码开发？该版本的 CLI 通过 Compiler 与 Kernel 检查、构建和运行 Loom。",
-    cliSetupGuide: "安装开发版 CLI",
-    cliRunGuide: "用开发版 CLI 运行 Loom",
-    studioLabel: "桌面端",
-    studioIntro:
-      "Studio 桌面界面正在开发中。下方演示展示从会议原文到纪要的界面设想，Kernel 接入仍在规划中。",
-    studioDemo: "Studio 界面演示",
-    scenes: ["Loom 库", "运行记录", "结果"],
-    sceneTitles: ["Meeting Notes", "复核纪要", "已复核的纪要"],
-    sceneText: [
-      "输入 · 会议原文",
-      "起草 → 复核 → 保存",
-      "决定 · 先向 10% 的账户试点。",
-    ],
-    faqTitle: "常见问题",
+    cliModes: {
+      interactive:
+        "输入 intloom 打开工作台，按 n 选择 Loom。需要连接模型时，按空格键找到「设置」。",
+      command:
+        "用 intloom run 启动 Loom，再用 intloom result 加上运行 ID 查看成果。",
+    },
+    cliRunGuide: "阅读 CLI 文档",
+    cliPreview: {
+      label: "CLI 演示",
+      interactive: "交互式",
+      command: "命令式",
+      pause: "暂停演示",
+      play: "继续演示",
+      replay: "重播演示",
+      explore: "浏览 Loom",
+      select: "选择",
+      start: "启动",
+      detail: "运行详情",
+      tasks: [
+        "读取会议记录",
+        "分析会议内容",
+        "起草会议纪要",
+        "对照原文复核",
+        "保存会议纪要",
+      ],
+      running: "执行中",
+      completed: "已完成",
+      accepted: "已受理",
+      highlights: ["先向 10% 的用户开放。", "Maya 周五复查结果。"],
+      output: "2026-12-18-上线评审.md",
+      created: "新建",
+      workspaceHint:
+        "在工作台查看进度、按需回答问题，完成后可直接打开交付文件。",
+      shellHint: "用 --file 传入会议记录文件。记下运行 ID，稍后就能查看结果。",
+      shellNote: `此命令适用于 CLI ${cliRelease} 预览版，当前 npm 发布版的参数不同。`,
+      note: "演示省略了部分操作，文件路径已简写。",
+    },
+    studio: {
+      label: "桌面应用",
+      status: "开发中",
+      lead: "无需打开终端，也能运行 Loom。",
+      intro:
+        "在图形化工作台中浏览 Loom、管理任务、查看执行进度并获取交付成果。",
+    },
+    faqLabel: "常见问题",
+    faqHeading: ["关于", "Intloom"],
+    faqIntro:
+      "了解哪些任务适合用 Loom，如何验证成果，以及怎样把自己的工作方法分享给他人。",
+    faqGuide: "编写你的第一个 Loom",
     faq: [
       {
-        question: "什么任务适合用 Loom？",
-        answer:
-          "每次输入不同，但做事的方法或交付标准需要保持一致时，Loom 就有用。例如，每场会议讨论的内容不同，纪要却都要分清哪些事已经决定、哪些问题还没有结论。",
+        id: "faq-output",
+        question: "Intloom 能为我做什么？",
+        answer: [
+          "Intloom 让你无需掌握复杂的 AI 技术、提示词或工作流设计，就能使用由专家构建的专业能力。",
+          "只需选择合适的 Loom，提供必要的输入，Intloom 就会按照其中定义的专业方法执行任务，并交付明确的成果，例如报告、文档、代码或其他可用的产物。",
+        ],
       },
       {
-        question: "哪些决定仍由人来做？",
-        answer:
-          "作者为任务制定规则，使用者选择输入。运行中遇到提问或授权请求，使用者可以通过宿主回答问题或拒绝授权。运行结束后，是否采用交付结果，仍由使用者决定。",
+        id: "faq-assistant",
+        question: "为什么使用 Loom，而不是直接使用 AI 助手？",
+        answer: [
+          "AI 助手擅长理解意图、灵活推理和解决问题，而 Loom 将专业经验、执行方法、工具和交付标准封装为可重复使用的能力。",
+          "你无需每次重新描述任务、指导执行过程或制定交付标准。Loom 让 AI 的智能与专家的经验相结合，将一次性的任务执行转化为可复用、可管理的专业能力。",
+        ],
       },
       {
-        question: "每个 Loom 都需要 AI 模型吗？",
-        answer:
-          "不需要。规则明确时，一个函数就可以完成任务，无需调用模型。需要理解材料或作判断时，再引入 Agent。",
+        id: "faq-reliability",
+        question: "Intloom 如何提高结果的可靠性？",
+        answer: [
+          "Intloom 将 AI 推理与程序执行相结合。专家可以指定哪些环节交给 AI 判断，哪些规则每次都必须遵守。",
+          "Loom 可以定义交付目标、必经步骤和需要人工确认的环节。Intloom 记录执行进度，方便你追溯过程。任务中断后，你可以从符合条件的工作流步骤续跑。",
+          "自动校验可以检查明确的交付条件。涉及专业判断的结论，仍需要结合证据、测试或独立评审进行确认。",
+        ],
       },
       {
-        question: "结果没有通过复核，会怎样？",
-        answer:
-          "后续步骤由 Loom 作者定义。例如，Meeting Notes 会对未通过的草稿修订一次，再次复核。如果仍未通过，它会说明原因，不保存纪要文件。",
+        id: "faq-skill",
+        question: "Loom 与 Skill 有什么区别？",
+        answer: [
+          "Skill 为 Agent 提供特定的知识、方法和操作指导，而 Loom 是一个面向完整任务交付的、可独立运行和分发的能力包。",
+          "一个 Loom 可以组织多个 Agent、Skill、工具、代码以及可选的 Workflow，并定义输入、交互、输出和验收标准。",
+          "Loom 与 Skill 并不互斥。Skill 可以成为 Loom 的组成部分，共同构建更完整的专业能力。",
+        ],
       },
-    ],
-    principleHeading: [
-      "Agent 提供",
-      "智能判断。",
-      "IntLoom 交付",
-      "可靠的结果。",
+      {
+        id: "faq-when",
+        question: "哪些任务适合做成 Loom？",
+        answer: [
+          "任何拥有明确目标、可沉淀的专业经验或可复用执行方法的任务，都适合考虑封装为 Loom。",
+          "无论是简单的会议纪要整理、文档转换，还是复杂的市场研究、软件开发和业务分析，Loom 的价值都在于将解决问题的方法沉淀下来，让专业能力能够被持续复用。",
+          "任务不一定需要复杂的 Workflow，也不一定需要多个 Agent。",
+        ],
+      },
+      {
+        id: "faq-author",
+        question: "如何复用和分发 Loom？",
+        answer: [
+          "Loom 以独立的软件包形式组织专业能力，可以像软件包一样进行版本管理、维护、发布和共享。",
+          "开发者和领域专家可以持续完善自己的 Loom，而使用者可以在兼容的 Intloom 环境中安装并运行它，无需重新构建其中的 Agent、Skill、工具或执行逻辑。",
+          "Loom 的设计不绑定特定的模型厂商、IDE 或 AI 助手，让专业能力能够独立于具体的 AI 应用进行沉淀和分发。",
+        ],
+      },
     ],
   },
 } as const;
 
 export type HomeCopy = (typeof homeCopy)[keyof typeof homeCopy];
 
+export function featureCaption({ id, label }: HomeCopy["features"][number]) {
+  const term = homeCopy.en.features.find((feature) => feature.id === id)?.label;
+  return term && term !== label ? `${label} · ${term}` : label;
+}
+
 export function subtitleText(lang: keyof typeof homeCopy) {
-  const { phrases, punctuation } = homeCopy[lang].subtitle;
-  const endings = phrases.map((phrase) => phrase.join(""));
-  return endings.join(lang === "en" ? "; " : "；") + punctuation;
+  const { verbs, firstLineRest, secondLine } = homeCopy[lang].subtitle;
+  return new Intl.ListFormat(lang).format(verbs) + firstLineRest + secondLine;
 }

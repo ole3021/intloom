@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ee">
+  <meta name="description" content="The weekly research assignment and capacity desk for Field Notes editorial studio.">
+  <title>Weekly desk · Field Notes</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6.7"/><path d="m16 16 4.8 4.8"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L20 8l-4-4Zm9-9 4 4m-1-7 1-1a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3l-1 1"/></symbol>
+    <symbol id="i-delete" viewBox="0 0 24 24"><path d="M3 7h18m-12 0V4h6v3M6 7l1 14h10l1-14m-8 4v6m4-6v6"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 5v5h5M4 10a8 8 0 1 1 1 7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6.5v6l4 2"/></symbol>
+  </svg>
+  <div class="desk">
+    <header class="masthead">
+      <div class="identity">
+        <span class="brand-mark" aria-hidden="true"><i></i></span>
+        <span class="nameplate">Field Notes</span>
+        <span class="studio">Editorial research studio</span>
+      </div>
+      <span class="local-label"><i aria-hidden="true"></i>Local workspace</span>
+    </header>
+    <main>
+      <p class="storage-error" id="storage-error" role="alert" hidden></p>
+      <section class="week-bar" aria-labelledby="desk-heading">
+        <div>
+          <h1 id="desk-heading">Weekly desk</h1>
+          <p class="week-range" id="week-range"></p>
+        </div>
+        <div class="week-controls">
+          <div class="week-choice">
+            <label for="view-week">Planning week</label>
+            <input type="week" id="view-week" data-testid="view-week" value="2026-W50" required>
+          </div>
+          <button type="button" class="button duplicate" data-testid="duplicate-week" aria-label="Duplicate week, copying all assignments from the selected week into the next week" title="Copy all assignments to the following week as planned">
+            <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Duplicate week
+          </button>
+          <button type="button" class="button secondary" data-testid="export-csv">
+            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Export CSV
+          </button>
+        </div>
+      </section>
+      <section aria-labelledby="capacity-heading">
+        <div class="capacity-strip" id="capacities">
+          <div class="team" data-testid="team-capacity">
+            <h2 id="capacity-heading">Team capacity</h2>
+            <div class="team-numbers"><strong id="team-load">0</strong><span class="fraction"> / </span>60 h <span class="unit-caption">booked</span></div>
+          </div>
+        </div>
+        <a class="capacity-link" href="#list-heading">View weekly assignments<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </section>
+      <div class="work-area">
+        <section class="assignment-sheet" aria-labelledby="form-heading">
+          <div class="form-heading">
+            <h2 id="form-heading">New assignment</h2>
+            <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>
+          </div>
+          <form data-testid="task-form" id="task-form" novalidate>
+            <div class="field">
+              <label for="title-input">Title</label>
+              <textarea id="title-input" data-testid="title-input" name="title" rows="2" required placeholder="Verify archive citations"></textarea>
+            </div>
+            <div class="field-pair">
+              <div class="field">
+                <label for="assignee-input">Assignee</label>
+                <select id="assignee-input" data-testid="assignee-input" name="assignee" required></select>
+              </div>
+              <div class="field">
+                <label for="status-input">Status</label>
+                <select id="status-input" data-testid="status-input" name="status" required></select>
+              </div>
+            </div>
+            <div class="field-pair schedule-fields">
+              <div class="field">
+                <label for="week-input">Assignment week</label>
+                <input id="week-input" data-testid="week-input" type="week" name="week" required>
+              </div>
+              <div class="field">
+                <label for="estimate-input">Estimate</label>
+                <div class="hours-input">
+                  <input id="estimate-input" data-testid="estimate-input" type="number" name="estimate" step="any" min="0" max="80" placeholder="4" aria-describedby="hours-unit" required>
+                  <span id="hours-unit">hours</span>
+                </div>
+              </div>
+            </div>
+            <p id="validation-error" class="validation" data-testid="validation-error" role="alert" hidden></p>
+            <div class="form-actions">
+              <button type="submit" class="button primary" data-testid="save-task"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Add assignment</span></button>
+              <button type="button" class="button secondary" data-testid="cancel-edit" hidden>Cancel</button>
+            </div>
+          </form>
+        </section>
+        <section class="assignments" aria-labelledby="list-heading">
+          <div class="list-heading">
+            <h2 id="list-heading" tabindex="-1">Weekly assignments</h2>
+            <span class="count" id="result-count" role="status" aria-atomic="true"></span>
+          </div>
+          <div class="filters" role="group" aria-label="Filter assignments">
+            <div class="search-box">
+              <label class="sr-only" for="search-input">Search assignment titles</label>
+              <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+              <input type="search" data-testid="search-input" id="search-input" placeholder="Search titles…" autocomplete="off">
+            </div>
+            <label class="sr-only" for="filter-assignee">Filter by assignee</label>
+            <select id="filter-assignee" data-testid="filter-assignee"><option value="all">All assignees</option></select>
+            <label class="sr-only" for="filter-status">Filter by status</label>
+            <select id="filter-status" data-testid="filter-status"><option value="all">All statuses</option></select>
+            <button type="button" class="text-button clear" data-testid="clear-filters"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>Clear filters</button>
+          </div>
+          <div class="task-list" id="task-list"></div>
+          <div class="empty-state" id="empty-state">
+            <div class="still-life" aria-hidden="true">
+              <i class="loose-sheet back-sheet"></i><i class="loose-sheet front-sheet"></i>
+              <div class="pocket-book"><i class="book-binding"></i><b>Field<br>Notes</b><i class="book-rule"></i><i class="book-band"></i></div>
+              <div class="pencil"><i></i></div>
+            </div>
+            <h3 id="empty-heading">No assignments yet</h3>
+            <p id="empty-description">Add your first assignment for this week.</p>
+            <button class="empty-action" type="button" id="empty-action">Create an assignment<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <noscript>Enable JavaScript to use the Field Notes weekly desk.</noscript>
+  </div>
+  <div class="feedback" role="status" aria-live="polite" aria-atomic="true" id="feedback"></div>
+  <template id="person-template">
+    <div class="person">
+      <div class="person-header"><span class="initial" aria-hidden="true"></span><strong class="person-name"></strong><span class="person-hours"></span></div>
+      <div class="meter" aria-hidden="true"><i></i></div>
+      <p class="availability"></p>
+    </div>
+  </template>
+  <template id="task-template">
+    <article class="task-card" data-testid="task-card">
+      <div class="task-content">
+        <h3 data-testid="task-title"></h3>
+        <div class="task-meta">
+          <span class="byline"><span class="initial" aria-hidden="true"></span><span class="assignee-name" data-testid="task-assignee"></span></span>
+          <span class="task-hours"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span data-testid="task-estimate"></span></span>
+          <span class="status" data-testid="task-status"></span>
+        </div>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="row-button" data-testid="edit-task"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button>
+        <button type="button" class="row-button delete" data-testid="delete-task"><svg class="icon" aria-hidden="true"><use href="#i-delete"/></svg>Delete</button>
+      </div>
+    </article>
+  </template>
+</body>
+</html>

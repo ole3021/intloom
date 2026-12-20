@@ -1,0 +1,176 @@
+{
+  "recordedAt": "2026-12-10T17:39:06.283Z",
+  "execution_type": "real_model_external_executor_probe",
+  "case": "A",
+  "group": "loom",
+  "version": "1.0.0",
+  "formalSample": false,
+  "reuseSample": false,
+  "maximumAuthorizedModelSessions": 1,
+  "consumer": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-external-executor-22nJmq",
+  "deterministic": {
+    "passed": 9,
+    "checks": [
+      {
+        "name": "public Code reader and async input defaults",
+        "passed": true
+      },
+      {
+        "name": "schema rejects incorrect case and relative workspace",
+        "passed": true
+      },
+      {
+        "name": "output schema accepts exact smoke shape and rejects invalid case",
+        "passed": true
+      },
+      {
+        "name": "file write uses public input schema and writes real bytes",
+        "passed": true
+      },
+      {
+        "name": "process exit receipt preserves nonzero exit and both output streams",
+        "passed": true
+      },
+      {
+        "name": "process output cap is explicit",
+        "passed": true
+      },
+      {
+        "name": "timeout terminates real child process group",
+        "passed": true
+      },
+      {
+        "name": "launch failure is a receipt",
+        "passed": true
+      },
+      {
+        "name": "unsupported full Context members fail explicitly",
+        "passed": true
+      }
+    ],
+    "modelCalls": 0
+  },
+  "realSmoke": {
+    "passed": true,
+    "exitCode": 0,
+    "durationMs": 17042,
+    "output": {
+      "case_id": "A",
+      "execution_type": "real_model_smoke",
+      "phase": null
+    },
+    "marker": {
+      "ready": true
+    },
+    "threadId": "01a26108-42d1-7542-8ca2-34d0760e7d0f",
+    "completedAgentSessions": 1,
+    "completedAgentTurns": 1,
+    "observedTokenUsage": [
+      {
+        "input_tokens": 63796,
+        "cached_input_tokens": 55936,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 214,
+        "reasoning_output_tokens": 0
+      }
+    ],
+    "toolItems": 2,
+    "requested": {
+      "model": "gpt-6.2-astra",
+      "effort": "xhigh",
+      "sandbox": "workspace-write"
+    },
+    "observedConfiguration": [
+      {
+        "model": "gpt-6.2-astra",
+        "effort": "xhigh",
+        "approval": "never",
+        "sandbox": "workspace-write"
+      }
+    ],
+    "configurationVerified": true,
+    "underlyingModelRequests": null,
+    "exactProviderSnapshot": null,
+    "billedCost": null
+  },
+  "hostAdapter": {
+    "file": "partial-host.mjs",
+    "physicalLines": 69,
+    "nonblankLines": 66,
+    "sha256": "4f7ab60543a8e350b00d8f93fd821361f453a70e5e696f0062c61b24cc8df4c1",
+    "imports": [
+      "import { readFile, writeFile, mkdir } from 'node:fs/promises';",
+      "import { spawn } from 'node:child_process';",
+      "import path from 'node:path';",
+      "import { fileURLToPath } from 'node:url';",
+      "import { compiledLoomSchema, readDefinition, readSchema, fileInputs, processInputSchema } from '@intloom/loom-sdk/framework';"
+    ],
+    "accessedMembers": [
+      "context.mode",
+      "context.signal",
+      "context.tempDir",
+      "context.fs",
+      "context.fs.write",
+      "context.process",
+      "context.process.run"
+    ],
+    "fullCodeContextImplemented": false,
+    "kernelInstalled": false,
+    "kernelImported": false,
+    "kernelStarted": false,
+    "installedPackageCount": 4,
+    "implementedResponsibilities": [
+      "native module loading via public package exports",
+      "SDK shared definition/schema/manifest validation",
+      "input/output schema parsing and JSON result boundary",
+      "temporary directory selection and file writes",
+      "shell-free process launch, bounded output, exit receipt, timeout/cancellation and own POSIX group cleanup",
+      "probe result/evidence persistence"
+    ],
+    "notImplemented": [
+      "full CodeContext diagnostics/Kernel identity",
+      "general FileTools, user interaction or storage",
+      "Kernel RUN/EXE lifecycle/history/store/delivery",
+      "Workflow/Agent scheduling or recovery",
+      "Kernel environment/path/authorization policy equivalence",
+      "remote execution, arbitrary package compatibility or other platforms"
+    ],
+    "environmentPolicy": "inherits current host process environment without reading/logging credentials; differs from Kernel default environment policy",
+    "nodeVersion": "v26.13.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "sdkVersion": "0.6.0",
+    "packageNodeEngine": ">=26.13.0 <27",
+    "measuredHumanDevelopmentTimeMs": null
+  },
+  "archives": [
+    {
+      "name": "@professional-v2/parallel-agent-engineering-loom",
+      "file": "professional-v2-parallel-agent-engineering-loom-1.0.0.tgz",
+      "expectedSha256": "8c829d08dc15517999c8c4f5adb0e6f1456f082143afa31593e861214cac0735",
+      "sha256": "8c829d08dc15517999c8c4f5adb0e6f1456f082143afa31593e861214cac0735",
+      "realpath": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-external-executor-22nJmq/node_modules/@professional-v2/parallel-agent-engineering-loom",
+      "rootIsSymlink": false,
+      "mismatches": [],
+      "symlinks": [],
+      "authorPathReferences": [],
+      "checkedFiles": 14,
+      "allInstalledBytesMatch": true
+    },
+    {
+      "name": "@intloom/loom-sdk",
+      "file": "intloom-loom-sdk-0.6.0.tgz",
+      "expectedSha256": "b7e539df08c21a82d9dd4fbf8d281dd1405aa25b88e281efe7457f55edd1a756",
+      "sha256": "b7e539df08c21a82d9dd4fbf8d281dd1405aa25b88e281efe7457f55edd1a756",
+      "realpath": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-external-executor-22nJmq/node_modules/@intloom/loom-sdk",
+      "rootIsSymlink": false,
+      "mismatches": [],
+      "symlinks": [],
+      "authorPathReferences": [],
+      "checkedFiles": 78,
+      "allInstalledBytesMatch": true
+    }
+  ],
+  "completeRuntimeIndependenceEstablished": false,
+  "professionalTaskQualityEvaluated": false
+}

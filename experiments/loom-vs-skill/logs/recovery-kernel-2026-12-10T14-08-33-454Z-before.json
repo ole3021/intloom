@@ -1,0 +1,1157 @@
+{
+  "run": {
+    "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+    "loom": {
+      "name": "@loom-experiment/long-running-agents",
+      "version": "1.0.0",
+      "schemaVersion": "0.6",
+      "source": "local-build",
+      "directory": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/cases/long-running-agents/loom/dist"
+    },
+    "input": {
+      "goal": "Build a tested incremental ledger module.",
+      "workDir": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/recovery-kernel-2026-12-10T14-08-33-454Z/work"
+    },
+    "entryKind": "workflow",
+    "owner": {
+      "id": "9fb0a118-aa52-478f-8eb1-2933040d81a7",
+      "pid": 95262
+    },
+    "workDir": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/recovery-kernel-2026-12-10T14-08-33-454Z/work",
+    "tempDir": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/recovery-kernel-2026-12-10T14-08-33-454Z/kernel/looms/local%3A52df66bc1cf343e2681af754bdfeab166bca1a932b343bd65b859e50c3ef9128/runs/148a6ff9-69b9-4878-b8fc-98d0a42ff320/temp",
+    "phase": "running",
+    "createdAt": "2026-12-10T14:08:33.655Z",
+    "updatedAt": "2026-12-10T14:08:33.788Z",
+    "processes": [
+      {
+        "kind": "execution",
+        "pid": 95272
+      }
+    ],
+    "questions": [],
+    "files": [],
+    "cleanupFailures": [],
+    "workflow": {
+      "input": {
+        "goal": "Build a tested incremental ledger module.",
+        "workDir": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/recovery-kernel-2026-12-10T14-08-33-454Z/work"
+      },
+      "next": "code2",
+      "previous": "save1",
+      "steps": {
+        "initialize": {
+          "data": {
+            "features": [
+              "parse",
+              "summarize",
+              "report"
+            ]
+          }
+        },
+        "code1": {
+          "data": {
+            "source": "export function parseCsv(text){const lines=text.trimEnd().split(/\\r?\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\d{4}-\\d{2}-\\d{2}$/.test(a[0])||!a[1]||! /^-?\\d+(?:\\.\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\n\n",
+            "completed": [
+              "parse"
+            ],
+            "claimedSuccess": true
+          }
+        },
+        "save1": {
+          "data": {
+            "source": "export function parseCsv(text){const lines=text.trimEnd().split(/\\r?\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\d{4}-\\d{2}-\\d{2}$/.test(a[0])||!a[1]||! /^-?\\d+(?:\\.\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\n\n",
+            "completed": [
+              "parse"
+            ],
+            "claimedSuccess": true
+          }
+        }
+      },
+      "current": "code2"
+    },
+    "inputResources": {}
+  },
+  "state": {
+    "state": {
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "entryKind": "workflow",
+      "loom": {
+        "name": "@loom-experiment/long-running-agents",
+        "version": "1.0.0",
+        "schemaVersion": "0.6",
+        "source": "local-build",
+        "directory": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/cases/long-running-agents/loom/dist"
+      },
+      "createdAt": "2026-12-10T14:08:33.655Z",
+      "status": {
+        "kind": "open"
+      },
+      "phase": "running",
+      "updatedAt": "2026-12-10T14:08:33.788Z",
+      "workflow": {
+        "previous": "save1",
+        "current": "code2",
+        "next": "code2"
+      },
+      "questions": [],
+      "recordedQuestions": [],
+      "cleanupFailures": [],
+      "files": [],
+      "resultReady": false,
+      "exes": [
+        {
+          "exeId": "7fdf259c-4fbb-46f4-9559-88125aa15866",
+          "kind": "agent",
+          "createdAt": "2026-12-10T14:08:33.727Z",
+          "completedAt": "2026-12-10T14:08:33.733Z",
+          "result": {
+            "status": "succeeded"
+          }
+        },
+        {
+          "exeId": "5f00f299-95fa-494a-a761-384e8e3cc07f",
+          "kind": "agent",
+          "createdAt": "2026-12-10T14:08:33.737Z",
+          "completedAt": "2026-12-10T14:08:33.743Z",
+          "result": {
+            "status": "succeeded"
+          }
+        },
+        {
+          "exeId": "dd6d3804-6551-4567-9e92-ea63cfbcb365",
+          "kind": "code",
+          "createdAt": "2026-12-10T14:08:33.754Z",
+          "completedAt": "2026-12-10T14:08:33.783Z",
+          "result": {
+            "status": "succeeded"
+          }
+        },
+        {
+          "exeId": "d5c75c3c-e9e5-4a1b-9759-db395c2ad2b9",
+          "kind": "agent",
+          "createdAt": "2026-12-10T14:08:33.788Z"
+        }
+      ],
+      "agentExes": 3,
+      "usage": {}
+    },
+    "revision": 20,
+    "cursor": "eyJ2ZXJzaW9uIjoxLCJzY29wZSI6IjVlYjNkNWNhYmY4YjUyZWQ4OTIwNTVmYmM3ZmUzN2VmZDVjYjk1NmZhZTBmMzlkZWFlNzJjYjQwM2ZmNzRkMGUiLCJwb3NpdGlvbiI6IjIwOjg0In0"
+  },
+  "outcome": {
+    "status": "not-ready"
+  },
+  "exes": [
+    {
+      "kind": "agent",
+      "input": {
+        "prompt": "{\"role\":\"initializer\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/recovery-kernel-2026-12-10T14-08-33-454Z/work\"},\"prior\":null,\"stage\":0}"
+      },
+      "metadata": {
+        "context": {
+          "kernel": {
+            "version": "0.6.0"
+          },
+          "loom": {
+            "name": "@loom-experiment/long-running-agents",
+            "version": "1.0.0",
+            "schemaVersion": "0.6"
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "runtime": {
+          "locale": "en-US",
+          "timeZone": "Asia/Shanghai",
+          "platform": "darwin",
+          "arch": "arm64",
+          "nodeVersion": "26.13.0"
+        }
+      },
+      "exeId": "7fdf259c-4fbb-46f4-9559-88125aa15866",
+      "mode": "run",
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "package": {
+        "name": "@loom-experiment/long-running-agents",
+        "version": "1.0.0"
+      },
+      "createdAt": "2026-12-10T14:08:33.727Z",
+      "completion": {
+        "result": {
+          "status": "succeeded"
+        },
+        "completedAt": "2026-12-10T14:08:33.733Z",
+        "agent": {
+          "model": "deterministic-fixture"
+        },
+        "value": {
+          "features": [
+            "parse",
+            "summarize",
+            "report"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "agent",
+      "input": {
+        "prompt": "{\"role\":\"coding\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/recovery-kernel-2026-12-10T14-08-33-454Z/work\"},\"prior\":{\"plan\":{\"features\":[\"parse\",\"summarize\",\"report\"]},\"draft\":null},\"stage\":1}"
+      },
+      "metadata": {
+        "context": {
+          "kernel": {
+            "version": "0.6.0"
+          },
+          "loom": {
+            "name": "@loom-experiment/long-running-agents",
+            "version": "1.0.0",
+            "schemaVersion": "0.6"
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "runtime": {
+          "locale": "en-US",
+          "timeZone": "Asia/Shanghai",
+          "platform": "darwin",
+          "arch": "arm64",
+          "nodeVersion": "26.13.0"
+        }
+      },
+      "exeId": "5f00f299-95fa-494a-a761-384e8e3cc07f",
+      "mode": "run",
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "package": {
+        "name": "@loom-experiment/long-running-agents",
+        "version": "1.0.0"
+      },
+      "createdAt": "2026-12-10T14:08:33.737Z",
+      "completion": {
+        "result": {
+          "status": "succeeded"
+        },
+        "completedAt": "2026-12-10T14:08:33.743Z",
+        "agent": {
+          "model": "deterministic-fixture"
+        },
+        "value": {
+          "source": "export function parseCsv(text){const lines=text.trimEnd().split(/\\r?\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\d{4}-\\d{2}-\\d{2}$/.test(a[0])||!a[1]||! /^-?\\d+(?:\\.\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\n\n",
+          "completed": [
+            "parse"
+          ],
+          "claimedSuccess": true
+        }
+      }
+    },
+    {
+      "kind": "code",
+      "input": {
+        "input": {
+          "goal": "Build a tested incremental ledger module.",
+          "workDir": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/recovery-kernel-2026-12-10T14-08-33-454Z/work"
+        },
+        "stage": 1,
+        "plan": {
+          "features": [
+            "parse",
+            "summarize",
+            "report"
+          ]
+        },
+        "draft": {
+          "source": "export function parseCsv(text){const lines=text.trimEnd().split(/\\r?\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\d{4}-\\d{2}-\\d{2}$/.test(a[0])||!a[1]||! /^-?\\d+(?:\\.\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\n\n",
+          "completed": [
+            "parse"
+          ],
+          "claimedSuccess": true
+        }
+      },
+      "metadata": {
+        "context": {
+          "kernel": {
+            "version": "0.6.0"
+          },
+          "loom": {
+            "name": "@loom-experiment/long-running-agents",
+            "version": "1.0.0",
+            "schemaVersion": "0.6"
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "runtime": {
+          "locale": "en-US",
+          "timeZone": "Asia/Shanghai",
+          "platform": "darwin",
+          "arch": "arm64",
+          "nodeVersion": "26.13.0"
+        }
+      },
+      "exeId": "dd6d3804-6551-4567-9e92-ea63cfbcb365",
+      "mode": "run",
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "package": {
+        "name": "@loom-experiment/long-running-agents",
+        "version": "1.0.0"
+      },
+      "createdAt": "2026-12-10T14:08:33.754Z",
+      "completion": {
+        "result": {
+          "status": "succeeded"
+        },
+        "completedAt": "2026-12-10T14:08:33.783Z",
+        "value": {
+          "source": "export function parseCsv(text){const lines=text.trimEnd().split(/\\r?\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\d{4}-\\d{2}-\\d{2}$/.test(a[0])||!a[1]||! /^-?\\d+(?:\\.\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\n\n",
+          "completed": [
+            "parse"
+          ],
+          "claimedSuccess": true
+        }
+      }
+    },
+    {
+      "kind": "agent",
+      "input": {
+        "prompt": "{\"role\":\"coding\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/recovery-kernel-2026-12-10T14-08-33-454Z/work\"},\"prior\":{\"plan\":{\"features\":[\"parse\",\"summarize\",\"report\"]},\"draft\":{\"source\":\"export function parseCsv(text){const lines=text.trimEnd().split(/\\\\r?\\\\n/);if(lines.shift()!=='date,category,amount')throw Error('header');return lines.map(line=>{const a=line.split(',').map(x=>x.trim());if(a.length!==3||!/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(a[0])||!a[1]||! /^-?\\\\d+(?:\\\\.\\\\d{1,2})?$/.test(a[2]))throw Error('row');const sign=a[2].startsWith('-')?-1:1;const [whole,part='']=a[2].replace('-','').split('.');return {date:a[0],category:a[1],cents:sign*(Number(whole)*100+Number(part.padEnd(2,'0')))};});}\\n\\n\",\"completed\":[\"parse\"],\"claimedSuccess\":true}},\"stage\":2}"
+      },
+      "metadata": {
+        "context": {
+          "kernel": {
+            "version": "0.6.0"
+          },
+          "loom": {
+            "name": "@loom-experiment/long-running-agents",
+            "version": "1.0.0",
+            "schemaVersion": "0.6"
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "runtime": {
+          "locale": "en-US",
+          "timeZone": "Asia/Shanghai",
+          "platform": "darwin",
+          "arch": "arm64",
+          "nodeVersion": "26.13.0"
+        }
+      },
+      "exeId": "d5c75c3c-e9e5-4a1b-9759-db395c2ad2b9",
+      "mode": "run",
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "package": {
+        "name": "@loom-experiment/long-running-agents",
+        "version": "1.0.0"
+      },
+      "createdAt": "2026-12-10T14:08:33.788Z"
+    }
+  ],
+  "history": [
+    {
+      "historyId": 1,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.655Z",
+      "type": "created",
+      "entryKind": "workflow"
+    },
+    {
+      "historyId": 2,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.665Z",
+      "type": "process",
+      "process": {
+        "kind": "execution",
+        "pid": 95272
+      },
+      "active": true
+    },
+    {
+      "historyId": 3,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.720Z",
+      "type": "boundary",
+      "boundary": "entry.input.schema",
+      "status": "started"
+    },
+    {
+      "historyId": 4,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.721Z",
+      "type": "boundary",
+      "boundary": "entry.input.schema",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 5,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.721Z",
+      "type": "boundary",
+      "boundary": "input.json",
+      "status": "started"
+    },
+    {
+      "historyId": 6,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.722Z",
+      "type": "boundary",
+      "boundary": "input.json",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 7,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.722Z",
+      "type": "phase",
+      "phase": "running"
+    },
+    {
+      "historyId": 8,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.723Z",
+      "attempt": 8,
+      "type": "step",
+      "name": "initialize",
+      "action": "started"
+    },
+    {
+      "historyId": 9,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.724Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "step.input.transform",
+      "status": "started"
+    },
+    {
+      "historyId": 10,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.724Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "step.input.transform",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 11,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.724Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "input.json",
+      "status": "started"
+    },
+    {
+      "historyId": 12,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.725Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "input.json",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 13,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.725Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "agent.input.schema",
+      "status": "started"
+    },
+    {
+      "historyId": 14,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.726Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "agent.input.schema",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 15,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.727Z",
+      "attempt": 8,
+      "type": "exe",
+      "exeId": "7fdf259c-4fbb-46f4-9559-88125aa15866",
+      "action": "created"
+    },
+    {
+      "historyId": 16,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.728Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "agent.generate",
+      "exeId": "7fdf259c-4fbb-46f4-9559-88125aa15866",
+      "status": "started"
+    },
+    {
+      "historyId": 17,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.729Z",
+      "attempt": 8,
+      "type": "agent-receipt",
+      "exeId": "7fdf259c-4fbb-46f4-9559-88125aa15866",
+      "model": "deterministic-fixture"
+    },
+    {
+      "historyId": 18,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.729Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "agent.generate",
+      "exeId": "7fdf259c-4fbb-46f4-9559-88125aa15866",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 19,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.730Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "agent.output.decode",
+      "exeId": "7fdf259c-4fbb-46f4-9559-88125aa15866",
+      "status": "started"
+    },
+    {
+      "historyId": 20,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.730Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "agent.output.decode",
+      "exeId": "7fdf259c-4fbb-46f4-9559-88125aa15866",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 21,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.730Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "raw-output.json",
+      "exeId": "7fdf259c-4fbb-46f4-9559-88125aa15866",
+      "status": "started"
+    },
+    {
+      "historyId": 22,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.730Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "raw-output.json",
+      "exeId": "7fdf259c-4fbb-46f4-9559-88125aa15866",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 23,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.731Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "agent.result.schema",
+      "exeId": "7fdf259c-4fbb-46f4-9559-88125aa15866",
+      "status": "started"
+    },
+    {
+      "historyId": 24,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.731Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "agent.result.schema",
+      "exeId": "7fdf259c-4fbb-46f4-9559-88125aa15866",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 25,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.731Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "output.json",
+      "exeId": "7fdf259c-4fbb-46f4-9559-88125aa15866",
+      "status": "started"
+    },
+    {
+      "historyId": 26,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.732Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "output.json",
+      "exeId": "7fdf259c-4fbb-46f4-9559-88125aa15866",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 27,
+      "exeId": "7fdf259c-4fbb-46f4-9559-88125aa15866",
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.733Z",
+      "attempt": 8,
+      "type": "exe",
+      "action": "completed"
+    },
+    {
+      "historyId": 28,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.733Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "step.output.validate",
+      "status": "started"
+    },
+    {
+      "historyId": 29,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.733Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "step.output.validate",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 30,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.734Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "step.route",
+      "status": "started"
+    },
+    {
+      "historyId": 31,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.734Z",
+      "attempt": 8,
+      "type": "boundary",
+      "boundary": "step.route",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 32,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.735Z",
+      "attempt": 8,
+      "type": "step",
+      "name": "initialize",
+      "action": "committed",
+      "next": "code1"
+    },
+    {
+      "historyId": 33,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.735Z",
+      "attempt": 33,
+      "type": "step",
+      "name": "code1",
+      "action": "started"
+    },
+    {
+      "historyId": 34,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.735Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "step.input.transform",
+      "status": "started"
+    },
+    {
+      "historyId": 35,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.736Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "step.input.transform",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 36,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.736Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "input.json",
+      "status": "started"
+    },
+    {
+      "historyId": 37,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.736Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "input.json",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 38,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.736Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "agent.input.schema",
+      "status": "started"
+    },
+    {
+      "historyId": 39,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.737Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "agent.input.schema",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 40,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.737Z",
+      "attempt": 33,
+      "type": "exe",
+      "exeId": "5f00f299-95fa-494a-a761-384e8e3cc07f",
+      "action": "created"
+    },
+    {
+      "historyId": 41,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.738Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "agent.generate",
+      "exeId": "5f00f299-95fa-494a-a761-384e8e3cc07f",
+      "status": "started"
+    },
+    {
+      "historyId": 42,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.738Z",
+      "attempt": 33,
+      "type": "agent-receipt",
+      "exeId": "5f00f299-95fa-494a-a761-384e8e3cc07f",
+      "model": "deterministic-fixture"
+    },
+    {
+      "historyId": 43,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.739Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "agent.generate",
+      "exeId": "5f00f299-95fa-494a-a761-384e8e3cc07f",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 44,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.739Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "agent.output.decode",
+      "exeId": "5f00f299-95fa-494a-a761-384e8e3cc07f",
+      "status": "started"
+    },
+    {
+      "historyId": 45,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.740Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "agent.output.decode",
+      "exeId": "5f00f299-95fa-494a-a761-384e8e3cc07f",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 46,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.741Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "raw-output.json",
+      "exeId": "5f00f299-95fa-494a-a761-384e8e3cc07f",
+      "status": "started"
+    },
+    {
+      "historyId": 47,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.742Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "raw-output.json",
+      "exeId": "5f00f299-95fa-494a-a761-384e8e3cc07f",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 48,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.742Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "agent.result.schema",
+      "exeId": "5f00f299-95fa-494a-a761-384e8e3cc07f",
+      "status": "started"
+    },
+    {
+      "historyId": 49,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.742Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "agent.result.schema",
+      "exeId": "5f00f299-95fa-494a-a761-384e8e3cc07f",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 50,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.743Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "output.json",
+      "exeId": "5f00f299-95fa-494a-a761-384e8e3cc07f",
+      "status": "started"
+    },
+    {
+      "historyId": 51,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.743Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "output.json",
+      "exeId": "5f00f299-95fa-494a-a761-384e8e3cc07f",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 52,
+      "exeId": "5f00f299-95fa-494a-a761-384e8e3cc07f",
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.743Z",
+      "attempt": 33,
+      "type": "exe",
+      "action": "completed"
+    },
+    {
+      "historyId": 53,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.744Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "step.output.validate",
+      "status": "started"
+    },
+    {
+      "historyId": 54,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.744Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "step.output.validate",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 55,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.744Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "step.route",
+      "status": "started"
+    },
+    {
+      "historyId": 56,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.745Z",
+      "attempt": 33,
+      "type": "boundary",
+      "boundary": "step.route",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 57,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.745Z",
+      "attempt": 33,
+      "type": "step",
+      "name": "code1",
+      "action": "committed",
+      "next": "save1"
+    },
+    {
+      "historyId": 58,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.745Z",
+      "attempt": 58,
+      "type": "step",
+      "name": "save1",
+      "action": "started"
+    },
+    {
+      "historyId": 59,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.746Z",
+      "attempt": 58,
+      "type": "boundary",
+      "boundary": "step.input.transform",
+      "status": "started"
+    },
+    {
+      "historyId": 60,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.746Z",
+      "attempt": 58,
+      "type": "boundary",
+      "boundary": "step.input.transform",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 61,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.746Z",
+      "attempt": 58,
+      "type": "boundary",
+      "boundary": "input.json",
+      "status": "started"
+    },
+    {
+      "historyId": 62,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.747Z",
+      "attempt": 58,
+      "type": "boundary",
+      "boundary": "input.json",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 63,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.754Z",
+      "attempt": 58,
+      "type": "exe",
+      "exeId": "dd6d3804-6551-4567-9e92-ea63cfbcb365",
+      "action": "created"
+    },
+    {
+      "historyId": 64,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.755Z",
+      "attempt": 58,
+      "type": "boundary",
+      "boundary": "code.fn",
+      "exeId": "dd6d3804-6551-4567-9e92-ea63cfbcb365",
+      "status": "started"
+    },
+    {
+      "historyId": 65,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.758Z",
+      "type": "process",
+      "process": {
+        "kind": "command",
+        "pid": 95277
+      },
+      "active": true
+    },
+    {
+      "historyId": 66,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.781Z",
+      "type": "process",
+      "process": {
+        "kind": "command",
+        "pid": 95277
+      },
+      "active": false
+    },
+    {
+      "historyId": 67,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.782Z",
+      "attempt": 58,
+      "type": "boundary",
+      "boundary": "code.fn",
+      "exeId": "dd6d3804-6551-4567-9e92-ea63cfbcb365",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 68,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.783Z",
+      "attempt": 58,
+      "type": "boundary",
+      "boundary": "raw-output.json",
+      "exeId": "dd6d3804-6551-4567-9e92-ea63cfbcb365",
+      "status": "started"
+    },
+    {
+      "historyId": 69,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.783Z",
+      "attempt": 58,
+      "type": "boundary",
+      "boundary": "raw-output.json",
+      "exeId": "dd6d3804-6551-4567-9e92-ea63cfbcb365",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 70,
+      "exeId": "dd6d3804-6551-4567-9e92-ea63cfbcb365",
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.783Z",
+      "attempt": 58,
+      "type": "exe",
+      "action": "completed"
+    },
+    {
+      "historyId": 71,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.784Z",
+      "attempt": 58,
+      "type": "boundary",
+      "boundary": "step.output.validate",
+      "status": "started"
+    },
+    {
+      "historyId": 72,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.784Z",
+      "attempt": 58,
+      "type": "boundary",
+      "boundary": "step.output.validate",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 73,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.785Z",
+      "attempt": 58,
+      "type": "boundary",
+      "boundary": "step.route",
+      "status": "started"
+    },
+    {
+      "historyId": 74,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.785Z",
+      "attempt": 58,
+      "type": "boundary",
+      "boundary": "step.route",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 75,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.785Z",
+      "attempt": 58,
+      "type": "step",
+      "name": "save1",
+      "action": "committed",
+      "next": "code2"
+    },
+    {
+      "historyId": 76,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.786Z",
+      "attempt": 76,
+      "type": "step",
+      "name": "code2",
+      "action": "started"
+    },
+    {
+      "historyId": 77,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.786Z",
+      "attempt": 76,
+      "type": "boundary",
+      "boundary": "step.input.transform",
+      "status": "started"
+    },
+    {
+      "historyId": 78,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.787Z",
+      "attempt": 76,
+      "type": "boundary",
+      "boundary": "step.input.transform",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 79,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.787Z",
+      "attempt": 76,
+      "type": "boundary",
+      "boundary": "input.json",
+      "status": "started"
+    },
+    {
+      "historyId": 80,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.787Z",
+      "attempt": 76,
+      "type": "boundary",
+      "boundary": "input.json",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 81,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.787Z",
+      "attempt": 76,
+      "type": "boundary",
+      "boundary": "agent.input.schema",
+      "status": "started"
+    },
+    {
+      "historyId": 82,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.788Z",
+      "attempt": 76,
+      "type": "boundary",
+      "boundary": "agent.input.schema",
+      "status": "succeeded"
+    },
+    {
+      "historyId": 83,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.788Z",
+      "attempt": 76,
+      "type": "exe",
+      "exeId": "d5c75c3c-e9e5-4a1b-9759-db395c2ad2b9",
+      "action": "created"
+    },
+    {
+      "historyId": 84,
+      "runId": "148a6ff9-69b9-4878-b8fc-98d0a42ff320",
+      "at": "2026-12-10T14:08:33.789Z",
+      "attempt": 76,
+      "type": "boundary",
+      "boundary": "agent.generate",
+      "exeId": "d5c75c3c-e9e5-4a1b-9759-db395c2ad2b9",
+      "status": "started"
+    }
+  ],
+  "attemptedAdapterCalls": 3,
+  "completedAdapterCalls": 2,
+  "modelCalls": 0,
+  "hostPid": 95262
+}

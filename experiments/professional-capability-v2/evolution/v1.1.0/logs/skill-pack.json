@@ -1,0 +1,16 @@
+{
+  "name": "skill-pack",
+  "executable": "npm",
+  "args": [
+    "pack",
+    "--ignore-scripts",
+    "--json",
+    "--pack-destination",
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/archives"
+  ],
+  "cwd": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/sources/skill",
+  "durationMs": 128,
+  "exitCode": 0,
+  "stdout": "[\n  {\n    \"id\": \"@professional-v2/parallel-agent-engineering-skill@1.1.0\",\n    \"name\": \"@professional-v2/parallel-agent-engineering-skill\",\n    \"version\": \"1.1.0\",\n    \"size\": 18150,\n    \"unpackedSize\": 50743,\n    \"shasum\": \"80c6d1f5eb939a78c71c629089301be7c6123fd8\",\n    \"integrity\": \"sha512-pxxHJkyme6PnhUtRIdWXWeMBxosjwreQU9Ks+CiBZn9BMSf3AEeTdx4KtqUf03z8VKqEsvxGCklE0XIIqXMtxQ==\",\n    \"filename\": \"professional-v2-parallel-agent-engineering-skill-1.1.0.tgz\",\n    \"files\": [\n      {\n        \"path\": \"README.md\",\n        \"size\": 3522,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"SKILL.md\",\n        \"size\": 1701,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"harness/agent.mjs\",\n        \"size\": 3271,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"harness/evolution-acceptance.mjs\",\n        \"size\": 3872,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"harness/main.mjs\",\n        \"size\": 19712,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"harness/rubric.json\",\n        \"size\": 2067,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"harness/task-specifications.md\",\n        \"size\": 11735,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"harness/visual.mjs\",\n        \"size\": 2956,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"package.json\",\n        \"size\": 425,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"references/contract.md\",\n        \"size\": 697,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"scripts/run.mjs\",\n        \"size\": 785,\n        \"mode\": 493\n      }\n    ],\n    \"entryCount\": 11,\n    \"bundled\": []\n  }\n]\n",
+  "stderr": ""
+}

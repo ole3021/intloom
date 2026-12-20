@@ -5,6 +5,7 @@ import { useSiteLanguage } from "../site.ts";
 export function TerminalLink({
   href,
   children,
+  className = "",
   ...props
 }: ComponentProps<"a"> & { href: string }) {
   const external = /^https?:\/\//.test(href);
@@ -12,8 +13,8 @@ export function TerminalLink({
   const zh = useSiteLanguage() === "zh";
   return (
     <a
-      className="terminal-link"
-      href={href}
+      className={`terminal-link ${className}`.trimEnd()}
+      href={zh && href.startsWith("/") ? `/zh${href}` : href}
       target={external ? "_blank" : undefined}
       rel={external ? "noopener noreferrer" : undefined}
       {...props}
@@ -21,11 +22,7 @@ export function TerminalLink({
       {!external && <span aria-hidden="true">{anchor ? "#" : "["}</span>}
       {children}
       {external ? (
-        <IconArrowUpRight
-          className="external-arrow"
-          size="1em"
-          aria-hidden="true"
-        />
+        <IconArrowUpRight size="1em" aria-hidden="true" />
       ) : (
         !anchor && <span aria-hidden="true">]</span>
       )}

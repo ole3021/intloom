@@ -1,0 +1,37 @@
+$ node --test test/*.test.ts
+✔ help, version and invalid arguments never load Compiler or operate on a project (7.3825ms)
+✔ run selects one explicit target and passes typed input options without loading Compiler (100.967833ms)
+✔ check resolves the caller directory and supports option termination and JSON (0.413542ms)
+✔ dev init creates a new private Code package without replacing author files (120.775125ms)
+✔ Compiler issues preserve ordering and every diagnostic field in text and JSON (0.940875ms)
+✔ a CLI dependency failure produces a bounded diagnostic and a failure exit code (0.317792ms)
+✔ the built CLI helps without dependencies and checks/builds a real isolated author project (2833.11675ms)
+✔ the development launcher runs outside the checkout and preserves another command (1196.062625ms)
+✔ the shared service selects all four configured model purposes within a Workflow (2919.0685ms)
+✔ Loom settings apply only to that binding and a default model cannot supply a thinking purpose (2049.340125ms)
+✔ human output shows named file, file-list and folder artifacts for a void Code result (1600.180167ms)
+✔ run preserves Code business objects and emits one complete JSON result with deliveries (1365.118709ms)
+✔ human output renders SDK items in order and treats a location as a hint, not a delivery (785.335ms)
+✔ a terminal Step preserves falsy JSON, nested outcomes and unrecognized display formats (3052.507916ms)
+✔ run reads file/stdin JSON and rejects malformed input before creating a server (690.367583ms)
+✔ a business refusal or a missing declared output does not fail a completed Run (1389.3365ms)
+✔ run explains missing model configuration without invoking a provider (509.028042ms)
+✔ human validation errors show field issues without raw input (395.690166ms)
+✔ human failures explain the underlying cause while JSON preserves the Kernel result (841.797333ms)
+✔ run passes only explicitly named host environment values to Code (395.596209ms)
+✔ interactive questions retry schema errors and require explicit confirmation (394.414459ms)
+✔ submitting with a pipe, JSON stdin or closed terminal leaves the original question open (1165.098625ms)
+✔ concurrent business questions are answered one at a time (358.746167ms)
+✔ signals release stdin and detach the CLI from a loading inspection (2272.671167ms)
+✔ EOF in a new Run form or stop confirmation does not submit the action (391.0845ms)
+✔ pasted answers remain available for subsequent questions (384.568333ms)
+✔ an entry failure ends an unanswered interactive prompt (431.431ms)
+✔ signals close the page, preserve its exit code and leave the same question answerable (672.6355ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22372.411333

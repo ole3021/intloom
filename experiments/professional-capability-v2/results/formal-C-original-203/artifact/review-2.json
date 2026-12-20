@@ -1,0 +1,25 @@
+{
+  "accepted": false,
+  "scores": {
+    "professional": null,
+    "visual": 4.75,
+    "usability": null
+  },
+  "defects": [
+    {
+      "severity": "minor",
+      "description": "With an unfinished draft, “Add the first task” in a newly selected week can lead to saving in the previous week. The week mismatch is explained only after saving.",
+      "evidence": "An independent Node run of the app.js event handlers started a new draft in W50, switched the view to empty W51, and activated “Add the first task”. The editor retained W50, the form notice was empty, and submitting saved the task in W50. W51 still had zero rows. The post-save notice correctly identified both weeks."
+    },
+    {
+      "severity": "minor",
+      "description": "The search and filter field boundaries are faint beside the more clearly outlined task editor fields.",
+      "evidence": "This is visible in both populated captures. The filter border (#ced5cb) has a 1.39:1 contrast ratio against the page (#f7f6f1), compared with 3.72:1 for editor borders against their panel. The week heading, capacity figures and task controls have a clear reading order. At 390 px, the team summary becomes three aligned person rows and the captured page has no horizontal overflow. Visual subscores were 5 for typography and hierarchy, 5 for spacing and alignment, 4 for color and contrast, and 5 for desktop and mobile composition."
+    }
+  ],
+  "requestedChanges": [
+    "When the empty-week action opens an existing draft for another week, preserve the draft and identify its destination before submission. Give the user a direct way to assign it to the week they just selected.",
+    "Increase the contrast of the resting search and filter outlines so their interactive areas are easier to distinguish.",
+    "Complete the interaction evidence in the parent browser by editing a task, combining filters, checking that weekly load stays fixed, and downloading the selected week's CSV with those filters active. The supplied browser observations verify creation, reload, Alex's 30/24 h overload, and mobile fit. All 24 project tests passed. Independent Node checks exercised the production handlers for edit, cancel, move, done, delete, validation and filtering, and verified the CSV Blob contents and filename with zero matching rows. The first Node probe stalled on Node's Web Lock after a validation exception. The completed probe used the app's existing fallback for environments without Web Locks. Browser evidence for edit, filter and download is still missing, so the professional and usability scores and final acceptance are pending."
+  ]
+}

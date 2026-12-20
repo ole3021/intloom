@@ -174,7 +174,6 @@ export function mountPacketLoom(
   hero: HTMLElement,
   canvas: HTMLCanvasElement,
   subtitle: HTMLElement,
-  status: HTMLElement,
   rotatePhrase: () => void,
 ) {
   const ctx = canvas.getContext("2d");
@@ -207,7 +206,6 @@ export function mountPacketLoom(
       : 0;
     const driftX = Math.sin(time * 0.67) * 1.2;
     const driftY = Math.sin(time * 0.48) * 0.8;
-    let settled = progress === 1;
     for (const p of field.fragments) {
       if (snap) {
         p.leadX = p.offsetX = offsetX;
@@ -228,11 +226,6 @@ export function mountPacketLoom(
         p.offsetX = mix(p.offsetX, p.leadX, gain);
         p.offsetY = mix(p.offsetY, p.leadY, gain);
       }
-      if (
-        Math.abs(p.offsetX - offsetX) > 0.5 ||
-        Math.abs(p.offsetY - offsetY) > 0.5
-      )
-        settled = false;
       const fraction = clamp((progress - p.delay) / (p.arrival - p.delay));
       const blend = (fraction * (3 - fraction * fraction)) / 2;
       const freeWidth = p.w * (0.76 + p.q * 0.57);
@@ -261,17 +254,6 @@ export function mountPacketLoom(
         mix(freeWidth, p.w, blend),
         p.h,
       );
-    }
-    const label = hovering
-      ? settled
-        ? "ASSEMBLED"
-        : "WEAVING"
-      : progress > 0.001
-        ? "DECONSTRUCTING"
-        : "AMBIENT";
-    if (status.dataset.state !== label) {
-      status.dataset.state = label;
-      status.textContent = `[ ${label} ]`;
     }
   }
   function resize() {

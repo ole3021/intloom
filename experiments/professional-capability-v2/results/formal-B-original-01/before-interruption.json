@@ -1,0 +1,10 @@
+{
+  "pid": 60635,
+  "advanced": {
+    "pid": 76518,
+    "model": "gpt-6.2-astra",
+    "effort": "xhigh",
+    "startedAt": "2026-12-10T15:37:48.099Z",
+    "cwd": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-B-original-01/project"
+  }
+}

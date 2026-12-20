@@ -1,9 +1,11 @@
-import { useScrollAfterNav } from "@rspress/core/theme-original";
+import { useLocation, useNavigationType } from "@rspress/core/runtime";
+import { useLayoutEffect } from "react";
 import {
-  IconBrain,
-  IconChecklist,
   IconClick,
-  IconRepeat,
+  IconAdjustmentsHorizontal,
+  IconInfoCircle,
+  IconSwitchHorizontal,
+  IconTargetArrow,
 } from "@tabler/icons-react";
 import { homeCopy } from "../../content/home.ts";
 import { SectionLabel } from "../components/section-label.tsx";
@@ -16,12 +18,27 @@ import { FeatureExplorer } from "./FeatureExplorer.tsx";
 import { StudioPreview } from "./StudioPreview.tsx";
 import "../styles/home.css";
 
+const principleIcons = {
+  "feature-simplicity": IconClick,
+  "feature-models": IconSwitchHorizontal,
+  "feature-history": IconAdjustmentsHorizontal,
+  "feature-outcome": IconTargetArrow,
+};
+
 export default function Home() {
-  useScrollAfterNav();
+  const location = useLocation();
+  const navigation = useNavigationType();
+  useLayoutEffect(() => {
+    const { hash, state } = location;
+    if (!hash || (navigation === "REPLACE" && state?.ignoreScroll)) return;
+    const target = document.getElementById(hash.slice(1));
+    if (!target) return;
+    if (target instanceof HTMLDetailsElement) target.open = true;
+    const section = target.closest('[role="tablist"]') ?? target;
+    section.scrollIntoView();
+  }, [location, navigation]);
   const lang = useSiteLanguage();
-  const zh = lang === "zh";
   const copy = homeCopy[lang];
-  const looms = zh ? "/zh/looms" : "/looms";
   return (
     <main id="main" className="home frame" tabIndex={-1}>
       <div className="home-lead">
@@ -29,7 +46,10 @@ export default function Home() {
         <ScrollVelocity texts={copy.ticker} />
       </div>
       <section className="chapter" id="principle">
-        <SectionLabel number="01" meta="[ LOOM FIRST ]">
+        <SectionLabel
+          number="01"
+          meta={`${String(copy.principles.length).padStart(2, "0")} / ${copy.principleMeta}`}
+        >
           {copy.principleLabel}
         </SectionLabel>
         <div className="section-body principle">
@@ -39,84 +59,75 @@ export default function Home() {
               {copy.principleHeading[0]}
               <br />
               <em>{copy.principleHeading[1]}</em>
-              <br />
-              {copy.principleHeading[2]}
-              <br />
-              <em>{copy.principleHeading[3]}</em>
             </h2>
             <span aria-hidden="true">]</span>
           </div>
           <p>{copy.principleNote}</p>
         </div>
-        <div className="symbolbar">
-          {[
-            { Icon: IconClick, label: zh ? "简单" : "SIMPLICITY" },
-            { Icon: IconBrain, label: zh ? "专业" : "EXPERTISE" },
-            { Icon: IconRepeat, label: zh ? "复用" : "REUSE" },
-            { Icon: IconChecklist, label: zh ? "验证" : "VALIDATION" },
-          ].map(({ Icon, label }) => (
-            <div key={label}>
-              <Icon size={24} aria-hidden="true" />
-              {label}
-            </div>
-          ))}
-        </div>
+        <dl className="symbolbar">
+          {copy.principles.map(({ id, label, body }) => {
+            const Icon = principleIcons[id];
+            return (
+              <div key={id} id={id}>
+                <dt>
+                  <Icon size={20} aria-hidden="true" />
+                  {label}
+                </dt>
+                <dd>{body}</dd>
+              </div>
+            );
+          })}
+        </dl>
       </section>
       <FeatureExplorer copy={copy} />
-      <section
-        id="example"
-        className="chapter section-body run-example"
-        aria-labelledby="example-title"
-      >
-        <div className="split">
-          <h2 id="example-title">{copy.example.title}</h2>
-          <p>{copy.example.intro}</p>
-        </div>
-        <div className="example-runs">
-          {copy.example.runs.map((run, i) => (
-            <article key={run.input}>
-              <span className="eyebrow">
-                {zh ? "输入" : "Input"} / 0{i + 1}
-              </span>
-              <h3>{run.input}</h3>
-              <p>{run.finding}</p>
-              <div className="example-result">
-                <span>{zh ? "交付" : "Delivery"}</span>
-                {run.result}
-              </div>
-            </article>
-          ))}
-        </div>
-        <TerminalLink href="/examples/meeting-notes/README">
-          {copy.example.guide}
-        </TerminalLink>
-      </section>
+      <aside className="relationship" id="relationship" role="note">
+        <IconInfoCircle size={16} aria-hidden="true" />
+        <p>
+          <span>{copy.relationship[0]}</span>{" "}
+          <span>{copy.relationship[1]}</span>
+        </p>
+      </aside>
       <CliSetup />
-      <StudioPreview copy={copy} />
-      <section
-        id="faq"
-        className="chapter section-body faq"
-        aria-labelledby="faq-title"
-      >
-        <h2 id="faq-title">{copy.faqTitle}</h2>
-        <div>
-          {copy.faq.map(({ question, answer }) => (
-            <details key={question}>
-              <summary>
-                {question}
-                <span className="faq-toggle" aria-hidden="true" />
-              </summary>
-              <p>{answer}</p>
-            </details>
-          ))}
+      <StudioPreview studio={copy.studio} />
+      <section id="faq" className="chapter" aria-label={copy.faqLabel}>
+        <SectionLabel number="05" meta="FAQ">
+          {copy.faqLabel}
+        </SectionLabel>
+        <div className="section-body faq">
+          <div className="faq-intro">
+            <h2 id="faq-title">
+              {copy.faqHeading[0]}{" "}
+              <em className="square-stop">{copy.faqHeading[1]}</em>
+            </h2>
+            <p>{copy.faqIntro}</p>
+            <TerminalLink href="/docs/loom-authoring/references/authoring">
+              {copy.faqGuide}
+            </TerminalLink>
+          </div>
+          <div className="faq-list">
+            {copy.faq.map(({ id, question, answer }, index) => (
+              <details key={id} id={id} name="home-faq">
+                <summary>
+                  <span className="faq-number" aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}.
+                  </span>
+                  <span>{question}</span>
+                  <span className="faq-toggle" aria-hidden="true" />
+                </summary>
+                {answer.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </details>
+            ))}
+          </div>
         </div>
       </section>
       <section className="closing">
         <h2 lang="en">
-          Stay in <em>the loom</em>
+          Stay in <em className="square-stop">the loom</em>
         </h2>
         <div className="textlinks">
-          <TerminalLink href={looms}>{copy.looms}</TerminalLink>
+          <TerminalLink href="/looms">{copy.looms}</TerminalLink>
           <TerminalLink href="/docs/">{copy.docs}</TerminalLink>
         </div>
       </section>

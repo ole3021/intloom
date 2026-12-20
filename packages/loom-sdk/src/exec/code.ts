@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { LoomInput } from "../loom/input.ts";
 import type { CodeContext } from "./context.ts";
+import type { OnlyKeys } from "./types.ts";
 
 export type CodeFn<Input = LoomInput, Output = void> = (
   this: void,
@@ -35,16 +36,18 @@ export function code<
   Out extends z.ZodType | undefined = undefined,
   Input = LoomInput,
 >(
-  options: Definition & {
-    readonly name?: string;
-    readonly description?: string;
-    readonly inputSchema?: In;
-    readonly outputSchema?: Out;
-    readonly fn: CodeFn<
-      In extends z.ZodType ? z.output<In> : Input,
-      Out extends z.ZodType ? z.input<Out> : unknown
-    >;
-  },
+  options: Definition &
+    OnlyKeys<Definition, Exclude<keyof CodeDefinition, "kind">> & {
+      readonly modelOptions?: never;
+      readonly name?: string;
+      readonly description?: string;
+      readonly inputSchema?: In;
+      readonly outputSchema?: Out;
+      readonly fn: CodeFn<
+        In extends z.ZodType ? z.output<In> : Input,
+        Out extends z.ZodType ? z.input<Out> : unknown
+      >;
+    },
 ): Definition & { readonly kind: "code" } {
   return { ...options, kind: "code" };
 }

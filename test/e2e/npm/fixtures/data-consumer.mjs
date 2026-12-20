@@ -3,6 +3,7 @@ import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as kernel from "@intloom/kernel";
+import { startServer } from "@intloom/kernel/diagnostics";
 
 const dataDir = await mkdtemp(join(tmpdir(), "intloom-data-consumer-"));
 const projectDir = await realpath(process.cwd());
@@ -11,7 +12,7 @@ const name = "@intloom-fixture/project-loom";
 let run, exe, history;
 try {
   for (const removed of [
-    "openKernel",
+    "startServer",
     "openKernelData",
     "openStore",
     "createToolScope",
@@ -23,7 +24,7 @@ try {
     JSON.stringify({ schemaVersion: "0.6", looms: { [name]: "1.2.3" } }),
   );
   for (const prompt of ["remember", "recall"]) {
-    const server = await kernel.startServer({ dataDir, globalModulesDir });
+    const server = await startServer({ dataDir, globalModulesDir });
     try {
       for (const removed of [
         "close",
@@ -66,6 +67,27 @@ try {
     } finally {
       await server.stop();
     }
+  }
+  const application = await kernel.openKernel({ dataDir, globalModulesDir });
+  try {
+    const first = await application.call("history", {
+      runId: run.runId,
+      limit: 1,
+    });
+    assert.equal(first.status, "found");
+    assert.deepEqual(first.entries, history.slice(0, 1));
+    assert.ok(first.nextCursor);
+    const next = await application.call("history", {
+      runId: run.runId,
+      limit: 1,
+      cursor: first.nextCursor,
+    });
+    assert.deepEqual(next.entries, history.slice(1, 2));
+    const result = await application.call("result", { runId: run.runId });
+    assert.equal(result.status, "ready");
+    assert.equal(result.outcome.value, JSON.stringify([null, "纪要"]));
+  } finally {
+    await application.close();
   }
   console.log(
     "Archived server: removed host APIs, Run-scoped and Loom-scoped KV, EXE and History across restart passed.",

@@ -13,14 +13,14 @@ Read [Loom implementation status](../loom-authoring/references/status.md) for th
 | `bun run build` | Build framework/app workspaces and all Loom examples through Turborepo |
 | `bun run typecheck` | Check workspace sources and TypeScript tooling |
 | `bun run check` | Check the development toolchain, Biome and types |
-| `bun run test` | Test SDK contracts, Compiler, Kernel execution and persistence, CLI commands and runs, website output, and Hello and Meeting Notes behavior |
+| `bun run test` | Test SDK contracts, Compiler, Kernel execution and persistence, CLI commands and runs, website output, and the Loom examples |
 | `bun run test:e2e` | Install framework archives, build the Loom examples and a project Loom fixture, then independently install and run their archives and check public declarations; requires current builds and third-party npm dependencies |
 | `bun run verify` | Run check, build, test and package-consumption checks |
 | `bun run build:dev` | Build the CLI and install the `intloom-dev` development command |
 
 Biome checks the website in `apps/site`. The imported standalone homepage reference, its bundled preview, and the design skill's copy are retained as design snapshots rather than formatted as application sources.
 
-`bun run release:prepare` reports that release preparation is paused and exits unsuccessfully. Release/deployment workflows remain disabled. `Framework CI` runs verification on Linux and macOS, then consumes the same uploaded framework archives on Node 22.22.0, 24.0.0 and 26.0.0. These are engineering checks, not release certification.
+`bun run release:prepare` reports that release preparation is paused and exits unsuccessfully. Release and deployment workflows remain disabled. `Framework CI` runs verification on Linux and macOS. Both platforms then consume the same [seven archives](#test-scope) on Node 26.4.0 and 26.13.0. The library-only job on Node 22.22.0, 24.0.0 and 26.0.0 strictly installs SDK, Compiler and Kernel, builds and runs a Code Loom, and checks that installing the CLI fails the Node engine requirement.
 
 On a fresh checkout, prepare the workspace authoring binaries after the first frozen install:
 
@@ -33,6 +33,8 @@ bun run verify
 Bun creates the `intloom` workspace link once the declared binary exists. The filtered build prepares the CLI and its framework dependencies; CI uses this same preparation. Subsequent `clean` operations retain that link while removing build output.
 
 ## Development CLI
+
+The workspace and single-command modes share one binary. The CLI requires Node 26.4.0 or later. Run `intloom-dev` in a terminal to open the workspace. Use `--json` and read `runId` in scripts. Set `INTLOOM_CLI_LANG=en` or `zh-CN` to check translations.
 
 `build:dev` places `intloom-dev` in the directory reported by `bun pm bin -g`. It points to this checkout and the Node executable used during installation. The executable works from any directory; relative Loom paths resolve from your current directory. From the repository root:
 
@@ -52,21 +54,21 @@ For an isolated launcher, run `bun run build:dev --bin-dir /path/to/bin`. Add th
 - Native Studio: `bun run --cwd apps/app dev`. Electrobun may need its native platform dependencies.
 - Website: `bun run --cwd apps/site dev`.
 
-Studio is a shell without Kernel integration. The website renders the English and Chinese homepage and Loom catalog, and reads the English Markdown in this documentation directory. Its Cloudflare configuration serves `dist/` as static assets.
+Studio is a shell without Kernel integration. The website provides the homepage, Loom catalog and documentation in English and Chinese. It reads English Markdown from this repository and Chinese translations from `apps/site/i18n/zh/`. Its Cloudflare configuration serves `dist/` as static assets.
 
 ## Test scope
 
 SDK tests cover Code, Agent and flat Workflow contracts, shared definition reading and typed user answers. Compiler tests cover schema-only roots, independent definition loads, metadata, resources, diagnostics and output preservation on failure.
 
-Hello has three focused business tests in `test/integration/hello-loom.test.mjs`: public nickname constraints, timed greeting/user introduction, and weather success/failure/cancellation. They use a controlled clock/weather and a test context, not a test framework packaged inside the example. They do not replace the actual Kernel archive-consumer check below.
+Example unit tests live next to the source. Run them after building the workspace dependencies with `bun run --cwd examples/hello-loom test`, `bun run --cwd examples/meeting-notes test` or `bun run --cwd examples/trip-planner test`. They check nickname and greeting rules, weather cancellation, meeting input and Markdown, itinerary variants and packaged pace guidance. Trip Planner Simple has no separate business transformation. The installed tests check its input and text response.
 
-The archive test installs the `intloom` launcher in an isolated tools directory and resolves its Compiler and Kernel dependencies from local archives. The installed CLI checks and builds the examples in a separate author directory. Their packed outputs and a project Loom fixture are then installed with Kernel in an independent runtime project. The consumer type-checks the public declarations and runs Hello as Code, both Trip Planner Agents and the Meeting Notes Workflow. Both Trip Planners run from a fresh build and an npm installation. The tests relate results to EXEs and committed Steps, observe an active Agent tool call and check the delivered minutes. Model responses are scripted.
+The archive test installs the `intloom` launcher in an isolated tools directory and resolves its Compiler and Kernel dependencies from local archives. The installed CLI checks and builds the examples in a separate author directory. Their packed outputs and a project Loom fixture are then installed with Kernel in an independent runtime project. The consumer type-checks the public declarations and runs Hello as Code, both Trip Planner Agents and the Meeting Notes Workflow. Both Trip Planners run from a fresh build and an npm installation. The tests relate results to EXEs and committed Steps, observe an active Agent tool call and check the delivered minutes. The CLI exercises all four builds from this same authoring pass. Model and weather requests use offline responses. The structured itinerary check follows a tool call through the installed provider adapter, validates its returned reference and reads the final result, receipt and tool history. The destination question is a completed business result. Only an actual pending question accepts an answer.
 
 The archive check executes independent installed CLI processes against the local HTTP Kernel. The submitting CLI exits before a Code Loom is allowed to ask; subsequent calls read state, defer and answer by question ID, and read the same Outcome before and after restart. It also exercises model settings, global/project bindings, JSON files/stdin, validation errors, SIGINT detachment and explicit cancellation. It reopens the data directory through the embedded Kernel API to verify persisted results, EXEs, History and deliveries.
 
 The recovery fixture kills that installation's scheduling host while a Workflow is waiting on a managed command. The command leader exits while a member remains in its group. The new host must refuse continuation, then settle without the package once the member exits on its own. Restoring the package and explicitly resuming retries only the unfinished Step.
 
-An isolated loopback npm registry verifies bare-name installation, exact version switches, refusal of broken installations, and the model and working-directory sources shown by the installed CLI. The authoring check also initializes a Code Loom, packs its build, and consumes its declarations and executable entry outside the source tree. A real pseudo-terminal (Python 3 on macOS, util-linux `script` on Linux) exercises selection of the delivered minutes. A recording stand-in for the desktop opener checks the exact argument and ensures a moved or redirected file is not opened.
+An isolated loopback npm registry verifies bare-name installation, exact version switches, refusal of broken installations, and the model and working-directory sources shown by the installed CLI. The authoring check also initializes a Code Loom, packs its build, and consumes its declarations and executable entry outside the source tree. File lookup checks that moved and redirected deliveries remain in the recorded result and that a symlink outside the working directory cannot be used to locate the file. Pseudo-terminal tests cover command prompts and handoffs between commands and the interactive workspace.
 
 The data consumer starts and stops the archived server twice against one data directory. A project Loom writes keys in both storage scopes on its first Run and reads them on its second. The consumer checks the old Run, EXE and History after reopening and verifies that removed host methods are absent. Third-party dependencies come from npm; the fixture does not publish or alter the user's global npm prefix.
 
@@ -78,6 +80,6 @@ node --test test/e2e/npm/authoring.test.mjs
 
 `bun run --cwd packages/kernel test` builds Kernel and exercises loading, Run/EXE boundaries, model and directory settings, KV isolation, file conflicts and overwrites, questions, cancellation and cleanup. Fault injection tests restart the server after an interruption with the original package changed or removed. Persistence tests cover rollback, migration of historical questions and authorizations, and History reconstruction. The state tests apply `test/fixtures/run-state-merge.json`, including continued, repeated and missing revisions. Permission-based cleanup-failure tests require a non-root user.
 
-Set `INTLOOM_ARCHIVES_DIR` to retain the tested framework archives. Set `INTLOOM_REQUIRE_ARCHIVES=1` with that directory to consume existing archives without Bun or a workspace build. Each archive's SHA-256 is checked before installation. `TURBO_FORCE=true` reruns build and type tasks; test results are not cached by Turbo.
+Set `INTLOOM_ARCHIVES_DIR` to retain the five framework and CLI packages (`packages.json`) and the Hello and Meeting Notes builds (`looms.json`). Set `INTLOOM_REQUIRE_ARCHIVES=1` with that directory to consume the same archives without Bun or a workspace build. The npm suite checks SHA-256 and npm integrity before installation and compares each official Loom's manifest, including `buildId`, with a fresh build. The Trip Planners remain private examples. `TURBO_FORCE=true` reruns build and type tasks.
 
 The focused Meeting Notes integration builds the example and runs its Workflow through the configured adapter. It checks branches, file delivery, name conflicts and continuation. Agent checks distinguish text, malformed JSON and JSON that fails the author's schema; the final structured candidate excludes earlier tool-round text. `test/live/agent-examples.mjs` is separate from `verify` and uses a configured provider and synthetic inputs. Report its business assertions and HTTP responses separately from offline checks, and local macOS results separately from Linux or remote CI.

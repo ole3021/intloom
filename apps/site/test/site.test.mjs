@@ -5,14 +5,26 @@ import { test } from "node:test";
 import { parse } from "parse5";
 import { parseCatalog } from "../config/catalog.ts";
 import { documentation } from "../config/docs.ts";
-import { helloCommand, homeCopy } from "../content/home.ts";
-
+import { catalogCopy, modelLabel } from "../content/catalog.ts";
+import {
+  cliRelease,
+  cliExample,
+  helloCommand,
+  homeCopy,
+  installTools,
+  subtitleText,
+} from "../content/home.ts";
+import site from "../package.json" with { type: "json" };
 const dist = new URL("../dist/", import.meta.url);
 const origin = "https://site.test";
 const read = (path) => readFileSync(new URL(path, dist), "utf8");
 const entries = parseCatalog(
   readFileSync(new URL("../data/looms.yaml", import.meta.url), "utf8"),
 );
+const locales = [
+  ["en", "/"],
+  ["zh", "/zh/"],
+];
 const pages = new Map();
 for (const filename of globSync("**/*.html", { cwd: fileURLToPath(dist) })) {
   const path = `/${filename
@@ -21,8 +33,11 @@ for (const filename of globSync("**/*.html", { cwd: fileURLToPath(dist) })) {
     .replace(/^\//, "")
     .replace(/\.html$/, "")}`;
   const html = read(filename);
-  const anchors = new Set();
+  const headings = [];
+  const anchors = new Map();
+  const commands = [];
   const urls = [];
+  const links = [];
   const sections = [];
   const currentLinks = [];
   const headerControls = [];
@@ -30,21 +45,39 @@ for (const filename of globSync("**/*.html", { cwd: fileURLToPath(dist) })) {
     const attrs = Object.fromEntries(
       (node.attrs ?? []).map((attr) => [attr.name, attr.value]),
     );
-    if (attrs.id) anchors.add(attrs.id);
     if (node.tagName === "header" && attrs.class === "site-header")
       inHeader = true;
     if (inHeader && attrs["aria-current"]) currentLinks.push(attrs.href);
     if (inHeader && ["a", "button"].includes(node.tagName))
       headerControls.push({ tag: node.tagName, ...attrs });
     if (node.tagName === "section" && attrs.id) sections.push(attrs.id);
+    if (node.tagName === "a" && attrs.href) links.push(attrs.href);
     for (const key of ["href", "src"]) if (attrs[key]) urls.push(attrs[key]);
-    for (const child of node.childNodes ?? []) visit(child, inHeader);
+    const text =
+      node.nodeName === "#text"
+        ? node.value
+        : (node.childNodes ?? [])
+            .map((child) => visit(child, inHeader))
+            .join("");
+    if (attrs.id) anchors.set(attrs.id, text);
+    if (attrs.id && /^h[1-6]$/.test(node.tagName)) headings.push(attrs.id);
+    if (
+      node.tagName === "code" &&
+      node.parentNode.attrs.some(
+        ({ name, value }) =>
+          name === "class" && value.split(" ").includes("command"),
+      )
+    )
+      commands.push(text);
+    return text;
   };
   visit(parse(html));
   pages.set(path, {
-    html,
+    headings,
+    commands,
     anchors,
     urls,
+    links,
     sections,
     currentLinks,
     headerControls,
@@ -56,93 +89,325 @@ test("the shared header identifies the current section on direct entry", () => {
     assert.deepEqual(pages.get(path).currentLinks, [], path);
   for (const path of ["/looms", "/zh/looms"])
     assert.deepEqual(pages.get(path).currentLinks, [path], path);
-  for (const { routePath } of documentation().pages)
-    assert.deepEqual(pages.get(routePath).currentLinks, ["/docs/"], routePath);
+  for (const [lang, home] of locales)
+    for (const { routePath } of documentation(lang).pages)
+      assert.deepEqual(
+        pages.get(routePath).currentLinks,
+        [`${home}docs/`],
+        routePath,
+      );
 });
 
-test("the header offers the other language on bilingual pages", () => {
-  for (const path of ["/", "/zh/", "/looms", "/zh/looms", "/docs/"]) {
-    const controls = pages.get(path).headerControls;
-    const language = controls.find((item) => item.class === "language-switch");
+test("all public routes offer the other language", () => {
+  for (const [path, { headerControls }] of pages) {
+    if (path === "/404") continue;
+    const language = headerControls.find(
+      (item) => item.class === "language-switch",
+    );
     assert.equal(language?.tag, "button", path);
-    assert.equal("disabled" in language, path === "/docs/", path);
-    const label =
-      path === "/docs/"
-        ? "Available in English only"
-        : path.startsWith("/zh/")
-          ? "切换到英文"
-          : "Switch to Chinese";
-    assert.equal(language["aria-label"], label, path);
-    assert.ok(
-      !controls.some((item) => item.href?.endsWith("#principle")),
+    assert.ok(!("disabled" in language), path);
+    assert.equal(
+      language["aria-label"],
+      path.startsWith("/zh/") ? "切换到英文" : "Switch to Chinese",
       path,
     );
   }
 });
 
-test("both homepages preserve section order and mark the proposed CLI command", () => {
-  for (const [lang, path] of [
-    ["en", "/"],
-    ["zh", "/zh/"],
-  ]) {
+test("both homepages separate four Intloom principles from six Loom capabilities", () => {
+  for (const [lang, path] of locales) {
     const page = pages.get(path);
-    assert.ok(page, path);
+    const copy = homeCopy[lang];
     assert.deepEqual(page.sections, [
       "principle",
       "features",
-      "example",
       "cli",
       "client",
       "faq",
     ]);
-    for (const string of [
-      homeCopy[lang].headline,
-      homeCopy[lang].proposed,
-      helloCommand,
+    assert.equal(
+      page.anchors.get("hero-heading"),
+      copy.headline + (lang === "en" ? " " : "") + subtitleText(lang),
+    );
+    assert.equal(copy.signature.length, 2);
+    assert.equal(copy.ticker.length, 8);
+    for (const text of [
+      copy.heroHint,
+      ...copy.signature,
+      copy.ticker.join(" "),
     ])
-      assert.ok(
-        page.html.replace(/<!--.*?-->|<\/?em>/g, "").includes(string),
-        string,
-      );
-    assert.ok(page.urls.includes(`${path}looms`));
-    assert.ok(page.urls.includes("/docs/"));
+      assert.ok(page.anchors.get("main").includes(text), text);
+    assert.equal(copy.principleHeading.length, 2);
+    assert.ok(
+      page.anchors.get("principle").includes(`04 / ${copy.principleMeta}`),
+    );
+    assert.ok(
+      page.anchors.get("features").includes(`06 / ${copy.featuresMeta}`),
+    );
+    assert.ok(
+      page.anchors
+        .get("cli")
+        .startsWith(`03 /${copy.cliLabel.toUpperCase()}CLI ${cliRelease}`),
+    );
+    assert.ok(
+      page.anchors.get("client").startsWith(`04 /${copy.studio.label}APP`),
+    );
+    assert.deepEqual(
+      copy.principles.map((item) => item.label),
+      lang === "zh"
+        ? ["简单使用", "模型独立", "可控执行", "成果导向"]
+        : [
+            "Simplicity",
+            "Model Agnostic",
+            "Governed Execution",
+            "Outcome First",
+          ],
+    );
+    assert.equal(copy.principles[2].id, "feature-history");
+    assert.ok(page.anchors.get("principle").includes(copy.principleNote));
+    for (const { id, label, body } of copy.principles) {
+      const text = page.anchors.get(id);
+      assert.ok(text.includes(label) && text.includes(body), id);
+    }
+    assert.deepEqual(
+      copy.features.map((f) => f.id),
+      [
+        "feature-expertise",
+        "feature-composition",
+        "feature-input",
+        "feature-rules",
+        "feature-review",
+        "feature-reuse",
+      ],
+    );
+    for (const [index, feature] of copy.features.entries()) {
+      const { id, label, title, body, benefit } = feature;
+      const term = homeCopy.en.features[index].label;
+      const caption = lang === "zh" ? `${label} · ${term}` : label;
+      assert.equal(page.anchors.get(id), label);
+      const panel = page.anchors.get(`${id}-panel`);
+      assert.ok(panel.includes(`0${index + 1} / ${caption}`), id);
+      for (const text of [title.join(""), body, benefit])
+        assert.ok(panel.includes(text), id);
+    }
+    assert.equal(page.anchors.get("relationship"), copy.relationship.join(" "));
+    const faq = page.anchors.get("faq");
+    assert.ok(faq.startsWith(`05 /${copy.faqLabel}FAQ`));
+    assert.equal(page.anchors.get("faq-title"), copy.faqHeading.join(" "));
+    assert.ok(faq.includes(copy.faqIntro));
+    assert.ok(faq.includes(copy.faqGuide));
+    assert.ok(
+      page.urls.includes(`${path}docs/loom-authoring/references/authoring`),
+    );
+    for (const { id, question, answer } of copy.faq) {
+      const text = page.anchors.get(id);
+      for (const paragraph of [question, ...answer])
+        assert.ok(text.includes(paragraph), id);
+    }
+    for (const { title } of entries) assert.ok(!faq.includes(title), title);
+    const studio = page.anchors.get("client");
+    for (const text of [
+      copy.studio.status,
+      copy.studio.lead,
+      copy.studio.intro,
+    ])
+      assert.ok(studio.includes(text), text);
+    assert.doesNotMatch(studio, /敬请期待|stay tuned|meeting notes|会议纪要/i);
   }
 });
 
-test("repository documents and YAML catalog entries are readable and searchable", () => {
-  for (const { routePath } of documentation().pages)
-    assert.ok(pages.has(routePath), routePath);
-  for (const entry of entries) assert.ok(pages.has(entry.guide), entry.guide);
-  for (const [lang, path] of [
-    ["en", "/looms"],
-    ["zh", "/zh/looms"],
-  ]) {
+test("the CLI section installs without a version pin and previews Meeting Notes separately from the hero", () => {
+  const hello = entries.find((entry) => entry.id === "hello-loom");
+  assert.equal(hello.packageName, "@intloom/hello-loom");
+  assert.deepEqual(
+    entries.map((item) => item.packageName),
+    ["@intloom/hello-loom", "@intloom/meeting-notes"],
+  );
+  assert.equal(hello.requiresModel, false);
+  assert.equal(helloCommand, `npx intloom run ${hello.packageName}`);
+  assert.equal(cliRelease, site.version);
+  for (const [lang, path] of locales) {
     const page = pages.get(path);
-    assert.ok(page, path);
-    const [filename] = globSync(`static/search_index.${lang}.*.json`, {
+    assert.deepEqual(page.commands, [helloCommand, "npm install -g intloom"]);
+    const cli = page.anchors.get("cli");
+    const copy = homeCopy[lang];
+    for (const note of [
+      copy.cliTitle,
+      copy.cliIntro,
+      copy.cliInstallNote,
+      copy.cliModes.interactive,
+      copy.cliModes.command,
+      copy.cliRunGuide,
+      copy.cliPreview.interactive,
+      copy.cliPreview.command,
+      copy.cliPreview.note,
+      copy.cliPreview.shellNote,
+      cliExample.name,
+      cliExample.run.join(" "),
+      cliExample.result,
+      cliExample.input,
+      copy.cliPreview.output,
+      ...copy.cliPreview.highlights,
+    ])
+      assert.ok(cli.includes(note), note);
+    assert.doesNotMatch(
+      cli,
+      /hello[- ]loom|npx |intloom-dev|json|\bjq\b|--work-dir/i,
+    );
+    assert.ok(cli.includes(`intloom result ${cliExample.runId}`));
+    assert.ok(page.urls.includes(`${path}apps/cli/README`));
+  }
+});
+
+function indexedSections(index, path, ids) {
+  const { toc, content } = index.find((item) => item.routePath === path);
+  assert.deepEqual(
+    toc.map((section) => section.id),
+    ids,
+    path,
+  );
+  return new Map(
+    toc.map(({ id, text, charIndex }, i) => {
+      assert.ok(pages.get(path).anchors.has(id), `${path}#${id}`);
+      const body = content.slice(charIndex, toc[i + 1]?.charIndex);
+      assert.ok(body.startsWith(text), `${path}#${id}`);
+      return [id, body];
+    }),
+  );
+}
+
+test("the search index targets individual features, FAQs and Loom inputs and outputs", () => {
+  const scripts = globSync("static/js/**/*.js", {
+    cwd: fileURLToPath(dist),
+  }).map(read);
+  for (const [lang, path] of locales) {
+    const files = globSync(`static/search_index.${lang}.*.json`, {
       cwd: fileURLToPath(dist),
     });
+    assert.equal(files.length, 1, lang);
+    const [filename] = files;
+    const hash = filename.split(".").at(-2);
+    assert.ok(
+      scripts.some((script) => script.includes(hash)),
+      `The client does not reference the current index ${filename}`,
+    );
     const index = JSON.parse(read(filename));
-    const homePath = lang === "en" ? "/" : "/zh/";
-    assert.deepEqual(
-      index
-        .find((item) => item.routePath === homePath)
-        .toc.map((item) => item.id),
-      ["main", ...pages.get(homePath).sections],
+    for (const { title, content, routePath } of index) {
+      assert.doesNotMatch(`${title} ${content}`, /\bIntLoom\b/, routePath);
+    }
+    const copy = homeCopy[lang];
+    const home = indexedSections(index, path, [
+      "main",
+      "principle",
+      "features",
+      ...copy.features.map((f) => f.id),
+      "relationship",
+      "cli",
+      "client",
+      "faq",
+      "faq-output",
+      "faq-assistant",
+      "faq-reliability",
+      "faq-skill",
+      "faq-when",
+      "faq-author",
+    ]);
+    for (const text of [
+      subtitleText(lang),
+      copy.heroHint,
+      helloCommand,
+      copy.signature.join(" "),
+      copy.ticker.join(" "),
+    ])
+      assert.ok(home.get("main").includes(text), text);
+    for (const text of [
+      copy.principleMeta,
+      ...copy.principleHeading,
+      copy.principleNote,
+      ...copy.principles.flatMap(({ label, body }) => [label, body]),
+    ])
+      assert.ok(home.get("principle").includes(text), text);
+    assert.ok(home.get("features").includes(copy.featuresMeta));
+    assert.ok(home.get("features").includes(copy.featureIntro));
+    assert.ok(home.get("relationship").includes(copy.relationship.join(" ")));
+    for (const text of [
+      cliExample.run.join(" "),
+      cliExample.result,
+      copy.cliModes.interactive,
+      copy.cliModes.command,
+    ])
+      assert.ok(home.get("cli").includes(text), text);
+    assert.ok(!home.get("cli").includes(helloCommand));
+    for (const text of [
+      copy.studio.lead,
+      copy.studio.intro,
+      copy.studio.status,
+    ])
+      assert.ok(home.get("client").includes(text), text);
+    for (const { install } of installTools)
+      assert.ok(home.get("cli").includes(install), install);
+    for (const { id, label, title, body, benefit } of copy.features)
+      for (const text of [label, title.join(""), body, benefit])
+        assert.ok(home.get(id).includes(text), id);
+    for (const text of [copy.faqLabel, copy.faqIntro, copy.faqGuide])
+      assert.ok(home.get("faq").includes(text), text);
+    for (const { id, answer } of copy.faq)
+      assert.ok(home.get(id).includes(answer.join(" ")), id);
+
+    const catalogPath = `${path}looms`;
+    const list = pages.get(catalogPath);
+    assert.ok(list.anchors.get("main").includes(catalogCopy[lang].preview));
+    const catalog = indexedSections(
+      index,
+      catalogPath,
+      entries.map(({ id }) => id),
     );
-    const catalog = index.find((item) => item.routePath === path);
-    assert.deepEqual(
-      catalog.toc.map((item) => item.id),
-      entries.map((item) => item.id),
-    );
-    for (const entry of entries)
-      assert.ok(page.anchors.has(entry.id), entry.id);
-    if (lang === "en")
+    for (const entry of entries) {
+      const model = modelLabel(entry, lang);
+      const row = list.anchors.get(entry.id);
+      assert.ok(row.includes(entry.packageName), entry.id);
+      assert.ok(!row.includes(model), entry.id);
+      for (const term of [
+        entry.input[lang],
+        entry.output[lang],
+        model,
+        entry.packageName,
+        ...entry.components,
+      ])
+        assert.ok(catalog.get(entry.id).includes(term), `${entry.id} ${term}`);
+    }
+    assert.ok(catalog.get("hello-loom").includes("@intloom/hello-loom"));
+    for (const { routePath } of documentation(lang).pages)
       assert.ok(
-        index.find(
-          (item) => item.routePath === "/docs/loom-authoring/references/status",
-        )?.content.length,
+        index.some((item) => item.routePath === routePath && item.content),
+        routePath,
       );
+  }
+});
+
+test("the translated guides preserve section IDs, source examples and internal destinations", () => {
+  const sources = new Map(
+    documentation("zh").pages.map((page) => [page.routePath, page.filepath]),
+  );
+  for (const { routePath, filepath } of documentation().pages) {
+    const en = pages.get(routePath);
+    const zh = pages.get(`/zh${routePath}`);
+    assert.deepEqual(zh.headings, en.headings, routePath);
+    const code = (file) =>
+      readFileSync(file, "utf8").match(/^```[^\n]*\n[\s\S]*?^```/gm) ?? [];
+    const translated = sources.get(`/zh${routePath}`);
+    assert.deepEqual(code(translated), code(filepath), routePath);
+    for (const href of zh.links) {
+      if (
+        /^\/(docs|packages|apps|examples)\//.test(href) &&
+        !href.endsWith(".json")
+      )
+        assert.fail(`/zh${routePath} leads to English ${href}`);
+    }
+  }
+  for (const item of entries) {
+    assert.ok(pages.has(item.guide), item.guide);
+    assert.ok(pages.has(`/zh${item.guide}`), item.guide);
   }
 });
 

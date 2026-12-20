@@ -1,0 +1,5 @@
+**Acceptance withheld.** All 25 Node regression tests passed. An independent Node check confirmed that filtering preserved weekly capacity and that the CSV contained every task in the selected week. The supplied browser captures verified creation, reload persistence, overload feedback, and mobile fit. Browser evidence for editing, combined filtering, and downloading the CSV remains incomplete, so professional quality and usability are unscored.
+
+**Visual quality scored 4.5/5.** Two minor defects were recorded. Switching tasks discards an unsaved edit, and Clear filters occupies a full mobile row even when all filters are inactive.
+
+[review-2.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-203/project/review-2.json)

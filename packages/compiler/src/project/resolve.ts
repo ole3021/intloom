@@ -2,6 +2,26 @@ import type { CompilerIssue } from "../contracts.ts";
 import { realpath, stat } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 
+export async function resolveProjectRoot(
+  projectDir: string,
+): Promise<string | CompilerIssue> {
+  try {
+    const root = await realpath(resolve(projectDir));
+    if ((await stat(root)).isDirectory()) return root;
+    return {
+      code: "PROJECT_ERROR",
+      message: `'${projectDir}' is not a directory.`,
+      suggestion: "Pass the directory containing loom.yaml and package.json.",
+    };
+  } catch (error) {
+    return {
+      code: "PROJECT_ERROR",
+      message: `Cannot resolve project directory '${projectDir}' (${(error as NodeJS.ErrnoException).code}).`,
+      suggestion: "Check that the directory exists and is accessible.",
+    };
+  }
+}
+
 export function isWithin(root: string, path: string): boolean {
   const local = relative(root, path);
   return (
@@ -12,6 +32,25 @@ export function isWithin(root: string, path: string): boolean {
 
 export function packagePath(path: string): string {
   return path.split(sep).join("/");
+}
+
+export function isPrivateProjectPath(local: string): boolean {
+  return local
+    .split("/")
+    .some(
+      (part) =>
+        [".git", ".npmrc", ".design-notes", ".intloom"].includes(part) ||
+        /^\.env(?:$|\.)/.test(part),
+    );
+}
+
+export async function realpathIfPresent(path: string): Promise<string> {
+  try {
+    return await realpath(path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return path;
+  }
 }
 
 export function importPackageName(specifier: string): string {
@@ -50,7 +89,8 @@ export async function resolveReference(
   const source = resolve(root, local);
   try {
     if (
-      !isWithin(await realpath(root), await realpath(source)) ||
+      (await realpath(source)) !== source ||
+      !isWithin(root, source) ||
       !(await stat(source)).isFile()
     ) {
       diagnostics.push({
@@ -58,6 +98,8 @@ export async function resolveReference(
         file: resolve(root, "loom.yaml"),
         path: [field],
         message: `Module '${local}' must be a file inside this Loom package`,
+        suggestion:
+          "Use the exact path to a regular TypeScript file without symbolic links.",
       });
       return;
     }
@@ -67,7 +109,7 @@ export async function resolveReference(
       suggestion: "Check the module path in loom.yaml.",
       file: resolve(root, "loom.yaml"),
       path: [field],
-      message: error instanceof Error ? error.message : String(error),
+      message: `Cannot resolve module '${local}' (${(error as NodeJS.ErrnoException).code}).`,
     });
     return;
   }

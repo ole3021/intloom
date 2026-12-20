@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-10T17:05:16.237Z",
+  "reason": "Preserve finished initial A/B reuse; route all C reuse to uniformly revised browser-host cohort.",
+  "scheduler": 77653,
+  "stopped_children": [
+    {
+      "pid": 76529,
+      "ppid": 77653,
+      "pgid": 76529,
+      "command": "/Users/ole3021/.local/share/fnm/node-versions/v26.13.0/installation/bin/node /tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-original/bin/run.mjs --input /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-original-01/input.json"
+    }
+  ]
+}

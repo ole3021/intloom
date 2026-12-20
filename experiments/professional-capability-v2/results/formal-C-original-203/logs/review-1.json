@@ -1,0 +1,25 @@
+{
+  "accepted": false,
+  "scores": {
+    "professional": null,
+    "visual": 4.75,
+    "usability": null
+  },
+  "defects": [
+    {
+      "severity": "minor",
+      "description": "The edges of the title and estimate fields are faint against the New task panel.",
+      "evidence": "In the desktop and 390px captures, the field fill and panel are nearly the same white. The CSS gives their boundary 1.47:1 contrast against the panel and 1.50:1 against the field. The placeholder text itself reaches 5.85:1. The visual ratings are 5/5 for hierarchy and typography, 5/5 for spacing and alignment, 4/5 for color and contrast, and 5/5 for desktop and mobile composition. The week heading, aligned person meters and separate editor remain easy to locate in both layouts."
+    },
+    {
+      "severity": "minor",
+      "description": "The estimate field gives inconsistent guidance about its lower bound.",
+      "evidence": "The number input declares a minimum of 0. Its visible label and unit say only “Estimate” and “hrs”. Submitting 0 through the actual form handler correctly preserved the records and focused the estimate field with the message “Enter an estimate greater than 0 and up to 80 hours.” The exclusive lower bound becomes clear only after submission."
+    }
+  ],
+  "requestedChanges": [
+    "Increase the contrast of the editable field boundaries so their outlines are easier to locate on the light panel.",
+    "Show the permitted estimate range alongside the field, associate it with the input, and align the native minimum guidance with the positive-hours rule. Preserve support for positive fractions.",
+    "Complete the parent browser evidence before acceptance. The supplied captures and observations establish creation, persistence after reload, Alex at 30/24 h with a 6 h overload, and a 390px layout without horizontal overflow. All 23 project tests passed. An independent Node run of the app handlers also verified cancellation, stable-ID edits, validation, deletion, week moves, filter recovery and capacity updates. For the remaining interaction evidence, cancel a changed edit and inspect the original row, save an edit and inspect its load, then combine all three filters and verify the weekly load stays fixed. Check the downloaded CSV for its exact header, a filtered-out record, a quoted multiline title and exclusion of the other week. The Node run verified the filename and Blob contents with three weekly records and one visible row. Browser delivery and the edit/filter interactions remain unobserved, so the professional and usability scores are null."
+  ]
+}

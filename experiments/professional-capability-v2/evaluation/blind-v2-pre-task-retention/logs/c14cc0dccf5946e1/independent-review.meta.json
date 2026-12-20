@@ -1,0 +1,23 @@
+{
+  "name": "independent-review",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T18:50:18.109Z",
+  "duration_ms": 97154,
+  "exit_code": 0,
+  "thread_id": "01a2614a-befc-7641-a2ad-59023227ab7b",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 29,
+  "usage": {
+    "input_tokens": 376680,
+    "cached_input_tokens": 341248,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3155,
+    "reasoning_output_tokens": 994
+  },
+  "final": "Wrote and validated [assessment.json](./assessment.json). The supplied evaluation passed all 24 checks. The review found two minor storage issues and no critical defects. The product remained untouched, and no product scripts or tests were run.",
+  "errors": []
+}

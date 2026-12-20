@@ -1,3 +1,4 @@
+import { seal } from "./fixtures/seal.mjs";
 import assert from "node:assert/strict";
 import {
   readdir,
@@ -32,11 +33,7 @@ test("npm Runs use the installed files and keep their history after the package 
   assert.equal(result.value.count, 1);
   await kernel.stop();
   const files = await readdir(dataDir, { recursive: true });
-  assert.ok(
-    !files.some((path) =>
-      /(^|\/)(installations|node_modules|loom\.json|package\.json)$/.test(path),
-    ),
-  );
+  assert.ok(files.includes(`builds/${loom.installationId}/loom/loom.json`));
   const db = new DatabaseSync(join(dataDir, "system.sqlite"), {
     readOnly: true,
   });
@@ -85,6 +82,7 @@ test("loading a local build checks its package identity and referenced resources
       package: { ...manifest.package, version: "2.0.0" },
     }),
   );
+  await seal(directory);
   await assert.rejects(kernel.loadLoom({ directory }), (error) =>
     /identity/.test(error.cause.message),
   );
@@ -94,6 +92,7 @@ test("loading a local build checks its package identity and referenced resources
     manifestPath,
     JSON.stringify({ ...manifest, resources: ["outside"] }),
   );
+  await seal(directory);
   await assert.rejects(kernel.loadLoom({ directory }), (error) =>
     /leaves its package/.test(error.cause.message),
   );

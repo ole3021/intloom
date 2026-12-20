@@ -1,7 +1,8 @@
+import { seal } from "./seal.mjs";
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer } from "../../dist/index.js";
+import { startServer } from "../../dist/diagnostics.js";
 
 export const projectLoom = "@fixture/project-loom";
 
@@ -92,5 +93,5 @@ export async function npmLoom(modules, options = {}) {
     }
   `,
   );
-  return directory;
+  return seal(directory, options.description);
 }

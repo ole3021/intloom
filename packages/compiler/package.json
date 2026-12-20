@@ -24,11 +24,15 @@
   },
   "files": [
     "dist",
+    "src/**/*.ts",
+    "!src/**/*.spec.ts",
+    "!src/**/*.intg.ts",
+    "!src/**/*.d.ts",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', {recursive:true, force:true})\" && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test test/*.test.ts"
   },
@@ -38,8 +42,14 @@
   "dependencies": {
     "@intloom/loom-sdk": "workspace:*",
     "es-module-lexer": "^3.0.4",
+    "jsonc-parser": "3.3.1",
+    "npm-package-arg": "13.0.2",
+    "semver": "7.8.6",
     "typescript": "7.0.2",
     "yaml": "2.9.1",
     "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/npm-package-arg": "6.1.4"
   }
 }

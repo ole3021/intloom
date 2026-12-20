@@ -1,0 +1,5 @@
+Initialized LedgerIssue with 28 checkable requirements, all set to `passes: false`. Added the English README, executable `init.sh`, subprocess regression scaffold, seven-task release fixture, and [session handoff](./progress.md).
+
+On Node.js 26.13.0, `./init.sh` and `npm test` each reported **1 passed, 5 failed**. The fixture check passed. All five CLI tests failed because `src/cli.mjs` is pending for the implementation session.
+
+Archive compatibility remains unverified because the supplied workspace contained no capability-package archive.

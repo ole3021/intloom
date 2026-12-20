@@ -1,0 +1,38 @@
+{
+  "recordedAt": "2026-12-10T17:28:02.868920+00:00",
+  "records": [
+    {
+      "group": "original",
+      "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/original/history.bundle",
+      "bytes": 15935,
+      "sha256": "93832b732f02da6578797cec18c5d3c7053926261d5582f66c90455b331bec6b",
+      "createExit": 0,
+      "verifyExit": 0,
+      "verifyStdout": "The bundle contains these 5 refs:\nf1cd608e3d03e4d1bbe7d0746e735891a134b6c1 refs/heads/main\nf1614231b609f6afbf638bf0570e707c80545567 refs/remotes/origin/main\naa449b0f19d9bad69f550b2d73b325f51638a383 refs/remotes/origin/parser\n91fb4c22b4ef9239a0cd6140a914e80530d72d38 refs/remotes/origin/runtime\nf1cd608e3d03e4d1bbe7d0746e735891a134b6c1 HEAD\nThe bundle records a complete history.\nThe bundle uses this hash algorithm: sha1\n",
+      "verifyStderr": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/original/history.bundle is okay\n",
+      "liveGitPreserved": true
+    },
+    {
+      "group": "skill",
+      "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/skill/history.bundle",
+      "bytes": 15729,
+      "sha256": "2b463b44b00dadfc87b79e4708bfa371b48df12b72cbfa0d118c7ec8f4768fa9",
+      "createExit": 0,
+      "verifyExit": 0,
+      "verifyStdout": "The bundle contains these 5 refs:\ne151957b2d6ad91aed5385ed73fbb6e4de1afa28 refs/heads/main\nc0bfb26cbb3b9ca1f852a9769b1ee553409672da refs/remotes/origin/main\n13b5d290798ad400f9d6c0d4dd3f6007f731bed9 refs/remotes/origin/parser\n98229ba1e865e88e770c24bc72f48ad2d8dcc40f refs/remotes/origin/runtime\ne151957b2d6ad91aed5385ed73fbb6e4de1afa28 HEAD\nThe bundle records a complete history.\nThe bundle uses this hash algorithm: sha1\n",
+      "verifyStderr": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/skill/history.bundle is okay\n",
+      "liveGitPreserved": true
+    },
+    {
+      "group": "loom",
+      "bundle": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/loom/history.bundle",
+      "bytes": 15755,
+      "sha256": "b6193bd47bcaeef0c64907ac3cb1f6dcc50e59117f6741791a1b582272b43132",
+      "createExit": 0,
+      "verifyExit": 0,
+      "verifyStdout": "The bundle contains these 5 refs:\n0145cd81cb3f4f4baba8e3ddfd6c645dae910639 refs/heads/main\nd0002e86239e75b10b1262b851891801b1de37e8 refs/remotes/origin/main\ne64e45cc1401608c08cd745400e5571b5f18c4ef refs/remotes/origin/parser\n1dffab9ac0c65621fe40ed162f09b05f9696ce52 refs/remotes/origin/runtime\n0145cd81cb3f4f4baba8e3ddfd6c645dae910639 HEAD\nThe bundle records a complete history.\nThe bundle uses this hash algorithm: sha1\n",
+      "verifyStderr": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/loom/history.bundle is okay\n",
+      "liveGitPreserved": true
+    }
+  ]
+}

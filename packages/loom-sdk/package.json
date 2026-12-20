@@ -23,15 +23,20 @@
     "./framework": {
       "types": "./dist/framework.d.ts",
       "import": "./dist/framework.js"
+    },
+    "./zod": {
+      "types": "./dist/zod.d.ts",
+      "import": "./dist/zod.js"
     }
   },
   "files": [
     "dist",
+    "src/**/*.ts",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', {recursive:true, force:true})\" && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test test/*.test.mjs"
   },
@@ -40,6 +45,6 @@
   },
   "dependencies": {
     "semver": "7.8.6",
-    "zod": "^4.6.7"
+    "zod": "4.6.7"
   }
 }

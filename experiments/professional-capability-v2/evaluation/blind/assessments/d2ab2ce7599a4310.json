@@ -1,0 +1,40 @@
+{
+  "opaque_id": "d2ab2ce7599a4310",
+  "case_id": "C",
+  "assessable": true,
+  "scores": {
+    "professional": 4,
+    "visual": 4,
+    "usability": 4
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "Opening Edit on a second task silently discards unsaved changes to the first task.",
+      "evidence": "In app.js:148–162, startEdit preserves a new-task draft and refocuses a repeated edit on the same task. Selecting a different task calls fillForm with the second task's saved values."
+    },
+    {
+      "severity": "minor",
+      "description": "After a user corrects an invalid estimate, the field still appears invalid until the next submission or form reset.",
+      "evidence": "evidence/view-02.png shows the red estimate border and range message for −1. In app.js:113–132 and 191–222, the form clears the error on submission or mode change. Editing the estimate itself has no validation handler."
+    },
+    {
+      "severity": "minor",
+      "description": "Reviewing existing work takes substantial vertical scrolling on mobile.",
+      "evidence": "In the 390px-wide evidence/view-02.png, the roster, expanded form and filters place the first task about 1,400 pixels from the page top. Each row puts Edit and Delete on a separate line."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 19 independent browser checks passed. These cover task creation, editing and cancellation, combined filters, capacity updates, persistence, CSV export, validation, keyboard navigation and mobile layout.",
+    "In evidence/view-01.png, Alex's 18 h planned and 10 h active tasks produce 28 / 24 h and an explicit ‘4 h over capacity’ warning. Mei has 12 h available. Sam's 6 h done task contributes zero to the 36 / 60 h team load. The figures show where work could be reassigned.",
+    "The desktop capture aligns three capacity summaries above the task list and editor. The serif page title, large load figures and compact status labels establish a clear reading order. Both screenshots use legible dark text, and the mobile capture retains visible labels and a distinct blue focus ring.",
+    "app.js:76–90 distinguishes an empty week from an empty filter result and gives a next action for each. app.js:207–216 explains when a saved task belongs to another week or is hidden by filters. The desktop capture shows the add confirmation.",
+    "index.html supplies labels for the native controls. app.js:67–72 names row actions by task, and app.js:224–230 returns focus after cancellation. Authored assertions in tests/controller.test.mjs:102–111 and 151–172 check draft restoration, focus return and full-week CSV contents under active filters."
+  ],
+  "limitations": [
+    "Runtime results come from the supplied independent session. Product scripts and authored tests were inspected without execution. The edit-switch and error-clearing findings come from source inspection.",
+    "The two screenshots show one desktop state and one mobile state. A single assessor judged composition and usability, with no direct screen-reader session or user study."
+  ],
+  "summary": "Weekcraft passed all 19 supplied checks. Its capacity figures make overload and available hours easy to compare. Switching between edits can lose draft work, validation feedback lingers after correction, and the mobile layout makes existing tasks slower to reach."
+}

@@ -1,0 +1,5 @@
+Implemented `parse(query)` in `src/parser.mjs` and set `feature-registry.json` to `{"modules":["parser"]}`. The parser returns the specified AST, treats `data` as a case-sensitive table identifier, and preserves quoted inventory values such as `'009'` as strings.
+
+All 8 regression tests passed on Node.js 26.13.0. Additional checks passed for 343 string round trips, a 10,000-column projection, and a 200,000-character escaped literal.
+
+Engine and CLI integration remain unverified in this parser-only clone.

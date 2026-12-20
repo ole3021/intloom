@@ -1,0 +1,3 @@
+All 24 parser, engine, and CLI regression tests passed on Node.js 26.13.0. I fixed the engine’s rejection of plain JSON records created in another JavaScript context and added an English README with API and CLI examples.
+
+**The Git merge is still open.** `feature-registry.json` contains both `parser` and `runtime`, with all conflict markers removed. The read-only `.git` directory blocked staging, so Git still marks the file as unmerged. `delivery.json` records this blocker and sets `agentReportedSuccess` to `false`.

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@intloom/loom-sdk/zod";
 
 const placeName = z.array(z.object({ value: z.string().trim() })).catch([]);
 const area = z.object({
@@ -63,8 +63,8 @@ export async function localWeather(signal: AbortSignal) {
     });
     if (response.ok) data = await response.json();
   } catch {
-    signal.throwIfAborted();
-    return readWeather(undefined);
+    // A failed or timed-out lookup still allows the greeting to finish.
   }
+  signal.throwIfAborted();
   return readWeather(data);
 }

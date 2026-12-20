@@ -67,6 +67,14 @@ export async function dataRoot(options: DataOptions): Promise<string> {
   return realpath(directory);
 }
 
+export function systemDatabase(dataDir: string): string {
+  return join(dataDir, "system.sqlite");
+}
+
+export function runtimeEndpoint(dataDir: string): string {
+  return join(dataDir, "runtime.json");
+}
+
 export function loomDirectory(dataDir: string, loomId: string): string {
   return join(dataDir, "looms", encodeURIComponent(loomId));
 }
@@ -129,4 +137,19 @@ export async function resolvePath(
     if (parent === target) throw error;
     return join(await resolvePath(parent, workDir), basename(target));
   }
+}
+
+export function buildsDirectory(dataDir: string) {
+  return join(dataDir, "builds");
+}
+
+export function providersFile(dataDir: string) {
+  return join(dataDir, "providers.json");
+}
+
+export function settingsFile(dataDir: string, loomKey?: string) {
+  return join(
+    loomKey === undefined ? dataDir : loomDirectory(dataDir, loomKey),
+    "settings.json",
+  );
 }

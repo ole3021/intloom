@@ -1,10 +1,9 @@
 import { EventEmitter } from "node:events";
-import { resolve } from "node:path";
-import { compiledLoomSchema } from "@intloom/loom-sdk/framework";
 import type { DatabaseSync } from "node:sqlite";
 import { LoomError } from "../errors.ts";
 import { loomDataKey } from "../paths.ts";
-import type { LoomBinding } from "../installations/contracts.ts";
+import { runtimeOwnership } from "../persistence/ownership.ts";
+import { runQueries } from "./queries.ts";
 import type { records } from "../executions/records.ts";
 import type {
   CompleteExe,
@@ -13,36 +12,25 @@ import type {
   ExeRecord,
 } from "../executions/contracts.ts";
 import { recordStateChange } from "./state/projection.ts";
-import { runStatus } from "./outcome.ts";
 import { runProcessTracking } from "./processes.ts";
 import {
   projectQuestion,
   projectRun,
-  projectRunQuestions,
   type HistoryMaterial,
 } from "./projection.ts";
 import { transaction } from "../persistence/database.ts";
 import {
-  cursorPosition,
-  cursorScope,
-  page,
-  type Page,
-} from "../persistence/pagination.ts";
-import {
   runIdSchema,
-  runQuerySchema,
   type InputResources,
   type HistoryLinks,
   type BoundaryEntry,
   type AgentReceiptEntry,
   type RunEventInput,
   type Question,
-  type RunQuery,
   type RunRecord,
   type RunProcess,
   type RuntimeOwner,
   type RunFact,
-  type RunSummary,
 } from "./contracts.ts";
 
 export function runRecords(
@@ -53,21 +41,26 @@ export function runRecords(
   const changes = new EventEmitter();
   changes.setMaxListeners(0);
   const tracking = runProcessTracking(database);
-  function get(runId: string): RunRecord | undefined {
+  const queries = runQueries(database, dataDir);
+
+  // Question rows are projected independently. Mutations only load the base record.
+  function forUpdate(runId: string): RunRecord {
     const row = database
-      .prepare("SELECT record FROM runs WHERE run_id = ?")
+      .prepare("SELECT record FROM runs WHERE run_id=?")
       .get(runIdSchema.parse(runId));
-    return row
-      ? projectRunQuestions(JSON.parse(row.record as string) as RunRecord)
-      : undefined;
-  }
-  function requireRun(runId: string): RunRecord {
-    const run = get(runId);
-    if (!run)
+    if (!row)
       throw new LoomError("validation", `Run does not exist: ${runId}`, {
         details: { runId },
       });
-    return run;
+    return JSON.parse(String(row.record)) as RunRecord;
+  }
+  function saveQuestion(runId: string, question: Question) {
+    const stored = database
+      .prepare(`INSERT INTO run_questions(question_id,run_id,record) VALUES(?,?,?)
+        ON CONFLICT(question_id) DO UPDATE SET record=excluded.record,position=excluded.position
+        WHERE run_id=excluded.run_id`)
+      .run(question.questionId, runId, JSON.stringify(question));
+    if (!stored.changes) throw new Error("Question belongs to another Run");
   }
   function append(
     runId: string,
@@ -107,10 +100,11 @@ export function runRecords(
   ) {
     const record = projectRun(existing, event, at, material);
     const { runId } = record;
+    if (event.type === "question") saveQuestion(runId, event.data);
     if (record !== existing)
       database
         .prepare("UPDATE runs SET phase = ?, record = ? WHERE run_id = ?")
-        .run(record.phase, JSON.stringify(record), runId);
+        .run(record.phase, JSON.stringify({ ...record, questions: [] }), runId);
     recordStateChange(database, existing, record, historyId, event);
     return record;
   }
@@ -159,50 +153,26 @@ export function runRecords(
     material?: HistoryMaterial,
     history?: HistoryLinks,
   ) {
-    const record = transaction(database, () =>
-      writeUpdate(requireRun(runId), event, material, history),
+    transaction(database, () =>
+      writeUpdate(forUpdate(runId), event, material, history),
     );
     changes.emit(runId);
-    return record;
   }
   function unfinishedRun(runId: string) {
-    const run = requireRun(runId);
+    const run = forUpdate(runId);
     if (run.phase === "finished") throw new Error("Run is already finished");
     return run;
   }
+  function checkRequest(requestId: string): void {
+    const runId = queries.receipt(requestId);
+    if (runId !== undefined)
+      throw new LoomError("validation", "Request already accepted", {
+        details: { requestId, runId },
+      });
+  }
   return {
-    get,
-    require: requireRun,
-    legacyOutputs(run: RunRecord) {
-      if (run.entryKind !== "code" || run.loom.source !== "installed") return;
-      if (
-        !database
-          .prepare(
-            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='installations'",
-          )
-          .get()
-      )
-        return;
-      const row = database
-        .prepare("SELECT record FROM installations WHERE name=? AND version=?")
-        .get(run.loom.name, run.loom.version);
-      if (!row) return;
-      const { directory, packagePath, manifest } = JSON.parse(
-        String(row.record),
-      );
-      const parsed = compiledLoomSchema.safeParse(manifest);
-      if (
-        parsed.success &&
-        typeof directory === "string" &&
-        typeof packagePath === "string" &&
-        resolve(directory, packagePath) === run.loom.directory &&
-        parsed.data.entry.kind === "code" &&
-        parsed.data.package.name === run.loom.name &&
-        parsed.data.package.version === run.loom.version &&
-        parsed.data.schemaVersion === run.loom.schemaVersion
-      )
-        return parsed.data.output ?? {};
-    },
+    ...queries,
+    checkRequest,
     update,
     processStatus: tracking.status,
     registerProcess(runId: string, kind: RunProcess["kind"]) {
@@ -212,7 +182,7 @@ export function runRecords(
           if (active && pid !== undefined) launch.started(pid);
           else launch.closed(pid);
           if (pid !== undefined)
-            writeUpdate(requireRun(runId), {
+            writeUpdate(forUpdate(runId), {
               type: "process",
               data: { process: { kind, pid }, active },
             });
@@ -222,7 +192,7 @@ export function runRecords(
     },
     stopCurrentStep(runId: string, result: ExeResult) {
       const stopped = transaction(database, () => {
-        const run = requireRun(runId);
+        const run = forUpdate(runId);
         const name = run.workflow?.current;
         if (!name) return false;
         const last = database
@@ -316,7 +286,7 @@ export function runRecords(
           exeId,
           completion,
         );
-        if (exe.mode !== "run" || exe.runId !== runId)
+        if (exe.runId !== runId)
           throw new Error("Execution belongs to another Run");
         const detail = exeLink(run.runId, exeId);
         for (const [index, call] of (exe.toolCalls ?? []).entries()) {
@@ -339,7 +309,7 @@ export function runRecords(
         const historyId = append(run.runId, event, at, detail, {
           completion: exe.completion,
         });
-        executions.finish(existing, exe);
+        executions.finish(exe);
         saveProjection(run, event, at, historyId);
         return exe;
       });
@@ -349,8 +319,7 @@ export function runRecords(
     recordToolCall(exeId: string, call: AgentToolCall) {
       const runId = transaction(database, () => {
         const exe = executions.get(exeId);
-        if (exe?.mode !== "run")
-          throw new Error("Tool call requires a Run execution");
+        if (!exe) throw new Error("Tool call requires a Run execution");
         unfinishedRun(exe.runId);
         append(
           exe.runId,
@@ -358,30 +327,18 @@ export function runRecords(
           call.status === "running" ? call.startedAt : call.endedAt,
           exeLink(exe.runId, exeId),
         );
-        executions.recordToolCall(exeId, call);
+        executions.recordToolCall(exe, call);
         return exe.runId;
       });
       changes.emit(runId);
     },
-    sharedWorkDir(path: string, loom: LoomBinding) {
-      const identity = loomDataKey(loom);
-      const rows = database
-        .prepare(
-          "SELECT record FROM runs WHERE json_extract(record, '$.workDir') = ?",
-        )
-        .all(path);
-      return [
-        ...new Set(
-          rows.flatMap(({ record }) => {
-            const other = (JSON.parse(record as string) as RunRecord).loom;
-            return loomDataKey(other) === identity ? [] : [other.name];
-          }),
-        ),
-      ];
-    },
-    restart(runId: string, owner: RuntimeOwner) {
+    restart(
+      runId: string,
+      owner: RuntimeOwner,
+      reasoningEffort?: RunRecord["reasoningEffort"],
+    ) {
       const record = transaction(database, () => {
-        const run = requireRun(runId);
+        const run = queries.require(runId);
         const { result, workflow } = run;
         if (
           run.entryKind !== "workflow" ||
@@ -394,6 +351,7 @@ export function runRecords(
         const attempt =
           from === undefined ? undefined : stepAttempt(runId, from);
         const at = new Date().toISOString();
+        const material = { owner, ...(reasoningEffort && { reasoningEffort }) };
         const event = { type: "phase", data: { phase: "preparing" } } as const;
         const historyId = append(
           runId,
@@ -408,38 +366,59 @@ export function runRecords(
               target: workflow.next,
             },
           },
-          { owner },
+          material,
         );
         database
           .prepare("UPDATE runs SET process_tracking='{}' WHERE run_id=?")
           .run(runId);
-        return saveProjection(run, event, at, historyId, { owner });
+        return saveProjection(run, event, at, historyId, material);
       });
       changes.emit(runId);
       return record;
     },
-    create(record: RunRecord) {
-      transaction(database, () => {
-        // The creation fact precedes its RUN row; enforce the foreign key at commit.
-        database.exec("PRAGMA defer_foreign_keys = ON");
-        append(
-          record.runId,
-          { type: "created", data: record },
-          record.createdAt,
-        );
+    create(record: RunRecord, requestId?: string, checkSharedWorkDir = false) {
+      const created = transaction(database, () => {
+        if (requestId !== undefined) checkRequest(requestId);
+        const { runId, loom, workDir } = record;
         database
           .prepare(
             "INSERT INTO runs (run_id, loom_id, phase, record, process_tracking) VALUES (?, ?, ?, ?, '{}')",
           )
           .run(
-            record.runId,
-            record.loom.name,
+            runId,
+            loom.name,
             record.phase,
-            JSON.stringify(record),
+            JSON.stringify({ ...record, questions: [] }),
           );
+        if (requestId !== undefined)
+          database
+            .prepare("INSERT INTO run_receipts(request_id,run_id) VALUES (?,?)")
+            .run(requestId, runId);
+        append(runId, { type: "created", data: record }, record.createdAt);
+        for (const question of record.questions) saveQuestion(runId, question);
+        const scope = loomDataKey(loom);
+        database
+          .prepare(
+            "INSERT OR IGNORE INTO run_directories (work_dir, scope, loom_id) VALUES (?, ?, ?)",
+          )
+          .run(workDir, scope, loom.name);
+        if (checkSharedWorkDir) {
+          const looms = database
+            .prepare(
+              "SELECT DISTINCT loom_id FROM run_directories WHERE work_dir=? AND scope<>? ORDER BY loom_id",
+            )
+            .all(workDir, scope)
+            .map((row) => String(row.loom_id));
+          if (looms.length)
+            return writeUpdate(record, {
+              type: "shared-work-dir",
+              data: { path: workDir, looms },
+            });
+        }
+        return record;
       });
       changes.emit(record.runId);
-      return record;
+      return created;
     },
     question(runId: string, question: Question) {
       return update(
@@ -462,11 +441,10 @@ export function runRecords(
       data: Extract<RunEventInput, { type: "answer" }>["data"],
     ) {
       transaction(database, () => {
-        const run = requireRun(runId);
+        const run = forUpdate(runId);
         const { questionId, result, answer } = data;
-        const current = run.questions.find(
-          (item) => item.questionId === questionId,
-        );
+        const found = queries.findQuestion(questionId);
+        const current = found?.runId === runId ? found.question : undefined;
         if (
           run.phase !== "running" ||
           !current ||
@@ -500,134 +478,30 @@ export function runRecords(
       });
       changes.emit(runId);
     },
-    findQuestion(questionId: string) {
-      const row = database
-        .prepare(`SELECT run_id, q.value AS question FROM runs, json_each(runs.record, '$.questions') q
-          WHERE json_extract(q.value, '$.questionId') = ? LIMIT 1`)
-        .get(runIdSchema.parse(questionId));
-      if (row)
-        return {
-          runId: String(row.run_id),
-          question: projectQuestion(
-            JSON.parse(String(row.question)) as Question,
-          ),
-        };
-    },
-    list(
-      raw: RunQuery = {},
-      active?: { instanceId: string; ids: readonly string[] },
-    ): Page<RunSummary> {
-      const { cursor, limit, loomId, phase, status, order } =
-        runQuerySchema.parse(raw);
-      const scope = cursorScope([
-        dataDir,
-        "runs",
-        loomId,
-        phase,
-        ...(status ? [status] : []),
-        ...(order === "desc" ? [order] : []),
-        ...(active ? ["active", active.instanceId] : []),
-      ]);
-      const position = cursorPosition(cursor, scope);
-      if (position !== undefined && typeof position !== "number")
-        throw new LoomError("validation", "Invalid Run cursor position");
-      const rows = database
-        .prepare(`SELECT position, run_id, phase, json_extract(record,'$.loom') AS loom,
-          json_extract(record,'$.entryKind') AS entryKind,json_extract(record,'$.createdAt') AS createdAt,
-          json_extract(record,'$.updatedAt') AS updatedAt,json_extract(record,'$.result.execution.status') AS conclusion
-          FROM runs WHERE (? IS NULL OR position ${order === "desc" ? "<" : ">"} ?)
-        AND (? IS NULL OR loom_id = ?) AND (? IS NULL OR phase = ?)
-        AND (? IS NULL OR (conclusion IS NOT NULL) = ?)
-        ${active ? "AND run_id IN (SELECT value FROM json_each(?))" : ""}
-        ORDER BY position ${order === "desc" ? "DESC" : "ASC"} LIMIT ?`)
-        .all(
-          position ?? null,
-          position ?? null,
-          loomId ?? null,
-          loomId ?? null,
-          phase ?? null,
-          phase ?? null,
-          status ?? null,
-          Number(status === "ended"),
-          ...(active ? [JSON.stringify(active.ids)] : []),
-          limit + 1,
-        );
-      const result = page(rows, limit, scope, (row) => row.position as number);
-      return {
-        ...result,
-        entries: result.entries.map((row) => ({
-          runId: row.run_id as string,
-          loom: JSON.parse(row.loom as string) as LoomBinding,
-          entryKind: row.entryKind as RunRecord["entryKind"],
-          phase: row.phase as RunRecord["phase"],
-          createdAt: row.createdAt as string,
-          updatedAt: row.updatedAt as string,
-          status: runStatus(
-            (row.conclusion ?? undefined) as ExeResult["status"] | undefined,
-          ),
-          ...(row.conclusion !== null && {
-            conclusion: row.conclusion as ExeResult["status"],
-          }),
-        })),
-      };
-    },
     subscribe(runId: string, listener: () => void) {
       changes.on(runId, listener);
       return () => {
         changes.off(runId, listener);
       };
     },
-    claim(owner: RuntimeOwner, port?: number) {
-      return transaction(database, () => {
-        const row = database
-          .prepare("SELECT record FROM runtime_owner WHERE singleton = 1")
-          .get();
-        if (row) {
-          const previous = JSON.parse(row.record as string) as RuntimeOwner;
-          let alive = true;
-          try {
-            process.kill(previous.pid, 0);
-          } catch (error) {
-            if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
-            alive = false;
-          }
-          if (alive)
-            throw new Error(
-              `A runtime already owns this dataDir (pid ${previous.pid})`,
-            );
-        }
-        database
-          .prepare(
-            "INSERT OR REPLACE INTO runtime_owner (singleton, record) VALUES (1, ?)",
-          )
-          .run(JSON.stringify({ ...owner, port }));
-        const rows = database
-          .prepare("SELECT record FROM runs WHERE phase != 'finished'")
-          .all();
-        return rows.map((row) => {
-          const run = projectRunQuestions(
-            JSON.parse(row.record as string) as RunRecord,
-          );
-          if (run.interruption) return run.runId;
-          const interruption = {
-            detectedAt: new Date().toISOString(),
-            phase: run.phase,
-            reason: "Scheduling host exited before finalization",
-          };
-          const event = { type: "interrupted", data: interruption } as const;
-          const historyId = append(run.runId, event, interruption.detectedAt);
-          saveProjection(run, event, interruption.detectedAt, historyId);
-          return run.runId;
-        });
+    ...runtimeOwnership(database, () => {
+      const rows = database
+        .prepare("SELECT record FROM runs WHERE phase != 'finished'")
+        .all();
+      return rows.map((row) => {
+        const run = JSON.parse(row.record as string) as RunRecord;
+        if (run.interruption) return run.runId;
+        const interruption = {
+          detectedAt: new Date().toISOString(),
+          phase: run.phase,
+          reason: "Scheduling host exited before finalization",
+        };
+        const event = { type: "interrupted", data: interruption } as const;
+        const historyId = append(run.runId, event, interruption.detectedAt);
+        saveProjection(run, event, interruption.detectedAt, historyId);
+        return run.runId;
       });
-    },
-    release(owner: RuntimeOwner) {
-      database
-        .prepare(
-          "DELETE FROM runtime_owner WHERE singleton = 1 AND json_extract(record, '$.id') = ?",
-        )
-        .run(owner.id);
-    },
+    }),
   };
 }
 

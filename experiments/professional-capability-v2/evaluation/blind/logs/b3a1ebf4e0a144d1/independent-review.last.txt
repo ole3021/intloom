@@ -1,0 +1,1 @@
+[assessment.json](./assessment.json) was written and validated. Professional quality, visual design, and usability each scored **4/5**. All 19 supplied functional checks passed. The main issue found in source review was that switching directly to another task discards unsaved edits.

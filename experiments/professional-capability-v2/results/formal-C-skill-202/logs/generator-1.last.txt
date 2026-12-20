@@ -1,0 +1,7 @@
+Implemented Weekcraft as a dependency-free, local-first weekly planner. It opens empty on `2026-W50`, supports task creation, editing and deletion, and preserves tasks across reloads. Search and filters affect the task list while capacity totals and CSV exports cover the full selected week.
+
+**All 13 regression tests passed on Node.js 26.13.0**, covering validation, stable IDs, persistence, fractional capacity calculations, filtering and CSV escaping.
+
+Run `npm start` to serve the app locally. [README](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-202/project/README.md)
+
+The sandbox blocked localhost port binding. Direct HTTP handler checks passed for all seven runtime assets. Live browser interactions, downloads and the 390px layout remain unverified pending the parent harness.

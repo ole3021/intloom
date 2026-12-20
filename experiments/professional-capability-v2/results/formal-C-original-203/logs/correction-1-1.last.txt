@@ -1,0 +1,5 @@
+Fixed all four reported issues. Alex’s `24.000000000000001` hours now register as overloaded and show the positive excess. When an edit hides a task, focus returns to the list heading and the adjacent confirmation names the destination week or hiding filter. The mobile meters now use equal-width tracks, and the estimate placeholder shows `2.5` at 5.85:1 contrast.
+
+All 23 regression tests passed on Node.js 26.13.0. Additional Node checks verified edit cancellation and saving, unchanged capacity under combined filters, and CSV contents including filtered-out tasks.
+
+Parent-browser verification remains pending for those interactions, actual download delivery, and meter alignment at 390px. Results and limitations are recorded in [delivery.json](./delivery.json).

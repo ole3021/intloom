@@ -1,0 +1,1649 @@
+{
+  "baseline": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "records": [
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "A",
+      "runId": "replay-v2-planner-generator-evaluator-A-smoke-none-2026-12-10T14-13-25-054Z",
+      "phase": "smoke",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": null,
+      "tokenUsage": null,
+      "executionTimeMs": 3.555624999999999,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-A-smoke-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-A-smoke-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "C",
+      "runId": "replay-v2-planner-generator-evaluator-C-smoke-none-2026-12-10T14-13-25-054Z",
+      "phase": "smoke",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": "internal openRuntime test seam"
+      },
+      "loomPackageHash": "0db753497e8c85eeae968c578cc7872f6b430653e9b0c37cb871981e25537577",
+      "tokenUsage": null,
+      "executionTimeMs": 245.27487499999998,
+      "toolCalls": null,
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-C-smoke-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-C-smoke-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "B",
+      "runId": "replay-v2-planner-generator-evaluator-B-smoke-none-2026-12-10T14-13-25-054Z",
+      "phase": "smoke",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": null,
+      "tokenUsage": null,
+      "executionTimeMs": 1.8501250000000482,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-B-smoke-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-B-smoke-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "D",
+      "runId": "replay-v2-planner-generator-evaluator-D-smoke-none-2026-12-10T14-13-25-054Z",
+      "phase": "smoke",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": "0db753497e8c85eeae968c578cc7872f6b430653e9b0c37cb871981e25537577",
+      "tokenUsage": null,
+      "executionTimeMs": 3.772708000000023,
+      "toolCalls": {
+        "agentCalls": 3,
+        "codeCalls": 1,
+        "toolCalls": 0,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-D-smoke-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-D-smoke-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "D",
+      "runId": "replay-v2-planner-generator-evaluator-D-formal-1-none-2026-12-10T14-13-25-054Z",
+      "phase": "formal-1",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": "0db753497e8c85eeae968c578cc7872f6b430653e9b0c37cb871981e25537577",
+      "tokenUsage": null,
+      "executionTimeMs": 1.2197079999999687,
+      "toolCalls": {
+        "agentCalls": 3,
+        "codeCalls": 1,
+        "toolCalls": 0,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-D-formal-1-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-D-formal-1-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "B",
+      "runId": "replay-v2-planner-generator-evaluator-B-formal-1-none-2026-12-10T14-13-25-054Z",
+      "phase": "formal-1",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": null,
+      "tokenUsage": null,
+      "executionTimeMs": 0.32458400000001575,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-B-formal-1-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-B-formal-1-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "C",
+      "runId": "replay-v2-planner-generator-evaluator-C-formal-1-none-2026-12-10T14-13-25-054Z",
+      "phase": "formal-1",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": "internal openRuntime test seam"
+      },
+      "loomPackageHash": "0db753497e8c85eeae968c578cc7872f6b430653e9b0c37cb871981e25537577",
+      "tokenUsage": null,
+      "executionTimeMs": 234.32937499999997,
+      "toolCalls": null,
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-C-formal-1-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-C-formal-1-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "A",
+      "runId": "replay-v2-planner-generator-evaluator-A-formal-1-none-2026-12-10T14-13-25-054Z",
+      "phase": "formal-1",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": null,
+      "tokenUsage": null,
+      "executionTimeMs": 0.41087499999991905,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-A-formal-1-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-A-formal-1-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "B",
+      "runId": "replay-v2-planner-generator-evaluator-B-formal-2-none-2026-12-10T14-13-25-054Z",
+      "phase": "formal-2",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": null,
+      "tokenUsage": null,
+      "executionTimeMs": 0.30349999999998545,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-B-formal-2-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-B-formal-2-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "A",
+      "runId": "replay-v2-planner-generator-evaluator-A-formal-2-none-2026-12-10T14-13-25-054Z",
+      "phase": "formal-2",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": null,
+      "tokenUsage": null,
+      "executionTimeMs": 0.31674999999995634,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-A-formal-2-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-A-formal-2-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "D",
+      "runId": "replay-v2-planner-generator-evaluator-D-formal-2-none-2026-12-10T14-13-25-054Z",
+      "phase": "formal-2",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": "0db753497e8c85eeae968c578cc7872f6b430653e9b0c37cb871981e25537577",
+      "tokenUsage": null,
+      "executionTimeMs": 1.3424999999999727,
+      "toolCalls": {
+        "agentCalls": 3,
+        "codeCalls": 1,
+        "toolCalls": 0,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-D-formal-2-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-D-formal-2-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "C",
+      "runId": "replay-v2-planner-generator-evaluator-C-formal-2-none-2026-12-10T14-13-25-054Z",
+      "phase": "formal-2",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": "internal openRuntime test seam"
+      },
+      "loomPackageHash": "0db753497e8c85eeae968c578cc7872f6b430653e9b0c37cb871981e25537577",
+      "tokenUsage": null,
+      "executionTimeMs": 236.299708,
+      "toolCalls": null,
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-C-formal-2-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-C-formal-2-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "C",
+      "runId": "replay-v2-planner-generator-evaluator-C-formal-3-none-2026-12-10T14-13-25-054Z",
+      "phase": "formal-3",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": "internal openRuntime test seam"
+      },
+      "loomPackageHash": "0db753497e8c85eeae968c578cc7872f6b430653e9b0c37cb871981e25537577",
+      "tokenUsage": null,
+      "executionTimeMs": 226.86679200000003,
+      "toolCalls": null,
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-C-formal-3-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-C-formal-3-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "D",
+      "runId": "replay-v2-planner-generator-evaluator-D-formal-3-none-2026-12-10T14-13-25-054Z",
+      "phase": "formal-3",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": "0db753497e8c85eeae968c578cc7872f6b430653e9b0c37cb871981e25537577",
+      "tokenUsage": null,
+      "executionTimeMs": 1.1603339999999207,
+      "toolCalls": {
+        "agentCalls": 3,
+        "codeCalls": 1,
+        "toolCalls": 0,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-D-formal-3-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-D-formal-3-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "A",
+      "runId": "replay-v2-planner-generator-evaluator-A-formal-3-none-2026-12-10T14-13-25-054Z",
+      "phase": "formal-3",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": null,
+      "tokenUsage": null,
+      "executionTimeMs": 0.27741599999990285,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-A-formal-3-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-A-formal-3-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "B",
+      "runId": "replay-v2-planner-generator-evaluator-B-formal-3-none-2026-12-10T14-13-25-054Z",
+      "phase": "formal-3",
+      "mode": "replay-v2",
+      "revision": "v2",
+      "fault": "none",
+      "model": null,
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": null,
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": null,
+      "tokenUsage": null,
+      "executionTimeMs": 0.322208000000046,
+      "toolCalls": {
+        "fsCalls": 2,
+        "processCalls": 0
+      },
+      "adapterCalls": 3,
+      "acceptanceResult": true,
+      "acceptanceStatus": "passed",
+      "independentEvaluation": {
+        "passed": true,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": true
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": true,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": true
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": true
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": true
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": true
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": true
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": true
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": true
+          }
+        ],
+        "criticalDefects": 0,
+        "requirementCoverage": 1,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": true,
+      "failureReason": null,
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "No model calls"
+      },
+      "artifacts": [
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-B-formal-3-none-2026-12-10T14-13-25-054Z/delivery.json",
+          "sha256": "6f06b6602550fa7c8237317dfe307d33fa96b72d787a3f5e7c80b1e4b4b5fb5d"
+        },
+        {
+          "path": "results/artifacts/replay-v2-planner-generator-evaluator-B-formal-3-none-2026-12-10T14-13-25-054Z/report.md",
+          "sha256": "3d962c6f1aef1719ba8dc9f115b78cb3e6b9adea98698d32b4147864ebe7c1c7"
+        }
+      ]
+    }
+  ]
+}

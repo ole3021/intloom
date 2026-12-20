@@ -1,0 +1,14 @@
+{
+  "name": "v2-second-consumer-loom",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@professional-v2/parallel-agent-engineering-loom": "file:/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/archives/professional-v2-parallel-agent-engineering-loom-1.0.0.tgz",
+    "@intloom/cli": "file:/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/archives/intloom-cli-0.6.0.tgz"
+  },
+  "overrides": {
+    "@intloom/loom-sdk": "file:/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/archives/intloom-loom-sdk-0.6.0.tgz",
+    "@intloom/compiler": "file:/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/archives/intloom-compiler-0.6.0.tgz",
+    "@intloom/kernel": "file:/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/archives/intloom-kernel-0.6.0.tgz"
+  }
+}

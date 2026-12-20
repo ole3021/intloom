@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>Isolated browser creation fixture</title>
+<style>body{font:18px system-ui;padding:40px}label{display:block;margin:16px}input,select,button{font:inherit}pre{white-space:pre-wrap}</style>
+<img src="logo.SVG" width="280" height="60" alt="Independent SVG fixture"><h1>Independent creation fixture</h1><form id="task-form" data-testid="task-form">
+<label>Title <input name="title" data-testid="title-input" required></label>
+<label>Assignee <select name="assignee" data-testid="assignee-input"><option>Alex</option><option>Mei</option></select></label>
+<label>Week <input type="week" name="week" data-testid="week-input" required value="2026-W50"></label>
+<label>Estimate <input type="number" name="estimate" data-testid="estimate-input" required min="0" max="80" step="any"></label>
+<label>Status <select name="status" data-testid="status-input"><option value="planned">Planned</option><option value="active">Active</option></select></label>
+<button data-testid="save-task">Add task</button></form><div data-testid="capacity-Alex" data-load="0" data-overloaded="false">0h</div><div id="tasks"></div><pre id="details"></pre>
+<script type="module">
+window.fixtureReady=true;
+const show=()=>{const tasks=JSON.parse(localStorage.getItem('fixture-tasks')??'[]');document.querySelector('#tasks').innerHTML=tasks.map(t=>'<article data-testid="task-card">'+t.title+'</article>').join('');const load=tasks.reduce((n,t)=>n+Number(t.estimate),0);const capacity=document.querySelector('[data-testid="capacity-Alex"]');capacity.dataset.load=load;capacity.dataset.overloaded=load>20;capacity.textContent=load+'h';};
+show();
+document.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));document.querySelector('#details').textContent=JSON.stringify(data);const save=()=>{localStorage.setItem('fixture-tasks',JSON.stringify([data]));show();document.querySelector('[data-testid="save-task"]').remove();localStorage.setItem('fixture-save-node-removed','true')};if(true)await navigator.locks.request('independent-fixture',save);else save();});
+</script>

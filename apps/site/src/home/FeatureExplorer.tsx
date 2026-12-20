@@ -1,45 +1,61 @@
+import { useLocation, useNavigate, useWindowSize } from "@rspress/core/runtime";
 import {
-  IconBrain,
-  IconCode,
-  IconPackage,
-  IconPackageExport,
-  IconRoute,
-  IconChecklist,
+  IconBook2,
+  IconComponents,
+  IconFileCheck,
+  IconGitBranch,
+  IconMessageCircleQuestion,
+  IconShare,
 } from "@tabler/icons-react";
-import { useState } from "react";
-import type { HomeCopy } from "../../content/home.ts";
-import { SectionLabel } from "../components/section-label.tsx";
-import { CompositionVisual } from "../components/feature-visuals/composition.tsx";
-import { WorkflowVisual } from "../components/feature-visuals/workflow.tsx";
-import { OutcomeVisual } from "../components/feature-visuals/outcomes.tsx";
-import { ReuseVisual } from "../components/feature-visuals/reuse.tsx";
+import { useLayoutEffect, useState } from "react";
+import { featureCaption, type HomeCopy } from "../../content/home.ts";
 import { DecryptedText } from "../components/motion/decrypted-text.tsx";
-import diagram from "../components/feature-visuals/visuals.module.css";
+import { SectionLabel } from "../components/section-label.tsx";
 import { useSiteLanguage } from "../site.ts";
+import { CompositionVisual } from "./feature-visuals/composition.tsx";
+import { ExpertiseVisual } from "./feature-visuals/expertise.tsx";
+import { OutcomeVisual } from "./feature-visuals/outcomes.tsx";
+import { ReuseVisual } from "./feature-visuals/reuse.tsx";
+import { InputVisual } from "./feature-visuals/input.tsx";
+import diagram from "./feature-visuals/visuals.module.css";
+import { WorkflowVisual } from "./feature-visuals/workflow.tsx";
+import styles from "./features.module.css";
 
-const visuals = [
-  [IconBrain, CompositionVisual],
-  [
-    IconCode,
-    "export default {\n  fn: helloFn,\n  outputSchema: z.string(),\n} satisfies CodeDefinition<HelloInput, string>;",
-  ],
-  [IconRoute, WorkflowVisual],
-  [IconChecklist, OutcomeVisual],
-  [
-    IconPackage,
-    "# loom.yaml\nname: Hello Loom\nentry: ./src/hello.ts\ninputSchema: ./src/hello.ts#helloInputSchema",
-  ],
-  [IconPackageExport, ReuseVisual],
-] as const;
+type FeatureId = HomeCopy["features"][number]["id"];
+
+const visuals = {
+  "feature-expertise": [IconBook2, ExpertiseVisual],
+  "feature-composition": [IconComponents, CompositionVisual],
+  "feature-input": [IconMessageCircleQuestion, InputVisual],
+  "feature-rules": [IconGitBranch, WorkflowVisual],
+  "feature-review": [IconFileCheck, OutcomeVisual],
+  "feature-reuse": [IconShare, ReuseVisual],
+} as const;
 
 export function FeatureExplorer({ copy }: { copy: HomeCopy }) {
-  const [active, setActive] = useState(0);
+  const { features } = copy;
+  const [active, setActive] = useState<FeatureId>(features[0].id);
   const zh = useSiteLanguage() === "zh";
+  const { hash, search } = useLocation();
+  const navigate = useNavigate();
+  const compact = useWindowSize().width <= 520;
+  useLayoutEffect(() => {
+    const target = features.find(({ id }) => hash === `#${id}`);
+    if (target) setActive(target.id);
+  }, [hash, features]);
+
+  function select(id: FeatureId) {
+    void navigate(
+      { hash: `#${id}`, search },
+      { replace: true, state: { ignoreScroll: true } },
+    );
+  }
+
   return (
     <section className="chapter" id="features">
       <SectionLabel
         number="02"
-        meta={`${String(copy.features.length).padStart(2, "0")} / ${zh ? "项能力" : "CAPABILITIES"}`}
+        meta={`${String(features.length).padStart(2, "0")} / ${copy.featuresMeta}`}
       >
         <DecryptedText text={copy.featuresLabel} />
       </SectionLabel>
@@ -48,85 +64,91 @@ export function FeatureExplorer({ copy }: { copy: HomeCopy }) {
           <h2>{copy.featureHeading}</h2>
           <p>{copy.featureIntro}</p>
         </div>
-        <div className="explorer">
-          <div role="tablist" aria-label={copy.featuresLabel} className="tabs">
-            {copy.features.map((item, i) => {
-              const [TabIcon] = visuals[i] ?? visuals[0];
+        <div className={styles.explorer}>
+          <div
+            role="tablist"
+            aria-label={copy.featuresLabel}
+            aria-orientation={compact ? "horizontal" : "vertical"}
+            className={styles.tabs}
+          >
+            {features.map(({ id, label }, i) => {
+              const [TabIcon] = visuals[id];
               return (
                 <button
                   type="button"
                   role="tab"
-                  id={`feature-${i}`}
-                  key={item.label}
-                  aria-label={item.label}
-                  aria-controls={`feature-panel-${i}`}
-                  aria-selected={active === i}
-                  tabIndex={i === active ? 0 : -1}
-                  onClick={() => setActive(i)}
+                  id={id}
+                  key={id}
+                  aria-controls={`${id}-panel`}
+                  aria-selected={active === id}
+                  tabIndex={active === id ? 0 : -1}
+                  onClick={() => select(id)}
                   onKeyDown={(event) => {
-                    const last = visuals.length - 1;
+                    const count = features.length;
+                    const step = compact ? 3 : 1;
                     const positions: Record<string, number> = {
-                      ArrowRight: (i + 1) % visuals.length,
-                      ArrowDown: (i + 1) % visuals.length,
-                      ArrowLeft: (i + last) % visuals.length,
-                      ArrowUp: (i + last) % visuals.length,
+                      ArrowRight: (i + 1) % count,
+                      ArrowDown: (i + step) % count,
+                      ArrowLeft: (i + count - 1) % count,
+                      ArrowUp: (i + count - step) % count,
                       Home: 0,
-                      End: last,
+                      End: count - 1,
                     };
-                    const next = positions[event.key];
-                    if (next === undefined) return;
+                    const index = positions[event.key];
+                    if (index === undefined) return;
                     event.preventDefault();
-                    setActive(next);
-                    document.getElementById(`feature-${next}`)?.focus();
+                    const next = features[index];
+                    if (next) {
+                      select(next.id);
+                      document.getElementById(next.id)?.focus();
+                    }
                   }}
                 >
-                  <TabIcon size={20} />
-                  <span className="tab-name">{item.label}</span>
-                  <span className="tab-short">{item.short}</span>
+                  <TabIcon size={20} aria-hidden="true" />
+                  {label}
                 </button>
               );
             })}
           </div>
-          <div className="feature-panel" id="feature-panel">
-            {copy.features.map((feature, i) => {
-              const [Icon, Graphic] = visuals[i] ?? visuals[0];
+          <div className={styles.panels}>
+            {features.map((feature, i) => {
+              const { id, title, body, benefit } = feature;
+              const [Icon, Graphic] = visuals[id];
+              const selected = active === id;
               return (
                 <div
                   role="tabpanel"
-                  id={`feature-panel-${i}`}
-                  aria-labelledby={`feature-${i}`}
-                  inert={active !== i}
-                  className="feature-content"
-                  key={feature.label}
+                  id={`${id}-panel`}
+                  aria-labelledby={id}
+                  tabIndex={selected ? 0 : -1}
+                  inert={!selected}
+                  className={styles.panel}
+                  key={id}
                 >
-                  <div className="feature-copy">
-                    <small className="eyebrow">
-                      <Icon size={16} /> {feature.label}
+                  <div>
+                    <small className={`eyebrow ${styles.label}`}>
+                      <Icon size={16} aria-hidden="true" />
+                      {String(i + 1).padStart(2, "0")} /{" "}
+                      {featureCaption(feature)}
                     </small>
-                    <h3>{feature.title}</h3>
-                    <p>{feature.body}</p>
+                    <h3>
+                      {title.map((phrase) => (
+                        <span key={phrase}>{phrase}</span>
+                      ))}
+                    </h3>
+                    <p>{body}</p>
                   </div>
-                  <figure className="feature-figure">
-                    {typeof Graphic === "string" ? (
-                      <pre className="code">
-                        <code>{Graphic}</code>
-                      </pre>
-                    ) : (
-                      <svg
-                        className={diagram.stage}
-                        viewBox="0 0 240 240"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        <path
-                          className={diagram.registration}
-                          d="M24 42V24h18m156 0h18v18M24 198v18h18m156 0h18v-18"
-                        />
-                        {active === i && <Graphic zh={zh} />}
-                      </svg>
-                    )}
+                  <figure className={styles.figure}>
+                    <svg
+                      className={diagram.stage}
+                      viewBox="0 0 240 240"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      {selected && <Graphic zh={zh} />}
+                    </svg>
                   </figure>
-                  <code className="feature-flow">{feature.flow}</code>
+                  <div className={styles.benefit}>{benefit}</div>
                 </div>
               );
             })}

@@ -1,0 +1,23 @@
+{
+  "name": "evaluator-0-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:46:28.254Z",
+  "duration_ms": 226350,
+  "exit_code": 0,
+  "thread_id": "01a26110-4e81-7391-9704-f6a318109bb8",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 21,
+  "usage": {
+    "input_tokens": 545561,
+    "cached_input_tokens": 493696,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 9290,
+    "reasoning_output_tokens": 2639
+  },
+  "final": "**Changes requested.** Browsing from W50 to W51 overwrote a draft’s explicitly selected W52 task week. Saving assigned Mei’s 6.5 hours to W51 and left W52 empty. I also reproduced the loss of an unfinished Add form after opening another task and cancelling the edit.\n\nAll 13 regression tests passed. Visual quality scored **4.75/5**. Professional and usability scores remain `null` because browser evidence for editing, filtering, and CSV download is incomplete.\n\n[Read the evaluation](./review-0.json)",
+  "errors": []
+}

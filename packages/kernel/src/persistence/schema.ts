@@ -13,12 +13,6 @@ export const executionSchema = `
   CREATE INDEX executions_loom ON executions(loom_id, position);
   CREATE INDEX executions_run ON executions(run_id, position);
   CREATE INDEX executions_status ON executions(status, position);
-  CREATE TABLE events (
-    sequence INTEGER PRIMARY KEY,
-    execution_id TEXT NOT NULL REFERENCES executions(execution_id),
-    record TEXT NOT NULL
-  ) STRICT;
-  CREATE INDEX events_execution ON events(execution_id, sequence);
 `;
 
 export const runSchema = `
@@ -77,6 +71,35 @@ export const processTrackingSchema = `
   ALTER TABLE runs ADD COLUMN process_tracking TEXT CHECK (json_type(process_tracking)='object');
 `;
 
+export const runIndexSchema = `
+  CREATE TABLE run_receipts (
+    request_id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL UNIQUE REFERENCES runs(run_id)
+  ) STRICT;
+  CREATE TABLE run_directories (
+    work_dir TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    loom_id TEXT NOT NULL,
+    PRIMARY KEY (work_dir, scope)
+  ) STRICT;
+  CREATE TABLE run_questions (
+    position INTEGER PRIMARY KEY,
+    question_id TEXT NOT NULL UNIQUE,
+    run_id TEXT NOT NULL REFERENCES runs(run_id),
+    record TEXT NOT NULL
+  ) STRICT;
+  CREATE INDEX questions_run ON run_questions(run_id, position);
+  CREATE INDEX run_exe_start
+    ON run_events(run_id, json_extract(record, '$.data.exeId'), sequence)
+    WHERE json_extract(record, '$.type')='exe' AND json_extract(record, '$.data.action')='created';
+  CREATE INDEX run_step_start
+    ON run_events(run_id, json_extract(record, '$.data.name'), sequence)
+    WHERE json_extract(record, '$.type')='step' AND json_extract(record, '$.data.action')='started';
+  CREATE INDEX run_agent_receipt
+    ON run_events(run_id, json_extract(record, '$.data.exeId'), sequence)
+    WHERE json_extract(record, '$.type')='agent-receipt';
+`;
+
 export const systemSchema = `
   ${executionSchema}
   ${runSchema}
@@ -84,4 +107,5 @@ export const systemSchema = `
   ${historyMaterialsSchema}
   ${serverSchema}
   ${processTrackingSchema}
+  ${runIndexSchema}
 `;

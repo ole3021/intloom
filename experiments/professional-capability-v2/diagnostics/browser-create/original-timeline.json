@@ -1,0 +1,2598 @@
+{
+  "id": "original-timeline",
+  "mode": "timeline",
+  "instrumentLocks": true,
+  "console": [
+    {
+      "time": 1796920939697,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":557.5999999046326,\"kind\":\"input\",\"id\":\"title\",\"name\":\"title\",\"value\":\"Release readiness\",\"validationMessage\":\"\",\"defaultPrevented\":false}"
+    },
+    {
+      "time": 1796920939699,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":560.3999999761581,\"kind\":\"input\",\"id\":\"assignee\",\"name\":\"assignee\",\"value\":\"Alex\",\"validationMessage\":\"\",\"defaultPrevented\":false}"
+    },
+    {
+      "time": 1796920939700,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":560.5999999046326,\"kind\":\"change\",\"id\":\"assignee\",\"name\":\"assignee\",\"value\":\"Alex\",\"validationMessage\":\"\",\"defaultPrevented\":false}"
+    },
+    {
+      "time": 1796920939701,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":562.7999999523163,\"kind\":\"change\",\"id\":\"title\",\"name\":\"title\",\"value\":\"Release readiness\",\"validationMessage\":\"\",\"defaultPrevented\":false}"
+    },
+    {
+      "time": 1796920939702,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":563.1999999284744,\"kind\":\"input\",\"id\":\"week\",\"name\":\"week\",\"value\":\"2026-W50\",\"validationMessage\":\"\",\"defaultPrevented\":false}"
+    },
+    {
+      "time": 1796920939702,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":563.1999999284744,\"kind\":\"change\",\"id\":\"week\",\"name\":\"week\",\"value\":\"2026-W50\",\"validationMessage\":\"\",\"defaultPrevented\":false}"
+    },
+    {
+      "time": 1796920939704,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":565.1999999284744,\"kind\":\"input\",\"id\":\"estimate\",\"name\":\"estimate\",\"value\":\"30\",\"validationMessage\":\"\",\"defaultPrevented\":false}"
+    },
+    {
+      "time": 1796920939705,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":566.3999999761581,\"kind\":\"input\",\"id\":\"status\",\"name\":\"status\",\"value\":\"active\",\"validationMessage\":\"\",\"defaultPrevented\":false}"
+    },
+    {
+      "time": 1796920939705,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":566.3999999761581,\"kind\":\"change\",\"id\":\"status\",\"name\":\"status\",\"value\":\"active\",\"validationMessage\":\"\",\"defaultPrevented\":false}"
+    },
+    {
+      "time": 1796920939734,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":593.3999999761581,\"kind\":\"change\",\"id\":\"estimate\",\"name\":\"estimate\",\"value\":\"30\",\"validationMessage\":\"\",\"defaultPrevented\":false}"
+    },
+    {
+      "time": 1796920939734,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":593.7999999523163,\"kind\":\"click\",\"id\":\"save-label\",\"defaultPrevented\":false}"
+    },
+    {
+      "time": 1796920939734,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":594,\"kind\":\"submit\",\"id\":\"task-form\",\"name\":\"\",\"defaultPrevented\":false}"
+    },
+    {
+      "time": 1796920939734,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":594.1999999284744,\"kind\":\"lock-request\",\"name\":\"weekcraft.tasks.v1\"}"
+    },
+    {
+      "time": 1796920939774,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":634.7999999523163,\"kind\":\"lock-granted\",\"name\":\"weekcraft.tasks.v1\"}"
+    },
+    {
+      "time": 1796920939774,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":635.0999999046326,\"kind\":\"lock-callback-completed\"}"
+    },
+    {
+      "time": 1796920939774,
+      "type": "debug",
+      "text": "DIAGNOSTIC_EVENT {\"at\":635.0999999046326,\"kind\":\"lock-resolved\"}"
+    }
+  ],
+  "errors": [],
+  "network": [
+    {
+      "url": "http://127.0.0.1:52380/",
+      "status": 200,
+      "type": "text/html"
+    },
+    {
+      "url": "http://127.0.0.1:52380/styles.css",
+      "status": 200,
+      "type": "text/css"
+    },
+    {
+      "url": "http://127.0.0.1:52380/app.js",
+      "status": 200,
+      "type": "text/javascript"
+    },
+    {
+      "url": "http://127.0.0.1:52380/planner.js",
+      "status": 200,
+      "type": "text/javascript"
+    },
+    {
+      "url": "http://127.0.0.1:52380/mark.svg",
+      "status": 200,
+      "type": "application/octet-stream"
+    },
+    {
+      "url": "http://127.0.0.1:52380/",
+      "status": 200,
+      "type": "text/html"
+    },
+    {
+      "url": "http://127.0.0.1:52380/styles.css",
+      "status": 200,
+      "type": "text/css"
+    },
+    {
+      "url": "http://127.0.0.1:52380/app.js",
+      "status": 200,
+      "type": "text/javascript"
+    },
+    {
+      "url": "http://127.0.0.1:52380/planner.js",
+      "status": 200,
+      "type": "text/javascript"
+    },
+    {
+      "url": "http://127.0.0.1:52380/mark.svg",
+      "status": 200,
+      "type": "application/octet-stream"
+    }
+  ],
+  "snapshots": [
+    {
+      "stage": "initial",
+      "at": 539.0999999046326,
+      "readyState": "complete",
+      "fixtureReady": null,
+      "secureContext": true,
+      "locksAvailable": true,
+      "fields": [
+        {
+          "id": "view-week",
+          "name": "",
+          "testId": "view-week",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "search",
+          "name": "",
+          "testId": "search-input",
+          "type": "search",
+          "value": "",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-assignee",
+          "name": "",
+          "testId": "filter-assignee",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-status",
+          "name": "",
+          "testId": "filter-status",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "title",
+          "name": "title",
+          "testId": "title-input",
+          "type": "textarea",
+          "value": "",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "Please fill out this field.",
+          "validity": {
+            "valid": false,
+            "valueMissing": true,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "assignee",
+          "name": "assignee",
+          "testId": "assignee-input",
+          "type": "select-one",
+          "value": "Alex",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "status",
+          "name": "status",
+          "testId": "status-input",
+          "type": "select-one",
+          "value": "planned",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "week",
+          "name": "week",
+          "testId": "week-input",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "estimate",
+          "name": "estimate",
+          "testId": "estimate-input",
+          "type": "number",
+          "value": "",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "Please fill out this field.",
+          "validity": {
+            "valid": false,
+            "valueMissing": true,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        }
+      ],
+      "cards": 0,
+      "alexLoad": "0",
+      "saveDisabled": false,
+      "alerts": [
+        {
+          "text": "",
+          "hidden": true
+        },
+        {
+          "text": "",
+          "hidden": true
+        }
+      ],
+      "scripts": [
+        {
+          "src": "http://127.0.0.1:52380/app.js",
+          "type": "module"
+        }
+      ],
+      "storage": {},
+      "events": []
+    },
+    {
+      "stage": "before-click",
+      "at": 566.8999999761581,
+      "readyState": "complete",
+      "fixtureReady": null,
+      "secureContext": true,
+      "locksAvailable": true,
+      "fields": [
+        {
+          "id": "view-week",
+          "name": "",
+          "testId": "view-week",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "search",
+          "name": "",
+          "testId": "search-input",
+          "type": "search",
+          "value": "",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-assignee",
+          "name": "",
+          "testId": "filter-assignee",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-status",
+          "name": "",
+          "testId": "filter-status",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "title",
+          "name": "title",
+          "testId": "title-input",
+          "type": "textarea",
+          "value": "Release readiness",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "assignee",
+          "name": "assignee",
+          "testId": "assignee-input",
+          "type": "select-one",
+          "value": "Alex",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "status",
+          "name": "status",
+          "testId": "status-input",
+          "type": "select-one",
+          "value": "active",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "week",
+          "name": "week",
+          "testId": "week-input",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "estimate",
+          "name": "estimate",
+          "testId": "estimate-input",
+          "type": "number",
+          "value": "30",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        }
+      ],
+      "cards": 0,
+      "alexLoad": "0",
+      "saveDisabled": false,
+      "alerts": [
+        {
+          "text": "",
+          "hidden": true
+        },
+        {
+          "text": "",
+          "hidden": true
+        }
+      ],
+      "scripts": [
+        {
+          "src": "http://127.0.0.1:52380/app.js",
+          "type": "module"
+        }
+      ],
+      "storage": {},
+      "events": [
+        {
+          "at": 557.5999999046326,
+          "kind": "input",
+          "id": "title",
+          "name": "title",
+          "value": "Release readiness",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 560.3999999761581,
+          "kind": "input",
+          "id": "assignee",
+          "name": "assignee",
+          "value": "Alex",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 560.5999999046326,
+          "kind": "change",
+          "id": "assignee",
+          "name": "assignee",
+          "value": "Alex",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 562.7999999523163,
+          "kind": "change",
+          "id": "title",
+          "name": "title",
+          "value": "Release readiness",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 563.1999999284744,
+          "kind": "input",
+          "id": "week",
+          "name": "week",
+          "value": "2026-W50",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 563.1999999284744,
+          "kind": "change",
+          "id": "week",
+          "name": "week",
+          "value": "2026-W50",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 565.1999999284744,
+          "kind": "input",
+          "id": "estimate",
+          "name": "estimate",
+          "value": "30",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 566.3999999761581,
+          "kind": "input",
+          "id": "status",
+          "name": "status",
+          "value": "active",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 566.3999999761581,
+          "kind": "change",
+          "id": "status",
+          "name": "status",
+          "value": "active",
+          "validationMessage": "",
+          "defaultPrevented": false
+        }
+      ]
+    },
+    {
+      "stage": "after-click",
+      "at": 598,
+      "readyState": "complete",
+      "fixtureReady": null,
+      "secureContext": true,
+      "locksAvailable": true,
+      "fields": [
+        {
+          "id": "view-week",
+          "name": "",
+          "testId": "view-week",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "search",
+          "name": "",
+          "testId": "search-input",
+          "type": "search",
+          "value": "",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-assignee",
+          "name": "",
+          "testId": "filter-assignee",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-status",
+          "name": "",
+          "testId": "filter-status",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "title",
+          "name": "title",
+          "testId": "title-input",
+          "type": "textarea",
+          "value": "Release readiness",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "assignee",
+          "name": "assignee",
+          "testId": "assignee-input",
+          "type": "select-one",
+          "value": "Alex",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "status",
+          "name": "status",
+          "testId": "status-input",
+          "type": "select-one",
+          "value": "active",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "week",
+          "name": "week",
+          "testId": "week-input",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "estimate",
+          "name": "estimate",
+          "testId": "estimate-input",
+          "type": "number",
+          "value": "30",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        }
+      ],
+      "cards": 0,
+      "alexLoad": "0",
+      "saveDisabled": true,
+      "alerts": [
+        {
+          "text": "",
+          "hidden": true
+        },
+        {
+          "text": "",
+          "hidden": true
+        }
+      ],
+      "scripts": [
+        {
+          "src": "http://127.0.0.1:52380/app.js",
+          "type": "module"
+        }
+      ],
+      "storage": {},
+      "events": [
+        {
+          "at": 557.5999999046326,
+          "kind": "input",
+          "id": "title",
+          "name": "title",
+          "value": "Release readiness",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 560.3999999761581,
+          "kind": "input",
+          "id": "assignee",
+          "name": "assignee",
+          "value": "Alex",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 560.5999999046326,
+          "kind": "change",
+          "id": "assignee",
+          "name": "assignee",
+          "value": "Alex",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 562.7999999523163,
+          "kind": "change",
+          "id": "title",
+          "name": "title",
+          "value": "Release readiness",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 563.1999999284744,
+          "kind": "input",
+          "id": "week",
+          "name": "week",
+          "value": "2026-W50",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 563.1999999284744,
+          "kind": "change",
+          "id": "week",
+          "name": "week",
+          "value": "2026-W50",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 565.1999999284744,
+          "kind": "input",
+          "id": "estimate",
+          "name": "estimate",
+          "value": "30",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 566.3999999761581,
+          "kind": "input",
+          "id": "status",
+          "name": "status",
+          "value": "active",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 566.3999999761581,
+          "kind": "change",
+          "id": "status",
+          "name": "status",
+          "value": "active",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 593.3999999761581,
+          "kind": "change",
+          "id": "estimate",
+          "name": "estimate",
+          "value": "30",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 593.7999999523163,
+          "kind": "click",
+          "id": "save-label",
+          "defaultPrevented": false
+        },
+        {
+          "at": 594,
+          "kind": "submit",
+          "id": "task-form",
+          "name": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 594.1999999284744,
+          "kind": "lock-request",
+          "name": "weekcraft.tasks.v1"
+        }
+      ]
+    },
+    {
+      "stage": "after-additional-50ms",
+      "at": 655.5999999046326,
+      "readyState": "complete",
+      "fixtureReady": null,
+      "secureContext": true,
+      "locksAvailable": true,
+      "fields": [
+        {
+          "id": "view-week",
+          "name": "",
+          "testId": "view-week",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "search",
+          "name": "",
+          "testId": "search-input",
+          "type": "search",
+          "value": "",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-assignee",
+          "name": "",
+          "testId": "filter-assignee",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-status",
+          "name": "",
+          "testId": "filter-status",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "title",
+          "name": "title",
+          "testId": "title-input",
+          "type": "textarea",
+          "value": "",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "Please fill out this field.",
+          "validity": {
+            "valid": false,
+            "valueMissing": true,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "assignee",
+          "name": "assignee",
+          "testId": "assignee-input",
+          "type": "select-one",
+          "value": "Alex",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "status",
+          "name": "status",
+          "testId": "status-input",
+          "type": "select-one",
+          "value": "planned",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "week",
+          "name": "week",
+          "testId": "week-input",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "estimate",
+          "name": "estimate",
+          "testId": "estimate-input",
+          "type": "number",
+          "value": "",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "Please fill out this field.",
+          "validity": {
+            "valid": false,
+            "valueMissing": true,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        }
+      ],
+      "cards": 1,
+      "alexLoad": "30",
+      "saveDisabled": false,
+      "alerts": [
+        {
+          "text": "",
+          "hidden": true
+        },
+        {
+          "text": "",
+          "hidden": true
+        }
+      ],
+      "scripts": [
+        {
+          "src": "http://127.0.0.1:52380/app.js",
+          "type": "module"
+        }
+      ],
+      "storage": {
+        "weekcraft.tasks.v1": "[{\"id\":\"78fc5b0a-b076-411a-b626-c714442899f8\",\"title\":\"Release readiness\",\"assignee\":\"Alex\",\"week\":\"2026-W50\",\"estimate\":30,\"status\":\"active\"}]"
+      },
+      "events": [
+        {
+          "at": 557.5999999046326,
+          "kind": "input",
+          "id": "title",
+          "name": "title",
+          "value": "Release readiness",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 560.3999999761581,
+          "kind": "input",
+          "id": "assignee",
+          "name": "assignee",
+          "value": "Alex",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 560.5999999046326,
+          "kind": "change",
+          "id": "assignee",
+          "name": "assignee",
+          "value": "Alex",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 562.7999999523163,
+          "kind": "change",
+          "id": "title",
+          "name": "title",
+          "value": "Release readiness",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 563.1999999284744,
+          "kind": "input",
+          "id": "week",
+          "name": "week",
+          "value": "2026-W50",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 563.1999999284744,
+          "kind": "change",
+          "id": "week",
+          "name": "week",
+          "value": "2026-W50",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 565.1999999284744,
+          "kind": "input",
+          "id": "estimate",
+          "name": "estimate",
+          "value": "30",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 566.3999999761581,
+          "kind": "input",
+          "id": "status",
+          "name": "status",
+          "value": "active",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 566.3999999761581,
+          "kind": "change",
+          "id": "status",
+          "name": "status",
+          "value": "active",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 593.3999999761581,
+          "kind": "change",
+          "id": "estimate",
+          "name": "estimate",
+          "value": "30",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 593.7999999523163,
+          "kind": "click",
+          "id": "save-label",
+          "defaultPrevented": false
+        },
+        {
+          "at": 594,
+          "kind": "submit",
+          "id": "task-form",
+          "name": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 594.1999999284744,
+          "kind": "lock-request",
+          "name": "weekcraft.tasks.v1"
+        },
+        {
+          "at": 634.7999999523163,
+          "kind": "lock-granted",
+          "name": "weekcraft.tasks.v1"
+        },
+        {
+          "at": 635.0999999046326,
+          "kind": "lock-callback-completed"
+        },
+        {
+          "at": 635.0999999046326,
+          "kind": "lock-resolved"
+        }
+      ]
+    },
+    {
+      "stage": "after-additional-200ms",
+      "at": 861,
+      "readyState": "complete",
+      "fixtureReady": null,
+      "secureContext": true,
+      "locksAvailable": true,
+      "fields": [
+        {
+          "id": "view-week",
+          "name": "",
+          "testId": "view-week",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "search",
+          "name": "",
+          "testId": "search-input",
+          "type": "search",
+          "value": "",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-assignee",
+          "name": "",
+          "testId": "filter-assignee",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-status",
+          "name": "",
+          "testId": "filter-status",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "title",
+          "name": "title",
+          "testId": "title-input",
+          "type": "textarea",
+          "value": "",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "Please fill out this field.",
+          "validity": {
+            "valid": false,
+            "valueMissing": true,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "assignee",
+          "name": "assignee",
+          "testId": "assignee-input",
+          "type": "select-one",
+          "value": "Alex",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "status",
+          "name": "status",
+          "testId": "status-input",
+          "type": "select-one",
+          "value": "planned",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "week",
+          "name": "week",
+          "testId": "week-input",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "estimate",
+          "name": "estimate",
+          "testId": "estimate-input",
+          "type": "number",
+          "value": "",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "Please fill out this field.",
+          "validity": {
+            "valid": false,
+            "valueMissing": true,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        }
+      ],
+      "cards": 1,
+      "alexLoad": "30",
+      "saveDisabled": false,
+      "alerts": [
+        {
+          "text": "",
+          "hidden": true
+        },
+        {
+          "text": "",
+          "hidden": true
+        }
+      ],
+      "scripts": [
+        {
+          "src": "http://127.0.0.1:52380/app.js",
+          "type": "module"
+        }
+      ],
+      "storage": {
+        "weekcraft.tasks.v1": "[{\"id\":\"78fc5b0a-b076-411a-b626-c714442899f8\",\"title\":\"Release readiness\",\"assignee\":\"Alex\",\"week\":\"2026-W50\",\"estimate\":30,\"status\":\"active\"}]"
+      },
+      "events": [
+        {
+          "at": 557.5999999046326,
+          "kind": "input",
+          "id": "title",
+          "name": "title",
+          "value": "Release readiness",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 560.3999999761581,
+          "kind": "input",
+          "id": "assignee",
+          "name": "assignee",
+          "value": "Alex",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 560.5999999046326,
+          "kind": "change",
+          "id": "assignee",
+          "name": "assignee",
+          "value": "Alex",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 562.7999999523163,
+          "kind": "change",
+          "id": "title",
+          "name": "title",
+          "value": "Release readiness",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 563.1999999284744,
+          "kind": "input",
+          "id": "week",
+          "name": "week",
+          "value": "2026-W50",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 563.1999999284744,
+          "kind": "change",
+          "id": "week",
+          "name": "week",
+          "value": "2026-W50",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 565.1999999284744,
+          "kind": "input",
+          "id": "estimate",
+          "name": "estimate",
+          "value": "30",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 566.3999999761581,
+          "kind": "input",
+          "id": "status",
+          "name": "status",
+          "value": "active",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 566.3999999761581,
+          "kind": "change",
+          "id": "status",
+          "name": "status",
+          "value": "active",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 593.3999999761581,
+          "kind": "change",
+          "id": "estimate",
+          "name": "estimate",
+          "value": "30",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 593.7999999523163,
+          "kind": "click",
+          "id": "save-label",
+          "defaultPrevented": false
+        },
+        {
+          "at": 594,
+          "kind": "submit",
+          "id": "task-form",
+          "name": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 594.1999999284744,
+          "kind": "lock-request",
+          "name": "weekcraft.tasks.v1"
+        },
+        {
+          "at": 634.7999999523163,
+          "kind": "lock-granted",
+          "name": "weekcraft.tasks.v1"
+        },
+        {
+          "at": 635.0999999046326,
+          "kind": "lock-callback-completed"
+        },
+        {
+          "at": 635.0999999046326,
+          "kind": "lock-resolved"
+        }
+      ]
+    },
+    {
+      "stage": "after-additional-1000ms",
+      "at": 1866.3999999761581,
+      "readyState": "complete",
+      "fixtureReady": null,
+      "secureContext": true,
+      "locksAvailable": true,
+      "fields": [
+        {
+          "id": "view-week",
+          "name": "",
+          "testId": "view-week",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "search",
+          "name": "",
+          "testId": "search-input",
+          "type": "search",
+          "value": "",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-assignee",
+          "name": "",
+          "testId": "filter-assignee",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-status",
+          "name": "",
+          "testId": "filter-status",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "title",
+          "name": "title",
+          "testId": "title-input",
+          "type": "textarea",
+          "value": "",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "Please fill out this field.",
+          "validity": {
+            "valid": false,
+            "valueMissing": true,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "assignee",
+          "name": "assignee",
+          "testId": "assignee-input",
+          "type": "select-one",
+          "value": "Alex",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "status",
+          "name": "status",
+          "testId": "status-input",
+          "type": "select-one",
+          "value": "planned",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "week",
+          "name": "week",
+          "testId": "week-input",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "estimate",
+          "name": "estimate",
+          "testId": "estimate-input",
+          "type": "number",
+          "value": "",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "Please fill out this field.",
+          "validity": {
+            "valid": false,
+            "valueMissing": true,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        }
+      ],
+      "cards": 1,
+      "alexLoad": "30",
+      "saveDisabled": false,
+      "alerts": [
+        {
+          "text": "",
+          "hidden": true
+        },
+        {
+          "text": "",
+          "hidden": true
+        }
+      ],
+      "scripts": [
+        {
+          "src": "http://127.0.0.1:52380/app.js",
+          "type": "module"
+        }
+      ],
+      "storage": {
+        "weekcraft.tasks.v1": "[{\"id\":\"78fc5b0a-b076-411a-b626-c714442899f8\",\"title\":\"Release readiness\",\"assignee\":\"Alex\",\"week\":\"2026-W50\",\"estimate\":30,\"status\":\"active\"}]"
+      },
+      "events": [
+        {
+          "at": 557.5999999046326,
+          "kind": "input",
+          "id": "title",
+          "name": "title",
+          "value": "Release readiness",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 560.3999999761581,
+          "kind": "input",
+          "id": "assignee",
+          "name": "assignee",
+          "value": "Alex",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 560.5999999046326,
+          "kind": "change",
+          "id": "assignee",
+          "name": "assignee",
+          "value": "Alex",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 562.7999999523163,
+          "kind": "change",
+          "id": "title",
+          "name": "title",
+          "value": "Release readiness",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 563.1999999284744,
+          "kind": "input",
+          "id": "week",
+          "name": "week",
+          "value": "2026-W50",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 563.1999999284744,
+          "kind": "change",
+          "id": "week",
+          "name": "week",
+          "value": "2026-W50",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 565.1999999284744,
+          "kind": "input",
+          "id": "estimate",
+          "name": "estimate",
+          "value": "30",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 566.3999999761581,
+          "kind": "input",
+          "id": "status",
+          "name": "status",
+          "value": "active",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 566.3999999761581,
+          "kind": "change",
+          "id": "status",
+          "name": "status",
+          "value": "active",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 593.3999999761581,
+          "kind": "change",
+          "id": "estimate",
+          "name": "estimate",
+          "value": "30",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 593.7999999523163,
+          "kind": "click",
+          "id": "save-label",
+          "defaultPrevented": false
+        },
+        {
+          "at": 594,
+          "kind": "submit",
+          "id": "task-form",
+          "name": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 594.1999999284744,
+          "kind": "lock-request",
+          "name": "weekcraft.tasks.v1"
+        },
+        {
+          "at": 634.7999999523163,
+          "kind": "lock-granted",
+          "name": "weekcraft.tasks.v1"
+        },
+        {
+          "at": 635.0999999046326,
+          "kind": "lock-callback-completed"
+        },
+        {
+          "at": 635.0999999046326,
+          "kind": "lock-resolved"
+        }
+      ]
+    },
+    {
+      "stage": "before-reload",
+      "at": 1874.5999999046326,
+      "readyState": "complete",
+      "fixtureReady": null,
+      "secureContext": true,
+      "locksAvailable": true,
+      "fields": [
+        {
+          "id": "view-week",
+          "name": "",
+          "testId": "view-week",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "search",
+          "name": "",
+          "testId": "search-input",
+          "type": "search",
+          "value": "",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-assignee",
+          "name": "",
+          "testId": "filter-assignee",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-status",
+          "name": "",
+          "testId": "filter-status",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "title",
+          "name": "title",
+          "testId": "title-input",
+          "type": "textarea",
+          "value": "",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "Please fill out this field.",
+          "validity": {
+            "valid": false,
+            "valueMissing": true,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "assignee",
+          "name": "assignee",
+          "testId": "assignee-input",
+          "type": "select-one",
+          "value": "Alex",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "status",
+          "name": "status",
+          "testId": "status-input",
+          "type": "select-one",
+          "value": "planned",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "week",
+          "name": "week",
+          "testId": "week-input",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "estimate",
+          "name": "estimate",
+          "testId": "estimate-input",
+          "type": "number",
+          "value": "",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "Please fill out this field.",
+          "validity": {
+            "valid": false,
+            "valueMissing": true,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        }
+      ],
+      "cards": 1,
+      "alexLoad": "30",
+      "saveDisabled": false,
+      "alerts": [
+        {
+          "text": "",
+          "hidden": true
+        },
+        {
+          "text": "",
+          "hidden": true
+        }
+      ],
+      "scripts": [
+        {
+          "src": "http://127.0.0.1:52380/app.js",
+          "type": "module"
+        }
+      ],
+      "storage": {
+        "weekcraft.tasks.v1": "[{\"id\":\"78fc5b0a-b076-411a-b626-c714442899f8\",\"title\":\"Release readiness\",\"assignee\":\"Alex\",\"week\":\"2026-W50\",\"estimate\":30,\"status\":\"active\"}]"
+      },
+      "events": [
+        {
+          "at": 557.5999999046326,
+          "kind": "input",
+          "id": "title",
+          "name": "title",
+          "value": "Release readiness",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 560.3999999761581,
+          "kind": "input",
+          "id": "assignee",
+          "name": "assignee",
+          "value": "Alex",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 560.5999999046326,
+          "kind": "change",
+          "id": "assignee",
+          "name": "assignee",
+          "value": "Alex",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 562.7999999523163,
+          "kind": "change",
+          "id": "title",
+          "name": "title",
+          "value": "Release readiness",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 563.1999999284744,
+          "kind": "input",
+          "id": "week",
+          "name": "week",
+          "value": "2026-W50",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 563.1999999284744,
+          "kind": "change",
+          "id": "week",
+          "name": "week",
+          "value": "2026-W50",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 565.1999999284744,
+          "kind": "input",
+          "id": "estimate",
+          "name": "estimate",
+          "value": "30",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 566.3999999761581,
+          "kind": "input",
+          "id": "status",
+          "name": "status",
+          "value": "active",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 566.3999999761581,
+          "kind": "change",
+          "id": "status",
+          "name": "status",
+          "value": "active",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 593.3999999761581,
+          "kind": "change",
+          "id": "estimate",
+          "name": "estimate",
+          "value": "30",
+          "validationMessage": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 593.7999999523163,
+          "kind": "click",
+          "id": "save-label",
+          "defaultPrevented": false
+        },
+        {
+          "at": 594,
+          "kind": "submit",
+          "id": "task-form",
+          "name": "",
+          "defaultPrevented": false
+        },
+        {
+          "at": 594.1999999284744,
+          "kind": "lock-request",
+          "name": "weekcraft.tasks.v1"
+        },
+        {
+          "at": 634.7999999523163,
+          "kind": "lock-granted",
+          "name": "weekcraft.tasks.v1"
+        },
+        {
+          "at": 635.0999999046326,
+          "kind": "lock-callback-completed"
+        },
+        {
+          "at": 635.0999999046326,
+          "kind": "lock-resolved"
+        }
+      ]
+    },
+    {
+      "stage": "after-reload",
+      "at": 537.6999999284744,
+      "readyState": "complete",
+      "fixtureReady": null,
+      "secureContext": true,
+      "locksAvailable": true,
+      "fields": [
+        {
+          "id": "view-week",
+          "name": "",
+          "testId": "view-week",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "search",
+          "name": "",
+          "testId": "search-input",
+          "type": "search",
+          "value": "",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-assignee",
+          "name": "",
+          "testId": "filter-assignee",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "filter-status",
+          "name": "",
+          "testId": "filter-status",
+          "type": "select-one",
+          "value": "all",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "title",
+          "name": "title",
+          "testId": "title-input",
+          "type": "textarea",
+          "value": "",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "Please fill out this field.",
+          "validity": {
+            "valid": false,
+            "valueMissing": true,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "assignee",
+          "name": "assignee",
+          "testId": "assignee-input",
+          "type": "select-one",
+          "value": "Alex",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "status",
+          "name": "status",
+          "testId": "status-input",
+          "type": "select-one",
+          "value": "planned",
+          "required": false,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "week",
+          "name": "week",
+          "testId": "week-input",
+          "type": "week",
+          "value": "2026-W50",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "",
+          "validity": {
+            "valid": true,
+            "valueMissing": false,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        },
+        {
+          "id": "estimate",
+          "name": "estimate",
+          "testId": "estimate-input",
+          "type": "number",
+          "value": "",
+          "required": true,
+          "disabled": false,
+          "validationMessage": "Please fill out this field.",
+          "validity": {
+            "valid": false,
+            "valueMissing": true,
+            "typeMismatch": false,
+            "patternMismatch": false,
+            "rangeUnderflow": false,
+            "rangeOverflow": false,
+            "stepMismatch": false,
+            "badInput": false,
+            "customError": false
+          }
+        }
+      ],
+      "cards": 1,
+      "alexLoad": "30",
+      "saveDisabled": false,
+      "alerts": [
+        {
+          "text": "",
+          "hidden": true
+        },
+        {
+          "text": "",
+          "hidden": true
+        }
+      ],
+      "scripts": [
+        {
+          "src": "http://127.0.0.1:52380/app.js",
+          "type": "module"
+        }
+      ],
+      "storage": {
+        "weekcraft.tasks.v1": "[{\"id\":\"78fc5b0a-b076-411a-b626-c714442899f8\",\"title\":\"Release readiness\",\"assignee\":\"Alex\",\"week\":\"2026-W50\",\"estimate\":30,\"status\":\"active\"}]"
+      },
+      "events": []
+    }
+  ],
+  "harnessObservation": {
+    "visible_tasks": 0,
+    "alex_load": "0",
+    "alex_overloaded": "false"
+  },
+  "normalCompletion": true,
+  "reloadCards": 1
+}

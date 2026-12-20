@@ -1,0 +1,5 @@
+Selecting **Edit** again on the same task now focuses its title and preserves all unsaved values and validation messages. The blank Estimate field now shows “e.g. 2”.
+
+All 20 regressions passed on Node.js 26.13.0. With all three filters applied, the export handler included all four weekly tasks and preserved a filtered-out multiline title containing a comma and quotes.
+
+[delivery.json](./delivery.json) records the results. Parent-browser verification of editing, combining and clearing filters, and opening the downloaded CSV remains pending.

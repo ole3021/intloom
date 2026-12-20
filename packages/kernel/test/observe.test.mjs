@@ -1,3 +1,4 @@
+import { seal } from "./fixtures/seal.mjs";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { writeFile } from "node:fs/promises";
@@ -22,6 +23,7 @@ test("observation survives a lost snapshot, a broken stream and failed handshake
     return (await c.user.ask({mode:"confirm",question:"Finish?",allowDefer:true})).value;
   }};`,
   );
+  await seal(directory);
   host = await acquireKernel({ dataDir });
   const { loom } = await host.call("loadLoom", { directory });
   const run = await host.call("startRun", { loom, input: {} });
@@ -120,7 +122,7 @@ test("observation survives a lost snapshot, a broken stream and failed handshake
   assert.equal(paths.filter((p) => p === "/service").length, 7);
   assert.deepEqual(
     paths.filter((p) => p !== "/service"),
-    ["/v0.6/state", "/v0.6/state", "/v0.6/events", "/v0.6/events"],
+    ["/v0.13/state", "/v0.13/state", "/v0.13/events", "/v0.13/events"],
   );
 });
 
@@ -135,6 +137,7 @@ test("an observer rediscovering the same directory after a restart follows the o
     return (await c.user.ask({mode:"confirm",question:"Wait?"})).value;
   }};`,
   );
+  await seal(directory);
   host = await acquireKernel({ dataDir });
   const { loom } = await host.call("loadLoom", { directory });
   const run = await host.call("startRun", { loom, input: {} });

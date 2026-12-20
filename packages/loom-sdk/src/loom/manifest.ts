@@ -10,13 +10,14 @@ export type LoomUsage = z.infer<typeof loomUsageSchema>;
 export const moduleReferenceSchema = z.string().refine((reference) => {
   const [path, name, extra] = reference.split("#");
   return (
-    path !== undefined &&
+    path?.startsWith("./") &&
     relativePathSchema.safeParse(path).success &&
-    /\.(?:ts|mts|js|mjs)$/.test(path) &&
+    /\.m?ts$/.test(path) &&
+    !/\.d\.m?ts$/.test(path) &&
     extra === undefined &&
     (name === undefined || exportNameSchema.safeParse(name).success)
   );
-}, "Expected a local .ts, .mts, .js or .mjs module, optionally followed by #exportName");
+}, "Use a TypeScript source path starting with './' and ending in .ts or .mts, optionally followed by #exportName. For example: ./main.ts");
 
 export const loomManifestSchema = z.strictObject({
   schemaVersion: z.literal("0.6"),

@@ -1,0 +1,91 @@
+{
+  "at": "2026-12-10T15:15:05.615Z",
+  "executionType": "deterministic_archive_verification",
+  "modelCalls": 0,
+  "packages": [
+    {
+      "caseId": "A",
+      "group": "original",
+      "archive": "professional-v2-parallel-agent-engineering-original-1.0.0.tgz",
+      "passed": true,
+      "resourceHashChecks": 5,
+      "files": 8,
+      "symlinks": 0
+    },
+    {
+      "caseId": "A",
+      "group": "skill",
+      "archive": "professional-v2-parallel-agent-engineering-skill-1.0.0.tgz",
+      "passed": true,
+      "resourceHashChecks": 5,
+      "files": 10,
+      "symlinks": 0
+    },
+    {
+      "caseId": "A",
+      "group": "loom",
+      "archive": "professional-v2-parallel-agent-engineering-loom-1.0.0.tgz",
+      "passed": true,
+      "resourceHashChecks": 5,
+      "files": 14,
+      "symlinks": 0
+    },
+    {
+      "caseId": "B",
+      "group": "original",
+      "archive": "professional-v2-long-running-agent-original-1.0.0.tgz",
+      "passed": true,
+      "resourceHashChecks": 5,
+      "files": 8,
+      "symlinks": 0
+    },
+    {
+      "caseId": "B",
+      "group": "skill",
+      "archive": "professional-v2-long-running-agent-skill-1.0.0.tgz",
+      "passed": true,
+      "resourceHashChecks": 5,
+      "files": 10,
+      "symlinks": 0
+    },
+    {
+      "caseId": "B",
+      "group": "loom",
+      "archive": "professional-v2-long-running-agent-loom-1.0.0.tgz",
+      "passed": true,
+      "resourceHashChecks": 5,
+      "files": 14,
+      "symlinks": 0
+    },
+    {
+      "caseId": "C",
+      "group": "original",
+      "archive": "professional-v2-planner-generator-evaluator-original-1.0.0.tgz",
+      "passed": true,
+      "resourceHashChecks": 5,
+      "files": 8,
+      "symlinks": 0
+    },
+    {
+      "caseId": "C",
+      "group": "skill",
+      "archive": "professional-v2-planner-generator-evaluator-skill-1.0.0.tgz",
+      "passed": true,
+      "resourceHashChecks": 5,
+      "files": 10,
+      "symlinks": 0
+    },
+    {
+      "caseId": "C",
+      "group": "loom",
+      "archive": "professional-v2-planner-generator-evaluator-loom-1.0.0.tgz",
+      "passed": true,
+      "resourceHashChecks": 5,
+      "files": 14,
+      "symlinks": 0
+    }
+  ],
+  "frameworkArchives": 4,
+  "independentInstall": false,
+  "runtimeExecution": false
+}

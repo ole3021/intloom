@@ -1,0 +1,23 @@
+{
+  "name": "correction-2-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T16:34:49.288Z",
+  "duration_ms": 507103,
+  "exit_code": 0,
+  "thread_id": "01a260ce-b5c5-74d0-acd3-55f2f4fe23a4",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 52,
+  "usage": {
+    "input_tokens": 1939200,
+    "cached_input_tokens": 1891968,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 17915,
+    "reasoning_output_tokens": 6163
+  },
+  "final": "Fixed both draft issues. A task entered for W51 stays in W51 when browsing W52, and switching rows now asks before discarding unsaved edits. Mobile capacity balances and task statuses measure 13 px and fit at 390 px without horizontal scrolling.\n\nAll 11 Node tests passed. All 11 browser scenarios passed in WebKit both with and without native Web Locks. The 26-hour Alex task retained its ID after reload, with one visible card showing **26/24 h** and **“Overloaded by 2 h.”**\n\nExact replay in the original capture browser remains unverified. The sandbox denied a loopback listener, so WebKit received the app’s static HTTP responses through an in-process transport. The delivery report marks that verification incomplete and preserves the original failed observation alongside the successful runs. [Delivery report](./delivery.json) · [Save and reload evidence](./evidence/save-replay.json) · [390 px capture](./evidence/06.png)",
+  "errors": []
+}

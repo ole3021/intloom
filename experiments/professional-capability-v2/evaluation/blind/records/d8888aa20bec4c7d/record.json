@@ -1,0 +1,52 @@
+{
+  "trial_id": "formal-C-loom-202",
+  "group_id": "loom",
+  "case_id": "C",
+  "repetition": 2,
+  "opaque_id": "d8888aa20bec4c7d",
+  "status": "completed",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T18:34:06.067Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-d8888aa20bec4c7d-3d4LSG",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": []
+  },
+  "agent_session": {
+    "name": "independent-review",
+    "model_requested": "gpt-6.2-astra",
+    "model_version": null,
+    "reasoning_effort": "xhigh",
+    "execution_type": "real_model",
+    "started_at": "2026-12-10T18:34:06.078Z",
+    "duration_ms": 78864,
+    "exit_code": 0,
+    "thread_id": "01a2613b-e9f6-7732-af03-44bb352c2c23",
+    "completed_turns": 1,
+    "model_requests": null,
+    "tool_calls": 17,
+    "usage": {
+      "input_tokens": 393277,
+      "cached_input_tokens": 348416,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1968,
+      "reasoning_output_tokens": 224
+    },
+    "final": "[assessment.json](./assessment.json) was written and validated. Professional quality, visual quality, and usability each scored **4/5**.\n\nAll 19 supplied functional checks passed. The main issue found in source review is that selecting another task’s pencil silently discards unsaved edits. The product was left unchanged.",
+    "errors": []
+  },
+  "model_actual_evidence": "The Codex exec JSON event protocol did not expose an actual served model or version; only the requested model is confirmed.",
+  "product_unchanged": true,
+  "assessment_path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind/assessments/d8888aa20bec4c7d.json",
+  "assessable": true,
+  "scores": {
+    "professional": 4,
+    "visual": 4,
+    "usability": 4
+  },
+  "critical_defect_count": 0,
+  "finished_at": "2026-12-10T18:35:24.945Z"
+}

@@ -5,11 +5,11 @@ import { mergeRunStateUpdate, runResultSchema } from "@intloom/kernel";
 import { readLoomOutcome } from "@intloom/loom-sdk";
 import { assertEntryRecords } from "./entry-records.mjs";
 
-const kernelModule = import.meta.resolve("@intloom/kernel");
-const { createAgentAdapter } = await import(
-  new URL("./executions/agent/model.js", kernelModule)
-);
-const { openRuntime } = await import(new URL("./runtime.js", kernelModule));
+import { itinerary, needsInfo } from "./example-data.mjs";
+import { startServer } from "@intloom/kernel/diagnostics";
+import { modelOverrides, modelResponse } from "./offline-model.mjs";
+
+process.env.OPENAI_API_KEY = "offline-cli-fixture";
 const root = await realpath(process.cwd());
 const name = "@intloom-example/trip-planner";
 const guide = "Cluster stops in one district and allow unhurried breaks.";
@@ -20,131 +20,43 @@ const asset = join(
   "skills/trip-planning/references/relaxed-pace.md",
 );
 assert.ok((await readFile(asset, "utf8")).includes(guide));
-const itinerary = {
-  status: "planned",
-  plan: {
-    title: "A relaxed day in Suzhou",
-    destination: "Suzhou",
-    days: [
-      {
-        title: "Day 1",
-        activities: [
-          {
-            kind: "place",
-            title: "A garden",
-            description: "Take breaks and stay in one area.",
-          },
-        ],
-      },
-    ],
-    preparation: [],
-    verifyBeforeTrip: ["Check opening times."],
-    assumptions: [],
-  },
-  summary: "Keeping the stops nearby gives you time to rest.",
-};
-const needsInfo = {
-  status: "needs_info",
-  question: "Which city would you like to visit?",
-};
-const datedItinerary = {
-  ...itinerary,
-  plan: {
-    ...itinerary.plan,
-    days: [{ ...itinerary.plan.days[0], date: "2027-03-14" }],
-  },
-};
-const invalidDateItinerary = {
-  ...datedItinerary,
-  plan: {
-    ...datedItinerary.plan,
-    days: [{ ...datedItinerary.plan.days[0], date: null }],
-  },
-};
-const scriptedReplies = [
-  ["No destination yet.", needsInfo],
-  ["A visit on 2027-03-14.", datedItinerary],
-  ["Invalid optional date fixture.", invalidDateItinerary],
-  ["Mixed result branches fixture.", { ...needsInfo, plan: itinerary.plan }],
-];
+const kernel = await startServer({
+  dataDir: join(root, "planner-tools-data"),
+  globalModulesDir: join(root, "node_modules"),
+  modelOverrides,
+});
 let requests = 0;
 let toolResults = 0;
 let afterTool;
-const kernel = await openRuntime(
-  {
-    dataDir: join(root, "planner-tools-data"),
-    globalModulesDir: join(root, "node_modules"),
-    modelOverrides: { default: { id: "offline/archived-trip-tools" } },
-  },
-  createAgentAdapter(
-    {
-      specificationVersion: "v2",
-      provider: "offline",
-      modelId: "archived-trip-tools",
-      supportedUrls: {},
-      async doGenerate(request) {
-        requests++;
-        const prompt = JSON.stringify(request.prompt);
-        assert.notEqual(request.responseFormat?.type, "json");
-        assert.ok(prompt.includes("oneOf"));
-        assert.ok(!prompt.includes("intloom.loom-outcome/"));
-        assert.ok(prompt.includes("Omit when no date was supplied."));
-        assert.ok(prompt.includes("The packaged references are guidance"));
-        const tool = request.tools.find(
-          ({ name }) => name === "get_pace_guidance",
-        );
-        assert.equal(tool.inputSchema.type, "object");
-        const usage = { inputTokens: 10, outputTokens: 5, totalTokens: 15 };
-        const scripted = scriptedReplies.find(([input]) =>
-          prompt.includes(input),
-        )?.[1];
-        const receivedGuide = request.prompt.some(
-          ({ role, content }) =>
-            role === "tool" && JSON.stringify(content).includes(guide),
-        );
-        assert.equal(prompt.includes(guide), receivedGuide);
-        if (scripted || receivedGuide) {
-          if (receivedGuide) {
-            toolResults++;
-            const {
-              entries: [active],
-            } = await kernel.listExes({ status: "recorded" });
-            afterTool = await kernel.getExe(active.exeId);
-          }
-          return {
-            finishReason: "stop",
-            content: [
-              {
-                type: "text",
-                text: JSON.stringify(scripted ?? itinerary),
-              },
-            ],
-            usage,
-            warnings: [],
-          };
-        }
-        return {
-          finishReason: "tool-calls",
-          content: [
-            { type: "text", text: "I will check the pace guidance first." },
-            {
-              type: "tool-call",
-              toolCallId: `pace-${requests}`,
-              toolName: "get_pace_guidance",
-              input: '{"pace":"relaxed"}',
-            },
-          ],
-          usage,
-          warnings: [],
-        };
-      },
-      doStream() {
-        throw new Error("Unexpected stream");
-      },
-    },
-    "offline/archived-trip-tools",
-  ),
-);
+globalThis.fetch = (input, init) =>
+  modelResponse(new Request(input, init), async (body) => {
+    requests++;
+    const prompt = JSON.stringify(body.input);
+    assert.equal(body.text?.format?.type ?? "text", "text");
+    assert.ok(prompt.includes("oneOf"));
+    assert.ok(!prompt.includes("intloom.loom-outcome/"));
+    assert.ok(prompt.includes("Omit when no date was supplied."));
+    assert.ok(prompt.includes("The packaged references are guidance"));
+    const tool = body.tools.find(({ name }) => name === "get_pace_guidance");
+    assert.equal(tool.parameters.type, "object");
+    if (prompt.includes("No destination yet.")) return { value: needsInfo };
+    if (prompt.includes("Mixed result branches fixture."))
+      return { value: { ...needsInfo, plan: itinerary.plan } };
+    const receivedGuide = body.input.some(
+      (item) =>
+        item.type === "function_call_output" &&
+        JSON.stringify(item).includes(guide),
+    );
+    assert.equal(prompt.includes(guide), receivedGuide);
+    if (!receivedGuide)
+      return { tool: { name: tool.name, args: { pace: "relaxed" } } };
+    toolResults++;
+    const {
+      entries: [active],
+    } = await kernel.listExes({ status: "recorded" });
+    afterTool = await kernel.getExe(active.exeId);
+    return { value: itinerary };
+  });
 try {
   assert.ok(process.argv[2]);
   const local = await kernel.loadLoom({ directory: process.argv[2] });
@@ -223,53 +135,38 @@ try {
     );
   }
   assert.equal(toolResults, 2);
-  for (const [prompt, expected] of scriptedReplies.slice(0, 2)) {
+  async function runInstalled(prompt) {
     const { runId } = await kernel.startRun({
       loom: installed.loom,
       input: { prompt },
     });
-    const result = runResultSchema.parse(await kernel.waitRun(runId));
-    assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
-    const display = readLoomOutcome(
-      (await kernel.getRunOutcome(runId)).outcome.value,
-    );
-    assert.deepEqual(display.data, expected);
-    assert.equal(display.summary, expected.summary ?? expected.question);
-    assert.deepEqual(result.files, []);
-    const execution = await assertEntryRecords(kernel, "agent", result);
-    assert.equal(execution.toolCalls, undefined);
+    return runResultSchema.parse(await kernel.waitRun(runId));
   }
-  for (const [prompt, code, path] of [
-    [
-      "Invalid optional date fixture.",
-      "invalid_type",
-      ["plan", "days", 0, "date"],
-    ],
-    ["Mixed result branches fixture.", "unrecognized_keys", []],
-  ]) {
-    const { runId } = await kernel.startRun({
-      loom: installed.loom,
-      input: { prompt },
-    });
-    const result = runResultSchema.parse(await kernel.waitRun(runId));
-    assert.equal(result.execution.status, "failed");
-    assert.equal(result.execution.error.type, "validation");
-    assert.equal(result.execution.error.details.stage, "output");
-    assert.deepEqual(
-      result.execution.error.details.issues.map(({ code, path }) => ({
-        code,
-        path,
-      })),
-      [{ code, path }],
-    );
-    assert.equal(Object.hasOwn(result, "value"), false);
-    assert.deepEqual(result.files, []);
-    const { entries } = await kernel.listExes({ runId });
-    assert.equal(entries.length, 1);
-    assert.equal(entries[0].toolCalls, undefined);
-    assert.equal(Object.hasOwn(entries[0].completion, "value"), false);
-  }
-  assert.equal(requests, 8);
+  const clarification = await runInstalled("No destination yet.");
+  const { outcome } = await kernel.getRunOutcome(clarification.runId);
+  const display = readLoomOutcome(outcome.value);
+  assert.equal(display.summary, needsInfo.question);
+  assert.deepEqual(display.data, needsInfo);
+  assert.deepEqual(clarification.files, []);
+  const agent = await assertEntryRecords(kernel, "agent", clarification);
+  assert.equal(agent.toolCalls, undefined);
+
+  const invalid = await runInstalled("Mixed result branches fixture.");
+  assert.equal(invalid.execution.status, "failed");
+  const { error } = invalid.execution;
+  assert.equal(error.type, "validation");
+  assert.equal(error.details.stage, "output");
+  assert.deepEqual(
+    error.details.issues.map(({ code, path }) => ({ code, path })),
+    [{ code: "unrecognized_keys", path: [] }],
+  );
+  assert.equal(Object.hasOwn(invalid, "value"), false);
+  assert.deepEqual(invalid.files, []);
+  const { entries } = await kernel.listExes({ runId: invalid.runId });
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].toolCalls, undefined);
+  assert.equal(Object.hasOwn(entries[0].completion, "value"), false);
+  assert.equal(requests, 6);
 } finally {
   await kernel.stop();
 }

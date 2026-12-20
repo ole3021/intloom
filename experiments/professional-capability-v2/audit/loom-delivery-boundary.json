@@ -1,0 +1,443 @@
+{
+  "checkedAt": "2026-12-10T19:12:47.434Z",
+  "scope": "9 selected formal Loom trials plus 3 reuse Loom trials; read-only, zero model calls",
+  "formalRows": 9,
+  "reuseRows": 3,
+  "allManifestOutputEmpty": true,
+  "allKernelFilesEmpty": true,
+  "allNamedOutputStatusNone": true,
+  "allExperimentArtifactsPresent": true,
+  "responsibility": {
+    "capability": "Writes product source/tests/docs to selected workspace; returns structured summary/internal acceptance values",
+    "kernel": "Validates result value and records Run outcome; these professional runs register no files or named outputs",
+    "experimentController": {
+      "source": "execution/run-suite.mjs",
+      "line": 110,
+      "operation": "cp(workspace, resultDir/artifact, recursive with exclusions)",
+      "scope": "External experiment artifact copying, not Kernel directory delivery"
+    },
+    "fsSaveProbe": "Separate deterministic audit only; not evidence that professional software directories used named-output delivery"
+  },
+  "rows": [
+    {
+      "trial_id": "formal-A-loom-01",
+      "trialPath": "experiments/professional-capability-v2/results/formal-A-loom-01/trial.json",
+      "execution_type": "real_model",
+      "case_id": "A",
+      "manifestPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-loom/loom.json",
+      "package": {
+        "name": "@professional-v2/parallel-agent-engineering-loom",
+        "version": "1.0.0"
+      },
+      "manifestOutput": {},
+      "kernelRunId": "a20e3c53-444c-49ff-86fe-a2494bb57f19",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "valueKeys": [
+        "case_id",
+        "workspace",
+        "parallel_agents",
+        "actual_conflict",
+        "internal_acceptance"
+      ],
+      "valueWorkspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-A-loom-01/project",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-A-loom-01/project",
+      "experimentArtifactPath": "experiments/professional-capability-v2/results/formal-A-loom-01/artifact",
+      "experimentArtifactExists": true
+    },
+    {
+      "trial_id": "formal-A-loom-02",
+      "trialPath": "experiments/professional-capability-v2/results/formal-A-loom-02/trial.json",
+      "execution_type": "real_model",
+      "case_id": "A",
+      "manifestPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-loom/loom.json",
+      "package": {
+        "name": "@professional-v2/parallel-agent-engineering-loom",
+        "version": "1.0.0"
+      },
+      "manifestOutput": {},
+      "kernelRunId": "1931f2b9-17b4-4c5c-ae05-49ccf33bddc2",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "valueKeys": [
+        "case_id",
+        "workspace",
+        "parallel_agents",
+        "actual_conflict",
+        "internal_acceptance"
+      ],
+      "valueWorkspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-A-loom-02/project",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-A-loom-02/project",
+      "experimentArtifactPath": "experiments/professional-capability-v2/results/formal-A-loom-02/artifact",
+      "experimentArtifactExists": true
+    },
+    {
+      "trial_id": "formal-A-loom-03",
+      "trialPath": "experiments/professional-capability-v2/results/formal-A-loom-03/trial.json",
+      "execution_type": "real_model",
+      "case_id": "A",
+      "manifestPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-loom/loom.json",
+      "package": {
+        "name": "@professional-v2/parallel-agent-engineering-loom",
+        "version": "1.0.0"
+      },
+      "manifestOutput": {},
+      "kernelRunId": "0fb44b47-d2f0-4620-9f48-8a900d4e56f7",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "valueKeys": [
+        "case_id",
+        "workspace",
+        "parallel_agents",
+        "actual_conflict",
+        "internal_acceptance"
+      ],
+      "valueWorkspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-A-loom-03/project",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-A-loom-03/project",
+      "experimentArtifactPath": "experiments/professional-capability-v2/results/formal-A-loom-03/artifact",
+      "experimentArtifactExists": true
+    },
+    {
+      "trial_id": "formal-B-loom-01",
+      "trialPath": "experiments/professional-capability-v2/results/formal-B-loom-01/trial.json",
+      "execution_type": "real_model",
+      "case_id": "B",
+      "manifestPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-loom/loom.json",
+      "package": {
+        "name": "@professional-v2/long-running-agent-loom",
+        "version": "1.0.0"
+      },
+      "manifestOutput": {},
+      "kernelRunId": "a8f468b8-e996-43ed-a344-a6030978b4b6",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "valueKeys": [
+        "case_id",
+        "workspace",
+        "phase",
+        "completed_phases",
+        "internal_acceptance"
+      ],
+      "valueWorkspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-B-loom-01/project",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-B-loom-01/project",
+      "experimentArtifactPath": "experiments/professional-capability-v2/results/formal-B-loom-01/artifact",
+      "experimentArtifactExists": true
+    },
+    {
+      "trial_id": "formal-B-loom-02",
+      "trialPath": "experiments/professional-capability-v2/results/formal-B-loom-02/trial.json",
+      "execution_type": "real_model",
+      "case_id": "B",
+      "manifestPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-loom/loom.json",
+      "package": {
+        "name": "@professional-v2/long-running-agent-loom",
+        "version": "1.0.0"
+      },
+      "manifestOutput": {},
+      "kernelRunId": "b18106f7-0659-4930-8b6f-82d3163ae1a7",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "valueKeys": [
+        "case_id",
+        "workspace",
+        "phase",
+        "completed_phases",
+        "internal_acceptance"
+      ],
+      "valueWorkspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-loom-02/project",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-loom-02/project",
+      "experimentArtifactPath": "experiments/professional-capability-v2/results/formal-B-loom-02/artifact",
+      "experimentArtifactExists": true
+    },
+    {
+      "trial_id": "formal-B-loom-03",
+      "trialPath": "experiments/professional-capability-v2/results/formal-B-loom-03/trial.json",
+      "execution_type": "real_model",
+      "case_id": "B",
+      "manifestPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-loom/loom.json",
+      "package": {
+        "name": "@professional-v2/long-running-agent-loom",
+        "version": "1.0.0"
+      },
+      "manifestOutput": {},
+      "kernelRunId": "081921fb-c7c3-4d76-b431-b987fefd489a",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "valueKeys": [
+        "case_id",
+        "workspace",
+        "phase",
+        "completed_phases",
+        "internal_acceptance"
+      ],
+      "valueWorkspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-loom-03/project",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-loom-03/project",
+      "experimentArtifactPath": "experiments/professional-capability-v2/results/formal-B-loom-03/artifact",
+      "experimentArtifactExists": true
+    },
+    {
+      "trial_id": "formal-C-loom-201",
+      "trialPath": "experiments/professional-capability-v2/results/formal-C-loom-201/trial.json",
+      "execution_type": "real_model",
+      "case_id": "C",
+      "manifestPath": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-loom/loom.json",
+      "package": {
+        "name": "@professional-v2/planner-generator-evaluator-loom",
+        "version": "1.0.2"
+      },
+      "manifestOutput": {},
+      "kernelRunId": "e54f0abc-8f4b-45ef-97fe-0aca81061756",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "valueKeys": [
+        "case_id",
+        "workspace",
+        "iterations",
+        "internal_acceptance",
+        "evaluations"
+      ],
+      "valueWorkspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-201/project",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-201/project",
+      "experimentArtifactPath": "experiments/professional-capability-v2/results/formal-C-loom-201/artifact",
+      "experimentArtifactExists": true
+    },
+    {
+      "trial_id": "formal-C-loom-202",
+      "trialPath": "experiments/professional-capability-v2/results/formal-C-loom-202/trial.json",
+      "execution_type": "real_model",
+      "case_id": "C",
+      "manifestPath": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-loom/loom.json",
+      "package": {
+        "name": "@professional-v2/planner-generator-evaluator-loom",
+        "version": "1.0.2"
+      },
+      "manifestOutput": {},
+      "kernelRunId": "94af710b-f17f-40ec-983d-f08d1b919b70",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "valueKeys": [
+        "case_id",
+        "workspace",
+        "iterations",
+        "internal_acceptance",
+        "evaluations"
+      ],
+      "valueWorkspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-202/project",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-202/project",
+      "experimentArtifactPath": "experiments/professional-capability-v2/results/formal-C-loom-202/artifact",
+      "experimentArtifactExists": true
+    },
+    {
+      "trial_id": "formal-C-loom-203",
+      "trialPath": "experiments/professional-capability-v2/results/formal-C-loom-203/trial.json",
+      "execution_type": "real_model",
+      "case_id": "C",
+      "manifestPath": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-loom/loom.json",
+      "package": {
+        "name": "@professional-v2/planner-generator-evaluator-loom",
+        "version": "1.0.2"
+      },
+      "manifestOutput": {},
+      "kernelRunId": "f0f287e2-289a-4825-bd6e-493d31616f16",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "valueKeys": [
+        "case_id",
+        "workspace",
+        "iterations",
+        "internal_acceptance",
+        "evaluations"
+      ],
+      "valueWorkspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-203/project",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-203/project",
+      "experimentArtifactPath": "experiments/professional-capability-v2/results/formal-C-loom-203/artifact",
+      "experimentArtifactExists": true
+    },
+    {
+      "trial_id": "reuse-A-loom-01",
+      "trialPath": "experiments/professional-capability-v2/results/reuse-A-loom-01/trial.json",
+      "execution_type": "real_model_reuse",
+      "case_id": "A",
+      "manifestPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-loom/loom.json",
+      "package": {
+        "name": "@professional-v2/parallel-agent-engineering-loom",
+        "version": "1.0.0"
+      },
+      "manifestOutput": {},
+      "kernelRunId": "4172e1a8-9d93-4787-9c2c-0801f4922e63",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "valueKeys": [
+        "case_id",
+        "workspace",
+        "parallel_agents",
+        "actual_conflict",
+        "internal_acceptance"
+      ],
+      "valueWorkspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-A-loom-01/project",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-A-loom-01/project",
+      "experimentArtifactPath": "experiments/professional-capability-v2/results/reuse-A-loom-01/artifact",
+      "experimentArtifactExists": true
+    },
+    {
+      "trial_id": "reuse-B-loom-01",
+      "trialPath": "experiments/professional-capability-v2/results/reuse-B-loom-01/trial.json",
+      "execution_type": "real_model_reuse",
+      "case_id": "B",
+      "manifestPath": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-loom/loom.json",
+      "package": {
+        "name": "@professional-v2/long-running-agent-loom",
+        "version": "1.0.0"
+      },
+      "manifestOutput": {},
+      "kernelRunId": "d523385e-8fab-41b3-ae01-b081c5af6b86",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "valueKeys": [
+        "case_id",
+        "workspace",
+        "phase",
+        "completed_phases",
+        "internal_acceptance"
+      ],
+      "valueWorkspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+      "experimentArtifactPath": "experiments/professional-capability-v2/results/reuse-B-loom-01/artifact",
+      "experimentArtifactExists": true
+    },
+    {
+      "trial_id": "reuse-C-loom-201",
+      "trialPath": "experiments/professional-capability-v2/results/reuse-C-loom-201/trial.json",
+      "execution_type": "real_model_reuse",
+      "case_id": "C",
+      "manifestPath": "/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-loom/loom.json",
+      "package": {
+        "name": "@professional-v2/planner-generator-evaluator-loom",
+        "version": "1.0.2"
+      },
+      "manifestOutput": {},
+      "kernelRunId": "58c5c000-cc48-4dc6-a84a-751c82d7ded2",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "valueKeys": [
+        "case_id",
+        "workspace",
+        "iterations",
+        "internal_acceptance",
+        "evaluations"
+      ],
+      "valueWorkspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/project",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-loom-201/project",
+      "experimentArtifactPath": "experiments/professional-capability-v2/results/reuse-C-loom-201/artifact",
+      "experimentArtifactExists": true
+    }
+  ]
+}

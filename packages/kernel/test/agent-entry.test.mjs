@@ -188,7 +188,7 @@ test("missing compiled tools and unprojectable results fail in Agent preparation
   for (const [source, expected] of [
     [
       'export default { kind: "agent", instructions: "Plan.", tools: [{ name: "read", description: "Read text.", kind: "code", fn() {} }] };',
-      /Agent tools do not match/,
+      /definition does not match/,
     ],
     [
       'export default { kind: "agent", instructions: "Plan.", resultSchema: z.date() };',
@@ -199,6 +199,7 @@ test("missing compiled tools and unprojectable results fail in Agent preparation
     const { kernel, start } = await runtimeFixture(t, {
       entryKind: "agent",
       source,
+      omitTools: true,
       agent() {
         calls++;
         throw new Error("Unexpected invocation");

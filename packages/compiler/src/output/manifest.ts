@@ -1,32 +1,36 @@
+import { createHash } from "node:crypto";
 import {
-  compiledLoomSchema,
+  artifactIdentity,
   type CompiledLoom,
+  type LoomArtifact,
+  compiledLoomSchema,
+  type LoomPermission,
 } from "@intloom/loom-sdk/framework";
-import type { Inspection } from "../components/inspect.ts";
+import type { SourceAnalysis } from "../analyze-source.ts";
 import type { Project } from "../project/read.ts";
+import type { SourcePackage } from "../project/source.ts";
 import type { ResolvedReference } from "../project/resolve.ts";
 
 export function createManifest(
-  project: Project,
-  entry: ResolvedReference,
-  agent: ResolvedReference | undefined,
-  fromEntryInput: ResolvedReference | undefined,
-  inputSchema: CompiledLoom["inputSchema"],
-  kind: NonNullable<Inspection["entryKind"]>,
+  project: SourcePackage,
+  inspected: SourceAnalysis,
   skills: CompiledLoom["skills"],
   resources: string[],
-  tools: CompiledLoom["tools"],
+  files: LoomArtifact["files"],
 ): CompiledLoom {
+  const { entry, agent } = project;
+  const { inputSchema, fromEntryInput, entryKind, tools, definition } =
+    inspected;
   const {
     entry: _entry,
     agent: _agent,
     fromEntryInput: _fromEntryInput,
     ...declaration
   } = project.manifest;
-  return compiledLoomSchema.parse({
+  const manifest: Omit<CompiledLoom, "artifact"> = {
     ...declaration,
     permissions: [
-      ...new Set(
+      ...new Set<LoomPermission>(
         inputSchema
           ? declaration.permissions
           : ["input.read", ...declaration.permissions],
@@ -34,7 +38,7 @@ export function createManifest(
     ],
     resources,
     package: { name: project.package.name, version: project.package.version },
-    entry: { module: entry.module, export: entry.export, kind },
+    entry: { module: entry.module, export: entry.export, kind: entryKind },
     ...(agent
       ? {
           agent: {
@@ -45,16 +49,17 @@ export function createManifest(
         }
       : {}),
     ...(inputSchema && { inputSchema }),
-    ...(fromEntryInput
-      ? {
-          fromEntryInput: {
-            module: fromEntryInput.module,
-            export: fromEntryInput.export,
-          },
-        }
-      : {}),
+    ...(fromEntryInput && { fromEntryInput }),
     skills,
-    ...(tools === undefined ? {} : { tools }),
+    ...(tools && { tools }),
+  };
+  const artifact = { formatVersion: 1 as const, definition, files };
+  const buildId = createHash("sha256")
+    .update(artifactIdentity({ ...manifest, artifact }))
+    .digest("hex");
+  return compiledLoomSchema.parse({
+    ...manifest,
+    artifact: { ...artifact, buildId },
   });
 }
 

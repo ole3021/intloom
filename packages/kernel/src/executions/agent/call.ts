@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   agentCallSchema,
+  projectInputSchema,
   decodeUtf8,
   type AgentDefinition,
   type CompiledTool,
@@ -11,6 +12,7 @@ import { z } from "zod";
 import { fromErrorData, LoomError } from "../../errors.ts";
 import {
   execCode,
+  deliverEntry,
   parseBoundary,
   prepareCall,
   transformEntryInput,
@@ -72,19 +74,25 @@ export async function callAgent(
   let supplied: unknown = standard === undefined ? input : standard.prompt;
   if (binding.fromEntryInput)
     supplied = await transformEntryInput(binding.fromEntryInput, input, peer);
-  return (
-    await execAgent(
-      prepared.entry.value,
-      supplied,
-      binding,
-      peer,
-      signal,
-      worker,
-      {
-        tools: binding.tools?.entry,
-      },
-    )
-  ).completion;
+  const { exeId, completion } = await execAgent(
+    prepared.entry.value,
+    supplied,
+    binding,
+    peer,
+    signal,
+    worker,
+    {
+      tools: binding.tools?.entry,
+    },
+  );
+  return deliverEntry(
+    prepared.entry.entry,
+    input,
+    exeId,
+    completion,
+    signal,
+    peer,
+  );
 }
 
 export async function execAgent(
@@ -129,15 +137,28 @@ export async function execAgent(
       const parsed = agentCallSchema.safeParse(
         typeof supplied === "string" ? { prompt: supplied } : supplied,
       );
-      if (
-        !parsed.success ||
-        (binding.entry.kind === "agent" && !parsed.data.prompt.trim())
-      )
+      const target = stepName
+        ? `Workflow Agent Step '${stepName}'`
+        : "An Agent entry";
+      if (!parsed.success) {
+        const extra = parsed.error.issues.find(
+          (issue) => issue.code === "unrecognized_keys",
+        );
         throw new LoomError(
           "validation",
-          binding.entry.kind === "agent"
-            ? "An Agent entry requires a non-empty prompt"
-            : `Workflow Agent Step '${stepName}' requires a prompt string or a prompt object`,
+          extra
+            ? `${target} received unexpected fields: ${extra.keys.join(", ")}`
+            : `${target} requires a prompt string or an object with a string prompt and optional string instructions`,
+          {
+            details: { stage: "input" },
+            info: "Select prompt and optional instructions in fromEntryInput or input.transform.",
+          },
+        );
+      }
+      if (!parsed.data.prompt.trim())
+        throw new LoomError(
+          "validation",
+          `${target} requires a non-empty prompt`,
           { details: { stage: "input" } },
         );
       return parsed.data;
@@ -150,6 +171,7 @@ export async function execAgent(
         Object.freeze({
           mode: "run",
           runId: binding.runId,
+          ...(stepName !== undefined && { stepName }),
           startedAt: binding.startedAt,
           workDir: binding.workDir,
           tempDir: binding.tempDir,
@@ -184,9 +206,8 @@ export async function execAgent(
   const modelInstructions = [resolved, ...skills];
   if (agent.resultSchema) {
     try {
-      const shape = z.toJSONSchema(agent.resultSchema, {
-        io: "input",
-        target: "draft-7",
+      const shape = projectInputSchema(agent.resultSchema, "draft-07", {
+        resolveLazy: true,
       });
       validateData(shape, "input");
       modelInstructions.push(
@@ -212,6 +233,9 @@ export async function execAgent(
   const { exeId, metadata } = beginResultSchema.parse(
     await peer.request("begin", {
       kind: "agent",
+      ...(agent.modelPurpose !== undefined && {
+        modelPurpose: agent.modelPurpose,
+      }),
       ...(agent.thinking !== undefined && { thinking: agent.thinking }),
       json: agent.resultSchema !== undefined,
       tools: offered.length > 0,
@@ -248,7 +272,13 @@ export async function execAgent(
         } else if (Object.keys(args).length) return { status: "rejected" };
         const validated = await validateBoundaryData(peer, input, "input");
         signal.throwIfAborted();
-        const context = executionContext(peer, binding, exeId, signal);
+        const context = executionContext(
+          peer,
+          binding,
+          exeId,
+          signal,
+          stepName,
+        );
         worker.bindContext(context);
         try {
           const result = await execCode(
@@ -278,7 +308,6 @@ export async function execAgent(
           input: {
             prompt,
             instructions: modelInstructions.join("\n\n"),
-            ...("model" in agent ? { model: agent.model } : {}),
             ...(offered.length ? { tools: offered } : {}),
           },
         }),

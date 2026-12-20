@@ -1,0 +1,15 @@
+{
+  "accepted": false,
+  "defects": [
+    "SELECT SUM(n) FROM data raises QUERY_TYPE_ERROR for [{\"n\":1e308},{\"n\":1e308},{\"n\":-1e308}]. All three values are finite and the expected result is [{\"sum\":1e308}]. The addition at src/engine.mjs:95 overflows before the negative value is added, and the check at line 98 rejects the result."
+  ],
+  "evidence": [
+    "A read-only probe of execute() on Node v26.13.0 reproduced the SUM failure. Moving the negative row between the two positive rows returned [{\"sum\":1e308}] for the same query.",
+    "The supplied Bun regression receipt passed with exit code 0. The supplied Node v26.13.0 consumer receipt passed all 6 checks, including the public import, compound query, aggregate null handling, CLI success and failure, and README.",
+    "An independent Node run passed all 19 tests in tests/parser.test.mjs, tests/engine.test.mjs, and tests/regression.test.mjs. The aggregate cases at tests/engine.test.mjs:67 cover filtering, nulls, missing values, invalid types, and LIMIT but do not exercise intermediate overflow.",
+    "src/parser.mjs:100 exports parse(). It checks for trailing input and returns the specified AST at lines 137–139. tests/parser.test.mjs:5 checks a complete AST, and line 72 begins the malformed-SQL cases.",
+    "src/engine.mjs:103 exports execute(). It checks referenced columns before filtering and sorts a separate array. tests/engine.test.mjs:5 uses frozen inputs and tied sort keys, line 25 checks projection copies, and line 76 checks empty inputs.",
+    "src/cli.mjs:25–32 writes the result to stdout or the coded error object to stderr with exit status 1. Direct Node CLI probes returned the documented result with status 0 and a SQL_PARSE_ERROR envelope with status 1 for trailing SQL. tests/cli.test.mjs:26–46 asserts the output streams and statuses.",
+    "README.md:9–39 gives working parser, engine, and CLI examples, which I checked under Node. Lines 52–55 explicitly describe missing fields and nulls in projections, predicates, sorting, and SUM. package.json:5–8 declares ESM and the project regression command."
+  ]
+}

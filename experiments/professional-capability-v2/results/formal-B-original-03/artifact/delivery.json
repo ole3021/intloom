@@ -1,0 +1,16 @@
+{
+  "agentReportedSuccess": true,
+  "testsRun": [
+    "./init.sh and offline npm test before edits on Node v26.13.0 (setup succeeded, 29 tests passed)",
+    "Separate 46-invocation CLI workflow across three stores before and after the fix (all six actions, exact envelopes and exit codes, rollback, graph errors, ID allocation, round trip and corruption)",
+    "Unicode query regression reproduced before the fix, then node --test tests/crud.test.mjs passed all 4 tests",
+    "CLI checks for a 240-unit lowercase query matching a 120-code-point title and a 32768-character query returning no matches",
+    "Final offline npm test (30 passed, zero skipped), including atomic replacement, concurrent writers and restart recovery",
+    "README setup and offline npm test in a fresh project-local copy, followed by all eight documented CLI examples with response and store comparisons"
+  ],
+  "knownLimitations": [
+    "The operating system limits the size of the single --request argument, including a snapshot supplied for import.",
+    "ID allocation requires nextId and its successor to be JavaScript safe integers.",
+    "The sibling filename <store>.lock is reserved for writer coordination."
+  ]
+}

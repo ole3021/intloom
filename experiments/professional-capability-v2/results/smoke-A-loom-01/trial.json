@@ -1,0 +1,67 @@
+{
+  "id": "smoke-A-loom-01",
+  "case_id": "A",
+  "group_id": "loom",
+  "repetition": 1,
+  "execution_type": "real_model_smoke",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T15:16:15.161Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/smoke-A-loom-01/project",
+  "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-loom",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 0,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": null,
+  "execution_duration_ms": 19518,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "kernel_run_id": "c60a76d7-442e-447d-8978-1b2b65bc6e99",
+  "kernel_status": {
+    "status": "ready",
+    "outcome": {
+      "runId": "c60a76d7-442e-447d-8978-1b2b65bc6e99",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/smoke-A-loom-01/project",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "value": {
+        "case_id": "A",
+        "execution_type": "real_model_smoke",
+        "phase": null
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      }
+    }
+  },
+  "acceptance": {
+    "kind": "plumbing_smoke",
+    "passed": true
+  },
+  "agent_reported": null,
+  "internal_acceptance": null,
+  "duration_ms": 19519,
+  "finished_at": "2026-12-10T15:16:34.680Z",
+  "completed_agent_sessions": 1,
+  "started_agent_sessions": 1,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 64300,
+    "cached_input_tokens": 56192,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 251,
+    "reasoning_output_tokens": 0
+  },
+  "token_usage_completeness": "complete_cli_reported_sessions",
+  "tool_calls": 2
+}

@@ -1,0 +1,16 @@
+{
+  "agentReportedSuccess": true,
+  "testsRun": [
+    "Before edits: ./init.sh succeeded on Node.js 26.13.0 and offline npm test passed all 22 inherited regressions.",
+    "node --test --test-name-pattern='Unicode letter cases|255-byte store|pathname limit' tests/issues.test.mjs tests/storage.test.mjs passed all three regressions after reproducing each failure on the inherited code.",
+    "A separate spawnSync CLI audit ran 70 child processes. All six actions and all six contract error codes matched their expected envelopes and exit statuses. All 39 rejected requests preserved the prior bytes.",
+    "Two long-path stores received 24 simultaneous adds. Fresh list processes verified 12 distinct IDs and every expected title in each store.",
+    "Final offline npm test passed all 25 regressions with zero skips, including atomic replacement, corrupt-store preservation, graph invariants, snapshot rollback, and ID continuity.",
+    "Ran the README setup, tests and CLI examples in a fresh workspace-local copy without installed packages. Verified the documented list and error envelopes and the restored snapshot."
+  ],
+  "knownLimitations": [
+    "Requests, including imports, must fit the operating system's command-line argument limit.",
+    "Issue numbers and the future counter use JavaScript safe integers. Add reports INVALID_INPUT when it cannot advance the counter safely.",
+    "For deeply nested stores, writers need access to the shared lock in the nearest ancestor directory where its path fits SQLite's limit."
+  ]
+}

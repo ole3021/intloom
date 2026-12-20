@@ -1,0 +1,3 @@
+Implemented [`parse(query)`](</Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/skill/work/.v2/parser/src/parser.mjs>) with the specified AST and error codes. The parser treats `data` as case-sensitive and accepts an explicit `+` on a nonnegative integer `LIMIT`. The feature registry contains exactly `{"modules":["parser"]}`.
+
+All 9 parser regression tests passed on Node.js 26.13.0. An additional 1,555 generated string literals round-tripped successfully. Engine and CLI integration remain unverified in this parser-only workspace.

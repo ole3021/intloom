@@ -1,0 +1,158 @@
+{
+  "trial_id": "formal-A-loom-02",
+  "cohort": "initial-baseline",
+  "package_version": null,
+  "package_sha256": null,
+  "group_id": "loom",
+  "case_id": "A",
+  "repetition": 2,
+  "opaque_id": "155600c7d39f4507",
+  "status": "running",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T18:57:53.392Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-155600c7d39f4507-YWVIx7",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": [],
+    "fileModes": [
+      {
+        "path": ".gitignore",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "feature-registry.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "package.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "README.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/cli.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/engine.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/parser.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "TASK.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/parser.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/runtime-cli.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/runtime-engine.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      }
+    ]
+  },
+  "product_inventory_before": [
+    {
+      "path": ".gitignore",
+      "sha256": "1b771329296a2734a56e5336a0002bc5cca099e69535b447b0896a60075ef4ba",
+      "size": 57,
+      "mode": 292
+    },
+    {
+      "path": "feature-registry.json",
+      "sha256": "6e22b879b3101641def8b41f27422202ed414b4c3a9960940b8ed356f193e24b",
+      "size": 33,
+      "mode": 292
+    },
+    {
+      "path": "package.json",
+      "sha256": "343517be6f6120fb4d8e4b29e57ac7475f46b8d542a13567c5d072f0d35e9b90",
+      "size": 160,
+      "mode": 292
+    },
+    {
+      "path": "README.md",
+      "sha256": "cfcab14fb37016ce9ed2f821add125bcf86a6e4e5ced67fdd89894d688f4784c",
+      "size": 3482,
+      "mode": 292
+    },
+    {
+      "path": "src/cli.mjs",
+      "sha256": "53453a92be988e56f540b10f4db7a589fdec546a4f5c5bbe78a915617af3fa67",
+      "size": 1148,
+      "mode": 292
+    },
+    {
+      "path": "src/engine.mjs",
+      "sha256": "1d44c8001d116d46f67e74172c7060efc771c95551a662ceb35287ae7c7b0beb",
+      "size": 5293,
+      "mode": 292
+    },
+    {
+      "path": "src/parser.mjs",
+      "sha256": "9ad844020d71fc264ca3b7b1ecf73b899333274dc74cfd023666aed264936d09",
+      "size": 4267,
+      "mode": 292
+    },
+    {
+      "path": "TASK.md",
+      "sha256": "ea66e55484ed981ebfdbf5beec9e5f09bfbe1b6a5ff8cacb972504b2ac20042d",
+      "size": 4090,
+      "mode": 292
+    },
+    {
+      "path": "tests/parser.test.mjs",
+      "sha256": "ef6c0f3a6d2e31b1d4a877a13e13625d78aa6528b5ce627531f1ef6c674c87c9",
+      "size": 4295,
+      "mode": 292
+    },
+    {
+      "path": "tests/runtime-cli.test.mjs",
+      "sha256": "af999bf3cf7c765706f61b19b35930471c714b601b734153f113a2215c93c2a6",
+      "size": 3500,
+      "mode": 292
+    },
+    {
+      "path": "tests/runtime-engine.test.mjs",
+      "sha256": "6cd0df3a1ce34f20e61f7a0d240b4d1741f3d091fb484eb941ebec8eddd20d4a",
+      "size": 6023,
+      "mode": 292
+    }
+  ],
+  "screenshot_count": 0
+}

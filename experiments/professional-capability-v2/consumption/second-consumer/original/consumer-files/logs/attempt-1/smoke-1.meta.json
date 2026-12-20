@@ -1,0 +1,17 @@
+{
+  "name": "smoke-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:20:53.724Z",
+  "duration_ms": 139,
+  "exit_code": 1,
+  "thread_id": null,
+  "completed_turns": 0,
+  "model_requests": null,
+  "tool_calls": 0,
+  "usage": null,
+  "final": "",
+  "errors": []
+}

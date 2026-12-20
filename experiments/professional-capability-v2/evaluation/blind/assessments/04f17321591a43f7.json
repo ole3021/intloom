@@ -1,0 +1,31 @@
+{
+  "opaque_id": "04f17321591a43f7",
+  "case_id": "A",
+  "assessable": true,
+  "scores": {
+    "api_diagnostics": 4,
+    "module_cohesion": 5,
+    "readme_usability": 5,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "A caller validating a batch gets the reason for an invalid record or field but no location for the offending value.",
+      "evidence": "src/engine.mjs:23 passes only the element value to the validator. Lines 31–32 report 'Record fields must contain JSON values' without a field name, and line 56 reports 'Expected a plain JSON record' without a row index."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 23 independent functional checks passed, including A08 stable descending null-last sort, A16 input immutability and copied star rows, and A22 CLI schema-aware SQL error.",
+    "API diagnostics: src/parser.mjs:1–4 attaches a SQL_PARSE_ERROR code and an offset. src/engine.mjs:68–71 names the unknown column, and lines 101–103 and 122–124 identify the operation, column and expected type for invalid sorts and sums.",
+    "Module cohesion: src/cli.mjs:15–23 handles file input, JSON and output through one execute call. src/engine.mjs:131–148 consumes the parser's AST, checks columns against the full input and sorts a filtered copy. SQL grammar stays in src/parser.mjs.",
+    "README usability: README.md:5–43 supplies a complete input file, CLI command and expected output showing a missing score as null. The module example shows both the aggregate result and exact AST. Lines 54–70 explain ordering, empty aggregates, exit status and error codes.",
+    "Regression tests: tests/parser.test.mjs:5–18 asserts a complete AST with escaped text. tests/runtime-engine.test.mjs:5–25 checks frozen inputs, distinct output records and tie order in both directions. tests/runtime-cli.test.mjs:19–70 launches the real CLI and asserts result values, exit status, output streams and the error envelope."
+  ],
+  "limitations": [
+    "Runtime evidence comes from the supplied independent evaluation. Source, README examples and authored tests were inspected without executing product code, so the authored suite's run status was not independently verified here.",
+    "The four quality scores reflect one assessor's source review. README usability was judged from its examples and reference material without observing users."
+  ],
+  "summary": "All 23 independent checks passed. The module boundaries are clear, the README guides a first query through its expected result, and the regression tests exercise all three public entry points. Batch validation errors could identify the offending row and field."
+}

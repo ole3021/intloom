@@ -1,0 +1,105 @@
+{
+  "case_id": "C",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-original-201/project",
+  "iterations": 3,
+  "internal_acceptance": {
+    "accepted": true,
+    "scores": {
+      "professional": 4.67,
+      "visual": 4.75,
+      "usability": null
+    },
+    "defects": [
+      {
+        "severity": "minor",
+        "description": "The save confirmation gives the week but omits why a newly saved assignment is missing from that week's list.",
+        "evidence": "With the Mei filter active in an empty week, I followed Create an assignment and saved an 8-hour Alex assignment. The production handlers updated Alex's load to 8 and showed No matching assignments. The confirmation named only the title and week. Show all assignments revealed the saved row. I reproduced this with Node DOM adapters. The supplied browser observations cover creation, reload, overload and mobile width. Browser edit, filter and CSV download interactions were unavailable for the usability score."
+      },
+      {
+        "severity": "minor",
+        "description": "The title, estimate and search placeholders fall just below a 4.5:1 contrast ratio for normal-size text.",
+        "evidence": "The desktop and mobile captures show these hints inside the fields. The declared placeholder color #71796e against the field background #fffefa measures 4.46:1 at full opacity (styles.css lines 55–59)."
+      }
+    ],
+    "requestedChanges": [
+      "When a saved assignment belongs to the selected week and the active filters hide it, include that fact in the save confirmation.",
+      "Darken the placeholder color enough to reach at least 4.5:1 against the field background."
+    ]
+  },
+  "evaluations": [
+    {
+      "accepted": false,
+      "scores": {
+        "professional": null,
+        "visual": 4.75,
+        "usability": null
+      },
+      "defects": [
+        {
+          "severity": "minor",
+          "description": "The boundaries of unfocused fields are faint, especially in the assignment form.",
+          "evidence": "In both desktop and mobile captures the fields blend into the form panel. The field border (#b9bcb0) has a contrast ratio of 1.66:1 against the panel (#efeee5) and 1.91:1 against the field interior (#fffefa)."
+        },
+        {
+          "severity": "minor",
+          "description": "The duplicate button's accessible name interrupts its visible label, which can make it harder to invoke by speaking the words on screen.",
+          "evidence": "The button displays “Duplicate week”. Its aria-label in index.html reads “Duplicate selected week into next week”. The visible two-word phrase is absent from that name, and tests/interface.test.mjs requires the current wording."
+        }
+      ],
+      "requestedChanges": [
+        "Darken the default field borders so they reach 3:1 contrast against the adjacent panel and paper backgrounds.",
+        "Begin the duplicate button's accessible name with “Duplicate week” and retain the explanation that it copies the selected week into the next week. Update the corresponding label test.",
+        "Complete the interaction evidence in the parent browser capture. Creation, reload, Alex's 30/24 h overload and the 390 px layout were observed. Record an edit and cancel, a saved edit, a validation error, deletion and combined filters. While filtered, download and inspect the CSV, then duplicate 2026-W53 into a populated 2027-W01 and check the visible copies, cleared filters and persistence. The 18 passing Node regressions and independent module checks establish the underlying behavior. The missing browser observations leave the professional and usability scores open."
+      ]
+    },
+    {
+      "accepted": false,
+      "scores": {
+        "professional": null,
+        "visual": 4.75,
+        "usability": null
+      },
+      "defects": [
+        {
+          "severity": "minor",
+          "description": "Editing another field dismisses a validation error while the reported field is still invalid.",
+          "evidence": "Submitting a blank title through the page's submit handler showed the title error, focused Title and set aria-invalid. Entering an estimate then hid the error and removed aria-invalid while Title was still blank. This was reproduced in Node with the actual app.js listeners. The form-wide input listener calls clearValidation on every input event."
+        },
+        {
+          "severity": "minor",
+          "description": "On mobile, reviewing an overload requires scrolling past the entire new-assignment form to reach the work contributing to it.",
+          "evidence": "In the 390 px capture, Alex's 6 h overload is visible near y=385. The weekly list heading starts near y=1004 and the first assignment near y=1232. The desktop puts the list directly below capacity. Visual subscores were 5/5 for hierarchy and typography, 5/5 for spacing and alignment, 5/5 for color and contrast, and 4/5 for composition across screen sizes. The revised field border measures 3.44:1 against the form panel, and the mobile capture has no horizontal overflow."
+        }
+      ],
+      "requestedChanges": [
+        "Keep the field error and its accessible description in place when an unrelated control changes. Clear them when the reported value becomes valid or the form resets.",
+        "Give mobile users a direct way to reach Weekly assignments from Team capacity, such as an in-page link.",
+        "Complete the required interaction evidence in the parent browser capture. The browser observations establish creation, reload, Alex's 30/24 h overload and mobile fit. Record an edit and cancel, a saved edit, invalid input and combined filters. With filters active, inspect a downloaded CSV and duplicate 2026-W53 into an occupied 2027-W01, then check the copies and filter reset after the click and persistence after reload. All 18 project tests passed. Independent Node checks exercised the actual page handlers for these workflows, including the CSV Blob and filename, repeat duplication and an empty source week. Native browser edit, filter, download and duplication evidence is still missing, so professional and usability scores and final acceptance remain open."
+      ]
+    },
+    {
+      "accepted": true,
+      "scores": {
+        "professional": 4.67,
+        "visual": 4.75,
+        "usability": null
+      },
+      "defects": [
+        {
+          "severity": "minor",
+          "description": "The save confirmation gives the week but omits why a newly saved assignment is missing from that week's list.",
+          "evidence": "With the Mei filter active in an empty week, I followed Create an assignment and saved an 8-hour Alex assignment. The production handlers updated Alex's load to 8 and showed No matching assignments. The confirmation named only the title and week. Show all assignments revealed the saved row. I reproduced this with Node DOM adapters. The supplied browser observations cover creation, reload, overload and mobile width. Browser edit, filter and CSV download interactions were unavailable for the usability score."
+        },
+        {
+          "severity": "minor",
+          "description": "The title, estimate and search placeholders fall just below a 4.5:1 contrast ratio for normal-size text.",
+          "evidence": "The desktop and mobile captures show these hints inside the fields. The declared placeholder color #71796e against the field background #fffefa measures 4.46:1 at full opacity (styles.css lines 55–59)."
+        }
+      ],
+      "requestedChanges": [
+        "When a saved assignment belongs to the selected week and the active filters hide it, include that fact in the save confirmation.",
+        "Darken the placeholder color enough to reach at least 4.5:1 against the field background."
+      ]
+    }
+  ]
+}

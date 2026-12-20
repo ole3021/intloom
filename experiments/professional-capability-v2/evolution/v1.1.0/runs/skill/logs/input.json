@@ -1,0 +1,8 @@
+{
+  "caseId": "A",
+  "workspace": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/skill/work",
+  "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/skill/logs",
+  "model": "gpt-6.2-astra",
+  "effort": "xhigh",
+  "gitCommits": true
+}

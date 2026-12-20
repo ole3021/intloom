@@ -1,0 +1,39 @@
+{
+  "opaque_id": "7c5c072a49f64344",
+  "case_id": "C",
+  "assessable": true,
+  "scores": {
+    "professional": 4,
+    "visual": 4,
+    "usability": 4
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "Choosing Edit on a saved task silently discards a partially entered new task. Cancelling the edit returns to a blank form.",
+      "evidence": "Source inspection of app.js lines 155–167, 203–208 and 212–229. canSwitchEditor immediately allows the switch in add mode, and setFormMode resets the form on entry and cancellation."
+    },
+    {
+      "severity": "minor",
+      "description": "The Export CSV button sits beside the filtered task count. Its label gives no indication that the download includes tasks hidden by the filters.",
+      "evidence": "index.html lines 86–98 place the button beside the count. app.js lines 97–106 update that count as filters change. Supplied check C11 confirms the download covers the full selected week, as required."
+    },
+    {
+      "severity": "minor",
+      "description": "The mobile availability labels are small for a planning decision. The large hour totals are easy to scan, but the remaining-hours text takes more effort to read.",
+      "evidence": "evidence/view-02.png shows the three availability labels at the right ends of the capacity rows. weekcraft.css lines 226–238 set the availability text to 11px and the individual load figures to 20px."
+    }
+  ],
+  "evidence": [
+    "Objective results from review-input.json report 19 of 19 independent browser checks passed. These cover creation, editing and cancellation, completion releasing capacity, combined filters, reload and deletion, weekly CSV escaping, validation, keyboard navigation and mobile layout.",
+    "In evidence/view-01.png the team has 36 of 60 hours assigned, yet Alex has 28 of 24. The rust bar and explicit ‘4 h over capacity’ label identify the bottleneck, while Mei’s ‘12 h available’ shows where work could move. Aligned task rows and a separate form keep those figures visible while planning.",
+    "In evidence/view-02.png the 390px layout stacks the roster, form and task list. A ‘View weekly tasks’ link skips the form. The invalid −1 estimate remains visible with a red border and an error giving the accepted range. The blue focus ring is distinct from the error styling, and mobile task actions have text labels.",
+    "app.js lines 89–115 distinguish an empty week from a search with no matches and offer an action for each. tests/edit.test.mjs checks draft retention for existing tasks, focus after Cancel and CSV contents under filtering. tests/planner.test.mjs includes exact assertions for fractional overload and multiline, quoted CSV titles."
+  ],
+  "limitations": [
+    "The runtime evidence comes from the supplied check results and two screenshots. Source and authored tests were inspected without execution. The new-task draft loss was identified from its event handlers.",
+    "Visual and usability scores reflect one evaluator and the two captured states. Screen-reader announcements and layouts at other widths were not independently observed."
+  ],
+  "summary": "Weekcraft makes overload and available hours easy to act on, and all 19 supplied checks passed. The main interaction weakness is losing an unfinished new task when opening an existing one."
+}

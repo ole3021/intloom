@@ -1,0 +1,12 @@
+{
+  "agentReportedSuccess": true,
+  "testsRun": [
+    "The new Node interaction regression reproduced the original failure. After the fix, selecting the active task’s pencil preserved all five draft fields, returned focus to the title and left the stored four-hour task intact until Save. Saving then updated the original ID with the 6.5-hour edit.",
+    "npm test on Node.js 26.13.0 passed all 20 tests. The Node interaction suite also exercised edit cancellation, saved edits, combined filters with full weekly capacity, and the export filename and CSV Blob with filtered-out tasks.",
+    "A Node check read the estimate example from index.html and verified that the production validator accepted 2.5 and 0.005 hours and rejected zero.",
+    "node --check app.js passed."
+  ],
+  "knownLimitations": [
+    "Browser capture belongs to the parent harness. The revised 390px layout still needs a visual check of the three track endpoints and hour totals. Browser evidence is also pending for reopening an active edit and cancelling it, saving an edit, combining filters while capacity stays constant, and inspecting a downloaded CSV containing a filtered-out task. Professional and usability scores remain pending independent evaluation."
+  ]
+}

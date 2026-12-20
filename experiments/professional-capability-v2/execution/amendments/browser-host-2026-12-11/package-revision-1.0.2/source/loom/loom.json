@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "0.6",
+  "name": "Capacity-planner product engineering",
+  "description": "Plan, generate and evaluate an interactive weekly capacity-planning application.",
+  "usage": "standalone",
+  "requireWorkDir": true,
+  "permissions": [],
+  "output": {},
+  "resources": [
+    "./README.md",
+    "./resources/harness"
+  ],
+  "package": {
+    "name": "@professional-v2/planner-generator-evaluator-loom",
+    "version": "1.0.2"
+  },
+  "entry": {
+    "module": "./src/main.js",
+    "export": "default",
+    "kind": "code"
+  },
+  "inputSchema": {
+    "module": "./src/main.js",
+    "export": "inputSchema"
+  },
+  "skills": []
+}

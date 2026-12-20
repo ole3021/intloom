@@ -1,0 +1,23 @@
+{
+  "name": "correction-1-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:21:57.633Z",
+  "duration_ms": 66657,
+  "exit_code": 0,
+  "thread_id": "01a260f9-ddf9-7672-b905-0fc9dcdb6a5e",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 18,
+  "usage": {
+    "input_tokens": 299150,
+    "cached_input_tokens": 270592,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2033,
+    "reasoning_output_tokens": 320
+  },
+  "final": "Fixed both accessibility issues. Unfocused field borders now exceed the requested 3:1 contrast, measuring 3.44:1 against the form panel, 3.68:1 against the page, and 3.98:1 against the field interior. The duplicate button’s accessible name now begins with **“Duplicate week”** and explains that it copies all assignments from the selected week into the next week.\n\nAll **18 regression tests passed** on Node.js 26.13.0, including the updated label test.\n\nParent-browser verification remains pending for edit and cancel, saved edits, validation, deletion, combined filters, CSV download while filtered, and duplication from 2026-W53 into a populated 2027-W01 with cleared filters and persistence after reload. These evidence gaps are recorded in [delivery.json](delivery.json).",
+  "errors": []
+}

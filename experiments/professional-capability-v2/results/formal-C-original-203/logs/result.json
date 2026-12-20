@@ -1,0 +1,119 @@
+{
+  "case_id": "C",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-original-203/project",
+  "iterations": 3,
+  "internal_acceptance": {
+    "accepted": false,
+    "scores": {
+      "professional": null,
+      "visual": 4.75,
+      "usability": null
+    },
+    "defects": [
+      {
+        "severity": "minor",
+        "description": "With an unfinished draft, “Add the first task” in a newly selected week can lead to saving in the previous week. The week mismatch is explained only after saving.",
+        "evidence": "An independent Node run of the app.js event handlers started a new draft in W50, switched the view to empty W51, and activated “Add the first task”. The editor retained W50, the form notice was empty, and submitting saved the task in W50. W51 still had zero rows. The post-save notice correctly identified both weeks."
+      },
+      {
+        "severity": "minor",
+        "description": "The search and filter field boundaries are faint beside the more clearly outlined task editor fields.",
+        "evidence": "This is visible in both populated captures. The filter border (#ced5cb) has a 1.39:1 contrast ratio against the page (#f7f6f1), compared with 3.72:1 for editor borders against their panel. The week heading, capacity figures and task controls have a clear reading order. At 390 px, the team summary becomes three aligned person rows and the captured page has no horizontal overflow. Visual subscores were 5 for typography and hierarchy, 5 for spacing and alignment, 4 for color and contrast, and 5 for desktop and mobile composition."
+      }
+    ],
+    "requestedChanges": [
+      "When the empty-week action opens an existing draft for another week, preserve the draft and identify its destination before submission. Give the user a direct way to assign it to the week they just selected.",
+      "Increase the contrast of the resting search and filter outlines so their interactive areas are easier to distinguish.",
+      "Complete the interaction evidence in the parent browser by editing a task, combining filters, checking that weekly load stays fixed, and downloading the selected week's CSV with those filters active. The supplied browser observations verify creation, reload, Alex's 30/24 h overload, and mobile fit. All 24 project tests passed. Independent Node checks exercised the production handlers for edit, cancel, move, done, delete, validation and filtering, and verified the CSV Blob contents and filename with zero matching rows. The first Node probe stalled on Node's Web Lock after a validation exception. The completed probe used the app's existing fallback for environments without Web Locks. Browser evidence for edit, filter and download is still missing, so the professional and usability scores and final acceptance are pending."
+    ]
+  },
+  "evaluations": [
+    {
+      "accepted": false,
+      "scores": {
+        "professional": null,
+        "visual": 4.5,
+        "usability": null
+      },
+      "defects": [
+        {
+          "severity": "minor",
+          "description": "A valid fractional estimate can take someone over capacity while their summary still says “At capacity”.",
+          "evidence": "In an independent Node check, the app saved two active tasks for Alex in the same week, estimated at 24 and 0.000000000000001 hours. His summary rendered load 24, overloaded false and “At capacity”. In planner.js, sumHours converts its decimal sum back to Number before capacityForWeek compares it with 24. The ordinary 30-hour case correctly showed a 6-hour overload in both supplied populated screenshots."
+        },
+        {
+          "severity": "minor",
+          "description": "When an edit moves a task out of the viewed week, keyboard focus and the explanation of where the task went end up in different sections.",
+          "evidence": "Moving an active task from W50 to W51 through the app.js handlers removed the row and focused tasks-heading. The list notice was empty. Only form-notice contained the destination week. The 390px screenshot shows the form below the list, so a user returning to the list can miss that confirmation. Focus and notice contents were checked in Node."
+        },
+        {
+          "severity": "minor",
+          "description": "The mobile capacity meters have different full-scale widths, which makes utilization harder to compare across people.",
+          "evidence": "In the 390px screenshot the tracks start near x=128, but Alex’s full track ends near x=247 while Mei’s and Sam’s extend to about x=265. In styles.css each person has an independent grid. The longer “6 h over capacity” label takes width from Alex’s meter even though it is the one filled to 100%."
+        },
+        {
+          "severity": "minor",
+          "description": "The estimate field shows an invalid example, and its placeholder is slightly faint.",
+          "evidence": "The empty editor shows “0” beside “hrs” in both layouts. Submitting exactly 0 produced “Enter an estimate greater than 0 and up to 80 hours.” The placeholder color #707b73 on white has a calculated contrast of 4.40:1 at the form’s normal text size."
+        }
+      ],
+      "requestedChanges": [
+        "Preserve the decimal sum through the capacity comparison and balance calculation. Show the positive excess and add a regression for 24 plus 0.000000000000001 hours alongside the existing exact-capacity case.",
+        "When a saved edit removes the row from view, put the confirmation near the list heading that receives focus. Include the destination week or the filter that hides the task.",
+        "Give the three mobile meters a common start and end position while leaving room for the numeric summaries and overload text.",
+        "Use a valid fractional estimate as the placeholder and darken the placeholder text to reach at least 4.5:1 against white.",
+        "Complete the interaction evidence in the parent browser run. Capture a cancelled edit, a saved edit, combined filters with capacity unchanged, and the downloaded CSV including a filtered-out task. The supplied browser observations cover creation, reload, overload and mobile overflow. All 22 project tests passed. A separate Node handler check covered edit, cancel, validation, deletion, filter recovery, week moves and CSV Blob contents. Its first run stalled after a rejected Node Web Lock callback, and the run using the app’s single-tab fallback completed. Browser edit, filter and download delivery remain unverified, so the professional and usability scores are null."
+      ]
+    },
+    {
+      "accepted": false,
+      "scores": {
+        "professional": null,
+        "visual": 4.75,
+        "usability": null
+      },
+      "defects": [
+        {
+          "severity": "minor",
+          "description": "The edges of the title and estimate fields are faint against the New task panel.",
+          "evidence": "In the desktop and 390px captures, the field fill and panel are nearly the same white. The CSS gives their boundary 1.47:1 contrast against the panel and 1.50:1 against the field. The placeholder text itself reaches 5.85:1. The visual ratings are 5/5 for hierarchy and typography, 5/5 for spacing and alignment, 4/5 for color and contrast, and 5/5 for desktop and mobile composition. The week heading, aligned person meters and separate editor remain easy to locate in both layouts."
+        },
+        {
+          "severity": "minor",
+          "description": "The estimate field gives inconsistent guidance about its lower bound.",
+          "evidence": "The number input declares a minimum of 0. Its visible label and unit say only “Estimate” and “hrs”. Submitting 0 through the actual form handler correctly preserved the records and focused the estimate field with the message “Enter an estimate greater than 0 and up to 80 hours.” The exclusive lower bound becomes clear only after submission."
+        }
+      ],
+      "requestedChanges": [
+        "Increase the contrast of the editable field boundaries so their outlines are easier to locate on the light panel.",
+        "Show the permitted estimate range alongside the field, associate it with the input, and align the native minimum guidance with the positive-hours rule. Preserve support for positive fractions.",
+        "Complete the parent browser evidence before acceptance. The supplied captures and observations establish creation, persistence after reload, Alex at 30/24 h with a 6 h overload, and a 390px layout without horizontal overflow. All 23 project tests passed. An independent Node run of the app handlers also verified cancellation, stable-ID edits, validation, deletion, week moves, filter recovery and capacity updates. For the remaining interaction evidence, cancel a changed edit and inspect the original row, save an edit and inspect its load, then combine all three filters and verify the weekly load stays fixed. Check the downloaded CSV for its exact header, a filtered-out record, a quoted multiline title and exclusion of the other week. The Node run verified the filename and Blob contents with three weekly records and one visible row. Browser delivery and the edit/filter interactions remain unobserved, so the professional and usability scores are null."
+      ]
+    },
+    {
+      "accepted": false,
+      "scores": {
+        "professional": null,
+        "visual": 4.75,
+        "usability": null
+      },
+      "defects": [
+        {
+          "severity": "minor",
+          "description": "With an unfinished draft, “Add the first task” in a newly selected week can lead to saving in the previous week. The week mismatch is explained only after saving.",
+          "evidence": "An independent Node run of the app.js event handlers started a new draft in W50, switched the view to empty W51, and activated “Add the first task”. The editor retained W50, the form notice was empty, and submitting saved the task in W50. W51 still had zero rows. The post-save notice correctly identified both weeks."
+        },
+        {
+          "severity": "minor",
+          "description": "The search and filter field boundaries are faint beside the more clearly outlined task editor fields.",
+          "evidence": "This is visible in both populated captures. The filter border (#ced5cb) has a 1.39:1 contrast ratio against the page (#f7f6f1), compared with 3.72:1 for editor borders against their panel. The week heading, capacity figures and task controls have a clear reading order. At 390 px, the team summary becomes three aligned person rows and the captured page has no horizontal overflow. Visual subscores were 5 for typography and hierarchy, 5 for spacing and alignment, 4 for color and contrast, and 5 for desktop and mobile composition."
+        }
+      ],
+      "requestedChanges": [
+        "When the empty-week action opens an existing draft for another week, preserve the draft and identify its destination before submission. Give the user a direct way to assign it to the week they just selected.",
+        "Increase the contrast of the resting search and filter outlines so their interactive areas are easier to distinguish.",
+        "Complete the interaction evidence in the parent browser by editing a task, combining filters, checking that weekly load stays fixed, and downloading the selected week's CSV with those filters active. The supplied browser observations verify creation, reload, Alex's 30/24 h overload, and mobile fit. All 24 project tests passed. Independent Node checks exercised the production handlers for edit, cancel, move, done, delete, validation and filtering, and verified the CSV Blob contents and filename with zero matching rows. The first Node probe stalled on Node's Web Lock after a validation exception. The completed probe used the app's existing fallback for environments without Web Locks. Browser evidence for edit, filter and download is still missing, so the professional and usability scores and final acceptance are pending."
+      ]
+    }
+  ]
+}

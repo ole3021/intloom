@@ -1,3 +1,4 @@
+import { downgradeToV13 } from "./fixtures/legacy-data.mjs";
 import assert from "node:assert/strict";
 import { fork, spawn } from "node:child_process";
 import { once } from "node:events";
@@ -47,13 +48,16 @@ test("the HTTP host settles a committed last Step and an accepted cancellation w
   const service = await acquireKernel({ dataDir });
   try {
     assert.equal(
-      (await service.call("result", success)).outcome.value,
+      (await service.call("result", { runId: success.runId })).outcome.value,
       "recorded",
     );
-    const { outcome } = await service.call("result", cancelled);
+    const { outcome } = await service.call("result", {
+      runId: cancelled.runId,
+    });
     assert.equal(outcome.status.reason, "cancelled");
     assert.equal(outcome.error.message, "Review withdrawn");
-    for (const request of [success, cancelled]) {
+    for (const { runId } of [success, cancelled]) {
+      const request = { runId };
       await assert.rejects(
         service.call("resume", request),
         /no failed Workflow Step/,
@@ -80,10 +84,11 @@ test("upgrading an unfinished v11 Workflow with an empty PID list supplies no st
   let request;
   try {
     db.exec(blockTerminalCommit);
-    request = await start();
+    request = { runId: (await start()).runId };
     await assert.rejects(kernel.waitRun(request.runId), /terminal commit held/);
     assert.deepEqual((await kernel.getRun(request.runId)).processes, []);
     await kernel.stop();
+    downgradeToV13(db);
     db.exec(
       "DROP TRIGGER hold_terminal; ALTER TABLE runs DROP COLUMN process_tracking; PRAGMA user_version=11",
     );

@@ -1,8 +1,7 @@
 export { check } from "./check.ts";
 export { build } from "./build.ts";
+export { packageNameIssue } from "./project/read.ts";
 export type {
-  BuildOptions,
-  CheckOptions,
   BuildResult,
   CheckResult,
   CompilerIssue,

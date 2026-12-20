@@ -1,0 +1,5 @@
+Implemented dependency-cycle detection, completion and reopening rules, and validated import/export with atomic replacement and ID-counter preservation. Rejected mutations leave the stored JSON byte-for-byte intact.
+
+All **21 regression tests passed** on Node.js 26.13.0. In the seven-task release example, completing `I0002` moved `I0003` to the front of the `ready` queue in the next CLI process.
+
+Updated the README, `feature-list.json`, and `progress.md`. **25 of 26 features are locally verified.** The runtime record confirms the capability package received the release-readiness request. Archive identity remains unverified because the workspace contains neither the archive nor a comparison digest. Independent acceptance is pending.

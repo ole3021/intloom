@@ -1,0 +1,21 @@
+{
+  "status": "rejected",
+  "recommendedId": null,
+  "reason": "No vendor satisfies the supplied budget and security requirements; recommendation rejected.",
+  "vendors": [
+    {
+      "id": "expensive",
+      "sourceId": "expensive",
+      "annualCost": 3000,
+      "eligible": false,
+      "risks": [
+        "Exceeds the first-year budget."
+      ]
+    }
+  ],
+  "limitations": [
+    "Synthetic experimental data; no external vendor verification.",
+    "Taxes are excluded.",
+    "Costs cover the first year and use the same supplied currency unit."
+  ]
+}

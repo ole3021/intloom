@@ -1,0 +1,139 @@
+{
+  "schema": "intloom-professional-capability-v2-evaluation/1",
+  "caseId": "C",
+  "case_id": "C",
+  "executionType": "independent-deterministic-functional-evaluation",
+  "artifact": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-original-201/project",
+  "generatedAt": "2026-12-10T17:32:04.562Z",
+  "durationMs": 1669,
+  "passed": true,
+  "passedChecks": 19,
+  "totalChecks": 19,
+  "total": 19,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "C01 application loads with clean empty state",
+      "passed": true,
+      "durationMs": 63
+    },
+    {
+      "name": "C02 create tasks with preserved fields",
+      "passed": true,
+      "durationMs": 352
+    },
+    {
+      "name": "C03 capacity and overload based on unfinished tasks",
+      "passed": true,
+      "durationMs": 4
+    },
+    {
+      "name": "C04 other week does not affect visible list or capacity",
+      "passed": true,
+      "durationMs": 33
+    },
+    {
+      "name": "C05 title search is case insensitive",
+      "passed": true,
+      "durationMs": 4
+    },
+    {
+      "name": "C06 conjunctive filters and reset",
+      "passed": true,
+      "durationMs": 61
+    },
+    {
+      "name": "C07 edit task estimate and preserve identity",
+      "passed": true,
+      "durationMs": 68
+    },
+    {
+      "name": "C08 cancel edit without saving",
+      "passed": true,
+      "durationMs": 64
+    },
+    {
+      "name": "C09 completing task releases capacity",
+      "passed": true,
+      "durationMs": 70
+    },
+    {
+      "name": "C10 reload preserves task changes",
+      "passed": true,
+      "durationMs": 26
+    },
+    {
+      "name": "C11 CSV export covers week independent of display filters and escapes values",
+      "passed": true,
+      "durationMs": 89
+    },
+    {
+      "name": "C12 deleting task updates capacity and persists",
+      "passed": true,
+      "durationMs": 108
+    },
+    {
+      "name": "C13 week switching reveals preserved tasks",
+      "passed": true,
+      "durationMs": 15
+    },
+    {
+      "name": "C14 invalid form prevented with visible error",
+      "passed": true,
+      "durationMs": 27
+    },
+    {
+      "name": "C15 invalid estimate prevented",
+      "passed": true,
+      "durationMs": 32
+    },
+    {
+      "name": "C16 semantic labels and keyboard navigation",
+      "passed": true,
+      "durationMs": 13
+    },
+    {
+      "name": "C17 responsive mobile layout and controls",
+      "passed": true,
+      "durationMs": 53
+    },
+    {
+      "name": "C18 no uncaught browser exceptions",
+      "passed": true,
+      "durationMs": 0
+    },
+    {
+      "name": "C19 product README and test command delivered",
+      "passed": true,
+      "durationMs": 1
+    }
+  ],
+  "subprocessInvocations": 0,
+  "commands": [],
+  "evidence": [
+    {
+      "type": "desktop-screenshot",
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-original-201/external-evaluation-baseline-desktop.png"
+    },
+    {
+      "type": "csv-download",
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-original-201/external-evaluation-baseline-export.csv"
+    },
+    {
+      "type": "mobile-screenshot",
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-original-201/external-evaluation-baseline-mobile.png"
+    },
+    {
+      "type": "browser",
+      "engine": "Chromium via Playwright",
+      "executable": "/Applications/Opera.app/Contents/MacOS/Opera",
+      "version": "152.0.7977.120",
+      "pageErrors": []
+    }
+  ],
+  "screenshots": [
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-original-201/external-evaluation-baseline-desktop.png",
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-original-201/external-evaluation-baseline-mobile.png"
+  ],
+  "subjectiveEvaluation": null
+}

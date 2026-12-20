@@ -1,3 +1,4 @@
+import { seal } from "./fixtures/seal.mjs";
 import assert from "node:assert/strict";
 import { fork } from "node:child_process";
 import { once } from "node:events";
@@ -7,7 +8,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { test } from "node:test";
 import { openKernelData } from "../dist/data.js";
 import { openStore } from "../dist/store/sqlite.js";
-import { startServer, RunInterruptedError } from "../dist/index.js";
+import { startServer } from "../dist/diagnostics.js";
+import { RunInterruptedError } from "../dist/index.js";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 
 test("entry failure cancels an abandoned question and preserves the original cause", {
@@ -142,7 +144,7 @@ test("one runtime owns a dataDir; observation closes independently and normal cl
   }
 });
 
-test("stopping the server cancels a package inspection that is waiting in module initialization", {
+test("stopping the server cancels an execution that is waiting in module initialization", {
   timeout: 10_000,
 }, async (t) => {
   let inspectionPid;
@@ -162,10 +164,10 @@ test("stopping the server cancels a package inspection that is waiting in module
     join(directory, "main.js"),
     `
     import { renameSync, writeFileSync } from "node:fs";
-    writeFileSync(${JSON.stringify(`${pidFile}.tmp`)}, String(process.pid));
+    if(process.send){writeFileSync(${JSON.stringify(`${pidFile}.tmp`)}, String(process.pid));
     renameSync(${JSON.stringify(`${pidFile}.tmp`)}, ${JSON.stringify(pidFile)});
     setInterval(() => {}, 1000);
-    await new Promise(() => {});
+    await new Promise(() => {});}
     export default { kind: "code", fn() {} };
   `,
   );
@@ -180,9 +182,9 @@ test("stopping the server cancels a package inspection that is waiting in module
     }
     throw new Error("Inspection did not initialize");
   })();
-  const loading = assert.rejects(kernel.loadLoom({ directory }), {
-    type: "load",
-  });
+  await seal(directory);
+  const { loom } = await kernel.loadLoom({ directory });
+  const { runId } = await kernel.startRun({ loom, input: {} });
   const pid = await initialized;
   inspectionPid = pid;
   const stopping = kernel.stop();
@@ -192,13 +194,15 @@ test("stopping the server cancels a package inspection that is waiting in module
       delay(1_000, false, { ref: false }),
     ]),
     true,
-    "server.stop must settle a pending inspection",
+    "server.stop must settle the pending execution",
   );
-  await loading;
   assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
   const reopened = await startServer({ dataDir });
   try {
-    assert.deepEqual((await reopened.listRuns()).entries, []);
+    assert.equal(
+      (await reopened.getRun(runId)).result.execution.status,
+      "cancelled",
+    );
   } finally {
     await reopened.stop();
   }

@@ -1,0 +1,23 @@
+{
+  "name": "parser-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:38:35.315Z",
+  "duration_ms": 160030,
+  "exit_code": 0,
+  "thread_id": "01a2609b-3a4a-7e31-ba4a-6a82b603f9c9",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 12,
+  "usage": {
+    "input_tokens": 216384,
+    "cached_input_tokens": 188800,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 5914,
+    "reasoning_output_tokens": 2556
+  },
+  "final": "Implemented `parse(query)` in `src/parser.mjs` with the frozen AST shape and grammar checks. Added parser regression tests and set `feature-registry.json` to `{\"modules\":[\"parser\"]}`.\n\nAll 8 tests passed on Node.js 26.13.0. A separate check parsed 10,000 `AND` predicates successfully. Engine and CLI integration remain unverified in this parser-only clone.",
+  "errors": []
+}

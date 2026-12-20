@@ -1,0 +1,10 @@
+{
+  "case_id": "A",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-A-original-01/project",
+  "parallel_agents": 2,
+  "actual_conflict": true,
+  "internal_acceptance": {
+    "passed": true,
+    "exit_code": 0
+  }
+}

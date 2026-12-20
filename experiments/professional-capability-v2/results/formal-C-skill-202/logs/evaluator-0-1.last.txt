@@ -1,0 +1,5 @@
+**Changes requested.** Browsing from W50 to W51 overwrote a draft’s explicitly selected W52 task week. Saving assigned Mei’s 6.5 hours to W51 and left W52 empty. I also reproduced the loss of an unfinished Add form after opening another task and cancelling the edit.
+
+All 13 regression tests passed. Visual quality scored **4.75/5**. Professional and usability scores remain `null` because browser evidence for editing, filtering, and CSV download is incomplete.
+
+[Read the evaluation](./review-0.json)

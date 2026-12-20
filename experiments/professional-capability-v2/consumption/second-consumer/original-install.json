@@ -1,0 +1,14 @@
+{
+  "command": "npm",
+  "args": [
+    "install",
+    "--ignore-scripts",
+    "--no-audit",
+    "--no-fund"
+  ],
+  "cwd": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/original",
+  "exitCode": 0,
+  "durationMs": 192,
+  "stdout": "\nadded 1 package in 141ms\n",
+  "stderr": ""
+}

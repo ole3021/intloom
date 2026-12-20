@@ -1,0 +1,21 @@
+{
+  "accepted": false,
+  "scores": {
+    "professional": null,
+    "visual": 4.75,
+    "usability": null
+  },
+  "defects": [
+    {
+      "severity": "minor",
+      "description": "The edges of editable fields are hard to distinguish from the paper background, particularly around the assignment title and search boxes.",
+      "evidence": "Both desktop and mobile captures show this. The #c6c9bc field border in style.css has 1.54:1 contrast against the page and 1.62:1 against the editor panel. The visual subscores are 5 for hierarchy and typography, 5 for spacing and alignment, 4 for color and contrast, and 5 for composition. The desktop ledger and editor align side by side. At 390px the controls stack cleanly, with no observed horizontal overflow. Alex’s overload is legible in both sizes as 30 / 24 h and 6 h over capacity."
+    }
+  ],
+  "requestedChanges": [
+    "Darken the default field outlines enough to give them at least 3:1 contrast against the page and editor panel.",
+    "Complete the parent browser evidence before acceptance. The captures establish creation, reload, overload feedback and mobile fit. Record editing and cancelling a saved assignment, combining and clearing filters, and downloading a CSV while one assignment is hidden. Inspect the downloaded rows and the capacity total. The professional and usability scores are pending these interactions.",
+    "Include one invalid estimate followed by a corrected save in the same browser session. The Node 26.13.0 handler check stalled after validation threw inside a native Web Locks callback. An isolated Node probe also found the lock held after rejection. The app’s fallback path recovered from invalid input. Browser recovery remains unverified.",
+    "Record a filtered duplicate into an occupied next week across the year boundary. All 15 project tests passed. Independent Node checks exercised the shipped handlers with an in-memory DOM and verified edit, cancel, delete, combined filters, capacity, CSV bytes and filename, fresh planned copies, preserved destination work, a second duplication and an empty source. An independent calendar check verified 20,871 consecutive ISO week transitions. The outstanding check is the interaction in the browser."
+  ]
+}

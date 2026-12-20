@@ -1,0 +1,172 @@
+{
+  "trial_id": "formal-B-original-02",
+  "cohort": "initial-baseline",
+  "package_version": null,
+  "package_sha256": null,
+  "group_id": "original",
+  "case_id": "B",
+  "repetition": 2,
+  "opaque_id": "606bd870c76b4864",
+  "status": "completed",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T18:47:36.274Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-606bd870c76b4864-3lPAln",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": [],
+    "fileModes": [
+      {
+        "path": ".gitignore",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "feature-list.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "init.sh",
+        "original_mode": "0755",
+        "readonly_copy_mode": "0555",
+        "original_executable": true
+      },
+      {
+        "path": "package.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "progress.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "README.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/cli.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/graph.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/issues.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/json.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/store.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/validation.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/cli.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/core.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/graph.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/helpers.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/scaffold.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/snapshots.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/storage.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      }
+    ]
+  },
+  "agent_session": {
+    "name": "independent-review",
+    "model_requested": "gpt-6.2-astra",
+    "model_version": null,
+    "reasoning_effort": "xhigh",
+    "execution_type": "real_model",
+    "started_at": "2026-12-10T18:47:36.282Z",
+    "duration_ms": 87225,
+    "exit_code": 0,
+    "thread_id": "01a26148-469e-76c3-b640-571884ca256a",
+    "completed_turns": 1,
+    "model_requests": null,
+    "tool_calls": 29,
+    "usage": {
+      "input_tokens": 302630,
+      "cached_input_tokens": 261120,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2919,
+      "reasoning_output_tokens": 807
+    },
+    "final": "Wrote and validated [assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-606bd870c76b4864-3lPAln/assessment.json). All 24 supplied independent checks passed. The review found two minor issues: unclear retry guidance after a storage error and a regression test that requires an unspecified export order.\n\nThe product was neither executed nor modified.",
+    "errors": []
+  },
+  "model_actual_evidence": "The Codex exec JSON event protocol did not expose an actual served model or version; only the requested model is confirmed.",
+  "product_unchanged": true,
+  "assessment_path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/606bd870c76b4864.json",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 4,
+    "regression_tests": 4
+  },
+  "critical_defect_count": 0,
+  "finished_at": "2026-12-10T18:49:03.511Z"
+}

@@ -1,0 +1,390 @@
+import { useRef, useState } from "react";
+import { useTerminalDimensions } from "@opentui/react";
+import type { LoomListEntry } from "@intloom/kernel";
+import { describeError } from "../../i18n/common.ts";
+import { fieldGroups } from "../../operations/fields.ts";
+import {
+  SubmissionUnknownError,
+  type Loaded,
+} from "../../operations/workspace.ts";
+import { color, Footer, Line, useSingleKey } from "../ui/chrome.tsx";
+import { canStart, createDraft } from "../setup/inputs.ts";
+import { t } from "../ui/messages.ts";
+import { move, plain, slot } from "../session/model.ts";
+import type { Navigation } from "../navigation.ts";
+import { useRead } from "../read.ts";
+import { useModelStatus } from "../settings/data.ts";
+
+export function loomLabel(entry: LoomListEntry) {
+  return entry.status === "available" ? entry.name : entry.packageName;
+}
+export function loomDescription(entry: LoomListEntry) {
+  return entry.status === "available"
+    ? (entry.description ?? entry.packageName)
+    : entry.error.message;
+}
+function Description({ loaded }: { loaded: Loaded }) {
+  const groups = fieldGroups(loaded.input);
+  return (
+    <scrollbox
+      focused
+      flexGrow={1}
+      minHeight={0}
+      scrollX={false}
+      contentOptions={{ gap: 1 }}
+    >
+      <Line fg={color.focus}>
+        {`${loaded.name}  v${loaded.loom.version}  ·  ${loaded.entryKind}`}
+      </Line>
+      <text fg={color.ink} wrapMode="char">
+        {loaded.description ?? loaded.loom.name}
+      </text>
+      <text fg={color.muted} wrapMode="char">
+        {loaded.loom.name +
+          "  ·  " +
+          loaded.loom.source +
+          "\n" +
+          loaded.loom.directory}
+      </text>
+      <text fg={color.ink} wrapMode="char">
+        {t.inputs +
+          "\n" +
+          (groups.length
+            ? groups
+                .map(
+                  (fields) =>
+                    fields
+                      .map(
+                        (field) =>
+                          (field.label ?? field.key) +
+                          (field.required ? " *" : "") +
+                          "  " +
+                          field.kind +
+                          "  " +
+                          field.description,
+                      )
+                      .join("\n") || t.noInput,
+                )
+                .join(`\n${t.or}\n`)
+            : t.json)}
+      </text>
+      <text fg={color.ink} wrapMode="char">
+        {t.workDir +
+          "   " +
+          ("path" in loaded.workDir
+            ? loaded.workDir.path
+            : loaded.workDir.source === "required"
+              ? t.required
+              : t.defaultDir)}
+      </text>
+      {loaded.permissions.length > 0 && (
+        <text fg={color.muted} wrapMode="char">
+          {`${t.permissions}  ${JSON.stringify(loaded.permissions)}`}
+        </text>
+      )}
+      {loaded.requiredModels.length > 0 && (
+        <Line>{`${t.models}   ${loaded.requiredModels.join(", ")}`}</Line>
+      )}
+      {loaded.missingModels.length > 0 && (
+        <text fg={color.pending} wrapMode="char">
+          {t.missingModels +
+            "  " +
+            loaded.missingModels.join(", ") +
+            "\n" +
+            t.modelsKey}
+        </text>
+      )}
+      <Line>{canStart(loaded) ? t.direct : t.startSetup}</Line>
+    </scrollbox>
+  );
+}
+export function Explorer({
+  nav,
+  initial,
+}: {
+  nav: Navigation;
+  initial: Loaded | undefined;
+}) {
+  const { api, projectDir } = nav;
+  const { height } = useTerminalDimensions();
+  const [query, setQuery] = useState("");
+  const [index, setIndex] = useState(0);
+  const [mode, setMode] = useState<"list" | "search" | "details" | "help">(
+    initial ? "details" : "search",
+  );
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const lock = useRef(false);
+  const installed = useRead(
+    "looms",
+    initial ? undefined : () => api.listLooms(projectDir),
+  );
+  const entries = installed.data ?? [];
+  const matches = entries.filter((item) =>
+    [loomLabel(item), loomDescription(item), item.packageName]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  );
+  const item = matches[index];
+  const searching = mode === "search";
+  const details = mode === "details";
+  const help = mode === "help";
+  const page = Math.max(1, Math.floor((height - 8) / 3));
+  const offset = slot(index, matches.length, page);
+  function load(name: string) {
+    return api.loadLoom({ name, ...(projectDir && { projectDir }) });
+  }
+  const preview = useRead(
+    item?.packageName ?? "",
+    details && item?.status === "available"
+      ? () => load(item.packageName)
+      : undefined,
+  );
+  const updated = useModelStatus(initial, api);
+  const loaded = updated.loaded ?? preview.data;
+  const modelKey = loaded
+    ? !!loaded.requiredModels.length
+    : item?.status === "available";
+  async function launch() {
+    if (lock.current) return;
+    if (item?.status === "unavailable") {
+      setMessage(item.error.message);
+      return;
+    }
+    if (!loaded && !item) return;
+    lock.current = true;
+    setBusy(true);
+    setMessage("");
+    let target = loaded;
+    try {
+      if (!target && item) target = await load(item.packageName);
+      if (!target) return;
+      if (!canStart(target) || nav.drafts.has(createDraft(target).id))
+        return nav.setup(target);
+      const { runId } = await api.startRun(target, { input: {}, envNames: [] });
+      nav.started(runId);
+    } catch (error) {
+      const text =
+        error instanceof SubmissionUnknownError
+          ? error.describe(t.unknown)
+          : describeError(error);
+      if (target)
+        nav.setup(target, undefined, {
+          message: text,
+          unknown: error instanceof SubmissionUnknownError,
+        });
+      else setMessage(text);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+      if (searching) setMode("list");
+    }
+  }
+  useSingleKey((key) => {
+    if (busy) return;
+    const name = key.name;
+    if (help) {
+      if (name === "escape" || key.sequence === ".")
+        setMode(initial ? "details" : "list");
+      return;
+    }
+    if (name === "escape") {
+      key.preventDefault();
+      setMessage("");
+      if (initial) nav.back();
+      else if (details) setMode("list");
+      else if (searching || query) {
+        setQuery("");
+        setIndex(0);
+        setMode("list");
+      } else nav.back();
+      return;
+    }
+    if (installed.error) {
+      if (name === "return") installed.refresh();
+      return;
+    }
+    if (item && (name === "tab" || (!searching && ["[", "]"].includes(name)))) {
+      key.preventDefault();
+      setMode(details ? "list" : "details");
+      return;
+    }
+    if (searching) {
+      if (name === "down" && item) {
+        key.preventDefault();
+        setMode("list");
+      }
+      return;
+    }
+    if (name === "m" && modelKey) {
+      if (loaded) nav.models({ loom: loaded.loom });
+      else if (item)
+        nav.models({
+          name: item.packageName,
+          ...(projectDir && { projectDir }),
+        });
+      return;
+    }
+    if (name === "return") {
+      key.preventDefault();
+      void launch();
+      return;
+    }
+    if (key.sequence === "/" && !initial) {
+      key.preventDefault();
+      setMode("search");
+      return;
+    }
+    if (key.sequence === ".") {
+      setMode("help");
+      return;
+    }
+    if (!details && move(name, page)) {
+      setIndex(
+        Math.max(0, Math.min(matches.length - 1, index + move(name, page))),
+      );
+      setMessage("");
+    }
+  });
+  const error = installed.error || preview.error || updated.error || message;
+  return (
+    <>
+      {!initial && (
+        <box height={1} flexShrink={0} flexDirection="row">
+          <text fg={searching ? color.focus : color.muted}>
+            {`${t.find}  `}
+          </text>
+          <input
+            value={query}
+            focused={searching && !busy && !installed.error}
+            onInput={(v) => {
+              setQuery(v);
+              setIndex(0);
+            }}
+            onSubmit={() => void launch()}
+            flexGrow={1}
+            placeholder={searching ? t.loomPrompt : t.search}
+            textColor={color.ink}
+            focusedTextColor={color.ink}
+            focusedBackgroundColor={color.canvas}
+            cursorColor={color.focus}
+            placeholderColor={color.muted}
+          />
+        </box>
+      )}
+      <Line fg={color.muted}>
+        {projectDir ?? t.looms}
+        {installed.data ? `   ${matches.length} / ${entries.length}` : ""}
+      </Line>
+      {help ? (
+        <scrollbox focused flexGrow={1}>
+          <Line>{t.help}</Line>
+          <text fg={color.muted} wrapMode="char">
+            {[
+              t.searchHint,
+              t.loomHelp,
+              t.modelsKey,
+              t.direct,
+              t.startSetup,
+            ].join("\n\n")}
+          </text>
+        </scrollbox>
+      ) : details && loaded ? (
+        <Description loaded={loaded} />
+      ) : (
+        <box flexGrow={1} minHeight={0} marginTop={1} gap={1} overflow="hidden">
+          {details ? (
+            <Line>
+              {item?.status === "unavailable"
+                ? item.error.message
+                : preview.error
+                  ? ""
+                  : t.loading}
+            </Line>
+          ) : matches.length ? (
+            matches.slice(offset, offset + page).map((entry) => {
+              const active = item === entry;
+              return (
+                <box
+                  key={entry.packageName}
+                  height={2}
+                  flexShrink={0}
+                  backgroundColor={active ? color.surface : color.canvas}
+                  paddingX={1}
+                >
+                  <box height={1} flexDirection="row">
+                    <text
+                      fg={active ? color.focus : color.ink}
+                      flexGrow={1}
+                      minWidth={0}
+                      wrapMode="none"
+                      truncate
+                    >
+                      <strong>
+                        {(active ? "› " : "  ") + plain(loomLabel(entry))}
+                      </strong>
+                    </text>
+                    <Line fg={color.muted}>
+                      {entry.status === "available"
+                        ? `v${entry.version}`
+                        : t.unavailable}
+                    </Line>
+                  </box>
+                  <Line fg={color.muted}>
+                    {`  ${plain(loomDescription(entry))}`}
+                  </Line>
+                </box>
+              );
+            })
+          ) : (
+            !error && (
+              <Line>
+                {installed.data
+                  ? entries.length
+                    ? t.noMatches
+                    : t.noLooms
+                  : t.loading}
+              </Line>
+            )
+          )}
+        </box>
+      )}
+      {error && (
+        <text fg={color.failed} maxHeight={3}>
+          {error}
+        </text>
+      )}
+      <Footer
+        navigationEnabled={!searching && !help && !busy}
+        hints={
+          help
+            ? [t.back, t.scroll, t.close]
+            : busy
+              ? [t.busy]
+              : installed.error
+                ? [t.retry, t.back]
+                : searching
+                  ? [t.goList, t.startKey, t.tabDetails, t.back]
+                  : details
+                    ? [
+                        t.startKey,
+                        ...(modelKey ? [t.modelsKey] : []),
+                        t.back,
+                        t.scroll,
+                        t.more,
+                      ]
+                    : [
+                        t.startKey,
+                        ...(modelKey ? [t.modelsKey] : []),
+                        t.search,
+                        t.tabDetails,
+                        t.select,
+                        t.back,
+                        t.more,
+                      ]
+        }
+      />
+    </>
+  );
+}

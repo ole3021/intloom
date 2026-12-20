@@ -1,11 +1,11 @@
 ---
 name: loom-authoring
-description: Develop and review IntLoom Loom packages. Use when creating, changing, checking or reviewing Loom package metadata, declarations, Code, Agent, Workflow, schemas, resources or user-facing documentation.
+description: Develop and review Intloom Loom packages. Use when creating, changing, checking or reviewing Loom package metadata, declarations, Code, Agent, Workflow, schemas, resources or user-facing documentation.
 license: Apache-2.0
-compatibility: Requires access to these reference files, a supported Node.js runtime, a package manager and compatible IntLoom SDK/CLI/Kernel versions. Read references/status.md before executing examples.
+compatibility: Requires access to these reference files, a supported Node.js runtime, a package manager and compatible Intloom SDK/CLI/Kernel versions. Read references/status.md before executing examples.
 ---
 
-# Author an IntLoom Loom
+# Author an Intloom Loom
 
 This is a coding-agent workflow, not a runtime Agent definition or a Skill that every Loom must include. Follow the user's scope and the repository's instructions. This file grants no permission to install globally, publish, change accounts, commit or push.
 
@@ -32,7 +32,7 @@ Check the installed SDK declarations and CLI/Kernel support against the status r
 
 Use Code for ordinary business logic, Agent for model work and Workflow for orchestration. Keep helpers inside the owning execution. Do not add an Agent/Skill, extra tools, schemas or demonstration scripts solely to show framework features.
 
-Declare public input in the entry source: export `inputSchema` for Code or Agent, or pass it to `workflow(schema)`. Select an optional package input adapter with `fromEntryInput` in `loom.yaml`. Return Code business values directly; adapt Workflow results at Step boundaries. Leave host model/framework binding and runtime facts to Kernel.
+Use `entry({ exec, inputSchema, fromEntryInput })` to keep the public schema, optional adapter and target together. For a Workflow, put the schema on `workflow(schema)` so the Steps infer the public input. Declare each boundary once. Return Code business values directly and adapt Workflow results at Step boundaries. Leave host model/framework binding and runtime facts to Kernel.
 
 Before Agent or Workflow work, read their agreed semantics and unresolved interface boundaries. Do not invent construction functions, callback signatures, error envelopes or compiled-manifest fields that are not finalized.
 

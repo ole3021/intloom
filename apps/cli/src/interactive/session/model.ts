@@ -1,0 +1,88 @@
+import { basename } from "node:path";
+import { stripVTControlCharacters } from "node:util";
+import type { RunState } from "@intloom/kernel";
+import type { Row } from "../../operations/workspace.ts";
+import { t } from "../ui/messages.ts";
+
+export function plain(value: string) {
+  return stripVTControlCharacters(value).replaceAll(/\p{Cc}/gu, " ");
+}
+export function project({ loom }: Row | RunState) {
+  return "projectDir" in loom ? loom.projectDir : undefined;
+}
+export function title(row: Row | RunState) {
+  const dir = project(row);
+  return plain(
+    dir
+      ? basename(dir)
+      : `${row.displayName ?? row.loom.name} · ${row.runId.slice(0, 8)}`,
+  );
+}
+export function pending(state: Row["state"]) {
+  return state?.phase === "running" &&
+    state.status.kind === "open" &&
+    !state.interruption
+    ? state.questions
+    : [];
+}
+
+export function matchingQuestions(row: Row) {
+  const questions = pending(row.state);
+  const hits = row.hits;
+  if (!hits?.length || hits.some((h) => h.source === "run")) return questions;
+  return questions.filter((q) =>
+    hits.some((h) => h.source === "question" && h.questionId === q.questionId),
+  );
+}
+
+export function status(row: Row | RunState) {
+  if (row.status.kind === "ended") return t[row.status.reason];
+  const state = "questions" in row ? row : row.state;
+  if (state?.interruption) return t.interrupted;
+  const questions = pending(state);
+  if (questions.length) return `${t.pending} ${questions.length}`;
+  return t[row.phase];
+}
+
+export const scopes = ["all", "pending", "active", "failed", "ended"] as const;
+export type Scope = (typeof scopes)[number];
+export function inScope(row: Row, scope: Scope) {
+  switch (scope) {
+    case "pending":
+      return matchingQuestions(row).length > 0;
+    case "active":
+      return row.status.kind === "open" && !pending(row.state).length;
+    case "failed":
+      return row.status.kind === "ended" && row.status.reason === "failed";
+    case "ended":
+      return row.status.kind === "ended";
+    case "all":
+      return true;
+  }
+}
+export function slot(index: number, count: number, visible: number) {
+  return Math.max(
+    0,
+    Math.min(count - visible, index - Math.floor(visible / 2)),
+  );
+}
+export function move(key: string, page = 5) {
+  switch (key) {
+    case "up":
+    case "k":
+      return -1;
+    case "down":
+    case "j":
+      return 1;
+    case "pageup":
+      return -page;
+    case "pagedown":
+      return page;
+    case "home":
+      return -Infinity;
+    case "end":
+      return Infinity;
+    default:
+      return 0;
+  }
+}

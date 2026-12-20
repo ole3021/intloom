@@ -1,0 +1,23 @@
+{
+  "name": "independent-review",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T18:57:53.408Z",
+  "duration_ms": 71300,
+  "exit_code": 0,
+  "thread_id": "01a26151-b179-7763-8f2d-52fc847221fa",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 18,
+  "usage": {
+    "input_tokens": 387369,
+    "cached_input_tokens": 341632,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2435,
+    "reasoning_output_tokens": 204
+  },
+  "final": "[assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-d29c9c2882b84185-nHgibx/assessment.json) was written and validated. Professional quality, visual quality, and usability each scored **4/5**.\n\nAll 19 supplied browser checks passed. The main issue found in source review was that switching to another task while editing silently discards unsaved changes.",
+  "errors": []
+}

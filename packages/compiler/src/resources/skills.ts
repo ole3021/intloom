@@ -1,5 +1,5 @@
 import type { CompilerIssue } from "../contracts.ts";
-import { readFile, realpath } from "node:fs/promises";
+import { readFile, readdir, realpath } from "node:fs/promises";
 import { basename, join, relative, resolve } from "node:path";
 import {
   type SkillMetadata,
@@ -22,10 +22,18 @@ export async function collectSkills(
       const directory = resolve(root, path);
       const file = join(directory, "SKILL.md");
       try {
-        if (!isWithin(await realpath(root), await realpath(file)))
-          throw new Error("Skill must be inside the Loom package");
         let skill = skills.get(directory);
         if (!skill) {
+          if (
+            !isWithin(root, directory) ||
+            (await realpath(directory)) !== directory ||
+            !(await readdir(directory, { withFileTypes: true })).some(
+              (entry) => entry.name === "SKILL.md" && entry.isFile(),
+            )
+          )
+            throw new Error(
+              "Expected a Skill directory inside the Loom with a regular file named SKILL.md",
+            );
           const text = await readFile(file, "utf8");
           const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
           if (!match)
@@ -62,6 +70,8 @@ export async function collectSkills(
           code: "INVALID_SKILL",
           file,
           message: error instanceof Error ? error.message : String(error),
+          suggestion:
+            "Check the selected Skill directory, the exact name SKILL.md and its YAML frontmatter. Use regular files without symbolic links.",
         });
       }
     }

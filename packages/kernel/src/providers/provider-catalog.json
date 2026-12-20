@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 2,
+  "revision": 3,
+  "providers": {
+    "openai_subscription": {
+      "name": "OpenAI · ChatGPT Subscription",
+      "fields": {
+        "authMethod": { "type": "string", "fixed": "chatgpt_oauth" },
+        "baseUrl": { "type": "url", "fixed": "https://api.openai.com/v1" },
+        "protocol": { "type": "string", "fixed": "responses" }
+      },
+      "catalog": {
+        "source": "account",
+        "allowManualIds": false,
+        "modelsByProtocol": {
+          "responses": {
+            "gpt-6.1-sol": {
+              "name": "GPT-6.1 Sol",
+              "capabilities": {
+                "tools": true,
+                "json": true,
+                "toolsWithJson": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "openai_api_key": {
+      "name": "OpenAI · API Key",
+      "fields": {
+        "authMethod": { "type": "string", "fixed": "api_key" },
+        "baseUrl": { "type": "url", "fixed": "https://api.openai.com/v1" },
+        "protocol": {
+          "type": "string",
+          "choices": ["responses", "chat_completions"],
+          "default": "responses",
+          "advanced": true
+        },
+        "organizationId": {
+          "type": "string",
+          "required": false,
+          "advanced": true
+        },
+        "projectId": { "type": "string", "required": false, "advanced": true }
+      },
+      "catalog": {
+        "source": "shared",
+        "allowManualIds": true,
+        "modelsByProtocol": {
+          "responses": {
+            "gpt-6.1-sol": {
+              "name": "GPT-6.1 Sol",
+              "capabilities": {
+                "tools": true,
+                "json": true,
+                "reasoning": true
+              },
+              "limits": {
+                "contextWindowTokens": 1050000,
+                "maxOutputTokens": 128000
+              },
+              "parameters": {
+                "reasoningEffort": {
+                  "choices": ["low", "medium", "high", "xhigh", "max"],
+                  "default": "medium"
+                }
+              }
+            },
+            "gpt-5.4": {
+              "name": "GPT-5.4",
+              "capabilities": {
+                "tools": true,
+                "json": true,
+                "reasoning": true
+              },
+              "limits": {
+                "contextWindowTokens": 1050000,
+                "maxOutputTokens": 128000
+              },
+              "parameters": {
+                "reasoningEffort": {
+                  "choices": ["none", "low", "medium", "high", "xhigh"],
+                  "default": "none"
+                }
+              }
+            },
+            "gpt-5.4-mini": {
+              "name": "GPT-5.4 mini",
+              "capabilities": {
+                "tools": true,
+                "json": true,
+                "reasoning": true
+              },
+              "limits": {
+                "contextWindowTokens": 400000,
+                "maxOutputTokens": 128000
+              },
+              "parameters": {
+                "reasoningEffort": {
+                  "choices": ["none", "low", "medium", "high", "xhigh"],
+                  "default": "none"
+                }
+              }
+            }
+          },
+          "chat_completions": {
+            "gpt-6.1-sol": {
+              "name": "GPT-6.1 Sol",
+              "capabilities": {
+                "tools": false,
+                "toolsWithJson": false,
+                "reasoning": true
+              },
+              "limits": {
+                "contextWindowTokens": 1050000,
+                "maxOutputTokens": 128000
+              },
+              "parameters": {
+                "reasoningEffort": {
+                  "choices": ["low", "medium", "high", "xhigh", "max"],
+                  "default": "medium"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "deepseek_api_key": {
+      "name": "DeepSeek · API Key",
+      "fields": {
+        "authMethod": { "type": "string", "fixed": "api_key" },
+        "baseUrl": { "type": "url", "fixed": "https://api.deepseek.com" },
+        "protocol": { "type": "string", "fixed": "responses" }
+      },
+      "catalog": {
+        "source": "shared",
+        "allowManualIds": true,
+        "modelsByProtocol": {
+          "responses": {
+            "deepseek-flash": {
+              "name": "DeepSeek V4.1 Flash",
+              "capabilities": {
+                "tools": true,
+                "json": true,
+                "reasoning": true
+              },
+              "limits": {
+                "contextWindowTokens": 1048576,
+                "maxOutputTokens": 393216
+              },
+              "parameters": {
+                "reasoningEffort": {
+                  "choices": ["none", "low", "high", "max"],
+                  "default": "high"
+                }
+              }
+            },
+            "deepseek-v4-pro": {
+              "name": "DeepSeek V4 Pro",
+              "capabilities": {
+                "tools": true,
+                "json": true,
+                "reasoning": true
+              },
+              "limits": {
+                "contextWindowTokens": 1048576,
+                "maxOutputTokens": 393216
+              },
+              "parameters": {
+                "reasoningEffort": {
+                  "choices": ["none", "low", "high", "max"],
+                  "default": "high"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "groq_api_key": {
+      "name": "Groq · API Key",
+      "fields": {
+        "authMethod": { "type": "string", "fixed": "api_key" },
+        "baseUrl": { "type": "url", "fixed": "https://api.groq.com/openai/v1" },
+        "protocol": { "type": "string", "fixed": "chat_completions" }
+      },
+      "catalog": {
+        "source": "shared",
+        "allowManualIds": true,
+        "modelsByProtocol": {
+          "chat_completions": {
+            "openai/gpt-oss-120b": {
+              "name": "GPT-OSS 120B",
+              "capabilities": {
+                "tools": true,
+                "json": true,
+                "reasoning": true
+              },
+              "limits": {
+                "contextWindowTokens": 131072,
+                "maxOutputTokens": 65536
+              },
+              "parameters": {
+                "reasoningEffort": { "choices": ["low", "medium", "high"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "openai_compatible": {
+      "name": "OpenAI Compatible",
+      "fields": {
+        "baseUrl": { "type": "url", "required": true },
+        "authMethod": {
+          "type": "string",
+          "choices": ["api_key", "none"],
+          "default": "api_key"
+        },
+        "protocol": {
+          "type": "string",
+          "choices": ["chat_completions", "responses"],
+          "default": "chat_completions"
+        }
+      },
+      "catalog": {
+        "source": "manual",
+        "allowManualIds": true,
+        "modelsByProtocol": {}
+      }
+    }
+  }
+}

@@ -2,18 +2,22 @@ import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import type { CompilerIssue } from "./contracts.ts";
 import { inspect, type Inspection } from "./components/inspect.ts";
-import { checkImports, compile, emittedModules } from "./typescript.ts";
-import { checkDeclarations } from "./declarations.ts";
+import { compile, emittedModules } from "./typescript/program.ts";
+import { checkImports } from "./typescript/imports.ts";
+import { checkDeclarations } from "./typescript/declarations.ts";
 import { createPackage } from "./output/manifest.ts";
+import { inventory } from "./output/inventory.ts";
 import { packagePath } from "./project/resolve.ts";
 import { collectResources } from "./resources/collect.ts";
-import type { SourcePackage } from "./resolve.ts";
+import type { SourcePackage } from "./project/source.ts";
 export interface SourceAnalysis extends Inspection {
   entryKind: NonNullable<Inspection["entryKind"]>;
+  definition: NonNullable<Inspection["definition"]>;
   modules: string[];
   sourceFiles: Map<string, string>;
   resources: string[];
   copied: Set<string>;
+  initialFiles: Awaited<ReturnType<typeof inventory>>;
 }
 export async function analyzeSource(
   project: SourcePackage,
@@ -23,17 +27,8 @@ export async function analyzeSource(
   const diagnostics: CompilerIssue[] = [];
   const stage = join(scratch, "package");
   await mkdir(stage);
-  const compiled = await compile(
-    project,
-    scratch,
-    stage,
-    entry,
-    agent,
-    fromEntryInput,
-    diagnostics,
-  );
-  if (!compiled) return { issues: diagnostics };
-  const declarationSources = compiled.declarations;
+  await compile(project, scratch, stage, diagnostics);
+  if (diagnostics.length) return { issues: diagnostics };
   await rm(join(stage, basename(scratch)), { recursive: true, force: true });
   const modules = await emittedModules(stage);
   const sourceFiles = new Map<string, string>();
@@ -61,24 +56,6 @@ export async function analyzeSource(
     (name) =>
       name === "README.md" || /^licen[cs]e(?:\.(?:md|txt))?$/i.test(name),
   );
-  for (const declaration of declarationSources) {
-    const module = join(
-      stage,
-      declaration.replace(/\.d\.mts$/, ".mjs").replace(/\.d\.ts$/, ".js"),
-    );
-    const source = sourceFiles.get(module);
-    // JavaScript consumers use the authored sidecar, not TypeScript's inference.
-    if (source && /\.(?:js|mjs)$/.test(source))
-      await rm(join(stage, declaration), { force: true });
-  }
-  await collectResources(
-    root,
-    stage,
-    declarationSources,
-    excluded,
-    diagnostics,
-    copied,
-  );
   const resources = await collectResources(
     root,
     stage,
@@ -100,17 +77,15 @@ export async function analyzeSource(
       module.replace(/\.mjs$/, ".d.mts").replace(/\.js$/, ".d.ts"),
       source,
     );
-  for (const local of declarationSources)
-    declarations.set(join(stage, local), join(root, local));
-  await checkDeclarations(
+  const publicTypes = await checkDeclarations(
     project,
     stage,
     metadata.exports["."].types,
     declarations,
-    compiled.explanation,
     diagnostics,
   );
-  if (diagnostics.length) return { issues: diagnostics };
+  if (!publicTypes) return { issues: diagnostics };
+  const initialFiles = await inventory(stage);
   const inspected = await inspect(stage, scratch, modules, {
     entry,
     agent,
@@ -122,15 +97,21 @@ export async function analyzeSource(
         ? { ...item, file: sourceFiles.get(item.file) ?? item.file }
         : item,
     );
-  if (!inspected.entryKind || diagnostics.length)
+  if (!inspected.entryKind || !inspected.definition || diagnostics.length)
     return { issues: diagnostics };
+  if (inspected.inputSchemaOwner) {
+    await publicTypes.checkInputSchema(inspected.inputSchemaOwner);
+    if (diagnostics.length) return { issues: diagnostics };
+  }
   return {
     analysis: {
       ...inspected,
       entryKind: inspected.entryKind,
+      definition: inspected.definition,
       modules,
       sourceFiles,
       copied,
+      initialFiles,
       resources,
     },
   };

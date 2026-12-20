@@ -1,0 +1,5 @@
+[review-1.json](./review-1.json) records **acceptance withheld pending browser evidence**. All 15 project tests passed. Independent Node checks verified filtered export, ISO-year rollover, and preservation of existing work during duplication.
+
+**Visual quality scored 4.75/5.** The desktop and mobile layouts are clear. Field outlines have low contrast against their backgrounds.
+
+Professional and usability scores remain `null`. The supplied browser captures establish creation, reload, and overload feedback. Editing, filtering, CSV download, duplication, and recovery after invalid input still need browser verification.

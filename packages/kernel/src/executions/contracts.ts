@@ -1,4 +1,5 @@
 import {
+  agentPurposeSchema,
   loomIdSchema,
   packageIdentitySchema,
   compiledToolSchema,
@@ -9,6 +10,8 @@ import {
   type LoomInfo,
   type PackageIdentity,
 } from "@intloom/loom-sdk/framework";
+import { effortPlanEntrySchema } from "../protocol/effort.ts";
+import { effortSchema, modelRefSchema } from "../providers/contracts.ts";
 import { z } from "zod";
 import { loomErrorDataSchema } from "../errors.ts";
 import {
@@ -58,12 +61,13 @@ export interface ExeMetadata {
 export const agentRequestSchema = z.strictObject({
   prompt: z.string(),
   instructions: z.string(),
-  model: z.string().optional(),
   tools: z
     .array(compiledToolSchema.extend({ description: z.string().trim().min(1) }))
     .optional(),
 });
-export type AgentRequest = z.infer<typeof agentRequestSchema>;
+export type AgentRequest = z.infer<typeof agentRequestSchema> & {
+  readonly model?: string;
+};
 
 export const agentToolInvocationSchema = z.strictObject({
   exeId: exeIdSchema,
@@ -106,27 +110,36 @@ export type AgentToolCall = {
 
 const count = z.number().int().nonnegative().optional();
 export const agentFactsSchema = z.strictObject({
+  effort: effortPlanEntrySchema
+    .extend({
+      requested: effortSchema.optional(),
+      reported: effortSchema.optional(),
+    })
+    .optional(),
+  modelRef: modelRefSchema.optional(),
+  modelPurpose: agentPurposeSchema.optional(),
   model: z.string(),
   usage: z
     .strictObject({
       inputTokens: count,
       outputTokens: count,
+      reasoningTokens: count,
       totalTokens: count,
     })
     .optional(),
 });
 export type AgentFacts = z.infer<typeof agentFactsSchema>;
+export type AgentObservation = Pick<AgentFacts, "model" | "usage"> & {
+  reportedEffort?: string;
+};
 export type AgentAdapter = (
   request: AgentRequest,
   signal: AbortSignal,
   invokeTool?: AgentToolInvoker,
-  recordReceipt?: (facts: AgentFacts) => void,
-) => Promise<{ text: string; facts: AgentFacts }>;
+  recordReceipt?: (facts: AgentObservation) => void,
+) => Promise<{ text: string; facts: AgentObservation }>;
 
-export type ExeAssociation =
-  | { mode: "run"; runId: string }
-  | { mode: "chat" }
-  | { mode: "patch"; runId: string; patchId: string };
+export type ExeAssociation = { mode: "run"; runId: string };
 
 export interface CompleteExe {
   readonly result: ExeResult;
@@ -163,6 +176,8 @@ export type ExeRecord = ExeAssociation & {
   readonly completion?: ExeCompletion;
 };
 
+export type RunExecution = ExeRecord;
+
 export interface ExeQuery extends PageOptions {
   readonly loomId?: string;
   readonly runId?: string;
@@ -173,6 +188,6 @@ export interface ExeQuery extends PageOptions {
 export const exeQuerySchema = pageOptionsSchema.extend({
   loomId: loomIdSchema.optional(),
   runId: exeIdSchema.optional(),
-  mode: z.enum(["chat", "run", "patch"]).optional(),
+  mode: z.literal("run").optional(),
   status: z.enum(["recorded", "succeeded", "failed", "cancelled"]).optional(),
 });

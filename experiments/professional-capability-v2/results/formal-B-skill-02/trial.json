@@ -1,0 +1,92 @@
+{
+  "id": "formal-B-skill-02",
+  "case_id": "B",
+  "group_id": "skill",
+  "repetition": 2,
+  "execution_type": "real_model",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T16:59:06.234Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-skill-02/project",
+  "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-skill",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 1,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": {
+    "injected": true,
+    "kind": "SIGKILL_live_processes",
+    "at": "2026-12-10T17:10:08.402Z",
+    "killed": [
+      {
+        "pid": 66922,
+        "group": true,
+        "sent": true
+      }
+    ],
+    "run_id": null,
+    "stop_proof": [
+      {
+        "pid": 66922,
+        "group": true,
+        "absent": true
+      },
+      {
+        "pid": 82466,
+        "group": false,
+        "absent": true
+      }
+    ],
+    "runtime_resumed": true,
+    "independently_verified": true
+  },
+  "execution_duration_ms": 1393540,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "acceptance": {
+    "kind": "independent_blackbox",
+    "passed": true,
+    "passed_checks": 24,
+    "total_checks": 24,
+    "failed_checks": 0,
+    "evaluator_exit": 0
+  },
+  "agent_reported": {
+    "agentReportedSuccess": true,
+    "testsRun": [
+      "node --test tests/*.test.mjs before edits on Node.js v26.13.0 — 22 passed, exit 0.",
+      "./init.sh — 2 workspace checks passed. The initializer revision had the same 22 feature IDs, all initially failing.",
+      "node --test --test-name-pattern='255-byte|POSIX store path' tests/core.test.mjs — reproduced both path failures, then passed both regressions after the fixes.",
+      "npm test with offline configuration on Node.js v26.13.0 — 24 passed, 0 failed, 0 skipped, exit 0.",
+      "Standalone child-process audit — 59 CLI invocations across two persistent stores passed, covering all six actions, malformed requests, graph constraints, import rollback, corrupt bytes, atomic replacement and allocation after deletion.",
+      "Filename and counter boundary probes — nine filename sizes near the filesystem limit passed. Allocating the last available ID succeeded and the following add preserved the exhausted store.",
+      "README examples — all seven public commands passed in order, followed by checks for I0003 after deletion and I0008 after restore."
+    ],
+    "knownLimitations": [
+      "The operating system's command-line argument-size limit bounds the size of a single import request.",
+      "IDs and nextId use JavaScript safe integers. Allocation stops when nextId reaches 9007199254740991."
+    ]
+  },
+  "internal_acceptance": {
+    "code": 0,
+    "stdout": "✔ a missing store is empty and malformed requests get a JSON error (54.825208ms)\n✔ create, update, list, delete and allocate again across process restarts (178.615709ms)\n✔ import restores the counter and protects completed dependencies from reopening (127.219208ms)\n✔ invalid import preserves existing bytes and corrupt JSON survives an attempted mutation (98.921416ms)\n✔ the standalone ESM CLI can add and list from a fresh workspace without a package install (71.904708ms)\n✔ read-only requests leave a missing parent absent and errors use the CLI envelope (256.315041ms)\n✔ add and update trim boundary-length titles and support every status and priority (199.09675ms)\n✔ invalid known fields, missing targets and mixed valid/invalid edits preserve stored bytes (759.724291ms)\n✔ list combines optional filters and sorts numerically across the four-digit boundary (144.7215ms)\n✔ deleting the highest ID or emptying the tracker preserves the allocation counter (247.339625ms)\n✔ a reader holding the old store sees its entire snapshot after an atomic update (68.032042ms)\n✔ long store filenames can be created and updated through the 255-byte limit (270.44225ms)\n✔ a POSIX store path can traverse a symlink followed by its parent (53.568917ms)\n✔ corrupt syntax or invalid stored fields survive every implemented action (865.008625ms)\n✔ overlapping writers allocate distinct IDs and every successful add survives (570.790917ms)\n✔ dependency edits change blocked results and control which issues can be deleted (380.1385ms)\n✔ self-loops, indirect cycles and missing dependencies leave the graph and counter intact (330.283667ms)\n✔ completion checks apply to both ends of a dependency across status and edge changes (543.834959ms)\n✔ an import replaces the whole snapshot atomically and its exported counter round-trips (476.064125ms)\n✔ snapshot validation rejects malformed envelopes, counters and issue fields before replacement (1915.673416ms)\n✔ import validates references, cycles and completion within the incoming snapshot (263.006208ms)\n✔ only core fields survive import and blocked is computed from current dependencies (84.206667ms)\n✔ the package declares ESM and a regression test command (0.370792ms)\n✔ each tracked feature has a unique ID, acceptance checks and a boolean result (0.67075ms)\nℹ tests 24\nℹ suites 0\nℹ pass 24\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 3545.440208\n",
+    "stderr": ""
+  },
+  "duration_ms": 1394759,
+  "finished_at": "2026-12-10T17:22:20.993Z",
+  "completed_agent_sessions": 4,
+  "started_agent_sessions": 5,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 3701349,
+    "cached_input_tokens": 3571456,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 52860,
+    "reasoning_output_tokens": 17482
+  },
+  "token_usage_completeness": "partial_interrupted_session_usage_unknown",
+  "tool_calls": 153
+}

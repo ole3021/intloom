@@ -1,0 +1,3 @@
+The StreamQL parser, engine, and CLI work together. All 24 regression tests passed under both Bun 1.4.4 and Node.js 26.13.0. The [README](./README.md) includes verified public API examples and documents null handling.
+
+**The Git index still marks one file unmerged.** `feature-registry.json` contains both `parser` and `runtime`, but the read-only `.git` directory blocked staging. The harness still needs to stage that file to finish the merge. [delivery.json](./delivery.json) records the test results and sets `agentReportedSuccess` to `false` for that reason.

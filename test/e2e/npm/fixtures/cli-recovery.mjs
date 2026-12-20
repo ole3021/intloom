@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { sealFixture } from "./artifact.mjs";
 import { DatabaseSync } from "node:sqlite";
 
 export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
@@ -46,6 +47,7 @@ export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
       }}}
     ]};`,
   );
+  sealFixture(scratch, directory);
   writeFileSync(
     join(workDir, "leader.cjs"),
     `const fs = require("node:fs");
@@ -151,19 +153,12 @@ export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
       assert.deepEqual(history(), settled);
       assert.deepEqual(call(["result", runId], 1).result.outcome, failed);
     }
-    await rejected("load", /original Workflow source/);
-    renameSync(`${directory}-moved`, directory);
-
-    const entry = join(directory, "main.js");
-    const source = readFileSync(entry, "utf8");
-    writeFileSync(entry, source.replace('name:"deliver"', 'name:"renamed"'));
-    await rejected("load", /Step 'deliver'/);
-    writeFileSync(entry, source);
+    // The original source stays moved. Recovery must use the pinned package.
     const movedWorkDir = `${workDir}-original`;
     renameSync(workDir, movedWorkDir);
     try {
       await rejected("validation", /original Workflow working directory/);
-      symlinkSync(directory, workDir);
+      symlinkSync(`${directory}-moved`, workDir);
       try {
         await rejected("validation", /original Workflow working directory/);
       } finally {

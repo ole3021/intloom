@@ -1,3 +1,4 @@
+import { seal } from "./fixtures/seal.mjs";
 import assert from "node:assert/strict";
 import { chmod, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -73,7 +74,9 @@ test("standalone settings persist by installation, replace omitted keys, and yie
     (await runAgent(server, local, "local/default", once)).workDir,
     once,
   );
-  assert.equal((await runAgent(server, local, "local/default")).workDir, saved);
+  const configured = await runAgent(server, local, "local/default");
+  assert.equal(configured.workDir, saved);
+  assert.equal(configured.workDirSource, "loom");
   const independent = await runAgent(server, npm, "global/default");
   assert.ok(independent.workDir.endsWith(`/runs/${independent.runId}`));
 
@@ -144,6 +147,7 @@ test("two projects using the same npm installation select their own thinking tie
       const { loom } = await server.loadLoom({ name: projectLoom, projectDir });
       const run = await runAgent(server, loom, model);
       assert.equal(run.workDir, projectDir);
+      assert.equal(run.workDirSource, "project");
       assert.equal(run.loom.version, version);
       await assert.rejects(server.getLoomSettings(loom), /project settings/);
       await assert.rejects(
@@ -245,14 +249,20 @@ test("a same-version local rebuild replaces the model requirement on direct subm
     join(directory, "main.js"),
     `export default {kind:"agent",thinking:"high",instructions:"Review"};`,
   );
-  await assert.rejects(start({ prompt: "review" }), {
-    type: "validation",
-    details: { missingModels: ["thinkingHigh"] },
-  });
+  await seal(directory);
+  await assert.rejects(start({ prompt: "review" }), { type: "load" });
+  const current = await kernel.loadLoom({ directory });
+  await assert.rejects(
+    kernel.startRun({ loom: current.loom, input: { prompt: "review" } }),
+    {
+      type: "validation",
+      details: { missingModels: ["thinkingHigh"] },
+    },
+  );
   assert.deepEqual((await kernel.listRuns()).entries, []);
   await kernel.setGlobalSettings({});
   await kernel.setLoomSettings(loom, { thinkingHigh: { id: "local/high" } });
-  await runAgent(kernel, loom, "local/high");
+  await runAgent(kernel, current.loom, "local/high");
 });
 
 test("resume checks even the models of committed Steps before reopening a failed Run", async (t) => {

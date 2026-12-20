@@ -1,11 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
-import { LoomError } from "../../errors.ts";
+import { runPosition } from "./cursor.ts";
 import { transaction } from "../../persistence/database.ts";
-import {
-  cursorPosition,
-  cursorScope,
-  encodeCursor,
-} from "../../persistence/pagination.ts";
+import { encodeCursor } from "../../persistence/pagination.ts";
 import type { RunRecords } from "../records.ts";
 import { readRunState } from "./projection.ts";
 import { runStatus } from "../outcome.ts";
@@ -24,23 +20,14 @@ import {
 export function runStateStream(
   database: DatabaseSync,
   dataDir: string,
-  runs: RunRecords,
+  runs: Pick<RunRecords, "require"> & Partial<Pick<RunRecords, "subscribe">>,
   closed: AbortSignal,
 ) {
-  const head = database.prepare(
-    `SELECT (SELECT COALESCE(MAX(revision),0) FROM run_state_updates WHERE run_id=?) AS revision,
-      (SELECT COALESCE(MAX(sequence),0) FROM run_events WHERE run_id=?) AS sequence`,
-  );
   const updates = database.prepare(
     `SELECT e.sequence,e.record,u.revision,u.change FROM run_events e
       LEFT JOIN run_state_updates u ON u.history_id=e.sequence
       WHERE e.run_id=? AND e.sequence>? ORDER BY e.sequence LIMIT 100`,
   );
-  function position(runId: string) {
-    const row = head.get(runId, runId);
-    return { revision: Number(row?.revision), sequence: Number(row?.sequence) };
-  }
-
   // A 0.6 reader can reconnect between deliveries and still expect the full list
   // as it stood at each revision. Seed that list once from durable history.
   function filesBefore(runId: string, sequence: number): readonly RunFile[] {
@@ -78,12 +65,12 @@ export function runStateStream(
         database,
         () => {
           const state = readRunState(database, runs.require(runId));
-          const current = position(runId);
+          const current = runPosition(database, dataDir, runId);
           return {
             state,
             revision: current.revision,
             cursor: encodeCursor(
-              cursorScope([dataDir, "run-state", runId]),
+              current.scope,
               `${current.revision}:${current.sequence}`,
             ),
           };
@@ -95,22 +82,13 @@ export function runStateStream(
       runId: string,
       options: SubscribeRunStateOptions,
     ): AsyncIterableIterator<RunStateEvent> {
-      runs.require(runId);
-      const scope = cursorScope([dataDir, "run-state", runId]);
-      const from = cursorPosition(options.cursor, scope);
-      if (typeof from === "number") throw new RunStateGapError(runId);
-      if (typeof from !== "string" || !/^\d+:\d+$/.test(from))
-        throw new LoomError(
-          "validation",
-          "A Run state snapshot cursor is required",
-        );
-      const [revision, sequence] = from.split(":").map(Number) as [
-        number,
-        number,
-      ];
-      const current = position(runId);
-      if (revision > current.revision || sequence > current.sequence)
-        throw new RunStateGapError(runId);
+      if (options.cursor === undefined) throw new RunStateGapError(runId);
+      const { scope, revision, sequence } = runPosition(
+        database,
+        dataDir,
+        runId,
+        options.cursor,
+      );
       const controller = new AbortController();
       const signal = AbortSignal.any([
         closed,
@@ -129,7 +107,10 @@ export function runStateStream(
               historyDetail(position, String(row.record)),
             );
             if (row.revision === null) {
-              yield { entry };
+              yield {
+                entry,
+                cursor: encodeCursor(scope, `${applied}:${position}`),
+              };
               continue;
             }
             const next = Number(row.revision);
@@ -161,24 +142,27 @@ export function runStateStream(
               revision: next,
               change: {
                 ...change,
+                ...(change.question && {
+                  question: projectQuestion(change.question),
+                }),
                 set,
                 ...(options.fileDeltas && file && { file }),
               },
             };
             previousCursor = cursor;
-            yield { entry, updateState };
+            yield { entry, cursor, updateState };
           }
           if (rows.length) continue;
           // Local commits wake immediately; other processes do not share this emitter.
           await new Promise<void>((resolve) => {
             const wake = () => {
               clearTimeout(timer);
-              unsubscribe();
+              unsubscribe?.();
               signal.removeEventListener("abort", wake);
               resolve();
             };
             const timer = setTimeout(wake, 250);
-            const unsubscribe = runs.subscribe(runId, wake);
+            const unsubscribe = runs.subscribe?.(runId, wake);
             signal.addEventListener("abort", wake, { once: true });
           });
         }

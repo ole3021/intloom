@@ -1,0 +1,11 @@
+✔ failed initialization metadata is terminal, not a completed session or known zero usage (2.633792ms)
+✔ successful zero token fields remain zero and interrupted usage stays incomplete (1.426583ms)
+✔ field means exclude missing values and reveal their denominator (0.125416ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34.403833

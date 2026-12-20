@@ -1,0 +1,462 @@
+{
+  "mode": "start",
+  "driverPid": 73167,
+  "begunAt": "2026-12-10T17:03:24.708Z",
+  "observedAt": "2026-12-10T17:03:43.115Z",
+  "elapsedMs": 18406.511916,
+  "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+  "dataDir": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-loom-201/kernel-data",
+  "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-loom-201/project",
+  "kernelModule": "file:///tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@intloom/kernel/dist/index.js",
+  "environmentNames": [
+    "HOME"
+  ],
+  "record": {
+    "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+    "loom": {
+      "name": "@professional-v2/planner-generator-evaluator-loom",
+      "version": "1.0.2",
+      "schemaVersion": "0.6",
+      "source": "local-build",
+      "directory": "/private/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-loom"
+    },
+    "input": {
+      "caseId": "C",
+      "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-loom-201/project",
+      "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/smoke-C-loom-201/logs",
+      "model": "gpt-6.2-astra",
+      "effort": "xhigh",
+      "gitCommits": true,
+      "browserPath": "/Applications/Opera.app/Contents/MacOS/Opera",
+      "smoke": true
+    },
+    "entryKind": "code",
+    "owner": {
+      "id": "31db8ae4-bfe0-456d-b85a-6f511b738662",
+      "pid": 73167
+    },
+    "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-loom-201/project",
+    "tempDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-loom-201/kernel-data/looms/local%3A0cb35a8630d46dcdd3b63b397f56d84ab706f5ff8ec3d690e70f6e836006cfe8/runs/f1180d8a-2167-4f50-b4f9-0c41492e1207/temp",
+    "phase": "finished",
+    "createdAt": "2026-12-10T17:03:24.830Z",
+    "updatedAt": "2026-12-10T17:03:43.114Z",
+    "processes": [],
+    "questions": [],
+    "declaredOutputs": {},
+    "files": [],
+    "cleanupFailures": [],
+    "entryExeId": "a2ea3b87-05b8-46b5-a816-1c5c0c6e38a4",
+    "inputResources": {},
+    "result": {
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "execution": {
+        "status": "succeeded"
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "value": {
+        "case_id": "C",
+        "execution_type": "real_model_smoke",
+        "phase": null
+      }
+    }
+  },
+  "exes": [
+    {
+      "kind": "code",
+      "input": {
+        "caseId": "C",
+        "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-loom-201/project",
+        "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/smoke-C-loom-201/logs",
+        "model": "gpt-6.2-astra",
+        "effort": "xhigh",
+        "browserPath": "/Applications/Opera.app/Contents/MacOS/Opera",
+        "smoke": true,
+        "gitCommits": true
+      },
+      "metadata": {
+        "context": {
+          "kernel": {
+            "version": "0.6.0"
+          },
+          "loom": {
+            "name": "@professional-v2/planner-generator-evaluator-loom",
+            "version": "1.0.2",
+            "schemaVersion": "0.6"
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "runtime": {
+          "locale": "en-US",
+          "timeZone": "Asia/Shanghai",
+          "platform": "darwin",
+          "arch": "arm64",
+          "nodeVersion": "26.13.0"
+        }
+      },
+      "exeId": "a2ea3b87-05b8-46b5-a816-1c5c0c6e38a4",
+      "mode": "run",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "package": {
+        "name": "@professional-v2/planner-generator-evaluator-loom",
+        "version": "1.0.2"
+      },
+      "createdAt": "2026-12-10T17:03:24.900Z",
+      "completion": {
+        "result": {
+          "status": "succeeded"
+        },
+        "completedAt": "2026-12-10T17:03:43.113Z",
+        "value": {
+          "case_id": "C",
+          "execution_type": "real_model_smoke",
+          "phase": null
+        }
+      }
+    }
+  ],
+  "history": [
+    {
+      "type": "created",
+      "data": {
+        "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+        "loom": {
+          "name": "@professional-v2/planner-generator-evaluator-loom",
+          "version": "1.0.2",
+          "schemaVersion": "0.6",
+          "source": "local-build",
+          "directory": "/private/tmp/intloom-v2-c-host-browser-1.0.2-jRXN04/node_modules/@professional-v2/planner-generator-evaluator-loom"
+        },
+        "input": {
+          "caseId": "C",
+          "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-loom-201/project",
+          "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/smoke-C-loom-201/logs",
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh",
+          "gitCommits": true,
+          "browserPath": "/Applications/Opera.app/Contents/MacOS/Opera",
+          "smoke": true
+        },
+        "entryKind": "code",
+        "owner": {
+          "id": "31db8ae4-bfe0-456d-b85a-6f511b738662",
+          "pid": 73167
+        },
+        "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-loom-201/project",
+        "tempDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-loom-201/kernel-data/looms/local%3A0cb35a8630d46dcdd3b63b397f56d84ab706f5ff8ec3d690e70f6e836006cfe8/runs/f1180d8a-2167-4f50-b4f9-0c41492e1207/temp",
+        "phase": "preparing",
+        "createdAt": "2026-12-10T17:03:24.830Z",
+        "updatedAt": "2026-12-10T17:03:24.830Z",
+        "processes": [],
+        "questions": [],
+        "declaredOutputs": {},
+        "files": [],
+        "cleanupFailures": []
+      },
+      "at": "2026-12-10T17:03:24.830Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 1
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "execution",
+          "pid": 73169
+        },
+        "active": true
+      },
+      "at": "2026-12-10T17:03:24.839Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 2
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "entry.input.schema",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T17:03:24.891Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 3
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "entry.input.schema",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T17:03:24.892Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 4
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T17:03:24.892Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 5
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T17:03:24.893Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 6
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "a2ea3b87-05b8-46b5-a816-1c5c0c6e38a4",
+        "action": "created"
+      },
+      "at": "2026-12-10T17:03:24.900Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 7
+    },
+    {
+      "type": "phase",
+      "data": {
+        "phase": "running"
+      },
+      "at": "2026-12-10T17:03:24.901Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "a2ea3b87-05b8-46b5-a816-1c5c0c6e38a4"
+      },
+      "at": "2026-12-10T17:03:24.902Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 9
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "command",
+          "pid": 73170
+        },
+        "active": true
+      },
+      "at": "2026-12-10T17:03:24.905Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 10
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "command",
+          "pid": 73170
+        },
+        "active": false
+      },
+      "at": "2026-12-10T17:03:43.105Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 11
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "a2ea3b87-05b8-46b5-a816-1c5c0c6e38a4"
+      },
+      "at": "2026-12-10T17:03:43.106Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 12
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "a2ea3b87-05b8-46b5-a816-1c5c0c6e38a4"
+      },
+      "at": "2026-12-10T17:03:43.106Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 13
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "a2ea3b87-05b8-46b5-a816-1c5c0c6e38a4"
+      },
+      "at": "2026-12-10T17:03:43.107Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 14
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "a2ea3b87-05b8-46b5-a816-1c5c0c6e38a4"
+      },
+      "at": "2026-12-10T17:03:43.107Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 15
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "a2ea3b87-05b8-46b5-a816-1c5c0c6e38a4"
+      },
+      "at": "2026-12-10T17:03:43.108Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 16
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "a2ea3b87-05b8-46b5-a816-1c5c0c6e38a4"
+      },
+      "at": "2026-12-10T17:03:43.108Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 17
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "a2ea3b87-05b8-46b5-a816-1c5c0c6e38a4"
+      },
+      "at": "2026-12-10T17:03:43.109Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 18
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "execution",
+          "pid": 73169
+        },
+        "active": false
+      },
+      "at": "2026-12-10T17:03:43.112Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 19
+    },
+    {
+      "type": "phase",
+      "data": {
+        "phase": "finalizing"
+      },
+      "at": "2026-12-10T17:03:43.113Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 20
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "a2ea3b87-05b8-46b5-a816-1c5c0c6e38a4",
+        "action": "completed"
+      },
+      "at": "2026-12-10T17:03:43.113Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 21,
+      "exeId": "a2ea3b87-05b8-46b5-a816-1c5c0c6e38a4"
+    },
+    {
+      "type": "finished",
+      "data": {
+        "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+        "execution": {
+          "status": "succeeded"
+        },
+        "files": [],
+        "outputs": {
+          "status": "none",
+          "issues": [],
+          "result": {},
+          "current": {}
+        },
+        "value": {
+          "case_id": "C",
+          "execution_type": "real_model_smoke",
+          "phase": null
+        }
+      },
+      "at": "2026-12-10T17:03:43.114Z",
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "historyId": 22
+    }
+  ],
+  "outcome": {
+    "status": "ready",
+    "outcome": {
+      "runId": "f1180d8a-2167-4f50-b4f9-0c41492e1207",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-loom-201/project",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "value": {
+        "case_id": "C",
+        "execution_type": "real_model_smoke",
+        "phase": null
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      }
+    }
+  }
+}

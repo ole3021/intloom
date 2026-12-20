@@ -1,33 +1,31 @@
 import type { CompilerIssue } from "../contracts.ts";
+import { spawn } from "node:child_process";
 import { access, readFile, writeFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   type CompiledExport,
   type CompiledLoom,
-  type CompiledTool,
+  type LoomArtifact,
+  type LoomSchema,
+  describeDefinition,
+  displayIssues,
   compiledLoomSchema,
   type DefinitionKind,
-  getDefinitionKind,
   packageIdentitySchema,
   readDefinition,
   readEntryTransform,
   readSchema,
 } from "@intloom/loom-sdk/framework";
-import { agentTools } from "./agent.ts";
-import { visitSteps } from "./workflow.ts";
-import { runProcess } from "../typescript.ts";
 
-export interface LoomComponent {
-  readonly kind: DefinitionKind;
-  readonly module: string;
-  readonly path: readonly string[];
-}
+export type InputSchemaOwner = "module" | "entry" | "exec";
 
 export interface Inspection {
-  readonly components: readonly LoomComponent[];
+  readonly definition?: LoomArtifact["definition"];
+  readonly fromEntryInput?: CompiledExport;
   readonly entryKind?: DefinitionKind;
   readonly inputSchema?: NonNullable<CompiledLoom["inputSchema"]>;
+  readonly inputSchemaOwner?: InputSchemaOwner;
   readonly tools?: NonNullable<CompiledLoom["tools"]>;
   readonly skillGroups: readonly {
     readonly file: string;
@@ -51,13 +49,8 @@ export async function inspectModules(
 ): Promise<Inspection> {
   const diagnostics: CompilerIssue[] = [];
   const skillGroups: { file: string; paths: readonly string[] }[] = [];
-  const components: LoomComponent[] = [];
   const seen = new Set<unknown>();
   const exports = new Map<string, Record<string, unknown>>();
-  let entryTools: CompiledTool[] | undefined;
-  let inputSchema: Inspection["inputSchema"];
-  const stepTools = new Map<string, CompiledTool[]>();
-
   const compiled =
     request === "final"
       ? compiledLoomSchema.parse(
@@ -94,148 +87,150 @@ export async function inspectModules(
         code: "DEFINITION_LOAD",
         file,
         message: error instanceof Error ? error.message : String(error),
+        suggestion:
+          "Check the module imports and move business logic out of module initialization.",
       });
     }
   }
+  if (diagnostics.length) return { skillGroups, diagnostics };
 
-  function visit(
-    namespace: Readonly<Record<string, unknown>>,
+  function inspectDefinition(
     file: string,
-    path: readonly string[],
+    name: string,
     expectedKind?: DefinitionKind,
-    site?: true | string,
   ) {
-    const name = path.at(-1) ?? "default";
-    const result = readDefinition(namespace, name, expectedKind);
+    const result = readDefinition(exports.get(file) ?? {}, name, expectedKind);
     if (!result.ok) {
       diagnostics.push(
-        ...result.issues.map(({ path: issue, ...diagnostic }) => ({
-          ...diagnostic,
+        ...result.issues.map((item) => ({
+          ...item,
           file,
-          path: [...path, ...(issue?.slice(1) ?? [])],
+          ...(item.path?.includes("tools") && {
+            suggestion:
+              "Give each Code tool a unique name, a description and JSON-compatible inputs and outputs.",
+          }),
         })),
       );
       return;
     }
-    const { kind, value } = result;
-    if (site === true && kind === "workflow" && value.inputSchema)
-      inputSchema = {
-        module: entry.module,
-        export: name,
-        property: "inputSchema",
-      };
-    if (kind === "agent" && site !== undefined && value.tools?.length) {
-      const tools = agentTools(value.tools, file, path, diagnostics);
-      if (site === true) entryTools = tools;
-      else stepTools.set(site, tools);
+    const components =
+      result.kind === "workflow"
+        ? result.value.steps.map((step) => step.exec)
+        : [result.value];
+    for (const component of components) {
+      if (component.kind !== "agent" || seen.has(component)) continue;
+      seen.add(component);
+      skillGroups.push({ file, paths: component.skills ?? [] });
     }
-    components.push({
-      kind,
-      module: relative(stage, file).replaceAll("\\", "/"),
-      path,
-    });
-    if (seen.has(value)) return kind;
-    seen.add(value);
-    if (kind === "agent") {
-      skillGroups.push({ file, paths: value.skills ?? [] });
-      for (const tool of value.tools ?? [])
-        visit(
-          { [tool.name]: tool },
-          file,
-          [...path, "tools", tool.name],
-          "code",
-        );
-    } else if (kind === "workflow") {
-      visitSteps(value, (exec, name) =>
-        visit(
-          { [name]: exec },
-          file,
-          [...path, "steps", name],
-          undefined,
-          site === true ? name : undefined,
-        ),
-      );
-    }
-    return kind;
+    return result;
   }
 
-  const entryFile = join(stage, references.entry.module);
-  const entryKind = visit(
-    exports.get(entryFile) ?? {},
+  const entryFile = join(stage, entry.module);
+  const loaded = inspectDefinition(
     entryFile,
-    [references.entry.export],
+    entry.export,
     compiled?.entry.kind,
-    true,
   );
   if (references.agent) {
     const file = join(stage, references.agent.module);
-    const target = exports.get(file) ?? {};
-    const answer = readDefinition(target, references.agent.export, "agent");
-    if (answer.ok && answer.kind === "agent") {
+    const answer = inspectDefinition(file, references.agent.export, "agent");
+    if (answer?.kind === "agent") {
       for (const name of ["startRun", "startPatch"])
-        if (answer.value.tools?.some((tool) => tool.name === name)) {
+        if (answer.value.tools?.some((tool) => tool.name === name))
           diagnostics.push({
             code: "PLATFORM_TOOL_CONFLICT",
             file,
             path: [references.agent.export, "tools", name],
             message: `Main Agent tool name '${name}' is reserved for the platform`,
           });
-        }
     }
-    if (
-      file !== entryFile ||
-      references.agent.export !== references.entry.export
-    )
-      visit(target, file, [references.agent.export], "agent");
-    else if (!answer.ok)
-      diagnostics.push(...answer.issues.map((item) => ({ ...item, file })));
   }
   const entryNamespace = exports.get(entryFile) ?? {};
+  const target = { module: entry.module, export: entry.export };
+  let inputSchema: Inspection["inputSchema"];
+  let inputSchemaOwner: InputSchemaOwner | undefined;
+  let schema: LoomSchema | undefined;
+  if (loaded?.entry?.inputSchema) {
+    schema = loaded.entry.inputSchema;
+    inputSchema = target;
+    // The SDK reader lifts a wrapped Workflow's schema onto the normalized entry.
+    inputSchemaOwner =
+      loaded.kind === "workflow" && loaded.value.inputSchema ? "exec" : "entry";
+  } else if (loaded?.kind === "workflow" && loaded.value.inputSchema) {
+    schema = loaded.value.inputSchema;
+    inputSchema = { ...target, property: "inputSchema" };
+    inputSchemaOwner = "entry";
+  }
+  const workflowSchemaAlias =
+    loaded?.kind === "workflow" &&
+    !loaded.entry &&
+    schema &&
+    entryNamespace.inputSchema === schema;
   if (
-    entryKind !== "workflow" &&
-    Object.hasOwn(entryNamespace, "inputSchema")
+    Object.hasOwn(entryNamespace, "inputSchema") &&
+    entry.export !== "inputSchema" &&
+    !workflowSchemaAlias
   ) {
-    inputSchema = { module: references.entry.module, export: "inputSchema" };
-    const result = readSchema(entryNamespace, inputSchema.export);
-    if (!result.ok)
-      diagnostics.push(
-        ...result.issues.map((item) => ({ ...item, file: entryFile })),
-      );
-  }
-  if (references.fromEntryInput) {
-    const file = join(stage, references.fromEntryInput.module);
-    const result = readEntryTransform(
-      exports.get(file) ?? {},
-      references.fromEntryInput.export,
-    );
-    if (!result.ok)
-      diagnostics.push(...result.issues.map((item) => ({ ...item, file })));
-  }
-  for (const [file, namespace] of exports) {
-    for (const [name, value] of Object.entries(namespace)) {
-      if (
-        (file === entryFile && name === references.entry.export) ||
-        (references.agent &&
-          file === join(stage, references.agent.module) &&
-          name === references.agent.export)
-      )
-        continue;
-      if (getDefinitionKind(value)) visit(namespace, file, [name]);
+    if (loaded?.entry || loaded?.kind === "workflow")
+      diagnostics.push({
+        code: "CONFLICTING_ENTRY",
+        file: entryFile,
+        path: ["inputSchema"],
+        message: "Declare the public input schema once on the entry",
+      });
+    else {
+      inputSchema = { module: entry.module, export: "inputSchema" };
+      inputSchemaOwner = "module";
+      const result = readSchema(entryNamespace, inputSchema.export);
+      if (result.ok) schema = result.value;
+      else
+        diagnostics.push(
+          ...result.issues.map((item) => ({ ...item, file: entryFile })),
+        );
     }
   }
-
+  let fromEntryInput: CompiledExport | undefined;
+  if (loaded?.entry) {
+    if (!compiled && references.fromEntryInput)
+      diagnostics.push({
+        code: "CONFLICTING_ENTRY",
+        file: "loom.yaml",
+        path: ["fromEntryInput"],
+        message: "Declare the adapter on the entry",
+      });
+    if (loaded.entry.fromEntryInput) fromEntryInput = target;
+  } else if (references.fromEntryInput) {
+    const { module, export: name } = references.fromEntryInput;
+    const file = join(stage, module);
+    const result = readEntryTransform(exports.get(file) ?? {}, name);
+    if (result.ok) fromEntryInput = { module, export: name };
+    else diagnostics.push(...result.issues.map((item) => ({ ...item, file })));
+  }
+  const description =
+    loaded &&
+    describeDefinition(loaded, schema, (path) =>
+      diagnostics.push({
+        code: "INVALID_TOOL_INPUT",
+        file: entryFile,
+        path: [entry.export, ...path],
+        message: "Tool input must project to a JSON Schema object",
+      }),
+    );
+  const input = description?.definition.input;
+  if (input?.display)
+    for (const issue of displayIssues(input.display, input.schema))
+      diagnostics.push({
+        ...issue,
+        file: entryFile,
+        path: [entry.export, ...issue.path],
+        suggestion:
+          "Match inputDescription to the public schema before parsing or transformation.",
+      });
   return {
-    ...(entryKind ? { entryKind } : {}),
-    ...(inputSchema && { inputSchema }),
-    ...(entryTools === undefined && !stepTools.size
-      ? {}
-      : {
-          tools: {
-            ...(entryTools === undefined ? {} : { entry: entryTools }),
-            ...(stepTools.size ? { steps: Object.fromEntries(stepTools) } : {}),
-          },
-        }),
-    components,
+    ...(loaded && { entryKind: loaded.kind }),
+    ...(inputSchema && inputSchemaOwner && { inputSchema, inputSchemaOwner }),
+    ...(fromEntryInput && { fromEntryInput }),
+    ...description,
     skillGroups,
     diagnostics,
   };
@@ -247,8 +242,9 @@ export async function inspect(
   modules: readonly string[],
   request: InspectionRequest,
 ): Promise<Inspection> {
-  const resultFile = join(scratch, "inspection.json");
-  const runner = join(scratch, "inspect.mjs");
+  const phase = request === "final" ? "final" : "initial";
+  const resultFile = join(scratch, `${phase}.json`);
+  const runner = join(scratch, `${phase}.mjs`);
   await writeFile(
     runner,
     [
@@ -258,32 +254,58 @@ export async function inspect(
       `await writeFile(${JSON.stringify(resultFile)}, JSON.stringify(result));`,
     ].join("\n"),
   );
-  const result = await runProcess(process.execPath, [runner], stage);
-  if (result.code !== 0)
+  const child = spawn(process.execPath, [runner], {
+    cwd: stage,
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  const limit = 8192;
+  let tail = Buffer.alloc(0);
+  let truncated = false;
+  child.stderr.on("data", (chunk: Buffer) => {
+    if (tail.length + chunk.length > limit) truncated = true;
+    tail = Buffer.concat([tail, chunk]).subarray(-limit);
+  });
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    child.kill("SIGKILL");
+  }, 30000);
+  let errorMessage: string | undefined;
+  child.on("error", (error) => {
+    errorMessage = error.message;
+  });
+  await new Promise<void>((done) => child.once("close", () => done()));
+  clearTimeout(timer);
+  function failure(reason: string): Inspection {
+    const stderr = tail.toString().trim();
     return {
-      components: [],
       skillGroups: [],
       diagnostics: [
         {
-          code: "DEFINITION_LOAD",
-          message:
-            result.output.trim() ||
-            `Definition inspection exited with code ${result.code}`,
-        },
-      ],
-    };
-  try {
-    return JSON.parse(await readFile(resultFile, "utf8")) as Inspection;
-  } catch (error) {
-    return {
-      components: [],
-      skillGroups: [],
-      diagnostics: [
-        {
-          code: "DEFINITION_LOAD",
-          message: error instanceof Error ? error.message : String(error),
+          code: timedOut ? "DEFINITION_TIMEOUT" : "DEFINITION_LOAD",
+          file: "loom.yaml",
+          message: `${phase} definition inspection: ${reason}${truncated ? " [stderr truncated to last 8 KiB]" : ""}${stderr ? `\n${stderr}` : ""}`,
+          suggestion:
+            "Keep module initialization synchronous where possible. Move I/O, timers and process control into execution functions.",
         },
       ],
     };
   }
+  if (timedOut) return failure("exceeded the 30 second limit.");
+  if (errorMessage) return failure(errorMessage);
+  if (child.signalCode) return failure(`terminated by ${child.signalCode}.`);
+  if (child.exitCode !== 0)
+    return failure(`exited with code ${child.exitCode}.`);
+  try {
+    const result: Inspection = JSON.parse(await readFile(resultFile, "utf8"));
+    if (
+      Array.isArray(result?.diagnostics) &&
+      Array.isArray(result.skillGroups) &&
+      (result.diagnostics.length || (result.entryKind && result.definition))
+    )
+      return result;
+  } catch {
+    return failure("exited with code 0 without a readable inspection result.");
+  }
+  return failure("invalid inspection result.");
 }

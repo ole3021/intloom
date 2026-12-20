@@ -1,0 +1,4 @@
+schemaVersion: "0.6"
+name: planner-generator-evaluator
+entry: ./src/main.ts
+requireWorkDir: true

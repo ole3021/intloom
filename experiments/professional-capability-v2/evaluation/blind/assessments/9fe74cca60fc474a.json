@@ -1,0 +1,36 @@
+{
+  "opaque_id": "9fe74cca60fc474a",
+  "case_id": "B",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "The README's rollback guarantee is too broad for STORE_ERROR. If a directory sync fails after rename, an add can return an error with the issue already visible. Retrying can create a second issue.",
+      "evidence": "README.md:58–68 promises preservation and lists filesystem failures. src/store.mjs:87–90 renames before syncing the directory, and src/cli.mjs:38–42 reports the propagated error. tests/storage.test.mjs:49–106 covers failed rename and process death after rename. The sync-error outcome is a source finding."
+    },
+    {
+      "severity": "observation",
+      "description": "The setup example needs an interpreter invocation in the supplied review copy.",
+      "evidence": "README.md:9–12 uses ./init.sh. The supplied init.sh has no execute bit and declares /bin/sh, so the equivalent command is sh ./init.sh. Its permissions during development are unknown."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 24 independent functional checks passed, including B07 completed dependent protects invariant, B19 import validates complete data atomically and B23 corrupt store preserved.",
+    "Dependency semantics: src/issues.mjs:49–77 checks references, cycles and completion across the proposed graph. Add, update and import use that validator. Listing indexes all issues before filtering, so a prerequisite outside the result still determines blocked. tests/snapshots.test.mjs:45–62 checks that transition and verifies blocked stays out of exports.",
+    "Progress: feature-list.json contains 25 distinct entries with checkable steps and final passing flags. progress.md records four initial CLI failures, five features passing at the second handoff, then evidence for the remaining twenty. The final entry keeps independent acceptance pending. Its reported sigma-search regression corresponds to tests/crud.test.mjs:56–65 and the matching logic in src/issues.mjs:85–94.",
+    "README usability: README.md:16–56 walks through all six actions on a fresh store. It shows the expected first response, explains when the dependent becomes ready, and uses the export's data field to restore a second store with the same counter.",
+    "Regression quality: the 30 authored tests include fresh CLI processes that check exit status, the entire JSON envelope and byte preservation after rejection (tests/cli-helper.mjs:9–41). tests/dependencies.test.mjs exercises both reopening transitions and a 15,000-issue chain. tests/storage.test.mjs checks old and new file contents across replacement, failed-rename rollback, writer death and twelve overlapping allocations."
+  ],
+  "limitations": [
+    "One assessor inspected the final source, tests and documentation. Runtime conclusions rely on the supplied independent evaluation. Product scripts and tests were not rerun.",
+    "The final checklist and regression cases can be inspected directly. Earlier flag states, session commands and local pass counts are documented observations from the author. Their timing cannot be independently verified from this snapshot."
+  ],
+  "summary": "All 24 independent checks passed. Shared graph validation, documented handoffs and process-level regression tests support the high scores. The README gives a usable end-to-end example, with a qualification needed for filesystem errors after replacement."
+}

@@ -1,7 +1,7 @@
 import type { JsonValue } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 
-const errorType = z.enum([
+export const errorType = z.enum([
   "load",
   "validation",
   "execution",

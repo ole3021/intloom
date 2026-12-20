@@ -10,42 +10,32 @@ import type {
   RunStateFields,
 } from "../../protocol/event.ts";
 
-function exeStates(database: DatabaseSync, runId: string) {
-  const receipts = new Map<string, AgentFacts>();
-  for (const row of database
-    .prepare(
-      `SELECT json_extract(record, '$.data') AS receipt FROM run_events
-     WHERE run_id = ? AND json_extract(record, '$.type') = 'agent-receipt'
-     ORDER BY sequence`,
-    )
-    .iterate(runId)) {
-    const receipt = JSON.parse(row.receipt as string) as {
-      exeId: string;
-      facts: AgentFacts;
-    };
-    receipts.set(receipt.exeId, receipt.facts);
-  }
+import { summarizeExes } from "../../protocol/event.ts";
+
+function exeStates(database: DatabaseSync, runId: string, only?: string) {
   const executions: ExeState[] = [];
   for (const row of database
     .prepare(
-      `SELECT execution_id, json_extract(record, '$.kind') AS kind,
-      json_extract(record, '$.createdAt') AS createdAt,
-      json_extract(record, '$.completion.completedAt') AS completedAt,
-      json_extract(record, '$.completion.result') AS result,
-      json_extract(record, '$.completion.agent') AS agent
-     FROM executions WHERE run_id = ? AND mode = 'run' ORDER BY position`,
+      `SELECT e.execution_id, json_extract(e.record, '$.kind') AS kind,
+      json_extract(e.record, '$.createdAt') AS createdAt,
+      json_extract(e.record, '$.completion.completedAt') AS completedAt,
+      json_extract(e.record, '$.completion.result') AS result,
+      COALESCE((SELECT json_extract(record, '$.data.facts') FROM run_events
+        WHERE run_id=e.run_id AND json_extract(record, '$.type')='agent-receipt'
+          AND json_extract(record, '$.data.exeId')=e.execution_id
+        ORDER BY sequence DESC LIMIT 1),
+        json_extract(e.record, '$.completion.agent')) AS agent
+     FROM executions e WHERE e.run_id = ? AND e.mode = 'run'
+     ${only === undefined ? "" : "AND e.execution_id=?"} ORDER BY e.position`,
     )
-    .iterate(runId)) {
-    const exeId = row.execution_id as string;
-    const kind = row.kind as ExeState["kind"];
+    .iterate(runId, ...(only === undefined ? [] : [only]))) {
     const facts =
-      receipts.get(exeId) ??
-      (row.agent === null
+      row.agent === null
         ? undefined
-        : (JSON.parse(row.agent as string) as AgentFacts));
+        : (JSON.parse(row.agent as string) as AgentFacts);
     executions.push({
-      exeId,
-      kind,
+      exeId: row.execution_id as string,
+      kind: row.kind as ExeState["kind"],
       ...(facts?.usage && { usage: facts.usage }),
       createdAt: row.createdAt as string,
       ...(row.completedAt === null
@@ -57,29 +47,6 @@ function exeStates(database: DatabaseSync, runId: string) {
     });
   }
   return executions;
-}
-
-function summarizeExes(exes: readonly ExeState[]) {
-  const usage: RunState["usage"] = {};
-  let agentExes = 0;
-  for (const exe of exes) {
-    if (exe.kind !== "agent") continue;
-    agentExes++;
-    for (const field of [
-      "inputTokens",
-      "outputTokens",
-      "totalTokens",
-    ] as const) {
-      const count = exe.usage?.[field];
-      if (count === undefined) continue;
-      const previous = usage[field];
-      usage[field] = {
-        known: (previous?.known ?? 0) + count,
-        reportedBy: (previous?.reportedBy ?? 0) + 1,
-      };
-    }
-  }
-  return { exes, agentExes, usage };
 }
 
 function stateFields(run: RunRecord): Omit<RunStateFields, "status"> {
@@ -124,6 +91,7 @@ export function projectRunState(
     runId: run.runId,
     entryKind: run.entryKind,
     loom: run.loom,
+    ...(run.displayName !== undefined && { displayName: run.displayName }),
     createdAt: run.createdAt,
     status: runStatus(run.result?.execution.status),
     ...stateFields(run),
@@ -141,6 +109,7 @@ export function recordStateChange(
 ) {
   const set: Partial<RunStateFields> = {};
   const removed: RunStateChange["removed"][number][] = [];
+  const question = event.type === "question" ? event.data : undefined;
   // A delivery moves its path to the end. Only an identical last receipt is a no-op.
   const file =
     event.type === "storage" &&
@@ -152,6 +121,7 @@ export function recordStateChange(
     const current = stateFields(after);
     for (const [key, value] of Object.entries(current)) {
       if (key === "files" && event.type === "storage") continue;
+      if (key === "questions" || key === "recordedQuestions") continue;
       if (!isDeepStrictEqual(previous[key as keyof typeof previous], value))
         Object.assign(set, { [key]: value });
     }
@@ -168,14 +138,12 @@ export function recordStateChange(
     event.type === "exe" || event.type === "agent-receipt"
       ? event.data.exeId
       : undefined;
-  const executions =
-    exeId === undefined ? [] : exeStates(database, after.runId);
-  const exe = executions.find((item) => item.exeId === exeId);
-  if (exe?.kind === "agent") {
-    const { agentExes, usage } = summarizeExes(executions);
-    Object.assign(set, { agentExes, usage });
-  }
-  if (!file && !exe && !removed.length && !Object.keys(set).length) return;
+  const exe =
+    exeId === undefined
+      ? undefined
+      : exeStates(database, after.runId, exeId)[0];
+  if (!question && !file && !exe && !removed.length && !Object.keys(set).length)
+    return;
   database
     .prepare(`INSERT INTO run_state_updates (run_id, revision, change, history_id)
     SELECT ?, COALESCE(MAX(revision), 0) + 1, ?, ?
@@ -185,6 +153,7 @@ export function recordStateChange(
       JSON.stringify({
         set,
         removed,
+        ...(question && { question }),
         ...(file && { file }),
         ...(exe && { exe }),
       } satisfies RunStateChange),

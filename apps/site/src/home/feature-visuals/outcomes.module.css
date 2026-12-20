@@ -1,0 +1,158 @@
+.rectangle {
+  --match: linear(0 0% 7%, 1 18% 93%, 0 100%);
+  --connect: linear(0 0% 18%, 1 26% 93%, 0 100%);
+}
+.circle {
+  --match: linear(0 0% 15%, 1 27% 93%, 0 100%);
+  --connect: linear(0 0% 27%, 1 35% 93%, 0 100%);
+}
+.triangle {
+  --match: linear(0 0% 38%, 1 58% 93%, 0 100%);
+  --connect: linear(0 0% 58%, 1 64% 93%, 0 100%);
+}
+.count {
+  transform: translateY(-60px);
+  animation: tally var(--cycle) step-end infinite;
+}
+@keyframes tally {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: translateY(-20px);
+  }
+  27% {
+    transform: translateY(-40px);
+  }
+  58% {
+    transform: translateY(-60px);
+  }
+}
+.tile,
+.gate {
+  stroke: var(--signal);
+  fill: var(--tint);
+}
+.tile {
+  animation: match var(--cycle) var(--match) infinite;
+}
+@keyframes match {
+  from {
+    stroke: var(--wire);
+    fill: var(--dark);
+  }
+  to {
+    stroke: var(--signal);
+    fill: var(--tint);
+  }
+}
+.form {
+  animation: insert var(--cycle) var(--match) infinite;
+}
+@keyframes insert {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.trace,
+.release {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 1.45;
+  stroke-dasharray: 1;
+  animation: trace var(--cycle) var(--connect) infinite;
+}
+.release {
+  --connect: linear(0 0% 66%, 1 77% 93%, 0 100%);
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.junction {
+  fill: var(--signal);
+  animation: connect var(--cycle) step-end infinite;
+}
+@keyframes connect {
+  0%,
+  100% {
+    fill: var(--dark);
+    stroke: var(--wire);
+  }
+  58% {
+    fill: var(--signal);
+    stroke: var(--signal);
+  }
+}
+.gate {
+  animation: open var(--cycle) ease-in-out infinite;
+  transform: translateX(12px);
+}
+@keyframes open {
+  0%,
+  58%,
+  100% {
+    transform: none;
+    fill: var(--metal);
+    stroke: var(--sub);
+  }
+  68%,
+  93% {
+    transform: translateX(12px);
+    fill: var(--tint);
+    stroke: var(--signal);
+  }
+}
+.missing,
+.blocked,
+.pending {
+  opacity: 0;
+}
+.missing {
+  animation: show var(--cycle) linear(0 0% 28%, 1 29% 38%, 0 39% 100%) infinite;
+}
+.blocked {
+  animation: show var(--cycle) linear(0 0% 12%, 1 20% 56%, 0 65% 100%) infinite;
+}
+.pending {
+  animation: show var(--cycle) linear(1 0% 75%, 0 76% 93%, 1 100%) infinite;
+}
+.ready {
+  animation: show var(--cycle) linear(0 0% 76%, 1 78% 93%, 0 100%) infinite;
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.output {
+  color: var(--signal);
+  fill: var(--tint);
+  animation: output var(--cycle) ease-in-out infinite;
+}
+@keyframes output {
+  0%,
+  75%,
+  100% {
+    color: var(--wire);
+    fill: var(--dark);
+  }
+  77%,
+  93% {
+    color: var(--signal);
+    fill: var(--tint);
+  }
+}

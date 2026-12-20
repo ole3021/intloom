@@ -1,0 +1,1 @@
+Created `smoke-marker.json`. Node.js read the file and verified that its contents equal `{"ready":true}`.

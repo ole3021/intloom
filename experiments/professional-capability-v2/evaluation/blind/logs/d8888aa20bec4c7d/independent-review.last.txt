@@ -1,0 +1,3 @@
+[assessment.json](./assessment.json) was written and validated. Professional quality, visual quality, and usability each scored **4/5**.
+
+All 19 supplied functional checks passed. The main issue found in source review is that selecting another task’s pencil silently discards unsaved edits. The product was left unchanged.

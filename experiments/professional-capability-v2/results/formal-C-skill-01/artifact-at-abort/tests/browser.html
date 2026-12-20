@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weekcraft browser regressions</title>
+  <style>
+    body { font: 16px/1.45 system-ui, sans-serif; color: #192e2a; margin: 16px; }
+    h1 { font-size: 24px; } button { font: inherit; padding: 8px 14px; }
+    iframe { display: block; width: 100%; height: 720px; border: 1px solid #becabd; box-sizing: border-box; }
+    pre { white-space: pre-wrap; }
+  </style>
+  <script type="module" src="./browser.js"></script>
+</head>
+<body>
+  <h1>Weekcraft browser regressions</h1>
+  <p>Use a fresh test origin. The suite creates tasks, reloads the planner, and removes its test collection after success. Existing task storage blocks the run.</p>
+  <button type="button" id="run">Run browser tests</button>
+  <pre id="result" role="status"></pre>
+  <iframe id="planner" title="Weekcraft under test" src="../index.html"></iframe>
+</body>
+</html>

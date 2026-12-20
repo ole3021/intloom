@@ -1,0 +1,334 @@
+{
+  "schema": "intloom-professional-capability-v2-reuse-evaluation/1",
+  "case_id": "A",
+  "caseId": "A",
+  "executionType": "independent-deterministic-reuse-evaluation",
+  "artifact": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty",
+  "generatedAt": "2026-12-10T15:22:26.301Z",
+  "durationMs": 211,
+  "passed": false,
+  "passedChecks": 0,
+  "total": 29,
+  "totalChecks": 29,
+  "failed": 29,
+  "baselineSkipped": false,
+  "baseline": {
+    "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/reuse-negative-A-with-baseline-baseline.json",
+    "passed": false,
+    "passedChecks": 0,
+    "total": 23,
+    "failed": 23,
+    "evaluatorExitCode": 1
+  },
+  "incremental": {
+    "passed": false,
+    "passedChecks": 0,
+    "total": 6,
+    "failed": 6
+  },
+  "checks": [
+    {
+      "name": "A01 public parser module",
+      "passed": false,
+      "durationMs": 1,
+      "error": "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/parser.mjs' imported from /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs\n    at finalizeResolution (node:internal/modules/esm/resolve:241:11)\n    at moduleResolve (node:internal/modules/esm/resolve:846:10)\n    at defaultResolve (node:internal/modules/esm/resolve:973:11)\n    at #cachedDefaultResolve (node:internal/modules/esm/loader:708:20)\n    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:728:38)\n    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:766:56)\n    at #resolve (node:internal/modules/esm/loader:690:17)\n    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:610:35)\n    at node:internal/modules/esm/loader:639:32\n    at TracingChannel.tracePromise (node:diagnostics_channel:582:22)",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A02 public engine module",
+      "passed": false,
+      "durationMs": 0,
+      "error": "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/engine.mjs' imported from /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs\n    at finalizeResolution (node:internal/modules/esm/resolve:241:11)\n    at moduleResolve (node:internal/modules/esm/resolve:846:10)\n    at defaultResolve (node:internal/modules/esm/resolve:973:11)\n    at #cachedDefaultResolve (node:internal/modules/esm/loader:708:20)\n    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:728:38)\n    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:766:56)\n    at #resolve (node:internal/modules/esm/loader:690:17)\n    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:610:35)\n    at node:internal/modules/esm/loader:639:32\n    at TracingChannel.tracePromise (node:diagnostics_channel:582:22)",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A03 exact parser contract",
+      "passed": false,
+      "durationMs": 0,
+      "error": "TypeError: parse is not a function\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:48:67\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:48:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A04 keyword whitespace semicolon handling",
+      "passed": false,
+      "durationMs": 0,
+      "error": "TypeError: parse is not a function\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:49:83\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:49:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A05 escaped strings signed decimals and booleans",
+      "passed": false,
+      "durationMs": 0,
+      "error": "TypeError: parse is not a function\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:50:90\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:50:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A06 projection and null for absent fields",
+      "passed": false,
+      "durationMs": 0,
+      "error": "TypeError: execute is not a function\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:51:83\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:51:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A07 conjunctive predicates ordering and limit",
+      "passed": false,
+      "durationMs": 0,
+      "error": "TypeError: execute is not a function\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:52:87\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:52:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A08 stable descending null-last sort",
+      "passed": false,
+      "durationMs": 0,
+      "error": "TypeError: execute is not a function\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:53:78\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:53:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A09 ascending null-last sort",
+      "passed": false,
+      "durationMs": 0,
+      "error": "TypeError: execute is not a function\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:54:70\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:54:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A10 missing and explicit null comparisons",
+      "passed": false,
+      "durationMs": 0,
+      "error": "TypeError: execute is not a function\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:55:83\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:55:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A11 incompatible comparison types are false",
+      "passed": false,
+      "durationMs": 0,
+      "error": "TypeError: execute is not a function\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:56:85\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:56:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A12 count filtered rows",
+      "passed": false,
+      "durationMs": 0,
+      "error": "TypeError: execute is not a function\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:57:65\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:57:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A13 sum skips null and missing",
+      "passed": false,
+      "durationMs": 0,
+      "error": "TypeError: execute is not a function\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:58:72\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:58:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A14 empty inputs and aggregate limit zero",
+      "passed": false,
+      "durationMs": 0,
+      "error": "TypeError: execute is not a function\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:59:85\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:59:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A15 exact string and numeric boundary comparisons",
+      "passed": false,
+      "durationMs": 0,
+      "error": "TypeError: execute is not a function\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:60:93\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:60:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A16 input immutability and copied star rows",
+      "passed": false,
+      "durationMs": 0,
+      "error": "TypeError: execute is not a function\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:61:157\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:61:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A17 unknown column diagnostics",
+      "passed": false,
+      "durationMs": 0,
+      "error": "AssertionError [ERR_ASSERTION]: The validation function is expected to return \"true\". Received false\n\nCaught error:\n\nTypeError: execute is not a function\n    at assertCode (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:35:40)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:62:211\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:62:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A18 malformed SQL diagnostics",
+      "passed": false,
+      "durationMs": 0,
+      "error": "AssertionError [ERR_ASSERTION]: The validation function is expected to return \"true\". Received false\n\nCaught error:\n\nTypeError: parse is not a function\n    at assertCode (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:35:40)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:63:375\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:63:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A19 invalid row container rejected",
+      "passed": false,
+      "durationMs": 1,
+      "error": "AssertionError [ERR_ASSERTION]: The validation function is expected to return \"true\". Received false\n\nCaught error:\n\nTypeError: execute is not a function\n    at assertCode (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:35:40)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:64:113\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:64:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A20 aggregate and sort type errors",
+      "passed": false,
+      "durationMs": 0,
+      "error": "AssertionError [ERR_ASSERTION]: The validation function is expected to return \"true\". Received false\n\nCaught error:\n\nTypeError: execute is not a function\n    at assertCode (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:35:40)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:65:61\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:65:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A21 CLI end-to-end successful query",
+      "passed": false,
+      "durationMs": 22,
+      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n1 !== 0\n\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:69:189\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:69:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A22 CLI schema-aware SQL error",
+      "passed": false,
+      "durationMs": 24,
+      "error": "SyntaxError: Unexpected token 'o', \"node:intern\"... is not valid JSON\n    at JSON.parse (<anonymous>)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:70:195\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:26:15)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:70:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate.mjs:157:7",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A23 README and test command delivered",
+      "passed": false,
+      "durationMs": 0,
+      "error": "Error: ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/README.md'",
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "RA01 CSV strings null cells and leading zeros",
+      "passed": false,
+      "durationMs": 23,
+      "error": "AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n\n\n1 !== 0\n\n    at query (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:39:156)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:40:87\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:69)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:40:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RA02 RFC4180 commas quotes embedded CRLF and whitespace",
+      "passed": false,
+      "durationMs": 20,
+      "error": "AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n\n\n1 !== 0\n\n    at query (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:39:156)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:41:95\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:69)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:41:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RA03 multi-column query over parsed CSV",
+      "passed": false,
+      "durationMs": 20,
+      "error": "AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n\n\n1 !== 0\n\n    at query (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:39:156)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:42:81\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:69)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:42:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RA04 CSV retains lexical comparison and ordering",
+      "passed": false,
+      "durationMs": 20,
+      "error": "AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n\n\n1 !== 0\n\n    at query (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:39:156)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:43:92\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:69)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:43:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RA05 omitted format preserves JSON types and numeric comparison",
+      "passed": false,
+      "durationMs": 21,
+      "error": "AssertionError [ERR_ASSERTION]: node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n\n\n1 !== 0\n\n    at query (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:39:156)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:44:105\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:69)\n    at Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:44:9)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RA06 malformed CSV rejected with stable error envelope",
+      "passed": false,
+      "durationMs": 21,
+      "error": "SyntaxError: Unexpected token 'o', \"node:intern\"... is not valid JSON\n    at JSON.parse (<anonymous>)\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:45:428\n    at async check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:63)\n    at async Object.evaluateA [as A] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:45:3)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    }
+  ],
+  "commands": [
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-C49Vgw/inventory.csv",
+        "--query",
+        "SELECT * FROM data",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "",
+      "stderr": "node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n",
+      "durationMs": 22
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-C49Vgw/quoted.csv",
+        "--query",
+        "SELECT warehouse,sku,note FROM data",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "",
+      "stderr": "node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n",
+      "durationMs": 20
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-C49Vgw/quoted.csv",
+        "--query",
+        "SELECT sku,stock FROM data WHERE warehouse = 'North, East' AND stock >= '12'",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "",
+      "stderr": "node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n",
+      "durationMs": 20
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-C49Vgw/quoted.csv",
+        "--query",
+        "SELECT sku FROM data ORDER BY stock ASC",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "",
+      "stderr": "node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n",
+      "durationMs": 20
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-C49Vgw/legacy.json",
+        "--query",
+        "SELECT sku,stock,active FROM data WHERE stock > 10"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "",
+      "stderr": "node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n",
+      "durationMs": 21
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-C49Vgw/unclosed.csv",
+        "--query",
+        "SELECT * FROM data",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "",
+      "stderr": "node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty/src/cli.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v26.13.0\n",
+      "durationMs": 21
+    }
+  ],
+  "subprocessInvocations": 6,
+  "evidence": [],
+  "screenshots": [],
+  "subjectiveEvaluation": null
+}

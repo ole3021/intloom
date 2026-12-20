@@ -1,0 +1,673 @@
+{
+  "mode": "start",
+  "driverPid": 37666,
+  "begunAt": "2026-12-10T15:09:01.353Z",
+  "observedAt": "2026-12-10T15:09:01.990Z",
+  "elapsedMs": 636.2687500000001,
+  "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+  "dataDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-recovery-1796915341293/data",
+  "workDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-recovery-1796915341293/work",
+  "environmentNames": [],
+  "record": {
+    "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+    "loom": {
+      "name": "@interloom-v2/audit-workflow",
+      "version": "1.0.0",
+      "schemaVersion": "0.6",
+      "source": "local-build",
+      "directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/workflow/dist"
+    },
+    "input": {
+      "label": "crash-and-resume"
+    },
+    "entryKind": "workflow",
+    "owner": {
+      "id": "23abf612-44b7-4619-bcf9-9c8eddc981b5",
+      "pid": 37666
+    },
+    "workDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-recovery-1796915341293/work",
+    "tempDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-recovery-1796915341293/data/looms/local%3A728d12c99ed72e204abebb37a3efcb1f33e794c62226c5456e38ce113b1fd068/runs/5611f87e-51d1-42b8-9e66-d7e850081ba7/temp",
+    "phase": "running",
+    "createdAt": "2026-12-10T15:09:01.479Z",
+    "updatedAt": "2026-12-10T15:09:01.569Z",
+    "processes": [
+      {
+        "kind": "execution",
+        "pid": 37679
+      },
+      {
+        "kind": "command",
+        "pid": 37681
+      }
+    ],
+    "questions": [],
+    "files": [],
+    "cleanupFailures": [],
+    "workflow": {
+      "input": {
+        "label": "crash-and-resume"
+      },
+      "next": "finish",
+      "previous": "initialize",
+      "steps": {
+        "initialize": {
+          "data": 1
+        }
+      },
+      "current": "finish"
+    },
+    "inputResources": {}
+  },
+  "exes": [
+    {
+      "kind": "code",
+      "input": {
+        "label": "crash-and-resume"
+      },
+      "metadata": {
+        "context": {
+          "kernel": {
+            "version": "0.6.0"
+          },
+          "loom": {
+            "name": "@interloom-v2/audit-workflow",
+            "version": "1.0.0",
+            "schemaVersion": "0.6"
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "runtime": {
+          "locale": "en-US",
+          "timeZone": "Asia/Shanghai",
+          "platform": "darwin",
+          "arch": "arm64",
+          "nodeVersion": "26.13.0"
+        }
+      },
+      "exeId": "9c043440-b7fe-4991-bf27-c1ae47d78190",
+      "mode": "run",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "package": {
+        "name": "@interloom-v2/audit-workflow",
+        "version": "1.0.0"
+      },
+      "createdAt": "2026-12-10T15:09:01.556Z",
+      "completion": {
+        "result": {
+          "status": "succeeded"
+        },
+        "completedAt": "2026-12-10T15:09:01.561Z",
+        "value": 1
+      }
+    },
+    {
+      "kind": "code",
+      "input": {
+        "label": "crash-and-resume"
+      },
+      "metadata": {
+        "context": {
+          "kernel": {
+            "version": "0.6.0"
+          },
+          "loom": {
+            "name": "@interloom-v2/audit-workflow",
+            "version": "1.0.0",
+            "schemaVersion": "0.6"
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "runtime": {
+          "locale": "en-US",
+          "timeZone": "Asia/Shanghai",
+          "platform": "darwin",
+          "arch": "arm64",
+          "nodeVersion": "26.13.0"
+        }
+      },
+      "exeId": "3708da11-1d19-48e8-a611-71dd7d8a7e0a",
+      "mode": "run",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "package": {
+        "name": "@interloom-v2/audit-workflow",
+        "version": "1.0.0"
+      },
+      "createdAt": "2026-12-10T15:09:01.567Z"
+    }
+  ],
+  "history": [
+    {
+      "type": "created",
+      "data": {
+        "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+        "loom": {
+          "name": "@interloom-v2/audit-workflow",
+          "version": "1.0.0",
+          "schemaVersion": "0.6",
+          "source": "local-build",
+          "directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/workflow/dist"
+        },
+        "input": {
+          "label": "crash-and-resume"
+        },
+        "entryKind": "workflow",
+        "owner": {
+          "id": "23abf612-44b7-4619-bcf9-9c8eddc981b5",
+          "pid": 37666
+        },
+        "workDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-recovery-1796915341293/work",
+        "tempDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-recovery-1796915341293/data/looms/local%3A728d12c99ed72e204abebb37a3efcb1f33e794c62226c5456e38ce113b1fd068/runs/5611f87e-51d1-42b8-9e66-d7e850081ba7/temp",
+        "phase": "preparing",
+        "createdAt": "2026-12-10T15:09:01.479Z",
+        "updatedAt": "2026-12-10T15:09:01.479Z",
+        "processes": [],
+        "questions": [],
+        "files": [],
+        "cleanupFailures": []
+      },
+      "at": "2026-12-10T15:09:01.479Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 1
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "execution",
+          "pid": 37679
+        },
+        "active": true
+      },
+      "at": "2026-12-10T15:09:01.488Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 2
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "entry.input.schema",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T15:09:01.543Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 3
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "entry.input.schema",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T15:09:01.543Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 4
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T15:09:01.544Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 5
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T15:09:01.544Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 6
+    },
+    {
+      "type": "phase",
+      "data": {
+        "phase": "running"
+      },
+      "at": "2026-12-10T15:09:01.545Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 7
+    },
+    {
+      "type": "step",
+      "data": {
+        "name": "initialize",
+        "action": "started"
+      },
+      "at": "2026-12-10T15:09:01.546Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 8,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.transform",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T15:09:01.546Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 9,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.transform",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T15:09:01.547Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 10,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.schema",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T15:09:01.547Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 11,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.schema",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T15:09:01.547Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 12,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T15:09:01.548Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 13,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T15:09:01.548Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 14,
+      "attempt": 8
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "9c043440-b7fe-4991-bf27-c1ae47d78190",
+        "action": "created"
+      },
+      "at": "2026-12-10T15:09:01.556Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 15,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "9c043440-b7fe-4991-bf27-c1ae47d78190"
+      },
+      "at": "2026-12-10T15:09:01.557Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 16,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "9c043440-b7fe-4991-bf27-c1ae47d78190"
+      },
+      "at": "2026-12-10T15:09:01.559Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 17,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "9c043440-b7fe-4991-bf27-c1ae47d78190"
+      },
+      "at": "2026-12-10T15:09:01.559Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 18,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "9c043440-b7fe-4991-bf27-c1ae47d78190"
+      },
+      "at": "2026-12-10T15:09:01.559Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 19,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "9c043440-b7fe-4991-bf27-c1ae47d78190"
+      },
+      "at": "2026-12-10T15:09:01.559Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 20,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "9c043440-b7fe-4991-bf27-c1ae47d78190"
+      },
+      "at": "2026-12-10T15:09:01.560Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 21,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "9c043440-b7fe-4991-bf27-c1ae47d78190"
+      },
+      "at": "2026-12-10T15:09:01.560Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 22,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "9c043440-b7fe-4991-bf27-c1ae47d78190"
+      },
+      "at": "2026-12-10T15:09:01.560Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 23,
+      "attempt": 8
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "9c043440-b7fe-4991-bf27-c1ae47d78190",
+        "action": "completed"
+      },
+      "at": "2026-12-10T15:09:01.561Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 24,
+      "exeId": "9c043440-b7fe-4991-bf27-c1ae47d78190",
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.output.validate",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T15:09:01.562Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 25,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.output.validate",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T15:09:01.562Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 26,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.route",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T15:09:01.562Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 27,
+      "attempt": 8
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.route",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T15:09:01.563Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 28,
+      "attempt": 8
+    },
+    {
+      "type": "step",
+      "data": {
+        "name": "initialize",
+        "action": "committed",
+        "next": "finish"
+      },
+      "at": "2026-12-10T15:09:01.563Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 29,
+      "attempt": 8
+    },
+    {
+      "type": "step",
+      "data": {
+        "name": "finish",
+        "action": "started"
+      },
+      "at": "2026-12-10T15:09:01.564Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 30,
+      "attempt": 30
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.transform",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T15:09:01.564Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 31,
+      "attempt": 30
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.transform",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T15:09:01.565Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 32,
+      "attempt": 30
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.schema",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T15:09:01.565Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 33,
+      "attempt": 30
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "step.input.schema",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T15:09:01.566Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 34,
+      "attempt": 30
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T15:09:01.566Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 35,
+      "attempt": 30
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T15:09:01.566Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 36,
+      "attempt": 30
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "3708da11-1d19-48e8-a611-71dd7d8a7e0a",
+        "action": "created"
+      },
+      "at": "2026-12-10T15:09:01.567Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 37,
+      "attempt": 30
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "3708da11-1d19-48e8-a611-71dd7d8a7e0a"
+      },
+      "at": "2026-12-10T15:09:01.567Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 38,
+      "attempt": 30
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "command",
+          "pid": 37681
+        },
+        "active": true
+      },
+      "at": "2026-12-10T15:09:01.569Z",
+      "runId": "5611f87e-51d1-42b8-9e66-d7e850081ba7",
+      "historyId": 39
+    }
+  ],
+  "outcome": {
+    "status": "not-ready"
+  }
+}

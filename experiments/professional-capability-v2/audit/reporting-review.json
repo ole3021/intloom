@@ -1,0 +1,63 @@
+{
+  "recordedAt": "2026-12-10T16:50:50.511719+00:00",
+  "status": "in_progress_snapshot_not_final",
+  "trialFiles": 20,
+  "incompleteAttempts": [
+    "formal-C-original-01",
+    "formal-C-skill-01",
+    "reuse-B-loom-01"
+  ],
+  "aggregationIssues": [],
+  "changedDerivedMetrics": [
+    {
+      "id": "formal-B-loom-01",
+      "changes": {
+        "token_usage_completeness": {
+          "source": "partial_interrupted_session_usage_unknown",
+          "derived": "partial_or_unavailable_cli_reported_usage"
+        },
+        "tool_calls": {
+          "source": 139,
+          "derived": 142
+        }
+      }
+    },
+    {
+      "id": "formal-B-original-01",
+      "changes": {
+        "token_usage_completeness": {
+          "source": "partial_interrupted_session_usage_unknown",
+          "derived": "partial_or_unavailable_cli_reported_usage"
+        },
+        "tool_calls": {
+          "source": 127,
+          "derived": 130
+        }
+      }
+    },
+    {
+      "id": "formal-B-skill-01",
+      "changes": {
+        "token_usage_completeness": {
+          "source": "partial_interrupted_session_usage_unknown",
+          "derived": "partial_or_unavailable_cli_reported_usage"
+        },
+        "tool_calls": {
+          "source": 127,
+          "derived": 130
+        }
+      }
+    }
+  ],
+  "sourceTrialFilesModified": false,
+  "initialFailedMetaScan": {
+    "trialFiles": 20,
+    "affectedFailedMetaCounting": 0
+  },
+  "tests": {
+    "deterministicCases": 3,
+    "passed": 3,
+    "modelCalls": 0
+  },
+  "version": "reporting-caveats-v2"
+}

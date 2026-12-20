@@ -44,7 +44,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, macos-15]
-        node: ["22.22.0", "24.0.0", "26.0.0"]
+        node: ["26.4.0", "26.13.0"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -54,6 +54,26 @@ jobs:
       - uses: actions/download-artifact@v8
         with: {name: authoring-archives, path: "${{ runner.temp }}/authoring"}
       - run: npm run test:e2e
+        env:
+          INTLOOM_ARCHIVES_DIR: ${{ runner.temp }}/authoring
+          INTLOOM_REQUIRE_ARCHIVES: "1"
+  library-consumers:
+    name: Consume framework libraries (Node ${{ matrix.node }}, ${{ matrix.os }})
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+        node: ["22.22.0", "24.0.0", "26.0.0"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version: "${{ matrix.node }}", package-manager-cache: false}
+      - uses: actions/download-artifact@v8
+        with: {name: authoring-archives, path: "${{ runner.temp }}/authoring"}
+      - run: node test/e2e/npm/library-consumers.mjs
         env:
           INTLOOM_ARCHIVES_DIR: ${{ runner.temp }}/authoring
           INTLOOM_REQUIRE_ARCHIVES: "1"

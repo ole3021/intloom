@@ -1,0 +1,218 @@
+{
+  "trial_id": "formal-B-skill-02",
+  "cohort": "initial-baseline",
+  "package_version": null,
+  "package_sha256": null,
+  "group_id": "skill",
+  "case_id": "B",
+  "repetition": 2,
+  "opaque_id": "4e65f25e0ac84c21",
+  "status": "running",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T19:00:05.422Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-4e65f25e0ac84c21-xKJiTK",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": [],
+    "fileModes": [
+      {
+        "path": ".gitignore",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "feature-list.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "init.sh",
+        "original_mode": "0755",
+        "readonly_copy_mode": "0555",
+        "original_executable": true
+      },
+      {
+        "path": "package.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "progress.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "README.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/cli.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/issues.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/store.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "TASK.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/cli.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/core.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/dependencies.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/support.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/transfer.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/workspace.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      }
+    ]
+  },
+  "product_inventory_before": [
+    {
+      "path": ".gitignore",
+      "sha256": "1b771329296a2734a56e5336a0002bc5cca099e69535b447b0896a60075ef4ba",
+      "size": 57,
+      "mode": 292
+    },
+    {
+      "path": "feature-list.json",
+      "sha256": "0305f3cad3923e2c51fd78f1644cfcf63aac21c6b0c651026216c5bf1bacb52c",
+      "size": 12505,
+      "mode": 292
+    },
+    {
+      "path": "init.sh",
+      "sha256": "25ac84b615a2674bba5e70e96c98db05b836f60da32ed8c232bd9266a2128afe",
+      "size": 363,
+      "mode": 365
+    },
+    {
+      "path": "package.json",
+      "sha256": "343517be6f6120fb4d8e4b29e57ac7475f46b8d542a13567c5d072f0d35e9b90",
+      "size": 160,
+      "mode": 292
+    },
+    {
+      "path": "progress.md",
+      "sha256": "23923698f54bf0cabb9dbf86c88ee92d1e809d9fda20c606f8c5804bc2211dde",
+      "size": 10861,
+      "mode": 292
+    },
+    {
+      "path": "README.md",
+      "sha256": "8dea4085634d95acdf9ed1c8a78a8e2b1bbadab4a901743aadc9d77180d638d4",
+      "size": 6034,
+      "mode": 292
+    },
+    {
+      "path": "src/cli.mjs",
+      "sha256": "f0b5c2f7003f95de344550cb09189f500a34a5591cd30f5db9d4e59cca9fa91a",
+      "size": 1844,
+      "mode": 292
+    },
+    {
+      "path": "src/issues.mjs",
+      "sha256": "17b82e137db62118c10feb5e3ce84bdc103c349774a55e0c40c12f2fbb342f00",
+      "size": 6093,
+      "mode": 292
+    },
+    {
+      "path": "src/store.mjs",
+      "sha256": "5f898eabbb772049abd8e5b1aef656e7947490643b0c9ae20b4f22235f37ca11",
+      "size": 2576,
+      "mode": 292
+    },
+    {
+      "path": "TASK.md",
+      "sha256": "c84e8106eb367ad07ae9becea6a513c9b3f2cb1c00938d58d2f3c5918658e04c",
+      "size": 4060,
+      "mode": 292
+    },
+    {
+      "path": "tests/cli.test.mjs",
+      "sha256": "d6e7c2e8e9eef60678ee29ec8e55eaff2331220383b2ce97fc27391be5152c44",
+      "size": 2662,
+      "mode": 292
+    },
+    {
+      "path": "tests/core.test.mjs",
+      "sha256": "df2c2e0c7847d7f5225fd2c15961c321090339c39379390b398e9ac85ce891b1",
+      "size": 9332,
+      "mode": 292
+    },
+    {
+      "path": "tests/dependencies.test.mjs",
+      "sha256": "4661477de75b879409c3dcd69ba45b71ccb4074a300661835c9c708fa6d340fb",
+      "size": 4673,
+      "mode": 292
+    },
+    {
+      "path": "tests/support.mjs",
+      "sha256": "745c5c59a89f2dec5cad9d441672dccb7c7e0e96e7d9258c5522607e43e6bf35",
+      "size": 1669,
+      "mode": 292
+    },
+    {
+      "path": "tests/transfer.test.mjs",
+      "sha256": "555bb874168128603559be1329a5a3ea14da2c59f8e493e45b65580055bc14df",
+      "size": 5371,
+      "mode": 292
+    },
+    {
+      "path": "tests/workspace.test.mjs",
+      "sha256": "9da408c95c68d9ca554bc8f99c4953cbf0a86ce480c72e3da3dccd2849c24ea8",
+      "size": 1133,
+      "mode": 292
+    }
+  ],
+  "screenshot_count": 0
+}

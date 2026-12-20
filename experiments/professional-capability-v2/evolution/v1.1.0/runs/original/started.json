@@ -1,0 +1,16 @@
+{
+  "startedAt": "2026-12-10T16:57:23.246Z",
+  "executionType": "real_model_evolution",
+  "group": "original",
+  "caseId": "A",
+  "version": "1.1.0",
+  "archiveSha256": "af0481af473f252e2979a8562e64148c605c8c34334fb3b3fe409846a83e3ffc",
+  "modelRequested": "gpt-6.2-astra",
+  "effortRequested": "xhigh",
+  "providerSnapshot": null,
+  "launchArgs": [
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/consumer/node_modules/@professional-v2/parallel-agent-engineering-original/bin/run.mjs",
+    "--input",
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/original/input.json"
+  ]
+}

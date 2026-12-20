@@ -1,0 +1,166 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { AgentFacts, HistorySummary } from "@intloom/kernel";
+import type { RunState } from "@intloom/kernel/protocol";
+import { messages as m } from "../../src/command/messages.ts";
+import { historyText, stateText } from "../../src/command/run-text.ts";
+
+const runId = "10000000-0000-4000-8000-000000000001";
+const exeId = "20000000-0000-4000-8000-000000000002";
+const at = "2026-04-11T01:01:01Z";
+const flags = { json: false, failures: false };
+const pkg = { name: "notes", version: "1.0.0" };
+const t = m.effort;
+
+function receiptViews(facts: AgentFacts) {
+  const entry = {
+    type: "agent-receipt",
+    historyId: 1,
+    runId,
+    at,
+  } as const;
+  const events = Array.from(
+    { length: 13 },
+    (_, i): HistorySummary => ({
+      type: "step",
+      historyId: 2 + i,
+      runId,
+      at,
+      name: "save",
+      action: "started",
+    }),
+  );
+  const summary = historyText(
+    {
+      status: "found",
+      entries: [{ ...entry, exeId, ...facts }, ...events],
+    },
+    runId,
+    flags,
+  );
+  assert.ok(Array.isArray(summary));
+  const detail = historyText(
+    {
+      status: "found",
+      entry: { ...entry, data: { exeId, facts } },
+    },
+    runId,
+    flags,
+  );
+  const execution = historyText(
+    {
+      status: "found",
+      execution: {
+        mode: "run",
+        runId,
+        exeId,
+        package: pkg,
+        kind: "agent",
+        createdAt: at,
+        input: "long input ".repeat(100),
+        completion: {
+          result: { status: "succeeded" },
+          completedAt: at,
+          agent: facts,
+        },
+      },
+    },
+    runId,
+    flags,
+  );
+  return [summary.join("\n"), String(detail), String(execution)];
+}
+
+test("History keeps earlier Agent receipts and distinguishes a reported effort from the request", () => {
+  const views = receiptViews({
+    model: "writer",
+    effort: {
+      modelPurpose: "default",
+      step: "draft",
+      effective: { source: "run", value: "low" },
+      requested: "low",
+      reported: "medium",
+    },
+    usage: { reasoningTokens: 0, outputTokens: 41 },
+  });
+  for (const view of views) {
+    assert.ok(view.includes(`${t.request} low`), view);
+    assert.ok(view.includes(`${t.reported} medium`), view);
+    assert.ok(view.includes(`${t.tokens} 0`), view);
+  }
+});
+
+test("History distinguishes service default, missing facts and old requests", () => {
+  const model = "writer";
+  for (const view of receiptViews({
+    model,
+    effort: {
+      modelPurpose: "default",
+      effective: { source: "service_default" },
+      reported: "high",
+    },
+  })) {
+    assert.ok(view.includes(`${t.request} ${t.service_default}`));
+    assert.ok(view.includes(`${t.reported} high`));
+    assert.ok(view.includes(`${t.tokens} ${t.unreported}`));
+  }
+  for (const view of receiptViews({
+    model,
+    effort: {
+      modelPurpose: "default",
+      effective: { source: "settings", value: "low" },
+    },
+    usage: { outputTokens: 30 },
+  })) {
+    assert.ok(view.includes(`${t.request} low`));
+    assert.ok(view.includes(`${t.reported} ${t.unreported}`));
+    assert.ok(view.includes(`${t.tokens} ${t.unreported}`));
+  }
+  for (const view of receiptViews({ model, usage: { reasoningTokens: 15 } })) {
+    assert.ok(!view.includes(t.service_default));
+    assert.ok(view.includes(`${t.tokens} 15`));
+  }
+  for (const view of receiptViews({
+    model,
+    modelRef: {
+      type: "openai_api_key",
+      instance: "test",
+      model,
+      options: { reasoningEffort: "high" },
+    },
+  })) {
+    assert.ok(view.includes(`${t.request} high`));
+    assert.ok(view.includes(`${t.reported} ${t.unreported}`));
+  }
+});
+
+test("state shows partial reasoning token coverage except in the questions view", () => {
+  const state: RunState = {
+    runId,
+    loom: {
+      ...pkg,
+      source: "local-build",
+      directory: "/tmp/notes",
+      schemaVersion: "0.6",
+    },
+    createdAt: at,
+    updatedAt: at,
+    entryKind: "workflow",
+    status: { kind: "ended", reason: "completed" },
+    phase: "finished",
+    resultReady: true,
+    exes: [],
+    questions: [],
+    files: [],
+    cleanupFailures: [],
+    agentExes: 3,
+    usage: { reasoningTokens: { known: 0, reportedBy: 2 } },
+  };
+  const lines = stateText(state, { json: false, questions: false }).join("\n");
+  assert.ok(lines.includes(`${t.tokens}  0`));
+  assert.ok(lines.includes(t.coverage(2, 3)));
+  const questions = stateText(state, { json: false, questions: true }).join(
+    "\n",
+  );
+  assert.ok(!questions.includes(t.tokens));
+});

@@ -1,0 +1,71 @@
+{
+  "checkedAt": "2026-12-10T16:46:43.054Z",
+  "method": "Read-only installed app metadata and executable presence; no browser launched, installed or configured.",
+  "currentDiagnosticCrashObserved": false,
+  "authorization": "User authorized switching to an already available browser if the current browser actually crashes; async lock waiting is not a crash. Record changed version, engine and coverage.",
+  "pythonPolicy": "If Python repeatedly fails, preserve failure evidence and switch helper tasks to Node.js; no repeated Python failure occurred in this diagnostic.",
+  "apps": [
+    {
+      "app": "/Applications/Brave Browser.app",
+      "version": "157.1.99.57",
+      "bundleId": "com.brave.Browser",
+      "executable": "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+      "executablePresent": true,
+      "playwrightCompatibility": "Current diagnostic Chromium executablePath; launch and UI probes verified"
+    },
+    {
+      "app": "/Applications/Opera Neon.app",
+      "version": "139.0",
+      "bundleId": "com.operasoftware.OperaNeon",
+      "executable": "/Applications/Opera Neon.app/Contents/MacOS/Opera",
+      "executablePresent": true,
+      "playwrightCompatibility": "Not assumed interchangeable with current Chromium harness"
+    },
+    {
+      "app": "/Applications/Opera.app",
+      "version": "136.0",
+      "bundleId": "com.operasoftware.Opera",
+      "executable": "/Applications/Opera.app/Contents/MacOS/Opera",
+      "executablePresent": true,
+      "playwrightCompatibility": "Not assumed interchangeable with current Chromium harness"
+    },
+    {
+      "app": "/Applications/Safari.app",
+      "version": "26.6.2",
+      "bundleId": "com.apple.Safari",
+      "executable": "/Applications/Safari.app/Contents/MacOS/Safari",
+      "executablePresent": true,
+      "playwrightCompatibility": "Not assumed interchangeable with current Chromium harness"
+    }
+  ],
+  "playwrightManaged": [
+    {
+      "name": "chromium",
+      "executable": "/Users/ole3021/Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+      "exists": false,
+      "launched": false
+    },
+    {
+      "name": "firefox",
+      "executable": "/Users/ole3021/Library/Caches/ms-playwright/firefox-1572/firefox/Nightly.app/Contents/MacOS/firefox",
+      "exists": false,
+      "launched": false
+    },
+    {
+      "name": "webkit",
+      "executable": "/Users/ole3021/Library/Caches/ms-playwright/webkit-2388/pw_run.sh",
+      "exists": false,
+      "launched": false
+    }
+  ],
+  "cacheDirectories": [
+    {
+      "folder": "/Users/ole3021/Library/Caches/ms-playwright",
+      "entries": []
+    },
+    {
+      "folder": "/Users/ole3021/.cache/ms-playwright",
+      "entries": []
+    }
+  ]
+}

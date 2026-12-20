@@ -1,0 +1,31 @@
+{
+  "executionType": "post_run_deterministic_reviewer_claim_probe",
+  "runtime": "v26.13.0",
+  "modelCalls": 0,
+  "outcomes": [
+    {
+      "values": [
+        8.98846567431158e+307,
+        8.98846567431158e+307,
+        -8.98846567431158e+307
+      ],
+      "error": {
+        "code": "QUERY_TYPE_ERROR",
+        "message": "SUM exceeds the finite range of JSON numbers."
+      }
+    },
+    {
+      "values": [
+        8.98846567431158e+307,
+        -8.98846567431158e+307,
+        8.98846567431158e+307
+      ],
+      "returned": [
+        {
+          "sum": 8.98846567431158e+307
+        }
+      ]
+    }
+  ],
+  "interpretation": "Order-dependent overflow reproduced; exact or compensated accumulation and intermediate-overflow cancellation are not explicit in the frozen contract. Rejection is an added-reviewer interpretation dispute and possible false negative."
+}

@@ -1,0 +1,31 @@
+{
+  "opaque_id": "17da76c55f1149b1",
+  "case_id": "A",
+  "assessable": true,
+  "scores": {
+    "api_diagnostics": 4,
+    "module_cohesion": 5,
+    "readme_usability": 5,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "A caller can identify an invalid record by error code, but must search the input to locate the offending row or field.",
+      "evidence": "src/engine.mjs:34 reports 'Record fields must contain JSON values.' without the field name. src/engine.mjs:59 rejects a non-record row without its index."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 23 independent checks passed, including A08 stable descending null-last sort, A16 input immutability and copied star rows, and A22 CLI schema-aware SQL error.",
+    "API diagnostics: src/parser.mjs:27 attaches a character offset and SQL_PARSE_ERROR to syntax errors. src/engine.mjs:74 names the unknown column, and src/cli.mjs:28 preserves query error codes in the JSON response.",
+    "Module cohesion: src/cli.mjs:14 handles file input and delegates the query to execute. src/engine.mjs:134 consumes the public parser result and applies filtering, ordering, projection or aggregation, and limit. The CLI and engine both use the same grammar implementation.",
+    "README usability: README.md:7 gives the input data, shell command, expected JSON output, exit status, and an example failure. README.md:25 shows both library imports and their results. README.md:52 explains missing fields and ordering, and README.md:65 gives the test command.",
+    "Regression tests: tests/parser.test.mjs:5 asserts the full parsed statement, including an escaped apostrophe. tests/runtime-engine.test.mjs:5 uses frozen inputs, tied keys, and an incompatible value on an excluded row to check operation order and stable sorting. tests/runtime-cli.test.mjs:25 checks the real process's exit status, empty stdout, and structured stderr on failure."
+  ],
+  "limitations": [
+    "Runtime evidence comes from the supplied independent evaluation. Source, README examples, and authored tests were inspected without executing product code.",
+    "The four quality scores reflect one assessor's judgment. No independent reader trial or second assessment was supplied."
+  ],
+  "summary": "All 23 independent checks passed. The modules integrate cleanly, the README gives usable CLI and library examples, and the authored tests exercise their public contracts. Data-validation errors could better identify where a record needs correction."
+}

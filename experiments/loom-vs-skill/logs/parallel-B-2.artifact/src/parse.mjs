@@ -1,0 +1,1 @@
+export function parse(line) { const [name, raw, ...extra] = line.split(','); const amount = Number(raw); if (!name || raw === undefined || raw.trim() === '' || extra.length || !Number.isFinite(amount)) throw new Error('INVALID_RECORD'); return { name, amount }; }

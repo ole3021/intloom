@@ -1,0 +1,364 @@
+[
+  {
+    "caseId": "A",
+    "group": "original",
+    "executionType": "real_model_second_consumer_smoke",
+    "package": "@professional-v2/parallel-agent-engineering-original",
+    "archiveSha256": "8d788e664d443aa4d853041c69b8b1b52e2436edf8ac20e50e39842b8638452a",
+    "independentRoot": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/original",
+    "setupMode": "Archives installed by preparation script; fresh model consumer discovers execution from packaged README and public CLI help",
+    "installationMs": 192,
+    "extractionMs": null,
+    "consumerDurationMs": 98992,
+    "consumer": {
+      "name": "consumer",
+      "model_requested": "gpt-6.2-astra",
+      "model_version": null,
+      "reasoning_effort": "xhigh",
+      "execution_type": "real_model",
+      "started_at": "2026-12-10T15:20:34.351Z",
+      "duration_ms": 98990,
+      "exit_code": 0,
+      "thread_id": "01a2608a-bba2-7d13-8253-e685ff0fba9a",
+      "completed_turns": 1,
+      "model_requests": null,
+      "tool_calls": 20,
+      "usage": {
+        "input_tokens": 350881,
+        "cached_input_tokens": 334464,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2533,
+        "reasoning_output_tokens": 83
+      },
+      "final": "The smoke check failed. I ran the installed package twice with the supplied `input.json`. Both attempts exited before a model turn because Codex could not initialize its app-server client (`Operation not permitted`). Using workspace-local runtime storage on the retry cleared the database warning, but the startup error persisted.\n\nI independently checked `work/smoke-marker.json` after each attempt. The file was absent both times. I recorded and validated `success: false` and `markerVerified: false` in [consumer-report.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/original/consumer-report.json).",
+      "errors": []
+    },
+    "executionError": null,
+    "consumerReport": {
+      "success": false,
+      "steps": [
+        "Read the installed Original package README, the consumer usage documentation, the package manifests and the supplied input.json.",
+        "Confirmed work/ and logs/ were empty and checked the installed versions: Node v26.13.0, Git 2.54.0 and Codex CLI 0.174.0-alpha.17.",
+        "Invoked the installed package entry point with the supplied input.json (smoke enabled, gitCommits disabled). The package launched smoke-1 and exited with code 1.",
+        "Read the first attempt's diagnostics and independently tried to read and compare work/smoke-marker.json with the expected JSON object. The file was absent.",
+        "Retried the same package entry point with local runtime storage and awaited completion. The package launched smoke-2 and exited with code 1.",
+        "Checked the second attempt's diagnostics and repeated the independent marker check. Stopped after the same app-server initialization error occurred twice."
+      ],
+      "commands": [
+        "cat input.json",
+        "cat node_modules/@professional-v2/parallel-agent-engineering-original/README.md",
+        "cat CAPABILITY-README.md DISTRIBUTION.md",
+        "cat package.json node_modules/@professional-v2/parallel-agent-engineering-original/package.json && ls -la work logs",
+        "node --version && git --version && codex --version",
+        "node node_modules/@professional-v2/parallel-agent-engineering-original/bin/run.mjs --input input.json",
+        "cat logs/smoke-1.meta.json",
+        "cat logs/smoke-1.stderr logs/phases.jsonl",
+        "codex exec --help",
+        "mkdir -p logs/attempt-1 kernel-data && cp logs/smoke-1.stderr logs/smoke-1.meta.json logs/attempt-1/ && CODEX_SQLITE_HOME=\"$PWD/kernel-data\" TMPDIR=\"$PWD/kernel-data\" node node_modules/@professional-v2/parallel-agent-engineering-original/bin/run.mjs --input input.json",
+        "cat logs/smoke-2.meta.json logs/smoke-2.stderr",
+        "node -e 'const fs=require(\"node:fs\");const m=JSON.parse(fs.readFileSync(\"work/smoke-marker.json\",\"utf8\"));require(\"node:assert/strict\").deepStrictEqual(m,{ready:true});'"
+      ],
+      "issues": [
+        "Both attempts reported: Error: failed to initialize in-process app-server client: Operation not permitted (os error 1).",
+        "Both metadata files report zero completed turns, zero tool calls and a null thread_id. The package identified the attempts as smoke-1 and smoke-2 and returned no run IDs.",
+        "Independent reads of work/smoke-marker.json after each invocation failed with ENOENT."
+      ],
+      "repairs": [
+        "After smoke-1 reported a read-only diagnostics database, preserved its stderr and metadata and directed CODEX_SQLITE_HOME and TMPDIR to the consumer's kernel-data directory for smoke-2. The read-only database warning disappeared. The app-server initialization error persisted."
+      ],
+      "filesRead": [
+        "input.json",
+        "CAPABILITY-README.md",
+        "DISTRIBUTION.md",
+        "package.json",
+        "node_modules/@professional-v2/parallel-agent-engineering-original/README.md",
+        "node_modules/@professional-v2/parallel-agent-engineering-original/package.json",
+        "logs/phases.jsonl",
+        "logs/smoke-1.meta.json",
+        "logs/smoke-1.stderr",
+        "logs/smoke-1.jsonl",
+        "logs/smoke-2.meta.json",
+        "logs/smoke-2.stderr",
+        "logs/smoke-2.jsonl"
+      ],
+      "requiredInternalUnderstanding": false,
+      "internalUnderstandingExplanation": "The public usage instructions supplied the entry point and input syntax. The CLI diagnostics and package-generated metadata identified the startup failure without inspecting implementation code.",
+      "markerVerified": false,
+      "kernelDataDirectory": "kernel-data",
+      "runIds": []
+    },
+    "independentlyVerifiedMarker": false,
+    "marker": null,
+    "childModelSessions": [
+      {
+        "name": "smoke-1",
+        "model_requested": "gpt-6.2-astra",
+        "model_version": null,
+        "reasoning_effort": "xhigh",
+        "execution_type": "real_model",
+        "started_at": "2026-12-10T15:20:53.724Z",
+        "duration_ms": 139,
+        "exit_code": 1,
+        "thread_id": null,
+        "completed_turns": 0,
+        "model_requests": null,
+        "tool_calls": 0,
+        "usage": null,
+        "final": "",
+        "errors": []
+      },
+      {
+        "name": "smoke-2",
+        "model_requested": "gpt-6.2-astra",
+        "model_version": null,
+        "reasoning_effort": "xhigh",
+        "execution_type": "real_model",
+        "started_at": "2026-12-10T15:21:07.410Z",
+        "duration_ms": 11689,
+        "exit_code": 1,
+        "thread_id": null,
+        "completed_turns": 0,
+        "model_requests": null,
+        "tool_calls": 0,
+        "usage": null,
+        "final": "",
+        "errors": []
+      }
+    ],
+    "kernelStop": null,
+    "professionalCompletionRateEvidence": false
+  },
+  {
+    "caseId": "A",
+    "group": "skill",
+    "executionType": "real_model_second_consumer_smoke",
+    "package": "@professional-v2/parallel-agent-engineering-skill",
+    "archiveSha256": "b14c8d0c657ac957d7bba3c847948a9f966bede0584ca52e911a8750a65d21d5",
+    "independentRoot": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/skill",
+    "setupMode": "Archives installed by preparation script; fresh model consumer discovers execution from packaged README and public CLI help",
+    "installationMs": 165,
+    "extractionMs": 6,
+    "consumerDurationMs": 96662,
+    "consumer": {
+      "name": "consumer",
+      "model_requested": "gpt-6.2-astra",
+      "model_version": null,
+      "reasoning_effort": "xhigh",
+      "execution_type": "real_model",
+      "started_at": "2026-12-10T15:22:13.552Z",
+      "duration_ms": 96660,
+      "exit_code": 0,
+      "thread_id": "01a2608c-3ee5-7852-8574-e5575986e579",
+      "completed_turns": 1,
+      "model_requests": null,
+      "tool_calls": 26,
+      "usage": {
+        "input_tokens": 365844,
+        "cached_input_tokens": 350976,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1997,
+        "reasoning_output_tokens": 146
+      },
+      "final": "The smoke check failed. Both package invocations exited before a model turn began. Codex reported `Operation not permitted` while initializing its app-server client. Redirecting runtime data to `kernel-data/` cleared the SQLite warnings, but the initialization error persisted.\n\nI stopped after the second failure and independently confirmed that `work/smoke-marker.json` was absent. The validated [consumer-report.json](./consumer-report.json) records `success: false` and `markerVerified: false`.",
+      "errors": []
+    },
+    "executionError": null,
+    "consumerReport": {
+      "success": false,
+      "steps": [
+        "Read the installed skill, its README, the public contract, distribution instructions and supplied input. Confirmed case A, smoke mode, gpt-6.2-astra, xhigh effort and disabled Git commits.",
+        "Checked the installed tool versions and the supplied work and logs directories. The marker was absent before execution.",
+        "Ran the installed package entry point and waited for its exit. Inspected stderr and metadata for the smoke-1 attempt.",
+        "Retried the same entry point and unchanged input with local runtime directories. Waited for exit and inspected the smoke-2 evidence. Both attempts completed zero model turns and returned no thread or run ID.",
+        "Stopped after the second app-server initialization failure. Independently tried to read and parse work/smoke-marker.json and compare it to {\"ready\":true}. The read returned ENOENT."
+      ],
+      "commands": [
+        "node --version",
+        "git --version",
+        "codex --version",
+        "ls -ld work logs",
+        "test -e work/smoke-marker.json",
+        "node .agents/skills/parallel-agent-engineering/scripts/run.mjs --input input.json",
+        "cat logs/smoke-1.meta.json",
+        "cat logs/smoke-1.stderr",
+        "mkdir -p kernel-data/sqlite kernel-data/tmp kernel-data/logs",
+        "CODEX_SQLITE_HOME=\"$PWD/kernel-data/sqlite\" CODEX_LOG_DIR=\"$PWD/kernel-data/logs\" TMPDIR=\"$PWD/kernel-data/tmp\" node .agents/skills/parallel-agent-engineering/scripts/run.mjs --input input.json",
+        "cat logs/smoke-2.meta.json",
+        "tail -18 logs/smoke-2.stderr",
+        "cat logs/smoke-2.jsonl",
+        "node --input-type=module -e 'import { readFileSync } from \"node:fs\"; import { deepStrictEqual } from \"node:assert\"; deepStrictEqual(JSON.parse(readFileSync(\"work/smoke-marker.json\", \"utf8\")), {ready:true});'"
+      ],
+      "issues": [
+        "Both package invocations exited 1. Codex stderr reported: failed to initialize in-process app-server client: Operation not permitted (os error 1).",
+        "The first attempt also reported a read-only diagnostics database. Both attempts warned that Codex could not create PATH aliases.",
+        "The marker was absent after both attempts."
+      ],
+      "repairs": [
+        "Created kernel-data/{sqlite,tmp,logs} inside the consumer workspace and pointed CODEX_SQLITE_HOME, TMPDIR and CODEX_LOG_DIR there for the second invocation. SQLite files appeared locally and the read-only database warnings cleared. The app-server initialization error persisted."
+      ],
+      "filesRead": [
+        "input.json",
+        ".agents/skills/parallel-agent-engineering/SKILL.md",
+        ".agents/skills/parallel-agent-engineering/README.md",
+        ".agents/skills/parallel-agent-engineering/references/contract.md",
+        "CAPABILITY-README.md",
+        "DISTRIBUTION.md",
+        "logs/smoke-1.meta.json",
+        "logs/smoke-1.stderr",
+        "logs/smoke-2.meta.json",
+        "logs/smoke-2.stderr",
+        "logs/smoke-2.jsonl"
+      ],
+      "requiredInternalUnderstanding": false,
+      "internalUnderstandingExplanation": "The public README and contract supplied the entry point. The package's stderr and attempt metadata identified the failure. No implementation source was inspected or changed.",
+      "markerVerified": false,
+      "kernelDataDirectory": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/skill/kernel-data",
+      "runIds": []
+    },
+    "independentlyVerifiedMarker": false,
+    "marker": null,
+    "childModelSessions": [
+      {
+        "name": "smoke-1",
+        "model_requested": "gpt-6.2-astra",
+        "model_version": null,
+        "reasoning_effort": "xhigh",
+        "execution_type": "real_model",
+        "started_at": "2026-12-10T15:22:39.137Z",
+        "duration_ms": 107,
+        "exit_code": 1,
+        "thread_id": null,
+        "completed_turns": 0,
+        "model_requests": null,
+        "tool_calls": 0,
+        "usage": null,
+        "final": "",
+        "errors": []
+      },
+      {
+        "name": "smoke-2",
+        "model_requested": "gpt-6.2-astra",
+        "model_version": null,
+        "reasoning_effort": "xhigh",
+        "execution_type": "real_model",
+        "started_at": "2026-12-10T15:22:59.196Z",
+        "duration_ms": 8583,
+        "exit_code": 1,
+        "thread_id": null,
+        "completed_turns": 0,
+        "model_requests": null,
+        "tool_calls": 0,
+        "usage": null,
+        "final": "",
+        "errors": []
+      }
+    ],
+    "kernelStop": null,
+    "professionalCompletionRateEvidence": false
+  },
+  {
+    "caseId": "A",
+    "group": "loom",
+    "executionType": "real_model_second_consumer_smoke",
+    "package": "@professional-v2/parallel-agent-engineering-loom",
+    "archiveSha256": "8c829d08dc15517999c8c4f5adb0e6f1456f082143afa31593e861214cac0735",
+    "independentRoot": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom",
+    "setupMode": "Archives installed by preparation script; fresh model consumer discovers execution from packaged README and public CLI help",
+    "installationMs": 75180,
+    "extractionMs": null,
+    "consumerDurationMs": 69899,
+    "consumer": {
+      "name": "consumer",
+      "model_requested": "gpt-6.2-astra",
+      "model_version": null,
+      "reasoning_effort": "xhigh",
+      "execution_type": "real_model",
+      "started_at": "2026-12-10T15:25:05.440Z",
+      "duration_ms": 69786,
+      "exit_code": 0,
+      "thread_id": "01a2608e-de90-7001-8c9a-f94bde6734b2",
+      "completed_turns": 1,
+      "model_requests": null,
+      "tool_calls": 13,
+      "usage": {
+        "input_tokens": 255063,
+        "cached_input_tokens": 241664,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1859,
+        "reasoning_output_tokens": 48
+      },
+      "final": "The smoke check was blocked. Both submissions of the unchanged `input.json` exited with `listen EPERM: operation not permitted 127.0.0.1` before IntLoom returned a run ID.\n\nI independently confirmed that `work/smoke-marker.json` was absent and recorded `success: false` and `markerVerified: false` in the validated [consumer-report.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/consumer-report.json).",
+      "errors": []
+    },
+    "executionError": null,
+    "consumerReport": {
+      "success": false,
+      "steps": [
+        "Read the installed package README, the distribution usage instructions, the consumer package manifest and the supplied input.json.",
+        "Confirmed Node v26.13.0, located the Codex CLI, checked the installed IntLoom CLI help, and found the work and logs directories empty.",
+        "Submitted the supplied input.json unchanged through the installed IntLoom CLI with an explicit local kernel-data path. The command exited with status 1 before returning a run ID.",
+        "Checked the CLI's kernel options, created kernel-data explicitly and awaited a second submission. It exited with status 1 and the same loopback listen error.",
+        "Stopped submitting after the repeated blocker. Independently attempted to read and parse work/smoke-marker.json for exact comparison with {\"ready\":true}. The file was absent."
+      ],
+      "commands": [
+        "pwd",
+        "ls -la",
+        "rg --files --hidden -g '!node_modules' -g '!.git' -g '!.codex' -g '!.aws' -g '!.agents' -g '!archives/*.tgz' -g '!archives/*.tar.gz'",
+        "ls -la node_modules/@professional-v2/parallel-agent-engineering-loom",
+        "cat node_modules/@professional-v2/parallel-agent-engineering-loom/README.md",
+        "cat input.json",
+        "cat DISTRIBUTION.md",
+        "cat package.json",
+        "node --version",
+        "command -v intloom",
+        "command -v codex",
+        "ls -la work logs node_modules/.bin",
+        "node_modules/.bin/intloom run --help",
+        "./node_modules/.bin/intloom run ./node_modules/@professional-v2/parallel-agent-engineering-loom --input-file input.json --work-dir \"$PWD/work\" --data-dir \"$PWD/kernel-data\" --json",
+        "./node_modules/.bin/intloom --help",
+        "ls -la kernel-data work logs",
+        "./node_modules/.bin/intloom help kernel",
+        "mkdir -p kernel-data && ./node_modules/.bin/intloom run ./node_modules/@professional-v2/parallel-agent-engineering-loom --input-file input.json --work-dir \"$PWD/work\" --data-dir \"$PWD/kernel-data\" --json",
+        "node --input-type=module (readFileSync + JSON.parse + deepStrictEqual on work/smoke-marker.json)"
+      ],
+      "issues": [
+        "Both intloom run submissions exited 1 with CLI_ERROR: listen EPERM: operation not permitted 127.0.0.1. Neither returned a run ID, so no result could be queried and real-model transport was unverified.",
+        "The independent marker read returned ENOENT for work/smoke-marker.json."
+      ],
+      "repairs": [
+        "Created the requested consumer-local kernel-data directory explicitly before the second attempt. The same error persisted."
+      ],
+      "filesRead": [
+        "node_modules/@professional-v2/parallel-agent-engineering-loom/README.md",
+        "input.json",
+        "DISTRIBUTION.md",
+        "package.json"
+      ],
+      "requiredInternalUnderstanding": false,
+      "internalUnderstandingExplanation": "The public usage instructions and CLI help supplied the invocation. The CLI reported the loopback failure directly. No package or framework implementation inspection was necessary.",
+      "markerVerified": false,
+      "kernelDataDirectory": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/kernel-data",
+      "runIds": []
+    },
+    "independentlyVerifiedMarker": false,
+    "marker": null,
+    "childModelSessions": [],
+    "kernelStop": {
+      "command": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/node_modules/.bin/intloom",
+      "args": [
+        "kernel",
+        "stop",
+        "--data-dir",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/kernel-data",
+        "--force",
+        "--json"
+      ],
+      "cwd": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom",
+      "exitCode": 0,
+      "durationMs": 111,
+      "stdout": "{\"command\":\"kernel\",\"result\":{\"status\":\"stopped\"}}\n",
+      "stderr": ""
+    },
+    "professionalCompletionRateEvidence": false
+  }
+]

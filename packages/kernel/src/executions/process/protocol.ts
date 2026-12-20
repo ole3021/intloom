@@ -2,12 +2,14 @@ import { randomUUID } from "node:crypto";
 import {
   absolutePathSchema,
   compiledToolsSchema,
+  artifactSchema,
   definitionKindSchema,
   exportNameSchema,
   thinkingSchema,
+  agentPurposeSchema,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
-import { modelSettingsSchema } from "../../settings.ts";
+
 import { workflowProgressSchema } from "../../runs/contracts.ts";
 import {
   exeContextInfoSchema,
@@ -33,26 +35,21 @@ const references = {
     .optional(),
   fromEntryInput: referenceSchema.optional(),
 };
-export const bindingSchema = z.discriminatedUnion("mode", [
-  z.strictObject({ mode: z.literal("inspect"), ...references }),
-  z.strictObject({
-    mode: z.literal("run"),
-    ...references,
-    runId: z.uuid(),
-    startedAt: z.iso.datetime(),
-    workDir: absolutePathSchema,
-    tempDir: absolutePathSchema,
-    input: z.json(),
-    workflow: workflowProgressSchema.optional(),
-    skills: z.record(z.string(), absolutePathSchema),
-    tools: compiledToolsSchema.optional(),
-    ...exeContextInfoSchema.shape,
-  }),
-]);
-export type RunProcessBinding = Extract<
-  z.infer<typeof bindingSchema>,
-  { mode: "run" }
->;
+export const bindingSchema = z.strictObject({
+  mode: z.literal("run"),
+  definition: artifactSchema.shape.definition,
+  ...references,
+  runId: z.uuid(),
+  startedAt: z.iso.datetime(),
+  workDir: absolutePathSchema,
+  tempDir: absolutePathSchema,
+  input: z.json(),
+  workflow: workflowProgressSchema.optional(),
+  skills: z.record(z.string(), absolutePathSchema),
+  tools: compiledToolsSchema.optional(),
+  ...exeContextInfoSchema.shape,
+});
+export type RunProcessBinding = z.infer<typeof bindingSchema>;
 export const beginResultSchema = z.strictObject({
   exeId: z.uuid(),
   input: z.json(),
@@ -69,18 +66,11 @@ export const beginCallSchema = z.discriminatedUnion("kind", [
     kind: z.literal("agent"),
     input: z.json(),
     thinking: thinkingSchema.optional(),
+    modelPurpose: agentPurposeSchema.optional(),
     json: z.boolean(),
     tools: z.boolean(),
   }),
 ]);
-export const loomInspectionSchema = z.strictObject({
-  input: z.strictObject({
-    kind: z.enum(["default", "custom"]),
-    schema: z.record(z.string(), z.json()).optional(),
-  }),
-  requiredModels: z.array(modelSettingsSchema.keyof()),
-  steps: z.array(z.string()).optional(),
-});
 const operationSchema = z.enum([
   "ready",
   "begin",
@@ -92,7 +82,6 @@ const operationSchema = z.enum([
   "agent.generate",
   "agent.tool",
   "storage.save",
-  "inspected",
   "done",
   "answer",
   "answer.confirm",

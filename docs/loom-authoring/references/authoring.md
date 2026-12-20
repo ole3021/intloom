@@ -18,7 +18,7 @@ A minimal metadata example is:
 {
   "name": "@your-scope/welcome-loom",
   "version": "1.0.0",
-  "description": "Receive a personal greeting and a brief IntLoom introduction.",
+  "description": "Receive a personal greeting and a brief Intloom introduction.",
   "private": true,
   "type": "module",
   "scripts": {
@@ -29,28 +29,30 @@ A minimal metadata example is:
 }
 ```
 
-Add SDK/Zod dependencies and a CLI development dependency using actual versions that support the target contract. The snippet deliberately does not invent an unreleased compatible version. [Package rules](package.md) explain when type-only SDK usage must remain a consumer dependency. Framework, Loom package and declaration-format versions are independent.
+Keep the starter's `@intloom/loom-sdk` dependency. If the CLI is local to your project, add `@intloom/cli` to `devDependencies`. See the [recommended layout and dependency rules](package.md#source-package). You do not need TypeScript, a `tsconfig.json` or compiler options to build.
 
 ## 3. Define a minimal Code
 
-Create `src/main.ts`:
+Create `main.ts`:
 
 ```ts
-import { code } from "@intloom/loom-sdk";
-import { z } from "zod";
+import { code, entry } from "@intloom/loom-sdk";
+import { z } from "@intloom/loom-sdk/zod";
 
-export const inputSchema = z.object({
+const inputSchema = z.object({
   nickname: z.string().trim().min(1),
 });
 
-export default code({
+const greet = code({
   inputSchema,
   fn({ nickname }, context) {
     context.signal.throwIfAborted();
-    return `Hello, ${nickname}! Welcome to IntLoom ${context.kernel.version}.`;
+    return `Hello, ${nickname}! Welcome to Intloom ${context.kernel.version}.`;
   },
   outputSchema: z.string(),
 });
+
+export default entry({ inputSchema, exec: greet });
 ```
 
 Create `loom.yaml`:
@@ -58,15 +60,15 @@ Create `loom.yaml`:
 ```yaml
 schemaVersion: "0.6"
 name: Personal welcome
-description: Receive a friendly greeting and a short IntLoom introduction.
-entry: ./src/main.ts
+description: Receive a friendly greeting and a short Intloom introduction.
+entry: ./main.ts
 ```
 
 The public input is `{ "nickname": "Ada" }`. The selected public schema parses it once before `fn`; the function returns a string directly. It needs neither a Workflow result wrapper nor a file artifact declaration. Async business work may use an async `fn` without changing the definition form.
 
-Keep task I/O inside `fn`, not at module top level. A Code entry may re-export `inputSchema` from another module. Use declared dependencies for external imports and ordinary relative imports for same-package helpers.
+Keep task I/O inside `fn`. The [entry](package.md#public-input) selects the public schema and optional adapter. Here the same schema also types `greet` for reuse as a Step. Use declared dependencies for external imports and ordinary relative imports for same-package helpers.
 
-The repository's `examples/hello-loom/` source demonstrates this shape with weather, localization and an IntLoom introduction. Its README is for users. Do not treat stale `dist/` or other legacy example directories as proof that this edition is buildable.
+The repository's `examples/hello-loom/` source demonstrates this shape with weather, localization and an Intloom introduction. Its README is for users. Do not treat stale `dist/` or other legacy example directories as proof that this edition is buildable.
 
 ## 4. Check and build
 
@@ -92,10 +94,10 @@ The preparation sequence is:
 
 1. Validate source declarations/types/dependencies and compile ESM, public declarations and maps into a temporary package.
 2. Prepare the final consumption `package.json`, default package documents and explicit resources. Check the [packaged entry's declarations](package.md#distribution) before loading definitions.
-3. Use a fresh inspection process to read actual exported/reachable definitions, discover the entry kind and collect Skill references.
-4. Validate/copy the remaining Skill material and write the final `loom.json`; check files, references and dependencies.
-5. Use a **second fresh inspection process** to read the completed package/manifest and load its referenced definitions/schemas through the shared SDK readers.
-6. On success, check removes the temporary package; build replaces formal output with that prepared content. A final-load failure does not replace previous successful output.
+3. Load the emitted modules in a fresh process. Validate only the selected entry, optional main Agent and their component graph. Unused exports do not select Skills.
+4. Validate and copy the remaining Skill material. Write the [artifact inventory and build ID](package.md#distribution) to `loom.json` and check files, references and dependencies.
+5. Use a **second fresh inspection process** to compare the declared structure with the actual definitions and schemas in the prepared package. A changing structure fails preparation.
+6. Each load must finish within 30 seconds and leave the prepared files unchanged. On success, check removes the temporary package; build replaces `dist/` with that package. A cleanup warning does not invalidate a successful build. Follow the reported file, field and repair suggestion when correcting a failure.
 
 These are two definition-loading processes per preparation, separate from the TypeScript compiler process. They do not invoke task functions, dynamic business instructions, Step transforms or business-schema callbacks. The final pass does not reuse an ESM cache from the discovery pass. The temporary location and eventual `dist/` location are still different; local Kernel use remains separate.
 

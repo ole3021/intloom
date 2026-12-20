@@ -1,0 +1,12 @@
+{
+  "role": "coding",
+  "stage": 2,
+  "completedAdapterCalls": 2,
+  "progress": {
+    "completed": [
+      "parse"
+    ],
+    "stage": 1,
+    "accepted": true
+  }
+}

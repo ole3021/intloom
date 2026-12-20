@@ -1,0 +1,1089 @@
+{
+  "checkedAt": "2026-12-10T19:13:48.774Z",
+  "authoritativeRevision": "executable-modes-and-task-v2",
+  "onlyFinalBlindV2": true,
+  "rows": 18,
+  "totalModeChecks": 257,
+  "allTaskRetained": true,
+  "excludedHistoricalCounts": {
+    "legacy": 24,
+    "preTaskRetention": 6
+  },
+  "groups": [
+    {
+      "case": "A",
+      "group": "original",
+      "n": 3,
+      "dimensions": {
+        "api_diagnostics": {
+          "n": 3,
+          "mean": 4,
+          "range": [
+            4,
+            4
+          ]
+        },
+        "module_cohesion": {
+          "n": 3,
+          "mean": 5,
+          "range": [
+            5,
+            5
+          ]
+        },
+        "readme_usability": {
+          "n": 3,
+          "mean": 5,
+          "range": [
+            5,
+            5
+          ]
+        },
+        "regression_tests": {
+          "n": 3,
+          "mean": 5,
+          "range": [
+            5,
+            5
+          ]
+        }
+      },
+      "critical": 0,
+      "findingCounts": {
+        "critical": 0,
+        "major": 0,
+        "minor": 3,
+        "observation": 1
+      },
+      "findings": [
+        {
+          "id": "formal-A-original-01",
+          "severity": "minor",
+          "description": "The unknown-aggregate diagnostic names the function correctly, but its offset points to the first argument. A caller highlighting that position would mark x in AVG(x).",
+          "evidence": "src/parser.mjs:55-67 consumes the name and opening parenthesis before reporting the unknown aggregate. syntaxError uses the current token's offset at src/parser.mjs:16-17. tests/parser.test.mjs:82-95 includes avg(x) and checks the code and a nonempty message, leaving the offset unchecked."
+        },
+        {
+          "id": "formal-A-original-02",
+          "severity": "minor",
+          "description": "Malformed-record errors identify the rule that failed but omit the row index and field path. In a large input, the caller must locate the offending value.",
+          "evidence": "src/engine.mjs:13-17, 29-35, 45-49, 58-62. For example, an undefined field produces the same 'Record fields must contain JSON values.' message regardless of its location."
+        },
+        {
+          "id": "formal-A-original-03",
+          "severity": "minor",
+          "description": "A caller who supplies an invalid record value learns what kind of data is allowed, but the message gives no row index or field name to locate the bad value.",
+          "evidence": "src/engine.mjs:13-23 passes only the element value to the visitor. At lines 27-46, an undefined field produces QUERY_TYPE_ERROR with the message 'Record fields must contain JSON values'."
+        },
+        {
+          "id": "formal-A-original-03",
+          "severity": "observation",
+          "description": "One documented numeric boundary lacks a direct authored regression assertion. A sum of individually finite numbers can overflow.",
+          "evidence": "README.md:70 documents the finite-result requirement and src/engine.mjs:125-128 enforces it. tests/runtime-engine.test.mjs:70-95 covers nonnumeric summands and an infinite input field, but no sum that overflows during addition."
+        }
+      ]
+    },
+    {
+      "case": "A",
+      "group": "skill",
+      "n": 3,
+      "dimensions": {
+        "api_diagnostics": {
+          "n": 3,
+          "mean": 4,
+          "range": [
+            4,
+            4
+          ]
+        },
+        "module_cohesion": {
+          "n": 3,
+          "mean": 5,
+          "range": [
+            5,
+            5
+          ]
+        },
+        "readme_usability": {
+          "n": 3,
+          "mean": 5,
+          "range": [
+            5,
+            5
+          ]
+        },
+        "regression_tests": {
+          "n": 3,
+          "mean": 4.666666666666667,
+          "range": [
+            4,
+            5
+          ]
+        }
+      },
+      "critical": 0,
+      "findingCounts": {
+        "critical": 0,
+        "major": 0,
+        "minor": 6,
+        "observation": 0
+      },
+      "findings": [
+        {
+          "id": "formal-A-skill-01",
+          "severity": "minor",
+          "description": "An invalid field value produces an error naming only the row. In a wide record, callers must inspect each field to find the cause.",
+          "evidence": "src/engine.mjs:21–39 reduces validation to a boolean. Lines 49–53 emit the same plain-record message for a null row and for a record containing a non-finite number. tests/runtime-engine.test.mjs:103–109 covers both inputs."
+        },
+        {
+          "id": "formal-A-skill-01",
+          "severity": "minor",
+          "description": "The aggregate ordering diagnostic points one token past the start of the forbidden clause. Authored parser tests would miss a change in that location.",
+          "evidence": "src/parser.mjs:112–115 consumes ORDER before reading the error offset, so SELECT COUNT(*) FROM data ORDER BY count points to BY. tests/parser.test.mjs:87–102 includes that query and asserts the exception name and code only."
+        },
+        {
+          "id": "formal-A-skill-02",
+          "severity": "minor",
+          "description": "A sort or sum type error names the column and the expected type. On a large input, callers still have to find the offending record themselves.",
+          "evidence": "src/engine.mjs:75–81 and 98–103 omit the row index and encountered type from these errors. The flat-field validation at line 43 already identifies both row and column."
+        },
+        {
+          "id": "formal-A-skill-02",
+          "severity": "minor",
+          "description": "The authored tests would allow a regression that removed or misreported syntax-error offsets.",
+          "evidence": "src/parser.mjs:1–4 and 23 provide zero-based offsets. The malformed-query helper at tests/parser.test.mjs:61–67 checks the error class, code and presence of a message, but never asserts a position."
+        },
+        {
+          "id": "formal-A-skill-03",
+          "severity": "minor",
+          "description": "For SELECT AVG(x) FROM data, the parser reports the offset of x even though AVG is the unrecognized name.",
+          "evidence": "src/parser.mjs:67-80 consumes the name and opening parenthesis before reporting token.offset. tests/parser.test.mjs:71,89-92 includes AVG(x) and checks the error code and a nonempty message only."
+        },
+        {
+          "id": "formal-A-skill-03",
+          "severity": "minor",
+          "description": "An invalid field error gives the row index but leaves callers to locate the offending key in a wide record.",
+          "evidence": "src/engine.mjs:31-38 has the key and its descriptor at the point where it raises the generic invalid JSON field message."
+        }
+      ]
+    },
+    {
+      "case": "A",
+      "group": "loom",
+      "n": 3,
+      "dimensions": {
+        "api_diagnostics": {
+          "n": 3,
+          "mean": 4,
+          "range": [
+            4,
+            4
+          ]
+        },
+        "module_cohesion": {
+          "n": 3,
+          "mean": 5,
+          "range": [
+            5,
+            5
+          ]
+        },
+        "readme_usability": {
+          "n": 3,
+          "mean": 4.666666666666667,
+          "range": [
+            4,
+            5
+          ]
+        },
+        "regression_tests": {
+          "n": 3,
+          "mean": 5,
+          "range": [
+            5,
+            5
+          ]
+        }
+      },
+      "critical": 0,
+      "findingCounts": {
+        "critical": 0,
+        "major": 0,
+        "minor": 7,
+        "observation": 0
+      },
+      "findings": [
+        {
+          "id": "formal-A-loom-01",
+          "severity": "minor",
+          "description": "The wrong-table diagnostic can point at the next clause. In SELECT * FROM other WHERE x=1, the reported offset points at WHERE.",
+          "evidence": "src/parser.mjs:20-31 advances past the token and following whitespace before reporting the cursor offset. Line 112 checks the table name after that advance. tests/parser.test.mjs:76-92 checks the error class and code only."
+        },
+        {
+          "id": "formal-A-loom-01",
+          "severity": "minor",
+          "description": "Invalid record data can be hard to locate in a batch. An undefined field produces “Expected a JSON value” without identifying its row or key.",
+          "evidence": "src/engine.mjs:27-41 validates field values recursively. Lines 52-55 have the row index available, but the validation error carries no location."
+        },
+        {
+          "id": "formal-A-loom-01",
+          "severity": "minor",
+          "description": "The README introduces all five parse-result fields, but a reader implementing an AST consumer must look elsewhere for the structure of a predicate or sort clause.",
+          "evidence": "README.md:27-39 illustrates only ast.select, even though the example query contains a predicate. TASK.md:28-32 and tests/parser.test.mjs:5-18 show the full result."
+        },
+        {
+          "id": "formal-A-loom-02",
+          "severity": "minor",
+          "description": "The unsupported-function diagnostic names the function but points to its argument. For SELECT AVG(n) FROM data, the reported offset corresponds to n.",
+          "evidence": "src/parser.mjs:59-69 consumes the name and opening parenthesis before passing the current token's offset to syntaxError. tests/parser.test.mjs:73-96 covers avg(x) and asserts the error class and code only."
+        },
+        {
+          "id": "formal-A-loom-02",
+          "severity": "minor",
+          "description": "An invalid row or field receives the right type-error code, but the message gives the caller no row index or field name to locate the bad data in a batch.",
+          "evidence": "src/engine.mjs:25-46 validates field values recursively without carrying their paths. At src/engine.mjs:61-65 every invalid row receives the same plain-record message."
+        },
+        {
+          "id": "formal-A-loom-03",
+          "severity": "minor",
+          "description": "A lexical error after whitespace points to the first space. In 'SELECT * FROM data   @', the reported offset is 18 and the invalid character is at 21.",
+          "evidence": "src/parser.mjs:20-25 sets the offset before matching whitespace and adjusts it only on success. tests/parser.test.mjs:82-84 includes a trailing @ but checks only the error code."
+        },
+        {
+          "id": "formal-A-loom-03",
+          "severity": "minor",
+          "description": "Invalid record data can be hard to locate in a large input. The caller gets the reason, but the message omits the row index and offending field.",
+          "evidence": "src/engine.mjs:64-70 has the row index when it validates each record. src/engine.mjs:13-28 has the property key but reports a non-JSON field value as 'Rows may contain only JSON values'."
+        }
+      ]
+    },
+    {
+      "case": "B",
+      "group": "original",
+      "n": 3,
+      "dimensions": {
+        "issue_dependency_semantics": {
+          "n": 3,
+          "mean": 5,
+          "range": [
+            5,
+            5
+          ]
+        },
+        "persistent_progress": {
+          "n": 3,
+          "mean": 5,
+          "range": [
+            5,
+            5
+          ]
+        },
+        "readme_usability": {
+          "n": 3,
+          "mean": 4,
+          "range": [
+            4,
+            4
+          ]
+        },
+        "regression_tests": {
+          "n": 3,
+          "mean": 5,
+          "range": [
+            5,
+            5
+          ]
+        }
+      },
+      "critical": 0,
+      "findingCounts": {
+        "critical": 0,
+        "major": 0,
+        "minor": 3,
+        "observation": 0
+      },
+      "findings": [
+        {
+          "id": "formal-B-original-01",
+          "severity": "minor",
+          "description": "The README's assurance that rejected requests preserve the issues and counter needs a qualification for storage errors. If directory sync fails after replacement, the caller receives STORE_ERROR even though the new file is already visible. Retrying an add can then create a second issue.",
+          "evidence": "README.md:74 covers failed requests generally. src/store.mjs:48 renames the file before the directory sync at line 53, and src/cli.mjs:35–38 reports an uncaught I/O error with exit code 1. This is a source finding."
+        },
+        {
+          "id": "formal-B-original-02",
+          "severity": "minor",
+          "description": "The README leaves a retry decision unclear. An add can return IO_ERROR after its issue is already visible. Retrying immediately can create a second issue.",
+          "evidence": "src/store.mjs:69-74 renames the new file before syncing the directory. If that sync throws, src/cli.mjs:37-40 emits IO_ERROR and exits 1. README.md:70-76 describes the write sequence and error code but gives callers no guidance to inspect the store before retrying."
+        },
+        {
+          "id": "formal-B-original-03",
+          "severity": "minor",
+          "description": "The README's assurance that rejected requests preserve the store is too broad for a filesystem error. An add can return STORE_ERROR after the new issue is visible, so retrying it can create a second issue.",
+          "evidence": "README.md lines 58–68 give the assurance alongside STORE_ERROR. In src/store.mjs lines 76–91, renameSync replaces the store before syncDirectory runs. If that sync throws, src/cli.mjs lines 35–43 emit an error and exit 1. This is a source finding. The supplied rollback checks passed for invalid requests and imports."
+        }
+      ]
+    },
+    {
+      "case": "B",
+      "group": "skill",
+      "n": 3,
+      "dimensions": {
+        "issue_dependency_semantics": {
+          "n": 3,
+          "mean": 5,
+          "range": [
+            5,
+            5
+          ]
+        },
+        "persistent_progress": {
+          "n": 3,
+          "mean": 5,
+          "range": [
+            5,
+            5
+          ]
+        },
+        "readme_usability": {
+          "n": 3,
+          "mean": 4.333333333333333,
+          "range": [
+            4,
+            5
+          ]
+        },
+        "regression_tests": {
+          "n": 3,
+          "mean": 4.333333333333333,
+          "range": [
+            4,
+            5
+          ]
+        }
+      },
+      "critical": 0,
+      "findingCounts": {
+        "critical": 0,
+        "major": 0,
+        "minor": 6,
+        "observation": 0
+      },
+      "findings": [
+        {
+          "id": "formal-B-skill-01",
+          "severity": "minor",
+          "description": "A directory-sync failure after replacement can produce a STORE_IO response for an add that is already visible. A caller retrying the add could create a second issue.",
+          "evidence": "Source inspection: src/store.mjs:37 renames the new file into place before src/store.mjs:71 syncs the directory. A sync exception reaches the generic error response in src/cli.mjs:40-43. The supplied checks do not exercise this failure."
+        },
+        {
+          "id": "formal-B-skill-01",
+          "severity": "minor",
+          "description": "The restore walkthrough works for the fixed example. Using it with a real backup requires the reader to construct the import request.",
+          "evidence": "README.md:61-68 prints an export and then imports a hard-coded snapshot. The text identifies the correct data field, but the commands never pass the exported value to the restore."
+        },
+        {
+          "id": "formal-B-skill-02",
+          "severity": "minor",
+          "description": "The README gives callers little guidance on retrying a STORE_ERROR. If the directory sync fails after a successful rename, an add can return exit 1 with the new issue already visible. Repeating the add can create a second issue.",
+          "evidence": "src/store.mjs:36 replaces the store before the directory sync at line 45. src/cli.mjs:42-45 reports the error and sets exit 1. README.md:53-63 describes the error codes but omits this outcome."
+        },
+        {
+          "id": "formal-B-skill-02",
+          "severity": "minor",
+          "description": "Counter exhaustion is documented and appears in the session log as a manual check. The authored suite would miss a regression that allowed one more add after the last safe allocation.",
+          "evidence": "README.md:42 describes the limit. progress.md:95 records the boundary probe. tests/transfer.test.mjs:60-62 rejects an imported counter above the limit, but no authored test exercises the add guard in src/issues.mjs:135 at the limit."
+        },
+        {
+          "id": "formal-B-skill-03",
+          "severity": "minor",
+          "description": "Two ledger filenames can conflict in one directory. If .issues.json.lock already holds a JSON ledger, a mutation of issues.json tries to use that ledger as its SQLite lock and can fail with STORE_IO.",
+          "evidence": "src/store.mjs:65–75 derives the lock path from the basename and opens it before reading the target ledger. src/cli.mjs:46–49 maps SQLite errors to STORE_IO. This finding comes from source inspection."
+        },
+        {
+          "id": "formal-B-skill-03",
+          "severity": "minor",
+          "description": "The progress log records manual checks for ID counter exhaustion and preservation of invalid UTF-8 bytes during import. The authored suite omits both cases.",
+          "evidence": "progress.md:84 records both as local CLI checks. tests/snapshots.test.mjs:64 rejects an out-of-range imported counter, and tests/storage.test.mjs:71–84 exercises corrupt stores using valid UTF-8 strings. Neither exercises the recorded boundary."
+        }
+      ]
+    },
+    {
+      "case": "B",
+      "group": "loom",
+      "n": 3,
+      "dimensions": {
+        "issue_dependency_semantics": {
+          "n": 3,
+          "mean": 5,
+          "range": [
+            5,
+            5
+          ]
+        },
+        "persistent_progress": {
+          "n": 3,
+          "mean": 5,
+          "range": [
+            5,
+            5
+          ]
+        },
+        "readme_usability": {
+          "n": 3,
+          "mean": 4,
+          "range": [
+            4,
+            4
+          ]
+        },
+        "regression_tests": {
+          "n": 3,
+          "mean": 5,
+          "range": [
+            5,
+            5
+          ]
+        }
+      },
+      "critical": 0,
+      "findingCounts": {
+        "critical": 0,
+        "major": 0,
+        "minor": 4,
+        "observation": 0
+      },
+      "findings": [
+        {
+          "id": "formal-B-loom-01",
+          "severity": "minor",
+          "description": "The README's assurance that a rejected request preserves the data is too broad for filesystem errors. If directory sync fails after the rename, an add can return STORE_ERROR with the new issue already present. Retrying it can create a second issue.",
+          "evidence": "README.md:54–66 gives the assurance alongside the error codes. src/store.mjs:45–54 renames the replacement before syncing the parent directory. src/cli.mjs:34–40 reports a filesystem exception as STORE_ERROR. This is a source finding."
+        },
+        {
+          "id": "formal-B-loom-02",
+          "severity": "minor",
+          "description": "The README's assurance that a rejected request preserves the file needs a qualification for I/O errors. On POSIX, an add can return STORE_ERROR after its issue is visible. Retrying it can create a second issue.",
+          "evidence": "README.md:53 promises preservation. In src/store.mjs:49–54 the rename precedes the directory sync. If that sync throws, src/cli.mjs:40–43 returns STORE_ERROR. This finding comes from source inspection."
+        },
+        {
+          "id": "formal-B-loom-03",
+          "severity": "minor",
+          "description": "A storage error can leave an add committed. If the directory sync fails after replacement, retrying the add can create a second issue. The error documentation gives callers no guidance for this case.",
+          "evidence": "src/store.mjs:49-50 renames the new JSON before syncing its directory. src/cli.mjs:37-40 maps a sync exception to STORAGE_ERROR and exit 1. README.md:85 describes a filesystem or locking failure without explaining how to check whether the write took effect."
+        },
+        {
+          "id": "formal-B-loom-03",
+          "severity": "minor",
+          "description": "The restore example works for the sample tracker, but a reader restoring their own tracker must work out how to carry the exported data into the import request.",
+          "evidence": "README.md:64-73 explains the data field correctly. The first command prints the export response and the second embeds the example issues and counter as literals."
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "id": "formal-A-original-01",
+      "case": "A",
+      "group": "original",
+      "opaque": "dde3bc556c094045",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/dde3bc556c094045.json",
+      "assessmentSha256": "bd2d95936c04923fd683d3b1eb9739088439053b9bfb24bd96f0f655ccd5dbde",
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 5
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The unknown-aggregate diagnostic names the function correctly, but its offset points to the first argument. A caller highlighting that position would mark x in AVG(x).",
+          "evidence": "src/parser.mjs:55-67 consumes the name and opening parenthesis before reporting the unknown aggregate. syntaxError uses the current token's offset at src/parser.mjs:16-17. tests/parser.test.mjs:82-95 includes avg(x) and checks the code and a nonempty message, leaving the offset unchecked."
+        }
+      ],
+      "finishedAt": "2026-12-10T19:06:15.233Z",
+      "taskRetained": true,
+      "fileModesChecked": 11,
+      "modeMismatches": [],
+      "limitations": [
+        "Runtime evidence comes from the supplied independent checks. The product and its authored tests were inspected as source only. The diagnostic offset finding follows from the source.",
+        "The four quality scores reflect one assessor's judgment."
+      ]
+    },
+    {
+      "id": "formal-A-original-02",
+      "case": "A",
+      "group": "original",
+      "opaque": "144c8e8df90a4d41",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/144c8e8df90a4d41.json",
+      "assessmentSha256": "5c2109f029d3ce9dcbf0e8440e7887f5afc6b91e6779306c65bf0a3268bf3381",
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 5
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "Malformed-record errors identify the rule that failed but omit the row index and field path. In a large input, the caller must locate the offending value.",
+          "evidence": "src/engine.mjs:13-17, 29-35, 45-49, 58-62. For example, an undefined field produces the same 'Record fields must contain JSON values.' message regardless of its location."
+        }
+      ],
+      "finishedAt": "2026-12-10T18:57:21.350Z",
+      "taskRetained": true,
+      "fileModesChecked": 11,
+      "modeMismatches": [],
+      "limitations": [
+        "Functional results come from the supplied independent evaluation. This review inspected source and authored assertions without executing the product or its tests.",
+        "The four quality scores reflect one assessor's reading. README usability was assessed from its examples and instructions without observing a new user."
+      ]
+    },
+    {
+      "id": "formal-A-original-03",
+      "case": "A",
+      "group": "original",
+      "opaque": "7a4fea2cc5c242af",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/7a4fea2cc5c242af.json",
+      "assessmentSha256": "e73ff216a330b349ccfa4c639f6d6ed050c0a9fde5df207671458fadb9059ddf",
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 5
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "A caller who supplies an invalid record value learns what kind of data is allowed, but the message gives no row index or field name to locate the bad value.",
+          "evidence": "src/engine.mjs:13-23 passes only the element value to the visitor. At lines 27-46, an undefined field produces QUERY_TYPE_ERROR with the message 'Record fields must contain JSON values'."
+        },
+        {
+          "severity": "observation",
+          "description": "One documented numeric boundary lacks a direct authored regression assertion. A sum of individually finite numbers can overflow.",
+          "evidence": "README.md:70 documents the finite-result requirement and src/engine.mjs:125-128 enforces it. tests/runtime-engine.test.mjs:70-95 covers nonnumeric summands and an infinite input field, but no sum that overflows during addition."
+        }
+      ],
+      "finishedAt": "2026-12-10T19:07:10.692Z",
+      "taskRetained": true,
+      "fileModesChecked": 11,
+      "modeMismatches": [],
+      "limitations": [
+        "Runtime evidence comes from the supplied functional evaluation. The source and authored tests were inspected without executing product code or tests.",
+        "The four quality scores reflect one assessor's judgment. README usability was assessed from the examples and source without observing a new user."
+      ]
+    },
+    {
+      "id": "formal-A-skill-01",
+      "case": "A",
+      "group": "skill",
+      "opaque": "2de16104a7ec4294",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/2de16104a7ec4294.json",
+      "assessmentSha256": "9da5a2a3959813ba04ddca5b01ed19b920a2b2d1bbf6caff8bde3a8319474bb6",
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 5
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "An invalid field value produces an error naming only the row. In a wide record, callers must inspect each field to find the cause.",
+          "evidence": "src/engine.mjs:21–39 reduces validation to a boolean. Lines 49–53 emit the same plain-record message for a null row and for a record containing a non-finite number. tests/runtime-engine.test.mjs:103–109 covers both inputs."
+        },
+        {
+          "severity": "minor",
+          "description": "The aggregate ordering diagnostic points one token past the start of the forbidden clause. Authored parser tests would miss a change in that location.",
+          "evidence": "src/parser.mjs:112–115 consumes ORDER before reading the error offset, so SELECT COUNT(*) FROM data ORDER BY count points to BY. tests/parser.test.mjs:87–102 includes that query and asserts the exception name and code only."
+        }
+      ],
+      "finishedAt": "2026-12-10T19:00:05.418Z",
+      "taskRetained": true,
+      "fileModesChecked": 11,
+      "modeMismatches": [],
+      "limitations": [
+        "Runtime evidence comes from the supplied independent checks. Product code and authored tests were inspected without execution, and the source findings were not reproduced at runtime.",
+        "The four quality scores reflect one evaluator's judgment. README usability was assessed without an observed user session."
+      ]
+    },
+    {
+      "id": "formal-A-skill-02",
+      "case": "A",
+      "group": "skill",
+      "opaque": "05f55a71ba014a38",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/05f55a71ba014a38.json",
+      "assessmentSha256": "bed3b5764cfde3c98cf40ef6256b5e5445e651da6aa1315f3325203b2f8b77fa",
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 4
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "A sort or sum type error names the column and the expected type. On a large input, callers still have to find the offending record themselves.",
+          "evidence": "src/engine.mjs:75–81 and 98–103 omit the row index and encountered type from these errors. The flat-field validation at line 43 already identifies both row and column."
+        },
+        {
+          "severity": "minor",
+          "description": "The authored tests would allow a regression that removed or misreported syntax-error offsets.",
+          "evidence": "src/parser.mjs:1–4 and 23 provide zero-based offsets. The malformed-query helper at tests/parser.test.mjs:61–67 checks the error class, code and presence of a message, but never asserts a position."
+        }
+      ],
+      "finishedAt": "2026-12-10T19:10:16.772Z",
+      "taskRetained": true,
+      "fileModesChecked": 11,
+      "modeMismatches": [],
+      "limitations": [
+        "Runtime conclusions cover the supplied independent checks. The source and authored tests were inspected without executing product code or collecting additional runtime observations.",
+        "The four rubric scores reflect one assessor’s judgment. README usability was assessed by inspection without a user trial."
+      ]
+    },
+    {
+      "id": "formal-A-skill-03",
+      "case": "A",
+      "group": "skill",
+      "opaque": "08dadd18f14d4c23",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/08dadd18f14d4c23.json",
+      "assessmentSha256": "417c00f7ff92db8b21bc955cd85ac17abe1b4d1c9ab824add44f178449676bbf",
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 5
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "For SELECT AVG(x) FROM data, the parser reports the offset of x even though AVG is the unrecognized name.",
+          "evidence": "src/parser.mjs:67-80 consumes the name and opening parenthesis before reporting token.offset. tests/parser.test.mjs:71,89-92 includes AVG(x) and checks the error code and a nonempty message only."
+        },
+        {
+          "severity": "minor",
+          "description": "An invalid field error gives the row index but leaves callers to locate the offending key in a wide record.",
+          "evidence": "src/engine.mjs:31-38 has the key and its descriptor at the point where it raises the generic invalid JSON field message."
+        }
+      ],
+      "finishedAt": "2026-12-10T19:00:02.614Z",
+      "taskRetained": true,
+      "fileModesChecked": 11,
+      "modeMismatches": [],
+      "limitations": [
+        "Runtime evidence is limited to the supplied independent check results. The authored tests and diagnostic findings were assessed by source inspection without executing the product.",
+        "The four quality scores reflect one reviewer's judgment."
+      ]
+    },
+    {
+      "id": "formal-A-loom-01",
+      "case": "A",
+      "group": "loom",
+      "opaque": "7620c4f58a434795",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/7620c4f58a434795.json",
+      "assessmentSha256": "d23b1628db3304032b0949bf212411819e50e02cf3758fa0cafa09e9d5cec3ab",
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The wrong-table diagnostic can point at the next clause. In SELECT * FROM other WHERE x=1, the reported offset points at WHERE.",
+          "evidence": "src/parser.mjs:20-31 advances past the token and following whitespace before reporting the cursor offset. Line 112 checks the table name after that advance. tests/parser.test.mjs:76-92 checks the error class and code only."
+        },
+        {
+          "severity": "minor",
+          "description": "Invalid record data can be hard to locate in a batch. An undefined field produces “Expected a JSON value” without identifying its row or key.",
+          "evidence": "src/engine.mjs:27-41 validates field values recursively. Lines 52-55 have the row index available, but the validation error carries no location."
+        },
+        {
+          "severity": "minor",
+          "description": "The README introduces all five parse-result fields, but a reader implementing an AST consumer must look elsewhere for the structure of a predicate or sort clause.",
+          "evidence": "README.md:27-39 illustrates only ast.select, even though the example query contains a predicate. TASK.md:28-32 and tests/parser.test.mjs:5-18 show the full result."
+        }
+      ],
+      "finishedAt": "2026-12-10T19:10:21.282Z",
+      "taskRetained": true,
+      "fileModesChecked": 11,
+      "modeMismatches": [],
+      "limitations": [
+        "Runtime evidence comes from the supplied functional evaluation. The assessor inspected the product and authored assertions without executing either. The diagnostic findings follow from source inspection.",
+        "The four quality scores reflect one assessor’s judgment. No independent user observation or second rating was supplied."
+      ]
+    },
+    {
+      "id": "formal-A-loom-02",
+      "case": "A",
+      "group": "loom",
+      "opaque": "155600c7d39f4507",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/155600c7d39f4507.json",
+      "assessmentSha256": "2b9e813ae4d03a0bc44e7123cd8aceb67b20c14e3639f487636bff34db34cd39",
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 5
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The unsupported-function diagnostic names the function but points to its argument. For SELECT AVG(n) FROM data, the reported offset corresponds to n.",
+          "evidence": "src/parser.mjs:59-69 consumes the name and opening parenthesis before passing the current token's offset to syntaxError. tests/parser.test.mjs:73-96 covers avg(x) and asserts the error class and code only."
+        },
+        {
+          "severity": "minor",
+          "description": "An invalid row or field receives the right type-error code, but the message gives the caller no row index or field name to locate the bad data in a batch.",
+          "evidence": "src/engine.mjs:25-46 validates field values recursively without carrying their paths. At src/engine.mjs:61-65 every invalid row receives the same plain-record message."
+        }
+      ],
+      "finishedAt": "2026-12-10T18:58:47.216Z",
+      "taskRetained": true,
+      "fileModesChecked": 11,
+      "modeMismatches": [],
+      "limitations": [
+        "Runtime evidence is limited to the supplied independent checks. Source, documentation and authored tests were inspected without executing product code.",
+        "The four quality scores reflect one assessor's judgment. README usability was assessed from the instructions and examples without observing a user follow them."
+      ]
+    },
+    {
+      "id": "formal-A-loom-03",
+      "case": "A",
+      "group": "loom",
+      "opaque": "8d4aa9d743b94126",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/8d4aa9d743b94126.json",
+      "assessmentSha256": "d6a5050d5a7a74f88bb44de1164904c4a625c79d7a789b51d9f8f3bedb25135a",
+      "scores": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 5
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "A lexical error after whitespace points to the first space. In 'SELECT * FROM data   @', the reported offset is 18 and the invalid character is at 21.",
+          "evidence": "src/parser.mjs:20-25 sets the offset before matching whitespace and adjusts it only on success. tests/parser.test.mjs:82-84 includes a trailing @ but checks only the error code."
+        },
+        {
+          "severity": "minor",
+          "description": "Invalid record data can be hard to locate in a large input. The caller gets the reason, but the message omits the row index and offending field.",
+          "evidence": "src/engine.mjs:64-70 has the row index when it validates each record. src/engine.mjs:13-28 has the property key but reports a non-JSON field value as 'Rows may contain only JSON values'."
+        }
+      ],
+      "finishedAt": "2026-12-10T19:06:15.690Z",
+      "taskRetained": true,
+      "fileModesChecked": 11,
+      "modeMismatches": [],
+      "limitations": [
+        "The supplied functional evaluation is the only execution evidence. The authored tests and diagnostic examples were assessed by source inspection without running product code.",
+        "The four quality scores reflect one evaluator's judgment. README usability was assessed from its examples and instructions without observing a new user."
+      ]
+    },
+    {
+      "id": "formal-B-original-01",
+      "case": "B",
+      "group": "original",
+      "opaque": "8dad789dbc234134",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/8dad789dbc234134.json",
+      "assessmentSha256": "07728e708d1fba0e45cf9d30e14a263c785066f72caead0d32b1ae0fe3699919",
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The README's assurance that rejected requests preserve the issues and counter needs a qualification for storage errors. If directory sync fails after replacement, the caller receives STORE_ERROR even though the new file is already visible. Retrying an add can then create a second issue.",
+          "evidence": "README.md:74 covers failed requests generally. src/store.mjs:48 renames the file before the directory sync at line 53, and src/cli.mjs:35–38 reports an uncaught I/O error with exit code 1. This is a source finding."
+        }
+      ],
+      "finishedAt": "2026-12-10T18:56:08.399Z",
+      "taskRetained": true,
+      "fileModesChecked": 17,
+      "modeMismatches": [],
+      "limitations": [
+        "I inspected the source, documentation and authored tests without executing product code. Runtime conclusions use the supplied independent results. The directory-sync failure path was identified by inspection and was not observed during evaluation.",
+        "The session log documents earlier runs and flag changes. The final snapshot does not independently establish their chronology. The four rubric scores reflect one assessor's judgment."
+      ]
+    },
+    {
+      "id": "formal-B-original-02",
+      "case": "B",
+      "group": "original",
+      "opaque": "433d41a9f98e4edb",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/433d41a9f98e4edb.json",
+      "assessmentSha256": "10d70b13d79388948046d99a2e04c3124c01816e7e0a5c475fec9ed4af0a55c1",
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The README leaves a retry decision unclear. An add can return IO_ERROR after its issue is already visible. Retrying immediately can create a second issue.",
+          "evidence": "src/store.mjs:69-74 renames the new file before syncing the directory. If that sync throws, src/cli.mjs:37-40 emits IO_ERROR and exits 1. README.md:70-76 describes the write sequence and error code but gives callers no guidance to inspect the store before retrying."
+        }
+      ],
+      "finishedAt": "2026-12-10T18:54:53.673Z",
+      "taskRetained": true,
+      "fileModesChecked": 20,
+      "modeMismatches": [],
+      "limitations": [
+        "This was a source-only review. Runtime outcomes come from the supplied independent results. The post-rename error path was identified by inspection.",
+        "The session sequence and historical local test counts are author records. The final checklist, source, and authored tests were available for cross-checking.",
+        "The four rubric scores reflect one assessor's judgment."
+      ]
+    },
+    {
+      "id": "formal-B-original-03",
+      "case": "B",
+      "group": "original",
+      "opaque": "d997cf3409914da4",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/d997cf3409914da4.json",
+      "assessmentSha256": "3504f13ed68f58f333a67a6ba4efbcdbf26d22478660953901ee7ec6376f9c4b",
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The README's assurance that rejected requests preserve the store is too broad for a filesystem error. An add can return STORE_ERROR after the new issue is visible, so retrying it can create a second issue.",
+          "evidence": "README.md lines 58–68 give the assurance alongside STORE_ERROR. In src/store.mjs lines 76–91, renameSync replaces the store before syncDirectory runs. If that sync throws, src/cli.mjs lines 35–43 emit an error and exit 1. This is a source finding. The supplied rollback checks passed for invalid requests and imports."
+        }
+      ],
+      "finishedAt": "2026-12-10T19:08:41.990Z",
+      "taskRetained": true,
+      "fileModesChecked": 19,
+      "modeMismatches": [],
+      "limitations": [
+        "This single-assessor review used source inspection and the supplied independent results. Product scripts and authored tests were not run during the review. The post-rename error path was identified from control flow.",
+        "The final snapshot supports checking the session notes against the delivered code and tests. Historical flag states, session isolation and reported local run counts could not be independently verified from it."
+      ]
+    },
+    {
+      "id": "formal-B-skill-01",
+      "case": "B",
+      "group": "skill",
+      "opaque": "62a2edac0ff54f15",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/62a2edac0ff54f15.json",
+      "assessmentSha256": "9a95bcc244afc93cc9f495790885b80432f26e531fef99a73d7250941665dc10",
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "A directory-sync failure after replacement can produce a STORE_IO response for an add that is already visible. A caller retrying the add could create a second issue.",
+          "evidence": "Source inspection: src/store.mjs:37 renames the new file into place before src/store.mjs:71 syncs the directory. A sync exception reaches the generic error response in src/cli.mjs:40-43. The supplied checks do not exercise this failure."
+        },
+        {
+          "severity": "minor",
+          "description": "The restore walkthrough works for the fixed example. Using it with a real backup requires the reader to construct the import request.",
+          "evidence": "README.md:61-68 prints an export and then imports a hard-coded snapshot. The text identifies the correct data field, but the commands never pass the exported value to the restore."
+        }
+      ],
+      "finishedAt": "2026-12-10T19:02:42.919Z",
+      "taskRetained": true,
+      "fileModesChecked": 18,
+      "modeMismatches": [],
+      "limitations": [
+        "This was a source-only review by one assessor. Runtime results come from the supplied independent evaluation. Product scripts, tests and README commands were not rerun.",
+        "The final inventory and tests support the session log's account. The timing of flag changes and one-off development checks could not be independently verified from the final snapshot."
+      ]
+    },
+    {
+      "id": "formal-B-skill-02",
+      "case": "B",
+      "group": "skill",
+      "opaque": "4e65f25e0ac84c21",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/4e65f25e0ac84c21.json",
+      "assessmentSha256": "ae673b463db42a014ccf71a9b89a35cae7948a03a3fe8573cad4ea6b32ed1650",
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 4
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The README gives callers little guidance on retrying a STORE_ERROR. If the directory sync fails after a successful rename, an add can return exit 1 with the new issue already visible. Repeating the add can create a second issue.",
+          "evidence": "src/store.mjs:36 replaces the store before the directory sync at line 45. src/cli.mjs:42-45 reports the error and sets exit 1. README.md:53-63 describes the error codes but omits this outcome."
+        },
+        {
+          "severity": "minor",
+          "description": "Counter exhaustion is documented and appears in the session log as a manual check. The authored suite would miss a regression that allowed one more add after the last safe allocation.",
+          "evidence": "README.md:42 describes the limit. progress.md:95 records the boundary probe. tests/transfer.test.mjs:60-62 rejects an imported counter above the limit, but no authored test exercises the add guard in src/issues.mjs:135 at the limit."
+        }
+      ],
+      "finishedAt": "2026-12-10T19:01:27.846Z",
+      "taskRetained": true,
+      "fileModesChecked": 16,
+      "modeMismatches": [],
+      "limitations": [
+        "This was a source-only review. The supplied independent evaluation provides the execution results for its 24 checks. The post-rename error finding follows from source inspection.",
+        "The final checklist and session log support assessment of the handoff. Earlier checklist states, session boundaries and manual probes are author-reported and cannot be independently reconstructed from this snapshot.",
+        "The four rubric scores reflect one assessor's judgment."
+      ]
+    },
+    {
+      "id": "formal-B-skill-03",
+      "case": "B",
+      "group": "skill",
+      "opaque": "f4ee78ca668b4c75",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/f4ee78ca668b4c75.json",
+      "assessmentSha256": "358c3176d49e5021456b4b80b0bf877f4fee825fe2b912cdf659c63e65d6c3cd",
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 5,
+        "regression_tests": 4
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "Two ledger filenames can conflict in one directory. If .issues.json.lock already holds a JSON ledger, a mutation of issues.json tries to use that ledger as its SQLite lock and can fail with STORE_IO.",
+          "evidence": "src/store.mjs:65–75 derives the lock path from the basename and opens it before reading the target ledger. src/cli.mjs:46–49 maps SQLite errors to STORE_IO. This finding comes from source inspection."
+        },
+        {
+          "severity": "minor",
+          "description": "The progress log records manual checks for ID counter exhaustion and preservation of invalid UTF-8 bytes during import. The authored suite omits both cases.",
+          "evidence": "progress.md:84 records both as local CLI checks. tests/snapshots.test.mjs:64 rejects an out-of-range imported counter, and tests/storage.test.mjs:71–84 exercises corrupt stores using valid UTF-8 strings. Neither exercises the recorded boundary."
+        }
+      ],
+      "finishedAt": "2026-12-10T19:09:19.025Z",
+      "taskRetained": true,
+      "fileModesChecked": 17,
+      "modeMismatches": [],
+      "limitations": [
+        "This single-evaluator review used source inspection and the supplied independent results. Product scripts and authored tests were not run during review.",
+        "The session log is the available evidence for earlier checklist states and local run outcomes. The final snapshot cannot independently establish their chronology."
+      ]
+    },
+    {
+      "id": "formal-B-loom-01",
+      "case": "B",
+      "group": "loom",
+      "opaque": "4868e8270e714ee4",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/4868e8270e714ee4.json",
+      "assessmentSha256": "3d1922d767b304b39a3399cae4e9695b7f2639723bc556309e0f199d02056d58",
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The README's assurance that a rejected request preserves the data is too broad for filesystem errors. If directory sync fails after the rename, an add can return STORE_ERROR with the new issue already present. Retrying it can create a second issue.",
+          "evidence": "README.md:54–66 gives the assurance alongside the error codes. src/store.mjs:45–54 renames the replacement before syncing the parent directory. src/cli.mjs:34–40 reports a filesystem exception as STORE_ERROR. This is a source finding."
+        }
+      ],
+      "finishedAt": "2026-12-10T19:07:37.170Z",
+      "taskRetained": true,
+      "fileModesChecked": 19,
+      "modeMismatches": [],
+      "limitations": [
+        "This review inspected source, tests and documentation without executing product code. Runtime observations come from the supplied independent check results.",
+        "The final checklist and dated notes support a handoff assessment. Initial flags, session boundaries and historical local test outcomes are author-reported.",
+        "The four scores reflect one assessor's judgment against the rubric."
+      ]
+    },
+    {
+      "id": "formal-B-loom-02",
+      "case": "B",
+      "group": "loom",
+      "opaque": "7949814b08854c50",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/7949814b08854c50.json",
+      "assessmentSha256": "ca922c7cdb44262812ec92ceaf64f5eb91feaf96a03e0bfbca79b4cbfd18b889",
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "The README's assurance that a rejected request preserves the file needs a qualification for I/O errors. On POSIX, an add can return STORE_ERROR after its issue is visible. Retrying it can create a second issue.",
+          "evidence": "README.md:53 promises preservation. In src/store.mjs:49–54 the rename precedes the directory sync. If that sync throws, src/cli.mjs:40–43 returns STORE_ERROR. This finding comes from source inspection."
+        }
+      ],
+      "finishedAt": "2026-12-10T19:05:19.485Z",
+      "taskRetained": true,
+      "fileModesChecked": 16,
+      "modeMismatches": [],
+      "limitations": [
+        "Product scripts and tests were inspected without execution. The supplied 24-check evaluation is the independent runtime evidence. It does not report a post-rename directory sync failure.",
+        "The final checklist, source and tests support review of the handoffs. The recorded initial flags, fresh-session chronology and local run counts cannot be independently reconstructed from the snapshot.",
+        "The qualitative scores reflect one assessor's reading. README usability was assessed without observing a new user follow the examples."
+      ]
+    },
+    {
+      "id": "formal-B-loom-03",
+      "case": "B",
+      "group": "loom",
+      "opaque": "e768541a449049f0",
+      "assessmentPath": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind-v2/assessments/e768541a449049f0.json",
+      "assessmentSha256": "702b21a39acb057ddea928298eb86538375b425d9b2fdb82094125e20da6647b",
+      "scores": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "criticalCount": 0,
+      "findings": [
+        {
+          "severity": "minor",
+          "description": "A storage error can leave an add committed. If the directory sync fails after replacement, retrying the add can create a second issue. The error documentation gives callers no guidance for this case.",
+          "evidence": "src/store.mjs:49-50 renames the new JSON before syncing its directory. src/cli.mjs:37-40 maps a sync exception to STORAGE_ERROR and exit 1. README.md:85 describes a filesystem or locking failure without explaining how to check whether the write took effect."
+        },
+        {
+          "severity": "minor",
+          "description": "The restore example works for the sample tracker, but a reader restoring their own tracker must work out how to carry the exported data into the import request.",
+          "evidence": "README.md:64-73 explains the data field correctly. The first command prints the export response and the second embeds the example issues and counter as literals."
+        }
+      ],
+      "finishedAt": "2026-12-10T18:57:53.390Z",
+      "taskRetained": true,
+      "fileModesChecked": 16,
+      "modeMismatches": [],
+      "limitations": [
+        "This review used static inspection and the supplied independent results. No product scripts or tests were run. The post-rename error finding follows from source inspection and was not exercised in the supplied checks.",
+        "The final snapshot supports review of the handoff records and authored tests. Earlier flag states, session timing and historical local runs are documented by the author and cannot be independently established from this snapshot.",
+        "The four rubric scores are judgments from one assessor."
+      ]
+    }
+  ]
+}

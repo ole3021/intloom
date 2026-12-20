@@ -1,3 +1,4 @@
+import type { PageOptions } from "../../persistence/pagination.ts";
 import type { AgentFacts, ExeResult } from "../../executions/contracts.ts";
 import type { LoomErrorType } from "../../errors.ts";
 import type {
@@ -10,8 +11,15 @@ import type {
   RunRecord,
   Question,
   AuthorizationAnswer,
+  HistoricalAuthorization,
+  AuthorizationRequest,
 } from "../contracts.ts";
 import type { AskSubmission } from "@intloom/loom-sdk/framework";
+
+export interface HistoryPageOptions extends PageOptions {
+  /** Limit the first page to facts included in this Run state snapshot. */
+  readonly through?: string;
+}
 
 interface HistoryIdentity {
   readonly exeId?: string;
@@ -26,6 +34,107 @@ export type HistoryEntry = HistoryIdentity &
   (RunEventInput | BoundaryEntry | AgentReceiptEntry | ToolCallEntry) & {
     readonly cancellationReason?: string;
   };
+
+type PublicCreation = Pick<
+  RunRecord,
+  | "runId"
+  | "loom"
+  | "entryKind"
+  | "createdAt"
+  | "input"
+  | "inputResources"
+  | "workDir"
+  | "declaredOutputs"
+  | "displayName"
+  | "workDirSource"
+>;
+type PublicAuthorization = Pick<
+  HistoricalAuthorization,
+  "id" | "exeId" | "status" | "createdAt" | "updatedAt" | "kind"
+> & {
+  readonly request:
+    | { readonly kind: "command" }
+    | Pick<
+        Extract<AuthorizationRequest, { kind: "path" }>,
+        "kind" | "operation"
+      >;
+};
+export type RunHistoryEntry =
+  | Exclude<HistoryEntry, { type: "created" | "authorization" }>
+  | (HistoryIdentity & { readonly cancellationReason?: string } & (
+        | { readonly type: "created"; readonly data: PublicCreation }
+        | { readonly type: "authorization"; readonly data: PublicAuthorization }
+      ));
+
+/** The local service exposes recorded business data without the host's launch or authorization material. */
+export function runHistoryEntry(entry: HistoryEntry): RunHistoryEntry {
+  switch (entry.type) {
+    case "created": {
+      const {
+        runId,
+        loom,
+        entryKind,
+        createdAt,
+        input,
+        inputResources,
+        workDir,
+        declaredOutputs,
+        displayName,
+        workDirSource,
+      } = entry.data;
+      return {
+        ...entry,
+        data: {
+          runId,
+          loom,
+          entryKind,
+          createdAt,
+          input,
+          workDir,
+          ...(inputResources !== undefined && { inputResources }),
+          ...(declaredOutputs !== undefined && { declaredOutputs }),
+          ...(displayName !== undefined && { displayName }),
+          ...(workDirSource !== undefined && { workDirSource }),
+        },
+      };
+    }
+    case "authorization": {
+      const { id, exeId, status, createdAt, updatedAt, kind, request } =
+        entry.data;
+      return {
+        ...entry,
+        data: {
+          id,
+          exeId,
+          status,
+          createdAt,
+          updatedAt,
+          kind,
+          request:
+            request.kind === "path"
+              ? { kind: request.kind, operation: request.operation }
+              : { kind: request.kind },
+        },
+      };
+    }
+    case "phase":
+    case "exe":
+    case "question":
+    case "authorization-answer":
+    case "model-warning":
+    case "storage":
+    case "step":
+    case "shared-work-dir":
+    case "answer":
+    case "process":
+    case "interrupted":
+    case "finished":
+    case "boundary":
+    case "agent-receipt":
+    case "tool-call":
+      return entry;
+  }
+}
 
 type HistoryFact =
   | {
@@ -103,6 +212,9 @@ type HistoryFact =
       exeId: string;
       model: string;
       usage?: AgentFacts["usage"];
+      effort?: AgentFacts["effort"];
+      modelRef?: AgentFacts["modelRef"];
+      modelPurpose?: AgentFacts["modelPurpose"];
     };
 
 export type HistorySummary = HistoryIdentity & Readonly<HistoryFact>;
@@ -193,8 +305,7 @@ function fact(detail: HistoryEntry): HistoryFact {
       return {
         type,
         exeId: data.exeId,
-        model: data.facts.model,
-        ...(data.facts.usage && { usage: data.facts.usage }),
+        ...data.facts,
       } as const;
   }
 }

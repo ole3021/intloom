@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F6F1">
+  <title>Weekcraft · Weekly planner</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#week-heading">Skip to weekly plan</a>
+  <header class="masthead"><div class="sheet masthead-inner">
+    <div class="brand"><img src="./mark.svg" width="34" height="34" alt=""><span>Weekcraft</span></div>
+    <span class="app-name">Team planner</span>
+    <span class="device-state"><span class="signal" aria-hidden="true"></span><span id="storage-state">Local workspace</span></span>
+  </div></header>
+
+  <main class="sheet">
+    <section class="week-bar" aria-label="Weekly plan">
+      <div>
+        <div class="week-title"><h1 id="week-heading" tabindex="-1">Week 50</h1><span id="week-year">2026</span></div>
+        <p class="date-range"><svg class="icon" aria-hidden="true"><use href="./icons.svg#calendar"/></svg><span id="week-range">December 7 – 13, 2026</span></p>
+      </div>
+      <div class="week-control">
+        <label for="view-week">Planning week</label>
+        <div class="week-picker">
+          <button id="previous-week" type="button" aria-label="Previous week" title="Previous week"><svg class="icon" aria-hidden="true"><use href="./icons.svg#left"/></svg></button>
+          <input type="week" id="view-week" value="2026-W50" placeholder="YYYY-Www" data-testid="view-week" required>
+          <button id="next-week" type="button" aria-label="Next week" title="Next week"><svg class="icon" aria-hidden="true"><use href="./icons.svg#right"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="capacity-band" aria-labelledby="capacity-heading">
+      <div class="team" data-testid="team-capacity">
+        <h2 id="capacity-heading"><svg class="icon" aria-hidden="true"><use href="./icons.svg#capacity"/></svg>Team capacity</h2>
+        <div class="ratio"><strong class="load">0</strong><span class="limit"> / 60 h</span></div>
+        <div id="booked">0% booked</div>
+      </div>
+      <article class="person" data-testid="capacity-Alex"></article>
+      <article class="person" data-testid="capacity-Mei"></article>
+      <article class="person" data-testid="capacity-Sam"></article>
+    </section>
+
+    <div id="device-error" class="device-error" role="alert" hidden></div>
+    <div class="workspace">
+      <section class="tasks" aria-labelledby="tasks-heading">
+        <div class="section-heading">
+          <div class="heading-count"><h2 id="tasks-heading" tabindex="-1" aria-describedby="list-notice">Weekly tasks</h2><span class="count" id="task-count" aria-live="polite" aria-atomic="true">0</span></div>
+          <div class="list-actions">
+            <a class="jump-editor" href="#task-title">Add task</a>
+            <button type="button" data-testid="export-csv" class="secondary"><svg class="icon" aria-hidden="true"><use href="./icons.svg#download"/></svg>Export CSV</button>
+          </div>
+        </div>
+        <p class="notice" id="list-notice" role="status"></p>
+        <div class="filters" role="group" aria-label="Task filters">
+          <div class="search-box"><label for="search" class="sr-only">Search task titles</label><svg class="icon" aria-hidden="true"><use href="./icons.svg#search"/></svg>
+            <input id="search" data-testid="search-input" type="search" placeholder="Search tasks…" autocomplete="off">
+          </div>
+          <div class="select-box"><label for="assignee-filter" class="sr-only">Filter by assignee</label><select id="assignee-filter" data-testid="filter-assignee">
+            <option value="all">All assignees</option><option value="Alex">Alex</option><option value="Mei">Mei</option><option value="Sam">Sam</option>
+          </select></div>
+          <div class="select-box"><label for="status-filter" class="sr-only">Filter by status</label><select id="status-filter" data-testid="filter-status">
+            <option value="all">All statuses</option><option value="planned">Planned</option><option value="active">Active</option><option value="done">Done</option>
+          </select></div>
+          <button type="button" class="clear" data-testid="clear-filters" title="Clear filters" aria-label="Clear filters"><svg class="icon" aria-hidden="true"><use href="./icons.svg#reset"/></svg><span>Clear</span></button>
+        </div>
+        <div id="task-list"></div>
+        <div class="empty-state" id="empty">
+          <div class="illustration" aria-hidden="true"><div class="paper-back"></div><div class="paper-front">
+            <i class="binding"></i><i class="paper-rule"></i><div class="sheet-lines"><i></i><i></i><i></i></div>
+          </div><span class="illustration-plus">+</span></div>
+          <h3 id="empty-title">No tasks for this week</h3>
+          <p id="empty-help">Add a task to start planning your team’s time.</p>
+          <button type="button" id="empty-action" class="empty-action"><span>Add the first task</span><svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow"/></svg></button>
+        </div>
+      </section>
+
+      <aside id="editor" aria-labelledby="editor-heading">
+        <div class="editor-heading"><span class="editor-mark"><svg class="icon" aria-hidden="true"><use href="./icons.svg#pen"/></svg></span><h2 id="editor-heading">New task</h2></div>
+        <form data-testid="task-form" novalidate>
+          <div class="field title-field">
+            <div class="label-line"><label for="task-title">Task title</label><span id="title-count">0 / 120</span></div>
+            <textarea id="task-title" data-testid="title-input" name="title" rows="2" required placeholder="What needs to get done?" aria-describedby="title-count"></textarea>
+          </div>
+          <div class="form-pair">
+            <div class="field"><label for="task-assignee">Assignee</label><div class="select-box"><select id="task-assignee" data-testid="assignee-input" name="assignee">
+              <option value="Alex">Alex</option><option value="Mei">Mei</option><option value="Sam">Sam</option>
+            </select></div></div>
+            <div class="field">
+              <label for="estimate">Estimate</label>
+              <div class="with-unit">
+                <input type="number" step="any" min="5e-324" max="80" name="estimate" required id="estimate" data-testid="estimate-input" placeholder="2.5" aria-describedby="estimate-range">
+                <span aria-hidden="true">hrs</span>
+              </div>
+              <p id="estimate-range">Over 0, up to 80 hours.</p>
+            </div>
+          </div>
+          <div class="form-pair">
+            <div class="field"><label for="task-week">Task week</label><input type="week" id="task-week" name="week" value="2026-W50" placeholder="YYYY-Www" required data-testid="week-input"></div>
+            <div class="field"><label for="task-status">Status</label><div class="select-box"><select id="task-status" name="status" data-testid="status-input">
+              <option value="planned">Planned</option><option value="active">Active</option><option value="done">Done</option>
+            </select></div></div>
+          </div>
+          <p data-testid="validation-error" id="form-error" role="alert" hidden></p>
+          <div class="submit-row">
+            <button type="submit" class="primary" data-testid="save-task"><svg class="icon" aria-hidden="true"><use href="./icons.svg#plus"/></svg><span>Add task</span></button>
+            <button type="button" class="secondary" data-testid="cancel-edit" hidden>Cancel</button>
+          </div>
+          <p class="notice" id="form-notice" role="status"></p>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <template id="person-details">
+    <div class="person-name"><span class="initial" aria-hidden="true"></span><h3></h3></div>
+    <div class="ratio"><strong class="load"></strong><span class="limit"></span></div>
+    <div class="meter" aria-hidden="true"><i></i></div>
+    <div class="balance"></div>
+  </template>
+  <template id="task-row"><article class="task-row" data-testid="task-card">
+    <div class="task-info">
+      <h3 data-testid="task-title"></h3>
+      <div class="metadata"><span class="owner"><span class="avatar-dot" aria-hidden="true"></span><span data-testid="task-assignee"></span></span><span class="status" data-testid="task-status"></span></div>
+    </div>
+    <span class="task-hours"><svg class="icon" aria-hidden="true"><use href="./icons.svg#hours"/></svg><span data-testid="task-estimate"></span></span>
+    <div class="row-actions">
+      <button type="button" data-testid="edit-task" title="Edit task"><svg class="icon" aria-hidden="true"><use href="./icons.svg#pen"/></svg></button>
+      <button type="button" data-testid="delete-task" title="Delete task"><svg class="icon" aria-hidden="true"><use href="./icons.svg#trash"/></svg></button>
+    </div>
+  </article></template>
+</body>
+</html>

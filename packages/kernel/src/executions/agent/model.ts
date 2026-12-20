@@ -1,5 +1,9 @@
 import type { AgentConfig } from "@mastra/core/agent";
 import { z } from "zod";
+import {
+  responseMetadata,
+  summarizeReasoning,
+} from "../../providers/openai/metadata.ts";
 import { LoomError } from "../../errors.ts";
 import { assertJsonValue } from "../../persistence/json.ts";
 import { agentFactsSchema, type AgentAdapter } from "../contracts.ts";
@@ -18,14 +22,6 @@ export function createAgentAdapter(
   id: string,
 ): AgentAdapter {
   return async (request, signal, invokeTool, recordReceipt) => {
-    if (request.model !== undefined && request.model !== id)
-      throw new LoomError(
-        "validation",
-        "Requested Agent model is not configured",
-        {
-          info: "Select the requested model in the Kernel configuration.",
-        },
-      );
     signal.throwIfAborted();
     const toolAbort = new AbortController();
     let toolFailure: LoomError | undefined;
@@ -90,15 +86,25 @@ export function createAgentAdapter(
       const reply = await prepared.generate(request.prompt, options);
       const { inputTokens, outputTokens, totalTokens } =
         reply.totalUsage ?? reply.usage ?? {};
+      // This adapter can normalize missing reasoning counts to zero.
+      const { reportedEffort, reasoningTokens } = summarizeReasoning(
+        reply.steps.map(
+          (step) => responseMetadata.safeParse(step.response?.body).data,
+        ),
+      );
       const usage = {
         ...(inputTokens === undefined ? {} : { inputTokens }),
         ...(outputTokens === undefined ? {} : { outputTokens }),
+        ...(reasoningTokens === undefined ? {} : { reasoningTokens }),
         ...(totalTokens === undefined ? {} : { totalTokens }),
       };
-      const facts = agentFactsSchema.parse({
-        model: reply.response?.modelId || id,
-        ...(Object.keys(usage).length ? { usage } : {}),
-      });
+      const facts = {
+        ...agentFactsSchema.parse({
+          model: reply.response?.modelId || id,
+          ...(Object.keys(usage).length ? { usage } : {}),
+        }),
+        ...(reportedEffort && { reportedEffort }),
+      };
       recordReceipt?.(facts);
       signal.throwIfAborted();
       if (toolFailure) throw toolFailure;

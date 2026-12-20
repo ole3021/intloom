@@ -1,33 +1,35 @@
 import assert from "node:assert/strict";
 import {
   mkdir,
-  mkdtemp,
   appendFile,
-  cp,
   readFile,
   readdir,
   rm,
   writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { build, check, type CheckResult } from "../src/index.ts";
-import { fixture } from "./fixtures/project.ts";
-import { writeOutput } from "../src/write-output.ts";
-import { runProcess } from "../src/typescript.ts";
+import { enableNodeTypes, fixture } from "./fixtures/project.ts";
+import { publish } from "../src/output/publish.ts";
 
-test("a write failure after clearing dist leaves the old artifact removed", async (t) => {
+test("a failed output switch restores the previous complete build", async (t) => {
   const root = await fixture(t);
   const output = join(root, "dist");
   await mkdir(output);
   await writeFile(join(output, "previous.txt"), "previous build");
-  await assert.rejects(
-    writeOutput(join(root, "missing-prepared-package"), output),
-    { code: "ENOENT" },
+  const issues = await publish(
+    join(root, "missing-prepared-package"),
+    root,
+    [],
   );
-  assert.deepEqual(await readdir(output), []);
+  assert.equal(issues?.[0].code, "OUTPUT_WRITE_FAILED");
+  assert.match(issues[0].message, /ENOENT/);
+  assert.deepEqual(await readdir(output), ["previous.txt"]);
+  assert.equal(
+    await readFile(join(output, "previous.txt"), "utf8"),
+    "previous build",
+  );
 });
 
 function checkIssues(result: CheckResult) {
@@ -169,7 +171,7 @@ test("project usage is preserved in the compiled manifest and invalid usage is d
   );
 });
 
-test("package adapters are separate compile roots checked for callability, not business compatibility", async (t) => {
+test("package adapters are separate compile roots checked against the public input and target", async (t) => {
   const root = await fixture(t);
   await appendFile(
     join(root, "loom.yaml"),
@@ -195,9 +197,21 @@ test("package adapters are separate compile roots checked for callability, not b
     join(root, "src/main.ts"),
     `import {code} from "@intloom/loom-sdk"; export default code({fn: (input: number) => input.toFixed()});`,
   );
+  for (const source of [
+    "export function adapt(_input: string) { return 1; }",
+    "export async function adapt() { return true; }",
+    "export function adapt() { return new Date(); }",
+  ]) {
+    await writeFile(adapter, source);
+    assert.ok(
+      checkIssues(await check(root)).some(
+        (issue) => issue.path?.[0] === "fromEntryInput",
+      ),
+    );
+  }
   await writeFile(
     adapter,
-    `export function adapt(_input: string): boolean {throw new Error("must not invoke");}`,
+    `export async function adapt(): Promise<number> {throw new Error("must not invoke");}`,
   );
   const built = await build(root);
   assert.equal(built.built, true, JSON.stringify(built));
@@ -316,6 +330,32 @@ test("Agent and Workflow fixtures build executable definitions and complete Skil
         /Sources/,
       );
     }
+  }
+});
+
+test("check and build reject unprefixed module references before resolving files", async (t) => {
+  const root = await fixture(t);
+  await writeFile(
+    join(root, "loom.yaml"),
+    `schemaVersion: "0.6"
+name: Fixture
+entry: src/main.ts
+agent: src/assistant.ts#review
+fromEntryInput: adapt.mts#adapt
+`,
+  );
+  const issues = checkIssues(await check(root));
+  const result = await build(root);
+  assert.equal(result.built, false);
+  assert.deepEqual(result.issues, issues);
+  assert.deepEqual(
+    issues.map((issue) => issue.path),
+    [["entry"], ["agent"], ["fromEntryInput"]],
+  );
+  for (const issue of issues) {
+    assert.equal(issue.code, "INVALID_DECLARATION");
+    assert.equal(issue.file, "loom.yaml");
+    assert.match(issue.message, /\.\//);
   }
 });
 
@@ -446,7 +486,7 @@ test("public declaration imports require consumer dependencies even without runt
   delete metadata.dependencies;
   await writeFile(metadataPath, JSON.stringify(metadata));
   await writeFile(
-    join(root, "src/types.d.ts"),
+    join(root, "src/types.ts"),
     'export type Context = import("@intloom/loom-sdk").CodeContext;',
   );
   for (const source of [
@@ -459,7 +499,7 @@ test("public declaration imports require consumer dependencies even without runt
     `import type SDK = require("@intloom/loom-sdk");
     export default { kind: "code" as const, fn: (_input: SDK.LoomInput, context: SDK.CodeContext) => context.loom.version };`,
     `export type Label = \`\${number}import("not-a-dependency")\`;\nexport type Context = import("@intloom/loom-sdk").CodeContext;\nexport default { kind: "code" as const, fn: () => "ready" };`,
-    `export type { Context } from "./types.d.ts";
+    `export type { Context } from "./types.ts";
     export default { kind: "code" as const, fn: () => "ready" };`,
   ]) {
     await writeFile(join(root, "src/main.ts"), source);
@@ -489,169 +529,12 @@ test("public declaration imports require consumer dependencies even without runt
   assert.deepEqual(await check(root), { passed: true });
 });
 
-test("local type declarations are available in the delivered package", async (t) => {
-  const root = await fixture(t);
-  await writeFile(
-    join(root, "src/types.d.ts"),
-    'import type { Text } from "./detail.d.mts"; export interface Request { prompt?: Text | undefined; }',
-  );
-  await writeFile(join(root, "src/detail.d.mts"), "export type Text = string;");
-  await writeFile(
-    join(root, "src/unused.d.ts"),
-    "export interface NotReferenced { note: string; }",
-  );
-  await writeFile(
-    join(root, "src/main.ts"),
-    `import type { Request } from "./types.d.ts";
-    export default { kind: "code" as const, fn: (input: Request) => input.prompt ?? "ready" };`,
-  );
-  const result = await build(root);
-  assert.equal(result.built, true, JSON.stringify(result));
-  assert.match(
-    await readFile(join(root, "dist/src/types.d.ts"), "utf8"),
-    /interface Request/,
-  );
-  assert.equal(
-    (await readdir(join(root, "dist/src"))).includes("unused.d.ts"),
-    false,
-  );
-
-  const consumer = await mkdtemp(
-    join(tmpdir(), "intloom-declaration-consumer-"),
-  );
-  t.after(() => rm(consumer, { recursive: true, force: true }));
-  await cp(join(root, "dist"), join(consumer, "node_modules/@fixture/code"), {
-    recursive: true,
-  });
-  await rm(join(root, "src"), { recursive: true });
-  await writeFile(
-    join(consumer, "package.json"),
-    JSON.stringify({ type: "module" }),
-  );
-  await writeFile(
-    join(consumer, "consume.ts"),
-    'import entry from "@fixture/code"; const result: string = entry.fn({ prompt: "Ada" }); void result;',
-  );
-  const checked = await runProcess(
-    process.execPath,
-    [
-      fileURLToPath(
-        new URL("../node_modules/typescript/bin/tsc", import.meta.url),
-      ),
-      "--noEmit",
-      "--strict",
-      "--module",
-      "NodeNext",
-      "--target",
-      "ES2022",
-      "consume.ts",
-    ],
-    consumer,
-  );
-  assert.equal(checked.code, 0, checked.output);
-});
-
-test("local declaration collection retains resource privacy diagnostics", async (t) => {
-  const root = await fixture(t);
-  await mkdir(join(root, ".design-notes"));
-  await writeFile(
-    join(root, ".design-notes/types.d.ts"),
-    "export interface Request { prompt?: string | undefined; }",
-  );
-  await writeFile(
-    join(root, "src/main.ts"),
-    `import type { Request } from "../.design-notes/types.d.ts";
-    export default { kind: "code" as const, fn: (input: Request) => input.prompt ?? "ready" };`,
-  );
-  const result = await check(root);
-  assert.equal(result.passed, false);
-  assert.equal(result.issues[0].code, "INVALID_RESOURCE");
-  assert.equal(result.issues[0].file, ".design-notes/types.d.ts");
-});
-
-test("JavaScript sidecars preserve the author's declarations over inferred output", async (t) => {
-  for (const [extension, declaration] of [
-    ["js", "d.ts"],
-    ["mjs", "d.mts"],
-  ]) {
-    const root = await fixture(t);
-    await rm(join(root, "src/main.ts"));
-    await writeFile(
-      join(root, "loom.yaml"),
-      `schemaVersion: "0.6"\nname: JavaScript fixture\nentry: ./src/main.${extension}\n`,
-    );
-    await writeFile(
-      join(root, `src/main.${extension}`),
-      `/** @type {"code"} */ const kind = "code";
-      export default { kind, /** @returns {{status: string}} */ fn: () => ({status: "ready"}) };`,
-    );
-    const inferred = await build(root);
-    assert.equal(inferred.built, true, JSON.stringify(inferred));
-    assert.match(
-      await readFile(join(root, `dist/src/main.${declaration}`), "utf8"),
-      /status: string/,
-    );
-    const authored = `export interface Ready { readonly status: "ready"; }
-    declare const entry: { readonly kind: "code"; readonly fn: () => Ready };
-    export default entry;`;
-    await writeFile(join(root, `src/main.${declaration}`), authored);
-    const result = await build(root);
-    assert.equal(result.built, true, JSON.stringify(result));
-    assert.equal(
-      await readFile(join(root, `dist/src/main.${declaration}`), "utf8"),
-      authored,
-    );
-
-    const consumer = await mkdtemp(join(tmpdir(), "intloom-js-consumer-"));
-    t.after(() => rm(consumer, { recursive: true, force: true }));
-    await cp(join(root, "dist"), join(consumer, "node_modules/@fixture/code"), {
-      recursive: true,
-    });
-    await rm(join(root, "src"), { recursive: true });
-    await writeFile(join(consumer, "package.json"), '{"type":"module"}');
-    await writeFile(
-      join(consumer, "consume.ts"),
-      'import entry, { type Ready } from "@fixture/code"; const result: Ready = entry.fn(); const status: "ready" = result.status; void status;',
-    );
-    const checked = await runProcess(
-      process.execPath,
-      [
-        fileURLToPath(
-          new URL("../node_modules/typescript/bin/tsc", import.meta.url),
-        ),
-        "--noEmit",
-        "--strict",
-        "--module",
-        "NodeNext",
-        "--target",
-        "ES2022",
-        "consume.ts",
-      ],
-      consumer,
-    );
-    assert.equal(checked.code, 0, checked.output);
-  }
-});
-
 test("the declared schema is a compile root and the final pass freshly loads the completed package", async (t) => {
   const root = await fixture(t);
   const metadataPath = join(root, "package.json");
   const source = JSON.parse(await readFile(metadataPath, "utf8"));
   source.dependencies.zod = "^4.6.7";
   await writeFile(metadataPath, JSON.stringify(source));
-  await writeFile(
-    join(root, "tsconfig.json"),
-    JSON.stringify({
-      compilerOptions: {
-        types: ["node"],
-        typeRoots: [
-          fileURLToPath(
-            new URL("../../../node_modules/@types", import.meta.url),
-          ),
-        ],
-      },
-    }),
-  );
   await appendFile(join(root, "loom.yaml"), "resources: [./README.md]\n");
   await writeFile(join(root, "README.md"), "User introduction.");
   await writeFile(join(root, "LICENSE"), "Fixture license.");
@@ -731,6 +614,7 @@ test("the declared schema is a compile root and the final pass freshly loads the
 
 test("declared capabilities are published and unmanaged built-ins fail before module load", async (t) => {
   const root = await fixture(t);
+  await enableNodeTypes(root);
   await appendFile(join(root, "loom.yaml"), "permissions: [storage.create]\n");
   const result = await build(root);
   assert.equal(result.built, true);
@@ -738,19 +622,6 @@ test("declared capabilities are published and unmanaged built-ins fail before mo
     "input.read",
     "storage.create",
   ]);
-  await writeFile(
-    join(root, "tsconfig.json"),
-    JSON.stringify({
-      compilerOptions: {
-        types: ["node"],
-        typeRoots: [
-          fileURLToPath(
-            new URL("../../../node_modules/@types", import.meta.url),
-          ),
-        ],
-      },
-    }),
-  );
   await writeFile(
     join(root, "src/main.ts"),
     'import {readFile} from "node:fs"; throw new Error("must not load"); export default { kind: "code" as const, fn() { void readFile; } };',

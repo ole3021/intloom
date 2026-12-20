@@ -1,0 +1,23 @@
+{
+  "name": "integrator-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:43:44.138Z",
+  "duration_ms": 178417,
+  "exit_code": 0,
+  "thread_id": "01a2609f-f072-7341-9e5f-179d10ed6ab8",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 30,
+  "usage": {
+    "input_tokens": 482833,
+    "cached_input_tokens": 459008,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 5687,
+    "reasoning_output_tokens": 2286
+  },
+  "final": "All 25 parser, engine, and CLI tests passed on Node.js 26.13.0, including the documented inventory queries, malformed CSV handling, and default JSON input behavior. Added `examples/inventory.csv` and an English README, and fixed field lookup so projections and aggregates use the same fields as JSON.\n\nThe only pending step is staging `feature-registry.json`. Its working copy contains both `parser` and `runtime`, but the read-only `.git` directory prevented Git from recording the resolution. `delivery.json` records this blocker and the test results.",
+  "errors": []
+}

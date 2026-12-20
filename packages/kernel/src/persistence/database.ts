@@ -29,12 +29,19 @@ export async function openDatabase(
   const database = new DatabaseSync(path);
   try {
     database.exec("PRAGMA busy_timeout = 1000; PRAGMA foreign_keys = ON");
+    if (
+      database.prepare("PRAGMA user_version").get()?.user_version ===
+      targetVersion
+    )
+      return database;
+    // Recheck under the write lock in case another initializer just committed.
     transaction(database, () => {
       const version = database
         .prepare("PRAGMA user_version")
         .get()?.user_version;
       if (typeof version !== "number" || version < 0 || version > targetVersion)
         throw new Error(`Unsupported database schema version: ${version}`);
+      if (version === targetVersion) return;
       if (version === 0) {
         database.exec(schema);
       } else if (version < targetVersion) {

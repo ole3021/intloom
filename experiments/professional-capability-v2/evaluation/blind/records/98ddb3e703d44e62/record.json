@@ -1,0 +1,53 @@
+{
+  "trial_id": "formal-B-loom-03",
+  "group_id": "loom",
+  "case_id": "B",
+  "repetition": 3,
+  "opaque_id": "98ddb3e703d44e62",
+  "status": "completed",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T18:15:51.259Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-98ddb3e703d44e62-SGRepe",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": []
+  },
+  "agent_session": {
+    "name": "independent-review",
+    "model_requested": "gpt-6.2-astra",
+    "model_version": null,
+    "reasoning_effort": "xhigh",
+    "execution_type": "real_model",
+    "started_at": "2026-12-10T18:15:51.269Z",
+    "duration_ms": 91357,
+    "exit_code": 0,
+    "thread_id": "01a2612b-352c-7581-a8a0-27786d77a3f7",
+    "completed_turns": 1,
+    "model_requests": null,
+    "tool_calls": 24,
+    "usage": {
+      "input_tokens": 277928,
+      "cached_input_tokens": 242432,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2948,
+      "reasoning_output_tokens": 1145
+    },
+    "final": "[assessment.json](./assessment.json) is written and validated. All 24 supplied independent checks passed. The review found no critical defects and recorded two minor findings concerning the README’s restore example and a writer-lock filename collision. Product files were unchanged.",
+    "errors": []
+  },
+  "model_actual_evidence": "The Codex exec JSON event protocol did not expose an actual served model or version; only the requested model is confirmed.",
+  "product_unchanged": true,
+  "assessment_path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind/assessments/98ddb3e703d44e62.json",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defect_count": 0,
+  "finished_at": "2026-12-10T18:17:22.629Z"
+}

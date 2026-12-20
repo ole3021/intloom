@@ -1,0 +1,5 @@
+LedgerIssue passed all 26 feature checks locally on Node v26.13.0. I fixed a Unicode title-search defect and added a regression test. The offline suite passed all 27 tests with zero skips.
+
+A separate 53-process check exercised all six CLI actions, including corrupt stores, dependency cycles, blocked reopening, export/import, and ID allocation after deletion. Across 144 two-issue import cases, all 121 rejected imports preserved the original store bytes.
+
+I updated the README, feature list, and progress log. The agent success claim, test results, and runtime limits are recorded in [delivery.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-loom-02/project/delivery.json). Independent harness acceptance remains pending.

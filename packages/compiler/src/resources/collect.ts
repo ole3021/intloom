@@ -2,7 +2,12 @@ import type { CompilerIssue } from "../contracts.ts";
 import { cp, lstat, mkdir, readdir, realpath } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 
-import { isWithin, packagePath } from "../project/resolve.ts";
+import { excludedFromArchive } from "./archive.ts";
+import {
+  isPrivateProjectPath,
+  isWithin,
+  packagePath,
+} from "../project/resolve.ts";
 
 export async function collectResources(
   root: string,
@@ -13,52 +18,60 @@ export async function collectResources(
   copied = new Set<string>(),
 ): Promise<string[]> {
   const collected: string[] = [];
-  const realRoot = await realpath(root);
-  const realExcluded = await Promise.all(
-    excluded.map(async (path) => {
-      try {
-        return await realpath(path);
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-        return resolve(realRoot, relative(root, path));
-      }
-    }),
+  const missing = new Set(
+    paths.map((path) => packagePath(relative(root, resolve(root, path)))),
   );
+  const unique = [...missing].sort();
+  const before = diagnostics.length;
   const copy = async (source: string): Promise<void> => {
     const real = await realpath(source);
     const local = packagePath(relative(root, source));
+    missing.delete(local);
     if (
-      !isWithin(realRoot, real) ||
-      realExcluded.some((path) => isWithin(path, real)) ||
-      [local, packagePath(relative(realRoot, real))].some((path) =>
-        path
-          .split("/")
-          .some(
-            (part) =>
-              [
-                "node_modules",
-                ".git",
-                ".npmrc",
-                ".design-notes",
-                ".intloom",
-              ].includes(part) || /^\.env(?:$|\.)/.test(part),
-          ),
-      )
+      real !== source ||
+      !isWithin(root, source) ||
+      excluded.some((path) => isWithin(path, source)) ||
+      local.split("/").includes("node_modules") ||
+      isPrivateProjectPath(local)
     ) {
       diagnostics.push({
         code: "INVALID_RESOURCE",
         file: source,
         message:
-          "Resources must stay inside the Loom and cannot include dependencies, private configuration, repository internals or build directories",
+          "Resources must be regular files or directories inside the Loom, outside private paths, dependencies and build directories.",
+        suggestion:
+          "Use the exact path to public files without symbolic links.",
+      });
+      return;
+    }
+    if (excludedFromArchive(local)) {
+      diagnostics.push({
+        code: "INVALID_RESOURCE",
+        file: source,
+        message:
+          "Remove npm ignore files and resources excluded from package archives",
       });
       return;
     }
     const info = await lstat(real);
     if (info.isDirectory()) {
-      await mkdir(join(stage, local), { recursive: true });
-      for (const name of (await readdir(real)).sort())
-        await copy(join(source, name));
-    } else if (info.isFile() && !copied.has(local)) {
+      const names = await readdir(real);
+      if (!names.length) {
+        diagnostics.push({
+          code: "INVALID_RESOURCE",
+          file: source,
+          message: "An npm archive cannot deliver an empty directory",
+        });
+        return;
+      }
+      for (const name of names.sort()) await copy(join(source, name));
+    } else if (!info.isFile()) {
+      diagnostics.push({
+        code: "INVALID_RESOURCE",
+        file: source,
+        message: "Expected a regular file or directory",
+      });
+    } else if (!copied.has(local)) {
       if (local === "package.json" || local === "loom.json") {
         diagnostics.push({
           code: "RESOURCE_COLLISION",
@@ -80,18 +93,10 @@ export async function collectResources(
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       }
       await mkdir(dirname(destination), { recursive: true });
-      await cp(source, destination, {
-        dereference: true,
-        preserveTimestamps: true,
-      });
+      await cp(source, destination, { preserveTimestamps: true });
       copied.add(local);
     }
   };
-  const unique = [
-    ...new Set(
-      paths.map((path) => packagePath(relative(root, resolve(root, path)))),
-    ),
-  ].sort();
   for (const local of unique.filter(
     (path, _, all) =>
       !all.some((parent) => parent !== path && path.startsWith(`${parent}/`)),
@@ -104,8 +109,17 @@ export async function collectResources(
         code: "MISSING_RESOURCE",
         file: resolve(root, local),
         message: error instanceof Error ? error.message : String(error),
+        suggestion: "Check the resource path and filename in loom.yaml.",
       });
     }
   }
+  if (diagnostics.length === before)
+    for (const local of missing)
+      diagnostics.push({
+        code: "MISSING_RESOURCE",
+        file: local,
+        message: `The declared resource '${local}' is missing from the selected directory.`,
+        suggestion: "Check the resource path and exact filename in loom.yaml.",
+      });
   return collected;
 }

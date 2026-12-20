@@ -1,0 +1,9 @@
+{
+  "name": "v2-second-consumer-original",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@professional-v2/parallel-agent-engineering-original": "file:/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/original/archives/professional-v2-parallel-agent-engineering-original-1.0.0.tgz"
+  },
+  "overrides": {}
+}

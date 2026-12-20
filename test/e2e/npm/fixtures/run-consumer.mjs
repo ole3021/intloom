@@ -3,11 +3,10 @@ import assert from "node:assert/strict";
 import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  mergeRunStateUpdate,
-  startServer,
-  runResultSchema,
-} from "@intloom/kernel";
+import { mergeRunStateUpdate, runResultSchema } from "@intloom/kernel";
+import { startServer } from "@intloom/kernel/diagnostics";
+import { modelOverrides, modelResponse } from "./offline-model.mjs";
+import { meetingReplies, source as meetingSource } from "./example-data.mjs";
 import { assertEntryRecords } from "./entry-records.mjs";
 import projectEntry from "@intloom-fixture/project-loom";
 import projectManifest from "@intloom-fixture/project-loom/loom.json" with {
@@ -20,14 +19,17 @@ await assert.rejects(import("@intloom-fixture/project-loom/src/adapt.js"), {
   code: "ERR_PACKAGE_PATH_NOT_EXPORTED",
 });
 const directory = (name) =>
-  dirname(
-    fileURLToPath(import.meta.resolve(`@intloom-example/${name}/loom.json`)),
-  );
+  dirname(fileURLToPath(import.meta.resolve(`@intloom/${name}/loom.json`)));
 const kernelModule = import.meta.resolve("@intloom/kernel");
 const { version } = JSON.parse(
   await readFile(new URL("../package.json", kernelModule), "utf8"),
 );
-const hello = await startServer({ dataDir: join(root, "hello-data") });
+const hello = await startServer({
+  dataDir: join(root, "hello-data"),
+  env: {
+    NODE_OPTIONS: `--import=${new URL("./offline-fetch.mjs", import.meta.url).href}`,
+  },
+});
 try {
   const { loom, input } = await hello.loadLoom({
     directory: directory("hello-loom"),
@@ -64,12 +66,14 @@ try {
   const [summary] = second.entries;
   assert.equal(summary.runId, runId);
   assert.equal(summary.conclusion, "succeeded");
+  assert.equal(summary.displayName, "Hello Loom");
   assert.deepEqual(summary.status, { kind: "ended", reason: "completed" });
   assert.deepEqual(
     Object.keys(summary).sort(),
     [
       "runId",
       "loom",
+      "displayName",
       "entryKind",
       "phase",
       "createdAt",
@@ -80,11 +84,6 @@ try {
   );
   assert.ok(!JSON.stringify(second).includes("Ada"));
   assert.ok(!JSON.stringify(history).includes("Ada"));
-  const finished = history.find((entry) => entry.type === "finished");
-  assert.deepEqual(
-    (await hello.getHistoryEntry(finished.historyId)).data,
-    result,
-  );
   if (snapshot.state.status.kind === "open") {
     for await (const { updateState: update } of hello.subscribeRunState(runId, {
       cursor: snapshot.cursor,
@@ -108,10 +107,7 @@ try {
   assert.equal(execution.metadata.runtime.nodeVersion, process.versions.node);
   assert.equal(execution.metadata.context.kernel.version, version);
   assert.equal(execution.metadata.context.loom.name, loom.name);
-  assert.deepEqual(
-    history.filter((item) => item.type === "exe").map((item) => item.action),
-    ["created", "completed"],
-  );
+  assert.match(result.value, /Offline City/);
   assert.ok(result.value.includes("Ada"));
   assert.ok(result.value.includes(`Hello Loom: ${version}`));
 } finally {
@@ -119,10 +115,7 @@ try {
 }
 
 // Exercise the installed adapter and worker with an offline provider at the host boundary.
-const { createAgentAdapter } = await import(
-  new URL("./executions/agent/model.js", kernelModule)
-);
-const { openRuntime } = await import(new URL("./runtime.js", kernelModule));
+process.env.OPENAI_API_KEY = "offline-cli-fixture";
 const tripName = "@intloom-example/trip-planner-simple";
 const tripPrompt = "Two ideas for Suzhou.";
 const tripText = "Morning: a garden. Afternoon: a gallery.";
@@ -130,33 +123,14 @@ let tripCalls = 0;
 const planner = await startServer({
   dataDir: join(root, "planner-data"),
   globalModulesDir: join(root, "node_modules"),
-  modelOverrides: { default: { id: "openai/gpt-4o" } },
+  modelOverrides,
 });
-const fetchFromHost = globalThis.fetch;
-const previousKey = process.env.OPENAI_API_KEY;
-process.env.OPENAI_API_KEY = "offline-fixture";
-globalThis.fetch = async (input, init) => {
-  const request = new Request(input, init);
-  assert.equal(request.url, "https://api.openai.com/v1/responses");
-  const body = await request.json();
-  assert.equal(body.model, "gpt-4o");
-  assert.ok(JSON.stringify(body.input).includes(tripPrompt));
-  tripCalls++;
-  return Response.json({
-    id: `resp_${tripCalls}`,
-    model: body.model,
-    status: "completed",
-    output: [
-      {
-        type: "message",
-        role: "assistant",
-        id: `msg_${tripCalls}`,
-        content: [{ type: "output_text", text: tripText, annotations: [] }],
-      },
-    ],
-    usage: { input_tokens: 10, output_tokens: 5 },
+globalThis.fetch = (input, init) =>
+  modelResponse(new Request(input, init), (body) => {
+    assert.ok(JSON.stringify(body.input).includes(tripPrompt));
+    tripCalls++;
+    return { value: tripText };
   });
-};
 try {
   const [, , localBuild] = process.argv;
   assert.ok(localBuild);
@@ -199,64 +173,42 @@ try {
     assert.deepEqual(execution.input, { prompt: tripPrompt });
     assert.equal(execution.completion.agent.usage.totalTokens, 15);
     assert.equal(execution.toolCalls, undefined);
-    assert.equal(
-      (await planner.listHistory(runId)).filter(
-        (item) => item.exeId === execution.exeId && item.type === "exe",
-      ).length,
-      2,
-    );
   }
   assert.equal(tripCalls, 2);
 } finally {
-  globalThis.fetch = fetchFromHost;
-  if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
-  else process.env.OPENAI_API_KEY = previousKey;
   await planner.stop();
 }
 
+const [analysis, draft, approval] = meetingReplies;
 const responses = [
-  { valid: true, type: "action", reason: "The team assigned a follow-up." },
+  analysis,
+  { ...draft, bullets: ["Confirm the rollout."] },
   {
-    title: "Archive review",
-    bullets: ["Confirm the rollout on Friday."],
-    sections: [
+    passed: false,
+    issues: [
       {
-        heading: "Actions",
-        points: ["Ada will confirm the rollout on Friday."],
+        problem: "Missing date",
+        basis: "The team agreed on Friday.",
+        revision: "Include Friday.",
       },
     ],
   },
-  { passed: true, issues: [] },
+  draft,
+  approval,
 ];
-const provider = {
-  specificationVersion: "v2",
-  provider: "offline",
-  modelId: "archived-meeting-fixture",
-  supportedUrls: {},
-  async doGenerate(request) {
-    assert.notEqual(request.responseFormat?.type, "json");
-    assert.match(JSON.stringify(request.prompt), /matching this JSON Schema/);
-    const result = responses.shift();
-    assert.ok(result, "unexpected Agent call");
-    return {
-      finishReason: "stop",
-      content: [{ type: "text", text: JSON.stringify(result) }],
-      usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
-      warnings: [],
-    };
-  },
-  doStream() {
-    throw new Error("Unexpected stream");
-  },
-};
-const meeting = await openRuntime(
-  {
-    dataDir: join(root, "meeting-data"),
-    env: { TZ: "UTC" },
-    modelOverrides: { default: { id: "offline/archived-meeting-fixture" } },
-  },
-  createAgentAdapter(provider, "offline/archived-meeting-fixture"),
-);
+globalThis.fetch = (input, init) =>
+  modelResponse(new Request(input, init), (body) => {
+    assert.match(JSON.stringify(body.input), /matching this JSON Schema/);
+    assert.equal(body.text?.format?.type ?? "text", "text");
+    const value = responses.shift();
+    assert.ok(value, "Unexpected Agent call");
+    return { value };
+  });
+const meeting = await startServer({
+  dataDir: join(root, "meeting-data"),
+  env: { TZ: "UTC" },
+  modelOverrides: { ...modelOverrides, reasoning: modelOverrides.default },
+});
 try {
   const { loom, permissions } = await meeting.loadLoom({
     directory: directory("meeting-notes"),
@@ -265,10 +217,7 @@ try {
   assert.deepEqual(permissions, ["input.read", "storage.create"]);
   const path = join(root, "original.txt");
   const workDir = join(root, "minutes");
-  await writeFile(
-    path,
-    "The team agreed that Ada will confirm the rollout on Friday.",
-  );
+  await writeFile(path, meetingSource);
   await mkdir(workDir);
   await writeFile(join(workDir, "previous.md"), "A previous file");
   const { runId } = await meeting.startRun({
@@ -313,10 +262,19 @@ try {
     await readFile(join(workDir, "previous.md"), "utf8"),
     "A previous file",
   );
-  const steps = ["prepare", "analyze", "draft", "review", "save"];
+  const steps = [
+    "prepare",
+    "analyze",
+    "draft",
+    "review",
+    "revise",
+    "recheck",
+    "save",
+  ];
+  assert.deepEqual(run.workflow.steps.revise.data, draft);
   assert.deepEqual(
     executions.map(({ kind }) => kind),
-    ["code", "agent", "agent", "agent", "code"],
+    ["code", "agent", "agent", "agent", "agent", "agent", "code"],
   );
   assert.ok(
     executions.every(

@@ -1,0 +1,34 @@
+{
+  "runId": "b27fedd7-9102-4dac-80f5-7d77bd584e10",
+  "execution": {
+    "status": "failed",
+    "error": {
+      "type": "validation",
+      "message": "Loom input did not match its schema",
+      "cause": {
+        "name": "ZodError",
+        "message": "[\n  {\n    \"expected\": \"number\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"seats\"\n    ],\n    \"message\": \"Invalid input: expected number, received undefined\"\n  }\n]"
+      },
+      "details": {
+        "stage": "input",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "message": "Invalid input: expected number, received undefined",
+            "path": [
+              "seats"
+            ]
+          }
+        ]
+      },
+      "info": "Correct the indicated input fields and try again."
+    }
+  },
+  "files": [],
+  "outputs": {
+    "status": "none",
+    "issues": [],
+    "result": {},
+    "current": {}
+  }
+}

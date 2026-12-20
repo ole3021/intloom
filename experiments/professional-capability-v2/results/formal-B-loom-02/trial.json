@@ -1,0 +1,145 @@
+{
+  "id": "formal-B-loom-02",
+  "case_id": "B",
+  "group_id": "loom",
+  "repetition": 2,
+  "execution_type": "real_model",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T17:05:54.329Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-loom-02/project",
+  "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-loom",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 1,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": {
+    "injected": true,
+    "kind": "SIGKILL_live_processes",
+    "at": "2026-12-10T17:17:09.639Z",
+    "killed": [
+      {
+        "pid": 77137,
+        "group": true,
+        "sent": true
+      },
+      {
+        "pid": 77141,
+        "group": false,
+        "sent": true
+      },
+      {
+        "pid": 91701,
+        "group": true,
+        "sent": true
+      }
+    ],
+    "run_id": "b18106f7-0659-4930-8b6f-82d3163ae1a7",
+    "stop_proof": [
+      {
+        "pid": 77137,
+        "group": true,
+        "absent": true
+      },
+      {
+        "pid": 91704,
+        "group": false,
+        "absent": true
+      },
+      {
+        "pid": 77141,
+        "group": false,
+        "absent": true
+      },
+      {
+        "pid": 91701,
+        "group": true,
+        "absent": true
+      }
+    ],
+    "runtime_resumed": true,
+    "independently_verified": true
+  },
+  "execution_duration_ms": 1283896,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "kernel_run_id": "b18106f7-0659-4930-8b6f-82d3163ae1a7",
+  "kernel_status": {
+    "status": "ready",
+    "outcome": {
+      "runId": "b18106f7-0659-4930-8b6f-82d3163ae1a7",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-loom-02/project",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "value": {
+        "case_id": "B",
+        "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-loom-02/project",
+        "phase": "hardening",
+        "completed_phases": [
+          "advanced",
+          "foundation",
+          "hardening",
+          "initializer"
+        ],
+        "internal_acceptance": {
+          "passed": true,
+          "exit_code": 0
+        }
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      }
+    }
+  },
+  "acceptance": {
+    "kind": "independent_blackbox",
+    "passed": true,
+    "passed_checks": 24,
+    "total_checks": 24,
+    "failed_checks": 0,
+    "evaluator_exit": 0
+  },
+  "agent_reported": {
+    "agentReportedSuccess": true,
+    "testsRun": [
+      "Before edits on Node v26.13.0: ./init.sh exited 0 and offline npm test passed all 26 inherited regressions.",
+      "node --test --test-name-pattern='Greek sigma' tests/core.test.mjs reproduced the Unicode query defect and passed after the fix.",
+      "A separate 53-process CLI lifecycle check passed for all six actions, malformed JSON, corrupt stores, dependency cycles, blocked reopening, referenced deletion, invalid import atomicity, export/import restoration and ID allocation after deletion.",
+      "All 144 two-issue graph and status combinations produced the expected import result. The 121 rejected imports preserved the prior store bytes.",
+      "In a clean workspace-local copy with no node_modules, ./init.sh, seven documented CLI examples and an export of the restored store passed.",
+      "Final offline npm test exited 0 with 27 passed, 0 failed and 0 skipped."
+    ],
+    "knownLimitations": [
+      "Each request must fit in a single command-line argument. The operating system sets the size limit for imports.",
+      "Snapshot counters use positive JavaScript safe integers. Adding an issue requires that the incremented nextId also be a safe integer."
+    ]
+  },
+  "internal_acceptance": {
+    "code": 0,
+    "stdout": "✔ list and export describe an absent store under a missing parent (50.497125ms)\n✔ malformed request JSON and unknown actions have the public error envelope (50.486666ms)\n✔ CRUD persists between processes and deletion preserves the next ID (212.150333ms)\n✔ export preserves the updated issue fields and the future counter (92.11975ms)\n✔ an unfinished prerequisite blocks completion and a done dependent blocks reopening (264.780291ms)\n✔ import replaces existing issues and retains its counter across restart (217.720125ms)\n✔ a cycle in an import leaves existing JSON and its counter intact (96.364875ms)\n✔ a mutation reports corrupt store JSON and preserves the original bytes (29.494417ms)\n✔ missing store reads and malformed requests leave the store absent (173.805584ms)\n✔ each CRUD mutation replaces a complete JSON snapshot (347.598042ms)\n✔ ID allocation survives deleting the newest issue and emptying the store (504.782334ms)\n✔ add and update accept the title boundaries and each status and priority (203.711166ms)\n✔ invalid CRUD preserves the exact store and its next ID (1316.949459ms)\n✔ status, priority and case-insensitive title filters are conjunctive and ordered (458.830959ms)\n✔ case-insensitive search matches Greek sigma forms and treats query text literally (177.025416ms)\n✔ corrupt store content survives every CRUD action (272.438375ms)\n✔ a writer exiting during its mutation releases the lock and preserves the prior state (105.639875ms)\n✔ list orders by numeric ID across the four-digit boundary (53.032958ms)\n✔ simultaneous writers all retain their issues and receive distinct IDs (226.15775ms)\n✔ dependency edits reject self-links, indirect cycles, missing IDs and referenced deletion (703.407875ms)\n✔ completion and reopening use the proposed status and dependencies together (617.172291ms)\n✔ two branches can share a prerequisite and complete independently (313.063625ms)\n✔ deep acyclic stores remain editable and a cycle through the full chain is rejected (99.273708ms)\n✔ export and import carry the next unused ID across deletions and atomic replacement (324.33875ms)\n✔ imports validate the envelope, counter and every required core field (2146.260167ms)\n✔ imports resolve references exclusively within the complete candidate graph (352.440709ms)\n✔ export and import preserve corrupted JSON and invalid on-disk graphs (94.454584ms)\nℹ tests 27\nℹ suites 0\nℹ pass 27\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 3870.5695\n",
+    "stderr": ""
+  },
+  "duration_ms": 1285055,
+  "finished_at": "2026-12-10T17:27:19.384Z",
+  "completed_agent_sessions": 4,
+  "started_agent_sessions": 5,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 3201761,
+    "cached_input_tokens": 3073536,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 48039,
+    "reasoning_output_tokens": 13939
+  },
+  "token_usage_completeness": "partial_interrupted_session_usage_unknown",
+  "tool_calls": 142
+}

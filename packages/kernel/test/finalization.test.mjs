@@ -1,9 +1,10 @@
+import { seal } from "./fixtures/seal.mjs";
 import assert from "node:assert/strict";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { startServer } from "../dist/index.js";
+import { startServer } from "../dist/diagnostics.js";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
 import { runtimeFixture } from "./fixtures/runtime.mjs";
 
@@ -109,6 +110,7 @@ for (const scenario of [
     );
     await assertHistoryRebuild(server, runId);
     if (scenario === "changed") {
+      await seal(directory);
       const { loom } = await server.loadLoom({ directory });
       const next = await server.startRun({ loom, input: {} });
       const { outputs } = await server.waitRun(next.runId);

@@ -1,0 +1,23 @@
+{
+  "name": "initializer-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:47:03.979Z",
+  "duration_ms": 185789,
+  "exit_code": 0,
+  "thread_id": "01a26110-d9e5-7a03-bb2b-077e54e34d35",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 20,
+  "usage": {
+    "input_tokens": 296659,
+    "cached_input_tokens": 260608,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 7901,
+    "reasoning_output_tokens": 828
+  },
+  "final": "Initialized the LedgerIssue workspace with 27 checkable requirements in `feature-list.json`, all set to `passes: false`. Added an English `README.md`, executable `init.sh`, four subprocess regression tests, and a `progress.md` handoff for the next session.\n\n**Verification:** `./init.sh` passed on Node.js 26.13.0. `npm test` ran all four tests and exited 1 because `src/cli.mjs` has not been implemented. This establishes the expected failing baseline. Independent acceptance remains unverified.",
+  "errors": []
+}

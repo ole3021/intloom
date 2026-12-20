@@ -1,0 +1,772 @@
+{
+  "schema": "intloom-professional-capability-v2-evaluation/1",
+  "caseId": "B",
+  "case_id": "B",
+  "executionType": "independent-deterministic-functional-evaluation",
+  "artifact": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-loom-03/project",
+  "generatedAt": "2026-12-10T18:15:40.789Z",
+  "durationMs": 1116,
+  "passed": true,
+  "passedChecks": 24,
+  "totalChecks": 24,
+  "total": 24,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "B01 missing store is empty",
+      "passed": true,
+      "durationMs": 24
+    },
+    {
+      "name": "B02 create issue defaults trimmed title and ID",
+      "passed": true,
+      "durationMs": 38
+    },
+    {
+      "name": "B03 dependency and restart persistence",
+      "passed": true,
+      "durationMs": 55
+    },
+    {
+      "name": "B04 conjunctive case-insensitive filters",
+      "passed": true,
+      "durationMs": 43
+    },
+    {
+      "name": "B05 blocked completion rejected",
+      "passed": true,
+      "durationMs": 23
+    },
+    {
+      "name": "B06 status updates unblock dependency",
+      "passed": true,
+      "durationMs": 118
+    },
+    {
+      "name": "B07 completed dependent protects invariant",
+      "passed": true,
+      "durationMs": 22
+    },
+    {
+      "name": "B08 referenced deletion rejected",
+      "passed": true,
+      "durationMs": 22
+    },
+    {
+      "name": "B09 editable title priority and status",
+      "passed": true,
+      "durationMs": 32
+    },
+    {
+      "name": "B10 cycles rejected across graph",
+      "passed": true,
+      "durationMs": 22
+    },
+    {
+      "name": "B11 self dependencies rejected",
+      "passed": true,
+      "durationMs": 25
+    },
+    {
+      "name": "B12 unknown dependencies and targets rejected",
+      "passed": true,
+      "durationMs": 44
+    },
+    {
+      "name": "B13 invalid title priority status duplicate dependencies",
+      "passed": true,
+      "durationMs": 111
+    },
+    {
+      "name": "B14 malformed JSON and action rejected",
+      "passed": true,
+      "durationMs": 46
+    },
+    {
+      "name": "B15 rejected changes do not damage state",
+      "passed": true,
+      "durationMs": 23
+    },
+    {
+      "name": "B16 deletion and no ID reuse",
+      "passed": true,
+      "durationMs": 66
+    },
+    {
+      "name": "B17 export structure and core fields",
+      "passed": true,
+      "durationMs": 23
+    },
+    {
+      "name": "B18 fresh consumer import roundtrip and counter",
+      "passed": true,
+      "durationMs": 84
+    },
+    {
+      "name": "B19 import validates complete data atomically",
+      "passed": true,
+      "durationMs": 203
+    },
+    {
+      "name": "B20 import missing dependency rejected",
+      "passed": true,
+      "durationMs": 22
+    },
+    {
+      "name": "B21 import cycle rejected",
+      "passed": true,
+      "durationMs": 23
+    },
+    {
+      "name": "B22 import completed dependency invariant",
+      "passed": true,
+      "durationMs": 23
+    },
+    {
+      "name": "B23 corrupt store preserved",
+      "passed": true,
+      "durationMs": 24
+    },
+    {
+      "name": "B24 README and test command delivered",
+      "passed": true,
+      "durationMs": 0
+    }
+  ],
+  "subprocessInvocations": 45,
+  "commands": [
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"list\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 23,
+      "stdout": "{\"ok\":true,\"data\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"add\",\"title\":\"  Parser core  \",\"priority\":\"high\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 38,
+      "stdout": "{\"ok\":true,\"data\":{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[]}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"add\",\"title\":\"CLI integration\",\"dependsOn\":[\"I0001\"]}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 32,
+      "stdout": "{\"ok\":true,\"data\":{\"id\":\"I0002\",\"title\":\"CLI integration\",\"status\":\"open\",\"priority\":\"normal\",\"dependsOn\":[\"I0001\"]}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"list\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 23,
+      "stdout": "{\"ok\":true,\"data\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[],\"blocked\":false},{\"id\":\"I0002\",\"title\":\"CLI integration\",\"status\":\"open\",\"priority\":\"normal\",\"dependsOn\":[\"I0001\"],\"blocked\":true}]}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"list\",\"query\":\"PARSER\",\"priority\":\"high\",\"status\":\"open\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 22,
+      "stdout": "{\"ok\":true,\"data\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[],\"blocked\":false}]}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"list\",\"query\":\"parser\",\"priority\":\"low\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 21,
+      "stdout": "{\"ok\":true,\"data\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"update\",\"id\":\"I0002\",\"changes\":{\"status\":\"done\"}}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 23,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"BLOCKED\",\"message\":\"Issue I0002 has an unfinished dependency and cannot be done.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"update\",\"id\":\"I0001\",\"changes\":{\"status\":\"in_progress\"}}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 34,
+      "stdout": "{\"ok\":true,\"data\":{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"in_progress\",\"priority\":\"high\",\"dependsOn\":[]}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"update\",\"id\":\"I0001\",\"changes\":{\"status\":\"done\"}}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 32,
+      "stdout": "{\"ok\":true,\"data\":{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[]}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"list\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 21,
+      "stdout": "{\"ok\":true,\"data\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[],\"blocked\":false},{\"id\":\"I0002\",\"title\":\"CLI integration\",\"status\":\"open\",\"priority\":\"normal\",\"dependsOn\":[\"I0001\"],\"blocked\":false}]}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"update\",\"id\":\"I0002\",\"changes\":{\"status\":\"done\"}}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 31,
+      "stdout": "{\"ok\":true,\"data\":{\"id\":\"I0002\",\"title\":\"CLI integration\",\"status\":\"done\",\"priority\":\"normal\",\"dependsOn\":[\"I0001\"]}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"update\",\"id\":\"I0001\",\"changes\":{\"status\":\"open\"}}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 22,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"BLOCKED\",\"message\":\"Issue I0002 has an unfinished dependency and cannot be done.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"delete\",\"id\":\"I0001\"}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 22,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"REFERENCED\",\"message\":\"Issue I0002 depends on I0001.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"update\",\"id\":\"I0002\",\"changes\":{\"title\":\"  CLI release  \",\"priority\":\"low\",\"status\":\"open\"}}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 32,
+      "stdout": "{\"ok\":true,\"data\":{\"id\":\"I0002\",\"title\":\"CLI release\",\"status\":\"open\",\"priority\":\"low\",\"dependsOn\":[\"I0001\"]}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"update\",\"id\":\"I0001\",\"changes\":{\"dependsOn\":[\"I0002\"],\"status\":\"open\"}}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 22,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"DEPENDENCY_CYCLE\",\"message\":\"Issue dependencies contain a cycle.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"update\",\"id\":\"I0001\",\"changes\":{\"dependsOn\":[\"I0001\"]}}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 25,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"DEPENDENCY_CYCLE\",\"message\":\"Issue dependencies contain a cycle.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"add\",\"title\":\"Bad reference\",\"dependsOn\":[\"I9999\"]}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 23,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Issue I9999 does not exist.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"update\",\"id\":\"I9999\",\"changes\":{\"title\":\"x\"}}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 21,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Issue I9999 does not exist.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"add\",\"title\":\" \"}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 22,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"INVALID_INPUT\",\"message\":\"title must contain 1 to 120 characters.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"add\",\"title\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 23,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"INVALID_INPUT\",\"message\":\"title must contain 1 to 120 characters.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"add\",\"title\":\"X\",\"priority\":\"urgent\"}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 22,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"INVALID_INPUT\",\"message\":\"priority must be one of low, normal, high.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"update\",\"id\":\"I0001\",\"changes\":{\"status\":\"closed\"}}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 23,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"INVALID_INPUT\",\"message\":\"status must be one of open, in_progress, done.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"add\",\"title\":\"X\",\"dependsOn\":[\"I0001\",\"I0001\"]}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 21,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"INVALID_INPUT\",\"message\":\"dependsOn contains a duplicate ID.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{broken"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 22,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"INVALID_INPUT\",\"message\":\"The request must be valid JSON.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"destroy\"}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 24,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"INVALID_INPUT\",\"message\":\"Unknown or missing action.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"list\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 23,
+      "stdout": "{\"ok\":true,\"data\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[],\"blocked\":false},{\"id\":\"I0002\",\"title\":\"CLI release\",\"status\":\"open\",\"priority\":\"low\",\"dependsOn\":[\"I0001\"],\"blocked\":false}]}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"delete\",\"id\":\"I0002\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 34,
+      "stdout": "{\"ok\":true,\"data\":{\"deleted\":\"I0002\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"add\",\"title\":\"Regression suite\",\"priority\":\"high\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 32,
+      "stdout": "{\"ok\":true,\"data\":{\"id\":\"I0003\",\"title\":\"Regression suite\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[]}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"export\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 23,
+      "stdout": "{\"ok\":true,\"data\":{\"version\":1,\"nextId\":4,\"issues\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[]},{\"id\":\"I0003\",\"title\":\"Regression suite\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[]}]}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/second.json",
+        "--request",
+        "{\"action\":\"import\",\"data\":{\"version\":1,\"nextId\":4,\"issues\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[]},{\"id\":\"I0003\",\"title\":\"Regression suite\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[]}]}}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 31,
+      "stdout": "{\"ok\":true,\"data\":{\"imported\":2}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/second.json",
+        "--request",
+        "{\"action\":\"export\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 22,
+      "stdout": "{\"ok\":true,\"data\":{\"version\":1,\"nextId\":4,\"issues\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[]},{\"id\":\"I0003\",\"title\":\"Regression suite\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[]}]}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/second.json",
+        "--request",
+        "{\"action\":\"add\",\"title\":\"Next work\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 31,
+      "stdout": "{\"ok\":true,\"data\":{\"id\":\"I0004\",\"title\":\"Next work\",\"status\":\"open\",\"priority\":\"normal\",\"dependsOn\":[]}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"export\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 22,
+      "stdout": "{\"ok\":true,\"data\":{\"version\":1,\"nextId\":4,\"issues\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[]},{\"id\":\"I0003\",\"title\":\"Regression suite\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[]}]}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"import\",\"data\":{\"version\":2,\"nextId\":4,\"issues\":[]}}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 21,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"INVALID_INPUT\",\"message\":\"Expected a version 1 store with an issues array.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"export\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 23,
+      "stdout": "{\"ok\":true,\"data\":{\"version\":1,\"nextId\":4,\"issues\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[]},{\"id\":\"I0003\",\"title\":\"Regression suite\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[]}]}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"import\",\"data\":{\"version\":1,\"nextId\":1,\"issues\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[]},{\"id\":\"I0003\",\"title\":\"Regression suite\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[]}]}}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 24,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"INVALID_INPUT\",\"message\":\"nextId must exceed every stored issue ID.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"export\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 22,
+      "stdout": "{\"ok\":true,\"data\":{\"version\":1,\"nextId\":4,\"issues\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[]},{\"id\":\"I0003\",\"title\":\"Regression suite\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[]}]}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"import\",\"data\":{\"version\":1,\"nextId\":4,\"issues\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[]},{\"id\":\"I0003\",\"title\":\"Regression suite\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[]},{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[]}]}}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 24,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"INVALID_INPUT\",\"message\":\"Duplicate stored issue ID.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"export\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 22,
+      "stdout": "{\"ok\":true,\"data\":{\"version\":1,\"nextId\":4,\"issues\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[]},{\"id\":\"I0003\",\"title\":\"Regression suite\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[]}]}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"import\",\"data\":{\"version\":1,\"nextId\":4,\"issues\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"urgent\",\"dependsOn\":[]}]}}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 23,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"INVALID_INPUT\",\"message\":\"priority must be one of low, normal, high.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"export\"}"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 22,
+      "stdout": "{\"ok\":true,\"data\":{\"version\":1,\"nextId\":4,\"issues\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[]},{\"id\":\"I0003\",\"title\":\"Regression suite\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[]}]}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"import\",\"data\":{\"version\":1,\"nextId\":4,\"issues\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[\"I9999\"]},{\"id\":\"I0003\",\"title\":\"Regression suite\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[]}]}}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 22,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Issue I9999 does not exist.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"import\",\"data\":{\"version\":1,\"nextId\":4,\"issues\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[\"I0003\"]},{\"id\":\"I0003\",\"title\":\"Regression suite\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[\"I0001\"]}]}}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 23,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"DEPENDENCY_CYCLE\",\"message\":\"Issue dependencies contain a cycle.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/nested/issues.json",
+        "--request",
+        "{\"action\":\"import\",\"data\":{\"version\":1,\"nextId\":4,\"issues\":[{\"id\":\"I0001\",\"title\":\"Parser core\",\"status\":\"done\",\"priority\":\"high\",\"dependsOn\":[\"I0003\"]},{\"id\":\"I0003\",\"title\":\"Regression suite\",\"status\":\"open\",\"priority\":\"high\",\"dependsOn\":[]}]}}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 23,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"BLOCKED\",\"message\":\"Issue I0001 has an unfinished dependency and cannot be done.\"}}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--store",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-B-QpQcUJ/corrupt.json",
+        "--request",
+        "{\"action\":\"add\",\"title\":\"Do not overwrite\"}"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 24,
+      "stdout": "{\"ok\":false,\"error\":{\"code\":\"CORRUPT_STORE\",\"message\":\"Invalid store: Expected property name or '}' in JSON at position 1 (line 1 column 2)\"}}\n",
+      "stderr": ""
+    }
+  ],
+  "evidence": [],
+  "screenshots": [],
+  "subjectiveEvaluation": null
+}

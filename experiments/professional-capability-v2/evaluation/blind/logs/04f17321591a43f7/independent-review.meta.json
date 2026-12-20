@@ -1,0 +1,23 @@
+{
+  "name": "independent-review",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:42:26.984Z",
+  "duration_ms": 56075,
+  "exit_code": 0,
+  "thread_id": "01a2610c-9ff6-7581-a1d3-312d57f3fff1",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 17,
+  "usage": {
+    "input_tokens": 194916,
+    "cached_input_tokens": 171520,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1593,
+    "reasoning_output_tokens": 199
+  },
+  "final": "[assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-04f17321591a43f7-fFpFBZ/assessment.json) was written and validated. All 23 supplied functional checks passed. The review found one minor issue: batch validation errors omit the offending row index or field name. The product was reviewed read-only.",
+  "errors": []
+}

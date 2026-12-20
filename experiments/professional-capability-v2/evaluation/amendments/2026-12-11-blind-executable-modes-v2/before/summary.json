@@ -1,0 +1,32 @@
+{
+  "schema": "intloom-v2-blind-summary/1",
+  "generated_at": "2026-12-10T18:39:23.435Z",
+  "requested_target": 27,
+  "concurrency": 1,
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "total_dispatched": 24,
+  "completed": 24,
+  "assessable": 24,
+  "unassessable": 0,
+  "review_failed": 0,
+  "running": 0,
+  "usage": {
+    "input_tokens": 6334906,
+    "cached_input_tokens": 5526272,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 51455,
+    "reasoning_output_tokens": 12411
+  },
+  "actual_model_request_count": null,
+  "terminal": 24,
+  "limits": [
+    "Single evaluator model with fresh sessions, not a panel or statistical significance test.",
+    "Identities and self-ratings are removed; functional results are intentionally supplied and may anchor subjective judgment.",
+    "Actual served model/version and underlying API request count are unavailable from Codex exec events.",
+    "Product sources are copied and identifying paths redacted; evaluator does not execute product tests.",
+    "The orchestrator knows mappings; the reviewing model does not receive them."
+  ]
+}

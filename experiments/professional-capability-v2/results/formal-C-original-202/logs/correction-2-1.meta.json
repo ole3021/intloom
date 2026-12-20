@@ -1,0 +1,23 @@
+{
+  "name": "correction-2-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T18:28:32.325Z",
+  "duration_ms": 102177,
+  "exit_code": 0,
+  "thread_id": "01a26136-d20c-7fc0-bd33-154ab2d10c2d",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 20,
+  "usage": {
+    "input_tokens": 448190,
+    "cached_input_tokens": 386048,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3722,
+    "reasoning_output_tokens": 1830
+  },
+  "final": "Clicking **Edit** again on the open task now preserves all five unsaved fields and returns focus to the title. The new controller regression reproduced the draft loss before the fix. All 20 tests pass on Node.js 26.13.0.\n\nThe controller also verified that cancelling a second edit kept the saved 6.5-hour estimate. Combined filters showed only *Review notes*, while team load stayed at 30.5/60 hours and the CSV included all three tasks for the week. The field values, capacity totals, export filename and CSV contents are recorded in [delivery.json](./delivery.json).\n\nAcceptance still awaits parent-browser evidence for editing, cancelling, filtering and downloading the CSV.",
+  "errors": []
+}

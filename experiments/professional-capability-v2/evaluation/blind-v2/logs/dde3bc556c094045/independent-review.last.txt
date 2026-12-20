@@ -1,0 +1,1 @@
+[assessment.json](./assessment.json) was written and validated. All 23 supplied functional checks passed. Source review found one minor issue: the parser points to the argument when reporting an unknown aggregate function. The product was left unchanged, and no product scripts or tests were run.

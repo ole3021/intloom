@@ -9,9 +9,8 @@ body {
   --mono: var(--site-font-mono);
   --ground: var(--site-color-background);
   color: var(--ink);
-  font: 400 16px / 1.55 var(--site-font-sans);
-}
-.site {
+  font:
+    var(--site-weight-normal) var(--site-text-body) / 1.55 var(--site-font-sans);
   background: var(--ground);
   min-height: 100svh;
 }
@@ -70,13 +69,14 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--site-section-inset);
+  min-height: 56px;
+  gap: 12px;
+  padding: 6px var(--site-section-inset);
+  border-block: 1px solid var(--line);
+  color: var(--muted);
 }
 .site-footer,
 .eyebrow,
-.instrument,
-.panel-head,
-.file-count small,
 .ledger-heading,
 .paper-title small,
 .dossier-bar,
@@ -85,35 +85,41 @@ body {
   letter-spacing: 0.075em;
   text-transform: uppercase;
 }
-.site-footer button {
+.site .square-stop::after {
+  content: "";
+  display: inline-block;
+  width: 0.18em;
+  height: 0.18em;
+  margin-left: 0.085em;
+  background: var(--site-color-accent);
+}
+.site .motion-toggle {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-}
-.site-footer button {
-  border: 1px solid var(--line);
-  padding: 0 14px;
-  background: repeating-linear-gradient(
-    135deg,
-    #ffffff07 0 1px,
-    transparent 1px 4px
-  );
-}
-.site-footer {
-  min-height: 82px;
-  color: var(--muted);
-  border-block: 1px solid var(--line);
-  gap: 12px;
-}
-.site-footer button {
+  gap: 0.45em;
   text-transform: uppercase;
+  min-height: var(--site-control-size);
+  padding: 0 8px;
+  background: transparent;
+  border: 0;
+  color: var(--site-color-text);
+  font: var(--site-type-control);
+}
+.site .motion-toggle [aria-hidden] {
+  color: white;
+}
+.site .motion-toggle:hover {
+  color: var(--green);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site .motion-toggle {
+    display: none;
+  }
 }
 .frame {
   min-height: 60vh;
   overflow: clip;
 }
-.instrument,
-.panel-head,
 .ledger-heading,
 .dossier-bar {
   display: flex;
@@ -134,11 +140,4 @@ body {
   border-radius: 50%;
   background: var(--green);
   flex-shrink: 0;
-}
-@media (max-width: 560px) {
-  .site-footer {
-    font-size: var(--site-text-label);
-    flex-wrap: wrap;
-    padding: 12px;
-  }
 }

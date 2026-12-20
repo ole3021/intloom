@@ -1,3 +1,4 @@
+import { seal } from "./seal.mjs";
 import {
   mkdir,
   mkdtemp,
@@ -9,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { startServer } from "../../dist/index.js";
+import { startServer } from "../../dist/diagnostics.js";
 import { openRuntime } from "../../dist/runtime.js";
 import { prepared } from "./data.mjs";
 
@@ -39,6 +40,7 @@ export async function runtimeFixture(t, options = {}) {
     ${options.source ?? 'export default { kind: "code", fn() {} };'}
   `,
   );
+  await seal(directory, undefined, options.omitTools);
   const kernel = await openRuntime(
     {
       dataDir,
@@ -92,7 +94,13 @@ export async function interaction(
     signal: AbortSignal.timeout(10_000),
   })) {
     if (entry.type === "finished" && !cursor) break;
-    const data = updateState?.change.set.questions?.find(predicate);
+    const question = updateState?.change.question;
+    const data =
+      question &&
+      (question.status === "pending" || question.status === "deferred") &&
+      predicate(question)
+        ? question
+        : updateState?.change.set.questions?.find(predicate);
     if (data) return { data, cursor: updateState.cursor };
   }
   throw new Error("Run ended before the expected interaction");

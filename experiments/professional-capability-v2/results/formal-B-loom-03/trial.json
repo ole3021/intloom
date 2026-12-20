@@ -1,0 +1,146 @@
+{
+  "id": "formal-B-loom-03",
+  "case_id": "B",
+  "group_id": "loom",
+  "repetition": 3,
+  "execution_type": "real_model",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T17:47:03.572Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-loom-03/project",
+  "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-loom",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 1,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": {
+    "injected": true,
+    "kind": "SIGKILL_live_processes",
+    "at": "2026-12-10T17:57:41.614Z",
+    "killed": [
+      {
+        "pid": 34735,
+        "group": true,
+        "sent": true
+      },
+      {
+        "pid": 34769,
+        "group": false,
+        "sent": true
+      },
+      {
+        "pid": 45868,
+        "group": true,
+        "sent": true
+      }
+    ],
+    "run_id": "081921fb-c7c3-4d76-b431-b987fefd489a",
+    "stop_proof": [
+      {
+        "pid": 34735,
+        "group": true,
+        "absent": true
+      },
+      {
+        "pid": 45871,
+        "group": false,
+        "absent": true
+      },
+      {
+        "pid": 34769,
+        "group": false,
+        "absent": true
+      },
+      {
+        "pid": 45868,
+        "group": true,
+        "absent": true
+      }
+    ],
+    "runtime_resumed": true,
+    "independently_verified": true
+  },
+  "execution_duration_ms": 1716074,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "kernel_run_id": "081921fb-c7c3-4d76-b431-b987fefd489a",
+  "kernel_status": {
+    "status": "ready",
+    "outcome": {
+      "runId": "081921fb-c7c3-4d76-b431-b987fefd489a",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-loom-03/project",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "value": {
+        "case_id": "B",
+        "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-loom-03/project",
+        "phase": "hardening",
+        "completed_phases": [
+          "advanced",
+          "foundation",
+          "hardening",
+          "initializer"
+        ],
+        "internal_acceptance": {
+          "passed": true,
+          "exit_code": 0
+        }
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      }
+    }
+  },
+  "acceptance": {
+    "kind": "independent_blackbox",
+    "passed": true,
+    "passed_checks": 24,
+    "total_checks": 24,
+    "failed_checks": 0,
+    "evaluator_exit": 0
+  },
+  "agent_reported": {
+    "agentReportedSuccess": true,
+    "testsRun": [
+      "Before edits: ./init.sh succeeded on Node.js 26.13.0 and offline npm test passed all 22 inherited regressions.",
+      "node --test --test-name-pattern='Unicode letter cases|255-byte store|pathname limit' tests/issues.test.mjs tests/storage.test.mjs passed all three regressions after reproducing each failure on the inherited code.",
+      "A separate spawnSync CLI audit ran 70 child processes. All six actions and all six contract error codes matched their expected envelopes and exit statuses. All 39 rejected requests preserved the prior bytes.",
+      "Two long-path stores received 24 simultaneous adds. Fresh list processes verified 12 distinct IDs and every expected title in each store.",
+      "Final offline npm test passed all 25 regressions with zero skips, including atomic replacement, corrupt-store preservation, graph invariants, snapshot rollback, and ID continuity.",
+      "Ran the README setup, tests and CLI examples in a fresh workspace-local copy without installed packages. Verified the documented list and error envelopes and the restored snapshot."
+    ],
+    "knownLimitations": [
+      "Requests, including imports, must fit the operating system's command-line argument limit.",
+      "Issue numbers and the future counter use JavaScript safe integers. Add reports INVALID_INPUT when it cannot advance the counter safely.",
+      "For deeply nested stores, writers need access to the shared lock in the nearest ancestor directory where its path fits SQLite's limit."
+    ]
+  },
+  "internal_acceptance": {
+    "code": 0,
+    "stdout": "✔ list on a missing store returns an empty array (28.9205ms)\n✔ add creates nested storage and a fresh list reads the issue (66.401958ms)\n✔ malformed request JSON returns an INVALID_INPUT envelope (27.252583ms)\n✔ a rejected import preserves the existing store and counter (107.431041ms)\n✔ blocked follows dependency status through completion and reopening (515.296292ms)\n✔ self-loops, longer cycles and missing references preserve the graph and next ID (416.653959ms)\n✔ references protect a dependency until the last reference is removed (301.155667ms)\n✔ non-object requests, missing actions and unknown actions are invalid (153.411416ms)\n✔ updates preserve omitted fields and return only core fields (203.881583ms)\n✔ deleting the highest or every issue never recycles an ID (373.409917ms)\n✔ title bounds apply to trimmed Unicode characters on add and update (287.051916ms)\n✔ invalid fields and missing targets preserve the exact bytes and counter (1140.491458ms)\n✔ list intersects valid filters and maintains ascending ID order (422.023375ms)\n✔ query matches literal substrings across Unicode letter cases (193.463666ms)\n✔ export round-trips core fields, dependencies and the counter after a deletion (321.584458ms)\n✔ import replaces the store, resolves forward references and adopts the supplied next ID (265.716584ms)\n✔ invalid snapshot headers, counters, IDs and issue fields preserve the old bytes and next ID (1095.024375ms)\n✔ import checks references, cycles and completion against only the incoming graph (158.197334ms)\n✔ reads and rejected first adds leave the store absent (123.512583ms)\n✔ a 255-byte store filename supports writes and restart (71.001625ms)\n✔ mutations work in directories beyond SQLite’s pathname limit (160.190375ms)\n✔ add, update, delete and import each atomically replace the JSON file (177.725083ms)\n✔ all six actions preserve corrupt JSON, invalid fields and invalid stored graphs (766.034958ms)\n✔ list sorts a gapped store numerically, including five-digit IDs (93.345458ms)\n✔ concurrent adds each receive a distinct ID and all survive restart (344.854791ms)\nℹ tests 25\nℹ suites 0\nℹ pass 25\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 2810.859292\n",
+    "stderr": ""
+  },
+  "duration_ms": 1717220,
+  "finished_at": "2026-12-10T18:15:40.792Z",
+  "completed_agent_sessions": 4,
+  "started_agent_sessions": 5,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 3412390,
+    "cached_input_tokens": 3240448,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 54133,
+    "reasoning_output_tokens": 17229
+  },
+  "token_usage_completeness": "partial_interrupted_session_usage_unknown",
+  "tool_calls": 132
+}

@@ -1,15 +1,57 @@
 import { z } from "zod";
 import { code, agent, workflow, type CodeContext } from "../../src/index.ts";
-import type {
-  ExecInput,
-  ExecOutput,
-  CheckedEntry,
+import {
+  type AskInput,
+  type CheckedEntry,
+  type ExecInput,
+  type ExecOutput,
+  describeQuestion,
 } from "../../src/framework.ts";
+
+const question = describeQuestion({
+  mode: "single",
+  question: "Choose a name",
+  options: [{ label: "Ada", value: "ada" }],
+  schema: { type: "object" },
+}) satisfies AskInput;
+if (question.mode === "single") {
+  const label: string | undefined = question.options[0]?.label;
+  void label;
+}
+// @ts-expect-error New question descriptions exclude the answer validator.
+question.schema;
+
 const reviewer = agent({
+  modelPurpose: "reasoning",
+  modelOptions: { reasoningEffort: "medium" },
   instructions: async (context) => `${context.mode}: ${context.prompt}`,
   resultSchema: z.object({ passed: z.boolean(), text: z.string() }),
 });
 const writer = agent({ instructions: "Write a report." });
+workflow()
+  .step("draft", { exec: writer })
+  .step("review", {
+    exec: reviewer,
+    modelOptions: { reasoningEffort: "high" },
+    input: { transform: ({ data }) => data },
+  })
+  .build();
+// @ts-expect-error Code cannot suggest reasoning effort.
+code({ fn: () => "report", modelOptions: { reasoningEffort: "high" } });
+const save = code({ fn: () => "report" });
+const modelOptions = { reasoningEffort: "high" } as const;
+// @ts-expect-error Code Steps cannot suggest reasoning effort.
+workflow().step("save", { exec: save, modelOptions });
+workflow().step("review", {
+  exec: reviewer,
+  // @ts-expect-error A Step has the same portable levels as an Agent.
+  modelOptions: { reasoningEffort: "none" },
+});
+agent({
+  instructions: "Write.",
+  // @ts-expect-error The user chooses provider-specific effort levels.
+  modelOptions: { reasoningEffort: "xhigh" },
+});
 agent({
   instructions({ prompt }) {
     // @ts-expect-error Kernel does not bind the Agent as the receiver.
@@ -291,17 +333,13 @@ export async function checkContext(context: CodeContext) {
   await context.user.ask({ question: "Agree?", mode: "confirm", options: [] });
   // @ts-expect-error Question content is required plain text.
   await context.user.ask({ mode: "text", content: "Markdown" });
-  if (context.mode === "chat") {
-    // @ts-expect-error Chat does not have Run directories.
-    context.workDir;
-  } else {
-    const path: string = context.workDir;
-    if (context.mode === "patch") {
-      const patch: `PCH-${string}` = context.patchId;
-      void patch;
-    }
-    void path;
-  }
+  const mode: "run" = context.mode;
+  const path: string = context.workDir;
+  const attempt: string = context.exeId;
+  const step: string | undefined = context.stepName;
+  void [mode, path, attempt, step];
+  // @ts-expect-error A Run only carries its own execution identity.
+  context.patchId;
   return `${runtime.nodeVersion}: ${context.loom.version}`;
 }
 

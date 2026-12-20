@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import {
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  realpath,
+  rename,
   rm,
   symlink,
   writeFile,
@@ -13,9 +14,13 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { CompilerIssue } from "../src/contracts.ts";
 import { collectResources } from "../src/resources/collect.ts";
+import { build, check } from "../src/index.ts";
+import { fixture } from "./fixtures/project.ts";
 
 test("resource aliases cannot include private files or build output", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "intloom-resources-"));
+  const root = await realpath(
+    await mkdtemp(join(tmpdir(), "intloom-resources-")),
+  );
   t.after(() => rm(root, { recursive: true, force: true }));
   const stage = join(root, "stage");
   await mkdir(stage);
@@ -48,9 +53,30 @@ test("resource aliases cannot include private files or build output", async (t) 
   await symlink(join(root, "public"), join(root, "guide"), "junction");
   const publicIssues: CompilerIssue[] = [];
   await collectResources(root, stage, ["guide"], [], publicIssues);
-  assert.deepEqual(publicIssues, []);
-  assert.equal(
-    await readFile(join(stage, "guide/guide.md"), "utf8"),
-    "Public guide",
+  assert.equal(publicIssues[0]?.code, "INVALID_RESOURCE");
+  assert.deepEqual(await readdir(stage), []);
+});
+
+test("a declared child must exist before its parent can cover it; Skill names are exact", async (t) => {
+  const root = await fixture(t, "agent");
+  const yaml = join(root, "loom.yaml");
+  await writeFile(
+    yaml,
+    'schemaVersion: "0.6"\nname: Agent\nentry: ./src/assistant.ts#researcher\nresources: [./assets, ./assets/detail.txt]\n',
   );
+  const missing = await check(root);
+  assert.ok(!missing.passed);
+  assert.equal(missing.issues[0].file, "assets/detail.txt");
+  assert.equal(missing.issues[0].code, "MISSING_RESOURCE");
+  await writeFile(join(root, "assets/detail.txt"), "ok");
+  const built = await build(root);
+  assert.ok(built.built, JSON.stringify(built));
+  assert.deepEqual(built.loomJson.resources, ["./assets", "./skills/research"]);
+  await rename(
+    join(root, "skills/research/SKILL.md"),
+    join(root, "skills/research/skill.md"),
+  );
+  const bad = await check(root);
+  assert.ok(!bad.passed);
+  assert.equal(bad.issues[0].code, "INVALID_SKILL");
 });

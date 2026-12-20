@@ -1,0 +1,36 @@
+{
+  "opaque_id": "0cc8a3165d774b10",
+  "case_id": "A",
+  "assessable": true,
+  "scores": {
+    "api_diagnostics": 4,
+    "module_cohesion": 5,
+    "readme_usability": 5,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "A malformed UTF-8 or JSON input file produces a decoder or parser message that omits the input filename. This makes the failing file harder to identify in a batch of CLI runs.",
+      "evidence": "src/cli.mjs:15-19 reads the selected file, decodes and parses its contents, then forwards error.message with QUERY_TYPE_ERROR. The decode and parse calls receive only the contents."
+    },
+    {
+      "severity": "observation",
+      "description": "The authored tests protect error codes and the CLI error envelope more thoroughly than the detail in diagnostic messages. A parser error could lose its offset and still satisfy the malformed-query assertions.",
+      "evidence": "tests/parser.test.mjs:61-66 checks the error class, code and a nonempty message. tests/runtime-cli.test.mjs:49-57 checks exit status, output streams, exact keys and code, and a nonempty message."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 23 independent functional checks passed, including A16 input immutability and copied star rows, A17 unknown column diagnostics, and A22 CLI schema-aware SQL error.",
+    "src/parser.mjs:1-16 attaches zero-based offsets to syntax errors. src/engine.mjs:31-50 identifies invalid rows by index, invalid flat values by column and unknown columns by name.",
+    "The three modules have distinct responsibilities. src/parser.mjs:123 returns the public syntax tree, src/engine.mjs:113-133 consumes it and sorts a filtered array before copying result records, and src/cli.mjs:16-29 delegates the query to execute and handles the process output.",
+    "README.md:7-39 gives sample input, a complete command, its expected result, and an API example showing both the syntax tree and returned rows. README.md:43-64 explains the grammar, sparse fields, aggregate limits, error codes and test command.",
+    "tests/parser.test.mjs:5-35 asserts exact syntax trees. tests/runtime-engine.test.mjs:22-34 checks tie order and null placement in both directions against frozen input, then edits a result to verify copy isolation. tests/runtime-cli.test.mjs:61-74 exercises quoting, filtering and SUM together through a child process with an exact expected result."
+  ],
+  "limitations": [
+    "The supplied check report is the execution evidence. Product scripts and authored tests were inspected as source and were not rerun.",
+    "The four scores reflect one assessor's judgment. README usability was assessed from its instructions and examples without observing a user session."
+  ],
+  "summary": "StreamQL passed all 23 supplied checks. The module boundaries are clear, the README takes a reader from input to expected output, and the authored tests cover interactions across the public entry points. File-decoding errors could give CLI users more context."
+}

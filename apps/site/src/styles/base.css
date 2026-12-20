@@ -1,7 +1,6 @@
 /* biome-ignore-all lint/complexity/noImportantStyles: Motion preferences must override component animation declarations. */
 html {
   background: var(--site-color-background);
-  scroll-padding-top: calc(var(--site-header-height) + 16px);
   -webkit-font-smoothing: antialiased;
 }
 body {
@@ -59,6 +58,9 @@ a {
 }
 [hidden] {
   display: none;
+}
+html:has([data-site-frame]) {
+  scroll-padding-top: calc(var(--site-header-height) + 16px);
 }
 html:has([data-site-frame][data-paused="false"]) {
   scroll-behavior: smooth;

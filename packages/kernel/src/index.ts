@@ -1,3 +1,8 @@
+export type {
+  EffortChoice,
+  RunEffort,
+  EffortPlanEntry,
+} from "./protocol/effort.ts";
 export type { CleanupFailure } from "./tools/fs.ts";
 export type { SubmissionResult } from "./tools/interactions.ts";
 export {
@@ -17,14 +22,20 @@ export {
   type SubscribeRunStateOptions,
   type RunStateEvent,
 } from "./protocol/index.ts";
-export {
-  startServer,
-  type KernelServer,
-  type ServerOptions,
-} from "./runtime.ts";
+export type {
+  ModelSelection,
+  ProviderCatalog,
+  ProviderField,
+  ProviderInstance,
+  ProviderInfo,
+  ModelRef,
+  Model,
+} from "./protocol/index.ts";
+export type { ServerOptions } from "./runtime.ts";
 export type {
   LlmModel,
   ModelPurpose,
+  RecordedModelPurpose,
   ModelSettings,
   LoomSettings,
 } from "./settings.ts";
@@ -35,8 +46,8 @@ export type {
 } from "./runs/history/view.ts";
 export type {
   StartRunInput,
-  RunRecord,
   RunSummary,
+  RunHit,
   RunPhase,
   RunQuery,
   Question,
@@ -75,7 +86,6 @@ export type {
 export type {
   ExeAssociation,
   ExeCompletion,
-  ExeRecord,
   ExeQuery,
   ExeResult,
   ExeContextInfo,
@@ -83,3 +93,5 @@ export type {
   AgentFacts,
   AgentToolCall,
 } from "./executions/contracts.ts";
+
+export { openKernel, type Kernel } from "./application.ts";

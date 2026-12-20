@@ -1,0 +1,32 @@
+{
+  "opaque_id": "4868e8270e714ee4",
+  "case_id": "B",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "The README's assurance that a rejected request preserves the data is too broad for filesystem errors. If directory sync fails after the rename, an add can return STORE_ERROR with the new issue already present. Retrying it can create a second issue.",
+      "evidence": "README.md:54–66 gives the assurance alongside the error codes. src/store.mjs:45–54 renames the replacement before syncing the parent directory. src/cli.mjs:34–40 reports a filesystem exception as STORE_ERROR. This is a source finding."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 24 independent functional checks passed, including B07 completed dependent protects invariant, B19 import validates complete data atomically, and B23 corrupt store preserved.",
+    "src/issues.mjs:45–88 validates references, cycles and every done issue against the complete graph. Add and update validate the proposed state before assigning it, delete checks incoming references, and list uses the full index even when filters hide a prerequisite (src/issues.mjs:98–146).",
+    "feature-list.json contains 35 distinct features, each with a concrete check and a final passing flag. progress.md:9–26 records the all-failing initial checklist and six CLI test failures. Later entries preserve the four import/export failures, the filename regression, the corresponding fixes and the scope of local completion claims (progress.md:40–57, 73–101). The path regression is present in tests/storage.test.mjs:9–17.",
+    "README.md:5–46 walks a fresh-store user through all six actions. It shows the list response, explains why completing the parser unblocks shipping, and identifies the export data object and next ID to expect after restore. README.md:48–68 documents the response envelopes, exit codes and dependency errors.",
+    "tests/cli-helpers.mjs:19–40 starts a fresh process per request and checks exit status and the full JSON envelope. tests/dependencies.test.mjs:55–85 exercises two completed dependents protecting one prerequisite. tests/snapshots.test.mjs:32–102 checks future IDs after a round trip and unchanged bytes after invalid imports. tests/storage.test.mjs:19–95 checks old and new file contents across replacement, concurrent ID allocation and recovery after an interrupted writer."
+  ],
+  "limitations": [
+    "This review inspected source, tests and documentation without executing product code. Runtime observations come from the supplied independent check results.",
+    "The final checklist and dated notes support a handoff assessment. Initial flags, session boundaries and historical local test outcomes are author-reported.",
+    "The four scores reflect one assessor's judgment against the rubric."
+  ],
+  "summary": "The tracker passed all 24 independent checks. Its dependency rules are consistent across edits, filtered lists and imports. The handoff preserves earlier failures, and the regressions exercise persistence through real subprocesses. The README overstates rollback after a filesystem error."
+}

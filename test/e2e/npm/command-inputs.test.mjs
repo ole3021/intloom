@@ -1,0 +1,486 @@
+// biome-ignore-all lint/suspicious/noUndeclaredEnvVars: Runs independently against packaged CLI archives.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { built, consumer } from "./fixtures/command/consumer.mjs";
+
+test("installed run and answer inputs", async (t) => {
+  const installation = consumer(t);
+  const down = "\x1b[B";
+  const up = "\x1b[A";
+  function probe(args, answers, terminal) {
+    return JSON.parse(
+      execFileSync(
+        "python3",
+        [
+          "-I",
+          fileURLToPath(
+            new URL("./fixtures/command/prompt_probe.py", import.meta.url),
+          ),
+          JSON.stringify(answers),
+          installation.cli,
+          ...args,
+        ],
+        {
+          cwd: installation.runtime,
+          env: { ...installation.env, ...terminal },
+          encoding: "utf8",
+          timeout: 15_000,
+        },
+      ),
+    );
+  }
+  function tty(args, answers = [], term = "xterm-256color") {
+    const result = probe(args, answers, { TERM: term, NO_COLOR: "1" });
+    // Clack uses cursor controls for redrawing even without color.
+    assert.doesNotMatch(result.stderr + result.stdout, /\[[\d;]+m/);
+    const titles = result.stderr.match(/┌ +Intloom +\/ +\w+/g) ?? [];
+    assert.deepEqual(
+      titles,
+      answers.length ? [`┌  Intloom  /  ${args[0]}`] : [],
+    );
+    assert.doesNotMatch(result.stdout, /┌ +Intloom/);
+    assert.equal(
+      result.stderr.includes("\x1b[?25h"),
+      answers.length > 0,
+      result.stderr,
+    );
+    assert.ok(!result.stdout.includes("\x1b[?25l"));
+    return result;
+  }
+  function submitted(result) {
+    assert.equal(result.code ?? result.status, 0, result.stderr);
+    const id = result.stdout.match(/state ([\da-f-]{36})/)?.[1];
+    assert.ok(id, result.stdout);
+    return id;
+  }
+  const echo = (name, schema) =>
+    built(
+      installation.author,
+      name,
+      "code",
+      `
+    import { z } from 'zod';
+    export const inputSchema=${schema};
+    export default {kind:"code", fn:input=>input};
+  `,
+      { inputSchema: { module: "main.js", export: "inputSchema" } },
+    );
+  const form = echo(
+    "form",
+    'z.strictObject({ name:z.string(), count:z.number().int(), paid:z.boolean(), kind:z.enum(["basic","full"]) })',
+  );
+  const source = echo(
+    "source",
+    "z.union([z.strictObject({prompt:z.string()}),z.strictObject({files:z.tuple([z.string()])})])",
+  );
+  const asking = built(
+    installation.author,
+    "prompt-test",
+    "code",
+    `
+    export default {kind:"code",fn({prompt:mode},c){
+      if (mode === "restricted") return c.user.ask({
+        question:"Choose?",mode:"single", options:[
+          {label:"Rail", value:"rail"}, {label:"Walk", value:"deferred"}
+        ]
+      });
+      return c.user.ask({
+        question:"Choose?", context:"A trip", mode, allowSkip:true, allowDefer:true,
+        ...(["single","multiple"].includes(mode) && {allowCustom:true,options:[
+          {label:"Rail", value:"rail"}, {label:"Walk", value:"walk"}
+        ]})
+      });
+    }};
+  `,
+  );
+  await t.test("usage errors are handled before service acquisition", (t) => {
+    const { call } = installation.instance(t, "invalid");
+    for (const args of [
+      ["run", form, "--field", "invalid"],
+      ["run", form, "--field", "name=1", "--field", "name=2"],
+      ["run", form, "--prompt", "test", "--field", "prompt=other"],
+      ["run", form, "--field", "name=1", "--input-file", "-"],
+      ["run", form, "--prompt", "test", "--input", "{}"],
+      ["answer", randomUUID()],
+      ["answer", randomUUID(), "--yes", "--no"],
+      ["answer", randomUUID(), "--text", "kept-private", "--skip"],
+      ["answer", randomUUID(), "--choice", "kept-private", "old"],
+    ]) {
+      const error = call(args, 2).error;
+      assert.equal(error.code, "USAGE_ERROR");
+      assert.doesNotMatch(JSON.stringify(error), /kept-private/);
+    }
+    assert.equal(call(["kernel", "status"]).result.status, "stopped");
+  });
+  await t.test(
+    "short fields preserve types, paths and whole input semantics",
+    (t) => {
+      const { submit, outcome, call, dataDir } = installation.instance(
+        t,
+        "typed",
+      );
+      const preview = installation.raw([
+        "loom",
+        "info",
+        form,
+        "--inputs",
+        "--data-dir",
+        dataDir,
+      ]);
+      assert.equal(preview.status, 0);
+      assert.match(preview.stdout, /--field kind=basic +取值 basic、full/);
+      assert.match(preview.stdout, /--field paid=true +取值 true、false/);
+      const scalarFiles = echo(
+        "scalar-files",
+        "z.strictObject({files:z.string()})",
+      );
+      assert.equal(
+        call(["run", scalarFiles, "--file", "not-an-array"], 2).error.code,
+        "INPUT_ERROR",
+      );
+      const typed = submit(
+        form,
+        "--field",
+        "name=00=0",
+        "--field",
+        "count=0",
+        "--field",
+        "paid=false",
+        "--field",
+        "kind=full",
+      );
+      const expected = { name: "00=0", count: 0, paid: false, kind: "full" };
+      assert.deepEqual(outcome(typed).value, expected);
+      assert.deepEqual(
+        outcome(submit(form, "--input", JSON.stringify(expected))).value,
+        expected,
+      );
+      for (const arg of ["count=1.5", "paid=no", "unknown=x"]) {
+        assert.equal(
+          call(["run", form, "--field", arg], 2).error.code,
+          "INPUT_ERROR",
+        );
+      }
+      assert.deepEqual(outcome(submit(source, "--prompt", "hello")).value, {
+        prompt: "hello",
+      });
+      const paths = built(
+        installation.author,
+        "paths",
+        "code",
+        'export default {kind:"code", fn:input=>input};',
+      );
+      for (const filename of ["first.txt", "second.txt"])
+        writeFileSync(join(installation.runtime, filename), "source");
+      const files = [
+        join(installation.runtime, "first.txt"),
+        join(installation.runtime, "second.txt"),
+      ];
+      assert.deepEqual(
+        outcome(
+          submit(
+            paths,
+            "--file",
+            "first.txt",
+            "--file",
+            "second.txt",
+            "--folder",
+            ".",
+          ),
+        ).value,
+        { files, folders: [installation.runtime] },
+      );
+      assert.deepEqual(outcome(submit(source, "--file", "first.txt")).value, {
+        files: files.slice(0, 1),
+      });
+    },
+  );
+  await t.test(
+    "TTY only fills missing fields and cancellation never submits",
+    (t) => {
+      const { args, call, outcome, dataDir } = installation.instance(
+        t,
+        "has spaces",
+      );
+      const run = (target, ...options) => [
+        "run",
+        target,
+        ...options,
+        "--data-dir",
+        dataDir,
+      ];
+      const cancelled = tty(run(form), ["Unsubmitted", null]);
+      assert.equal(cancelled.code, 130, cancelled.stderr);
+      assert.equal(cancelled.stdout, "");
+      assert.match(cancelled.stderr, /已取消输入/);
+      const interrupted = probe(run(form), [null], {
+        TERM: "xterm-256color",
+        COLORTERM: "truecolor",
+      });
+      assert.equal(interrupted.code, 130);
+      assert.equal(interrupted.stdout, "");
+      assert.equal(interrupted.stderr.split("▰  ").length - 1, 2);
+      assert.match(interrupted.stderr, /已取消输入/);
+      const dumb = tty(run(form), [], "dumb");
+      assert.equal(dumb.code, 2, dumb.stderr);
+      assert.ok(!dumb.stderr.includes("\x1b"));
+      assert.deepEqual(call(["runs"]).result.entries, []);
+      const filled = tty(run(form, "--field", "name=007"), [
+        ["x", "\r", "\x7f", "3"],
+        down,
+        down,
+      ]);
+      assert.match(filled.stderr, /count 需要整数/);
+      assert.equal(filled.stderr.match(/▰ +count/g)?.length, 1);
+      const id = submitted(filled);
+      assert.match(
+        filled.stderr,
+        /Intloom[\s\S]*count[\s\S]*paid[\s\S]*basic[\s\S]*full/,
+      );
+      assert.match(filled.stdout, /^▱ +已受理/);
+      assert.doesNotMatch(filled.stdout, /name=|basic|paid/);
+      assert.ok(filled.stdout.includes(`--data-dir '${dataDir}'`));
+      assert.deepEqual(outcome(id).value, {
+        name: "007",
+        count: 3,
+        paid: false,
+        kind: "full",
+      });
+      const silent = tty(args(["run", form]));
+      assert.equal(silent.code, 0, silent.stderr);
+      assert.doesNotMatch(silent.stderr, /count|paid/);
+      assert.equal(
+        outcome(JSON.parse(silent.stdout).runId, 1).error.type,
+        "validation",
+      );
+      const piped = installation.raw(run(form), {
+        input: "name\n3\nfalse\nfull\n",
+      });
+      assert.doesNotMatch(piped.stderr + piped.stdout, /┌ +Intloom|count|paid/);
+      assert.equal(outcome(submitted(piped), 1).error.type, "validation");
+      for (const term of ["xterm-256color", "dumb"]) {
+        const complete = tty(run(source, "--prompt", "quiet"), [], term);
+        assert.doesNotMatch(complete.stderr, /选择输入方式/);
+        assert.deepEqual(outcome(submitted(complete)).value, {
+          prompt: "quiet",
+        });
+      }
+    },
+  );
+  await t.test(
+    "TTY completes relative and absolute paths, including a directory with spaces",
+    (t) => {
+      const { outcome, dataDir } = installation.instance(t, "paths");
+      const file = join(installation.runtime, "notes.txt");
+      writeFileSync(file, "source");
+      for (const prefix of [
+        "./note",
+        `../${basename(installation.runtime)}/note`,
+        join(installation.runtime, "note"),
+      ]) {
+        const menu = tty(
+          ["run", source, "--data-dir", dataDir],
+          [down, [prefix, "\t"]],
+        );
+        assert.match(menu.stderr, /prompt[\s\S]*files/);
+        assert.match(menu.stderr, /Tab/);
+        assert.deepEqual(outcome(submitted(menu)).value, { files: [file] });
+      }
+      const folders = echo(
+        "folders",
+        "z.strictObject({folders:z.array(z.string())})",
+      );
+      mkdirSync(join(installation.runtime, "trip notes"));
+      const folder = tty(
+        ["run", folders, "--data-dir", dataDir],
+        [["tri", "\t"]],
+      );
+      assert.deepEqual(outcome(submitted(folder)).value, {
+        folders: [join(installation.runtime, "trip notes")],
+      });
+    },
+  );
+  await t.test(
+    "explicit answers select stable values and preserve text",
+    (t) => {
+      const { submit, question, outcome, call } = installation.instance(
+        t,
+        "answers",
+      );
+      const rail = { kind: "option", value: "rail" };
+      const boat = { kind: "custom", text: "by boat" };
+      const file = join(installation.runtime, "text reply.txt");
+      const reply = "你好\n/skip\n";
+      writeFileSync(file, reply);
+      for (const [mode, flags, value] of [
+        ["confirm", ["--yes"], true],
+        ["confirm", ["--no"], false],
+        ["text", ["--text", "/skip"], "/skip"],
+        ["text", ["--text-file", file], reply],
+        ["text", ["--text-file", "-"], reply],
+        ["single", ["--choice", "rail"], rail],
+        ["single", ["--custom", "by boat"], boat],
+        ["multiple", ["--choice", "rail", "--custom", "by boat"], [rail, boat]],
+        [
+          "multiple",
+          ["--choice", "rail", "--choice", "walk"],
+          [rail, { kind: "option", value: "walk" }],
+        ],
+      ]) {
+        const runId = submit(asking, "--prompt", mode);
+        const questionId = question(runId);
+        const receipt = call(["answer", questionId, ...flags], 0, {
+          input: reply,
+        });
+        assert.deepEqual(receipt, {
+          command: "answer",
+          runId,
+          questionId,
+          result: { status: "accepted" },
+        });
+        assert.deepEqual(outcome(runId).value, { status: "answered", value });
+      }
+      const id = submit(asking, "--prompt", "text");
+      const q = question(id);
+      assert.equal(
+        call(["answer", q, "--text-file", "-"], 2, {
+          input: Buffer.from([255]),
+        }).error.code,
+        "INPUT_ERROR",
+      );
+      assert.equal(
+        call(["answer", q, "--defer"]).result.question.status,
+        "deferred",
+      );
+      assert.equal(question(id), q);
+      call(["answer", q, "--skip"]);
+      assert.deepEqual(outcome(id).value, { status: "skipped" });
+    },
+  );
+  await t.test(
+    "TTY answers exactly one question and returns to the original Run",
+    (t) => {
+      const { submit, question, outcome, call, args, dataDir } =
+        installation.instance(t, "input");
+      const id = submit(asking, "--prompt", "multiple");
+      const q = question(id);
+      const words = ["answer", q, "--data-dir", dataDir];
+      const piped = installation.raw(words, { input: "rail\n" });
+      assert.equal(piped.status, 2);
+      assert.doesNotMatch(piped.stderr + piped.stdout, /┌ +Intloom/);
+      const missing = tty(args(["answer", q]));
+      assert.equal(missing.code, 2);
+      assert.equal(JSON.parse(missing.stdout).error.code, "USAGE_ERROR");
+      assert.equal(tty(words, [null]).code, 130);
+      assert.equal(question(id), q);
+      const invalid = installation.raw([...words, "--choice", "wrong"]);
+      assert.equal(invalid.status, 2);
+      assert.ok(invalid.stderr.includes(q));
+      assert.doesNotMatch(invalid.stderr, /wrong/);
+      // Try empty, then Rail + Skip, then correct the same prompt to Rail + Walk.
+      const reply = tty(words, [
+        ["\r", " ", down, down, down, " ", "\r", " ", up, up, " "],
+      ]);
+      assert.equal(reply.code, 0, reply.stderr);
+      assert.match(
+        reply.stderr,
+        /Intloom[\s\S]*Choose\?[\s\S]*A trip[\s\S]*Rail[\s\S]*Walk/,
+      );
+      assert.match(reply.stderr, /请按空格勾选至少一项/);
+      assert.match(reply.stderr, /跳过或推迟需要单独选择/);
+      assert.match(reply.stderr, /› .*Walk/);
+      assert.match(reply.stdout, /^▰ +答案已接收/);
+      assert.ok(reply.stdout.includes(`state ${id}`));
+      assert.deepEqual(outcome(id).value.value, [
+        { kind: "option", value: "rail" },
+        { kind: "option", value: "walk" },
+      ]);
+      assert.equal(call(["answer", q, "--skip"], 1).result.status, "answered");
+      const explicit = submit(asking, "--prompt", "confirm");
+      const accepted = tty([
+        "answer",
+        question(explicit),
+        "--yes",
+        "--data-dir",
+        dataDir,
+      ]);
+      assert.equal(accepted.code, 0, accepted.stderr);
+      assert.match(accepted.stdout, /^▰ +答案已接收/);
+      assert.equal(outcome(explicit).value.value, true);
+      for (const [mode, answers, value] of [
+        ["confirm", [down], false],
+        ["text", ["原文"], "原文"],
+        ["text", ["//skip"], "/skip"],
+        ["single", [down], { kind: "option", value: "walk" }],
+        [
+          "single",
+          [[down, down], "by boat"],
+          { kind: "custom", text: "by boat" },
+        ],
+        [
+          "multiple",
+          [[" ", down, down, " "], "by boat"],
+          [
+            { kind: "option", value: "rail" },
+            { kind: "custom", text: "by boat" },
+          ],
+        ],
+      ]) {
+        const id = submit(asking, "--prompt", mode);
+        const reply = tty(
+          ["answer", question(id), "--data-dir", dataDir],
+          answers,
+        );
+        assert.equal(reply.code, 0, reply.stderr);
+        assert.deepEqual(outcome(id).value, { status: "answered", value });
+      }
+    },
+  );
+  await t.test(
+    "TTY exposes permitted skip and defer actions without typing commands",
+    (t) => {
+      const { submit, question, outcome, dataDir } = installation.instance(
+        t,
+        "actions",
+      );
+      const restricted = submit(asking, "--prompt", "restricted");
+      const picked = tty(
+        ["answer", question(restricted), "--data-dir", dataDir],
+        [down],
+      );
+      assert.equal(picked.code, 0, picked.stderr);
+      assert.doesNotMatch(picked.stderr, /跳过|推迟|自定义/);
+      assert.deepEqual(outcome(restricted).value, {
+        status: "answered",
+        value: { kind: "option", value: "deferred" },
+      });
+      for (const [mode, defer, skip] of [
+        ["text", ["", down], ["", ""]],
+        [
+          "multiple",
+          [[down, down, down, down, " "]],
+          [[down, down, down, " "]],
+        ],
+      ]) {
+        const id = submit(asking, "--prompt", mode);
+        const original = question(id);
+        const words = ["answer", original, "--data-dir", dataDir];
+        const pending = tty(words, defer);
+        assert.equal(pending.code, 0, pending.stderr);
+        assert.match(pending.stderr, /跳过/);
+        assert.match(pending.stderr, /推迟/);
+        assert.match(pending.stdout, /^▱ +已推迟/);
+        assert.equal(question(id), original);
+        const skipped = tty(words, skip);
+        assert.equal(skipped.code, 0, skipped.stderr);
+        assert.match(skipped.stdout, /已跳过/);
+        assert.deepEqual(outcome(id).value, { status: "skipped" });
+      }
+    },
+  );
+});

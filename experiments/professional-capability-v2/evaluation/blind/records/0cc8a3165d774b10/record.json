@@ -1,0 +1,53 @@
+{
+  "trial_id": "formal-A-skill-02",
+  "group_id": "skill",
+  "case_id": "A",
+  "repetition": 2,
+  "opaque_id": "0cc8a3165d774b10",
+  "status": "completed",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T17:00:11.086Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-0cc8a3165d774b10-1mn5JK",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": []
+  },
+  "agent_session": {
+    "name": "independent-review",
+    "model_requested": "gpt-6.2-astra",
+    "model_version": null,
+    "reasoning_effort": "xhigh",
+    "execution_type": "real_model",
+    "started_at": "2026-12-10T17:00:11.094Z",
+    "duration_ms": 77509,
+    "exit_code": 0,
+    "thread_id": "01a260e5-ee57-79e1-bc8a-02ce2175fd3d",
+    "completed_turns": 1,
+    "model_requests": null,
+    "tool_calls": 16,
+    "usage": {
+      "input_tokens": 156790,
+      "cached_input_tokens": 134272,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2150,
+      "reasoning_output_tokens": 662
+    },
+    "final": "[assessment.json](./assessment.json) is written and validated. All 23 supplied functional checks passed. The review found no critical defects. API diagnostics scored 4/5 because file-decoding errors omit the input filename. Module cohesion, README usability, and regression tests each scored 5/5. The product was inspected read-only.",
+    "errors": []
+  },
+  "model_actual_evidence": "The Codex exec JSON event protocol did not expose an actual served model or version; only the requested model is confirmed.",
+  "product_unchanged": true,
+  "assessment_path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind/assessments/0cc8a3165d774b10.json",
+  "assessable": true,
+  "scores": {
+    "api_diagnostics": 4,
+    "module_cohesion": 5,
+    "readme_usability": 5,
+    "regression_tests": 5
+  },
+  "critical_defect_count": 0,
+  "finished_at": "2026-12-10T17:01:28.604Z"
+}

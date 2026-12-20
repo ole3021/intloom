@@ -1,0 +1,23 @@
+{
+  "name": "correction-1-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T19:15:06.176Z",
+  "duration_ms": 147917,
+  "exit_code": 0,
+  "thread_id": "01a26161-73a8-7fe1-a9c0-00d6c2bc2bd0",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 27,
+  "usage": {
+    "input_tokens": 522303,
+    "cached_input_tokens": 488064,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 5236,
+    "reasoning_output_tokens": 1738
+  },
+  "final": "Fixed all three reported defects. Selecting **Edit** again preserves the draft and returns focus to the title. Field borders now measure 3.57:1 against the form and 3.46:1 against the filter strip. Mobile capacity rows give all three tracks equal width and allow balance labels to wrap.\n\n**All 15 regression tests passed on Node.js 26.13.0.** The new test reproduced the draft loss before the fix and verified that saving afterward retains the revised title under the original task ID.\n\nBrowser acceptance remains pending in the parent harness. The test results and outstanding interaction and visual checks are recorded in [delivery.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-203/project/delivery.json).",
+  "errors": []
+}

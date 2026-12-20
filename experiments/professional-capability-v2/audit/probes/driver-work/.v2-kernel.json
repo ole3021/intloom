@@ -1,0 +1,470 @@
+{
+  "mode": "start",
+  "driverPid": 36590,
+  "begunAt": "2026-12-10T15:07:37.969Z",
+  "observedAt": "2026-12-10T15:07:38.160Z",
+  "elapsedMs": 188.884791,
+  "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+  "dataDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-data",
+  "workDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-work",
+  "environmentNames": [],
+  "record": {
+    "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+    "loom": {
+      "name": "@interloom-v2/audit-probe",
+      "version": "1.0.0",
+      "schemaVersion": "0.6",
+      "source": "local-build",
+      "directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/package/dist"
+    },
+    "input": {
+      "message": "driver-final-snapshot"
+    },
+    "entryKind": "code",
+    "owner": {
+      "id": "7eb57d89-af85-4441-ad71-60e8ca517caa",
+      "pid": 36590
+    },
+    "workDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-work",
+    "tempDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-data/looms/local%3A0c529a583feb90ccf8fd945902c70ff2193563bd358e7779c1e328c20e41d51d/runs/09129489-7960-4b6b-b6dc-d85ff3ee7ac7/temp",
+    "phase": "finished",
+    "createdAt": "2026-12-10T15:07:38.048Z",
+    "updatedAt": "2026-12-10T15:07:38.158Z",
+    "processes": [],
+    "questions": [],
+    "declaredOutputs": {},
+    "files": [
+      {
+        "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-work/receipt-2.txt",
+        "change": "created"
+      }
+    ],
+    "cleanupFailures": [],
+    "entryExeId": "dce687ec-9b5d-443a-999d-91400b2b916b",
+    "inputResources": {},
+    "result": {
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "execution": {
+        "status": "succeeded"
+      },
+      "files": [
+        {
+          "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-work/receipt-2.txt",
+          "change": "created"
+        }
+      ],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      },
+      "value": {
+        "message": "driver-final-snapshot",
+        "prior": 1,
+        "current": 2
+      }
+    }
+  },
+  "exes": [
+    {
+      "kind": "code",
+      "input": {
+        "message": "driver-final-snapshot",
+        "fail": false
+      },
+      "metadata": {
+        "context": {
+          "kernel": {
+            "version": "0.6.0"
+          },
+          "loom": {
+            "name": "@interloom-v2/audit-probe",
+            "version": "1.0.0",
+            "schemaVersion": "0.6"
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "runtime": {
+          "locale": "en-US",
+          "timeZone": "Asia/Shanghai",
+          "platform": "darwin",
+          "arch": "arm64",
+          "nodeVersion": "26.13.0"
+        }
+      },
+      "exeId": "dce687ec-9b5d-443a-999d-91400b2b916b",
+      "mode": "run",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "package": {
+        "name": "@interloom-v2/audit-probe",
+        "version": "1.0.0"
+      },
+      "createdAt": "2026-12-10T15:07:38.121Z",
+      "completion": {
+        "result": {
+          "status": "succeeded"
+        },
+        "completedAt": "2026-12-10T15:07:38.158Z",
+        "value": {
+          "message": "driver-final-snapshot",
+          "prior": 1,
+          "current": 2
+        }
+      }
+    }
+  ],
+  "history": [
+    {
+      "type": "created",
+      "data": {
+        "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+        "loom": {
+          "name": "@interloom-v2/audit-probe",
+          "version": "1.0.0",
+          "schemaVersion": "0.6",
+          "source": "local-build",
+          "directory": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/package/dist"
+        },
+        "input": {
+          "message": "driver-final-snapshot"
+        },
+        "entryKind": "code",
+        "owner": {
+          "id": "7eb57d89-af85-4441-ad71-60e8ca517caa",
+          "pid": 36590
+        },
+        "workDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-work",
+        "tempDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-data/looms/local%3A0c529a583feb90ccf8fd945902c70ff2193563bd358e7779c1e328c20e41d51d/runs/09129489-7960-4b6b-b6dc-d85ff3ee7ac7/temp",
+        "phase": "preparing",
+        "createdAt": "2026-12-10T15:07:38.048Z",
+        "updatedAt": "2026-12-10T15:07:38.048Z",
+        "processes": [],
+        "questions": [],
+        "declaredOutputs": {},
+        "files": [],
+        "cleanupFailures": []
+      },
+      "at": "2026-12-10T15:07:38.048Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 24
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "execution",
+          "pid": 36593
+        },
+        "active": true
+      },
+      "at": "2026-12-10T15:07:38.057Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 25
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "entry.input.schema",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T15:07:38.111Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 26
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "entry.input.schema",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T15:07:38.112Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 27
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "started"
+        }
+      },
+      "at": "2026-12-10T15:07:38.113Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 28
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "input.json",
+        "outcome": {
+          "status": "succeeded"
+        }
+      },
+      "at": "2026-12-10T15:07:38.113Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 29
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "dce687ec-9b5d-443a-999d-91400b2b916b",
+        "action": "created"
+      },
+      "at": "2026-12-10T15:07:38.121Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 30
+    },
+    {
+      "type": "phase",
+      "data": {
+        "phase": "running"
+      },
+      "at": "2026-12-10T15:07:38.122Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 31
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "dce687ec-9b5d-443a-999d-91400b2b916b"
+      },
+      "at": "2026-12-10T15:07:38.123Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 32
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "command",
+          "pid": 36594
+        },
+        "active": true
+      },
+      "at": "2026-12-10T15:07:38.125Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 33
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "command",
+          "pid": 36594
+        },
+        "active": false
+      },
+      "at": "2026-12-10T15:07:38.148Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 34
+    },
+    {
+      "type": "storage",
+      "data": {
+        "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-work/receipt-2.txt",
+        "change": "created"
+      },
+      "at": "2026-12-10T15:07:38.151Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 35,
+      "exeId": "dce687ec-9b5d-443a-999d-91400b2b916b"
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "code.fn",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "dce687ec-9b5d-443a-999d-91400b2b916b"
+      },
+      "at": "2026-12-10T15:07:38.152Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 36
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "dce687ec-9b5d-443a-999d-91400b2b916b"
+      },
+      "at": "2026-12-10T15:07:38.152Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 37
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "raw-output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "dce687ec-9b5d-443a-999d-91400b2b916b"
+      },
+      "at": "2026-12-10T15:07:38.153Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 38
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "dce687ec-9b5d-443a-999d-91400b2b916b"
+      },
+      "at": "2026-12-10T15:07:38.153Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 39
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "component.output.schema",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "dce687ec-9b5d-443a-999d-91400b2b916b"
+      },
+      "at": "2026-12-10T15:07:38.153Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 40
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "started"
+        },
+        "exeId": "dce687ec-9b5d-443a-999d-91400b2b916b"
+      },
+      "at": "2026-12-10T15:07:38.153Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 41
+    },
+    {
+      "type": "boundary",
+      "data": {
+        "boundary": "output.json",
+        "outcome": {
+          "status": "succeeded"
+        },
+        "exeId": "dce687ec-9b5d-443a-999d-91400b2b916b"
+      },
+      "at": "2026-12-10T15:07:38.154Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 42
+    },
+    {
+      "type": "process",
+      "data": {
+        "process": {
+          "kind": "execution",
+          "pid": 36593
+        },
+        "active": false
+      },
+      "at": "2026-12-10T15:07:38.157Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 43
+    },
+    {
+      "type": "phase",
+      "data": {
+        "phase": "finalizing"
+      },
+      "at": "2026-12-10T15:07:38.157Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 44
+    },
+    {
+      "type": "exe",
+      "data": {
+        "exeId": "dce687ec-9b5d-443a-999d-91400b2b916b",
+        "action": "completed"
+      },
+      "at": "2026-12-10T15:07:38.158Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 45,
+      "exeId": "dce687ec-9b5d-443a-999d-91400b2b916b"
+    },
+    {
+      "type": "finished",
+      "data": {
+        "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+        "execution": {
+          "status": "succeeded"
+        },
+        "files": [
+          {
+            "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-work/receipt-2.txt",
+            "change": "created"
+          }
+        ],
+        "outputs": {
+          "status": "none",
+          "issues": [],
+          "result": {},
+          "current": {}
+        },
+        "value": {
+          "message": "driver-final-snapshot",
+          "prior": 1,
+          "current": 2
+        }
+      },
+      "at": "2026-12-10T15:07:38.158Z",
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "historyId": 46
+    }
+  ],
+  "outcome": {
+    "status": "ready",
+    "outcome": {
+      "runId": "09129489-7960-4b6b-b6dc-d85ff3ee7ac7",
+      "workDir": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-work",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "value": {
+        "message": "driver-final-snapshot",
+        "prior": 1,
+        "current": 2
+      },
+      "files": [
+        {
+          "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/audit/probes/driver-work/receipt-2.txt",
+          "change": "created"
+        }
+      ],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      }
+    }
+  }
+}

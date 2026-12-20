@@ -1,26 +1,4 @@
-import { z } from "zod";
-import type { Condition, Weather } from "./weather.ts";
-
-export const languageSchema = z.enum([
-  "en",
-  "zh-Hans",
-  "zh-Hant",
-  "ja",
-  "ko",
-  "es",
-  "fr",
-  "de",
-  "pt",
-  "ar",
-]);
-export type Language = z.infer<typeof languageSchema>;
-
-export function selectLanguage(tag: string): Language {
-  const locale = new Intl.Locale(tag);
-  if (locale.language === "zh")
-    return locale.maximize().script === "Hant" ? "zh-Hant" : "zh-Hans";
-  return languageSchema.safeParse(locale.language).data ?? "en";
-}
+import type { Condition } from "./weather.ts";
 
 export const messages = {
   en: {
@@ -253,7 +231,7 @@ export const messages = {
       thunder: "رعد",
     },
   },
-} satisfies Record<Language, Messages>;
+} satisfies Record<string, Messages>;
 
 interface Messages {
   greeting: Record<"morning" | "afternoon" | "evening", string>;
@@ -263,49 +241,15 @@ interface Messages {
   weather: Record<Condition, string>;
 }
 
-export function formatGreeting({
-  nickname,
-  language,
-  hour,
-  weather,
-  time,
-  timeZone,
-}: {
-  nickname: string;
-  language: Language;
-  hour: number;
-  weather: Weather;
-  time: string;
-  timeZone: string;
-}): string {
-  const copy = messages[language];
-  const period =
-    hour >= 6 && hour < 12
-      ? "morning"
-      : hour >= 12 && hour < 18
-        ? "afternoon"
-        : "evening";
-  const available = weather.celsius !== null || weather.sky !== null;
-  const details = [
-    weather.city,
-    weather.sky ? copy.weather[weather.sky] : null,
-    weather.celsius === null
-      ? null
-      : `${new Intl.NumberFormat(language).format(weather.celsius)} °C`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  return [
-    copy.greeting[period].replace("{nickname}", () => nickname),
-    `${copy.time}: ${time} (${timeZone})`,
-    available ? `${copy.weatherLabel}: ${details}` : copy.unavailable,
-  ].join("\n");
+export interface Versions {
+  kernel: string;
+  loom: string;
+  declaration: string;
 }
 
 export function formatUsage(
-  language: Language,
-  versions: { kernel: string; loom: string; declaration: string },
+  language: keyof typeof messages,
+  versions: Versions,
 ): string {
   const chinese = language === "zh-Hans" || language === "zh-Hant";
   const introduction =

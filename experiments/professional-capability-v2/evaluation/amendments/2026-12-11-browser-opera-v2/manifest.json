@@ -1,0 +1,32 @@
+{
+  "amendment": "browser-selection-opera-v2",
+  "at": "2026-12-10T17:03:48.510Z",
+  "before_sha256": {
+    "evaluate.mjs": "e6177014e50283ad43650bcf30678e83b7b485d7cef8e2ea9993ef72ffadc1dd",
+    "evaluate-reuse.mjs": "970bd8e0db84f50479284f85aed5cc2e66db51ac342cb8d444cb7909c7e88fc1",
+    "screenshot-smoke.mjs": "1b0ad718a1b6d9d956a2fb6c4fc42c9a7fcd19b9820d4802b71871f8d9a523a3"
+  },
+  "after_sha256": {
+    "evaluate.mjs": "7d32419d2d167d603aaa43da46f171e102e6de11637ec7e89527b6e916e983b8",
+    "evaluate-reuse.mjs": "268634aaf6a9c5cb1d6cd07836549569126b96241a69b8ec003e7a150a1a7e2a",
+    "screenshot-smoke.mjs": "2ad1eb472173914db9a4a78091cf1b1e83101be1d7d011d2f2a2b7b1c8901ba0"
+  },
+  "only_default_browser_path_changed": true,
+  "assertions_unchanged": true,
+  "override_preserved": "V2_BROWSER_PATH",
+  "browser": {
+    "application": "Opera",
+    "app_version": "136.0",
+    "engine_version": "152.0.7977.120",
+    "binary": "/Applications/Opera.app/Contents/MacOS/Opera",
+    "version_evidence": "Parent/research real-browser verification; no new browser test performed here"
+  },
+  "formal_cohort": "browser-opera-v2",
+  "formal_capability_version": "1.0.2",
+  "trial_id_offset": 200,
+  "intermediate_v1_0_1_scope": "three smoke only, no professional C sample",
+  "results_directories_at_change": [
+    "formal-C-original-01",
+    "formal-C-skill-01"
+  ]
+}

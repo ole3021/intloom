@@ -5,15 +5,48 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { openKernelData } from "../dist/data.js";
-import {
-  mergeRunStateUpdate,
-  startServer,
-  RunInterruptedError,
-} from "../dist/index.js";
+import { startServer } from "../dist/diagnostics.js";
+import { mergeRunStateUpdate, RunInterruptedError } from "../dist/index.js";
 import { prepared } from "./fixtures/data.mjs";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 import { getRuntimeInfo } from "../src/executions/runtime-info.ts";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
+
+test("a retry preserves Run and Step identity, starts a new EXE and omits absent controls", async (t) => {
+  const { kernel, start } = await runtimeFixture(t, {
+    entryKind: "workflow",
+    source: `export default {kind:"workflow", steps:[{
+      name:"deliver", exec:{kind:"code", async fn(_, context) {
+        const {runId, stepName, exeId} = context;
+        const previous = await context.storage.get("first");
+        if (!previous) {
+          await context.storage.set("first", {runId, stepName, exeId});
+          throw new Error("retry");
+        }
+        await context.user.ask({mode:"confirm", question:"Ready?", context:undefined, allowSkip:undefined});
+        return [previous, {runId, stepName, exeId}];
+      }},
+      output:{transform: data => ({data, next:undefined})}
+    }]};`,
+  });
+  const { runId } = await start();
+  assert.equal((await kernel.waitRun(runId)).execution.status, "failed");
+  await kernel.resumeRun(runId);
+  const { data: question } = await interaction(kernel, runId);
+  assert.deepEqual(question.question, { mode: "confirm", question: "Ready?" });
+  await kernel.submitAnswer(question.questionId, {
+    status: "answered",
+    value: true,
+  });
+  const result = await kernel.waitRun(runId);
+  assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
+  const records = (await kernel.listExes({ runId })).entries;
+  assert.equal(records.length, 2);
+  assert.notEqual(records[0].exeId, records[1].exeId);
+  assert.deepEqual(result.value, {
+    data: records.map(({ exeId }) => ({ runId, stepName: "deliver", exeId })),
+  });
+});
 
 test("package conversion feeds only the first Step and survives a failed first attempt", async (t) => {
   const { kernel, start } = await runtimeFixture(t, {

@@ -11,31 +11,37 @@ export const readingFiles = [
 ];
 
 const sections = [
-  { title: "Documentation", prefix: "docs/" },
-  { title: "Loom authoring", prefix: "docs/loom-authoring/" },
-  { title: "Command line", prefix: "apps/cli/" },
-  { title: "Maintenance", prefix: "docs/maintainers/" },
-  { title: "Examples", prefix: "examples/" },
-  { title: "Framework packages", prefix: "packages/" },
+  { en: "Documentation", zh: "使用指南", prefix: "docs/" },
+  { en: "Loom authoring", zh: "编写 Loom", prefix: "docs/loom-authoring/" },
+  { en: "Command line", zh: "命令行", prefix: "apps/cli/" },
+  { en: "Maintenance", zh: "开发与维护", prefix: "docs/maintainers/" },
+  { en: "Examples", zh: "示例", prefix: "examples/" },
+  { en: "Framework packages", zh: "框架包", prefix: "packages/" },
 ];
 
-// Routes mirror repository paths so Rspress can resolve the original relative links.
-export function documentation() {
-  const sidebar = sections.map(({ title }) => ({
-    text: title,
+// Both locales share the same source paths and route suffixes.
+export function documentation(lang: "en" | "zh" = "en") {
+  const prefix = lang === "zh" ? "/zh" : "";
+  const base =
+    lang === "zh" ? resolve(repository, "apps/site/i18n/zh") : repository;
+  const sidebar = sections.map((section) => ({
+    text: section[lang],
     items: [] as { text: string; link: string }[],
   }));
   const pages = globSync(readingFiles, { cwd: repository })
     .sort()
     .map((filename) => {
       const file = filename.replaceAll("\\", "/");
-      const filepath = resolve(repository, file);
+      const filepath = resolve(base, file);
       const routePath =
-        file === "docs/README.md"
+        prefix +
+        (file === "docs/README.md"
           ? "/docs/"
-          : `/${file.replace(/\.mdx?$/, "")}`;
+          : `/${file.replace(/\.mdx?$/, "")}`);
       const title =
-        readFileSync(filepath, "utf8").match(/^# (.+)$/m)?.[1] ?? file;
+        readFileSync(filepath, "utf8")
+          .match(/^# (.+)$/m)?.[1]
+          ?.replace(/\s*\{#[^}]+\}$/, "") ?? file;
       const group = sections.findLastIndex(({ prefix }) =>
         file.startsWith(prefix),
       );

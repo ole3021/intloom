@@ -1,0 +1,3 @@
+Work only in the supplied project workspace. This is an isolated software engineering experiment. Do not access other experiment groups, external evaluator source, prior experiments, credentials, account files or unrelated projects. Do not send messages, publish, buy services or use paid APIs. Do not create git commits (the harness manages authorized experimental history). Do the requested engineering work and run meaningful tests. Do not replace the project with mock output. No external dependencies unless the task requires them.
+
+Create sum.mjs exporting sum(a,b), and test.mjs using node:assert to check sum(2,3) equals 5. Run node test.mjs. Keep this tiny environment probe to those two files.

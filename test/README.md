@@ -2,7 +2,7 @@
 
 - `engineering/`: checks for the workspace and retained release tooling.
 - `e2e/npm/`: independent 0.6.0 archive installation, declaration and persistence checks, and real Kernel execution of Hello, both Trip Planner examples, Meeting Notes and a project Loom fixture. Checks connect business results with persisted RUN, EXE, Step, tool and Storage records. Model responses are scripted, not live.
-- `integration/`: the focused Hello checks use controlled time/weather without a Kernel RUN. Meeting Notes builds a fresh Loom and uses the real Kernel Workflow and model adapter with scripted model responses; it is not live-provider or independent archive verification.
+- `integration/`: Meeting Notes builds a fresh Loom and runs it through Kernel with scripted responses. A loopback provider checks the requested reasoning effort against the Step preview and persisted receipts. The adapter tests check delivery, recovery and cancellation. The [Hello tests](../examples/hello-loom/test/hello.test.mjs) use controlled time and weather without a Kernel Run.
 - `live/agent-examples.mjs`: opt-in, billable provider checks against the built examples. These run separately from `bun run verify`.
 
 Package-owned tests live next to their implementation. See [development and verification](../docs/maintainers/development.md) for commands and coverage boundaries.

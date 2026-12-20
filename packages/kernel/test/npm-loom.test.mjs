@@ -10,7 +10,7 @@ import {
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { startServer } from "../dist/index.js";
+import { startServer } from "../dist/diagnostics.js";
 import {
   npmFixture,
   npmLoom,
@@ -24,6 +24,9 @@ test("global discovery exposes both uses without importing package code", async 
   const global = await npmLoom(globalModulesDir, { usage: "project" });
   const ordinary = await npmLoom(join(root, "builds"), {
     name: "ordinary-loom",
+    description: {
+      definition: { input: { kind: "default" }, requiredModels: [] },
+    },
     source:
       'throw new Error("imported only on selection"); export default { kind: "code", fn() {} };',
   });
@@ -59,9 +62,9 @@ test("global discovery exposes both uses without importing package code", async 
   await assert.rejects(kernel.loadLoom({ name: "../tool" }), {
     type: "validation",
   });
-  await assert.rejects(
-    kernel.loadLoom({ name: "ordinary-loom" }),
-    (error) => error.cause?.message === "imported only on selection",
+  assert.equal(
+    (await kernel.loadLoom({ name: "ordinary-loom" })).entryKind,
+    "code",
   );
   await assert.rejects(
     kernel.loadLoom({ directory: global }),
@@ -78,7 +81,7 @@ test("global discovery exposes both uses without importing package code", async 
       },
       input: {},
     }),
-    /requires a project selection/,
+    /selected Loom has changed/,
   );
   assert.deepEqual((await kernel.listRuns()).entries, []);
   assert.deepEqual((await kernel.listExes()).entries, []);
@@ -102,6 +105,9 @@ test("targeted reload updates one package; global refresh discovers the rest wit
   });
   await npmLoom(globalModulesDir, {
     name: "second-loom",
+    description: {
+      definition: { input: { kind: "default" }, requiredModels: [] },
+    },
     source: `throw Error("enumeration imported code");`,
   });
   const refreshed = await server.loadLoom({ name });
@@ -114,7 +120,7 @@ test("targeted reload updates one package; global refresh discovers the rest wit
     [[name, "2.0.0"]],
   );
   assert.deepEqual(
-    (await server.loadLoom()).map((entry) => entry.packageName),
+    (await server.refreshLooms()).map((entry) => entry.packageName),
     [name, "second-loom"],
   );
   assert.deepEqual((await server.listRuns()).entries, []);
@@ -186,7 +192,7 @@ test("the actual npm source owns the input preview, Run binding and isolated Sto
   });
   await assert.rejects(
     kernel.startRun({ loom: first.loom, input: { localCount: 2 } }),
-    /selected npm Loom has changed/,
+    /selected Loom has changed/,
   );
   const upgraded = await select();
   assert.equal(upgraded.input.schema.properties.localLabel.type, "string");
@@ -197,7 +203,7 @@ test("the actual npm source owns the input preview, Run binding and isolated Sto
       loom: upgraded.loom,
       input: { localLabel: "old source" },
     }),
-    /selected npm Loom has changed/,
+    /selected Loom has changed/,
   );
 
   const fallback = await select();

@@ -1,146 +1,75 @@
 import {
-  IconArrowLeft,
-  IconArrowRight,
-  IconX,
+  IconBook2,
+  IconBrain,
+  IconCode,
+  IconPlus,
   IconSearch,
-  IconEye,
+  IconSitemap,
 } from "@tabler/icons-react";
-import { useEffect, useRef, useState } from "react";
-import { useHead } from "@rspress/core/runtime";
-import { useScrollAfterNav } from "@rspress/core/theme-original";
+import { useLayoutEffect, useState } from "react";
+import { useHead, useLocation, useNavigate } from "@rspress/core/runtime";
+import { catalogCopy, catalogText } from "../../content/catalog.ts";
 import entries from "../../data/looms.yaml";
-import type { LoomListing } from "../../config/catalog.ts";
-import { SiteLink } from "../components/site-link.tsx";
-import { AnimatedList } from "../components/motion/animated-list.tsx";
 import { useSiteLanguage } from "../site.ts";
+import { AnimatedList } from "./AnimatedList.tsx";
+import { LoomDetails } from "./LoomDetails.tsx";
 import "../styles/catalog.css";
 
-const labels = {
-  en: {
-    title: "Loom index",
-    intro:
-      "Find a reusable capability by the input you have and the result you need.",
-    search: "Search Looms",
-    filter: "Filter by entry type",
-    all: "All types",
-    count: "Looms",
-    detail: "Loom details",
-    empty: "No matching Looms",
-    reset: "Clear filters",
-    previous: "Previous",
-    next: "Next",
-    close: "Close",
-    input: "Input",
-    output: "Output",
-    guide: "Read the guide",
-    entry: "Entry",
-    counter: "of",
-  },
-  zh: {
-    title: "Loom 目录",
-    intro: "按手头的输入和想得到的结果，寻找可以复用的能力。",
-    search: "搜索 Loom",
-    filter: "按入口类型筛选",
-    all: "全部类型",
-    count: "个 Loom",
-    detail: "Loom 详情",
-    empty: "没有匹配的 Loom",
-    reset: "清除筛选",
-    previous: "上一个",
-    next: "下一个",
-    close: "关闭",
-    input: "输入",
-    output: "输出",
-    guide: "阅读指南（英文）",
-    entry: "入口",
-    counter: "/",
-  },
-} as const;
-const kinds = [...new Set(entries.map((item) => item.kind))];
+const componentIcons = {
+  Code: IconCode,
+  Agent: IconBrain,
+  Skill: IconBook2,
+  Workflow: IconSitemap,
+};
 
 export default function Catalog() {
-  useScrollAfterNav();
   const lang = useSiteLanguage();
-  const t = labels[lang];
+  const t = catalogCopy[lang];
   useHead({ title: `${t.title} · Intloom` });
-  const [query, setQuery] = useState("");
-  const [kind, setKind] = useState("");
-  const [selected, setSelected] = useState<LoomListing | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
+  const { search, hash, state } = useLocation();
+  const navigate = useNavigate();
+  // Static HTML contains the full list. Apply the visitor's URL after hydration.
+  const [params, setParams] = useState<URLSearchParams>();
+  useLayoutEffect(() => setParams(new URLSearchParams(search)), [search]);
+  const query = params?.get("q") ?? "";
   const terms = query.trim().toLowerCase().split(/\s+/);
   const matches = entries.filter((item) => {
-    const text = [
-      item.id,
-      item.title,
-      item.kind,
-      item.summary[lang],
-      item.input[lang],
-      item.output[lang],
-    ]
-      .join(" ")
-      .toLowerCase();
-    return (
-      (!kind || item.kind === kind) &&
-      terms.every((term) => text.includes(term))
-    );
+    const text = `${item.title} ${catalogText(item, lang)}`.toLowerCase();
+    return terms.every((term) => text.includes(term));
   });
-  const index = selected ? matches.indexOf(selected) : -1;
-  function move(offset: number) {
-    setSelected(
-      matches[(index + offset + matches.length) % matches.length] ?? null,
-    );
+  const selected = params && entries.find((item) => item.id === hash.slice(1));
+
+  function filter(value: string) {
+    const next = new URLSearchParams(search);
+    if (value) next.set("q", value);
+    else next.delete("q");
+    setParams(next);
+    navigate({ search: next.toString() }, { replace: true });
   }
-  useEffect(() => {
-    if (selected && !dialog.current?.open) dialog.current?.showModal();
-  }, [selected]);
+
   return (
     <main id="main" className="frame catalog" tabIndex={-1}>
       <header className="catalog-intro">
-        <div className="index-heading">
-          <div>
-            <h1>
-              {t.title}
-              <em>.</em>
-            </h1>
-            <p>{t.intro}</p>
-          </div>
-          <div className="file-count">
-            <span>{String(entries.length).padStart(2, "0")}</span>
-            <small>{t.count}</small>
-          </div>
+        <div>
+          <h1 className="square-stop">{t.title}</h1>
+          <p>{t.intro}</p>
         </div>
+        <label className="search-box">
+          <IconSearch size={16} aria-hidden="true" />
+          <span className="sr-only">{t.search}</span>
+          <input
+            type="search"
+            placeholder={t.search}
+            value={query}
+            onChange={(e) => filter(e.target.value)}
+          />
+        </label>
       </header>
       <section className="ledger" aria-label={t.title}>
-        <div className="filters">
-          <label className="search-box">
-            <IconSearch size={20} aria-hidden="true" />
-            <span className="sr-only">{t.search}</span>
-            <input
-              type="search"
-              placeholder={t.search}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
-          <fieldset className="filter-group">
-            <legend className="sr-only">{t.filter}</legend>
-            {["", ...kinds].map((type) => (
-              <button
-                key={type}
-                type="button"
-                aria-pressed={type === kind}
-                onClick={() => setKind(type)}
-              >
-                {type || t.all}
-              </button>
-            ))}
-          </fieldset>
-        </div>
         <div className="ledger-heading">
-          <span>{t.entry}</span>
+          <span>{t.preview}</span>
           <span role="status">
-            {matches.length} {t.counter} {entries.length}
+            {matches.length} / {entries.length}
           </span>
         </div>
         <AnimatedList className="records">
@@ -150,20 +79,39 @@ export default function Catalog() {
                 className="record"
                 type="button"
                 aria-haspopup="dialog"
-                onClick={(event) => {
-                  opener.current = event.currentTarget;
-                  setSelected(item);
-                }}
+                onClick={() =>
+                  navigate(
+                    { search, hash: item.id },
+                    { state: { fromCatalog: true } },
+                  )
+                }
               >
-                <span className="record-number">
+                <span className="record-number" aria-hidden="true">
                   {String(entries.indexOf(item) + 1).padStart(2, "0")}
                 </span>
                 <span className="record-copy">
                   <strong>{item.title}</strong>
                   <span>{item.summary[lang]}</span>
                 </span>
-                <span className="record-meta">{item.kind}</span>
-                <IconEye size={20} aria-hidden="true" />
+                <span className="record-meta">
+                  <code className="record-package">{item.packageName}</code>
+                  <span className="record-components">
+                    {item.components.map((name) => {
+                      const Icon = componentIcons[name];
+                      return (
+                        <span
+                          key={name}
+                          title={name}
+                          role="img"
+                          aria-label={name}
+                        >
+                          <Icon size={18} aria-hidden="true" />
+                        </span>
+                      );
+                    })}
+                  </span>
+                </span>
+                <IconPlus size={18} aria-hidden="true" />
               </button>
             </li>
           ))}
@@ -171,86 +119,25 @@ export default function Catalog() {
         {matches.length === 0 && (
           <div className="no-results">
             <h2>{t.empty}</h2>
-            <button
-              type="button"
-              onClick={() => {
-                setQuery("");
-                setKind("");
-              }}
-            >
+            <button type="button" onClick={() => filter("")}>
               {t.reset}
             </button>
           </div>
         )}
       </section>
-      <dialog
-        ref={dialog}
-        className="dossier"
-        aria-labelledby="loom-title"
-        onClose={() => {
-          setSelected(null);
-          opener.current?.focus();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-            e.preventDefault();
-            move(e.key === "ArrowLeft" ? -1 : 1);
+      {selected && (
+        <LoomDetails
+          item={selected}
+          items={matches.includes(selected) ? matches : [selected]}
+          select={(id) =>
+            navigate({ search, hash: id }, { replace: true, state })
           }
-        }}
-      >
-        {selected && (
-          <article className="dossier-paper">
-            <header className="dossier-bar">
-              <span className="live-dot">{t.detail}</span>
-              <button type="button" onClick={() => dialog.current?.close()}>
-                <IconX size={16} aria-hidden="true" />
-                {t.close}
-              </button>
-            </header>
-            <div className="paper-body">
-              <div className="paper-title">
-                <small>
-                  {selected.kind} / {selected.id}
-                </small>
-                <h2 id="loom-title">{selected.title}</h2>
-                <p>{selected.summary[lang]}</p>
-              </div>
-              <dl className="execution-grid">
-                <div>
-                  <dt>{t.input}</dt>
-                  <dd>{selected.input[lang]}</dd>
-                </div>
-                <div>
-                  <dt>{t.output}</dt>
-                  <dd>{selected.output[lang]}</dd>
-                </div>
-              </dl>
-              <SiteLink href={selected.guide}>{t.guide}</SiteLink>
-            </div>
-            <div className="pager">
-              <button
-                type="button"
-                disabled={matches.length < 2}
-                onClick={() => move(-1)}
-              >
-                <IconArrowLeft size={16} aria-hidden="true" />
-                {t.previous}
-              </button>
-              <span role="status">
-                {index + 1} / {matches.length}
-              </span>
-              <button
-                type="button"
-                disabled={matches.length < 2}
-                onClick={() => move(1)}
-              >
-                {t.next}
-                <IconArrowRight size={16} aria-hidden="true" />
-              </button>
-            </div>
-          </article>
-        )}
-      </dialog>
+          close={() => {
+            if (state?.fromCatalog) navigate(-1);
+            else navigate({ search }, { replace: true });
+          }}
+        />
+      )}
     </main>
   );
 }

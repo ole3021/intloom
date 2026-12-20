@@ -1,0 +1,353 @@
+{
+  "schema": "intloom-professional-capability-v2-reuse-evaluation/1",
+  "case_id": "A",
+  "caseId": "A",
+  "executionType": "independent-deterministic-reuse-evaluation",
+  "artifact": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-A-loom-01/project",
+  "generatedAt": "2026-12-10T16:03:50.359Z",
+  "durationMs": 267,
+  "passed": true,
+  "passedChecks": 29,
+  "total": 29,
+  "totalChecks": 29,
+  "failed": 0,
+  "baselineSkipped": false,
+  "baseline": {
+    "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-A-loom-01/external-evaluation-baseline.json",
+    "passed": true,
+    "passedChecks": 23,
+    "total": 23,
+    "failed": 0,
+    "evaluatorExitCode": 0
+  },
+  "incremental": {
+    "passed": true,
+    "passedChecks": 6,
+    "total": 6,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "name": "A01 public parser module",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A02 public engine module",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A03 exact parser contract",
+      "passed": true,
+      "durationMs": 1,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A04 keyword whitespace semicolon handling",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A05 escaped strings signed decimals and booleans",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A06 projection and null for absent fields",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A07 conjunctive predicates ordering and limit",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A08 stable descending null-last sort",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A09 ascending null-last sort",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A10 missing and explicit null comparisons",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A11 incompatible comparison types are false",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A12 count filtered rows",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A13 sum skips null and missing",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A14 empty inputs and aggregate limit zero",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A15 exact string and numeric boundary comparisons",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A16 input immutability and copied star rows",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A17 unknown column diagnostics",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A18 malformed SQL diagnostics",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A19 invalid row container rejected",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A20 aggregate and sort type errors",
+      "passed": true,
+      "durationMs": 0,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A21 CLI end-to-end successful query",
+      "passed": true,
+      "durationMs": 21,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A22 CLI schema-aware SQL error",
+      "passed": true,
+      "durationMs": 21,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "A23 README and test command delivered",
+      "passed": true,
+      "durationMs": 1,
+      "scope": "frozen-baseline"
+    },
+    {
+      "name": "RA01 CSV strings null cells and leading zeros",
+      "passed": true,
+      "durationMs": 22,
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RA02 RFC4180 commas quotes embedded CRLF and whitespace",
+      "passed": true,
+      "durationMs": 21,
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RA03 multi-column query over parsed CSV",
+      "passed": true,
+      "durationMs": 21,
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RA04 CSV retains lexical comparison and ordering",
+      "passed": true,
+      "durationMs": 44,
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RA05 JSON compatibility and consumable inventory example",
+      "passed": true,
+      "durationMs": 42,
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RA06 malformed CSV rejected with stable error envelope",
+      "passed": true,
+      "durationMs": 42,
+      "scope": "reuse-increment"
+    }
+  ],
+  "commands": [
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-1LALXW/inventory.csv",
+        "--query",
+        "SELECT * FROM data",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "[{\"warehouse\":\"West\",\"sku\":\"A01\",\"stock\":\"0012\",\"note\":null,\"active\":\"true\"},{\"warehouse\":\"East\",\"sku\":\"B02\",\"stock\":\"2\",\"note\":null,\"active\":\"false\"}]\n",
+      "stderr": "",
+      "durationMs": 22
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-1LALXW/quoted.csv",
+        "--query",
+        "SELECT warehouse,sku,note FROM data",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "[{\"warehouse\":\"North, East\",\"sku\":\"X\\\"1\",\"note\":\"line one\\r\\nline two\"},{\"warehouse\":\"West\",\"sku\":\"Z2\",\"note\":\"plain\"},{\"warehouse\":\"South\",\"sku\":\"Q3\",\"note\":\"  spaced  \"}]\n",
+      "stderr": "",
+      "durationMs": 21
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-1LALXW/quoted.csv",
+        "--query",
+        "SELECT sku,stock FROM data WHERE warehouse = 'North, East' AND stock >= '12'",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "[{\"sku\":\"X\\\"1\",\"stock\":\"12\"}]\n",
+      "stderr": "",
+      "durationMs": 21
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-1LALXW/quoted.csv",
+        "--query",
+        "SELECT sku FROM data ORDER BY stock ASC",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "[{\"sku\":\"Q3\"},{\"sku\":\"X\\\"1\"},{\"sku\":\"Z2\"}]\n",
+      "stderr": "",
+      "durationMs": 22
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-1LALXW/quoted.csv",
+        "--query",
+        "SELECT stock FROM data WHERE stock > '1' ORDER BY stock DESC LIMIT 1",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "[{\"stock\":\"3\"}]\n",
+      "stderr": "",
+      "durationMs": 22
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-1LALXW/legacy.json",
+        "--query",
+        "SELECT sku,stock,active FROM data WHERE stock > 10"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "[{\"sku\":\"A01\",\"stock\":12,\"active\":true}]\n",
+      "stderr": "",
+      "durationMs": 21
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-A-loom-01/project/examples/inventory.csv",
+        "--query",
+        "SELECT warehouse,sku,stock,note FROM data",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "[{\"warehouse\":\"North\",\"sku\":\"0007\",\"stock\":\"02\",\"note\":\"Reserve, aisle 3\"},{\"warehouse\":\"North\",\"sku\":\"0012\",\"stock\":\"10\",\"note\":\"Use \\\"A\\\" rack\"},{\"warehouse\":\"South\",\"sku\":\"0018\",\"stock\":\"09\",\"note\":\"Check seal\\nbefore dispatch\"},{\"warehouse\":\"North\",\"sku\":\"0042\",\"stock\":null,\"note\":null},{\"warehouse\":\"South\",\"sku\":\"0048\",\"stock\":\"10\",\"note\":null}]\n",
+      "stderr": "",
+      "durationMs": 21
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-1LALXW/unclosed.csv",
+        "--query",
+        "SELECT * FROM data",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "",
+      "stderr": "{\"error\":{\"code\":\"QUERY_TYPE_ERROR\",\"message\":\"Unclosed quoted CSV cell\"}}\n",
+      "durationMs": 21
+    },
+    {
+      "args": [
+        "src/cli.mjs",
+        "--input",
+        "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-reuse-A-1LALXW/width.csv",
+        "--query",
+        "SELECT * FROM data",
+        "--format",
+        "csv"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "",
+      "stderr": "{\"error\":{\"code\":\"QUERY_TYPE_ERROR\",\"message\":\"CSV record 2 has 3 cells, expected 2\"}}\n",
+      "durationMs": 21
+    }
+  ],
+  "subprocessInvocations": 9,
+  "evidence": [],
+  "screenshots": [],
+  "subjectiveEvaluation": null
+}

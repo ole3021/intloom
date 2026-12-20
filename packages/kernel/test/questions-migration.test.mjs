@@ -4,7 +4,8 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { RunStateGapError, startServer } from "../dist/index.js";
+import { startServer } from "../dist/diagnostics.js";
+import { RunStateGapError } from "../dist/index.js";
 import {
   executionSchema,
   historyMaterialsSchema,

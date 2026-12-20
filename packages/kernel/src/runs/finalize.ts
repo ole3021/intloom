@@ -1,5 +1,4 @@
 import { rm } from "node:fs/promises";
-import type { CompiledLoom } from "@intloom/loom-sdk/framework";
 import type { KernelData } from "../data.ts";
 import type { CompleteExe, ExeResult } from "../executions/contracts.ts";
 import { errorMessage } from "../executions/process/protocol.ts";
@@ -24,7 +23,11 @@ export async function finalizeInterrupted(
         details: { runId: run.runId, stage: "finalization" },
       },
     );
-  const entry = run.entryExeId ? await data.getExe(run.entryExeId) : undefined;
+  // An EXE is the delivery only for an entry without an output adapter.
+  let delivered: CompleteExe | undefined;
+  if (run.entryOutput === undefined && run.entryExeId)
+    delivered = (await data.getExe(run.entryExeId))?.completion;
+  else if (run.entryOutput !== "pending") delivered = run.entryOutput;
   const reason = records.cancellationReason(run);
   const workflow = run.workflow;
   const committed =
@@ -37,7 +40,7 @@ export async function finalizeInterrupted(
           status: "cancelled",
           error: toErrorData(new LoomError("cancelled", reason)),
         }
-      : (entry?.completion?.result ??
+      : (delivered?.result ??
         (committed
           ? { status: "succeeded" }
           : {
@@ -49,34 +52,48 @@ export async function finalizeInterrupted(
                 ),
               ),
             }));
-  return finalizeRun(
-    data,
-    records,
-    run.runId,
-    outputs,
-    conclusion,
-    run.cleanupFailures,
-    undefined,
-    conclusion.status === "succeeded" ? entry?.completion?.value : undefined,
-  );
+  return finalizeRun(data, records, run.runId, {
+    declaredOutputs: outputs,
+    completion:
+      conclusion.status === "succeeded" && delivered
+        ? delivered
+        : { result: conclusion },
+    failures: run.cleanupFailures,
+  });
 }
 
 export async function finalizeRun(
   data: KernelData,
   records: RunRecords,
   runId: string,
-  declaredOutputs: CompiledLoom["output"] | undefined,
-  conclusion: ExeResult,
-  failures: readonly CleanupFailure[] = [],
-  completion?: CompleteExe,
-  rawValue = completion?.value,
+  {
+    declaredOutputs,
+    completion,
+    failures,
+    activeExeId,
+  }: {
+    declaredOutputs: RunRecord["declaredOutputs"];
+    completion: CompleteExe;
+    failures: readonly CleanupFailure[];
+    activeExeId?: string | undefined;
+  },
 ): Promise<RunResult> {
-  records.update(runId, { type: "phase", data: { phase: "finalizing" } });
   const cleanupFailures = [...failures];
   const run = records.require(runId);
-  if (completion && run.entryExeId) {
-    records.completeExe(runId, run.entryExeId, completion);
-  }
+  const { result: conclusion, value: rawValue } = completion;
+  records.update(
+    runId,
+    { type: "phase", data: { phase: "finalizing" } },
+    run.entryOutput === "pending"
+      ? {
+          entryOutput: {
+            result: conclusion,
+            ...(rawValue === undefined ? {} : { value: rawValue }),
+          },
+        }
+      : undefined,
+  );
+  if (activeExeId) records.completeExe(runId, activeExeId, completion);
   try {
     await rm(run.tempDir, { recursive: true, force: true });
   } catch (error) {

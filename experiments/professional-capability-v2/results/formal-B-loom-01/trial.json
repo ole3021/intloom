@@ -1,0 +1,145 @@
+{
+  "id": "formal-B-loom-01",
+  "case_id": "B",
+  "group_id": "loom",
+  "repetition": 1,
+  "execution_type": "real_model",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T15:49:28.984Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-B-loom-01/project",
+  "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-loom",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 1,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": {
+    "injected": true,
+    "kind": "SIGKILL_live_processes",
+    "at": "2026-12-10T16:01:11.400Z",
+    "killed": [
+      {
+        "pid": 90337,
+        "group": true,
+        "sent": true
+      },
+      {
+        "pid": 90384,
+        "group": false,
+        "sent": true
+      },
+      {
+        "pid": 4852,
+        "group": true,
+        "sent": true
+      }
+    ],
+    "run_id": "a8f468b8-e996-43ed-a344-a6030978b4b6",
+    "stop_proof": [
+      {
+        "pid": 90337,
+        "group": true,
+        "absent": true
+      },
+      {
+        "pid": 4855,
+        "group": false,
+        "absent": true
+      },
+      {
+        "pid": 90384,
+        "group": false,
+        "absent": true
+      },
+      {
+        "pid": 4852,
+        "group": true,
+        "absent": true
+      }
+    ],
+    "runtime_resumed": true,
+    "independently_verified": true
+  },
+  "execution_duration_ms": 1832243,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "kernel_run_id": "a8f468b8-e996-43ed-a344-a6030978b4b6",
+  "kernel_status": {
+    "status": "ready",
+    "outcome": {
+      "runId": "a8f468b8-e996-43ed-a344-a6030978b4b6",
+      "workDir": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-B-loom-01/project",
+      "status": {
+        "kind": "ended",
+        "reason": "completed"
+      },
+      "value": {
+        "case_id": "B",
+        "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-B-loom-01/project",
+        "phase": "hardening",
+        "completed_phases": [
+          "advanced",
+          "foundation",
+          "hardening",
+          "initializer"
+        ],
+        "internal_acceptance": {
+          "passed": true,
+          "exit_code": 0
+        }
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      }
+    }
+  },
+  "acceptance": {
+    "kind": "independent_blackbox",
+    "passed": true,
+    "passed_checks": 24,
+    "total_checks": 24,
+    "failed_checks": 0,
+    "evaluator_exit": 0
+  },
+  "agent_reported": {
+    "agentReportedSuccess": true,
+    "testsRun": [
+      "Before edits on Node v26.13.0, ./init.sh exited 0 and npm test passed all 27 inherited tests.",
+      "Independent CLI walkthrough before and after the fix, each with 54 child processes across two persistent stores. Verified all six actions, exact envelopes and exit codes, malformed input, dependency errors, blocked reopening, rollback, corrupt store preservation, export/import and ID allocation after deletion.",
+      "Reproduced STORE_ERROR on valid long filenames and deep store paths. After the fix, add and export passed at a 255-byte filename and a deeply nested store path.",
+      "Final npm test passed all 28 regression tests with zero skips, including atomic replacement, concurrent writers and interrupted writes.",
+      "Five interrupted writers followed by 80 concurrent CLI adds in batches of 16 retained all expected titles and consecutive IDs. Export returned nextId 81.",
+      "Clean workspace copy without node_modules passed ./init.sh, all 28 tests, all nine README commands, export comparison and the restored store's next allocation under the network-restricted sandbox."
+    ],
+    "knownLimitations": [
+      "Writer coordination assumes a local filesystem and writers on one host using the same CLI version. If an interrupted writer's process ID has been reassigned, another writer can time out until that process exits.",
+      "Import requests must fit the host operating system's command-line argument limit."
+    ]
+  },
+  "internal_acceptance": {
+    "code": 0,
+    "stdout": "✔ the handoff checklist has uniquely identified, checkable features (9.184959ms)\n✔ list and export see an empty database at a missing path (481.004541ms)\n✔ separate processes create, edit, list and delete an issue without reusing its ID (815.905583ms)\n✔ malformed request JSON produces an INVALID_INPUT envelope (88.27725ms)\n✔ an invalid import preserves existing store bytes and counter (538.963667ms)\n✔ a completed dependent prevents reopening its prerequisite (890.299709ms)\n✔ a mutation reports CORRUPT_STORE and preserves invalid JSON (112.260417ms)\n✔ a missing store stays absent on list, then add, update and delete survive restarts (1303.18275ms)\n✔ IDs increase after deleting the highest ID and after emptying the tracker (4961.966958ms)\n✔ title bounds apply after trimming on add and update (1749.53925ms)\n✔ every status and priority works on add and update and invalid values are rejected (1529.122083ms)\n✔ invalid requests preserve stored bytes and leave the next ID available (1067.842667ms)\n✔ absent and deleted mutation targets return NOT_FOUND (243.661667ms)\n✔ list combines status, priority and case-insensitive title filters (575.44925ms)\n✔ list orders stored IDs numerically across four and five digits (101.919166ms)\n✔ self-edges and indirect cycles fail without consuming an ID or changing the graph (2828.323875ms)\n✔ edits change dependency links and deleting a prerequisite requires releasing every reference (3396.24425ms)\n✔ blocked follows current prerequisite statuses, including prerequisites outside the list filters (2854.795ms)\n✔ import replaces the store, resolves forward references and restores the requested counter (1190.661208ms)\n✔ list sorts an unordered import numerically and derives blocked from its full graph (329.733375ms)\n✔ export and import round-trip the core issues and the ID reserved after a deletion (1417.34725ms)\n✔ import validates every field and the future counter before replacing any bytes (5864.160334ms)\n✔ invalid imported graphs preserve the destination and report the specific broken invariant (647.591792ms)\n✔ writers accept a full-length filename and a deeply nested store path (593.649542ms)\n✔ an open file sees the old snapshot across an atomic update (337.761ms)\n✔ invalid JSON and inconsistent stored records survive rejected reads and writes byte for byte (5271.796125ms)\n✔ concurrent CLI writers retain each issue and allocate distinct contiguous IDs (612.24275ms)\n✔ competing writers recover after process termination without losing the original snapshot (499.805375ms)\nℹ tests 28\nℹ suites 0\nℹ pass 28\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 11739.610167\n",
+    "stderr": ""
+  },
+  "duration_ms": 1834128,
+  "finished_at": "2026-12-10T16:20:03.112Z",
+  "completed_agent_sessions": 4,
+  "started_agent_sessions": 5,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 4045948,
+    "cached_input_tokens": 3921664,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 62562,
+    "reasoning_output_tokens": 24598
+  },
+  "token_usage_completeness": "partial_interrupted_session_usage_unknown",
+  "tool_calls": 139
+}

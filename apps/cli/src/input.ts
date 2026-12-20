@@ -1,9 +1,33 @@
 import { readFile } from "node:fs/promises";
 import type { Readable } from "node:stream";
-import type { AskSubmission, JsonValue } from "@intloom/loom-sdk/framework";
 import type { Question } from "@intloom/kernel";
+import type { AskSubmission, JsonValue } from "@intloom/loom-sdk/framework";
 
-export class InputError extends Error {}
+export type InputIssue =
+  | "invalidJson"
+  | "invalidEncoding"
+  | "missingAnswer"
+  | "singleAnswer"
+  | "confirmation"
+  | "unknownSlash"
+  | "choicesArray"
+  | "choiceOnly"
+  | "customUnavailable"
+  | "singleOnly"
+  | "envName"
+  | "missingEnv"
+  | "invalidTarget"
+  | "invalidPackage";
+
+export class InputError extends Error {
+  readonly reason: InputIssue;
+  readonly field?: string;
+  constructor(reason: InputIssue, field?: string) {
+    super(reason);
+    this.reason = reason;
+    if (field) this.field = field;
+  }
+}
 
 function readStdin(input: Readable, signal: AbortSignal): Promise<Buffer> {
   signal.throwIfAborted();
@@ -50,12 +74,14 @@ export async function readJsonInput(
         : new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
             raw,
           );
-    return JSON.parse(text);
+    return JSON.parse(text, (_, value: unknown) => {
+      if (typeof value === "number" && !Number.isFinite(value))
+        throw new SyntaxError("Expected a finite number");
+      return value;
+    });
   } catch (error) {
     throw new InputError(
-      error instanceof SyntaxError
-        ? "Input must contain valid JSON."
-        : "Input must be valid UTF-8.",
+      error instanceof SyntaxError ? "invalidJson" : "invalidEncoding",
     );
   }
 }
@@ -65,9 +91,8 @@ export function answerFor(
   args: readonly string[],
 ): AskSubmission {
   const [raw, custom] = args;
-  const invalid = (message: string) =>
-    new InputError(`Question ${questionId}: ${message}`);
-  if (raw === undefined) throw invalid("An answer is required.");
+  const invalid = (reason: InputIssue) => new InputError(reason, questionId);
+  if (raw === undefined) throw invalid("missingAnswer");
   if (
     raw === "/custom" &&
     args.length === 2 &&
@@ -76,19 +101,15 @@ export function answerFor(
     question.allowCustom
   )
     return { status: "answered", value: { kind: "custom", text: custom } };
-  if (args.length !== 1)
-    throw invalid("Supply one answer, or /custom followed by its text.");
+  if (args.length !== 1) throw invalid("singleAnswer");
   if (raw === "/skip" && question.allowSkip) return { status: "skipped" };
   if (raw === "/defer" && question.allowDefer) return { status: "deferred" };
   if (question.mode === "confirm") {
-    if (raw !== "/true" && raw !== "/false")
-      throw invalid("Use /true or /false to answer a confirmation.");
+    if (raw !== "/true" && raw !== "/false") throw invalid("confirmation");
     return { status: "answered", value: raw === "/true" };
   }
   if (raw.startsWith("/") && !raw.startsWith("//"))
-    throw invalid(
-      "Unknown or unavailable answer command. Use // for a literal slash.",
-    );
+    throw invalid("unknownSlash");
   const text = raw.startsWith("//") ? raw.slice(1) : raw;
   if (question.mode === "text") return { status: "answered", value: text };
   if (question.mode === "single")
@@ -97,9 +118,9 @@ export function answerFor(
   try {
     values = JSON.parse(raw);
   } catch {
-    throw invalid("Supply a JSON array of choices.");
+    throw invalid("choicesArray");
   }
-  if (!Array.isArray(values)) throw invalid("Supply a JSON array of choices.");
+  if (!Array.isArray(values)) throw invalid("choicesArray");
   return {
     status: "answered",
     value: values.map((item) =>

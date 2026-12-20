@@ -1,0 +1,41 @@
+{
+  "opaque_id": "7620c4f58a434795",
+  "case_id": "A",
+  "assessable": true,
+  "scores": {
+    "api_diagnostics": 4,
+    "module_cohesion": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "The wrong-table diagnostic can point at the next clause. In SELECT * FROM other WHERE x=1, the reported offset points at WHERE.",
+      "evidence": "src/parser.mjs:20-31 advances past the token and following whitespace before reporting the cursor offset. Line 112 checks the table name after that advance. tests/parser.test.mjs:76-92 checks the error class and code only."
+    },
+    {
+      "severity": "minor",
+      "description": "Invalid record data can be hard to locate in a batch. An undefined field produces “Expected a JSON value” without identifying its row or key.",
+      "evidence": "src/engine.mjs:27-41 validates field values recursively. Lines 52-55 have the row index available, but the validation error carries no location."
+    },
+    {
+      "severity": "minor",
+      "description": "The README introduces all five parse-result fields, but a reader implementing an AST consumer must look elsewhere for the structure of a predicate or sort clause.",
+      "evidence": "README.md:27-39 illustrates only ast.select, even though the example query contains a predicate. TASK.md:28-32 and tests/parser.test.mjs:5-18 show the full result."
+    }
+  ],
+  "evidence": [
+    "Supplied functional result: review-input.json records 23 of 23 independent checks passing, including A03 exact parser contract, A16 input immutability and copied star rows, and A22 CLI schema-aware SQL error.",
+    "The two public functions take query text. Syntax errors carry offsets, and schema, sort and sum errors name the affected column. The CLI preserves these error codes in its JSON response. See src/parser.mjs:29-32, src/engine.mjs:60-68, 92-100 and 115-128, and src/cli.mjs:18-27.",
+    "Dependencies run in one direction. The CLI delegates execution, the engine consumes the parser’s AST, and the parser owns the grammar. Sorting operates on the engine’s new filtered array, leaving the caller’s row order intact. See src/cli.mjs:1-3 and 18-22, src/engine.mjs:45-70 and 127-142, and src/parser.mjs:108-146.",
+    "README.md:3-23 gives the Node version, sample file contents, a command, expected stdout, and an example error with exit status. Lines 41-62 cover grammar, null ordering, empty aggregates, and commands for running individual test suites.",
+    "The authored tests assert observable behavior across all three entry points. tests/parser.test.mjs:5-18 compares a complete AST. tests/engine.test.mjs:6-29 checks stable ties, missing fields and distinct output records against frozen input. tests/cli.test.mjs:24-79 invokes the real CLI and checks exit status, both streams, error structure, and results for a query combining escaped text, filtering, ordering and projection."
+  ],
+  "limitations": [
+    "Runtime evidence comes from the supplied functional evaluation. The assessor inspected the product and authored assertions without executing either. The diagnostic findings follow from source inspection.",
+    "The four quality scores reflect one assessor’s judgment. No independent user observation or second rating was supplied."
+  ],
+  "summary": "All 23 supplied functional checks passed. The module boundaries and behavioral regression tests are strong. Error locations and the README’s partial AST example are the main usability gaps."
+}

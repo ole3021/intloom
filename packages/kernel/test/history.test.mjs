@@ -1,3 +1,4 @@
+import { downgradeToV13 } from "./fixtures/legacy-data.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { rename } from "node:fs/promises";
@@ -5,7 +6,9 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { openKernelData } from "../dist/data.js";
-import { startServer } from "../dist/index.js";
+import { startServer } from "../dist/diagnostics.js";
+import { buildsDirectory } from "../dist/paths.js";
+import { applicationOperations } from "../dist/operations.js";
 import { openDataResources } from "../dist/data.js";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
@@ -38,6 +41,19 @@ test("continuing a failed Agent Step links both attempts and preserves the compl
   assert.equal((await kernel.waitRun(runId)).execution.status, "succeeded");
   const events = await kernel.listHistory(runId);
   const { entries: executions } = await kernel.listExes({ runId });
+  const { dispatch } = applicationOperations(kernel, () => {});
+  const { execution } = await dispatch("historyDetail", {
+    runId,
+    exeId: executions[1].exeId,
+  });
+  assert.equal(execution.completion.agent.usage.outputTokens, 0);
+  assert.equal(execution.completion.agent.usage.totalTokens, 600);
+  const { entries: matches } = await dispatch("runs", { text: "new draft" });
+  assert.equal(matches[0].hits[0].source, "result");
+  assert.equal(
+    matches[0].hits[0].excerpt,
+    JSON.stringify({ text: "new draft" }),
+  );
   await kernel.stop();
   const data = await openKernelData({ dataDir });
   try {
@@ -306,6 +322,7 @@ test("interruption between committed and unstarted Steps resumes from the checkp
     db.prepare(
       "UPDATE run_events SET record = json_remove(record,'$.history') WHERE run_id = ?",
     ).run(ids[1]);
+    downgradeToV13(db);
     // A v9 database may still contain the old catalog and a Run bound to one of its directories.
     db.exec(`CREATE TABLE installations (name TEXT, version TEXT, record TEXT, PRIMARY KEY (name, version)) STRICT;
       ALTER TABLE runs DROP COLUMN process_tracking; DROP TABLE settings; DROP INDEX state_update_fact; ALTER TABLE run_state_updates DROP COLUMN history_id; PRAGMA user_version = 9`);
@@ -321,7 +338,7 @@ test("interruption between committed and unstarted Steps resumes from the checkp
   const reopened = await startServer({ dataDir });
   const reader = await openKernelData({ dataDir });
   try {
-    const directory = loom.directory;
+    const directory = join(buildsDirectory(dataDir), loom.installationId);
     const upgraded = new DatabaseSync(join(dataDir, "system.sqlite"), {
       readOnly: true,
     });
@@ -349,7 +366,7 @@ test("interruption between committed and unstarted Steps resumes from the checkp
     const before = await reopened.getRunState(ids[0]);
     await assert.rejects(
       reopened.resumeRun(ids[0], { processesStopped: true }),
-      { code: "ENOENT" },
+      { type: "load", message: /original Workflow build/ },
     );
     assert.deepEqual(await reopened.getRunState(ids[0]), before);
     await rename(`${directory}-moved`, directory);

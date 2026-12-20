@@ -25,39 +25,36 @@
   --site-spacing-09: 48px;
   --site-spacing-10: 64px;
   --site-spacing-11: 80px;
-  --site-text-display: clamp(2.5rem, 6vw, 6rem);
-  --site-text-section: clamp(2rem, 4.2vw, 4.25rem);
-  --site-text-title: clamp(1.375rem, 2.25vw, 2.125rem);
-  --site-text-lead: clamp(1.125rem, 1.5vw, 1.25rem);
-  --site-text-body: clamp(1rem, 1.3vw, 1.125rem);
-  --site-text-control: 1rem;
+  --site-text-display: clamp(2.5rem, 6.6cqi, 5rem);
+  --site-text-section: clamp(1.875rem, 3.8vw, 3rem);
+  --site-text-title: clamp(1.25rem, 2.25vw, 1.625rem);
+  --site-text-lead: 1.125rem;
+  --site-text-body: 1rem;
+  --site-text-nav: 0.875rem;
   --site-text-note: 0.875rem;
   --site-text-label: 0.75rem;
-  --site-text-caption: 0.75rem;
-  --site-text-nav: 0.875rem;
   --site-weight-normal: 400;
   --site-weight-heading: 500;
   --site-weight-emphasis: 600;
-  --site-weight-strong: 700;
-  --site-leading-body: 1.75;
+  --site-leading-body: 1.65;
   --site-leading-heading: 1.12;
   --site-type-label:
     var(--site-weight-emphasis) var(--site-text-label) / 1.333333
     var(--site-font-mono);
   --site-type-control:
-    var(--site-weight-normal) 0.875rem / 1.285714 var(--site-font-mono);
+    var(--site-weight-normal) var(--site-text-nav) / 1.3 var(--site-font-mono);
   --site-type-note:
     var(--site-weight-normal) var(--site-text-note) / 1.7 var(--site-font-mono);
   --site-type-code:
     var(--site-weight-normal) var(--site-text-note) / 1.75 var(--site-font-mono);
-  --site-header-height: 44px;
-  --site-section-space: clamp(2.5rem, 5vw, 5rem);
-  --site-column-gap: clamp(1.5rem, 4vw, 4rem);
+  --site-control-size: 44px;
+  --site-header-height: var(--site-control-size);
+  --site-section-space: clamp(2rem, 4vw, 3.5rem);
+  --site-column-gap: clamp(1.5rem, 3.5vw, 3rem);
   --site-panel-inset: clamp(1rem, 2.25vw, 2rem);
-  --site-notice-height: var(--site-spacing-07);
   --site-ticker-height: 56px;
   --site-rail-width: var(--site-spacing-06);
-  --site-section-inset: var(--site-spacing-10);
+  --site-section-inset: clamp(1rem, 2.2vw, 2.25rem);
   --site-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
 }
@@ -100,48 +97,34 @@
   --text: var(--site-color-text);
   --surface: var(--site-color-surface);
   --rule: var(--site-color-border);
-  --gutter: clamp(14px, 2.2vw, 36px);
+  --section-columns: minmax(0, 5fr) minmax(0, 6fr);
   --notice-height: 30px;
 }
-@media (max-width: 640px) {
-  :root {
-    --site-header-height: 88px;
-  }
-}
-@media (max-width: 520px) {
-  .home-frame {
-    --gutter: var(--site-spacing-05);
-  }
-}
-
 @media (min-width: 1700px) {
   :root {
     --site-rail-width: var(--site-spacing-08);
-    --site-section-inset: var(--site-spacing-11);
   }
 }
 @media (max-width: 1100px) {
   :root {
     --site-rail-width: var(--site-spacing-05);
-    --site-section-inset: var(--site-spacing-07);
   }
 }
 @media (max-width: 760px) {
   :root {
-    --site-text-display: clamp(2rem, 7.5vw, 3.5rem);
-    --site-text-control: 0.9375rem;
     --site-text-note: 0.8125rem;
-    --site-text-label: 0.75rem;
-    --site-text-caption: 0.6875rem;
     --site-rail-width: var(--site-spacing-04);
-    --site-section-inset: var(--site-spacing-06);
+  }
+}
+@media (max-width: 640px) {
+  :root {
+    --site-header-height: calc(2 * var(--site-control-size));
+    --site-text-nav: 0.8125rem;
+    --site-text-lead: 1.0625rem;
   }
 }
 @media (max-width: 480px) {
   :root {
-    --site-text-display: clamp(1.75rem, 9.5vw, 2.875rem);
-    --site-text-nav: 0.8125rem;
     --site-rail-width: var(--site-spacing-03);
-    --site-section-inset: var(--site-spacing-05);
   }
 }

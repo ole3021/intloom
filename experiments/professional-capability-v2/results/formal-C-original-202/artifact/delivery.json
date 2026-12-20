@@ -1,0 +1,13 @@
+{
+  "agentReportedSuccess": true,
+  "testsRun": [
+    "Before the fix, node --test tests/controller.test.mjs reproduced the reported failure. Clicking Edit on the open task reset all five modified fields.",
+    "After the fix, npm test on Node.js v26.13.0 passed all 20 tests.",
+    "The Node controller saved an estimate of 6.5 h for Review notes (Mei, 2026-W50, active) under its original ID. During a second edit, clicking Edit again preserved the title “Draft revision”, assignee Sam, week 2026-W51, estimate 7.25 and status done. Cancel kept the saved task at 6.5 h, returned focus to its Edit button and restored the new-task draft with the exact title “  Unsubmitted draft  ”, assignee Sam, week 2026-W51, estimate 4.5 and status active.",
+    "With search “rEVieW”, assignee Mei and status active, the only visible row was Review notes at 6.5 h. Loads before and after filtering were Alex 24/24 h, Mei 6.5/20 h, Sam 0/16 h and team 30.5/60 h.",
+    "The Node controller set the download filename to weekcraft-2026-W50.csv. The export Blob contained the following CSV with CRLF record separators:\nid,title,assignee,week,estimate,status\r\nb38bb385-44cd-4f75-9923-bcbc229616ca,Design review,Alex,2026-W50,24,planned\r\n29a82f3c-752d-4faf-b140-c1c3e41ed5e4,Review notes,Mei,2026-W50,6.5,active\r\n3474a378-79c7-4043-b41c-24c590ff47bc,Review backlog,Alex,2026-W50,24,done"
+  ],
+  "knownLimitations": [
+    "Browser capture is managed by the parent harness. The evaluator reports existing captures for creation, reload, overload and the 390px layout. Acceptance still requires parent-browser observations of the saved estimate and cancelled edit, visible rows and capacity totals under combined filters, and the downloaded CSV filename and contents. This correction session exercised those interactions through Node controller tests with in-memory controls."
+  ]
+}

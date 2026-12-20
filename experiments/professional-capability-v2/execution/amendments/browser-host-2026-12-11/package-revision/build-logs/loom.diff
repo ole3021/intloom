@@ -1,0 +1,69 @@
+--- /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision/pristine/loom/loom.json	1985-10-26 16:15:00
++++ /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision/source/loom/loom.json	2026-12-11 00:57:33
+@@ -12,7 +12,7 @@
+   ],
+   "package": {
+     "name": "@professional-v2/planner-generator-evaluator-loom",
+-    "version": "1.0.0"
++    "version": "1.0.1"
+   },
+   "entry": {
+     "module": "./src/main.js",
+@@ -24,4 +24,4 @@
+     "export": "inputSchema"
+   },
+   "skills": []
+-}
++}
+\ No newline at end of file
+--- /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision/pristine/loom/package.json	1985-10-26 16:15:00
++++ /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision/source/loom/package.json	2026-12-11 00:57:33
+@@ -1,6 +1,6 @@
+ {
+   "name": "@professional-v2/planner-generator-evaluator-loom",
+-  "version": "1.0.0",
++  "version": "1.0.1",
+   "type": "module",
+   "dependencies": {
+     "playwright-core": "1.65.2",
+@@ -20,4 +20,4 @@
+     },
+     "./loom.json": "./loom.json"
+   }
+-}
++}
+\ No newline at end of file
+--- /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision/pristine/loom/resources/harness/main.mjs	1985-10-26 16:15:00
++++ /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision/source/loom/resources/harness/main.mjs	2026-12-11 00:57:33
+@@ -35,6 +35,7 @@
+ }
+ async function nextName(logs,role){const files=await readdir(logs);return `${role}-${files.filter(f=>f.startsWith(role+'-')&&f.endsWith('.started.json')).length+1}`;}
+ async function invoke(input,role,prompt,cwd=input.workspace,images=[]){
++  if(input.caseId==='C')prompt+="\n\nCase C execution environment (identical host support for every role): The parent Node.js harness manages browser capture using the installed Brave browser. After generation and each correction, the Evaluator receives those screenshots and observations. This nested workspace-write session has no supported interactive browser launcher. Use Node.js for local software tests. Do not launch Python ctypes, JXA, WebKit bridges or additional browser processes from this nested session, retry browser startup crashes, or change sandbox, approval or browser security settings. State missing interaction evidence as a limitation; do not claim unexecuted tests passed or infer a product defect solely from unavailable tooling. Preserve the task, role handoffs and acceptance requirements.";
+   const name=await nextName(input.logs,role);
+   await appendFile(path.join(input.logs,'phases.jsonl'),JSON.stringify({role,name,event:'start',at:new Date().toISOString()})+'\n');
+   const result=await agent({cwd,prompt,logs:input.logs,name,model:input.model,effort:input.effort,images});
+--- /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision/pristine/loom/resources/harness/visual.mjs	1985-10-26 16:15:00
++++ /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/execution/amendments/browser-host-2026-12-11/package-revision/source/loom/resources/harness/visual.mjs	2026-12-11 00:57:33
+@@ -8,7 +8,7 @@
+   const server=createServer(async(req,res)=>{
+     const file=path.resolve(workspace,'.'+decodeURIComponent((req.url??'/').split('?')[0]==='/'?'/index.html':req.url.split('?')[0]));
+     if(file!==workspace&&!file.startsWith(workspace+path.sep)){res.writeHead(403).end();return;}
+-    try{const data=await readFile(file);res.setHeader('Content-Type',({'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json'})[path.extname(file)]??'application/octet-stream');res.end(data);}catch{res.writeHead(404).end();}
++    try{const data=await readFile(file);res.setHeader('Content-Type',({'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.avif':'image/avif','.ico':'image/x-icon','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.otf':'font/otf'})[path.extname(file).toLowerCase()]??'application/octet-stream');res.end(data);}catch{res.writeHead(404).end();}
+   });
+   await new Promise(r=>server.listen(0,'127.0.0.1',r));
+   let browser;const observations=[],screenshots=[];
+@@ -24,9 +24,12 @@
+       await page.getByTestId('week-input').fill('2026-W50');
+       await page.getByTestId('estimate-input').fill('30');
+       await page.getByTestId('status-input').selectOption('active');
++      const beforeSave=await page.evaluate(()=>JSON.stringify(Object.keys(localStorage).sort().map(key=>[key,localStorage.getItem(key)])));
+       await page.getByTestId('save-task').click();
++      await page.waitForFunction(before=>{const stored=JSON.stringify(Object.keys(localStorage).sort().map(key=>[key,localStorage.getItem(key)])),cards=document.querySelectorAll('[data-testid="task-card"]'),capacity=document.querySelector('[data-testid="capacity-Alex"]');return stored!==before&&cards.length===1&&cards[0].textContent.includes('Release readiness')&&capacity?.getAttribute('data-load')==='30'&&capacity?.getAttribute('data-overloaded')==='true';},beforeSave,{timeout:5000});
+       observations.push({type:'create_task',visible_tasks:await page.getByTestId('task-card').count(),alex_load:await page.getByTestId('capacity-Alex').getAttribute('data-load'),alex_overloaded:await page.getByTestId('capacity-Alex').getAttribute('data-overloaded')});
+       await page.reload({waitUntil:'networkidle'});
++      await page.waitForFunction(()=>{const cards=document.querySelectorAll('[data-testid="task-card"]'),capacity=document.querySelector('[data-testid="capacity-Alex"]');return cards.length===1&&cards[0].textContent.includes('Release readiness')&&capacity?.getAttribute('data-load')==='30'&&capacity?.getAttribute('data-overloaded')==='true';},null,{timeout:5000});
+       observations.push({type:'reload',visible_tasks:await page.getByTestId('task-card').count()});
+     }catch(error){observations.push({type:'interaction_error',message:error.message});}
+     const desktop=path.join(output,'desktop.png');await page.screenshot({path:desktop,fullPage:true});screenshots.push(desktop);

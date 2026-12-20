@@ -1,0 +1,11 @@
+{
+  "name": "@loom-experiments/nl-vendor-selection",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Compare first-year vendor costs and deliver an explicit recommendation or rejection from synthetic input data.",
+  "dependencies": {
+    "@intloom/loom-sdk": "0.6.0",
+    "zod": "4.6.7"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "evaluator-2-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T18:30:41.759Z",
+  "duration_ms": 137588,
+  "exit_code": 0,
+  "thread_id": "01a26138-cbc6-71d1-9c91-c2bce734f1ca",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 18,
+  "usage": {
+    "input_tokens": 370881,
+    "cached_input_tokens": 330624,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 4904,
+    "reasoning_output_tokens": 2191
+  },
+  "final": "[review-2.json](./review-2.json) records a visual score of **5/5**. Acceptance and the professional and usability scores remain pending because the supplied browser evidence omits editing, combined filtering, and CSV download.\n\nAll 24 regression tests passed. Independent Node checks found one minor defect: switching directly to another task’s edit form silently discards unsaved changes. Saved tasks remain intact.",
+  "errors": []
+}

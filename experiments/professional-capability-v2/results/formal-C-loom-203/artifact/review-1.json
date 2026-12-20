@@ -1,0 +1,25 @@
+{
+  "accepted": false,
+  "scores": {
+    "professional": null,
+    "visual": 4.75,
+    "usability": null
+  },
+  "defects": [
+    {
+      "severity": "minor",
+      "description": "Clicking Edit again on the task already being edited silently discards the current changes.",
+      "evidence": "A Node check invoked the shipped Edit handler, changed “Budget review” from 3 hours to “Budget review with finance” at 4.5 hours, then invoked Edit on the same row. The form immediately reverted to “Budget review” and 3 hours. In app.js, startEdit calls fillEditor(task) on each click. The separate regression for restoring a pending new-task draft on Cancel passed."
+    },
+    {
+      "severity": "minor",
+      "description": "The resting outlines of the white form fields are faint against the white editor, making the input areas harder to distinguish.",
+      "evidence": "The desktop and 390px captures show this most clearly around the title and estimate fields. The border color in styles.css is #cfd6cc, which has a contrast ratio of 1.48 to 1 against white. The visual score averages hierarchy and typography (5, the team total leads into labeled individual loads), spacing and alignment (5, the register and editor controls align), color and contrast (4, the overload text is clear but the field edges are faint), and desktop/mobile composition (5, both filter labels fit at 390px and the mobile Add a task link gives direct access to the stacked editor)."
+    }
+  ],
+  "requestedChanges": [
+    "When Edit is activated for the task already open, focus the existing editor and retain its current values. Cover a second click after changing the title and estimate.",
+    "Increase the contrast of the resting field outlines against the editor background so the full input areas are easier to see.",
+    "Complete the evidence in the parent browser capture. Edit a task, apply a title search plus assignee and status filters, and download the selected week's CSV. Record the visible task IDs and capacity before and after filtering, then inspect the downloaded filename and rows for a filtered-out task and the exclusion of another week's task. The supplied browser observations cover creation, Alex at 30 of 24 hours, persistence after reload, and a 390px layout without horizontal overflow. All 24 project tests passed. An independent Node check drove the shipped handlers through editing, combined filters, clearing filters, invalid input, rescheduling, deletion and CSV export. With the register filtered to zero rows, the Blob contained all three selected-week tasks, including a correctly escaped multiline title. Browser edit, filter and download observations are still missing, so the professional and usability scores remain null and acceptance is pending."
+  ]
+}

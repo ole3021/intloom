@@ -1,0 +1,3335 @@
+{
+  "generated_at": "2026-12-10T19:29:13.332Z",
+  "metrics_revision": "reporting-caveats-v3-executable-preserving-blind",
+  "authoritative_blind_cohort": "blind-v2",
+  "previous_blind_note": "The original blind/ cohort is retained but excluded by default because read-only copying erased executable bits. Use --blind-dir blind only for an explicitly labeled historical diagnostic.",
+  "incomplete_attempts": [],
+  "aborted_attempts": [
+    {
+      "id": "formal-C-original-01",
+      "case_id": "C",
+      "group_id": "original",
+      "repetition": 1,
+      "execution_type": "real_model",
+      "model": "gpt-6.2-astra",
+      "model_version": null,
+      "reasoning_effort": "xhigh",
+      "started_at": "2026-12-10T15:56:33.890Z",
+      "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-C-original-01/project",
+      "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-original",
+      "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+      "human_intervention": 0,
+      "retry_count": 0,
+      "phases": [],
+      "failure_reason": null,
+      "recovery": null,
+      "started_agent_sessions": 7,
+      "terminal_agent_metadata_records": 6,
+      "completed_agent_sessions": 6,
+      "completed_agent_turns": 6,
+      "zero_turn_terminal_sessions": 0,
+      "actual_model_request_count": null,
+      "token_usage": {
+        "input_tokens": 9242471,
+        "cached_input_tokens": 8989312,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 101277,
+        "reasoning_output_tokens": 32302
+      },
+      "token_usage_completeness": "partial_or_unavailable_cli_reported_usage",
+      "token_usage_field_coverage": {
+        "input_tokens": {
+          "reported_sessions": 6,
+          "fully_reported_sessions": 6,
+          "started_sessions": 7,
+          "unknown_sessions": 1,
+          "complete": false
+        },
+        "cached_input_tokens": {
+          "reported_sessions": 6,
+          "fully_reported_sessions": 6,
+          "started_sessions": 7,
+          "unknown_sessions": 1,
+          "complete": false
+        },
+        "cache_write_input_tokens": {
+          "reported_sessions": 6,
+          "fully_reported_sessions": 6,
+          "started_sessions": 7,
+          "unknown_sessions": 1,
+          "complete": false
+        },
+        "output_tokens": {
+          "reported_sessions": 6,
+          "fully_reported_sessions": 6,
+          "started_sessions": 7,
+          "unknown_sessions": 1,
+          "complete": false
+        },
+        "reasoning_output_tokens": {
+          "reported_sessions": 6,
+          "fully_reported_sessions": 6,
+          "started_sessions": 7,
+          "unknown_sessions": 1,
+          "complete": false
+        }
+      },
+      "token_usage_note": "Observed reported sums; missing session/field usage stays unknown. Cached input is included in input. See per-field coverage before comparing total costs.",
+      "tool_calls": 251,
+      "tool_calls_completeness": "partial_or_unavailable_observed_cli_events",
+      "observed_codex_session_union_ms": 2798710,
+      "all_session_spans_complete": false,
+      "session_metric_issues": [],
+      "abort": {
+        "at": "2026-12-10T16:49:06.143Z",
+        "reason": "User requested switching repeatedly crashing browser/Python tools; internal fresh Agent sessions repeatedly crashed Python ctypes/WebKit/JXA. Stop initial C attempts prospectively and replace with one uniform Node/Brave environment for all C formats.",
+        "formal_scheduler": 49149,
+        "stopped_trial_groups": [
+          207,
+          25316
+        ],
+        "trials": [
+          "formal-C-original-01",
+          "formal-C-skill-01"
+        ],
+        "classification": "aborted_environment_revision",
+        "preserve_failures": true,
+        "formal_ab_unchanged": true,
+        "reuse_b_left_running": true,
+        "id": "formal-C-original-01"
+      },
+      "professional_outcome": null,
+      "duration_until_abort_ms": 3152253,
+      "product_snapshot": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-original-01/artifact-at-abort",
+      "diagnostic_evaluation": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-original-01/aborted-diagnostic-evaluation.json",
+      "note": "Retained attempt stopped during the documented browser-host revision. Excluded from the completed revised-cohort quality average, included in attempted work and observed resource accounting."
+    },
+    {
+      "id": "formal-C-skill-01",
+      "case_id": "C",
+      "group_id": "skill",
+      "repetition": 1,
+      "execution_type": "real_model",
+      "model": "gpt-6.2-astra",
+      "model_version": null,
+      "reasoning_effort": "xhigh",
+      "started_at": "2026-12-10T16:20:03.222Z",
+      "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-C-skill-01/project",
+      "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-skill",
+      "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+      "human_intervention": 0,
+      "retry_count": 0,
+      "phases": [],
+      "failure_reason": null,
+      "recovery": null,
+      "started_agent_sessions": 5,
+      "terminal_agent_metadata_records": 4,
+      "completed_agent_sessions": 4,
+      "completed_agent_turns": 4,
+      "zero_turn_terminal_sessions": 0,
+      "actual_model_request_count": null,
+      "token_usage": {
+        "input_tokens": 5221393,
+        "cached_input_tokens": 5076096,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 63512,
+        "reasoning_output_tokens": 17513
+      },
+      "token_usage_completeness": "partial_or_unavailable_cli_reported_usage",
+      "token_usage_field_coverage": {
+        "input_tokens": {
+          "reported_sessions": 4,
+          "fully_reported_sessions": 4,
+          "started_sessions": 5,
+          "unknown_sessions": 1,
+          "complete": false
+        },
+        "cached_input_tokens": {
+          "reported_sessions": 4,
+          "fully_reported_sessions": 4,
+          "started_sessions": 5,
+          "unknown_sessions": 1,
+          "complete": false
+        },
+        "cache_write_input_tokens": {
+          "reported_sessions": 4,
+          "fully_reported_sessions": 4,
+          "started_sessions": 5,
+          "unknown_sessions": 1,
+          "complete": false
+        },
+        "output_tokens": {
+          "reported_sessions": 4,
+          "fully_reported_sessions": 4,
+          "started_sessions": 5,
+          "unknown_sessions": 1,
+          "complete": false
+        },
+        "reasoning_output_tokens": {
+          "reported_sessions": 4,
+          "fully_reported_sessions": 4,
+          "started_sessions": 5,
+          "unknown_sessions": 1,
+          "complete": false
+        }
+      },
+      "token_usage_note": "Observed reported sums; missing session/field usage stays unknown. Cached input is included in input. See per-field coverage before comparing total costs.",
+      "tool_calls": 136,
+      "tool_calls_completeness": "partial_or_unavailable_observed_cli_events",
+      "observed_codex_session_union_ms": 1733966,
+      "all_session_spans_complete": false,
+      "session_metric_issues": [],
+      "abort": {
+        "at": "2026-12-10T16:49:06.143Z",
+        "reason": "User requested switching repeatedly crashing browser/Python tools; internal fresh Agent sessions repeatedly crashed Python ctypes/WebKit/JXA. Stop initial C attempts prospectively and replace with one uniform Node/Brave environment for all C formats.",
+        "formal_scheduler": 49149,
+        "stopped_trial_groups": [
+          207,
+          25316
+        ],
+        "trials": [
+          "formal-C-original-01",
+          "formal-C-skill-01"
+        ],
+        "classification": "aborted_environment_revision",
+        "preserve_failures": true,
+        "formal_ab_unchanged": true,
+        "reuse_b_left_running": true,
+        "id": "formal-C-skill-01"
+      },
+      "professional_outcome": null,
+      "duration_until_abort_ms": 1742921,
+      "product_snapshot": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-skill-01/artifact-at-abort",
+      "diagnostic_evaluation": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-skill-01/aborted-diagnostic-evaluation.json",
+      "note": "Retained attempt stopped during the documented browser-host revision. Excluded from the completed revised-cohort quality average, included in attempted work and observed resource accounting."
+    },
+    {
+      "id": "reuse-C-original-01",
+      "case_id": "C",
+      "group_id": "original",
+      "repetition": 1,
+      "execution_type": "real_model_reuse",
+      "model": "gpt-6.2-astra",
+      "model_version": null,
+      "reasoning_effort": "xhigh",
+      "started_at": "2026-12-10T17:05:16.182Z",
+      "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-original-01/project",
+      "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-original",
+      "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+      "human_intervention": 0,
+      "retry_count": 0,
+      "phases": [],
+      "failure_reason": null,
+      "recovery": null,
+      "started_agent_sessions": 0,
+      "terminal_agent_metadata_records": 0,
+      "completed_agent_sessions": 0,
+      "completed_agent_turns": 0,
+      "zero_turn_terminal_sessions": 0,
+      "actual_model_request_count": null,
+      "token_usage": null,
+      "token_usage_completeness": "partial_or_unavailable_cli_reported_usage",
+      "token_usage_field_coverage": {
+        "input_tokens": {
+          "reported_sessions": 0,
+          "fully_reported_sessions": 0,
+          "started_sessions": 0,
+          "unknown_sessions": 0,
+          "complete": false
+        },
+        "cached_input_tokens": {
+          "reported_sessions": 0,
+          "fully_reported_sessions": 0,
+          "started_sessions": 0,
+          "unknown_sessions": 0,
+          "complete": false
+        },
+        "cache_write_input_tokens": {
+          "reported_sessions": 0,
+          "fully_reported_sessions": 0,
+          "started_sessions": 0,
+          "unknown_sessions": 0,
+          "complete": false
+        },
+        "output_tokens": {
+          "reported_sessions": 0,
+          "fully_reported_sessions": 0,
+          "started_sessions": 0,
+          "unknown_sessions": 0,
+          "complete": false
+        },
+        "reasoning_output_tokens": {
+          "reported_sessions": 0,
+          "fully_reported_sessions": 0,
+          "started_sessions": 0,
+          "unknown_sessions": 0,
+          "complete": false
+        }
+      },
+      "token_usage_note": "Observed reported sums; missing session/field usage stays unknown. Cached input is included in input. See per-field coverage before comparing total costs.",
+      "tool_calls": null,
+      "tool_calls_completeness": "partial_or_unavailable_observed_cli_events",
+      "observed_codex_session_union_ms": null,
+      "all_session_spans_complete": false,
+      "session_metric_issues": [],
+      "abort": {
+        "at": "2026-12-10T17:05:16.237Z",
+        "reason": "Preserve finished initial A/B reuse; route all C reuse to uniformly revised browser-host cohort.",
+        "scheduler": 77653,
+        "stopped_children": [
+          {
+            "pid": 76529,
+            "ppid": 77653,
+            "pgid": 76529,
+            "command": "/Users/ole3021/.local/share/fnm/node-versions/v26.13.0/installation/bin/node /tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/planner-generator-evaluator-original/bin/run.mjs --input /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-original-01/input.json"
+          }
+        ],
+        "classification": "administrative_transition_before_revised_c"
+      },
+      "professional_outcome": null,
+      "duration_until_abort_ms": 55,
+      "product_snapshot": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-original-01/artifact-at-abort",
+      "diagnostic_evaluation": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-C-original-01/aborted-diagnostic-evaluation.json",
+      "note": "Retained attempt stopped during the documented browser-host revision. Excluded from the completed revised-cohort quality average, included in attempted work and observed resource accounting."
+    }
+  ],
+  "aggregation_issues": [],
+  "summary": [
+    {
+      "execution_type": "real_model",
+      "case_id": "A",
+      "group_id": "original",
+      "n": 3,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 3,
+      "independent_successes": 3,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 3,
+      "mean_execution_seconds": 469.725,
+      "range_execution_seconds": [
+        417.608,
+        516.409
+      ],
+      "execution_time_samples": 3,
+      "mean_end_to_end_seconds": 469.8016666666667,
+      "end_to_end_time_samples": 3,
+      "mean_outside_codex_seconds": 0.8513333333333334,
+      "outside_codex_samples": 3,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": 1112812,
+        "cached_input_tokens": 1054634.6666666667,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 23298,
+        "reasoning_output_tokens": 9479.666666666666
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 1112812,
+        "cached_input_tokens": 1054634.6666666667,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 23298,
+        "reasoning_output_tokens": 9479.666666666666
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 9,
+      "completed_agent_turns": 9,
+      "started_agent_sessions": 9,
+      "terminal_agent_metadata_records": 9,
+      "actual_model_requests": null,
+      "tool_calls": 201,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 3,
+      "subjective_assessable_reviews": 3,
+      "mean_subjective_dimensions": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 5
+      },
+      "subjective_dimension_samples": {
+        "api_diagnostics": 3,
+        "module_cohesion": 3,
+        "readme_usability": 3,
+        "regression_tests": 3
+      },
+      "mean_subjective_composite": 4.75,
+      "range_subjective_composite": [
+        4.75,
+        4.75
+      ],
+      "subjective_composite_samples": 3,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": 0,
+      "critical_defect_count_samples": 3,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "formal-A-original-01",
+        "formal-A-original-02",
+        "formal-A-original-03"
+      ]
+    },
+    {
+      "execution_type": "real_model",
+      "case_id": "A",
+      "group_id": "skill",
+      "n": 3,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 3,
+      "independent_successes": 3,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 3,
+      "mean_execution_seconds": 446.034,
+      "range_execution_seconds": [
+        398.145,
+        483.793
+      ],
+      "execution_time_samples": 3,
+      "mean_end_to_end_seconds": 446.11133333333333,
+      "end_to_end_time_samples": 3,
+      "mean_outside_codex_seconds": 0.7583333333333334,
+      "outside_codex_samples": 3,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": 1150916.6666666667,
+        "cached_input_tokens": 1086933.3333333333,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 22753.666666666668,
+        "reasoning_output_tokens": 9168
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 1150916.6666666667,
+        "cached_input_tokens": 1086933.3333333333,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 22753.666666666668,
+        "reasoning_output_tokens": 9168
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 9,
+      "completed_agent_turns": 9,
+      "started_agent_sessions": 9,
+      "terminal_agent_metadata_records": 9,
+      "actual_model_requests": null,
+      "tool_calls": 206,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 3,
+      "subjective_assessable_reviews": 3,
+      "mean_subjective_dimensions": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 5,
+        "regression_tests": 4.666666666666667
+      },
+      "subjective_dimension_samples": {
+        "api_diagnostics": 3,
+        "module_cohesion": 3,
+        "readme_usability": 3,
+        "regression_tests": 3
+      },
+      "mean_subjective_composite": 4.666666666666667,
+      "range_subjective_composite": [
+        4.5,
+        4.75
+      ],
+      "subjective_composite_samples": 3,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": 0,
+      "critical_defect_count_samples": 3,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "formal-A-skill-01",
+        "formal-A-skill-02",
+        "formal-A-skill-03"
+      ]
+    },
+    {
+      "execution_type": "real_model",
+      "case_id": "A",
+      "group_id": "loom",
+      "n": 3,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 3,
+      "independent_successes": 3,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 3,
+      "mean_execution_seconds": 463.4376666666667,
+      "range_execution_seconds": [
+        427.561,
+        488.771
+      ],
+      "execution_time_samples": 3,
+      "mean_end_to_end_seconds": 463.5296666666667,
+      "end_to_end_time_samples": 3,
+      "mean_outside_codex_seconds": 1.077,
+      "outside_codex_samples": 3,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": 1015984.6666666666,
+        "cached_input_tokens": 936874.6666666666,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 22847.333333333332,
+        "reasoning_output_tokens": 9489
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 1015984.6666666666,
+        "cached_input_tokens": 936874.6666666666,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 22847.333333333332,
+        "reasoning_output_tokens": 9489
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 9,
+      "completed_agent_turns": 9,
+      "started_agent_sessions": 9,
+      "terminal_agent_metadata_records": 9,
+      "actual_model_requests": null,
+      "tool_calls": 187,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 3,
+      "subjective_assessable_reviews": 3,
+      "mean_subjective_dimensions": {
+        "api_diagnostics": 4,
+        "module_cohesion": 5,
+        "readme_usability": 4.666666666666667,
+        "regression_tests": 5
+      },
+      "subjective_dimension_samples": {
+        "api_diagnostics": 3,
+        "module_cohesion": 3,
+        "readme_usability": 3,
+        "regression_tests": 3
+      },
+      "mean_subjective_composite": 4.666666666666667,
+      "range_subjective_composite": [
+        4.5,
+        4.75
+      ],
+      "subjective_composite_samples": 3,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": 0,
+      "critical_defect_count_samples": 3,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "formal-A-loom-01",
+        "formal-A-loom-02",
+        "formal-A-loom-03"
+      ]
+    },
+    {
+      "execution_type": "real_model",
+      "case_id": "B",
+      "group_id": "original",
+      "n": 3,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 3,
+      "independent_successes": 3,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 3,
+      "mean_execution_seconds": 1543.4583333333333,
+      "range_execution_seconds": [
+        1408.796,
+        1740.357
+      ],
+      "execution_time_samples": 3,
+      "mean_end_to_end_seconds": 1544.6723333333332,
+      "end_to_end_time_samples": 3,
+      "mean_outside_codex_seconds": null,
+      "outside_codex_samples": 0,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": null,
+        "cached_input_tokens": null,
+        "cache_write_input_tokens": null,
+        "output_tokens": null,
+        "reasoning_output_tokens": null
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 3255243.6666666665,
+        "cached_input_tokens": 3121322.6666666665,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 54373.666666666664,
+        "reasoning_output_tokens": 16674.333333333332
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 0,
+          "partial_or_missing_runs": 3
+        },
+        "cached_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 0,
+          "partial_or_missing_runs": 3
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 0,
+          "partial_or_missing_runs": 3
+        },
+        "output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 0,
+          "partial_or_missing_runs": 3
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 0,
+          "partial_or_missing_runs": 3
+        }
+      },
+      "usage_incomplete_runs": 3,
+      "completed_agent_sessions": 12,
+      "completed_agent_turns": 12,
+      "started_agent_sessions": 15,
+      "terminal_agent_metadata_records": 12,
+      "actual_model_requests": null,
+      "tool_calls": 413,
+      "tool_calls_incomplete_runs": 3,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 3,
+      "recovered_runtime": 3,
+      "recovered_independent": 3,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 3,
+      "subjective_assessable_reviews": 3,
+      "mean_subjective_dimensions": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "subjective_dimension_samples": {
+        "issue_dependency_semantics": 3,
+        "persistent_progress": 3,
+        "readme_usability": 3,
+        "regression_tests": 3
+      },
+      "mean_subjective_composite": 4.75,
+      "range_subjective_composite": [
+        4.75,
+        4.75
+      ],
+      "subjective_composite_samples": 3,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": 0,
+      "critical_defect_count_samples": 3,
+      "agent_reported_successes": 3,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "formal-B-original-01",
+        "formal-B-original-02",
+        "formal-B-original-03"
+      ]
+    },
+    {
+      "execution_type": "real_model",
+      "case_id": "B",
+      "group_id": "skill",
+      "n": 3,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 3,
+      "independent_successes": 3,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 3,
+      "mean_execution_seconds": 1370.715,
+      "range_execution_seconds": [
+        1313.35,
+        1405.255
+      ],
+      "execution_time_samples": 3,
+      "mean_end_to_end_seconds": 1371.883,
+      "end_to_end_time_samples": 3,
+      "mean_outside_codex_seconds": null,
+      "outside_codex_samples": 0,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": null,
+        "cached_input_tokens": null,
+        "cache_write_input_tokens": null,
+        "output_tokens": null,
+        "reasoning_output_tokens": null
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 3425966.6666666665,
+        "cached_input_tokens": 3296384,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 51910,
+        "reasoning_output_tokens": 15915.666666666666
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 0,
+          "partial_or_missing_runs": 3
+        },
+        "cached_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 0,
+          "partial_or_missing_runs": 3
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 0,
+          "partial_or_missing_runs": 3
+        },
+        "output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 0,
+          "partial_or_missing_runs": 3
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 0,
+          "partial_or_missing_runs": 3
+        }
+      },
+      "usage_incomplete_runs": 3,
+      "completed_agent_sessions": 12,
+      "completed_agent_turns": 12,
+      "started_agent_sessions": 15,
+      "terminal_agent_metadata_records": 12,
+      "actual_model_requests": null,
+      "tool_calls": 433,
+      "tool_calls_incomplete_runs": 3,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 3,
+      "recovered_runtime": 3,
+      "recovered_independent": 3,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 3,
+      "subjective_assessable_reviews": 3,
+      "mean_subjective_dimensions": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4.333333333333333,
+        "regression_tests": 4.333333333333333
+      },
+      "subjective_dimension_samples": {
+        "issue_dependency_semantics": 3,
+        "persistent_progress": 3,
+        "readme_usability": 3,
+        "regression_tests": 3
+      },
+      "mean_subjective_composite": 4.666666666666667,
+      "range_subjective_composite": [
+        4.5,
+        4.75
+      ],
+      "subjective_composite_samples": 3,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": 0,
+      "critical_defect_count_samples": 3,
+      "agent_reported_successes": 3,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "formal-B-skill-01",
+        "formal-B-skill-02",
+        "formal-B-skill-03"
+      ]
+    },
+    {
+      "execution_type": "real_model",
+      "case_id": "B",
+      "group_id": "loom",
+      "n": 3,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 3,
+      "independent_successes": 3,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 3,
+      "mean_execution_seconds": 1610.7376666666667,
+      "range_execution_seconds": [
+        1283.896,
+        1832.243
+      ],
+      "execution_time_samples": 3,
+      "mean_end_to_end_seconds": 1612.1343333333332,
+      "end_to_end_time_samples": 3,
+      "mean_outside_codex_seconds": null,
+      "outside_codex_samples": 0,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": null,
+        "cached_input_tokens": null,
+        "cache_write_input_tokens": null,
+        "output_tokens": null,
+        "reasoning_output_tokens": null
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 3553366.3333333335,
+        "cached_input_tokens": 3411882.6666666665,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 54911.333333333336,
+        "reasoning_output_tokens": 18588.666666666668
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 0,
+          "partial_or_missing_runs": 3
+        },
+        "cached_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 0,
+          "partial_or_missing_runs": 3
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 0,
+          "partial_or_missing_runs": 3
+        },
+        "output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 0,
+          "partial_or_missing_runs": 3
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 0,
+          "partial_or_missing_runs": 3
+        }
+      },
+      "usage_incomplete_runs": 3,
+      "completed_agent_sessions": 12,
+      "completed_agent_turns": 12,
+      "started_agent_sessions": 15,
+      "terminal_agent_metadata_records": 12,
+      "actual_model_requests": null,
+      "tool_calls": 425,
+      "tool_calls_incomplete_runs": 3,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 3,
+      "recovered_runtime": 3,
+      "recovered_independent": 3,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 3,
+      "subjective_assessable_reviews": 3,
+      "mean_subjective_dimensions": {
+        "issue_dependency_semantics": 5,
+        "persistent_progress": 5,
+        "readme_usability": 4,
+        "regression_tests": 5
+      },
+      "subjective_dimension_samples": {
+        "issue_dependency_semantics": 3,
+        "persistent_progress": 3,
+        "readme_usability": 3,
+        "regression_tests": 3
+      },
+      "mean_subjective_composite": 4.75,
+      "range_subjective_composite": [
+        4.75,
+        4.75
+      ],
+      "subjective_composite_samples": 3,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": 0,
+      "critical_defect_count_samples": 3,
+      "agent_reported_successes": 3,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "formal-B-loom-01",
+        "formal-B-loom-02",
+        "formal-B-loom-03"
+      ]
+    },
+    {
+      "execution_type": "real_model",
+      "case_id": "C",
+      "group_id": "original",
+      "n": 3,
+      "cohorts": [
+        "browser-opera-v2"
+      ],
+      "package_versions": [
+        "1.0.2"
+      ],
+      "independent_evaluations": 3,
+      "independent_successes": 3,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 3,
+      "mean_execution_seconds": 1721.1746666666668,
+      "range_execution_seconds": [
+        1535.965,
+        1907.85
+      ],
+      "execution_time_samples": 3,
+      "mean_end_to_end_seconds": 1722.9416666666668,
+      "end_to_end_time_samples": 3,
+      "mean_outside_codex_seconds": 5.939666666666667,
+      "outside_codex_samples": 3,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": 3457083.3333333335,
+        "cached_input_tokens": 3220650.6666666665,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 69404,
+        "reasoning_output_tokens": 22922
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 3457083.3333333335,
+        "cached_input_tokens": 3220650.6666666665,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 69404,
+        "reasoning_output_tokens": 22922
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 21,
+      "completed_agent_turns": 21,
+      "started_agent_sessions": 21,
+      "terminal_agent_metadata_records": 21,
+      "actual_model_requests": null,
+      "tool_calls": 445,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 3,
+      "subjective_assessable_reviews": 3,
+      "mean_subjective_dimensions": {
+        "professional": 4,
+        "visual": 4.333333333333333,
+        "usability": 4
+      },
+      "subjective_dimension_samples": {
+        "professional": 3,
+        "visual": 3,
+        "usability": 3
+      },
+      "mean_subjective_composite": 4.111111111111111,
+      "range_subjective_composite": [
+        4,
+        4.333333333333333
+      ],
+      "subjective_composite_samples": 3,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": 0,
+      "critical_defect_count_samples": 3,
+      "agent_reported_successes": 3,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "formal-C-original-201",
+        "formal-C-original-202",
+        "formal-C-original-203"
+      ]
+    },
+    {
+      "execution_type": "real_model",
+      "case_id": "C",
+      "group_id": "skill",
+      "n": 3,
+      "cohorts": [
+        "browser-opera-v2"
+      ],
+      "package_versions": [
+        "1.0.2"
+      ],
+      "independent_evaluations": 3,
+      "independent_successes": 3,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 3,
+      "mean_execution_seconds": 1783.151,
+      "range_execution_seconds": [
+        1662.528,
+        2021.495
+      ],
+      "execution_time_samples": 3,
+      "mean_end_to_end_seconds": 1784.9756666666667,
+      "end_to_end_time_samples": 3,
+      "mean_outside_codex_seconds": 5.924,
+      "outside_codex_samples": 3,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": 3557147,
+        "cached_input_tokens": 3319381.3333333335,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 67742.33333333333,
+        "reasoning_output_tokens": 21084.333333333332
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 3557147,
+        "cached_input_tokens": 3319381.3333333335,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 67742.33333333333,
+        "reasoning_output_tokens": 21084.333333333332
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 21,
+      "completed_agent_turns": 21,
+      "started_agent_sessions": 21,
+      "terminal_agent_metadata_records": 21,
+      "actual_model_requests": null,
+      "tool_calls": 474,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 3,
+      "subjective_assessable_reviews": 3,
+      "mean_subjective_dimensions": {
+        "professional": 4,
+        "visual": 4.333333333333333,
+        "usability": 4
+      },
+      "subjective_dimension_samples": {
+        "professional": 3,
+        "visual": 3,
+        "usability": 3
+      },
+      "mean_subjective_composite": 4.111111111111111,
+      "range_subjective_composite": [
+        4,
+        4.333333333333333
+      ],
+      "subjective_composite_samples": 3,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": 0,
+      "critical_defect_count_samples": 3,
+      "agent_reported_successes": 3,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "formal-C-skill-201",
+        "formal-C-skill-202",
+        "formal-C-skill-203"
+      ]
+    },
+    {
+      "execution_type": "real_model",
+      "case_id": "C",
+      "group_id": "loom",
+      "n": 3,
+      "cohorts": [
+        "browser-opera-v2"
+      ],
+      "package_versions": [
+        "1.0.2"
+      ],
+      "independent_evaluations": 3,
+      "independent_successes": 3,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 3,
+      "mean_execution_seconds": 1743.0176666666669,
+      "range_execution_seconds": [
+        1595.926,
+        1920.448
+      ],
+      "execution_time_samples": 3,
+      "mean_end_to_end_seconds": 1744.7213333333332,
+      "end_to_end_time_samples": 3,
+      "mean_outside_codex_seconds": 6.037333333333333,
+      "outside_codex_samples": 3,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": 3350494,
+        "cached_input_tokens": 3116586.6666666665,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 65918,
+        "reasoning_output_tokens": 20337.666666666668
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 3350494,
+        "cached_input_tokens": 3116586.6666666665,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 65918,
+        "reasoning_output_tokens": 20337.666666666668
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 21,
+      "completed_agent_turns": 21,
+      "started_agent_sessions": 21,
+      "terminal_agent_metadata_records": 21,
+      "actual_model_requests": null,
+      "tool_calls": 477,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 3,
+      "subjective_assessable_reviews": 3,
+      "mean_subjective_dimensions": {
+        "professional": 4,
+        "visual": 4,
+        "usability": 4
+      },
+      "subjective_dimension_samples": {
+        "professional": 3,
+        "visual": 3,
+        "usability": 3
+      },
+      "mean_subjective_composite": 4,
+      "range_subjective_composite": [
+        4,
+        4
+      ],
+      "subjective_composite_samples": 3,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": 0,
+      "critical_defect_count_samples": 3,
+      "agent_reported_successes": 3,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "formal-C-loom-201",
+        "formal-C-loom-202",
+        "formal-C-loom-203"
+      ]
+    },
+    {
+      "execution_type": "real_model_smoke",
+      "case_id": "A",
+      "group_id": "original",
+      "n": 1,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 1,
+      "independent_successes": 1,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 1,
+      "mean_execution_seconds": 18.502,
+      "range_execution_seconds": [
+        18.502,
+        18.502
+      ],
+      "execution_time_samples": 1,
+      "mean_end_to_end_seconds": 18.503,
+      "end_to_end_time_samples": 1,
+      "mean_outside_codex_seconds": 0.062,
+      "outside_codex_samples": 1,
+      "mean_functional_pass_fraction": null,
+      "mean_reported_tokens": {
+        "input_tokens": 63902,
+        "cached_input_tokens": 48256,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 200,
+        "reasoning_output_tokens": 0
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 63902,
+        "cached_input_tokens": 48256,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 200,
+        "reasoning_output_tokens": 0
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 1,
+      "completed_agent_turns": 1,
+      "started_agent_sessions": 1,
+      "terminal_agent_metadata_records": 1,
+      "actual_model_requests": null,
+      "tool_calls": 2,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "smoke-A-original-01"
+      ]
+    },
+    {
+      "execution_type": "real_model_smoke",
+      "case_id": "A",
+      "group_id": "skill",
+      "n": 1,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 1,
+      "independent_successes": 1,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 1,
+      "mean_execution_seconds": 17.262,
+      "range_execution_seconds": [
+        17.262,
+        17.262
+      ],
+      "execution_time_samples": 1,
+      "mean_end_to_end_seconds": 17.262,
+      "end_to_end_time_samples": 1,
+      "mean_outside_codex_seconds": 0.069,
+      "outside_codex_samples": 1,
+      "mean_functional_pass_fraction": null,
+      "mean_reported_tokens": {
+        "input_tokens": 42541,
+        "cached_input_tokens": 27136,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 233,
+        "reasoning_output_tokens": 0
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 42541,
+        "cached_input_tokens": 27136,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 233,
+        "reasoning_output_tokens": 0
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 1,
+      "completed_agent_turns": 1,
+      "started_agent_sessions": 1,
+      "terminal_agent_metadata_records": 1,
+      "actual_model_requests": null,
+      "tool_calls": 1,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "smoke-A-skill-01"
+      ]
+    },
+    {
+      "execution_type": "real_model_smoke",
+      "case_id": "A",
+      "group_id": "loom",
+      "n": 1,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 1,
+      "independent_successes": 1,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 1,
+      "mean_execution_seconds": 19.518,
+      "range_execution_seconds": [
+        19.518,
+        19.518
+      ],
+      "execution_time_samples": 1,
+      "mean_end_to_end_seconds": 19.519,
+      "end_to_end_time_samples": 1,
+      "mean_outside_codex_seconds": 0.368,
+      "outside_codex_samples": 1,
+      "mean_functional_pass_fraction": null,
+      "mean_reported_tokens": {
+        "input_tokens": 64300,
+        "cached_input_tokens": 56192,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 251,
+        "reasoning_output_tokens": 0
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 64300,
+        "cached_input_tokens": 56192,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 251,
+        "reasoning_output_tokens": 0
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 1,
+      "completed_agent_turns": 1,
+      "started_agent_sessions": 1,
+      "terminal_agent_metadata_records": 1,
+      "actual_model_requests": null,
+      "tool_calls": 2,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "smoke-A-loom-01"
+      ]
+    },
+    {
+      "execution_type": "real_model_smoke",
+      "case_id": "B",
+      "group_id": "original",
+      "n": 1,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 1,
+      "independent_successes": 1,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 1,
+      "mean_execution_seconds": 21.017,
+      "range_execution_seconds": [
+        21.017,
+        21.017
+      ],
+      "execution_time_samples": 1,
+      "mean_end_to_end_seconds": 21.017,
+      "end_to_end_time_samples": 1,
+      "mean_outside_codex_seconds": 0.058,
+      "outside_codex_samples": 1,
+      "mean_functional_pass_fraction": null,
+      "mean_reported_tokens": {
+        "input_tokens": 63879,
+        "cached_input_tokens": 55936,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 196,
+        "reasoning_output_tokens": 0
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 63879,
+        "cached_input_tokens": 55936,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 196,
+        "reasoning_output_tokens": 0
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 1,
+      "completed_agent_turns": 1,
+      "started_agent_sessions": 1,
+      "terminal_agent_metadata_records": 1,
+      "actual_model_requests": null,
+      "tool_calls": 2,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "smoke-B-original-01"
+      ]
+    },
+    {
+      "execution_type": "real_model_smoke",
+      "case_id": "B",
+      "group_id": "skill",
+      "n": 1,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 1,
+      "independent_successes": 1,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 1,
+      "mean_execution_seconds": 19.615,
+      "range_execution_seconds": [
+        19.615,
+        19.615
+      ],
+      "execution_time_samples": 1,
+      "mean_end_to_end_seconds": 19.615,
+      "end_to_end_time_samples": 1,
+      "mean_outside_codex_seconds": 0.058,
+      "outside_codex_samples": 1,
+      "mean_functional_pass_fraction": null,
+      "mean_reported_tokens": {
+        "input_tokens": 64077,
+        "cached_input_tokens": 48384,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 287,
+        "reasoning_output_tokens": 0
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 64077,
+        "cached_input_tokens": 48384,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 287,
+        "reasoning_output_tokens": 0
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 1,
+      "completed_agent_turns": 1,
+      "started_agent_sessions": 1,
+      "terminal_agent_metadata_records": 1,
+      "actual_model_requests": null,
+      "tool_calls": 2,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "smoke-B-skill-01"
+      ]
+    },
+    {
+      "execution_type": "real_model_smoke",
+      "case_id": "B",
+      "group_id": "loom",
+      "n": 1,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 1,
+      "independent_successes": 1,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 1,
+      "mean_execution_seconds": 15.192,
+      "range_execution_seconds": [
+        15.192,
+        15.192
+      ],
+      "execution_time_samples": 1,
+      "mean_end_to_end_seconds": 15.192,
+      "end_to_end_time_samples": 1,
+      "mean_outside_codex_seconds": 0.57,
+      "outside_codex_samples": 1,
+      "mean_functional_pass_fraction": null,
+      "mean_reported_tokens": {
+        "input_tokens": 42694,
+        "cached_input_tokens": 34816,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 168,
+        "reasoning_output_tokens": 0
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 42694,
+        "cached_input_tokens": 34816,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 168,
+        "reasoning_output_tokens": 0
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 1,
+      "completed_agent_turns": 1,
+      "started_agent_sessions": 1,
+      "terminal_agent_metadata_records": 1,
+      "actual_model_requests": null,
+      "tool_calls": 1,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "smoke-B-loom-01"
+      ]
+    },
+    {
+      "execution_type": "real_model_smoke",
+      "case_id": "C",
+      "group_id": "original",
+      "n": 3,
+      "cohorts": [
+        "initial",
+        "browser-host-v1",
+        "browser-opera-v2"
+      ],
+      "package_versions": [
+        "1.0.0",
+        "1.0.1",
+        "1.0.2"
+      ],
+      "independent_evaluations": 3,
+      "independent_successes": 3,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 3,
+      "mean_execution_seconds": 16.253,
+      "range_execution_seconds": [
+        13.965,
+        18.11
+      ],
+      "execution_time_samples": 3,
+      "mean_end_to_end_seconds": 16.254333333333335,
+      "end_to_end_time_samples": 3,
+      "mean_outside_codex_seconds": 0.074,
+      "outside_codex_samples": 3,
+      "mean_functional_pass_fraction": null,
+      "mean_reported_tokens": {
+        "input_tokens": 49893.333333333336,
+        "cached_input_tokens": 37333.333333333336,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 250.33333333333334,
+        "reasoning_output_tokens": 0
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 49893.333333333336,
+        "cached_input_tokens": 37333.333333333336,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 250.33333333333334,
+        "reasoning_output_tokens": 0
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 3,
+      "completed_agent_turns": 3,
+      "started_agent_sessions": 3,
+      "terminal_agent_metadata_records": 3,
+      "actual_model_requests": null,
+      "tool_calls": 4,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "smoke-C-original-01",
+        "smoke-C-original-101",
+        "smoke-C-original-201"
+      ]
+    },
+    {
+      "execution_type": "real_model_smoke",
+      "case_id": "C",
+      "group_id": "skill",
+      "n": 3,
+      "cohorts": [
+        "initial",
+        "browser-host-v1",
+        "browser-opera-v2"
+      ],
+      "package_versions": [
+        "1.0.0",
+        "1.0.1",
+        "1.0.2"
+      ],
+      "independent_evaluations": 3,
+      "independent_successes": 3,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 3,
+      "mean_execution_seconds": 15.853333333333333,
+      "range_execution_seconds": [
+        14.348,
+        17.626
+      ],
+      "execution_time_samples": 3,
+      "mean_end_to_end_seconds": 15.854,
+      "end_to_end_time_samples": 3,
+      "mean_outside_codex_seconds": 0.07133333333333333,
+      "outside_codex_samples": 3,
+      "mean_functional_pass_fraction": null,
+      "mean_reported_tokens": {
+        "input_tokens": 49921.333333333336,
+        "cached_input_tokens": 41984,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 202.33333333333334,
+        "reasoning_output_tokens": 0
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 49921.333333333336,
+        "cached_input_tokens": 41984,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 202.33333333333334,
+        "reasoning_output_tokens": 0
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 3,
+      "completed_agent_turns": 3,
+      "started_agent_sessions": 3,
+      "terminal_agent_metadata_records": 3,
+      "actual_model_requests": null,
+      "tool_calls": 4,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "smoke-C-skill-01",
+        "smoke-C-skill-101",
+        "smoke-C-skill-201"
+      ]
+    },
+    {
+      "execution_type": "real_model_smoke",
+      "case_id": "C",
+      "group_id": "loom",
+      "n": 3,
+      "cohorts": [
+        "initial",
+        "browser-host-v1",
+        "browser-opera-v2"
+      ],
+      "package_versions": [
+        "1.0.0",
+        "1.0.1",
+        "1.0.2"
+      ],
+      "independent_evaluations": 3,
+      "independent_successes": 3,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 3,
+      "mean_execution_seconds": 17.73166666666667,
+      "range_execution_seconds": [
+        15.795,
+        18.954
+      ],
+      "execution_time_samples": 3,
+      "mean_end_to_end_seconds": 17.732,
+      "end_to_end_time_samples": 3,
+      "mean_outside_codex_seconds": 0.2786666666666667,
+      "outside_codex_samples": 3,
+      "mean_functional_pass_fraction": null,
+      "mean_reported_tokens": {
+        "input_tokens": 57304,
+        "cached_input_tokens": 49237.333333333336,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 220.33333333333334,
+        "reasoning_output_tokens": 0
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 57304,
+        "cached_input_tokens": 49237.333333333336,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 220.33333333333334,
+        "reasoning_output_tokens": 0
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 3,
+          "reported_runs": 3,
+          "complete_runs": 3,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 3,
+      "completed_agent_turns": 3,
+      "started_agent_sessions": 3,
+      "terminal_agent_metadata_records": 3,
+      "actual_model_requests": null,
+      "tool_calls": 5,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "smoke-C-loom-01",
+        "smoke-C-loom-101",
+        "smoke-C-loom-201"
+      ]
+    },
+    {
+      "execution_type": "real_model_reuse",
+      "case_id": "A",
+      "group_id": "original",
+      "n": 1,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 1,
+      "independent_successes": 1,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 1,
+      "mean_execution_seconds": 488.145,
+      "range_execution_seconds": [
+        488.145,
+        488.145
+      ],
+      "execution_time_samples": 1,
+      "mean_end_to_end_seconds": 488.439,
+      "end_to_end_time_samples": 1,
+      "mean_outside_codex_seconds": 1.084,
+      "outside_codex_samples": 1,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": 1062971,
+        "cached_input_tokens": 979712,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 24324,
+        "reasoning_output_tokens": 10409
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 1062971,
+        "cached_input_tokens": 979712,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 24324,
+        "reasoning_output_tokens": 10409
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 3,
+      "completed_agent_turns": 3,
+      "started_agent_sessions": 3,
+      "terminal_agent_metadata_records": 3,
+      "actual_model_requests": null,
+      "tool_calls": 61,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "reuse-A-original-01"
+      ]
+    },
+    {
+      "execution_type": "real_model_reuse",
+      "case_id": "A",
+      "group_id": "skill",
+      "n": 1,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 1,
+      "independent_successes": 1,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 1,
+      "mean_execution_seconds": 528.453,
+      "range_execution_seconds": [
+        528.453,
+        528.453
+      ],
+      "execution_time_samples": 1,
+      "mean_end_to_end_seconds": 528.76,
+      "end_to_end_time_samples": 1,
+      "mean_outside_codex_seconds": 1.171,
+      "outside_codex_samples": 1,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": 1337289,
+        "cached_input_tokens": 1284480,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 23652,
+        "reasoning_output_tokens": 8527
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 1337289,
+        "cached_input_tokens": 1284480,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 23652,
+        "reasoning_output_tokens": 8527
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 3,
+      "completed_agent_turns": 3,
+      "started_agent_sessions": 3,
+      "terminal_agent_metadata_records": 3,
+      "actual_model_requests": null,
+      "tool_calls": 65,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "reuse-A-skill-01"
+      ]
+    },
+    {
+      "execution_type": "real_model_reuse",
+      "case_id": "A",
+      "group_id": "loom",
+      "n": 1,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 1,
+      "independent_successes": 1,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 1,
+      "mean_execution_seconds": 497.726,
+      "range_execution_seconds": [
+        497.726,
+        497.726
+      ],
+      "execution_time_samples": 1,
+      "mean_end_to_end_seconds": 498.025,
+      "end_to_end_time_samples": 1,
+      "mean_outside_codex_seconds": 1.354,
+      "outside_codex_samples": 1,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": 1154941,
+        "cached_input_tokens": 1104384,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 24096,
+        "reasoning_output_tokens": 9809
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 1154941,
+        "cached_input_tokens": 1104384,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 24096,
+        "reasoning_output_tokens": 9809
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 3,
+      "completed_agent_turns": 3,
+      "started_agent_sessions": 3,
+      "terminal_agent_metadata_records": 3,
+      "actual_model_requests": null,
+      "tool_calls": 68,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "reuse-A-loom-01"
+      ]
+    },
+    {
+      "execution_type": "real_model_reuse",
+      "case_id": "B",
+      "group_id": "original",
+      "n": 1,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 1,
+      "independent_successes": 1,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 1,
+      "mean_execution_seconds": 1180.581,
+      "range_execution_seconds": [
+        1180.581,
+        1180.581
+      ],
+      "execution_time_samples": 1,
+      "mean_end_to_end_seconds": 1181.986,
+      "end_to_end_time_samples": 1,
+      "mean_outside_codex_seconds": 3.726,
+      "outside_codex_samples": 1,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": 2989464,
+        "cached_input_tokens": 2859008,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 44146,
+        "reasoning_output_tokens": 11936
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 2989464,
+        "cached_input_tokens": 2859008,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 44146,
+        "reasoning_output_tokens": 11936
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 4,
+      "completed_agent_turns": 4,
+      "started_agent_sessions": 4,
+      "terminal_agent_metadata_records": 4,
+      "actual_model_requests": null,
+      "tool_calls": 122,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "reuse-B-original-01"
+      ]
+    },
+    {
+      "execution_type": "real_model_reuse",
+      "case_id": "B",
+      "group_id": "skill",
+      "n": 1,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 1,
+      "independent_successes": 1,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 1,
+      "mean_execution_seconds": 1147.844,
+      "range_execution_seconds": [
+        1147.844,
+        1147.844
+      ],
+      "execution_time_samples": 1,
+      "mean_end_to_end_seconds": 1149.317,
+      "end_to_end_time_samples": 1,
+      "mean_outside_codex_seconds": 3.7,
+      "outside_codex_samples": 1,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": 2891792,
+        "cached_input_tokens": 2778752,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 41786,
+        "reasoning_output_tokens": 10657
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 2891792,
+        "cached_input_tokens": 2778752,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 41786,
+        "reasoning_output_tokens": 10657
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 4,
+      "completed_agent_turns": 4,
+      "started_agent_sessions": 4,
+      "terminal_agent_metadata_records": 4,
+      "actual_model_requests": null,
+      "tool_calls": 131,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "reuse-B-skill-01"
+      ]
+    },
+    {
+      "execution_type": "real_model_reuse",
+      "case_id": "B",
+      "group_id": "loom",
+      "n": 1,
+      "cohorts": [
+        "initial"
+      ],
+      "package_versions": [
+        "1.0.0"
+      ],
+      "independent_evaluations": 1,
+      "independent_successes": 1,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 1,
+      "mean_execution_seconds": 1352.907,
+      "range_execution_seconds": [
+        1352.907,
+        1352.907
+      ],
+      "execution_time_samples": 1,
+      "mean_end_to_end_seconds": 1354.372,
+      "end_to_end_time_samples": 1,
+      "mean_outside_codex_seconds": 3.926,
+      "outside_codex_samples": 1,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": 4016332,
+        "cached_input_tokens": 3882880,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 49416,
+        "reasoning_output_tokens": 13425
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 4016332,
+        "cached_input_tokens": 3882880,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 49416,
+        "reasoning_output_tokens": 13425
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 4,
+      "completed_agent_turns": 4,
+      "started_agent_sessions": 4,
+      "terminal_agent_metadata_records": 4,
+      "actual_model_requests": null,
+      "tool_calls": 135,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 0,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "reuse-B-loom-01"
+      ]
+    },
+    {
+      "execution_type": "real_model_reuse",
+      "case_id": "C",
+      "group_id": "original",
+      "n": 1,
+      "cohorts": [
+        "browser-opera-v2"
+      ],
+      "package_versions": [
+        "1.0.2"
+      ],
+      "independent_evaluations": 1,
+      "independent_successes": 1,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 1,
+      "mean_execution_seconds": 1549.748,
+      "range_execution_seconds": [
+        1549.748,
+        1549.748
+      ],
+      "execution_time_samples": 1,
+      "mean_end_to_end_seconds": 1552.517,
+      "end_to_end_time_samples": 1,
+      "mean_outside_codex_seconds": 5.833,
+      "outside_codex_samples": 1,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": 2933118,
+        "cached_input_tokens": 2706688,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 61764,
+        "reasoning_output_tokens": 19462
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 2933118,
+        "cached_input_tokens": 2706688,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 61764,
+        "reasoning_output_tokens": 19462
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 7,
+      "completed_agent_turns": 7,
+      "started_agent_sessions": 7,
+      "terminal_agent_metadata_records": 7,
+      "actual_model_requests": null,
+      "tool_calls": 141,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 1,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "reuse-C-original-201"
+      ]
+    },
+    {
+      "execution_type": "real_model_reuse",
+      "case_id": "C",
+      "group_id": "skill",
+      "n": 1,
+      "cohorts": [
+        "browser-opera-v2"
+      ],
+      "package_versions": [
+        "1.0.2"
+      ],
+      "independent_evaluations": 1,
+      "independent_successes": 1,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 1,
+      "mean_execution_seconds": 2154.693,
+      "range_execution_seconds": [
+        2154.693,
+        2154.693
+      ],
+      "execution_time_samples": 1,
+      "mean_end_to_end_seconds": 2157.786,
+      "end_to_end_time_samples": 1,
+      "mean_outside_codex_seconds": 5.906,
+      "outside_codex_samples": 1,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": 3495136,
+        "cached_input_tokens": 3264000,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 75685,
+        "reasoning_output_tokens": 26473
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 3495136,
+        "cached_input_tokens": 3264000,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 75685,
+        "reasoning_output_tokens": 26473
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 7,
+      "completed_agent_turns": 7,
+      "started_agent_sessions": 7,
+      "terminal_agent_metadata_records": 7,
+      "actual_model_requests": null,
+      "tool_calls": 154,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 1,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "reuse-C-skill-201"
+      ]
+    },
+    {
+      "execution_type": "real_model_reuse",
+      "case_id": "C",
+      "group_id": "loom",
+      "n": 1,
+      "cohorts": [
+        "browser-opera-v2"
+      ],
+      "package_versions": [
+        "1.0.2"
+      ],
+      "independent_evaluations": 1,
+      "independent_successes": 1,
+      "unevaluated_trial_ids": [],
+      "runtime_successes": 1,
+      "mean_execution_seconds": 1526.531,
+      "range_execution_seconds": [
+        1526.531,
+        1526.531
+      ],
+      "execution_time_samples": 1,
+      "mean_end_to_end_seconds": 1529.596,
+      "end_to_end_time_samples": 1,
+      "mean_outside_codex_seconds": 6.103,
+      "outside_codex_samples": 1,
+      "mean_functional_pass_fraction": 1,
+      "mean_reported_tokens": {
+        "input_tokens": 3681037,
+        "cached_input_tokens": 3453184,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 59946,
+        "reasoning_output_tokens": 18711
+      },
+      "mean_reported_tokens_basis": "Per-field means use only runs with every started session reporting that field; null when no fully observed run.",
+      "mean_observed_reported_token_lower_bounds": {
+        "input_tokens": 3681037,
+        "cached_input_tokens": 3453184,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 59946,
+        "reasoning_output_tokens": 18711
+      },
+      "token_mean_coverage": {
+        "input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cached_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "cache_write_input_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        },
+        "reasoning_output_tokens": {
+          "total_runs": 1,
+          "reported_runs": 1,
+          "complete_runs": 1,
+          "partial_or_missing_runs": 0
+        }
+      },
+      "usage_incomplete_runs": 0,
+      "completed_agent_sessions": 7,
+      "completed_agent_turns": 7,
+      "started_agent_sessions": 7,
+      "terminal_agent_metadata_records": 7,
+      "actual_model_requests": null,
+      "tool_calls": 154,
+      "tool_calls_incomplete_runs": 0,
+      "human_interventions": null,
+      "reported_runner_human_intervention_counter": 0,
+      "human_interventions_note": "No independent intervention ledger; original zero-initialized counters are retained separately, not a measurement of total effort.",
+      "planned_interruptions": 0,
+      "recovered_runtime": 0,
+      "recovered_independent": 0,
+      "recovery_note": "Runtime continuation and final independent acceptance counts; phase skip and side-effect behavior require the underlying traces.",
+      "failures": [],
+      "independent_subjective_reviews": 0,
+      "subjective_assessable_reviews": 0,
+      "mean_subjective_dimensions": {},
+      "subjective_dimension_samples": {},
+      "mean_subjective_composite": null,
+      "range_subjective_composite": null,
+      "subjective_composite_samples": 0,
+      "subjective_composite_note": "Equal-weight descriptive average only for fully scored vectors; not a separately validated professional success gate.",
+      "critical_defects": null,
+      "critical_defect_count_samples": 0,
+      "agent_reported_successes": 1,
+      "agent_false_successes": 0,
+      "internal_false_acceptances": 0,
+      "internal_false_acceptances_note": "A/B compare generated-test exit code 0; C compares reviewer accepted=true. Only explicit independent failures count.",
+      "trial_ids": [
+        "reuse-C-loom-201"
+      ]
+    }
+  ]
+}

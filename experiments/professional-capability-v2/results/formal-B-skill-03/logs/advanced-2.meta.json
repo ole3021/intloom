@@ -1,0 +1,23 @@
+{
+  "name": "advanced-2",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T18:26:58.222Z",
+  "duration_ms": 328246,
+  "exit_code": 0,
+  "thread_id": "01a26135-6295-7bc2-879d-308b00a2b156",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 52,
+  "usage": {
+    "input_tokens": 996337,
+    "cached_input_tokens": 961024,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 13024,
+    "reasoning_output_tokens": 2510
+  },
+  "final": "Implemented dependency validation, cycle detection, blocked-state reporting, and deletion protection for referenced issues. Export and import preserve the next ID counter. Import validates the full snapshot before atomically replacing the store and requires already-trimmed titles.\n\nAll **25 regression tests** and **seven README examples** passed on Node.js 26.13.0. Tests confirmed that rejected imports preserve the original file byte for byte.\n\nUpdated `README.md`, `feature-list.json`, and `progress.md`. All 27 checklist entries pass locally. Independent acceptance remains pending.",
+  "errors": []
+}

@@ -1,0 +1,23 @@
+{
+  "name": "generator-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T18:08:02.129Z",
+  "duration_ms": 697237,
+  "exit_code": 0,
+  "thread_id": "01a26124-0c8c-7d90-a197-22108a17a695",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 24,
+  "usage": {
+    "input_tokens": 841337,
+    "cached_input_tokens": 789120,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 31266,
+    "reasoning_output_tokens": 8109
+  },
+  "final": "Implemented Weekcraft with persistent task creation, editing and deletion, combined filters, weekly capacity summaries, overload indicators, and CSV export. It opens empty in `2026-W50` and uses only local assets.\n\nRun `npm start` to open the local preview at `http://127.0.0.1:8000`. The README covers setup and usage.\n\n**All 17 regression tests passed on Node.js 26.13.0.** They cover persistence across fresh processes, validation, capacity arithmetic, CSV escaping, control markup, and asset delivery.\n\nThe sandbox blocked the HTTP listener, so the preview handler was tested in-process. Browser interactions and desktop and 390px screenshots remain for the parent harness.",
+  "errors": []
+}

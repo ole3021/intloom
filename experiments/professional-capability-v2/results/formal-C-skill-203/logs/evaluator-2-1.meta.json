@@ -1,0 +1,23 @@
+{
+  "name": "evaluator-2-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T19:25:14.946Z",
+  "duration_ms": 104771,
+  "exit_code": 0,
+  "thread_id": "01a2616a-bd99-71e3-98a3-d5f225bc2b49",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 20,
+  "usage": {
+    "input_tokens": 365484,
+    "cached_input_tokens": 324480,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3845,
+    "reasoning_output_tokens": 1051
+  },
+  "final": "**Acceptance remains pending.** All 19 regression tests passed on Node 26. The visual score is **4.75/5**. Professional quality and usability remain unscored because the supplied browser evidence omits editing, combined filtering, and inspection of the downloaded CSV. Those paths passed Node handler checks.\n\nI found two minor issues. Opening a saved task for editing discards an unfinished new-task draft, and the mobile overload label wraps at 11px.\n\n[Read the evaluation](./review-2.json)",
+  "errors": []
+}

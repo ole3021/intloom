@@ -6,7 +6,9 @@ import { z } from "zod";
 import { LoomError } from "../errors.ts";
 import { projectConfigFile, resolveWorkDirectory } from "../paths.ts";
 
-const projectConfigSchema = z.strictObject({
+import { modelSettingsSchema } from "../protocol/settings.ts";
+export const projectConfigSchema = z.strictObject({
+  models: modelSettingsSchema.optional(),
   schemaVersion: z.literal("0.6"),
   looms: z.record(
     loomIdSchema,

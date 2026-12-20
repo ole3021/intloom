@@ -1,0 +1,3 @@
+Implemented `parse(query)` with the exact AST shape and coded errors. The parser treats `data` as case-sensitive and accepts unsigned decimal digits for `LIMIT`. Updated `feature-registry.json` to `{"modules":["parser"]}`.
+
+All 7 regression tests and 144 generated clause combinations passed on Node.js 26.13.0. Engine and CLI integration remain unverified in this parser-only clone.

@@ -1,0 +1,16 @@
+{"caseId":"planner-generator-evaluator","groupId":"A","phase":"smoke","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":4}
+{"caseId":"planner-generator-evaluator","groupId":"C","phase":"smoke","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":245}
+{"caseId":"planner-generator-evaluator","groupId":"B","phase":"smoke","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":2}
+{"caseId":"planner-generator-evaluator","groupId":"D","phase":"smoke","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":4}
+{"caseId":"planner-generator-evaluator","groupId":"D","phase":"formal-1","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":1}
+{"caseId":"planner-generator-evaluator","groupId":"B","phase":"formal-1","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":0}
+{"caseId":"planner-generator-evaluator","groupId":"C","phase":"formal-1","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":234}
+{"caseId":"planner-generator-evaluator","groupId":"A","phase":"formal-1","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":0}
+{"caseId":"planner-generator-evaluator","groupId":"B","phase":"formal-2","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":0}
+{"caseId":"planner-generator-evaluator","groupId":"A","phase":"formal-2","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":0}
+{"caseId":"planner-generator-evaluator","groupId":"D","phase":"formal-2","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":1}
+{"caseId":"planner-generator-evaluator","groupId":"C","phase":"formal-2","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":236}
+{"caseId":"planner-generator-evaluator","groupId":"C","phase":"formal-3","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":227}
+{"caseId":"planner-generator-evaluator","groupId":"D","phase":"formal-3","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":1}
+{"caseId":"planner-generator-evaluator","groupId":"A","phase":"formal-3","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":0}
+{"caseId":"planner-generator-evaluator","groupId":"B","phase":"formal-3","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":0}

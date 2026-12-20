@@ -1,0 +1,13 @@
+{
+  "name": "loom-acceptance-help",
+  "executable": "/Users/ole3021/.local/share/fnm/node-versions/v26.13.0/installation/bin/node",
+  "args": [
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/sources/loom/resources/harness/evolution-acceptance.mjs",
+    "--help"
+  ],
+  "cwd": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/",
+  "durationMs": 21,
+  "exitCode": 0,
+  "stdout": "node evolution-acceptance.mjs --workspace DIR --output FILE\n",
+  "stderr": ""
+}

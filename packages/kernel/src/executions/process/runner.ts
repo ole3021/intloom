@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { fromErrorData, LoomError, toErrorData } from "../../errors.ts";
-import { modelPurpose, type ModelPurpose } from "../../settings.ts";
+
 import { callAgent, type WorkerBindings } from "../agent/call.ts";
-import { callCode, describeInput, prepareCall } from "../call.ts";
+import { callCode } from "../call.ts";
 import { executionContext } from "../context.ts";
 import { beginResultSchema, bindingSchema, Peer } from "./protocol.ts";
 import { callWorkflow } from "../workflow.ts";
@@ -76,66 +76,48 @@ try {
   const binding = bindingSchema.parse(await peer.request("ready", {}));
   try {
     signal.throwIfAborted();
-    if (binding.mode === "inspect") {
-      const { entry, inputSchema } = await prepareCall(binding);
-      const components =
-        entry.kind === "workflow"
-          ? entry.value.steps.map((step) => step.exec)
-          : [entry.value];
-      const requiredModels = new Set<ModelPurpose>();
-      for (const component of components) {
-        if (component.kind === "agent")
-          requiredModels.add(modelPurpose(component.thinking));
-      }
-      await peer.request("inspected", {
-        input: describeInput(
-          inputSchema,
-          binding.inputSchema ? "custom" : "default",
-        ),
-        requiredModels: [...requiredModels],
-        ...(entry.kind === "workflow" && {
-          steps: entry.value.steps.map((step) => step.name),
-        }),
-      });
-    } else {
-      const completion =
-        binding.entry.kind === "workflow"
-          ? await callWorkflow(binding, peer, signal, worker)
-          : binding.entry.kind === "agent"
-            ? await callAgent(binding, peer, signal, worker)
-            : await callCode(
-                binding,
-                peer,
-                signal,
-                async (input, publicInput) => {
-                  const ready = beginResultSchema.parse(
-                    await peer.request("begin", {
-                      kind: "code",
-                      input,
-                      ...(publicInput === undefined ? {} : { publicInput }),
-                      runtime: getRuntimeInfo(),
-                    }),
-                  );
-                  metadata = ready.metadata;
-                  execution = executionContext(
-                    peer,
-                    binding,
-                    ready.exeId,
-                    signal,
-                  );
-                  return { input: ready.input, execution, metadata };
-                },
-              );
-      if (completion.result.status !== "succeeded")
-        controller.abort(fromErrorData(completion.result.error));
-      await peer.request("done", completion);
-    }
+    const completion =
+      binding.entry.kind === "workflow"
+        ? await callWorkflow(binding, peer, signal, worker)
+        : binding.entry.kind === "agent"
+          ? await callAgent(binding, peer, signal, worker)
+          : await callCode(
+              binding,
+              peer,
+              signal,
+              async (input, publicInput) => {
+                const ready = beginResultSchema.parse(
+                  await peer.request("begin", {
+                    kind: "code",
+                    input,
+                    ...(publicInput === undefined ? {} : { publicInput }),
+                    runtime: getRuntimeInfo(),
+                  }),
+                );
+                metadata = ready.metadata;
+                execution = executionContext(
+                  peer,
+                  binding,
+                  ready.exeId,
+                  signal,
+                );
+                return {
+                  exeId: ready.exeId,
+                  input: ready.input,
+                  execution,
+                  metadata,
+                };
+              },
+            );
+    if (completion.result.status !== "succeeded")
+      controller.abort(fromErrorData(completion.result.error));
+    await peer.request("done", completion);
   } catch (cause) {
     const error =
       cause instanceof LoomError
         ? cause
         : new LoomError(
-            binding.mode === "inspect" ? "load" : "internal",
+            "internal",
             "Could not prepare or complete the Loom call",
             { cause },
           );

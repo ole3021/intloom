@@ -1,16 +1,17 @@
+import { downgradeToV13 } from "./fixtures/legacy-data.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { openDataResources, openKernelData } from "../dist/data.js";
+import { openDataResources } from "../dist/data.js";
 import { fixture, kernelUrl } from "./fixtures/data.mjs";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 
 test("opening v8 records renames EXE identities without renaming Loom data or inventing Runs", async (t) => {
   const { dataDir } = await fixture(t);
-  const initial = await openKernelData({ dataDir });
+  const { data: initial } = await openDataResources({ dataDir });
   await initial.close();
   const exeId = randomUUID();
   const input = { executionId: "business ID", journal: { execution: 42 } };
@@ -31,6 +32,7 @@ test("opening v8 records renames EXE identities without renaming Loom data or in
   };
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
   try {
+    downgradeToV13(db);
     const insert =
       db.prepare(`INSERT INTO executions (execution_id, mode, run_id, loom_id, version, status, record)
       VALUES (?, ?, ?, '@fixture/report', '1.0.0', 'recorded', ?)`);
@@ -51,14 +53,17 @@ test("opening v8 records renames EXE identities without renaming Loom data or in
   } finally {
     db.close();
   }
-  const kernel = await openKernelData({ dataDir });
+  const { data: kernel } = await openDataResources({ dataDir });
   t.after(() => kernel.close());
-  const exeRecord = await kernel.getExe(exeId);
+  const migrated = new DatabaseSync(join(dataDir, "system.sqlite"));
+  t.after(() => migrated.close());
+  const read = migrated.prepare(
+    "SELECT record FROM executions WHERE execution_id=?",
+  );
+  const exeRecord = JSON.parse(read.get(exeId).record);
   assert.equal(exeRecord.exeId, exeId);
   assert.equal(Object.hasOwn(exeRecord, "executionId"), false);
   assert.deepEqual(exeRecord.input, input);
-  const migrated = new DatabaseSync(join(dataDir, "system.sqlite"));
-  t.after(() => migrated.close());
   const event = JSON.parse(
     migrated
       .prepare("SELECT record FROM events WHERE execution_id=?")
@@ -66,7 +71,10 @@ test("opening v8 records renames EXE identities without renaming Loom data or in
   );
   assert.equal(event.exeId, exeId);
   assert.deepEqual(event.data, exeRecord);
-  const [stored] = (await kernel.listExes({ mode: "patch" })).entries;
+  assert.equal(await kernel.getExe(exeId), undefined);
+  assert.deepEqual((await kernel.listExes()).entries, []);
+  await assert.rejects(kernel.listExes({ mode: "patch" }));
+  const stored = JSON.parse(read.get(patch.executionId).record);
   assert.equal(stored.exeId, patch.executionId);
   assert.equal(stored.patchId, patch.patchId);
   assert.equal(stored.runId, patch.runId);
@@ -160,7 +168,7 @@ test("state and events roll back together when the event write fails", async (t)
       /Run does not exist/,
     );
     database.exec(
-      "CREATE TRIGGER fail_events BEFORE INSERT ON events BEGIN SELECT RAISE(FAIL, 'injected event failure'); END",
+      "CREATE TRIGGER fail_events BEFORE INSERT ON run_events BEGIN SELECT RAISE(FAIL, 'injected event failure'); END",
     );
     assert.throws(
       () =>

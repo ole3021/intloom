@@ -1,0 +1,13 @@
+{
+  "agentReportedSuccess": true,
+  "testsRun": [
+    "npm test on Node.js 26.13.0 passed all 24 tests. The estimate regression checks the visible range hint and its aria-describedby association, step=any, the smallest positive numeric minimum and the inclusive 80-hour maximum. Validation accepts Number.MIN_VALUE and rejects zero.",
+    "The same suite passed its storage, cancellation, stable-ID edit, week move, deletion, capacity and combined-filter regressions. Its CSV round-trip test checked the exact header, filename, filtered-out records, multiline quoted title and exclusion of other weeks.",
+    "A Node relative-luminance check using the stylesheet colors measured the #788778 field border at 3.72:1 against the editor panel and 3.79:1 against the white field fill."
+  ],
+  "knownLimitations": [
+    "Post-correction desktop and 390px captures and interaction evidence require the parent browser harness. The supplied evaluation observed creation, persistence, overload and the 390px layout before this correction.",
+    "Pending browser checks for edits and filters: cancel a changed edit and inspect the original row, save a changed estimate and inspect the updated row and load, then combine title search, assignee and status and verify the weekly loads stay fixed.",
+    "Pending browser download check: export with all three filters active and inspect the received .csv for the exact id,title,assignee,week,estimate,status header, a filtered-out record, round-trip fidelity of a quoted multiline title and exclusion of the other week."
+  ]
+}

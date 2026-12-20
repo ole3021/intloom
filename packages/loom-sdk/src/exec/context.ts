@@ -3,24 +3,14 @@ import type { UserTools } from "../tools/user.ts";
 import type { ProcessTools } from "../tools/process.ts";
 import type { StorageTools } from "../tools/storage.ts";
 
-export type PatchId = `PCH-${string}`;
-
-export type ExecutionInfo =
-  | { readonly mode: "chat" }
-  | {
-      readonly mode: "run";
-      readonly runId: string;
-      readonly startedAt: string;
-      readonly workDir: string;
-      readonly tempDir: string;
-    }
-  | {
-      readonly mode: "patch";
-      readonly runId: string;
-      readonly patchId: PatchId;
-      readonly workDir: string;
-      readonly tempDir: string;
-    };
+export interface ExecutionInfo {
+  readonly mode: "run";
+  readonly runId: string;
+  readonly stepName?: string;
+  readonly startedAt: string;
+  readonly workDir: string;
+  readonly tempDir: string;
+}
 
 export type AgentContext = ExecutionInfo & { readonly prompt: string };
 
@@ -52,6 +42,7 @@ export interface CodeTools {
 
 export type CodeContext = ExecutionInfo &
   CodeTools & {
+    readonly exeId: string;
     readonly kernel: KernelInfo;
     readonly loom: LoomInfo;
     readonly runtime: ExecutionRuntimeInfo;

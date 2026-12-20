@@ -1,0 +1,23 @@
+{
+  "name": "parser-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:24:59.029Z",
+  "duration_ms": 169834,
+  "exit_code": 0,
+  "thread_id": "01a2608e-c5a7-78d0-896c-f2469caf5130",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 14,
+  "usage": {
+    "input_tokens": 187145,
+    "cached_input_tokens": 175872,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 6690,
+    "reasoning_output_tokens": 2934
+  },
+  "final": "Implemented `parse(query)` with the specified AST, grammar validation, and error codes. Updated the feature registry to `{\"modules\":[\"parser\"]}`.\n\nAll 7 regression tests passed on Node.js 26.13.0, along with 432 additional checks for clause combinations and trailing input.\n\nThe parser treats `data` as case-sensitive and accepts only digits in `LIMIT`. Engine and CLI integration remain unverified in this parser-only workspace.",
+  "errors": []
+}

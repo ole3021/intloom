@@ -1,0 +1,25 @@
+{
+  "accepted": false,
+  "scores": {
+    "professional": null,
+    "visual": 4.5,
+    "usability": null
+  },
+  "defects": [
+    {
+      "severity": "minor",
+      "description": "Selecting Edit on a second task silently discards changes typed into the first task.",
+      "evidence": "In an independent Node run of the app's event handlers, I changed a saved estimate from 28 to 31 hours, selected Edit on another row, and returned to the first row. The editor showed 28 again. The saved record was intact. In app.js, startEdit preserves an unfinished add form, but fillEditor replaces the current edit as soon as another task is selected."
+    },
+    {
+      "severity": "minor",
+      "description": "On the 390 px layout, Clear filters occupies a full toolbar row even when there is nothing to clear.",
+      "evidence": "The mobile capture shows an empty search, All assignees and All statuses, followed by a separate row containing only Clear filters before the first task. The overall layout fits without horizontal scrolling. Visual subscores were 5 for hierarchy and typography, 4 for spacing and alignment, 5 for color and contrast, and 4 for desktop and mobile composition. The large team total and aligned roster are easy to scan, and the orange '6 h over' text makes Alex's overload explicit."
+    }
+  ],
+  "requestedChanges": [
+    "When a user switches away from a changed task, preserve its draft or give them a chance to keep editing before discarding it.",
+    "Reclaim the mobile reset row while filters are inactive. Keep Clear filters discoverable when a search or filter is active.",
+    "Complete the acceptance evidence with a parent-browser trace of editing a task, applying combined filters, and downloading the weekly CSV. Record the visible rows and weekly load before and after filtering, plus the downloaded filename and contents. The supplied captures establish creation, a 30-hour Alex load against 24 hours, persistence after reload, and mobile fit. All 25 Node regressions passed. A separate Node handler check narrowed three visible rows to one, retained a 35-hour team load, and verified all three weekly records in the CSV Blob, including a quoted multiline title. These checks used DOM test doubles. Browser evidence for the remaining interactions is missing, so the professional and usability scores and final acceptance are withheld."
+  ]
+}

@@ -1,3 +1,4 @@
+import { seal } from "./fixtures/seal.mjs";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { cp, readFile, symlink, writeFile } from "node:fs/promises";
@@ -283,6 +284,11 @@ test("a local Code reuses Loom-scoped storage across rebuilds without mixing bui
     main,
     (await readFile(main, "utf8")).replace('"original"', '"rebuilt"'),
   );
-  assert.deepEqual(await run(loom), { code: "rebuilt", count: 2 });
+  await assert.rejects(run(loom), { type: "load" });
+  await seal(directory);
+  await assert.rejects(run(loom), /has changed/);
+  const rebuilt = await kernel.loadLoom({ directory });
+  assert.notEqual(rebuilt.loom.buildId, loom.buildId);
+  assert.deepEqual(await run(rebuilt.loom), { code: "rebuilt", count: 2 });
   assert.deepEqual(await run(second), { code: "original", count: 1 });
 });

@@ -1,3 +1,4 @@
+import { downgradeToV13 } from "./fixtures/legacy-data.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -6,6 +7,7 @@ import { test } from "node:test";
 import { acquireKernel, observeRun } from "@intloom/kernel/client";
 import { openKernelData } from "../dist/data.js";
 import { mergeRunStateUpdate, RunStateGapError } from "../dist/index.js";
+import { decodeEvent, decodeResult } from "../dist/protocol/decode.js";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
 import { openDataResources } from "../dist/data.js";
@@ -50,7 +52,9 @@ test("a snapshot follows the same Workflow across failure, continuation, disconn
       text: replies.shift(),
       facts: {
         model: "fixture",
-        usage: { totalTokens: replies.length ? 800 : 600 },
+        usage: replies.length
+          ? { outputTokens: 100, reasoningTokens: 0, totalTokens: 800 }
+          : { outputTokens: 200, reasoningTokens: 58, totalTokens: 600 },
       },
     }),
   });
@@ -61,6 +65,10 @@ test("a snapshot follows the same Workflow across failure, continuation, disconn
   await kernel.waitRun(runId);
   const failed = await kernel.getRunState(runId);
   assert.equal(failed.state.conclusion.status, "failed");
+  assert.deepEqual(failed.state.usage.reasoningTokens, {
+    known: 0,
+    reportedBy: 1,
+  });
   assert.deepEqual(failed.state.status, { kind: "ended", reason: "failed" });
   assert.deepEqual(
     (await reader.getRunOutcome(runId)).outcome.status,
@@ -88,19 +96,23 @@ test("a snapshot follows the same Workflow across failure, continuation, disconn
   await stream.return();
   await kernel.waitRun(runId);
   const ready = await kernel.getRunState(runId);
-  for await (const { updateState: change } of reader.subscribeRunState(runId, {
+  for await (const event of reader.subscribeRunState(runId, {
     cursor: local.cursor,
   })) {
+    const { updateState: change } = decodeEvent(event, runId);
     if (!change) continue;
     local = mergeRunStateUpdate(local, change);
     if (local.revision === ready.revision) break;
   }
   assert.deepEqual(local, ready);
+  decodeResult("state", { status: "found", snapshot: ready }, { runId });
   assert.equal(local.state.exes.length, 2);
-  assert.deepEqual(local.state.usage.totalTokens, {
-    known: 1400,
-    reportedBy: 2,
+  assert.deepEqual(local.state.usage, {
+    outputTokens: { known: 300, reportedBy: 2 },
+    reasoningTokens: { known: 58, reportedBy: 2 },
+    totalTokens: { known: 1400, reportedBy: 2 },
   });
+  await assertHistoryRebuild(kernel, runId);
   assert.equal(local.state.conclusion.status, "succeeded");
   assert.deepEqual(local.state.status, { kind: "ended", reason: "completed" });
   const { outcome } = await reader.getRunOutcome(runId);
@@ -142,7 +154,10 @@ test("replay after another RUN and a continuation counts only the reported usage
     },
     {
       text: '"continued"',
-      facts: { model: "fixture", usage: { totalTokens: 600 } },
+      facts: {
+        model: "fixture",
+        usage: { totalTokens: 600, reasoningTokens: 0 },
+      },
     },
   ];
   const { kernel, start } = await runtimeFixture(t, {
@@ -184,9 +199,9 @@ test("replay after another RUN and a continuation counts only the reported usage
     }
     assert.deepEqual(snapshot, finished);
     assert.equal(snapshot.state.agentExes, 2);
-    assert.deepEqual(snapshot.state.usage.totalTokens, {
-      known: 600,
-      reportedBy: 1,
+    assert.deepEqual(snapshot.state.usage, {
+      totalTokens: { known: 600, reportedBy: 1 },
+      reasoningTokens: { known: 0, reportedBy: 1 },
     });
   } finally {
     await stream.return();
@@ -212,6 +227,9 @@ test("old accepted questions agree across the Run, lookup, snapshot, replay and 
   await kernel.waitRun(runId);
   const expected = await kernel.getRunState(runId);
   const [accepted] = expected.state.recordedQuestions;
+  assert.deepEqual(accepted.question, { mode: "text", question: "Name?" });
+  // Older records included the answer schema in the displayed question.
+  accepted.question.schema = { type: "string", minLength: 2 };
   const legacy = JSON.stringify({
     ...accepted,
     draft: invalid.draft,
@@ -219,9 +237,10 @@ test("old accepted questions agree across the Run, lookup, snapshot, replay and 
   });
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
   try {
-    db.prepare(
-      "UPDATE runs SET record=json_set(record,'$.questions[0]',json(?)) WHERE run_id=?",
-    ).run(legacy, runId);
+    db.prepare("UPDATE run_questions SET record=? WHERE run_id=?").run(
+      legacy,
+      runId,
+    );
     assert.equal(
       db
         .prepare(`UPDATE run_events SET record=json_set(record,'$.data',json(?))
@@ -232,8 +251,8 @@ test("old accepted questions agree across the Run, lookup, snapshot, replay and 
     );
     assert.ok(
       db
-        .prepare(`UPDATE run_state_updates SET change=json_set(change,'$.set.recordedQuestions[0]',json(?))
-      WHERE run_id=? AND json_extract(change,'$.set.recordedQuestions[0].status')='answered'`)
+        .prepare(`UPDATE run_state_updates SET change=json_set(json_remove(change,'$.question'),'$.set.recordedQuestions',json_array(json(?)),'$.set.questions',json('[]'))
+      WHERE run_id=? AND json_extract(change,'$.question.status')='answered'`)
         .run(legacy, runId).changes > 0,
     );
   } finally {
@@ -305,6 +324,7 @@ test("file deliveries replay from format 12 cursors with full lists or individua
       legacy.run(JSON.stringify(files), runId, files.at(-1).path).changes,
       1,
     );
+  downgradeToV13(db);
   db.exec("PRAGMA user_version=12");
 
   const host = await acquireKernel({ dataDir });
@@ -321,7 +341,7 @@ test("file deliveries replay from format 12 cursors with full lists or individua
       (await host.call("result", { runId })).outcome.files,
       lists[3],
     );
-    assert.equal(db.prepare("PRAGMA user_version").get().user_version, 13);
+    assert.equal(db.prepare("PRAGMA user_version").get().user_version, 14);
     const compact = db
       .prepare(`SELECT change FROM run_state_updates
       WHERE run_id=? AND json_type(change,'$.file') IS NOT NULL ORDER BY revision`)
@@ -373,6 +393,7 @@ test("v6 terminal Runs have a recoverable baseline and reject new executions", a
   await kernel.stop();
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
   t.after(() => db.close());
+  downgradeToV13(db);
   db.exec(
     "ALTER TABLE runs DROP COLUMN process_tracking; DROP TABLE settings; DROP TABLE run_state_updates; DROP TABLE run_journal_baselines; ALTER TABLE run_events DROP COLUMN material; PRAGMA user_version = 6",
   );

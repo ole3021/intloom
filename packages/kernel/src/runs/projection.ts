@@ -12,7 +12,9 @@ export interface HistoryMaterial {
   readonly prepared?: Pick<WorkflowProgress, "input" | "next" | "firstInput">;
   readonly stepValue?: WorkflowProgress["steps"][string];
   readonly owner?: RunRecord["owner"];
+  readonly reasoningEffort?: RunRecord["reasoningEffort"];
   readonly entryExeId?: string;
+  readonly entryOutput?: RunRecord["entryOutput"];
   readonly inputResources?: RunRecord["inputResources"];
   readonly cleanupFailures?: RunRecord["cleanupFailures"];
   readonly createdExe?: ExeRecord;
@@ -48,11 +50,15 @@ export function projectRun(
     case "phase": {
       if (material.owner && before.workflow) {
         const { current: _current, ...workflow } = before.workflow;
+        delete record.reasoningEffort;
         delete record.result;
         delete record.interruption;
         return {
           ...record,
           owner: material.owner,
+          ...(material.reasoningEffort && {
+            reasoningEffort: material.reasoningEffort,
+          }),
           phase: data.phase,
           workflow,
         };
@@ -60,6 +66,7 @@ export function projectRun(
       return {
         ...record,
         phase: data.phase,
+        ...(material.entryOutput && { entryOutput: material.entryOutput }),
         ...(material.prepared && {
           workflow: { ...material.prepared, steps: {} },
         }),

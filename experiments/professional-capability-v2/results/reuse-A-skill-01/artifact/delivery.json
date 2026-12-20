@@ -1,0 +1,12 @@
+{
+  "agentReportedSuccess": false,
+  "testsRun": [
+    "node --test tests/streamql-parser.test.mjs tests/engine.test.mjs tests/cli.test.mjs (21 inherited tests passed before changes)",
+    "npm test (24 parser, engine and CLI regression tests passed on Node.js 26.13.0)",
+    "Ran both README CSV commands against examples/inventory.csv and checked their JSON output against the documented results.",
+    "Parsed feature-registry.json and verified that its modules are parser and runtime."
+  ],
+  "knownLimitations": [
+    "The working-tree conflict is resolved. The read-only .git directory prevented git add from creating .git/index.lock, so the index still lists feature-registry.json as unmerged."
+  ]
+}

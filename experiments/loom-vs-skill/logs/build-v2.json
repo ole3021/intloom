@@ -1,0 +1,39 @@
+{
+  "built": true,
+  "outputDir": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/cases/planner-generator-evaluator/revision-v2/loom/dist",
+  "loomJson": {
+    "schemaVersion": "0.6",
+    "name": "planner-generator-evaluator",
+    "usage": "standalone",
+    "requireWorkDir": true,
+    "permissions": [],
+    "output": {},
+    "resources": [
+      "./README.md",
+      "./skills/professional-method"
+    ],
+    "package": {
+      "name": "@loom-experiment/planner-generator-evaluator",
+      "version": "1.0.0"
+    },
+    "entry": {
+      "module": "./src/main.js",
+      "export": "default",
+      "kind": "workflow"
+    },
+    "inputSchema": {
+      "module": "./src/main.js",
+      "export": "default",
+      "property": "inputSchema"
+    },
+    "skills": [
+      {
+        "path": "./skills/professional-method",
+        "metadata": {
+          "name": "professional-method",
+          "description": "Procurement planning, drafting, review and objective acceptance."
+        }
+      }
+    ]
+  }
+}

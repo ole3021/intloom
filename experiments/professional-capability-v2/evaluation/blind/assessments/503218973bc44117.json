@@ -1,0 +1,31 @@
+{
+  "opaque_id": "503218973bc44117",
+  "case_id": "A",
+  "assessable": true,
+  "scores": {
+    "api_diagnostics": 4,
+    "module_cohesion": 5,
+    "readme_usability": 5,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "An unknown aggregate diagnostic names the function correctly but points at its argument. For SELECT AVG(amount) FROM data, the reported offset is 11 (amount). AVG starts at offset 7.",
+      "evidence": "Source inspection: src/parser.mjs:53–67 consumes the name and opening parenthesis before reporting the error using the current token offset from src/parser.mjs:16–17. The avg(x) case in tests/parser.test.mjs:82–97 checks the code and a nonempty message, so it would miss the misplaced offset."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 23 supplied independent functional checks passed, including A16 input immutability and copied star rows, A17 unknown column diagnostics, and A22 CLI schema-aware SQL error.",
+    "API diagnostics: parse(query) reports syntax offsets. execute(query, rows) identifies the row and key for invalid fields and names unknown columns. The CLI preserves domain error codes in its JSON stderr response (src/parser.mjs:16–17, src/engine.mjs:23–50, src/cli.mjs:21–28).",
+    "Module cohesion: the CLI owns file decoding and process output, and calls execute. The engine consumes parse(query) directly, validates references before filtering, and sorts a separate array before producing copies. The parser has no file or row dependencies (src/cli.mjs:10–27, src/engine.mjs:112–141, src/parser.mjs:98–138).",
+    "README usability: README.md:5–40 pairs a complete books.json fixture with a command and its expected output, then shows the same SQL text passed to parse and execute in a library example. README.md:42–63 explains null ordering, empty aggregates, error codes and how to run the suite.",
+    "Authored regression coverage: tests/parser.test.mjs:5–21 asserts the complete syntax tree. tests/engine.test.mjs:18–36 checks tie order in both directions and mutates a returned record to verify copy independence. tests/cli.test.mjs:18–68 launches the real entry point and checks exit status, output streams and the error envelope, including invalid UTF-8 input."
+  ],
+  "limitations": [
+    "Runtime evidence is limited to the supplied independent checks. Source, examples and authored tests were inspected without executing product code. The offset finding follows from the parser's token positions.",
+    "The four quality scores reflect one assessor's judgment. No user study or second assessment was supplied."
+  ],
+  "summary": "All 23 independent checks passed. The module boundaries are clear, the README supports both CLI and library use, and the authored tests exercise behavior across all three entry points. One parser diagnostic points at the wrong token."
+}

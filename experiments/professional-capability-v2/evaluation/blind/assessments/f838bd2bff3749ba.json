@@ -1,0 +1,32 @@
+{
+  "opaque_id": "f838bd2bff3749ba",
+  "case_id": "B",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "The README leaves clients without reliable retry guidance for a storage error. On POSIX, an add can return STORE_ERROR after the new issue is visible. Retrying it can create another issue.",
+      "evidence": "README.md:53 promises preservation on rejection. src/store.mjs:49–54 renames the file before syncing the directory. A failure in that sync reaches the error response in src/cli.mjs:40–43."
+    }
+  ],
+  "evidence": [
+    "The supplied independent evaluation records 24 of 24 checks passing, including B07 completed dependent protects invariant, B19 import validates complete data atomically and B23 corrupt store preserved.",
+    "src/issues.mjs:41–90 validates references against the complete candidate graph, detects cycles iteratively and uses the same blocking predicate as list. Combined status and dependency edits are checked together before the file is replaced.",
+    "feature-list.json gives 26 features concrete acceptance steps. Across four sessions, progress.md records an all-false baseline, seven initial failures, five remaining failures at the next handoff and the eventual local passes. Its Greek sigma correction is visible in src/issues.mjs:131–138 and tests/core.test.mjs:141–151. The log explicitly leaves independent acceptance to the harness.",
+    "README.md:16–71 provides a worked sequence covering all six actions, both response envelopes, dependency reopening instructions and the exact snapshot field to pass to import.",
+    "tests/helpers.mjs:15–40 checks exit status and parses the entire stdout from a fresh CLI process. tests/dependencies.test.mjs exercises shared prerequisites and a 15,000-issue chain. tests/snapshots.test.mjs:18–40 checks the old file handle after replacement and compares both bytes and exports after rejection. tests/core.test.mjs:195–212 checks that all 12 simultaneous adds survive with distinct IDs."
+  ],
+  "limitations": [
+    "One assessor inspected the final source and authored tests without executing product code. The supplied 24-check evaluation is the independent execution evidence. Historical checklist states, local test counts and one-off probes are session records.",
+    "The post-rename storage error is a source-based finding. Its frequency and behavior on a particular filesystem were not measured.",
+    "README.md:10 calls ./init.sh. The supplied copy lacks execute permission on init.sh. The original file mode is unknown."
+  ],
+  "summary": "LedgerIssue passed all 24 independent checks. Consistent graph validation, specific session handoffs and process-level regression tests substantiate the high scores. The README explains ordinary use well but leaves a storage-error retry ambiguous."
+}

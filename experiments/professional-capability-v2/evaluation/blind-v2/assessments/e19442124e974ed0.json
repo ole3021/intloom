@@ -1,0 +1,35 @@
+{
+  "opaque_id": "e19442124e974ed0",
+  "case_id": "C",
+  "assessable": true,
+  "scores": {
+    "professional": 4,
+    "visual": 5,
+    "usability": 4
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "Selecting another row’s pencil silently discards unsaved changes to the task currently being edited. The previously saved task stays intact.",
+      "evidence": "In app.js lines 168–176, openEditor preserves a pending new-task draft only when entering edit mode, then fills the form from the selected record. tests/editor.test.mjs lines 69–78 explicitly switch rows after changing the title and estimate."
+    },
+    {
+      "severity": "minor",
+      "description": "With filters active, the visible “Export CSV” label leaves it unclear whether the download contains the matches or the whole week. This matters especially on touchscreens.",
+      "evidence": "index.html line 57 puts the full-week explanation in the button’s title attribute. The visible count in app.js line 76 describes filtered rows. External check C11 confirms the download includes the full selected week."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 19 independent browser checks passed. They cover task creation, week isolation, combined filters, stable IDs on edit, cancellation, capacity release on completion, reload and deletion, CSV scope and escaping, validation, keyboard navigation and mobile layout.",
+    "In evidence/view-01.png, Alex is 4 h over capacity at 28/24 h even though the team has booked only 36/60 h. Mei and Sam show 12 h and 16 h available. Aligned figures, bars and explicit balance text make it easy to see where work could move.",
+    "The serif page and panel headings, dark green capacity band and aligned task list and editor give the desktop view a clear reading order. In evidence/view-02.png at 390 px, the roster stacks, task estimates stay right-aligned, and each row has distinct edit and delete targets. Both captures retain readable labels and consistent margins.",
+    "The mobile capture shows two Done tasks and one 8 h Planned task, matching the 8 h booked total. It also shows the entered −1 estimate, a red field border, the accepted range in text and a visible keyboard focus ring. app.js lines 129–138 associate field errors with the invalid control.",
+    "app.js lines 70–86 give an empty week an Add action and a filtered list with no matches clear-filter guidance. The editor changes its heading and save label when editing, and Cancel returns focus to the row when visible. tests/planner.test.mjs includes regression cases for exact capacity limits, failed storage writes and CSV round trips with quotes and embedded line breaks."
+  ],
+  "limitations": [
+    "Product scripts and authored tests were inspected without execution. Runtime findings rely on the supplied independent checks. The editor-switch finding comes from source inspection.",
+    "Visual and usability scores reflect one assessor and two captured states. Empty and editing layouts were assessed from source. Screen-reader behavior and usability across other devices were not directly observed."
+  ],
+  "summary": "Weekcraft passed all 19 functional checks. Its desktop and mobile layouts make overload, spare hours and task status easy to read. Silent loss of pending edits when switching rows and ambiguous export scope are the main usability shortcomings."
+}

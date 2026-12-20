@@ -1,0 +1,223 @@
+.input,
+.slot,
+.printed,
+.inlet,
+.outlet,
+.token,
+.imprint,
+.core {
+  animation: feed var(--cycle) ease-in-out var(--delay) infinite both;
+}
+.slot {
+  animation-name: clear;
+}
+.printed {
+  animation-name: print;
+}
+.inlet,
+.outlet {
+  stroke-dasharray: 1;
+  animation-name: enter;
+}
+.outlet {
+  animation-name: leave;
+}
+.token {
+  transform: translateX(205px);
+  animation-name: travel;
+}
+.imprint {
+  animation-name: stamp;
+}
+.core {
+  animation-name: coat;
+}
+
+/* Delayed rows reveal their own run, then reset together. */
+.first,
+.second,
+.third {
+  animation: reset var(--cycle) linear infinite;
+}
+.second {
+  animation-name: resetSecond;
+}
+.third {
+  animation-name: resetThird;
+}
+@keyframes resetSecond {
+  0%,
+  24.8%,
+  100% {
+    opacity: 0;
+  }
+  25%,
+  93% {
+    opacity: 1;
+  }
+}
+@keyframes resetThird {
+  0%,
+  49.6%,
+  100% {
+    opacity: 0;
+  }
+  50%,
+  93% {
+    opacity: 1;
+  }
+}
+@keyframes reset {
+  0%,
+  93% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes feed {
+  0%,
+  3.5%,
+  10.5%,
+  100% {
+    stroke: var(--ink);
+  }
+  4%,
+  10% {
+    stroke: var(--signal);
+  }
+}
+@keyframes clear {
+  0%,
+  6.7%,
+  24.2%,
+  100% {
+    opacity: 1;
+  }
+  9.5%,
+  21.5% {
+    opacity: 0;
+  }
+}
+@keyframes print {
+  0%,
+  21.5% {
+    opacity: 0;
+  }
+  24.2%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes enter {
+  0%,
+  3.5% {
+    stroke-dashoffset: 1;
+  }
+  10.5%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes leave {
+  0%,
+  18.3% {
+    stroke-dashoffset: 1;
+  }
+  25.9%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes travel {
+  0%,
+  3.5% {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+  3.6% {
+    opacity: 1;
+    transform: translateX(32px);
+  }
+  7% {
+    transform: translateX(76px) scale(0.73);
+  }
+  10.5%,
+  18.3% {
+    transform: translateX(120px);
+  }
+  22.1% {
+    transform: translateX(162.5px) scale(0.71);
+  }
+  25.9%,
+  100% {
+    opacity: 1;
+    transform: translateX(205px);
+  }
+}
+@keyframes stamp {
+  0%,
+  13.5% {
+    opacity: 0;
+  }
+  13.6%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes coat {
+  0%,
+  13.5% {
+    stroke: var(--ink);
+    fill: var(--metal);
+  }
+  13.6%,
+  100% {
+    stroke: var(--signal);
+    fill: var(--dark);
+  }
+}
+.press {
+  transform: translate(120px, 194px);
+  animation: advance var(--cycle) ease-in-out infinite;
+}
+.jaw {
+  transform: translateX(28px) scale(0.08, 0.45);
+  animation: close var(--cycle) ease-in-out infinite;
+}
+@keyframes advance {
+  0%,
+  21.5%,
+  100% {
+    transform: translate(120px, 86px);
+  }
+  28.7%,
+  46.3% {
+    transform: translate(120px, 140px);
+  }
+  53.5%,
+  93% {
+    transform: translate(120px, 194px);
+  }
+}
+@keyframes close {
+  0%,
+  9.5%,
+  18.8%,
+  34.3%,
+  43.6%,
+  59.1%,
+  68.4%,
+  100% {
+    transform: translateX(28px) scale(0.08, 0.45);
+  }
+  13.6%,
+  16.2%,
+  38.4%,
+  41%,
+  63.2%,
+  65.8% {
+    transform: translateX(17.32px) scale(1);
+  }
+}

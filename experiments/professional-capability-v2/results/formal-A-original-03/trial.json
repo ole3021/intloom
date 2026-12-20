@@ -1,0 +1,62 @@
+{
+  "id": "formal-A-original-03",
+  "case_id": "A",
+  "group_id": "original",
+  "repetition": 3,
+  "execution_type": "real_model",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T17:34:27.082Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-A-original-03/project",
+  "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-original",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 0,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": null,
+  "execution_duration_ms": 475158,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "acceptance": {
+    "kind": "independent_blackbox",
+    "passed": true,
+    "passed_checks": 23,
+    "total_checks": 23,
+    "failed_checks": 0,
+    "evaluator_exit": 0
+  },
+  "agent_reported": {
+    "agentReportedSuccess": false,
+    "testsRun": [
+      "node --test tests/parser.test.mjs",
+      "node --test tests/runtime-engine.test.mjs",
+      "node --test tests/runtime-cli.test.mjs",
+      "npm test"
+    ],
+    "knownLimitations": [
+      "All 21 tests pass. The working-tree feature-registry.json contains both modules. The read-only .git directory prevented git add from creating .git/index.lock, so the Git index still marks the registry as unmerged."
+    ]
+  },
+  "internal_acceptance": {
+    "code": 0,
+    "stdout": "✔ parses a full query, normalizing keywords and preserving column names (1.08275ms)\n✔ returns the exact AST for star and aggregate projections (0.119667ms)\n✔ reads operators and primitive literals without changing quoted text (0.07425ms)\n✔ a long quoted literal parses or reports an unterminated string at its opening quote (5.977417ms)\n✔ resolves aggregate names in context and defaults order direction to ASC (0.082125ms)\n✔ rejects invalid statements with SQL_PARSE_ERROR (0.275625ms)\n✔ rejects non-string inputs without coercing them (0.055834ms)\n✔ CLI reads a JSON file and writes just the result array (23.349875ms)\n✔ CLI integrates escaped literals, sparse records, ordering and aggregation (42.881125ms)\n✔ CLI preserves parser and engine error codes (61.891209ms)\n✔ CLI reports invalid files, data and arguments through stderr (82.335458ms)\n✔ filter, stable sort on an unprojected column, project and limit (1.301667ms)\n✔ null and missing values sort last, preserving equal-key order in both directions (0.129167ms)\n✔ predicates compare without coercion and normalize missing fields to null (0.234958ms)\n✔ only own columns exist, including fields named after Object prototype properties (0.213791ms)\n✔ all references use the full input schema, even with no output (0.124542ms)\n✔ sort checks every filtered value before LIMIT, including singleton results (0.101208ms)\n✔ aggregates use the filtered set, skip nulls in sums and apply limit last (0.42025ms)\n✔ empty inputs yield empty projections and a single aggregate unless limited to zero (0.069709ms)\n✔ invalid datasets raise coded errors even if LIMIT would discard all rows (0.629167ms)\n✔ array validation rejects accessors and non-JSON fields before evaluation (0.142166ms)\nℹ tests 21\nℹ suites 0\nℹ pass 21\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 241.710417\n",
+    "stderr": ""
+  },
+  "duration_ms": 475232,
+  "finished_at": "2026-12-10T17:42:22.314Z",
+  "completed_agent_sessions": 3,
+  "started_agent_sessions": 3,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 1064181,
+    "cached_input_tokens": 1018368,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 23948,
+    "reasoning_output_tokens": 10282
+  },
+  "token_usage_completeness": "complete_cli_reported_sessions",
+  "tool_calls": 71
+}

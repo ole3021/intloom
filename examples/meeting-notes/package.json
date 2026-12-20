@@ -1,16 +1,25 @@
 {
-  "name": "@intloom-example/meeting-notes",
+  "name": "@intloom/meeting-notes",
   "version": "0.6.0",
   "description": "Turn meeting text into reviewed Markdown minutes and a short summary.",
-  "private": true,
+  "private": false,
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ole3021/intloom.git",
+    "directory": "examples/meeting-notes"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "scripts": {
     "build": "intloom build",
-    "typecheck": "intloom check"
+    "typecheck": "intloom check",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@intloom/loom-sdk": "0.6.0",
-    "zod": "^4.6.7"
+    "@intloom/loom-sdk": "0.6.0"
   },
   "devDependencies": {
     "@intloom/cli": "0.6.0"

@@ -1,0 +1,23 @@
+{
+  "name": "correction-1-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:49:32.836Z",
+  "duration_ms": 294522,
+  "exit_code": 0,
+  "thread_id": "01a26113-1f89-7b91-a0d3-cbfc10a3d830",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 30,
+  "usage": {
+    "input_tokens": 707097,
+    "cached_input_tokens": 669824,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 12467,
+    "reasoning_output_tokens": 6588
+  },
+  "final": "Fixed all three reported issues in Field Notes. Personal and team capacity summaries now show the exact `0.000000000000001 h` overage. Changing or duplicating the viewed week preserves a draft’s explicitly chosen week, while a fresh form follows the view. Field outlines now have 3.59:1 contrast against the cream panel.\n\n**All 16 regression tests passed on Node.js 26.13.0.** Parent-browser evidence is still pending for edit/cancel and save, combined filtering with unchanged capacity, the downloaded CSV, and filtered year-end duplication. The [delivery report](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-skill-201/project/delivery.json) records the test results and expected browser observations.",
+  "errors": []
+}

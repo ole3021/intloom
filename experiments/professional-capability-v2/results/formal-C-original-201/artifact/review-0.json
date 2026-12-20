@@ -1,0 +1,30 @@
+{
+  "accepted": false,
+  "scores": {
+    "professional": null,
+    "visual": 4.75,
+    "usability": null
+  },
+  "defects": [
+    {
+      "severity": "major",
+      "description": "Opening an existing task for editing discards a new task already being drafted. Cancelling the edit returns to a blank form.",
+      "evidence": "I entered “Unfinished planning note”, selected Mei and entered 4 hours. I opened another task, changed its title and clicked Cancel. The saved task retained its original title. The new draft's title and estimate were empty and its assignee had reverted to Alex. This exercised the app.js handlers in Node.js with an in-memory DOM. In the same test, combined filters showed 1 of 3 weekly tasks, team load stayed at 28.75 hours, and the export handler produced a correctly escaped three-row CSV Blob with a .csv filename. The supplied browser observations cover creation, overload, reload and mobile overflow. Browser edit, filter, download and keyboard interactions remain unverified, which limits the professional and usability scores."
+    },
+    {
+      "severity": "minor",
+      "description": "A sufficiently small valid estimate can push someone over capacity while the summary still says “At capacity”.",
+      "evidence": "All 14 project regression tests passed on Node.js 26. An additional check passed two validated planned tasks for Alex, estimated at 24 and 1e-15 hours, to capacityFor. It returned load 24, free 0 and overloaded false. In planner.js, sumHours converts the decimal sum to Number before the capacity comparison. The supplied desktop capture confirms that ordinary overloads display correctly at 30 of 24 hours."
+    },
+    {
+      "severity": "minor",
+      "description": "The input outlines are faint against the white form, and the empty-field prompts have limited contrast at body-text size.",
+      "evidence": "In the supplied desktop and 390px mobile captures, the title and estimate fields rely on a thin outline against the white panel. The CSS yields 1.55:1 contrast for the outline and 4.38:1 for placeholder text against white. The visual component scores are 5 for hierarchy and typography, 5 for spacing and alignment, 4 for color and contrast, and 5 for desktop and mobile composition. The date heading, capacity figures and explicit overload text remain easy to locate when the desktop columns become mobile rows."
+    }
+  ],
+  "requestedChanges": [
+    "Preserve the in-progress Add task values when opening an existing task. Restore them on Cancel and return keyboard focus to the triggering Edit button. Add a regression covering the new draft and the saved task in this sequence.",
+    "Compare the exact summed hours with capacity before rounding for display. Derive the overload flag, remaining hours and displayed state from the same total, and cover the fractional boundary in a regression.",
+    "Darken form-control outlines and placeholder text so empty fields are easier to identify in the existing desktop and mobile layouts."
+  ]
+}

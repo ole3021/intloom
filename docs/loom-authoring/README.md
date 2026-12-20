@@ -1,6 +1,6 @@
 # Loom package definition and authoring
 
-A **Loom** is a reusable, distributable capability package for IntLoom. It defines a public entry, the input it accepts, its business behavior, and any resources or file artifacts it needs. A Loom is not a project directory, an AI model, or a task execution.
+A **Loom** is a reusable, distributable capability package for Intloom. It defines a public entry, the input it accepts, its business behavior, and any resources or file artifacts it needs. A Loom is not a project directory, an AI model, or a task execution.
 
 This is the current agreed contract for declaration format **`0.6`**. It supersedes the old Loom authoring tutorials. **Contract agreement does not mean framework support is available:** read [implementation status](references/status.md) before using an example or choosing dependencies.
 

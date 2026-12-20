@@ -1,0 +1,23 @@
+{
+  "name": "initializer-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T16:03:50.486Z",
+  "duration_ms": 270974,
+  "exit_code": 0,
+  "thread_id": "01a260b2-58cb-7df3-aa00-f0d4812b8532",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 21,
+  "usage": {
+    "input_tokens": 386880,
+    "cached_input_tokens": 370688,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 10670,
+    "reasoning_output_tokens": 1779
+  },
+  "final": "Initialized LedgerIssue with 28 checkable requirements, all set to `passes: false`. Added the English README, executable `init.sh`, subprocess regression scaffold, seven-task release fixture, and [session handoff](./progress.md).\n\nOn Node.js 26.13.0, `./init.sh` and `npm test` each reported **1 passed, 5 failed**. The fixture check passed. All five CLI tests failed because `src/cli.mjs` is pending for the implementation session.\n\nArchive compatibility remains unverified because the supplied workspace contained no capability-package archive.",
+  "errors": []
+}

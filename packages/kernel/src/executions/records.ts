@@ -45,38 +45,24 @@ export function withCompletion(existing: ExeRecord, completion: ExeCompletion) {
 export function records(database: DatabaseSync, dataDir: string) {
   function get(exeId: string): ExeRecord | undefined {
     const row = database
-      .prepare("SELECT record FROM executions WHERE execution_id = ?")
+      .prepare(
+        "SELECT record FROM executions WHERE mode='run' AND execution_id = ?",
+      )
       .get(exeId);
     return row ? (JSON.parse(row.record as string) as ExeRecord) : undefined;
-  }
-
-  function appendToolCall(exeId: string, call: AgentToolCall) {
-    database
-      .prepare("INSERT INTO events (execution_id, record) VALUES (?, ?)")
-      .run(
-        exeId,
-        JSON.stringify({
-          type: "tool-call",
-          exeId,
-          at: call.status === "running" ? call.startedAt : call.endedAt,
-          data: call,
-        }),
-      );
   }
 
   return {
     get(exeId: string) {
       return get(exeIdSchema.parse(exeId));
     },
-    recordToolCall(exeId: string, call: AgentToolCall) {
-      const existing = get(exeId);
-      if (existing?.kind !== "agent" || existing.completion)
+    recordToolCall(existing: ExeRecord, call: AgentToolCall) {
+      if (existing.kind !== "agent" || existing.completion)
         throw new Error("Tool calls require an active Agent execution");
       const record = withToolCall(existing, call);
       database
         .prepare("UPDATE executions SET record = ? WHERE execution_id = ?")
-        .run(JSON.stringify(record), exeId);
-      appendToolCall(exeId, call);
+        .run(JSON.stringify(record), existing.exeId);
     },
     prepareCreation(
       run: RunRecord,
@@ -91,7 +77,7 @@ export function records(database: DatabaseSync, dataDir: string) {
         createdAt: new Date().toISOString(),
       };
     },
-    insert(record: Extract<ExeRecord, { mode: "run" }>) {
+    insert(record: ExeRecord) {
       database
         .prepare(
           `INSERT INTO executions
@@ -104,17 +90,6 @@ export function records(database: DatabaseSync, dataDir: string) {
           record.package.name,
           record.package.version,
           JSON.stringify(record),
-        );
-      database
-        .prepare("INSERT INTO events (execution_id, record) VALUES (?, ?)")
-        .run(
-          record.exeId,
-          JSON.stringify({
-            type: "recorded",
-            exeId: record.exeId,
-            at: record.createdAt,
-            data: record,
-          }),
         );
     },
     prepareCompletion(exeId: string, raw: CompleteExe) {
@@ -135,31 +110,13 @@ export function records(database: DatabaseSync, dataDir: string) {
       const record = withCompletion(existing, completion);
       return { existing, record };
     },
-    finish(
-      existing: ExeRecord,
-      record: ExeRecord & { completion: ExeCompletion },
-    ) {
+    finish(record: ExeRecord & { completion: ExeCompletion }) {
       const { exeId, completion } = record;
-      record.toolCalls?.forEach((call, index) => {
-        if (existing.toolCalls?.[index]?.status === "running")
-          appendToolCall(exeId, call);
-      });
       database
         .prepare(
           "UPDATE executions SET status = ?, record = ? WHERE execution_id = ?",
         )
         .run(completion.result.status, JSON.stringify(record), exeId);
-      database
-        .prepare("INSERT INTO events (execution_id, record) VALUES (?, ?)")
-        .run(
-          exeId,
-          JSON.stringify({
-            type: "completed",
-            exeId,
-            at: completion.completedAt,
-            data: completion,
-          }),
-        );
     },
     list(raw: ExeQuery = {}): Page<ExeRecord> {
       const { limit, cursor, loomId, status, runId, mode } =
@@ -179,7 +136,7 @@ export function records(database: DatabaseSync, dataDir: string) {
         .prepare(
           `SELECT position, record FROM executions WHERE position > ?
            AND (? IS NULL OR loom_id = ?) AND (? IS NULL OR status = ?)
-           AND (? IS NULL OR run_id = ?) AND (? IS NULL OR mode = ?)
+           AND (? IS NULL OR run_id = ?) AND mode = 'run'
            ORDER BY position LIMIT ?`,
         )
         .all(
@@ -190,8 +147,6 @@ export function records(database: DatabaseSync, dataDir: string) {
           status ?? null,
           runId ?? null,
           runId ?? null,
-          mode ?? null,
-          mode ?? null,
           limit + 1,
         );
       const result = page(rows, limit, scope, (row) => row.position as number);

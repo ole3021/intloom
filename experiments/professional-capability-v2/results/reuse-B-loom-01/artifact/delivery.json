@@ -1,0 +1,14 @@
+{
+  "agentReportedSuccess": false,
+  "testsRun": [
+    "Before edits, ./init.sh and npm test passed on Node.js 26.13.0 with 21 passing regressions.",
+    "node --test --test-name-pattern='invalid UTF-8' tests/crud.test.mjs failed before the fix and passed afterward. All attempted operations preserved the malformed store bytes.",
+    "A standalone Node child-process exercise issued 43 requests to the public CLI across two persistent stores. All seven actions, 27 successes and 16 expected errors matched their envelopes and exit codes, including dependency cycles, blocked reopening, atomic import rejection, corrupt stores and future IDs after deletion and restore.",
+    "After edits, ./init.sh and npm test passed on Node.js 26.13.0 with 22 passing regressions.",
+    "All four README shell blocks passed in a fresh workspace-local copy without installed dependencies. Verified all eight CLI responses, including both release queues.",
+    "Checked the local workflow record against the release-readiness requirements in TASK.md. The entry input passed validation and all four sessions received the request under @professional-v2/long-running-agent-loom@1.0.0."
+  ],
+  "knownLimitations": [
+    "The workspace identifies the invoked capability package by name and version but contains no archive or provenance record establishing that it came from the original archive. The capability-compatibility feature remains open."
+  ]
+}

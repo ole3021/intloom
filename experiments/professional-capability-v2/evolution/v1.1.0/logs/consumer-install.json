@@ -1,0 +1,15 @@
+{
+  "name": "consumer-install",
+  "executable": "npm",
+  "args": [
+    "install",
+    "--ignore-scripts",
+    "--no-audit",
+    "--no-fund"
+  ],
+  "cwd": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/consumer",
+  "durationMs": 143090,
+  "exitCode": 0,
+  "stdout": "\nadded 156 packages in 2m\n",
+  "stderr": ""
+}

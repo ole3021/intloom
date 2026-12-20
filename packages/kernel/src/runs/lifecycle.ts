@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import {
   askSubmissionSchema,
-  storageSaveSchema,
   workflowStepResultSchema,
   type ExecutionRuntimeInfo,
   type KeyValueStorage,
@@ -18,6 +17,7 @@ import {
   execResultSchema,
   type AgentAdapter,
   type AgentFacts,
+  type AgentObservation,
   type AgentToolCall,
   type AgentToolInvoker,
   type CompleteExe,
@@ -35,13 +35,16 @@ import type { BoundLoom } from "../installations/compiled.ts";
 import { LoomError, loomErrorDataSchema, toErrorData } from "../errors.ts";
 import type { RunResult } from "./result.ts";
 import { isWithin, resolveInputPaths } from "../paths.ts";
-import { join } from "node:path";
+
+import { invocationModel, type ExecutionPlan } from "./effort.ts";
+import type { EffortPlanEntry } from "../protocol/effort.ts";
+import { canonicalPurpose } from "../protocol/settings.ts";
+import { createProviderAdapter } from "../providers/adapter.ts";
 import { createAgentAdapter } from "../executions/agent/model.ts";
 import {
   missingModelsError,
   modelPurpose,
-  type LlmModel,
-  type ModelSettings,
+  type ResolvedModel,
 } from "../settings.ts";
 import { createBoundToolScope, type ToolScope } from "../tools/scope.ts";
 import type { SubmissionResult } from "../tools/interactions.ts";
@@ -56,11 +59,9 @@ import {
 import type { RunRecords } from "./records.ts";
 import { finalizeRun } from "./finalize.ts";
 import { getRuntimeInfo } from "../executions/runtime-info.ts";
+import { busyError, isSqliteBusy } from "../persistence/busy.ts";
 
-const callSchema = z.strictObject({
-  exeId: z.uuid(),
-  input: z.unknown(),
-});
+import { callSchema, handleToolRequest } from "../executions/process/host.ts";
 const maxToolCalls = 8;
 const submissionResultSchema = z.union([
   z.strictObject({ status: z.literal("accepted") }),
@@ -79,7 +80,9 @@ export class RunLifecycle {
         kind: "code" | "agent";
         agent?: AgentFacts;
         adapter?: AgentAdapter;
-        model?: LlmModel;
+        model?: ResolvedModel;
+        effort?: EffortPlanEntry;
+        purpose?: ReturnType<typeof canonicalPurpose>;
       }
     | undefined;
   #callingTool = false;
@@ -103,7 +106,7 @@ export class RunLifecycle {
       nodePath: string;
       env: Readonly<Record<string, string>>;
       cancellationGraceMs: number;
-      models: ModelSettings;
+      plan: ExecutionPlan;
       closeRunStore: () => Promise<void>;
       kernelVersion: string;
       kernelRuntime: ExecutionRuntimeInfo;
@@ -187,19 +190,34 @@ export class RunLifecycle {
     if (this.#invocation) throw new Error("An execution has already begun");
     const requested = beginCallSchema.parse(raw);
     const { kind } = requested;
-    if (
+    const step =
       entryKind === "workflow"
-        ? !this.records.require(runId).workflow?.current
-        : kind !== entryKind
-    )
+        ? this.records.require(runId).workflow?.current
+        : undefined;
+    if (entryKind === "workflow" ? !step : kind !== entryKind)
       throw new Error("No matching execution position");
-    let model: LlmModel | undefined;
+    let model: ResolvedModel | undefined;
+    let purpose: ReturnType<typeof canonicalPurpose> | undefined;
+    let effort: EffortPlanEntry | undefined;
     let adapter: AgentAdapter | undefined;
     if (requested.kind === "agent") {
-      const purpose = modelPurpose(requested.thinking);
-      model = this.options.models[purpose];
-      if (!model) throw missingModelsError([purpose]);
-      adapter = this.options.agent ?? createAgentAdapter(model.id, model.id);
+      purpose =
+        requested.modelPurpose ??
+        canonicalPurpose(modelPurpose(requested.thinking));
+      const { models, effortPlan } = this.options.plan;
+      const base = models[purpose];
+      effort = effortPlan.find(
+        (row) =>
+          canonicalPurpose(row.modelPurpose) === purpose &&
+          (row.step === undefined || row.step === step),
+      );
+      if (!base || !effort) throw missingModelsError([purpose]);
+      model = invocationModel(base, effort);
+      adapter =
+        this.options.agent ??
+        ("connection" in model
+          ? createProviderAdapter(model.connection, model.ref)
+          : createAgentAdapter(model.id, model.id));
     }
     const publicInput =
       requested.kind === "code" ? requested.publicInput : undefined;
@@ -225,7 +243,7 @@ export class RunLifecycle {
       exeId,
       kind,
       ...(adapter && { adapter }),
-      ...(model && { model }),
+      ...(model && purpose && effort && { model, purpose, effort }),
     };
     if (requested.kind === "agent" && model?.capabilities) {
       const needs = {
@@ -343,14 +361,11 @@ export class RunLifecycle {
     };
   }
 
-  submitAnswer(questionId: string, raw: unknown): Promise<SubmissionResult> {
+  submitAnswer(question: Question, raw: unknown): Promise<SubmissionResult> {
     return this.track(
       (async () => {
-        const run = this.records.require(this.initial.runId);
-        const question = run.questions.find(
-          (item) => item.questionId === questionId,
-        );
-        if (!question || !["pending", "deferred"].includes(question.status))
+        const { questionId } = question;
+        if (!["pending", "deferred"].includes(question.status))
           throw new Error(`No pending question '${questionId}'`);
         const answer = askSubmissionSchema.parse(raw);
         if (!this.#process)
@@ -358,7 +373,11 @@ export class RunLifecycle {
         const submissionId = randomUUID();
         let committed: SubmissionResult | undefined;
         this.#confirmAnswers.set(submissionId, (result) => {
-          this.records.answer(run.runId, { questionId, answer, result });
+          this.records.answer(this.initial.runId, {
+            questionId,
+            answer,
+            result,
+          });
           committed = result;
           this.#confirmAnswers.delete(submissionId);
         });
@@ -426,6 +445,7 @@ export class RunLifecycle {
         mode: "run",
         runId,
         ...this.bound.references,
+        definition: this.bound.manifest.artifact.definition,
         startedAt: this.initial.createdAt,
         skills: this.bound.skills,
         ...(this.bound.manifest.tools === undefined
@@ -535,10 +555,10 @@ export class RunLifecycle {
         })
         .parse(raw);
       if (
-        this.initial.entryKind !== "workflow" ||
+        (this.initial.entryKind !== "workflow" && !this.initial.entryOutput) ||
         exeId !== this.#invocation?.exeId
       )
-        throw new Error("Unknown Workflow execution");
+        throw new Error("Unknown execution");
       this.completeInvocation({
         result,
         ...(value === undefined ? {} : { value }),
@@ -548,14 +568,20 @@ export class RunLifecycle {
     if (operation === "done") {
       if (!this.#cancelReason) {
         const workflow = this.initial.entryKind === "workflow";
+        const mapped =
+          this.initial.entryOutput &&
+          !this.#invocation &&
+          this.records.require(runId).entryExeId;
         const { result, value } = (
-          !workflow && this.#invocation ? execResultSchema : completeExeSchema
+          !workflow && (this.#invocation || mapped)
+            ? execResultSchema
+            : completeExeSchema
         ).parse(raw);
         if (
           result.status === "succeeded" &&
           (workflow
             ? this.records.require(runId).workflow?.next !== null
-            : !this.#invocation)
+            : !this.#invocation && !mapped)
         )
           throw new Error("Loom did not complete its entry");
         this.#completion ??= {
@@ -585,7 +611,28 @@ export class RunLifecycle {
       )
         throw new Error("Unknown Agent execution");
       const request = agentRequestSchema.parse(input);
-      const recordReceipt = (facts: AgentFacts) => {
+      const recordReceipt = ({
+        reportedEffort,
+        ...observation
+      }: AgentObservation) => {
+        const { model, effort, purpose } = invocation;
+        const ref = model && "ref" in model ? model.ref : undefined;
+        const facts: AgentFacts = { ...observation };
+        if (ref) {
+          facts.modelRef = ref;
+          facts.modelPurpose = purpose;
+        }
+        if (
+          effort &&
+          (ref || effort.suggestion || effort.choice || reportedEffort)
+        ) {
+          const requested = ref?.options?.reasoningEffort;
+          facts.effort = {
+            ...effort,
+            ...(requested && { requested }),
+            ...(reportedEffort && { reported: reportedEffort }),
+          };
+        }
         this.records.recordFact(runId, {
           type: "agent-receipt",
           data: { exeId, facts },
@@ -595,8 +642,7 @@ export class RunLifecycle {
       const { text, facts } = await invocation.adapter(
         {
           ...request,
-          ...(invocation.model &&
-            request.model === undefined && { model: invocation.model.id }),
+          ...(invocation.model && { model: invocation.model.id }),
         },
         this.#controller.signal,
         request.tools?.length
@@ -619,9 +665,7 @@ export class RunLifecycle {
         .parse(raw);
       if (exeId !== invocation.exeId) throw new Error("Unknown execution");
       scope.signal.throwIfAborted();
-      const previous = this.records
-        .require(runId)
-        .questions.find((item) => item.questionId === question.questionId);
+      const previous = this.records.findQuestion(question.questionId)?.question;
       const at = new Date().toISOString();
       const record: Question = {
         ...question,
@@ -633,46 +677,15 @@ export class RunLifecycle {
       this.records.question(runId, record);
       return;
     }
-    const { exeId, input } = callSchema.parse(raw);
-    if (exeId !== invocation.exeId) throw new Error("Unknown execution");
-    scope.signal.throwIfAborted();
-    if (operation === "storage.save") {
-      const { filename, content, description } = storageSaveSchema.parse(input);
-      try {
-        await scope.fs.save({
-          path: join(this.initial.workDir, filename),
-          content,
-          description,
-        });
-        return "saved";
-      } catch (error) {
-        if (error instanceof LoomError && error.details?.code === "EEXIST")
-          return "exists";
-        throw error;
-      }
-    }
-    if (operation.startsWith("fs.")) {
-      const name = operation.slice(3) as keyof ToolScope["fs"];
-      return scope.fs[name](input as never);
-    }
-    if (operation === "process.run") return scope.process.run(input as never);
-    if (!operation.startsWith("store."))
-      throw new Error(`Unexpected execution request: ${operation}`);
-    const { scope: selected, ...args } = z
-      .looseObject({ scope: z.enum(["run", "loom"]).default("run") })
-      .parse(input);
-    const store = await this.options.getStore(selected);
-    if (operation === "store.list") return store.list(args);
-    const item = z
-      .strictObject({ key: z.string(), value: z.unknown().optional() })
-      .parse(args);
-    if (operation === "store.get") return store.get(item.key);
-    if (operation === "store.delete") return store.delete(item.key);
-    if (operation === "store.set")
-      return store.set(item.key, item.value as never);
-    throw new Error(`Unexpected execution request: ${operation}`);
+    return handleToolRequest(
+      operation,
+      raw,
+      invocation.exeId,
+      scope,
+      this.initial.workDir,
+      this.options.getStore,
+    );
   }
-
   private async execute(): Promise<RunResult> {
     const { runId, entryKind, inputResources } = this.initial;
     let completion: CompleteExe;
@@ -698,7 +711,18 @@ export class RunLifecycle {
         nodePath: this.options.nodePath,
         workDir: this.initial.workDir,
         env: this.options.env,
-        handle: (operation, data) => this.track(this.handle(operation, data)),
+        handle: (operation, data) => {
+          const started = performance.now();
+          return this.track(
+            this.handle(operation, data).catch((error: unknown) => {
+              if (!isSqliteBusy(error)) throw error;
+              throw busyError(
+                operation.startsWith("store.") ? "store" : "operation",
+                started,
+              );
+            }),
+          );
+        },
         registerProcess: () => this.records.registerProcess(runId, "execution"),
       });
       if (this.#cancelReason)
@@ -766,14 +790,11 @@ export class RunLifecycle {
       this.completeInvocation({ result: completion.result });
     else if (this.#invocation?.agent !== undefined)
       completion = { ...completion, agent: this.#invocation.agent };
-    return finalizeRun(
-      this.data,
-      this.records,
-      runId,
-      this.initial.declaredOutputs,
-      completion.result,
-      failures,
+    return finalizeRun(this.data, this.records, runId, {
+      declaredOutputs: this.initial.declaredOutputs,
       completion,
-    );
+      failures,
+      activeExeId: this.#invocation?.exeId,
+    });
   }
 }

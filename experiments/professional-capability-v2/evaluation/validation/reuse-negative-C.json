@@ -1,0 +1,65 @@
+{
+  "schema": "intloom-professional-capability-v2-reuse-evaluation/1",
+  "case_id": "C",
+  "caseId": "C",
+  "executionType": "independent-deterministic-reuse-evaluation",
+  "artifact": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/empty",
+  "generatedAt": "2026-12-10T15:22:39.110Z",
+  "durationMs": 13019,
+  "passed": false,
+  "passedChecks": 0,
+  "total": 4,
+  "totalChecks": 4,
+  "failed": 4,
+  "baselineSkipped": true,
+  "baseline": null,
+  "incremental": {
+    "passed": false,
+    "passedChecks": 0,
+    "total": 4,
+    "failed": 4
+  },
+  "checks": [
+    {
+      "name": "RC01 duplicate all source tasks despite filters and retain target tasks",
+      "passed": false,
+      "durationMs": 4004,
+      "error": "locator.fill: Timeout 4000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('title-input')\u001b[22m\n\n    at add (/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:71:91)\n    at /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:75:13\n    at check (/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:69)\n    at Object.evaluateC (/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:74:11)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RC02 copies get fresh IDs and planned status while source is untouched",
+      "passed": false,
+      "durationMs": 5,
+      "error": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert.ok(source && duplicated)\n\n    at file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:83:14\n    at check (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:69)\n    at Object.evaluateC [as C] (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:82:11)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RC03 duplication persists through reload and repeated click advances",
+      "passed": false,
+      "durationMs": 4026,
+      "error": "locator.fill: Timeout 4000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('view-week')\u001b[22m\n\n    at selectWeek (/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:70:61)\n    at /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:88:34\n    at async check (/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:63)\n    at async Object.evaluateC (/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:87:5)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    },
+    {
+      "name": "RC04 ISO year rollover and empty-week duplication preserve data",
+      "passed": false,
+      "durationMs": 4001,
+      "error": "locator.fill: Timeout 4000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('title-input')\u001b[22m\n\n    at add (/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:71:91)\n    at /Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:91:13\n    at check (/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:20:69)\n    at Object.evaluateC (/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:90:11)\n    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/evaluate-reuse.mjs:97:7",
+      "scope": "reuse-increment"
+    }
+  ],
+  "commands": [],
+  "subprocessInvocations": 0,
+  "evidence": [
+    {
+      "type": "browser-screenshot",
+      "path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/reuse-negative-C-reuse-desktop.png",
+      "browserVersion": "157.0.8103.79"
+    }
+  ],
+  "screenshots": [
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/validation/reuse-negative-C-reuse-desktop.png"
+  ],
+  "subjectiveEvaluation": null
+}

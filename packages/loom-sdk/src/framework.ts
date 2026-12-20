@@ -1,6 +1,11 @@
 export {
   agentCallSchema,
   thinkingSchema,
+  purposeSchema,
+  agentPurposeSchema,
+  suggestedEffortSchema,
+  type SuggestedEffort,
+  type ModelOptions,
   type AgentInput,
   type AgentDefinition,
 } from "./exec/agent.ts";
@@ -9,6 +14,7 @@ export type {
   CodeDefinition,
 } from "./exec/code.ts";
 export type {
+  ExecutionInfo,
   ExecutionRuntimeInfo,
   KernelInfo,
   LoomInfo,
@@ -20,18 +26,36 @@ export {
   workflowStepResultSchema,
   type WorkflowStepResult,
   type WorkflowDefinition,
-} from "./exec/workflow.ts";
+} from "./exec/workflow/definition.ts";
 export type { JsonValue } from "./json.ts";
 export {
+  artifactIdentity,
+  artifactSchema,
+  compiledInputSchema,
+  type LoomArtifact,
+  modelPurposeSchema,
+  type ModelPurpose,
+  recordedPurposeSchema,
+  type RecordedModelPurpose,
   definitionKindSchema,
   type DefinitionKind,
   compiledToolSchema,
   type CompiledTool,
+  type CompiledAgent,
+  compiledAgentSchema,
   compiledToolsSchema,
   compiledLoomSchema,
+  unsealedLoomSchema,
   type CompiledExport,
   type CompiledLoom,
 } from "./loom/compiled.ts";
+export {
+  describeDefinition,
+  projectInputSchema,
+  describeBoundDefinition,
+  modelPurpose,
+} from "./loom/describe.ts";
+export { displayIssues, type InputDisplay } from "./loom/display.ts";
 export type { CheckedEntry } from "./loom/entry.ts";
 export {
   absolutePathSchema,

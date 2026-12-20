@@ -1,0 +1,23 @@
+{
+  "name": "consumer",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:22:13.552Z",
+  "duration_ms": 96660,
+  "exit_code": 0,
+  "thread_id": "01a2608c-3ee5-7852-8574-e5575986e579",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 26,
+  "usage": {
+    "input_tokens": 365844,
+    "cached_input_tokens": 350976,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1997,
+    "reasoning_output_tokens": 146
+  },
+  "final": "The smoke check failed. Both package invocations exited before a model turn began. Codex reported `Operation not permitted` while initializing its app-server client. Redirecting runtime data to `kernel-data/` cleared the SQLite warnings, but the initialization error persisted.\n\nI stopped after the second failure and independently confirmed that `work/smoke-marker.json` was absent. The validated [consumer-report.json](./consumer-report.json) records `success: false` and `markerVerified: false`.",
+  "errors": []
+}

@@ -1,4 +1,4 @@
 schemaVersion: "0.6"
 name: Hello Loom
-description: A personal welcome to IntLoom, with local time, weather and a short introduction.
-entry: ./src/hello.ts
+description: A personal welcome with local time and a short introduction to IntLoom. Requests nearby weather from wttr.in.
+entry: ./main.ts

@@ -1,0 +1,1 @@
+Created `smoke-marker.json` and verified with Node.js that it contains exactly `{"ready":true}`. The package transport smoke test passed.

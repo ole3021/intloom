@@ -158,7 +158,7 @@ test("Workflow Agents resolve their own instructions and invoke declared Code to
   );
 });
 
-test("loading rejects missing Code tags and Agent-local entry adapters", async (t) => {
+test("fixture build rejects missing Code tags and Agent-local entry adapters", async (t) => {
   const untagged = '{ name: "count", description: "Count.", fn() {} }';
   const agent = `{kind:"agent", instructions:"Count.", tools:[${untagged}]}`;
   const workflow = (exec) =>
@@ -172,7 +172,7 @@ test("loading rejects missing Code tags and Agent-local entry adapters", async (
   ]) {
     await assert.rejects(
       runtimeFixture(t, { entryKind, source: `export default ${definition};` }),
-      { type: "load", message: "Could not read the Loom definition" },
+      /INVALID_DEFINITION/,
     );
   }
 });

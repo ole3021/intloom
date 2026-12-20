@@ -4,7 +4,7 @@ import styles from "./scroll-velocity.module.css";
 
 export function ScrollVelocity({
   texts,
-  velocity = 28,
+  velocity = 34,
 }: {
   texts: readonly string[];
   velocity?: number;

@@ -1,0 +1,25 @@
+{
+  "amendment": "static-resource-mime-v1",
+  "observed_at": "2026-12-10T16:19:56.620833+00:00",
+  "local_date": "2026-12-11 Asia/Shanghai",
+  "before_sha256": {
+    "evaluate.mjs": "4dd0c80ebcf9869c51de280698d285c6edfc98c7ee3476ee3a7f2ee2112a381a",
+    "screenshot-smoke.mjs": "e6c7e662c7594667d757933387aa504f3f8d6bed3828ffbfba1d1f1f49afa017",
+    "evaluate-reuse.mjs": "f146d7c218f6c46d0519d6b30fdf4f9b3e0a920b9008afd61f4afa467ab2a357",
+    "freeze.json": "ff669e1334a253ffda0dd1513f8e68a011a1fc89fcd15e2dc17045295ae652ca",
+    "reuse-freeze.json": "0da0730b49c64f03d3fc0a72cab63843515cef2d5636b4b75394d2c855e2a9a7"
+  },
+  "original_baseline_freeze_checks": {
+    "task-specifications.md": true,
+    "rubric.json": true,
+    "evaluate.mjs": true,
+    "screenshot-smoke.mjs": true,
+    "package.json": true,
+    "bun.lock": true
+  },
+  "original_reuse_freeze_checks": {
+    "reuse-specifications.json": true,
+    "evaluate-reuse.mjs": true,
+    "reuse-README.md": true
+  }
+}

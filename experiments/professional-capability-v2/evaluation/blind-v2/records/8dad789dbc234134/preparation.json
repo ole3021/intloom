@@ -1,0 +1,230 @@
+{
+  "trial_id": "formal-B-original-01",
+  "cohort": "initial-baseline",
+  "package_version": null,
+  "package_sha256": null,
+  "group_id": "original",
+  "case_id": "B",
+  "repetition": 1,
+  "opaque_id": "8dad789dbc234134",
+  "status": "running",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T18:54:53.675Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-8dad789dbc234134-OtCFYK",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": [],
+    "fileModes": [
+      {
+        "path": ".gitignore",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "feature-list.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "init.sh",
+        "original_mode": "0755",
+        "readonly_copy_mode": "0555",
+        "original_executable": true
+      },
+      {
+        "path": "package.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "progress.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "README.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/cli.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/errors.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/issues.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/store.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "TASK.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/cli.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/dependencies.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/helpers.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/issues.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/snapshots.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/storage.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      }
+    ]
+  },
+  "product_inventory_before": [
+    {
+      "path": ".gitignore",
+      "sha256": "1b771329296a2734a56e5336a0002bc5cca099e69535b447b0896a60075ef4ba",
+      "size": 57,
+      "mode": 292
+    },
+    {
+      "path": "feature-list.json",
+      "sha256": "60a198c23394d442a049dbb8a9ac3cec5bced894a725e431f4d05488bd6f3107",
+      "size": 13121,
+      "mode": 292
+    },
+    {
+      "path": "init.sh",
+      "sha256": "48dabf85807e24fb35a94550331acfdb951f2c3da26541cc6ee9ef38f7d18e8e",
+      "size": 1472,
+      "mode": 365
+    },
+    {
+      "path": "package.json",
+      "sha256": "343517be6f6120fb4d8e4b29e57ac7475f46b8d542a13567c5d072f0d35e9b90",
+      "size": 160,
+      "mode": 292
+    },
+    {
+      "path": "progress.md",
+      "sha256": "4b6c4f85f1b73f0ed4acb2bbec8b70c06d8caca905543e0961a1db43441ad957",
+      "size": 13427,
+      "mode": 292
+    },
+    {
+      "path": "README.md",
+      "sha256": "d142b75a909a9f1ca358aa84589f834ce9ade8324fbfad9c48d0ed0a77d4a167",
+      "size": 6433,
+      "mode": 292
+    },
+    {
+      "path": "src/cli.mjs",
+      "sha256": "04b23762610c687350daa38cf3b149f4e8b8acdc665eb8b741269b64670b9670",
+      "size": 1592,
+      "mode": 292
+    },
+    {
+      "path": "src/errors.mjs",
+      "sha256": "e1dfd56f4375218ef5172cf78741beeeed35108e446a14208f40fb6c55a5b204",
+      "size": 209,
+      "mode": 292
+    },
+    {
+      "path": "src/issues.mjs",
+      "sha256": "66558444b31c0d75fc1c33032e6fdd47495ba0a2037607fb57d4d48613e67227",
+      "size": 5719,
+      "mode": 292
+    },
+    {
+      "path": "src/store.mjs",
+      "sha256": "cfe4d36be22bd64eda99bf40c6b901d8ad78864ffc87f2fe05559bd97c51b6af",
+      "size": 2772,
+      "mode": 292
+    },
+    {
+      "path": "TASK.md",
+      "sha256": "c84e8106eb367ad07ae9becea6a513c9b3f2cb1c00938d58d2f3c5918658e04c",
+      "size": 4060,
+      "mode": 292
+    },
+    {
+      "path": "tests/cli.test.mjs",
+      "sha256": "70c6bec389fc080bae6c656c9e2bf09c5e1f7fbf2be403d4f79a626b6eade41d",
+      "size": 1673,
+      "mode": 292
+    },
+    {
+      "path": "tests/dependencies.test.mjs",
+      "sha256": "48aecb4bcf5e31266faf952fcc2699c2bdc821c447e3c1e7dc5493f2004f6275",
+      "size": 4067,
+      "mode": 292
+    },
+    {
+      "path": "tests/helpers.mjs",
+      "sha256": "421f4e233d359ce18ca72b1b26a1612c92b048e8732245a2c1491ccbe536d255",
+      "size": 1989,
+      "mode": 292
+    },
+    {
+      "path": "tests/issues.test.mjs",
+      "sha256": "53a1f3b29aee7f4f74ac05674feee0e3d3fed091cd66a54b194ecea51e8f09e0",
+      "size": 5184,
+      "mode": 292
+    },
+    {
+      "path": "tests/snapshots.test.mjs",
+      "sha256": "08c3828732552b400a9af4b434b069a6fc1d2c2f0362a0e93b7e1fe5718f6ed5",
+      "size": 4576,
+      "mode": 292
+    },
+    {
+      "path": "tests/storage.test.mjs",
+      "sha256": "c5f7b2176998dadc6e4c1111882908a2d3b2a56ec7a27d691a63352ea1c3cfa3",
+      "size": 5710,
+      "mode": 292
+    }
+  ],
+  "screenshot_count": 0
+}

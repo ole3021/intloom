@@ -1,0 +1,33 @@
+{
+  "probe": "codex-ephemeral-no-tools",
+  "requestedModel": "gpt-6-astra",
+  "actualModel": null,
+  "reasoningEffort": "low",
+  "ephemeral": true,
+  "ignoreUserConfig": true,
+  "exitCode": 0,
+  "timedOut": false,
+  "elapsedSeconds": 8.212,
+  "succeeded": true,
+  "response": "OK",
+  "usage": [
+    {
+      "input_tokens": 19910,
+      "cached_input_tokens": 12160,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 5,
+      "reasoning_output_tokens": 0
+    }
+  ],
+  "eventTypes": [
+    "thread.started",
+    "turn.started",
+    "item.completed",
+    "turn.completed"
+  ],
+  "toolCallCount": 0,
+  "stderrPresent": true,
+  "stderrBytes": 1280,
+  "failureClass": null,
+  "rawOutputRetained": false
+}

@@ -13,6 +13,7 @@ import {
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { sealFixture } from "./artifact.mjs";
 import { promisify } from "node:util";
 
 export async function verifyCliPackages(t, { cli, scratch, env }) {
@@ -28,11 +29,13 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
   const archives = new Map();
   const requests = [];
   let current = "1.0.0";
+  let imports = 0;
   let pauseImport = false;
   let heldImport;
   const registry = createServer((req, res) => {
     const path = decodeURIComponent(req.url);
     if (path === "/fixture-import") {
+      imports++;
       if (pauseImport) {
         pauseImport = false;
         heldImport = res;
@@ -88,7 +91,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     );
     return JSON.parse(result.stdout);
   }
-  async function outcome(runId) {
+  async function outcome(runId, status = 0) {
     await t.waitFor(
       async () =>
         assert.equal(
@@ -97,7 +100,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
         ),
       { timeout: 15000 },
     );
-    return (await call(["result", runId])).result.outcome;
+    return (await call(["result", runId], status)).result.outcome;
   }
   const inspect = async (...args) =>
     (await call(["config", "show", "--effective", "--loom", name, ...args]))
@@ -111,7 +114,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     await call(["config", "set", "--input-file", "settings.json", ...args]);
   }
   try {
-    for (const version of ["1.0.0", "1.1.0", "2.0.0", "3.0.0"]) {
+    for (const version of ["1.0.0", "1.1.0", "2.0.0", "3.0.0", "5.0.0"]) {
       const dir = join(root, version);
       mkdirSync(dir);
       const pkg = { name, version, type: "module", loom: "./loom.json" };
@@ -123,7 +126,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
           package: { name, version },
           name: "Selection",
           entry: {
-            kind: version === "1.1.0" ? "code" : "workflow",
+            kind: ["1.1.0", "3.0.0"].includes(version) ? "code" : "workflow",
             module: "main.js",
             export: "default",
           },
@@ -133,7 +136,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       writeFileSync(
         join(dir, "main.js"),
         version === "3.0.0"
-          ? `import "missing-fixture-dependency";`
+          ? `export default {kind:"code", async fn(){return import("missing-fixture-dependency")}};`
           : version === "1.1.0"
             ? `export default {kind:"code",async fn(_,c){
             await c.user.ask({mode:"confirm",question:"Read the implementation?"});
@@ -149,12 +152,23 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
         join(dir, "implementation.js"),
         `export const version = ${JSON.stringify(version)};`,
       );
+      sealFixture(
+        scratch,
+        dir,
+        await import(pathToFileURL(join(dir, "main.js"))),
+      );
+      if (version === "5.0.0")
+        writeFileSync(join(dir, ".npmignore"), "implementation.js\n");
       const [packed] = JSON.parse(
         execFileSync("npm", ["pack", "--json", "--ignore-scripts"], {
           cwd: dir,
           env: { ...ctx, npm_config_cache: join(root, "pack-cache") },
           encoding: "utf8",
         }),
+      );
+      assert.equal(
+        packed.files.some((item) => item.path === "implementation.js"),
+        version !== "5.0.0",
       );
       const path = `/tar/${version}.tgz`;
       archives.set(path, readFileSync(join(dir, packed.filename)));
@@ -164,6 +178,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       };
     }
 
+    imports = 0;
     // npm metadata for 4.0.0 points to a loadable archive that actually contains 2.0.0.
     versions["4.0.0"] = { ...versions["2.0.0"], version: "4.0.0" };
     assert.equal(
@@ -201,7 +216,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     assert.equal(readFileSync(startupResult, "utf8"), "false");
     const service = (await call(["kernel", "status"])).result;
     assert.equal(service.globalModulesDir, modules);
-    assert.equal(service.protocolVersion, "0.6");
+    assert.equal(service.protocolVersion, "0.13");
     function post(operation, input) {
       return fetch(
         `http://127.0.0.1:${service.port}/v${service.protocolVersion}/${operation}`,
@@ -261,9 +276,15 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     ]);
     assert.deepEqual((await call(["runs"])).result.entries, []);
     await save(global);
+    assert.equal(
+      imports,
+      0,
+      "Acquisition, preview and rejected submissions never import the Loom",
+    );
     const firstRun = await call(["run", name]);
     const firstResult = await outcome(firstRun.runId);
     assert.equal(firstResult.value, "1.0.0");
+    assert.equal(imports, 1, "Only the execution process imports the Loom");
     assert.equal(firstResult.workDir, work);
     const reused = await call(["run", `${name}@1.0.0`, "--work-dir", "."]);
     assert.equal((await outcome(reused.runId)).workDir, root);
@@ -285,12 +306,21 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       envRuns.push(selected.runId);
     }
     assert.deepEqual(
-      (await Promise.all(envRuns.map(outcome))).map((result) => result.value),
+      (await Promise.all(envRuns.map((id) => outcome(id)))).map(
+        (result) => result.value,
+      ),
       ["first", "second", null],
     );
-    // Replace the installation while another client is inspecting the old Workflow.
+    // Hold the first worker import while another client replaces its source package.
     pauseImport = true;
-    const staleSubmission = submit(firstSelection);
+    const pinned = await post("startRun", {
+      loom: firstSelection.loom,
+      input: {},
+    });
+    assert.equal(pinned.status, 200);
+    const accepted = await pinned.json();
+    assert.ok(accepted.requestId);
+    assert.ok(accepted.runId);
     let secondRun;
     try {
       await t.waitFor(() => assert.ok(heldImport), { timeout: 10000 });
@@ -300,7 +330,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     } finally {
       heldImport?.end();
     }
-    assert.equal((await staleSubmission).type, "load");
+    assert.equal((await outcome(accepted.runId)).value, "1.0.0");
     assert.equal((await outcome(secondRun.runId)).value, "2.0.0");
     assert.equal(existsSync(otherPrefix), false);
     assert.match((await submit(firstSelection)).message, /has changed/);
@@ -326,11 +356,9 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       },
       { timeout: 10000 },
     );
-    const busy = await post("acquireLoom", { name, version: "2.0.0" });
-    assert.equal(busy.status, 400);
-    assert.equal((await busy.json()).error.type, "load");
-    const same = await post("acquireLoom", { name, version: "1.1.0" });
-    assert.equal((await same.json()).loom.version, "1.1.0");
+    const replacement = await post("acquireLoom", { name, version: "2.0.0" });
+    assert.equal(replacement.status, 200);
+    assert.equal((await replacement.json()).loom.version, "2.0.0");
     await call(["answer", waiting.questionId, "/true"]);
     assert.deepEqual((await outcome(code.runId)).value, {
       actual: "1.1.0",
@@ -353,7 +381,12 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       join(project, "intloom.json"),
       JSON.stringify({ schemaVersion: "0.6", looms: { [name]: "1.0.0" } }),
     );
-    for (const file of ["main.js", "package.json", "loom.json"]) {
+    for (const file of [
+      "main.js",
+      "implementation.js",
+      "package.json",
+      "loom.json",
+    ]) {
       const contents = readFileSync(join(slot, file));
       writeFileSync(
         join(projectDir, file),
@@ -362,6 +395,11 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
           : contents,
       );
     }
+    sealFixture(
+      scratch,
+      projectDir,
+      await import(pathToFileURL(join(projectDir, "main.js"))),
+    );
     const projectHigh = { id: "fixture/project" };
     await save({ thinkingHigh: projectHigh }, "--project", project);
     const projectSelection = await inspect("--project", project);
@@ -380,19 +418,31 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       projectHigh.id,
     );
 
+    const beforeFailure = (await inspect()).loom;
+    assert.equal(beforeFailure.version, "1.0.0");
     const mismatched = await call(["run", `${name}@4.0.0`], 1);
     assert.match(
       mismatched.error.message,
       /Expected .*@4\.0\.0, but npm installed 2\.0\.0/,
     );
-    assert.equal((await inspect()).loom.version, "2.0.0");
-    await call(["run", `${name}@3.0.0`], 1);
+    assert.deepEqual((await inspect()).loom, beforeFailure);
+    const partial = await call(["run", `${name}@5.0.0`], 1);
+    assert.equal(partial.error.type, "load");
+    assert.deepEqual((await inspect()).loom, beforeFailure);
+    assert.equal(
+      JSON.parse(readFileSync(join(slot, "package.json"))).version,
+      "1.0.0",
+    );
+    const unresolvable = await call(["run", `${name}@3.0.0`]);
+    assert.equal(
+      (await outcome(unresolvable.runId, 1)).status.reason,
+      "failed",
+    );
     assert.equal(
       JSON.parse(readFileSync(join(slot, "package.json"))).version,
       "3.0.0",
     );
     requests.length = 0;
-    await call(["run", `${name}@1.0.0`], 1);
     renameSync(slot, `${slot}-broken`);
     symlinkSync(`${slot}-absent`, slot);
     await call(["run", name], 1);
@@ -401,6 +451,8 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       (await call(["runs"])).result.entries.map((r) => r.runId).sort(),
       [
         firstRun.runId,
+        accepted.runId,
+        unresolvable.runId,
         reused.runId,
         back.runId,
         secondRun.runId,

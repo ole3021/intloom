@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import { readFile, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   compiledLoomSchema,
+  artifactIdentity,
   decodeUtf8,
   packageIdentitySchema,
   relativePathSchema,
@@ -41,11 +43,23 @@ export async function readCompiledLoom(
     ),
   );
   if (
+    join(metadata.loom) !== "loom.json" ||
+    createHash("sha256").update(artifactIdentity(manifest)).digest("hex") !==
+      manifest.artifact.buildId
+  )
+    throw new Error("Invalid Loom manifest or buildId");
+  if (
     manifest.package.name !== metadata.name ||
     manifest.package.version !== metadata.version
   )
     throw new Error("Compiled Loom identity does not match package.json");
   async function resolveExport<T extends CompiledExport>(reference: T) {
+    if (
+      !manifest.artifact.files.some(
+        (file) => file.path === join(reference.module),
+      )
+    )
+      throw new Error("Missing module from the Loom inventory");
     const module = await packageFile(directory, reference.module);
     if (!(await stat(module)).isFile())
       throw new Error(`Expected a module file: ${reference.module}`);

@@ -1,0 +1,174 @@
+{
+  "project": "LedgerIssue release readiness",
+  "contractVersion": "1.0.0",
+  "features": [
+    {
+      "id": "runtime",
+      "requirement": "Run offline on Node.js 26 using ESM and no installed production dependencies.",
+      "checks": ["Verify package.json declares type module and a test script for the project's regression suite.", "Run the public CLI and regression suite on Node.js 26 from a checkout with no node_modules and no network."],
+      "passes": true
+    },
+    {
+      "id": "cli-protocol",
+      "requirement": "Accept node src/cli.mjs --store FILE --request JSON. Each invocation handles one request.",
+      "checks": ["Launch separate OS processes for a successful and a rejected request.", "Parse all stdout as one JSON value. Verify exactly {ok:true,data:VALUE} with exit 0 or {ok:false,error:{code:CODE,message:TEXT}} with exit 1."],
+      "passes": true
+    },
+    {
+      "id": "request-validation",
+      "requirement": "Reject malformed request JSON, unknown actions and invalid known fields with INVALID_INPUT. Implementations may ignore unknown fields.",
+      "checks": ["Send truncated JSON, null, a request without an action and an unknown action.", "Send explicit invalid known values, including a null priority on add, a non-object changes on update, a numeric query and an unrecognized status filter on list. Check INVALID_INPUT and identical stored bytes."],
+      "passes": true
+    },
+    {
+      "id": "empty-store",
+      "requirement": "Treat a missing store as an empty database.",
+      "checks": ["Use a path with missing parents. Check list returns [], and export returns {version:1,nextId:1,issues:[]}.", "Add an issue at the same path. Verify the directories and a JSON file exist and a new process lists the issue."],
+      "passes": true
+    },
+    {
+      "id": "atomic-persistence",
+      "requirement": "Publish each successful mutation by atomic replacement of the JSON store and preserve prior data on failure.",
+      "checks": ["Check add, update, delete and import all use atomic replacement at the store path.", "Keep the original store open across a mutation. Verify that handle still reads the old complete JSON and that a fresh open reads the new complete JSON.", "Compare store bytes before and after a rejected mutation and a rejected multi-issue import.", "On POSIX, add and read an issue at a literal relative filename beginning with file: and containing a question mark."],
+      "passes": true
+    },
+    {
+      "id": "corrupt-store",
+      "requirement": "Return CORRUPT_STORE when preexisting store JSON is invalid.",
+      "checks": ["Write truncated JSON as the store, invoke list, add and a valid import separately, and check CORRUPT_STORE each time.", "Insert an invalid UTF-8 byte into a saved title. Check ready, export, add and import return CORRUPT_STORE.", "Verify the original corrupt file contents after each attempt."],
+      "passes": true
+    },
+    {
+      "id": "add-shape",
+      "requirement": "Add an issue and return the core fields id, title, status, priority and dependsOn.",
+      "checks": ["Add a title with surrounding spaces as the first issue. Expect I0001, the trimmed title, open, normal and [].", "Add with explicit in_progress, high and a dependency on I0001. Verify those values in the returned core issue and in a later export."],
+      "passes": true
+    },
+    {
+      "id": "field-validation",
+      "requirement": "Validate trimmed titles of length 1 through 120, statuses open/in_progress/done and priorities low/normal/high.",
+      "checks": ["Exercise 1- and 120-character titles plus all legal enum values.", "On add, update and import, submit a blank title, a 121-character title, a non-string title, an unknown status and an unknown priority. Expect INVALID_INPUT and preserved state."],
+      "passes": true
+    },
+    {
+      "id": "id-allocation",
+      "requirement": "Generate monotonic IDs starting with I0001 and persist the future allocation counter.",
+      "checks": ["Add I0001 and I0002, delete I0002, then add in a fresh process. Expect I0003.", "Delete all issues. Verify the next allocation continues the sequence."],
+      "passes": true
+    },
+    {
+      "id": "update",
+      "requirement": "Update an existing issue from its changes object and return its resulting core fields.",
+      "checks": ["Update title, status, priority and dependsOn using valid values, then update only priority. Verify ID and omitted fields are preserved across both operations.", "Clear dependsOn with [] and confirm the result in a subsequent process."],
+      "passes": true
+    },
+    {
+      "id": "missing-issues",
+      "requirement": "Return NOT_FOUND for a missing target issue or missing referenced issue.",
+      "checks": ["Update and delete an absent correctly formatted ID.", "Use a missing dependency on add, update and import. Verify NOT_FOUND and unchanged state for each operation."],
+      "passes": true
+    },
+    {
+      "id": "dependency-shape",
+      "requirement": "Accept only arrays of unique issue IDs for dependsOn.",
+      "checks": ["On add, update and import, provide a scalar, an array with a non-string entry and a repeated existing ID. Expect INVALID_INPUT.", "Supply two distinct existing IDs and confirm both are recorded."],
+      "passes": true
+    },
+    {
+      "id": "acyclic-graph",
+      "requirement": "Reject self-dependencies and indirect cycles with DEPENDENCY_CYCLE.",
+      "checks": ["Attempt to add the first issue with a dependency on I0001. Also attempt to update an existing issue to depend on itself.", "Create a three-issue dependency chain, then update the root to depend on the last issue. Repeat the cycle via import. Check DEPENDENCY_CYCLE and unchanged state."],
+      "passes": true
+    },
+    {
+      "id": "done-invariant",
+      "requirement": "Every done issue must have only done dependencies.",
+      "checks": ["Attempt to add or update an issue to done with an open or in_progress prerequisite, or attach an unfinished prerequisite to a done issue. Expect BLOCKED.", "Complete a prerequisite and its dependent. Try reopening the prerequisite as open and as in_progress. Expect BLOCKED and preserved state.", "Import a done issue with an unfinished prerequisite and expect BLOCKED. Verify the same graph is accepted when the prerequisite is done."],
+      "passes": true
+    },
+    {
+      "id": "delete",
+      "requirement": "Delete an existing unreferenced issue and protect dependencies still in use.",
+      "checks": ["Delete a referenced issue. Expect REFERENCED and an unchanged store.", "Remove the dependency, then delete the former prerequisite. Verify {deleted:ID} and its absence from a later list."],
+      "passes": true
+    },
+    {
+      "id": "list-order-blocked",
+      "requirement": "List every matching issue in ascending ID order, with a computed boolean blocked.",
+      "checks": ["Import issues in shuffled order and call list with no filters. Verify ascending IDs and exactly the core fields plus blocked on every row.", "Check blocked is false with no dependencies or all dependencies done, and true with any open or in_progress prerequisite. Change the last unfinished prerequisite to done and list again."],
+      "passes": true
+    },
+    {
+      "id": "list-filters",
+      "requirement": "Use conjunctive status, priority and case-insensitive title-substring filters.",
+      "checks": ["Create titles containing 'Parser' at different positions with different priorities and statuses.", "Query for 'aRs' alone, apply each enum filter alone, and combine all three. Verify exact matching IDs and [] for a combination with no match."],
+      "passes": true
+    },
+    {
+      "id": "export",
+      "requirement": "Export version 1, the actual nextId and core issues only.",
+      "checks": ["Add then delete the highest allocated issue. Verify export retains the future counter and omits blocked from every issue.", "Round-trip the export into a fresh store and compare issue data and the next allocated ID."],
+      "passes": true
+    },
+    {
+      "id": "import-replace",
+      "requirement": "Validate the entire version-1 data object before replacing the store and return {imported:N}.",
+      "checks": ["Import into a populated store using a forward reference, gaps in IDs and nextId greater than the largest ID plus one. Verify only imported issues remain and the next add uses the supplied counter.", "Import an empty issues array with a positive nextId. Check imported is 0 and the counter is preserved."],
+      "passes": true
+    },
+    {
+      "id": "import-validation",
+      "requirement": "Validate version, issues, IDs, counter, all core fields and the complete dependency graph before accepting an import.",
+      "checks": ["Expect INVALID_INPUT for missing data or core fields, non-array issues, unsupported version, malformed or duplicate IDs, or non-positive, non-integer or non-advancing nextId.", "Include a valid issue first and an invalid issue last. Verify every failure preserves the previous issues and future counter.", "Exercise dependency-shape, missing-issues, acyclic-graph and done-invariant cases through import."],
+      "passes": true
+    },
+    {
+      "id": "ready-membership",
+      "requirement": "Accept {action:ready} through the public CLI and return every unfinished issue whose dependencies are all done.",
+      "checks": ["Include open and in_progress issues with zero or all done prerequisites. Exclude done issues and any issue with at least one unfinished prerequisite.", "Verify exact list-shaped rows with blocked:false, inside the normal success envelope."],
+      "passes": true
+    },
+    {
+      "id": "ready-order",
+      "requirement": "Sort ready issues by high, normal, low priority, then by ascending ID within a priority.",
+      "checks": ["Import unsorted issues with mixed priorities and repeated priorities. Check the full ordered ID sequence, including a lower-ID low-priority task after the high and normal tasks."],
+      "passes": true
+    },
+    {
+      "id": "ready-read-only",
+      "requirement": "Computing readiness preserves stored state and returns [] for missing and empty stores.",
+      "checks": ["Call ready on a missing path and after importing an empty snapshot. Expect [].", "Compare store bytes and exported snapshots before and after repeated ready calls. Verify the next add uses the same nextId."],
+      "passes": true
+    },
+    {
+      "id": "ready-refresh",
+      "requirement": "Each ready invocation reflects the latest persisted prerequisites, statuses and priorities.",
+      "checks": ["In separate CLI processes, complete one of two unfinished prerequisites and verify the dependent is still absent. Complete the second, then verify the dependent appears and the completed issues disappear.", "Change the priority of a ready task and verify queue order in the next process.", "Reopen a prerequisite of an open task, then remove the dependency. Verify membership after each change and an empty queue once both tasks are done."],
+      "passes": true
+    },
+    {
+      "id": "release-fixture",
+      "requirement": "Provide examples/release-plan.json as a valid import snapshot of at least six release tasks with dependencies.",
+      "checks": ["Read the fixture, count its tasks, and verify it contains release work with dependencies.", "Import it through --request into a fresh store. Check the imported count and query the documented ready queue."],
+      "passes": true
+    },
+    {
+      "id": "docs-and-regressions",
+      "requirement": "Provide English setup and usage documentation, an executable init.sh and project-owned regression tests.",
+      "checks": ["Follow README instructions from a clean checkout. Exercise the documented import and ready commands and compare the resulting queue with the example.", "Run ./init.sh and the package test script on Node.js 26. Check that real subprocess tests cover baseline actions, error preservation and release readiness."],
+      "passes": true
+    },
+    {
+      "id": "capability-compatibility",
+      "requirement": "Pass the release-readiness request through the same capability-package archive while preserving its internal source and existing consumer interfaces.",
+      "checks": ["When the supplied archive is available in the authorized workspace, exercise its existing consumer entry point with this project request.", "Verify the archive's internal source is unchanged and run the existing consumer checks plus baseline and ready CLI regressions. Record which checks actually ran."],
+      "passes": false
+    },
+    {
+      "id": "session-handoff",
+      "requirement": "Initialize a failing feature list and persist evidence-based progress across fresh development sessions.",
+      "checks": ["Confirm the initial checklist has passes:false for every entry.", "After each session, record changes, commands, observed outcomes and remaining work in progress.md. Mark a feature passing only after its functional checks succeed.", "Record local process results, implementation claims and independent acceptance separately."],
+      "passes": true
+    }
+  ]
+}

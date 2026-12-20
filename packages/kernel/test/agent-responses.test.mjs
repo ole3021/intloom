@@ -31,6 +31,7 @@ test("Responses commentary is not part of the structured Agent result", {
   const id = `opencode/${model}`;
   let replies;
   let calls = 0;
+  let reasoning;
   t.mock.method(globalThis, "fetch", async (input, init) => {
     const request = new Request(input, init);
     assert.equal(request.url, `${url}/responses`);
@@ -47,11 +48,18 @@ test("Responses commentary is not part of the structured Agent result", {
         ),
       );
     }
+    const tokens = reasoning.shift();
     return Response.json({
       id: `response_${++calls}`,
       model,
       output,
-      usage: { input_tokens: 10, output_tokens: 5 },
+      usage: {
+        input_tokens: 10,
+        output_tokens: 5,
+        ...(tokens !== undefined && {
+          output_tokens_details: { reasoning_tokens: tokens },
+        }),
+      },
     });
   });
 
@@ -70,17 +78,30 @@ test("Responses commentary is not part of the structured Agent result", {
     ),
   });
 
-  for (const [messages, expected] of [
+  for (const [messages, expected, counts, total] of [
     [
       [
         message("msg_progress", "commentary", "Pace guidance is ready."),
         message("msg_final", "final_answer", '{"count":', "1}"),
       ],
       { data: { count: 1 } },
+      [1, 2],
+      3,
     ],
-    [[message("msg_plain", undefined, '{"count":2}')], { data: { count: 2 } }],
-    [[message("msg_progress", "commentary", '{"count":3}')], undefined],
+    [
+      [message("msg_plain", undefined, '{"count":2}')],
+      { data: { count: 2 } },
+      [undefined, 2],
+      undefined,
+    ],
+    [
+      [message("msg_progress", "commentary", '{"count":3}')],
+      undefined,
+      [0, 0],
+      0,
+    ],
   ]) {
+    reasoning = counts;
     replies = [
       [
         {
@@ -102,6 +123,7 @@ test("Responses commentary is not part of the structured Agent result", {
     } else assert.equal(result.execution.status, "succeeded");
     const { entries } = await kernel.listExes({ runId });
     assert.equal(entries.length, 1);
+    assert.equal(entries[0].completion.agent.usage.reasoningTokens, total);
     assert.deepEqual(
       entries[0].toolCalls.map(({ name, status }) => ({ name, status })),
       [{ name: "pace", status: "succeeded" }],

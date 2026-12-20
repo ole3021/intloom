@@ -1,0 +1,1 @@
+Created [smoke-marker.json](/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/skill/work/smoke-marker.json). Node.js verified that it contains exactly `{"ready":true}`.

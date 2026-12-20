@@ -1,0 +1,11 @@
+{
+  "revision": "v2",
+  "reason": "Observed live packaging contract defects; no framework changes",
+  "changes": [
+    "Machine criterion enum and recommendation field semantics",
+    "Role-local responsibilities; review follows generation",
+    "Internal single score separated from external multi-dimension rubric",
+    "Prior review passed to recheck"
+  ],
+  "baselinePreserved": "../loom; ../../../results/live.json"
+}

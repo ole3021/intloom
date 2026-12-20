@@ -1,0 +1,4 @@
+{"caseId":"planner-generator-evaluator","groupId":"A","phase":"smoke","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":44202}
+{"caseId":"planner-generator-evaluator","groupId":"C","phase":"smoke","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":41676}
+{"caseId":"planner-generator-evaluator","groupId":"B","phase":"smoke","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":37805}
+{"caseId":"planner-generator-evaluator","groupId":"D","phase":"smoke","fault":"none","status":"succeeded","accepted":true,"external":true,"durationMs":40327}

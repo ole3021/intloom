@@ -1,0 +1,218 @@
+{
+  "trial_id": "formal-B-loom-03",
+  "cohort": "initial-baseline",
+  "package_version": null,
+  "package_sha256": null,
+  "group_id": "loom",
+  "case_id": "B",
+  "repetition": 3,
+  "opaque_id": "e768541a449049f0",
+  "status": "running",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T18:56:27.789Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-e768541a449049f0-vVT3Fb",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": [],
+    "fileModes": [
+      {
+        "path": ".gitignore",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "feature-list.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "init.sh",
+        "original_mode": "0755",
+        "readonly_copy_mode": "0555",
+        "original_executable": true
+      },
+      {
+        "path": "package.json",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "progress.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "README.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/cli.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/issues.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "src/store.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "TASK.md",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/cli.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/dependencies.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/helpers.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/issues.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/snapshots.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      },
+      {
+        "path": "tests/storage.test.mjs",
+        "original_mode": "0644",
+        "readonly_copy_mode": "0444",
+        "original_executable": false
+      }
+    ]
+  },
+  "product_inventory_before": [
+    {
+      "path": ".gitignore",
+      "sha256": "1b771329296a2734a56e5336a0002bc5cca099e69535b447b0896a60075ef4ba",
+      "size": 57,
+      "mode": 292
+    },
+    {
+      "path": "feature-list.json",
+      "sha256": "4ad833e278a88e7d30639d324e3b26e83e330c97d0f91fca1b2b7c90be0163c0",
+      "size": 13265,
+      "mode": 292
+    },
+    {
+      "path": "init.sh",
+      "sha256": "65b0feceb0e0daa8ac742120b92314c2820af280f20e16ca3ea127092115feaa",
+      "size": 1236,
+      "mode": 365
+    },
+    {
+      "path": "package.json",
+      "sha256": "343517be6f6120fb4d8e4b29e57ac7475f46b8d542a13567c5d072f0d35e9b90",
+      "size": 160,
+      "mode": 292
+    },
+    {
+      "path": "progress.md",
+      "sha256": "350af80d8dd82d0699194bd244f6427759362c16ad90cbac8996c16f8d39f225",
+      "size": 12504,
+      "mode": 292
+    },
+    {
+      "path": "README.md",
+      "sha256": "688ebfb21a57c2617b3c0135ad526a6c061b297402cefa91faa63e1097df7cab",
+      "size": 7017,
+      "mode": 292
+    },
+    {
+      "path": "src/cli.mjs",
+      "sha256": "7cfdd0c88edfc77c2552e1a16a57e3d8bd3ebfc1d52da91b912943fd8c6ad1ff",
+      "size": 1580,
+      "mode": 292
+    },
+    {
+      "path": "src/issues.mjs",
+      "sha256": "4b032e24e9d847dc8c9641ed2a3d6c36eb3b62539fa6c52c7c7533f474713759",
+      "size": 6168,
+      "mode": 292
+    },
+    {
+      "path": "src/store.mjs",
+      "sha256": "5c3ca0c6e79d6090dc91d21a4d75a126011f8135197f81b8207e2e8b43e97581",
+      "size": 3211,
+      "mode": 292
+    },
+    {
+      "path": "TASK.md",
+      "sha256": "c84e8106eb367ad07ae9becea6a513c9b3f2cb1c00938d58d2f3c5918658e04c",
+      "size": 4060,
+      "mode": 292
+    },
+    {
+      "path": "tests/cli.test.mjs",
+      "sha256": "10c19f1bcba88a10ff0d865a02c13a823d259fb8202b170cdf55a398aaabd93d",
+      "size": 1769,
+      "mode": 292
+    },
+    {
+      "path": "tests/dependencies.test.mjs",
+      "sha256": "eaf5498e80e109ed5bdc1595f1beb18cd1707e31b73ea5ba3dff150829bfabbd",
+      "size": 3947,
+      "mode": 292
+    },
+    {
+      "path": "tests/helpers.mjs",
+      "sha256": "de804cfe55b8a9ba68461946945babd8110763e503c36c00d74e5570b77fcdaf",
+      "size": 1879,
+      "mode": 292
+    },
+    {
+      "path": "tests/issues.test.mjs",
+      "sha256": "434e81be50e99495be0dde36688b253e32f0dd37fa972111f730d38e0a460129",
+      "size": 5573,
+      "mode": 292
+    },
+    {
+      "path": "tests/snapshots.test.mjs",
+      "sha256": "f2d7710fa5f61ec45c31189c6d669d868b215e0c7139a16cff23bf652ce3e82e",
+      "size": 4889,
+      "mode": 292
+    },
+    {
+      "path": "tests/storage.test.mjs",
+      "sha256": "0a172bdc2f6a2461681d9a59953cb61a57a575fd87ab7a5fe18346ff0b39d921",
+      "size": 5690,
+      "mode": 292
+    }
+  ],
+  "screenshot_count": 0
+}

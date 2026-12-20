@@ -1,0 +1,23 @@
+{
+  "name": "advanced-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T16:14:12.618Z",
+  "duration_ms": 276687,
+  "exit_code": 0,
+  "thread_id": "01a260bb-d6f8-7d51-9792-aeca3cced6ad",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 34,
+  "usage": {
+    "input_tokens": 1047254,
+    "cached_input_tokens": 1012608,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 10041,
+    "reasoning_output_tokens": 2476
+  },
+  "final": "Implemented dependency-cycle detection, blocked-status enforcement, atomic import, and export that preserves the next issue ID. The new read-only `ready` action returns unfinished, unblocked issues ordered by priority and then numeric ID.\n\n**All 21 regression tests passed** on Node.js 26.13.0 with both `npm test` and `./init.sh`. The seven-task release example also produced the documented queue before and after its prerequisites were completed in separate CLI processes.\n\nUpdated the README, feature checklist, and session log. **27 of 28 features passed local checks.** Archive compatibility remains unverified because the original capability-package archive and consumer entry point were unavailable in the workspace. Independent acceptance is pending.",
+  "errors": []
+}

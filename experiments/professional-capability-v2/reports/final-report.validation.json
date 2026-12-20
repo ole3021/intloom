@@ -1,0 +1,19 @@
+{
+  "generated_at": "2026-12-10T19:33:38.691Z",
+  "report_sha256": "89bdd3e1153dc9060c0fd02db01835bc59e325338f6469777ef47c7ee52ea39d",
+  "source_snapshot_at": "2026-12-10T19:29:13.332Z",
+  "checks": [
+    "complete report without draft placeholders",
+    "exact 18 numbered sections",
+    "Case 1: eight subsections and 16 comparison dimensions",
+    "Case 2: eight subsections and 16 comparison dimensions",
+    "Case 3: eight subsections and 16 comparison dimensions",
+    "shared final aggregate snapshot and authoritative blind cohort",
+    "27 formal, nine reuse, 15 smoke real-model trials",
+    "27 uniform terminal blind records; historical cohorts excluded",
+    "retained aborted attempts and unknown request count"
+  ],
+  "passed": true,
+  "scope": "Structure, final cohort completeness and machine-data consistency. Prose claims still require independent human/agent review.",
+  "new_model_calls": 0
+}

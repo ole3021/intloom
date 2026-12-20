@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5ef">
+  <title>Weekly plan · Weekcraft</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="icon-defs" aria-hidden="true">
+    <symbol id="i-device" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18m3-13h5m-5 4h5"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m14.5 5.5 4 4M4 20l4.6-1.1L20 7.5a2.8 2.8 0 0 0-4-4L4.9 14.9 4 20Z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3.5 6.5h17M9 6V4h6v2m-9 1 1 13h10l1-13m-8 3.5V17m4-6.5V17"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 5v5h5M4.5 10a8 8 0 1 1 .8 7"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19v-2a6 6 0 0 1 12 0v2m0-14a3 3 0 0 1 0 6m2 2a5 5 0 0 1 4 5v1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12 5 5 10-10"/></symbol>
+  </svg>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <div class="brand"><img src="./mark.svg" width="30" height="30" alt="">Weekcraft</div>
+      <span class="workspace-name">Team workspace</span>
+      <span class="storage-location"><svg class="icon" aria-hidden="true"><use href="#i-device"/></svg>On this device</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="page-heading">
+      <div>
+        <h1>Weekly plan</h1>
+        <p class="date-range"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span id="date-range">December 7–13, 2026</span></p>
+      </div>
+      <div class="page-actions">
+        <div class="week-switch">
+          <label for="view-week">Week of</label>
+          <input type="week" id="view-week" data-testid="view-week" value="2026-W50" required>
+        </div>
+        <button type="button" class="button export" data-testid="export-csv" id="export" aria-label="Export CSV for the selected week"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Export CSV</button>
+      </div>
+    </div>
+
+    <section class="capacity-band" aria-label="Weekly capacity">
+      <div data-testid="team-capacity" id="team-capacity" class="team-cell">
+        <h2><svg class="icon" aria-hidden="true"><use href="#i-people"/></svg>Team capacity</h2>
+        <div class="team-hours"><strong id="team-load">0</strong><span>/ 60 h</span></div>
+        <p class="balance" id="team-balance"></p>
+      </div>
+      <template id="person-template">
+        <div class="person-cell">
+          <div class="person-heading"><span class="avatar" aria-hidden="true"></span><h3></h3></div>
+          <p class="person-hours"><strong></strong><span></span></p>
+          <div class="meter" aria-hidden="true"><div></div></div>
+          <p class="balance"></p>
+        </div>
+      </template>
+    </section>
+    <p class="storage-alert" id="storage-alert" role="alert" hidden></p>
+
+    <div class="work-area">
+      <section class="ledger" aria-labelledby="ledger-title">
+        <div class="section-head">
+          <h2 id="ledger-title"><svg class="section-icon" aria-hidden="true"><use href="#i-book"/></svg>Task ledger</h2>
+          <button type="button" id="new-task" class="button compact"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>New task</button>
+        </div>
+        <div class="filters" role="group" aria-label="Task filters">
+          <div class="search-box">
+            <label for="search" class="sr-only">Search task titles</label>
+            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="search" data-testid="search-input" type="search" placeholder="Search tasks…">
+          </div>
+          <div><label for="filter-assignee" class="sr-only">Filter by assignee</label>
+            <select id="filter-assignee" data-testid="filter-assignee">
+              <option value="all">All assignees</option><option>Alex</option><option>Mei</option><option>Sam</option>
+            </select>
+          </div>
+          <div><label for="filter-status" class="sr-only">Filter by status</label>
+            <select id="filter-status" data-testid="filter-status">
+              <option value="all">All statuses</option><option value="planned">Planned</option><option value="active">Active</option><option value="done">Done</option>
+            </select>
+          </div>
+        </div>
+        <div class="ledger-sheet">
+          <div class="column-head task-grid" aria-hidden="true"><span>Task</span><span>Assignee</span><span>Estimate</span><span>Status</span><span class="actions-label">Actions</span></div>
+          <ul id="task-list" aria-label="Tasks in this view"></ul>
+          <div class="empty-state" id="empty-state">
+            <svg class="ledger-art" width="160" height="92" viewBox="0 0 160 92" fill="none" aria-hidden="true">
+              <defs><pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#98ad9c"/></pattern></defs>
+              <rect x="4" y="17" width="151" height="64" rx="32" fill="url(#dots)" opacity=".65"/>
+              <g stroke-linejoin="round">
+                <g transform="rotate(-13 75 47)"><rect x="47" y="13" width="49" height="63" rx="3" fill="#dce6d8" stroke="#73917e"/><path d="M53 14v61" stroke="#91aa95"/></g>
+                <g transform="rotate(7 80 46)">
+                  <rect x="57" y="9" width="51" height="66" rx="3" fill="#e2e7dc" stroke="#4b6957"/>
+                  <rect x="55" y="6" width="51" height="66" rx="3" fill="#fafaf2" stroke="#42634e" stroke-width="1.4"/>
+                  <path d="M62 7v63" stroke="#bccdbb"/>
+                  <path d="M68 17h25" stroke="#53715c" stroke-width="2.3"/>
+                  <path d="M68 22h15" stroke="#b2c4af"/>
+                  <g stroke="#869f86"><rect x="68" y="31" width="5" height="5" rx=".6"/><rect x="68" y="43" width="5" height="5" rx=".6"/><rect x="68" y="55" width="5" height="5" rx=".6"/><path d="M78 33h18m-18 12h13m-13 12h16"/></g>
+                </g>
+                <rect x="96" y="56" width="24" height="24" rx="6" fill="#d7e8d8" stroke="#52725b"/>
+                <path d="M108 62v12m-6-6h12" stroke="#365d43" stroke-width="1.7"/>
+              </g>
+            </svg>
+            <h3 id="empty-title">No tasks this week</h3>
+            <p id="empty-help">Choose New task to plan the week’s first assignment.</p>
+          </div>
+          <div class="ledger-foot">
+            <span id="result-count" aria-live="polite">Showing 0 tasks</span>
+            <button type="button" id="clear-filters" class="text-button" data-testid="clear-filters"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>Clear filters</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="editor" aria-labelledby="editor-title">
+        <div class="editor-head">
+          <span class="editor-icon"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg></span>
+          <h2 id="editor-title">New task</h2>
+        </div>
+        <form id="task-form" data-testid="task-form" novalidate>
+          <div class="field">
+            <label for="title">Task title</label>
+            <textarea id="title" name="title" data-testid="title-input" rows="2" placeholder="What needs to get done?" required></textarea>
+          </div>
+          <div class="field-pair">
+            <div class="field"><label for="assignee">Assignee</label>
+              <select id="assignee" name="assignee" data-testid="assignee-input"><option>Alex</option><option>Mei</option><option>Sam</option></select>
+            </div>
+            <div class="field"><label for="week">Week</label>
+              <input id="week" name="week" data-testid="week-input" type="week" value="2026-W50" required>
+            </div>
+          </div>
+          <div class="field-pair">
+            <div class="field"><label for="estimate">Estimate<span class="sr-only"> in hours</span></label>
+              <div class="with-unit"><input id="estimate" name="estimate" type="number" min="0" max="80" step="any" placeholder="0" data-testid="estimate-input" required><span aria-hidden="true">hrs</span></div>
+            </div>
+            <div class="field"><label for="status">Status</label>
+              <select id="status" name="status" data-testid="status-input"><option value="planned">Planned</option><option value="active">Active</option><option value="done">Done</option></select>
+            </div>
+          </div>
+          <p class="form-error" id="form-error" data-testid="validation-error" role="alert" hidden></p>
+          <div class="form-actions">
+            <button type="submit" class="button primary" data-testid="save-task" id="save-task"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Add task</span></button>
+            <button type="button" class="button" data-testid="cancel-edit" id="cancel-edit" hidden>Cancel</button>
+          </div>
+        </form>
+      </section>
+    </div>
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+  </main>
+
+  <template id="task-template">
+    <li class="task-card task-grid" data-testid="task-card">
+      <h3 data-testid="task-title" class="task-title"></h3>
+      <span data-testid="task-assignee" class="task-person"></span>
+      <span data-testid="task-estimate" class="task-estimate"></span>
+      <span data-testid="task-status" class="task-status"></span>
+      <span class="row-actions">
+        <button type="button" data-testid="edit-task" class="icon-button"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg></button>
+        <button type="button" data-testid="delete-task" class="icon-button danger"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>
+      </span>
+    </li>
+  </template>
+</body>
+</html>

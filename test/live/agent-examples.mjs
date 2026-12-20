@@ -211,7 +211,7 @@ try {
     return res;
   };
   kernel = await openRuntime(
-    { dataDir, modelOverrides: { default: { id } } },
+    { dataDir, modelOverrides: { default: { id }, reasoning: { id } } },
     async (...args) => {
       const reply = await generate(...args);
       const candidate = { ...reply.facts };

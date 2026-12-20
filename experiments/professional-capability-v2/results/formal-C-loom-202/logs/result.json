@@ -1,0 +1,95 @@
+{
+  "case_id": "C",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-202/project",
+  "iterations": 3,
+  "internal_acceptance": {
+    "accepted": false,
+    "scores": {
+      "professional": null,
+      "visual": 5,
+      "usability": null
+    },
+    "defects": [
+      {
+        "severity": "minor",
+        "description": "Opening another task’s edit form silently discards changes in the current edit form.",
+        "evidence": "In a Node test of the app’s edit-button handler, I changed First from 1 hour to 3.5 hours and revised its title. I opened Second, then reopened First. Both fields reverted to their saved values without a prompt. The saved records stayed intact."
+      }
+    ],
+    "requestedChanges": [
+      "Preserve a modified edit draft when switching between task pencils, or let the user choose whether to discard it.",
+      "Complete the acceptance evidence in the parent browser by editing and cancelling a task, saving an edit, applying combined filters, and inspecting the downloaded CSV. The supplied desktop captures show a clear empty state and distinguish Alex’s 6-hour overload from the team’s 30 available hours. The 390 px capture keeps those figures, the task actions, and the labelled form readable without horizontal overflow. The browser observations cover creation and reload. All 24 regression tests passed, and an independent Node handler check verified validation, editing, cancellation, week moves, deletion, and CSV export with zero matching rows. Browser evidence for editing, filtering, and downloading is still missing, so acceptance and the interaction-dependent scores remain pending."
+    ]
+  },
+  "evaluations": [
+    {
+      "accepted": false,
+      "scores": {
+        "professional": null,
+        "visual": 4.75,
+        "usability": null
+      },
+      "defects": [
+        {
+          "severity": "major",
+          "description": "Saving an edit to one task silently erases an unfinished new task. Cancelling an edit can also change the unfinished task’s week.",
+          "evidence": "I exercised the registered app.js handlers in Node with an in-memory DOM and storage fixture. I entered “Workshop agenda” for Mei at 2.5 hours in W50, opened an existing task, moved it to W51 and saved. The move retained the existing task’s ID, but the Add task form returned with a blank title and estimate, and the agenda was absent from storage. In a second run, I entered the draft in W50, edited another task, switched the view to W51 and cancelled. The agenda returned assigned to W51. Cancelling without switching weeks restored all five fields. In app.js, startEdit captures the draft, the submit handler calls finishForm() without restoring it, and changeWeek rewrites its week while it is parked."
+        },
+        {
+          "severity": "minor",
+          "description": "The task-entry fields have faint boundaries against the white form, particularly around the empty title and estimate.",
+          "evidence": "Both the desktop and 390 px captures show this. The one-pixel #c9d2c7 border has a luminance contrast ratio of 1.55 to 1 against white. Visual subscores were 5 for hierarchy and typography, 5 for spacing and alignment, 4 for color and contrast, and 5 for desktop/mobile composition. Alex’s 30/24 h reading and “Over by 6 h” are easy to distinguish from the team’s 30/60 h on both layouts. The mobile capture records no horizontal overflow."
+        }
+      ],
+      "requestedChanges": [
+        "Preserve all five fields of an unfinished Add task draft when returning from an edit after Save or Cancel, including its original week if the planning view changed. Let an empty new form continue to default to the viewed week. Add a regression for both observed sequences.",
+        "Increase the contrast of the input outlines against the white form so the editable areas are easier to locate.",
+        "For acceptance, have the parent browser capture exercise edit, cancel, combined filters and an actual CSV download. Include the draft sequences above and verify the full weekly export while filtered. The supplied browser evidence covers creation, overload, reload and the mobile layout. All 17 project tests passed. Independent Node handler checks also verified validation, filtering, capacity, stable-ID moves, deletion and CSV bytes and filename. Browser interaction evidence for editing, filtering and downloading is still missing, so professional and usability scores remain null."
+      ]
+    },
+    {
+      "accepted": false,
+      "scores": {
+        "professional": null,
+        "visual": 5,
+        "usability": null
+      },
+      "defects": [
+        {
+          "severity": "minor",
+          "description": "Clicking the pencil for the task already being edited silently discards the current edits.",
+          "evidence": "In a Node test of the application handlers, I changed “Design review” (4 h) to “Meeting with product” (6 h), then activated Edit on the same row again. The form immediately reverted to “Design review” and 4 h. startEdit in app.js reloads the saved record on every activation."
+        },
+        {
+          "severity": "minor",
+          "description": "The mobile layout hides the recovery button when the saved task list cannot be read.",
+          "evidence": "A storage read failure in the Node handler test produced a “Try again” button with class text-action inside .empty. At widths up to 850px, styles.css sets .empty .text-action to display: none. The rule applies at the required 390px width."
+        }
+      ],
+      "requestedChanges": [
+        "When Edit is activated for the task already open, focus the current form and preserve its values. Add a regression that changes the title and estimate before activating the same pencil twice.",
+        "Scope the mobile hide rule to the duplicate “Add first task” action so “Try again” remains available after a storage read failure.",
+        "Complete the browser evidence for acceptance. The supplied captures establish creation, reload persistence, a 30/24 h overload and a 390px layout without horizontal overflow. All 22 project tests passed, and an independent Node handler scenario verified editing, cancellation, validation, combined filters, deletion and the CSV contents. The outstanding browser checks are to edit and cancel a task, save a change, apply combined filters, verify that capacity stays fixed, and inspect the downloaded CSV for filtered-out tasks and correct escaping. Professional and usability scores are pending those interactions."
+      ]
+    },
+    {
+      "accepted": false,
+      "scores": {
+        "professional": null,
+        "visual": 5,
+        "usability": null
+      },
+      "defects": [
+        {
+          "severity": "minor",
+          "description": "Opening another task’s edit form silently discards changes in the current edit form.",
+          "evidence": "In a Node test of the app’s edit-button handler, I changed First from 1 hour to 3.5 hours and revised its title. I opened Second, then reopened First. Both fields reverted to their saved values without a prompt. The saved records stayed intact."
+        }
+      ],
+      "requestedChanges": [
+        "Preserve a modified edit draft when switching between task pencils, or let the user choose whether to discard it.",
+        "Complete the acceptance evidence in the parent browser by editing and cancelling a task, saving an edit, applying combined filters, and inspecting the downloaded CSV. The supplied desktop captures show a clear empty state and distinguish Alex’s 6-hour overload from the team’s 30 available hours. The 390 px capture keeps those figures, the task actions, and the labelled form readable without horizontal overflow. The browser observations cover creation and reload. All 24 regression tests passed, and an independent Node handler check verified validation, editing, cancellation, week moves, deletion, and CSV export with zero matching rows. Browser evidence for editing, filtering, and downloading is still missing, so acceptance and the interaction-dependent scores remain pending."
+      ]
+    }
+  ]
+}

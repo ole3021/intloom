@@ -1,18 +1,36 @@
-import meeting, { type inputSchema } from "@intloom-example/meeting-notes";
-import type { KernelServer, RunFile } from "@intloom/kernel";
-import { code, workflow, type CodeContext } from "@intloom/loom-sdk";
-import type {
-  CheckedEntry,
-  LoomSchemaOutput,
-} from "@intloom/loom-sdk/framework";
+import type { KernelServer } from "@intloom/kernel/diagnostics";
+import meeting, { type MeetingInput } from "@intloom/meeting-notes";
+import type { RunFile } from "@intloom/kernel";
+import {
+  agent,
+  code,
+  workflow,
+  type CodeContext,
+  type SuggestedEffort,
+} from "@intloom/loom-sdk";
+import type { CheckedEntry } from "@intloom/loom-sdk/framework";
 
-type Input = LoomSchemaOutput<typeof inputSchema>;
-const entry: CheckedEntry<typeof meeting, Input> = meeting;
+const entry: CheckedEntry<typeof meeting> = meeting;
 // @ts-expect-error The emitted schema requires exactly one file in this branch.
-const noFiles: Input = { files: [] };
+const noFiles: MeetingInput = { files: [] };
 void [entry, noFiles];
 
 const length = code({ fn: (input: string) => input.length });
+const standard: SuggestedEffort = "medium";
+const reviewer = agent({
+  instructions: "Check the source.",
+  modelPurpose: "reasoning",
+  modelOptions: { reasoningEffort: standard },
+});
+workflow()
+  .step("recheck", {
+    exec: reviewer,
+    modelOptions: { reasoningEffort: "high" },
+  })
+  .build();
+const modelOptions = { reasoningEffort: "medium" } as const;
+// @ts-expect-error Code Steps cannot specify a reasoning effort.
+workflow().step("measure", { exec: length, modelOptions });
 workflow()
   .step("measure", {
     exec: length,

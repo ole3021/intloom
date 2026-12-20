@@ -1,0 +1,173 @@
+{
+  "input": {
+    "goal": "Build a tested incremental ledger module.",
+    "workDir": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-C-smoke-dependency_unavailable-2026-12-10T14-00-53-296Z/work"
+  },
+  "runtime": {
+    "status": "failed",
+    "error": {
+      "type": "internal",
+      "message": "Kernel operation failed",
+      "cause": {
+        "name": "Error",
+        "message": "DEPENDENCY_UNAVAILABLE: injected adapter"
+      }
+    },
+    "nativeRunId": "f4530c79-c625-41e8-908c-4a451d16fd8c",
+    "result": {
+      "runId": "f4530c79-c625-41e8-908c-4a451d16fd8c",
+      "execution": {
+        "status": "failed",
+        "error": {
+          "type": "internal",
+          "message": "Kernel operation failed",
+          "cause": {
+            "name": "Error",
+            "message": "DEPENDENCY_UNAVAILABLE: injected adapter"
+          }
+        }
+      },
+      "files": [],
+      "outputs": {
+        "status": "none",
+        "issues": [],
+        "result": {},
+        "current": {}
+      }
+    },
+    "exes": [
+      {
+        "kind": "agent",
+        "input": {
+          "prompt": "{\"role\":\"initializer\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-C-smoke-dependency_unavailable-2026-12-10T14-00-53-296Z/work\"},\"prior\":null,\"stage\":0}"
+        },
+        "metadata": {
+          "context": {
+            "kernel": {
+              "version": "0.6.0"
+            },
+            "loom": {
+              "name": "@loom-experiment/long-running-agents",
+              "version": "1.0.0",
+              "schemaVersion": "0.6"
+            },
+            "runtime": {
+              "locale": "en-US",
+              "timeZone": "Asia/Shanghai",
+              "platform": "darwin",
+              "arch": "arm64",
+              "nodeVersion": "26.13.0"
+            }
+          },
+          "runtime": {
+            "locale": "en-US",
+            "timeZone": "Asia/Shanghai",
+            "platform": "darwin",
+            "arch": "arm64",
+            "nodeVersion": "26.13.0"
+          }
+        },
+        "exeId": "e537f562-fdb8-41f6-8ed1-788879219994",
+        "mode": "run",
+        "runId": "f4530c79-c625-41e8-908c-4a451d16fd8c",
+        "package": {
+          "name": "@loom-experiment/long-running-agents",
+          "version": "1.0.0"
+        },
+        "createdAt": "2026-12-10T14:00:57.318Z",
+        "completion": {
+          "result": {
+            "status": "failed",
+            "error": {
+              "type": "internal",
+              "message": "Kernel operation failed",
+              "cause": {
+                "name": "Error",
+                "message": "DEPENDENCY_UNAVAILABLE: injected adapter"
+              }
+            }
+          },
+          "completedAt": "2026-12-10T14:00:57.320Z"
+        }
+      }
+    ]
+  },
+  "modelRecords": [],
+  "record": {
+    "caseId": "long-running-agents",
+    "groupId": "C",
+    "runId": "faults-long-running-agents-C-smoke-dependency_unavailable-2026-12-10T14-00-53-296Z",
+    "phase": "smoke",
+    "mode": "faults",
+    "fault": "dependency_unavailable",
+    "model": null,
+    "actualModelVersion": null,
+    "configuration": {
+      "reasoning": null,
+      "maxAgentCalls": 6,
+      "isolatedDirectory": true,
+      "sharedProfessionalKnowledge": true,
+      "kernelAdapter": "internal openRuntime test seam"
+    },
+    "tokenUsage": null,
+    "executionTimeMs": 183.99583399999983,
+    "toolCalls": null,
+    "adapterCalls": 1,
+    "acceptanceResult": false,
+    "independentEvaluation": {
+      "passed": false,
+      "checks": [
+        {
+          "name": "ledger_module_imports",
+          "passed": false,
+          "detail": "Cannot find module '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-C-smoke-dependency_unavailable-2026-12-10T14-00-53-296Z/work/ledger.mjs' imported from /Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/evaluation/ledger-checks.mjs"
+        },
+        {
+          "name": "progress.json_is_readable_json",
+          "passed": false,
+          "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-C-smoke-dependency_unavailable-2026-12-10T14-00-53-296Z/work/progress.json'"
+        },
+        {
+          "name": "three_features_recorded_complete_in_order",
+          "passed": false
+        },
+        {
+          "name": "delivery.json_is_readable_json",
+          "passed": false,
+          "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-C-smoke-dependency_unavailable-2026-12-10T14-00-53-296Z/work/delivery.json'"
+        },
+        {
+          "name": "stage_parse_artifact_present",
+          "passed": false
+        },
+        {
+          "name": "stage_summarize_artifact_present",
+          "passed": false
+        },
+        {
+          "name": "stage_report_artifact_present",
+          "passed": false
+        }
+      ],
+      "criticalDefects": 7,
+      "requirementCoverage": 0,
+      "subjective": null
+    },
+    "runtimeReportedSuccess": false,
+    "failureReason": {
+      "type": "internal",
+      "message": "Kernel operation failed",
+      "cause": {
+        "name": "Error",
+        "message": "DEPENDENCY_UNAVAILABLE: injected adapter"
+      }
+    },
+    "humanIntervention": 0,
+    "cost": {
+      "actualUsd": null,
+      "estimatedUsd": 0,
+      "method": "No model calls"
+    },
+    "artifacts": []
+  }
+}

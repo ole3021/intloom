@@ -1,0 +1,16 @@
+{
+  "agentReportedSuccess": true,
+  "testsRun": [
+    "Before edits: ./init.sh and node --run test on Node.js v26.13.0. Both exited 0, with 2 setup checks and all 24 inherited regression tests passing.",
+    "Separate source-only CLI exercise: 42 fresh child processes checked all six actions, malformed requests, domain errors, exact responses, saved bytes, restore, corruption and ID allocation.",
+    "Four focused child-process regressions for numeric precision, Unicode search and store filenames failed before the fixes and passed afterward.",
+    "Final-build CLI exercise: 79 fresh processes checked a ten-issue dependency graph, rejected changes, invalid import atomicity, export/import, deletion ID continuity and all six actions against a corrupt store.",
+    "Seven README CLI examples ran successfully in a source-only workspace copy. All stdout responses and both saved snapshots matched expectations.",
+    "Final ./init.sh and node --run test exited 0 on Node.js v26.13.0. All 28 regression tests passed with zero failures or skips, including atomic replacement and concurrent writers.",
+    "Compared the initializer and final feature checklists. The same 28 feature IDs went from initially false to locally verified."
+  ],
+  "knownLimitations": [
+    "Each request must fit in one operating-system command-line argument, including the complete snapshot for import.",
+    "The CLI loads the full JSON store into memory for each operation."
+  ]
+}

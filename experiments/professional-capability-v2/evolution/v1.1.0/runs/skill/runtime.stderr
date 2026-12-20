@@ -1,0 +1,4 @@
+Error: Version 1.1.0 professional delivery gate failed; inspect Bun, Node acceptance and final-review receipts
+    at parallel (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/consumer/node_modules/@professional-v2/parallel-agent-engineering-skill/harness/main.mjs:86:74)
+    at async run (file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/consumer/node_modules/@professional-v2/parallel-agent-engineering-skill/harness/main.mjs:156:35)
+    at async file:///Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/consumer/node_modules/@professional-v2/parallel-agent-engineering-skill/harness/main.mjs:162:91

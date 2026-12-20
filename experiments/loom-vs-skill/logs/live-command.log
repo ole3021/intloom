@@ -1,0 +1,9 @@
+$ node scripts/run.mjs --live
+{"caseId":"planner-generator-evaluator","groupId":"A","phase":"smoke","fault":"none","status":"failed","accepted":false,"external":false,"durationMs":115002,"failure":"ACCEPTANCE: missing required criterion"}
+{"caseId":"planner-generator-evaluator","groupId":"C","phase":"smoke","fault":"none","status":"failed","accepted":false,"external":false,"durationMs":120253,"failure":"Code execution failed"}
+{"caseId":"planner-generator-evaluator","groupId":"B","phase":"smoke","fault":"none","status":"failed","accepted":false,"external":false,"durationMs":107615,"failure":"ACCEPTANCE: missing required criterion"}
+{"caseId":"planner-generator-evaluator","groupId":"D","phase":"smoke","fault":"none","status":"failed","accepted":false,"external":false,"durationMs":120463,"failure":"ACCEPTANCE: missing required criterion"}
+{"caseId":"long-running-agents","groupId":"A","phase":"smoke","fault":"none","status":"failed","accepted":false,"external":false,"durationMs":29417,"failure":"ACCEPTANCE: required feature step omitted"}
+{"caseId":"long-running-agents","groupId":"C","phase":"smoke","fault":"none","status":"failed","accepted":false,"external":false,"durationMs":33057,"failure":"Code execution failed"}
+{"caseId":"long-running-agents","groupId":"B","phase":"smoke","fault":"none","status":"failed","accepted":false,"external":false,"durationMs":33165,"failure":"ACCEPTANCE: required feature step omitted"}
+{"caseId":"long-running-agents","groupId":"D","phase":"smoke","fault":"none","status":"failed","accepted":false,"external":false,"durationMs":3,"failure":"Live experiment budget stopped: input-token-reservation-limit"}

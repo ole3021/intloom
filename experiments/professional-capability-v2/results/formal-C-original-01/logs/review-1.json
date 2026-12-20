@@ -1,0 +1,36 @@
+{
+  "accepted": false,
+  "scores": {
+    "professional": 4,
+    "visual": 4.75,
+    "usability": 4
+  },
+  "defects": [
+    {
+      "severity": "major",
+      "description": "The supplied browser run ended its create action with an empty week. A successful save and reload in that browser still need verification.",
+      "evidence": "The capture recorded zero visible tasks, zero hours for Alex and no overload after creation. Reload also returned zero tasks. The capture omits the submitted values and validation state, so it does not establish the cause. All 11 Node tests passed. In a separate WebKit run using the project modules loaded in memory, a 26-hour planned task appeared with Alex at 26/24 h and retained its ID after reloading the document. That run exercised the storage path without Web Locks."
+    },
+    {
+      "severity": "minor",
+      "description": "Browsing another week can silently move a new-task draft to that week.",
+      "evidence": "With W50 in view, I entered “Book site visit”, explicitly chose W51 and entered 3 hours. Switching the view to W52 changed the form's task week to W52. Saving then added all 3 hours to W52. In app.js, selectWeek assigns the viewed week to every new-task draft."
+    },
+    {
+      "severity": "minor",
+      "description": "Switching to another task's Edit button discards the current unsaved edits without warning.",
+      "evidence": "I changed “Prepare contract” from 6 to 16 hours and revised its title, selected Edit on “Approve contract”, then returned to the first task. Both revised fields had reverted. Explicit Cancel worked, including restoration of a separate new-task draft. Other independent checks passed for moving a task with its ID intact, confirmed deletion, combined filters and exporting all three weekly rows while zero rows were visible."
+    },
+    {
+      "severity": "minor",
+      "description": "The remaining-hours text and task status are small on a phone, especially for information used to choose an assignee.",
+      "evidence": "The supplied desktop and 390 px screenshots have clear headings, aligned controls and distinct sections. At 390 px, the available-hours line is noticeably smaller than the load above it. In a populated WebKit view, both that line and the task status measured 11 CSS px. A 120-character title wrapped within the 390 px page, and Edit measured 44 px high."
+    }
+  ],
+  "requestedChanges": [
+    "Resolve the conflicting save results on a fresh static HTTP origin in the capture browser. Submit a titled, planned, 26-hour Alex task in 2026-W50 with filters clear. Observe validation, save completion and the stored record, then verify one visible card, Alex at 26/24 h with 2 h overload and the same ID after reload. Retain the failed observation alongside the result. If the write stalls or fails, fix the demonstrated cause.",
+    "Keep an explicitly chosen task week when the user browses other weeks. Continue to default a fresh form to the viewed week. Add a regression covering the explicit W51 selection followed by navigation to W52.",
+    "Preserve a dirty edit when switching rows, or give the user a chance to keep editing before discarding it. Cover the two-row edit sequence.",
+    "Increase the mobile balance and task-status type to 12–13 px and recheck the populated 390 px layout."
+  ]
+}

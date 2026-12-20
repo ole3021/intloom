@@ -16,7 +16,11 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { archiveDependencies, root } from "./fixtures/framework-archives.mjs";
+import {
+  archiveDependencies,
+  officialArchives,
+  root,
+} from "./fixtures/framework-archives.mjs";
 import { verifyCliRuns } from "./fixtures/cli-runs.mjs";
 import { verifyCliRecovery } from "./fixtures/cli-recovery.mjs";
 import { verifyCliPackages } from "./fixtures/cli-packages.mjs";
@@ -24,14 +28,16 @@ import { verifyCliPackages } from "./fixtures/cli-packages.mjs";
 test("the 0.6 framework archives independently run the Loom examples and an installed project Loom", async (t) => {
   const scratch = mkdtempSync(join(tmpdir(), "intloom-authoring-"));
   t.after(() => rmSync(scratch, { recursive: true, force: true }));
-  const { inventory, dependencies } = archiveDependencies(scratch, {
+  const framework = archiveDependencies(scratch, {
     retain: true,
   });
+  const { inventory, dependencies } = framework;
   const { version } = JSON.parse(
     readFileSync(join(root, "package.json"), "utf8"),
   );
   const env = {
     ...process.env,
+    INTLOOM_CLI_LANG: "en",
     npm_config_cache:
       process.env.npm_config_cache ?? join(scratch, "npm-cache"),
   };
@@ -86,7 +92,6 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
   );
   install(author, {
     "@intloom/loom-sdk": dependencies["@intloom/loom-sdk"],
-    zod: tripAuthorMetadata.dependencies.zod,
     "@types/node": tripAuthorMetadata.devDependencies["@types/node"],
   });
   const authorOptions = { cwd: author, env, encoding: "utf8" };
@@ -97,12 +102,28 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     );
     assert.equal(item.version, version);
     assert.equal(installed.version, version);
-    if (item.name === "@intloom/cli")
+    if (item.name === "@intloom/cli" || item.name === "intloom")
+      assert.equal(installed.engines.node, ">=26.4.0");
+    if (item.name === "@intloom/cli") {
+      const { dependencies: source } = JSON.parse(
+        readFileSync(join(root, "apps/cli/package.json"), "utf8"),
+      );
       assert.deepEqual(installed.dependencies, {
+        ...source,
         "@intloom/compiler": version,
         "@intloom/kernel": version,
         "@intloom/loom-sdk": version,
       });
+      assert.doesNotMatch(
+        JSON.stringify(installed.dependencies),
+        /workspace:|link:|file:/,
+      );
+      for (const locale of ["en", "zh-CN"])
+        for (const group of ["command", "interactive", "common"])
+          assert.ok(
+            existsSync(join(directory, "dist", "i18n", locale, `${group}.js`)),
+          );
+    }
     if (["@intloom/loom-sdk", "@intloom/compiler"].includes(item.name)) {
       assert.ok(
         readFileSync(join(directory, installed.exports["."].types)).length,
@@ -142,7 +163,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     [
       "--input-type=module",
       "--eval",
-      `import assert from "node:assert/strict";import * as sdk from "@intloom/loom-sdk";import {readDefinition} from "@intloom/loom-sdk/framework";assert.deepEqual(Object.keys(sdk).sort(),["agent","code","outcome","readLoomOutcome","workflow"]);assert.equal(readDefinition({main:sdk.code({fn(){}})},"main").kind,"code");`,
+      `import assert from "node:assert/strict";import * as sdk from "@intloom/loom-sdk";import {readDefinition} from "@intloom/loom-sdk/framework";assert.deepEqual(Object.keys(sdk).sort(),["agent","code","entry","outcome","readLoomOutcome","workflow"]);assert.equal(readDefinition({main:sdk.code({fn(){}})},"main").kind,"code");`,
     ],
     authorOptions,
   );
@@ -158,7 +179,10 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     ],
     { ...authorOptions, cwd: tools },
   );
-  assert.match(execFileSync(cli, ["--help"], authorOptions), /Usage:/);
+  assert.match(
+    execFileSync(cli, ["--help"], authorOptions),
+    /intloom.*(?:command|--help)/i,
+  );
   const invalidProject = join(author, "invalid");
   mkdirSync(invalidProject);
   writeFileSync(
@@ -173,22 +197,24 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     const invalid = spawnSync(cli, [command, "--details"], authorOptions);
     assert.equal(invalid.status, 2);
     assert.equal(invalid.stdout, "");
-    const failed = spawnSync(cli, [command, invalidProject], authorOptions);
-    assert.equal(failed.status, 1);
-    assert.equal(failed.stdout, "");
-    const lines = failed.stderr.trim().split("\n");
-    assert.equal(lines.length, 4);
-    assert.ok(
-      lines[0].startsWith(
-        `${join(invalidProject, "loom.yaml")}: MISSING_MODULE (entry):`,
-      ),
+    const failed = spawnSync(
+      cli,
+      [command, invalidProject, "--json"],
+      authorOptions,
     );
-    assert.ok(
-      lines[2].startsWith(
-        `${join(invalidProject, "loom.yaml")}: MISSING_MODULE (fromEntryInput):`,
-      ),
+    assert.equal(failed.status, 1, failed.stderr);
+    const receipt = JSON.parse(failed.stdout);
+    assert.equal(receipt.projectDir, invalidProject);
+    const { issues } = receipt.result;
+    assert.deepEqual(
+      issues.map((issue) => issue.path),
+      [["entry"], ["fromEntryInput"]],
     );
-    for (const hint of [lines[1], lines[3]]) assert.match(hint, /^Hint: .+/);
+    for (const issue of issues) {
+      assert.equal(issue.code, "MISSING_MODULE");
+      assert.equal(issue.file, "loom.yaml");
+      assert.ok(issue.suggestion);
+    }
   }
 
   function packLoom(dist) {
@@ -203,6 +229,20 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
   }
 
   const builtPackages = {};
+  const official = [];
+  for (const name of ["events", "path", "node_modules", "favicon.ico"]) {
+    const destination = join(author, `invalid-${name}`);
+    const attempt = spawnSync(
+      cli,
+      ["dev", "init", destination, "--name", name, "--json"],
+      authorOptions,
+    );
+    assert.equal(attempt.status, 2, attempt.stderr);
+    const failed = JSON.parse(attempt.stdout);
+    assert.equal(failed.error.code, "INPUT_ERROR");
+    assert.match(failed.error.message, /valid Loom package name/);
+    assert.equal(existsSync(destination), false);
+  }
   const starterName = "@intloom-fixture/greeting";
   const starter = join(author, "new greeting");
   const initialized = JSON.parse(
@@ -227,23 +267,21 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
   for (const command of ["check", "build"])
     execFileSync(cli, [command, starter], authorOptions);
   const starterArchive = packLoom(join(starter, "dist"));
-  assert.ok(starterArchive.files.some((file) => file.path === "src/main.d.ts"));
+  assert.ok(starterArchive.files.some((file) => file.path === "main.d.ts"));
   builtPackages[starterName] = `file:${join(scratch, starterArchive.filename)}`;
   renameSync(starter, join(author, "moved-starter"));
-  for (const { name, kind, entry, extra } of [
-    { name: "hello-loom", kind: "code", entry: "hello", extra: [] },
-    { name: "trip-planner-simple", kind: "agent", entry: "agent", extra: [] },
+  for (const { name, kind, extra } of [
+    { name: "hello-loom", kind: "code", extra: ["src"] },
+    { name: "trip-planner-simple", kind: "agent", extra: [] },
     {
       name: "trip-planner",
       kind: "agent",
-      entry: "agent",
-      extra: ["tsconfig.json", "skills"],
+      extra: ["agents", "codes", "schemas", "skills"],
     },
     {
       name: "meeting-notes",
       kind: "workflow",
-      entry: "meeting",
-      extra: ["tsconfig.json", "skills"],
+      extra: ["agents", "codes", "schemas", "skills", "src"],
     },
   ]) {
     const project = join(author, name);
@@ -252,36 +290,53 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
       "package.json",
       "loom.yaml",
       "README.md",
-      "src",
+      "main.ts",
       ...extra,
     ])
       cpSync(join(root, "examples", name, file), join(project, file), {
         recursive: true,
       });
-    assert.equal(
-      execFileSync(cli, ["check", project], authorOptions).trim(),
-      `Checked ${project}`,
+    const checked = JSON.parse(
+      execFileSync(cli, ["check", project, "--json"], authorOptions),
     );
+    assert.equal(checked.projectDir, project);
+    assert.equal(checked.result.passed, true);
     const dist = join(project, "dist");
-    assert.equal(
-      execFileSync(cli, ["build", project], authorOptions),
-      `Built ${dist}\n`,
+    const built = JSON.parse(
+      execFileSync(cli, ["build", project, "--json"], authorOptions),
     );
+    assert.equal(built.result.built, true);
+    assert.equal(built.result.outputDir, dist);
     const metadata = JSON.parse(
       readFileSync(join(dist, "package.json"), "utf8"),
     );
     const manifest = JSON.parse(readFileSync(join(dist, "loom.json"), "utf8"));
-    assert.equal(metadata.name, `@intloom-example/${name}`);
+    const exampleOnly = name.startsWith("trip-planner");
+    assert.equal(
+      metadata.name,
+      `@${exampleOnly ? "intloom-example" : "intloom"}/${name}`,
+    );
     assert.equal(metadata.version, version);
     assert.equal(metadata.loom, "./loom.json");
     assert.deepEqual(metadata.exports, {
-      ".": { types: `./src/${entry}.d.ts`, import: `./src/${entry}.js` },
+      ".": { types: "./main.d.ts", import: "./main.js" },
       "./loom.json": "./loom.json",
     });
-    assert.equal(metadata.private, true);
+    assert.equal(metadata.private, exampleOnly);
+    assert.equal(metadata.publishConfig, undefined);
+    if (!exampleOnly) {
+      const source = JSON.parse(
+        readFileSync(join(project, "package.json"), "utf8"),
+      );
+      assert.equal(source.publishConfig.access, "public");
+      assert.equal(metadata.license, "Apache-2.0");
+      const display = manifest.artifact.definition.input.display.fields;
+      if (name === "meeting-notes") assert.equal(display.files.control, "file");
+      else assert.equal(display.nickname.placeholder, "Ada");
+    }
     assert.equal(metadata.scripts, undefined);
     assert.equal(metadata.devDependencies, undefined);
-    assert.equal(metadata.dependencies["@intloom/loom-sdk"], version);
+    assert.deepEqual(metadata.dependencies, { "@intloom/loom-sdk": version });
     assert.doesNotMatch(
       JSON.stringify(metadata.dependencies),
       /workspace:|file:|link:/,
@@ -292,18 +347,25 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     assert.equal(manifest.entry.kind, kind);
     const packed = packLoom(dist);
     const files = packed.files.map(({ path }) => path);
+    assert.equal(manifest.artifact.formatVersion, 1);
+    assert.match(manifest.artifact.buildId, /^[a-f0-9]{64}$/);
+    assert.deepEqual(
+      [...files].sort(),
+      ["loom.json", ...manifest.artifact.files.map(({ path }) => path)].sort(),
+    );
     for (const file of [
       "package.json",
       "loom.json",
       "README.md",
-      `src/${entry}.js`,
-      `src/${entry}.d.ts`,
-      `src/${entry}.js.map`,
+      "main.js",
+      "main.d.ts",
+      "main.js.map",
     ])
       assert.ok(files.includes(file), `${name}: ${file}`);
     assert.ok(
       files.every(
         (path) =>
+          !path.startsWith("test/") &&
           !path.includes(".intloom-prepare-") &&
           (!path.endsWith(".ts") || path.endsWith(".d.ts")),
       ),
@@ -311,6 +373,25 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     if (kind === "workflow") {
       assert.deepEqual(manifest.permissions, ["input.read", "storage.create"]);
       assert.ok(files.includes("skills/meeting-minutes/SKILL.md"));
+      const { requiredModels, steps } = manifest.artifact.definition;
+      assert.deepEqual(requiredModels, ["reasoning", "default"]);
+      assert.deepEqual(
+        steps
+          .filter((step) => step.kind === "agent")
+          .map(({ name, agent }) => [
+            name,
+            agent.modelPurpose,
+            agent.suggestion?.source,
+            agent.suggestion?.value,
+          ]),
+        [
+          ["analyze", "reasoning", "agent", "low"],
+          ["draft", "default", undefined, undefined],
+          ["review", "reasoning", "agent", "medium"],
+          ["revise", "default", "step", "medium"],
+          ["recheck", "reasoning", "step", "high"],
+        ],
+      );
     }
     if (kind === "agent") {
       assert.equal(manifest.agent, undefined);
@@ -320,13 +401,59 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
       assert.equal(manifest.tools.entry[0].name, "get_pace_guidance");
       assert.equal(manifest.tools.entry[0].parameters.type, "object");
       assert.ok(files.includes("skills/trip-planning/SKILL.md"));
-      assert.ok(
-        files.includes("skills/trip-planning/references/relaxed-pace.md"),
-      );
+      for (const pace of ["relaxed", "balanced"])
+        assert.ok(
+          files.includes(`skills/trip-planning/references/${pace}-pace.md`),
+        );
       assert.equal(metadata.dependencies["@types/node"], undefined);
     }
-    builtPackages[metadata.name] = `file:${join(scratch, packed.filename)}`;
+    const path = join(scratch, packed.filename);
+    if (exampleOnly) builtPackages[metadata.name] = `file:${path}`;
+    else official.push({ manifest, packed, path });
   }
+  Object.assign(builtPackages, officialArchives(framework, official));
+
+  const hiddenSchema = join(author, "hidden-schema");
+  mkdirSync(hiddenSchema);
+  writeFileSync(
+    join(hiddenSchema, "package.json"),
+    JSON.stringify({
+      name: "@intloom-fixture/hidden-schema",
+      version: "1.0.0",
+      type: "module",
+      dependencies: { "@intloom/loom-sdk": version },
+    }),
+  );
+  writeFileSync(
+    join(hiddenSchema, "loom.yaml"),
+    'schemaVersion: "0.6"\nname: Hidden schema\nentry: ./main.ts\n',
+  );
+  writeFileSync(
+    join(hiddenSchema, "tsconfig.json"),
+    '{"compilerOptions":{"stripInternal":true}}',
+  );
+  writeFileSync(
+    join(hiddenSchema, "main.ts"),
+    `import { z } from "@intloom/loom-sdk/zod";
+    import {agent} from "@intloom/loom-sdk";
+    export const data = {kind:"code", text:"ordinary data"};
+    export const unused = agent({instructions:"Unused",skills:["./absent"]});
+    /** @internal */
+    export const inputSchema = z.string();
+    export default {kind: "code" as const, fn: (text: string) => text};`,
+  );
+  for (const command of ["check", "build"]) {
+    const checked = spawnSync(
+      cli,
+      [command, hiddenSchema, "--json"],
+      authorOptions,
+    );
+    assert.equal(checked.status, 0, checked.stdout);
+  }
+  assert.match(
+    readFileSync(join(hiddenSchema, "dist/main.d.ts"), "utf8"),
+    /export declare const inputSchema/,
+  );
 
   const projectLoom = "@intloom-fixture/project-loom";
   const projectAuthor = join(author, "project-loom");
@@ -361,7 +488,12 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
   writeFileSync(
     join(projectAuthor, "src/main.ts"),
     `
-    import { code } from "@intloom/loom-sdk";
+    import { code, workflow, type CodeContext } from "@intloom/loom-sdk";
+    export const setFor = (context: CodeContext) => context.storage.set;
+    export const askFor = (context: CodeContext) => context.user.ask;
+    export const reusable = workflow().step("list", {
+      exec: code({fn: (_, context) => context.fs.list({path:context.workDir})}),
+    });
     export type { ProjectInput } from "./adapt.js";
     export default code({ async fn(text: string, context) {
       if (context.mode !== "run") throw new Error("Expected a Run");
@@ -380,25 +512,26 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
   );
   writeFileSync(
     adapterFile,
-    adapterSource.replace(
-      "export type ProjectInput",
-      "/** @internal */\nexport type ProjectInput",
-    ),
+    adapterSource.replaceAll("ProjectInput", "OtherInput"),
   );
-  const brokenTypes = spawnSync(cli, ["check", projectAuthor], authorOptions);
+  const brokenTypes = spawnSync(
+    cli,
+    ["check", projectAuthor, "--json"],
+    authorOptions,
+  );
   assert.equal(brokenTypes.status, 1, brokenTypes.stderr);
-  assert.ok(
-    brokenTypes.stderr.includes(
-      `${join(projectAuthor, "src/main.ts")}: TS2614:`,
-    ),
-  );
-  assert.match(brokenTypes.stderr, /has no exported member 'ProjectInput'/);
-  assert.match(brokenTypes.stderr, /Hint: .*@internal/);
+  const broken = JSON.parse(brokenTypes.stdout);
+  assert.equal(broken.projectDir, projectAuthor);
+  const problem = broken.result.issues.find((issue) => issue.code === "TS2614");
+  assert.equal(problem.file, "src/main.ts");
+  assert.match(problem.message, /has no exported member 'ProjectInput'/);
   assert.ok(!existsSync(join(projectAuthor, "dist")));
   writeFileSync(adapterFile, adapterSource);
-  assert.match(
-    execFileSync(cli, ["build", projectAuthor], authorOptions),
-    /Built/,
+  assert.equal(
+    JSON.parse(
+      execFileSync(cli, ["build", projectAuthor, "--json"], authorOptions),
+    ).result.built,
+    true,
   );
   const projectDist = join(projectAuthor, "dist");
   assert.equal(
@@ -425,6 +558,9 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     ...typeFixtures,
     "data-consumer.mjs",
     "entry-records.mjs",
+    "example-data.mjs",
+    "offline-fetch.mjs",
+    "offline-model.mjs",
     "run-consumer.mjs",
     "trip-planner-run.mjs",
   ])

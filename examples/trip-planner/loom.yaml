@@ -1,4 +1,4 @@
 schemaVersion: "0.6"
 name: Trip Planner
 description: Turn travel preferences or a draft itinerary into a day-by-day plan with preparation notes.
-entry: ./src/agent.ts
+entry: ./main.ts

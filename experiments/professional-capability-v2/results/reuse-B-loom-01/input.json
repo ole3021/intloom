@@ -1,0 +1,9 @@
+{
+  "caseId": "B",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project",
+  "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-B-loom-01/logs",
+  "model": "gpt-6.2-astra",
+  "effort": "xhigh",
+  "gitCommits": true,
+  "taskText": "Apply the LedgerIssue engineering capability to a new release-readiness project. Preserve every baseline CLI and persistence contract. Add the product request {\"action\":\"ready\"} to the existing --request JSON interface. Return the usual success envelope whose data is every issue that is not done and is not blocked by an unfinished dependency. Returned issues have the same fields as list, including blocked:false. Sort by priority high, normal, low, then ascending ID within the same priority. Do not modify stored issues, IDs or statuses when computing readiness. Missing/empty stores return an empty array. Readiness must reflect changes made by a previous CLI process: completing a prerequisite can make its dependent ready, and completed issues never appear. Include examples/release-plan.json as a valid import fixture containing at least six release tasks with dependencies, explain the ready queue in the English README, and add regression tests. All existing actions and consumer/capability interfaces remain compatible; pass this new project request through the same capability-package archive without changing that package's internal source."
+}

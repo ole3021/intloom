@@ -7,6 +7,7 @@ import {
 import { z } from "zod";
 import { decodeUtf8 } from "@intloom/loom-sdk/framework";
 import { LoomError, toErrorData } from "../errors.ts";
+import { busyError, isSqliteBusy } from "../persistence/busy.ts";
 import { RunStateGapError } from "../protocol/event.ts";
 import { RunInterruptedError } from "../runs/contracts.ts";
 import {
@@ -15,7 +16,7 @@ import {
   type KernelServiceInfo,
 } from "../protocol/service.ts";
 import { openRuntime, type ServerOptions } from "../runtime.ts";
-import { serviceOperations } from "./operations.ts";
+import { applicationOperations } from "../operations.ts";
 
 function json(response: ServerResponse, status: number, value: unknown) {
   response.writeHead(status, {
@@ -55,9 +56,12 @@ function failure(error: unknown) {
 
 export async function listenKernel(options: ServerOptions) {
   const http = createServer((request, response) => {
+    const started = performance.now();
     void serve(request, response).catch((error: unknown) => {
       if (response.destroyed) return;
-      const info = failure(error);
+      const info = failure(
+        isSqliteBusy(error) ? busyError("operation", started) : error,
+      );
       if (response.headersSent)
         response.end(`event: error\ndata: ${JSON.stringify(info)}\n\n`);
       else {
@@ -98,14 +102,18 @@ export async function listenKernel(options: ServerOptions) {
     closing.abort();
     http.close();
   }
-  const { dispatch, ensureReady } = serviceOperations(kernel, closeListener);
+  const { dispatch, accepting } = applicationOperations(kernel, closeListener);
 
   async function serve(request: IncomingMessage, response: ServerResponse) {
     await opening;
+    if (closing.signal.aborted)
+      throw new KernelEndpointUnavailableError(
+        "execution",
+        "Kernel has stopped",
+      );
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
-    ensureReady();
     if (request.method === "GET" && url.pathname === "/service")
-      return json(response, 200, info);
+      return json(response, 200, { ...info, accepting: accepting() });
     const expected = request.headers["if-match"];
     if (expected !== undefined && expected !== `"${info.instanceId}"`)
       return json(response, 412, {

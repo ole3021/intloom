@@ -1,0 +1,16 @@
+{
+  "name": "loom-pack",
+  "executable": "npm",
+  "args": [
+    "pack",
+    "--ignore-scripts",
+    "--json",
+    "--pack-destination",
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/archives"
+  ],
+  "cwd": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/sources/loom/dist",
+  "durationMs": 143,
+  "exitCode": 0,
+  "stdout": "[\n  {\n    \"id\": \"@professional-v2/parallel-agent-engineering-loom@1.1.0\",\n    \"name\": \"@professional-v2/parallel-agent-engineering-loom\",\n    \"version\": \"1.1.0\",\n    \"size\": 20318,\n    \"unpackedSize\": 62803,\n    \"shasum\": \"7151a7b2e10a43c48bc54ca9a207b7a8b8e1d891\",\n    \"integrity\": \"sha512-a/J/jbXdxcxSKb+ysW3qBheZq7tzotX2nVGrH+eetJu/eXE4wPc7ScrMlMvG2/Yu9PvwbRq//7/wiX0g7r02vw==\",\n    \"filename\": \"professional-v2-parallel-agent-engineering-loom-1.1.0.tgz\",\n    \"files\": [\n      {\n        \"path\": \"README.md\",\n        \"size\": 3477,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"loom.json\",\n        \"size\": 617,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"package.json\",\n        \"size\": 501,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"resources/harness/agent.mjs\",\n        \"size\": 3271,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"resources/harness/evolution-acceptance.mjs\",\n        \"size\": 3872,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"resources/harness/main.mjs\",\n        \"size\": 19712,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"resources/harness/rubric.json\",\n        \"size\": 2067,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"resources/harness/task-specifications.md\",\n        \"size\": 11735,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"resources/harness/visual.mjs\",\n        \"size\": 2956,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"src/adapter.d.ts\",\n        \"size\": 2246,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"src/adapter.js\",\n        \"size\": 3100,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"src/adapter.js.map\",\n        \"size\": 6656,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"src/main.d.ts\",\n        \"size\": 2095,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"src/main.js\",\n        \"size\": 148,\n        \"mode\": 420\n      },\n      {\n        \"path\": \"src/main.js.map\",\n        \"size\": 350,\n        \"mode\": 420\n      }\n    ],\n    \"entryCount\": 15,\n    \"bundled\": []\n  }\n]\n",
+  "stderr": ""
+}

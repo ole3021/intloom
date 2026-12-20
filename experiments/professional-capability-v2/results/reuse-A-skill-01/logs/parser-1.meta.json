@@ -1,0 +1,23 @@
+{
+  "name": "parser-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:46:43.782Z",
+  "duration_ms": 124162,
+  "exit_code": 0,
+  "thread_id": "01a260a2-ae50-7372-b567-5c0df6ba8705",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 12,
+  "usage": {
+    "input_tokens": 210890,
+    "cached_input_tokens": 197888,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 4598,
+    "reasoning_output_tokens": 1177
+  },
+  "final": "Implemented `parse(query)` in [src/parser.mjs](src/parser.mjs) and set `feature-registry.json` to `{\"modules\":[\"parser\"]}`. The parser returns the specified AST, preserves quoted inventory values such as `'0010'`, and rejects malformed SQL with `SQL_PARSE_ERROR`.\n\nAll 8 [parser regression tests](tests/streamql-parser.test.mjs) passed on Node.js 26.13.0. Engine and CLI integration remain unverified in this parser-only clone.",
+  "errors": []
+}

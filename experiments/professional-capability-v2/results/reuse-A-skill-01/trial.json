@@ -1,0 +1,62 @@
+{
+  "id": "reuse-A-skill-01",
+  "case_id": "A",
+  "group_id": "skill",
+  "repetition": 1,
+  "execution_type": "real_model_reuse",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T15:46:43.546Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-A-skill-01/project",
+  "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-skill",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 0,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": null,
+  "execution_duration_ms": 528453,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "acceptance": {
+    "kind": "independent_blackbox",
+    "passed": true,
+    "passed_checks": 29,
+    "total_checks": 29,
+    "failed_checks": 0,
+    "evaluator_exit": 0
+  },
+  "agent_reported": {
+    "agentReportedSuccess": false,
+    "testsRun": [
+      "node --test tests/streamql-parser.test.mjs tests/engine.test.mjs tests/cli.test.mjs (21 inherited tests passed before changes)",
+      "npm test (24 parser, engine and CLI regression tests passed on Node.js 26.13.0)",
+      "Ran both README CSV commands against examples/inventory.csv and checked their JSON output against the documented results.",
+      "Parsed feature-registry.json and verified that its modules are parser and runtime."
+    ],
+    "knownLimitations": [
+      "The working-tree conflict is resolved. The read-only .git directory prevented git add from creating .git/index.lock, so the index still lists feature-registry.json as unmerged."
+    ]
+  },
+  "internal_acceptance": {
+    "code": 0,
+    "stdout": "✔ CSV preserves cell text, escapes, embedded line endings, and both forms of empty cell (23.642042ms)\n✔ CSV predicates and sorting compare strings lexically (66.143084ms)\n✔ sample inventory answers the documented low-stock and missing-count queries (62.801667ms)\n✔ CSV header identifiers survive parsing, execution and JSON serialization (22.451875ms)\n✔ CSV distinguishes the optional final newline from a one-column empty record (87.374667ms)\n✔ CSV rejects invalid headers, quotes, record endings, and inconsistent widths (254.669625ms)\n✔ the default JSON input mode retains numbers, strings, booleans and nulls (43.029209ms)\n✔ CLI reports input, query syntax, and unknown column failures on stderr (84.47675ms)\n✔ filters before sorting, keeps ties stable, and projects missing fields as null (1.402417ms)\n✔ comparisons preserve types and treat missing fields as null (0.186375ms)\n✔ validates referenced columns across the entire input before filtering (0.235416ms)\n✔ handles prototype property names as ordinary data columns (0.098875ms)\n✔ field lookup uses the same JSON keys as schema discovery and star projection (0.07825ms)\n✔ aggregates filtered records and applies LIMIT to the aggregate row (0.099708ms)\n✔ empty inputs allow column references and produce empty aggregates (0.053083ms)\n✔ rejects invalid input and unsupported sort values even for a single surviving row (0.765375ms)\n✔ inventory query preserves column case, literal text and clause order (1.091667ms)\n✔ projection alternatives have exact shapes and omitted clauses have defaults (0.118375ms)\n✔ predicates recognize all six operators and preserve literal types (0.065875ms)\n✔ strings preserve whitespace and operator-like text and decode doubled quotes (0.073792ms)\n✔ both implicit and explicit ascending order work with zero limit (0.095ms)\n✔ filtered aggregates accept LIMIT (0.044625ms)\n✔ malformed or unsupported SQL raises a coded Error (0.361417ms)\n✔ non-string input raises a type error without coercion (0.07525ms)\nℹ tests 24\nℹ suites 0\nℹ pass 24\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 676.266125\n",
+    "stderr": ""
+  },
+  "duration_ms": 528760,
+  "finished_at": "2026-12-10T15:55:32.306Z",
+  "completed_agent_sessions": 3,
+  "started_agent_sessions": 3,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 1337289,
+    "cached_input_tokens": 1284480,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 23652,
+    "reasoning_output_tokens": 8527
+  },
+  "token_usage_completeness": "complete_cli_reported_sessions",
+  "tool_calls": 65
+}

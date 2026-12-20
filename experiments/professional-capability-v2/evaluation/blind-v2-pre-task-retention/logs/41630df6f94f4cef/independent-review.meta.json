@@ -1,0 +1,23 @@
+{
+  "name": "independent-review",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T18:49:03.527Z",
+  "duration_ms": 74562,
+  "exit_code": 0,
+  "thread_id": "01a26149-9b88-7131-adfb-7099ddde952e",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 16,
+  "usage": {
+    "input_tokens": 284718,
+    "cached_input_tokens": 249088,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2396,
+    "reasoning_output_tokens": 676
+  },
+  "final": "Wrote and validated [assessment.json](./assessment.json). All 24 supplied functional checks passed. The review found one minor README gap about retrying a write after `STORE_ERROR`. The product was inspected read-only.",
+  "errors": []
+}

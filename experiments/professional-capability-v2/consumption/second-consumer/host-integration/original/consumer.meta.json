@@ -1,0 +1,23 @@
+{
+  "name": "consumer",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:26:19.401Z",
+  "duration_ms": 61262,
+  "exit_code": 0,
+  "thread_id": "01a2608f-ff6f-78c2-a3b6-af199719bd30",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 14,
+  "usage": {
+    "input_tokens": 211974,
+    "cached_input_tokens": 200704,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1131,
+    "reasoning_output_tokens": 47
+  },
+  "final": "The package completed the real-model smoke check with the supplied input and exited successfully. I independently parsed [smoke-marker.json](./work/smoke-marker.json) and verified it contained exactly `{\"ready\":true}`.\n\nThe [consumer report](./consumer-report.json) records the commands, Codex thread ID, and verification result. No repairs were needed.",
+  "errors": []
+}

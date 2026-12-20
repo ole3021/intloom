@@ -1,9 +1,11 @@
+import { runEffortSchema, type EffortPlanEntry } from "../protocol/effort.ts";
 import {
   absolutePathSchema,
   compiledLoomSchema,
+  type DefinitionKind,
   loomIdSchema,
   packageIdentitySchema,
-  type JsonValue,
+  type LoomArtifact,
   type LoomPermission,
   type LoomUsage,
   type PackageIdentity,
@@ -12,11 +14,19 @@ import { z } from "zod";
 import type { LoomErrorData } from "../errors.ts";
 import type {
   EffectiveModels,
-  ModelPurpose,
+  RecordedModelPurpose,
   WorkDirectoryChoice,
 } from "../settings.ts";
 
 const bindingFields = {
+  buildId: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
+  installationId: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
   directory: absolutePathSchema,
   schemaVersion: compiledLoomSchema.shape.schemaVersion,
 };
@@ -59,14 +69,18 @@ export const listLoomsSchema = z.strictObject({
 export const loadLoomSchema = listLoomsSchema.extend({
   name: loomIdSchema,
   workDir: z.string().min(1).optional(),
+  reasoningEffort: runEffortSchema.optional(),
 });
 export const localSelectionSchema = z.strictObject({
   directory: z.string().min(1),
   workDir: z.string().min(1).optional(),
+  reasoningEffort: runEffortSchema.optional(),
 });
-export const acquireLoomSchema = packageIdentitySchema.partial({
-  version: true,
-});
+export const acquireLoomSchema = packageIdentitySchema
+  .partial({
+    version: true,
+  })
+  .extend({ reasoningEffort: runEffortSchema.optional() });
 export type AcquireLoomInput = z.input<typeof acquireLoomSchema>;
 export type LocalLoomSelection = z.input<typeof localSelectionSchema>;
 export type ListLoomsOptions = z.input<typeof listLoomsSchema>;
@@ -84,19 +98,20 @@ export type LoomListEntry = { readonly packageName: string } & (
   | { readonly status: "unavailable"; readonly error: LoomErrorData }
 );
 
-export interface LoomInputDescription {
-  readonly kind: "default" | "custom";
-  readonly schema?: Readonly<Record<string, JsonValue>>;
-}
+export type LoomInputDescription = Readonly<
+  LoomArtifact["definition"]["input"]
+>;
 
 interface LoomPreview {
   readonly name: string;
+  readonly entryKind: DefinitionKind;
   readonly description?: string;
   readonly requireWorkDir: boolean;
   readonly permissions: readonly LoomPermission[];
   readonly input: LoomInputDescription;
-  readonly requiredModels: readonly ModelPurpose[];
-  readonly missingModels: readonly ModelPurpose[];
+  readonly requiredModels: readonly RecordedModelPurpose[];
+  readonly missingModels: readonly RecordedModelPurpose[];
+  readonly effortPlan?: EffortPlanEntry[];
   readonly effectiveModels: EffectiveModels;
   readonly workDir: WorkDirectoryChoice;
 }

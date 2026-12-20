@@ -1,0 +1,23 @@
+{
+  "name": "smoke-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T16:59:17.117Z",
+  "duration_ms": 15508,
+  "exit_code": 0,
+  "thread_id": "01a260e5-1b65-7750-8211-4a2d6e88cc67",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 1,
+  "usage": {
+    "input_tokens": 43082,
+    "cached_input_tokens": 35072,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 253,
+    "reasoning_output_tokens": 0
+  },
+  "final": "Created `smoke-marker.json`. Node.js verified that it contains exactly `{\"ready\":true}` and parses as valid JSON. The package transport smoke test passed.",
+  "errors": []
+}

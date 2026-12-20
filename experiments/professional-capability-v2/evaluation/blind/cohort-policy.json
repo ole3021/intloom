@@ -1,0 +1,207 @@
+{
+  "schema": "intloom-v2-blind-cohort-policy/1",
+  "created_at": "2026-12-10T16:55:00.557Z",
+  "running_dispatcher": {
+    "session_id": 69578,
+    "source_sha256": "094370dfb26ba9c5e6a28e860ea6020214aed201bdb96b841a63f0454c56f3a5",
+    "restarted": false,
+    "existing_reviews_unchanged": true
+  },
+  "source_for_future_invocations": {
+    "sha256": "e907b7f7db862b3a72f8a2964fe9811a1f725b4bdf6cc5a7f011f1cf19017efc",
+    "supports": [
+      "--cohort NAME",
+      "--batch NAME (alias)"
+    ],
+    "not_loaded_into_running_dispatcher": true
+  },
+  "accepted_current_run": {
+    "total": 27,
+    "initial_baseline_AB": 18,
+    "browser_opera_v2_C": 9,
+    "compatible_C_id_offset": 200,
+    "required_trial_field": "cohort",
+    "actual_repetition": "1..3"
+  },
+  "expected_trial_cohorts": {
+    "formal-A-original-01": {
+      "cohort": "initial-baseline",
+      "case_id": "A",
+      "group_id": "original",
+      "repetition": 1
+    },
+    "formal-B-original-01": {
+      "cohort": "initial-baseline",
+      "case_id": "B",
+      "group_id": "original",
+      "repetition": 1
+    },
+    "formal-A-original-02": {
+      "cohort": "initial-baseline",
+      "case_id": "A",
+      "group_id": "original",
+      "repetition": 2
+    },
+    "formal-B-original-02": {
+      "cohort": "initial-baseline",
+      "case_id": "B",
+      "group_id": "original",
+      "repetition": 2
+    },
+    "formal-A-original-03": {
+      "cohort": "initial-baseline",
+      "case_id": "A",
+      "group_id": "original",
+      "repetition": 3
+    },
+    "formal-B-original-03": {
+      "cohort": "initial-baseline",
+      "case_id": "B",
+      "group_id": "original",
+      "repetition": 3
+    },
+    "formal-A-skill-01": {
+      "cohort": "initial-baseline",
+      "case_id": "A",
+      "group_id": "skill",
+      "repetition": 1
+    },
+    "formal-B-skill-01": {
+      "cohort": "initial-baseline",
+      "case_id": "B",
+      "group_id": "skill",
+      "repetition": 1
+    },
+    "formal-A-skill-02": {
+      "cohort": "initial-baseline",
+      "case_id": "A",
+      "group_id": "skill",
+      "repetition": 2
+    },
+    "formal-B-skill-02": {
+      "cohort": "initial-baseline",
+      "case_id": "B",
+      "group_id": "skill",
+      "repetition": 2
+    },
+    "formal-A-skill-03": {
+      "cohort": "initial-baseline",
+      "case_id": "A",
+      "group_id": "skill",
+      "repetition": 3
+    },
+    "formal-B-skill-03": {
+      "cohort": "initial-baseline",
+      "case_id": "B",
+      "group_id": "skill",
+      "repetition": 3
+    },
+    "formal-A-loom-01": {
+      "cohort": "initial-baseline",
+      "case_id": "A",
+      "group_id": "loom",
+      "repetition": 1
+    },
+    "formal-B-loom-01": {
+      "cohort": "initial-baseline",
+      "case_id": "B",
+      "group_id": "loom",
+      "repetition": 1
+    },
+    "formal-A-loom-02": {
+      "cohort": "initial-baseline",
+      "case_id": "A",
+      "group_id": "loom",
+      "repetition": 2
+    },
+    "formal-B-loom-02": {
+      "cohort": "initial-baseline",
+      "case_id": "B",
+      "group_id": "loom",
+      "repetition": 2
+    },
+    "formal-A-loom-03": {
+      "cohort": "initial-baseline",
+      "case_id": "A",
+      "group_id": "loom",
+      "repetition": 3
+    },
+    "formal-B-loom-03": {
+      "cohort": "initial-baseline",
+      "case_id": "B",
+      "group_id": "loom",
+      "repetition": 3
+    },
+    "formal-C-original-201": {
+      "cohort": "browser-opera-v2",
+      "case_id": "C",
+      "group_id": "original",
+      "repetition": 1
+    },
+    "formal-C-original-202": {
+      "cohort": "browser-opera-v2",
+      "case_id": "C",
+      "group_id": "original",
+      "repetition": 2
+    },
+    "formal-C-original-203": {
+      "cohort": "browser-opera-v2",
+      "case_id": "C",
+      "group_id": "original",
+      "repetition": 3
+    },
+    "formal-C-skill-201": {
+      "cohort": "browser-opera-v2",
+      "case_id": "C",
+      "group_id": "skill",
+      "repetition": 1
+    },
+    "formal-C-skill-202": {
+      "cohort": "browser-opera-v2",
+      "case_id": "C",
+      "group_id": "skill",
+      "repetition": 2
+    },
+    "formal-C-skill-203": {
+      "cohort": "browser-opera-v2",
+      "case_id": "C",
+      "group_id": "skill",
+      "repetition": 3
+    },
+    "formal-C-loom-201": {
+      "cohort": "browser-opera-v2",
+      "case_id": "C",
+      "group_id": "loom",
+      "repetition": 1
+    },
+    "formal-C-loom-202": {
+      "cohort": "browser-opera-v2",
+      "case_id": "C",
+      "group_id": "loom",
+      "repetition": 2
+    },
+    "formal-C-loom-203": {
+      "cohort": "browser-opera-v2",
+      "case_id": "C",
+      "group_id": "loom",
+      "repetition": 3
+    }
+  },
+  "excluded": "Initial C attempts are aborted diagnostics with aborted.json only, not trial.json, so the current watcher never queues them.",
+  "reporting": "Join trial_id to trial.cohort. Only C201..203 are the final browser-opera-v2 cohort. Initial C aborts and browser-host-v1 smoke remain separate. Existing six reviews and running watcher are unchanged.",
+  "prior_accepted_current_run": {
+    "total": 27,
+    "initial_baseline_AB": 18,
+    "browser_host_v1_C": 9,
+    "compatible_C_id_offset": 100,
+    "required_trial_field": "cohort",
+    "actual_repetition": "1..3"
+  },
+  "browser_revision": {
+    "application": "Opera",
+    "app_version": "136.0",
+    "engine_version": "152.0.7977.120",
+    "binary": "/Applications/Opera.app/Contents/MacOS/Opera",
+    "version_evidence": "Parent/research real-browser verification; no new browser test performed here"
+  }
+}

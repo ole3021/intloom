@@ -17,16 +17,12 @@ From the repository root:
 bun install --frozen-lockfile
 bun run build --filter=@intloom/cli
 bun install --frozen-lockfile
-bun run --cwd examples/hello-loom typecheck
-bun run --cwd examples/hello-loom build
-bun run --cwd examples/meeting-notes typecheck
-bun run --cwd examples/meeting-notes build
-bun run --cwd examples/trip-planner-simple typecheck
-bun run --cwd examples/trip-planner-simple build
-bun run --cwd examples/trip-planner typecheck
-bun run --cwd examples/trip-planner build
+for name in hello-loom meeting-notes trip-planner-simple trip-planner
+do
+  bun run --cwd "examples/$name" typecheck && bun run --cwd "examples/$name" build || exit 1
+done
 ```
 
-A successful build's `dist/` can be packed and installed independently. The [Kernel library](../packages/kernel/README.md#code-runs) loads these Looms directly from that directory. Meeting Notes and both Trip Planner examples require a configured model.
+A successful build's `dist/` can be packed and installed independently. The [Kernel library](../packages/kernel/README.md#code-runs) loads these Looms directly from that directory. Both Trip Planner examples use the `default` model. Meeting Notes uses `default` for writing and `reasoning` for analysis and review. Configure both purposes, even if they use the same model.
 
-The archive-consumer test checks declarations and executes the examples in Kernel. The model-backed examples use offline scripted responses in that test, not a live provider.
+After building the CLI, run `node --test test/e2e/npm/authoring.test.mjs` to build, pack and execute all four examples through the installed CLI and Kernel. This check uses scripted weather and model responses. See [test scope](../docs/maintainers/development.md#test-scope) for focused unit tests and live-provider checks.

@@ -2,29 +2,37 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-test("Hello uses its development CLI for authoring and retains the SDK for declaration consumers", () => {
-  const hello = JSON.parse(
+const metadata = (project) =>
+  JSON.parse(
     readFileSync(
-      new URL("../../examples/hello-loom/package.json", import.meta.url),
-      "utf8",
-    ),
-  );
-  const cli = JSON.parse(
-    readFileSync(
-      new URL("../../apps/cli/package.json", import.meta.url),
+      new URL(`../../${project}/package.json`, import.meta.url),
       "utf8",
     ),
   );
 
-  assert.equal(hello.scripts.typecheck, "intloom check");
-  assert.equal(hello.scripts.build, "intloom build");
-  assert.ok(hello.devDependencies["@intloom/cli"]);
+test("Loom examples use the CLI for development and ship the SDK for consumers", () => {
+  const cli = metadata("apps/cli");
   assert.ok(cli.bin.intloom);
   assert.ok(cli.dependencies["@intloom/compiler"]);
-  assert.equal(hello.devDependencies["@intloom/compiler"], undefined);
-  assert.equal(hello.dependencies["@intloom/compiler"], undefined);
-  assert.equal(hello.dependencies["@intloom/cli"], undefined);
-  assert.ok(hello.dependencies["@intloom/loom-sdk"]);
-  assert.equal(hello.devDependencies["@intloom/loom-sdk"], undefined);
-  assert.ok(hello.dependencies.zod);
+  assert.ok(cli.dependencies["@intloom/kernel"]);
+
+  for (const name of [
+    "hello-loom",
+    "meeting-notes",
+    "trip-planner",
+    "trip-planner-simple",
+  ]) {
+    const { scripts, dependencies, devDependencies } = metadata(
+      `examples/${name}`,
+    );
+    assert.equal(scripts.typecheck, "intloom check", name);
+    assert.equal(scripts.build, "intloom build", name);
+    assert.ok(devDependencies["@intloom/cli"], name);
+    assert.equal(devDependencies["@intloom/loom-sdk"], undefined, name);
+    assert.equal(devDependencies["@intloom/compiler"], undefined, name);
+    for (const tool of ["cli", "compiler", "kernel"])
+      assert.equal(dependencies[`@intloom/${tool}`], undefined, name);
+    assert.ok(dependencies["@intloom/loom-sdk"], name);
+    assert.equal(dependencies.zod, undefined, name);
+  }
 });

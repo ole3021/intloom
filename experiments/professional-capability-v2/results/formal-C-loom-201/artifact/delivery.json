@@ -1,0 +1,14 @@
+{
+  "agentReportedSuccess": true,
+  "testsRun": [
+    "npm test on Node.js 26.13.0 passed all 17 tests, including the original 15 for static delivery, field contracts, validation, persistence, stable IDs, decimal capacity calculations, week scoping, filters and CSV escaping.",
+    "node --test tests/editor.test.mjs reproduced the repeated-Edit failure before the fix. After correction, both controller tests passed. Reactivating Edit preserved all five draft fields and requested title focus. Cancel preserved the stored task, recovered a pending new-task draft and requested focus on the original row's Edit button.",
+    "The controller regression also passed after a storage event reloaded the same task into a new object. Explicitly reopening an externally changed task loaded its updated estimate.",
+    "In the Node controller test, submitting zero hours showed the estimate error and requested estimate focus. Saving Proof at 0.5 h as done retained its ID and requested focus on Edit Proof. Alex changed from 24.5 to 24 h and the team from 30.5 to 30 h. Mei stayed at 0 h and Sam at 6 h.",
+    "With LAYOUT, Alex and planned selected, the controller rendered only Layout review (1 of 4). Weekly loads stayed at 24, 0 and 6 h. The captured export anchor specified weekcraft-2026-W50.csv. Its Blob matched the exact header and four complete W50 rows with their stored IDs: Layout review (Alex, 24, planned), Proof (Alex, 0.5, done), Layout notes (Mei, 8, done) and Type studies (Sam, 6, planned).",
+    "node --check app.js, node --check planner.js and node --check tests/editor.test.mjs passed."
+  ],
+  "knownLimitations": [
+    "The parent harness owns browser capture. Its post-correction interaction record is pending for keyboard Edit, repeat Edit and Cancel, visible focus and validation, a capacity-changing save, combined filters, and the actual filename and rows read from a completed download. The README describes the capture sequence. The controller tests exercised handler focus requests and export Blob contents using Node test elements."
+  ]
+}

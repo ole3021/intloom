@@ -1,0 +1,24 @@
+{
+  "available": true,
+  "screenshots": [
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-skill-01/logs/visual-0/initial.png",
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-skill-01/logs/visual-0/desktop.png",
+    "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/formal-C-skill-01/logs/visual-0/mobile.png"
+  ],
+  "observations": [
+    {
+      "type": "create_task",
+      "visible_tasks": 0,
+      "alex_load": "0",
+      "alex_overloaded": "false"
+    },
+    {
+      "type": "reload",
+      "visible_tasks": 0
+    },
+    {
+      "type": "mobile",
+      "horizontal_overflow": false
+    }
+  ]
+}

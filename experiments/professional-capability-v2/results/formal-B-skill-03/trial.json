@@ -1,0 +1,91 @@
+{
+  "id": "formal-B-skill-03",
+  "case_id": "B",
+  "group_id": "skill",
+  "repetition": 3,
+  "execution_type": "real_model",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T18:15:40.825Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-skill-03/project",
+  "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/long-running-agent-skill",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 1,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": {
+    "injected": true,
+    "kind": "SIGKILL_live_processes",
+    "at": "2026-12-10T18:26:57.136Z",
+    "killed": [
+      {
+        "pid": 67172,
+        "group": true,
+        "sent": true
+      }
+    ],
+    "run_id": null,
+    "stop_proof": [
+      {
+        "pid": 67172,
+        "group": true,
+        "absent": true
+      },
+      {
+        "pid": 81098,
+        "group": false,
+        "absent": true
+      }
+    ],
+    "runtime_resumed": true,
+    "independently_verified": true
+  },
+  "execution_duration_ms": 1313350,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "acceptance": {
+    "kind": "independent_blackbox",
+    "passed": true,
+    "passed_checks": 24,
+    "total_checks": 24,
+    "failed_checks": 0,
+    "evaluator_exit": 0
+  },
+  "agent_reported": {
+    "agentReportedSuccess": true,
+    "testsRun": [
+      "Before edits, ./init.sh exited 0 and npm test passed all 25 inherited tests on Node.js v26.13.0.",
+      "A fresh 49-process CLI exercise passed across two persistent stores. It checked all six actions, response shapes, exit codes, dependency errors, byte-for-byte rollback, deletion gaps and snapshot restoration.",
+      "node --test --test-name-pattern='literal substrings|255-byte' tests/issues.test.mjs tests/storage.test.mjs reproduced both defects before the fixes and passed both regressions afterward.",
+      "After the fixes, npm test passed all 27 tests, including atomic replacement, interrupted and concurrent writers, and a 12,000-issue graph.",
+      "In a fresh workspace copy without node_modules, ./init.sh and offline npm test exited 0. All seven README example responses and both persisted snapshots matched their expected values.",
+      "Five additional CLI processes verified the final allocatable safe-integer ID, rollback on counter exhaustion, and preservation of a store containing invalid UTF-8."
+    ],
+    "knownLimitations": [
+      "The host operating system limits the size of the single --request argument, including import snapshots.",
+      "The nextId counter must fit in a JavaScript safe integer. Add returns INVALID_INPUT when the counter can no longer be incremented exactly."
+    ]
+  },
+  "internal_acceptance": {
+    "code": 0,
+    "stdout": "✔ a missing store lists as empty and exports its initial counter (58.8805ms)\n✔ add persists defaults, list computes blocked, and deletion preserves the counter (171.809292ms)\n✔ malformed requests and rejected imports preserve existing data (122.4475ms)\n✔ a mutation against corrupt JSON reports CORRUPT_STORE and preserves the file (38.488125ms)\n✔ dependency edits preserve other fields and reject invalid or absent references (505.546458ms)\n✔ self-edges and indirect cycles fail without changing edges or consuming IDs (296.006583ms)\n✔ completion and reopening enforce the done invariant in both directions (469.338625ms)\n✔ deep chains with a shared prerequisite validate without exhausting the call stack (87.648584ms)\n✔ missing or ambiguous CLI arguments fail before creating a store (131.856209ms)\n✔ requests return one JSON envelope and invalid requests leave a missing store absent (270.874083ms)\n✔ add and update trim titles and accept one to 120 Unicode code points (368.174041ms)\n✔ add and update accept all statuses and priorities and reject invalid known fields (524.178291ms)\n✔ partial updates preserve the other fields and reject invalid targets or changes atomically (491.359417ms)\n✔ deleted targets return NOT_FOUND and IDs advance even after deleting every issue (311.960291ms)\n✔ list combines exact status and priority with a case-insensitive title substring (380.721792ms)\n✔ IDs expand past four digits and sort in numeric order (58.106916ms)\n✔ query matches literal substrings across Unicode case variants (184.678541ms)\n✔ each ledger feature has a unique ID, a requirement, checks and a boolean result (0.502ms)\n✔ a shuffled snapshot replaces old issues, resolves forward references and restores its counter (314.073708ms)\n✔ export after deletion round-trips with the next unused ID and only core fields (228.481916ms)\n✔ invalid snapshot shape, fields and graphs preserve every byte and the future ID (1935.803791ms)\n✔ a store with a 255-byte filename persists across mutations (109.394625ms)\n✔ each mutation replaces the JSON file while open descriptors retain the prior snapshot (333.228125ms)\n✔ failed requests preserve the entire snapshot including the next ID (316.196958ms)\n✔ reads and mutations preserve malformed JSON, invalid counters and broken stored graphs (628.972583ms)\n✔ an interrupted writer releases its lock and preserves the last committed JSON (85.973166ms)\n✔ simultaneous CLI writers persist every issue with a distinct sequential ID (207.938625ms)\nℹ tests 27\nℹ suites 0\nℹ pass 27\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 2758.00775\n",
+    "stderr": ""
+  },
+  "duration_ms": 1314507,
+  "finished_at": "2026-12-10T18:37:35.332Z",
+  "completed_agent_sessions": 4,
+  "started_agent_sessions": 5,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 3283455,
+    "cached_input_tokens": 3169024,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 52204,
+    "reasoning_output_tokens": 15162
+  },
+  "token_usage_completeness": "partial_interrupted_session_usage_unknown",
+  "tool_calls": 145
+}

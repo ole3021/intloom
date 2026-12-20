@@ -1,0 +1,23 @@
+{
+  "name": "correction-1-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T16:21:51.610Z",
+  "duration_ms": 363272,
+  "exit_code": 0,
+  "thread_id": "01a260c2-d7fa-7542-b7f0-40c14ed35422",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 49,
+  "usage": {
+    "input_tokens": 1439922,
+    "cached_input_tokens": 1393152,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 12330,
+    "reasoning_output_tokens": 4065
+  },
+  "final": "Fixed both reported defects. The brand and week arrows now render inline, and each task has visible **Edit** and **Delete** labels. Cancelling an edit restores all five unfinished new-task fields. Clicking **Edit** again on the current row preserves the revision and focuses the editor.\n\nAll **11 Node tests and 9 WebKit scenarios passed**. At desktop and 390 px widths, “Plan the December rollout” remained the only card after reload, retained its ID, and showed Alex at **26 / 24 h**, overloaded by **2 h**. [Desktop capture](evidence/03.png) · [Mobile capture](evidence/04.png)\n\nThe sandbox blocked localhost listeners, so WebKit loaded the project files through an in-process request handler. The Node suite tested the shipped HTTP handler separately. [Delivery report](delivery.json)",
+  "errors": []
+}

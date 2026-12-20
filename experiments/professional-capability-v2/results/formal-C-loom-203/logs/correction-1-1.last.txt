@@ -1,0 +1,5 @@
+Fixed all three reported issues. Cancelling an edit restores the unfinished add draft and preserves the saved task. Alex’s `24 + 1e-15` hours now displays as `24.000000000000001` with an overload indicator. The mobile filters have room to expand, with Clear filters wrapping below them.
+
+All 24 regression tests passed on Node.js 26.13.0, including a check that the CSV export contains a task hidden by combined filters.
+
+Parent browser verification remains pending for editing, filtering, the downloaded file, and the labels and chevrons at 390px. These limits are recorded in `delivery.json`.

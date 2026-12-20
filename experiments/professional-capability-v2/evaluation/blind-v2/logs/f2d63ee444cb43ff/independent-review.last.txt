@@ -1,0 +1,1 @@
+Wrote and validated [assessment.json](./assessment.json). Professional quality, visual quality, and usability each scored **4/5**. All 19 supplied browser checks passed. The main findings were lost unsaved edits when switching tasks and the long scroll to existing tasks on mobile.

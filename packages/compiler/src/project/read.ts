@@ -1,23 +1,23 @@
 import type { CompilerIssue } from "../contracts.ts";
 import { readFile } from "node:fs/promises";
+import { isBuiltin } from "node:module";
 import { join } from "node:path";
 import {
   loomManifestSchema,
+  loomIdSchema,
   type LoomManifest,
   packageIdentitySchema,
 } from "@intloom/loom-sdk/framework";
-import { parseDocument } from "yaml";
+import npa from "npm-package-arg";
+import { LineCounter, parseDocument } from "yaml";
 import { z } from "zod";
+import { parsePackageJson } from "./package-json.ts";
 
 const dependenciesSchema = z.record(z.string(), z.string());
 const packageSchema = packageIdentitySchema.strip().extend({
   type: z.literal("module"),
   dependencies: dependenciesSchema.optional(),
-  optionalDependencies: dependenciesSchema.optional(),
-  peerDependencies: dependenciesSchema.optional(),
-  peerDependenciesMeta: z
-    .record(z.string(), z.object({ optional: z.boolean().optional() }))
-    .optional(),
+  devDependencies: dependenciesSchema.optional(),
   engines: dependenciesSchema.optional(),
   description: z.string().optional(),
   license: z.string().optional(),
@@ -53,9 +53,15 @@ const packageSchema = packageIdentitySchema.strip().extend({
 });
 
 export interface Project {
+  /** Absolute project directory with symlinks resolved at the compiler boundary. */
   readonly root: string;
   readonly manifest: LoomManifest;
-  readonly package: z.infer<typeof packageSchema>;
+  readonly package: Omit<z.infer<typeof packageSchema>, "devDependencies">;
+  readonly dependencies: ReadonlyMap<
+    string,
+    { name: string; range: string | null }
+  >;
+  readonly declaresNodeTypes: boolean;
 }
 
 export function schemaDiagnostics(
@@ -72,51 +78,181 @@ export function schemaDiagnostics(
     ...(issue.code === "unrecognized_keys" && issue.keys.includes("inputSchema")
       ? {
           suggestion:
-            "Declare the schema in the entry source: use workflow(schema), or export inputSchema for a Code or Agent.",
+            "Declare the public schema in the entry module using entry({ inputSchema, exec }).",
         }
-      : {}),
+      : file === "loom.yaml" &&
+          ["entry", "agent", "fromEntryInput"].includes(String(issue.path[0]))
+        ? {
+            suggestion:
+              "Select a local TypeScript implementation such as ./main.ts or ./agents/planner.mts#planner.",
+          }
+        : {}),
   }));
+}
+
+async function readDeclaration<T>(
+  root: string,
+  file: "loom.yaml" | "package.json",
+  schema: z.ZodType<T>,
+  diagnostics: CompilerIssue[],
+): Promise<T | undefined> {
+  let text: string;
+  try {
+    text = await readFile(join(root, file), "utf8");
+  } catch (error) {
+    diagnostics.push({
+      code: "PROJECT_ERROR",
+      file,
+      message: `Cannot read ${file} (${(error as NodeJS.ErrnoException).code}).`,
+      suggestion: `Check that ${file} is a readable file in the project directory.`,
+    });
+    return;
+  }
+  let value: unknown;
+  if (file === "loom.yaml") {
+    try {
+      const lineCounter = new LineCounter();
+      const document = parseDocument(text, {
+        lineCounter,
+        prettyErrors: false,
+      });
+      for (const error of document.errors) {
+        const { line, col } = lineCounter.linePos(error.pos[0]);
+        diagnostics.push({
+          code: "INVALID_YAML",
+          file,
+          line,
+          column: col,
+          message: error.message,
+        });
+      }
+      if (document.errors.length) return;
+      value = document.toJS();
+    } catch (error) {
+      diagnostics.push({
+        code: "INVALID_YAML",
+        file,
+        message: error instanceof Error ? error.message : "Invalid YAML.",
+      });
+      return;
+    }
+  } else {
+    value = parsePackageJson(text, diagnostics);
+    if (value === undefined) return;
+    if (value && typeof value === "object") {
+      for (const field of [
+        "optionalDependencies",
+        "peerDependencies",
+        "peerDependenciesMeta",
+      ]) {
+        if (Object.hasOwn(value, field))
+          diagnostics.push({
+            code: "UNSUPPORTED_DEPENDENCY_FIELD",
+            file,
+            path: [field],
+            message: `Loom packages do not support ${field}.`,
+            suggestion:
+              "Move required packages to dependencies and author-only tools to devDependencies, then remove this field.",
+          });
+      }
+    }
+  }
+  const result = schema.safeParse(value);
+  if (result.success) return result.data;
+  diagnostics.push(...schemaDiagnostics(result.error, file));
+}
+
+function packageSpec(root: string, name: string, specifier: string) {
+  if (!name) return "INVALID_DEPENDENCY";
+  // Workspace protocols have no meaning in the installed package.
+  if (/^(?:workspace|link|portal|catalog):/i.test(specifier))
+    return "LOCAL_DEPENDENCY";
+  try {
+    const spec = npa.resolve(name, specifier, root);
+    if (
+      spec.type === "file" ||
+      spec.type === "directory" ||
+      (spec.type === "git" && spec.fetchSpec?.startsWith("file:"))
+    )
+      return "LOCAL_DEPENDENCY";
+    const target =
+      spec.type === "alias" ? (spec as npa.AliasResult).subSpec : spec;
+    return {
+      name: target.name ?? name,
+      range:
+        target.type === "version" || target.type === "range"
+          ? target.fetchSpec
+          : null,
+    };
+  } catch {
+    // npm's parser can include the entire dependency URL in its error.
+    return "INVALID_DEPENDENCY";
+  }
+}
+
+export function packageNameIssue(name: string): CompilerIssue | undefined {
+  const builtin = isBuiltin(name);
+  if (
+    !builtin &&
+    loomIdSchema.safeParse(name).success &&
+    typeof packageSpec(process.cwd(), name, "0.0.0") !== "string"
+  )
+    return;
+  return {
+    code: "INVALID_DECLARATION",
+    file: "package.json",
+    path: ["name"],
+    message: builtin
+      ? `Node resolves '${name}' to a built-in module when imported by name.`
+      : `npm cannot install a Loom named '${name}'.`,
+    suggestion: "Use a scoped npm name or choose a different package name.",
+  };
 }
 
 export async function readProject(
   root: string,
   diagnostics: CompilerIssue[],
 ): Promise<Project | undefined> {
-  const manifestFile = join(root, "loom.yaml");
-  const document = parseDocument(await readFile(manifestFile, "utf8"));
-  for (const error of document.errors)
-    diagnostics.push({
-      code: "INVALID_YAML",
-      file: manifestFile,
-      message: error.message,
-    });
-  if (document.errors.length) return;
-  const manifest = loomManifestSchema.safeParse(document.toJS());
-  if (!manifest.success)
-    diagnostics.push(...schemaDiagnostics(manifest.error, manifestFile));
-  const packageFile = join(root, "package.json");
-  const metadata = packageSchema.safeParse(
-    JSON.parse(await readFile(packageFile, "utf8")),
+  const manifest = await readDeclaration(
+    root,
+    "loom.yaml",
+    loomManifestSchema,
+    diagnostics,
   );
-  if (!metadata.success)
-    diagnostics.push(...schemaDiagnostics(metadata.error, packageFile));
-  if (!manifest.success || !metadata.success) return;
-  for (const field of [
-    "dependencies",
-    "optionalDependencies",
-    "peerDependencies",
-  ] as const) {
-    for (const [name, version] of Object.entries(metadata.data[field] ?? {})) {
-      if (/^(?:workspace:|file:|link:|\.\.?\/|\/)/.test(version)) {
-        diagnostics.push({
-          code: "LOCAL_DEPENDENCY",
-          file: packageFile,
-          path: [field, name],
-          message:
-            "Distributable Loom dependencies must use installable package versions or URLs",
-        });
-      }
+  const metadata = await readDeclaration(
+    root,
+    "package.json",
+    packageSchema,
+    diagnostics,
+  );
+  if (!metadata) return;
+  const nameIssue = packageNameIssue(metadata.name);
+  if (nameIssue) diagnostics.push(nameIssue);
+  const dependencies = new Map<
+    string,
+    { name: string; range: string | null }
+  >();
+  for (const [name, specifier] of Object.entries(metadata.dependencies ?? {})) {
+    const spec = packageSpec(root, name, specifier);
+    if (typeof spec !== "string") {
+      dependencies.set(name, spec);
+      continue;
     }
+    diagnostics.push({
+      code: spec,
+      file: "package.json",
+      path: ["dependencies", name],
+      message:
+        spec === "LOCAL_DEPENDENCY"
+          ? "A distributed Loom cannot depend on local files or workspace settings."
+          : "Invalid npm dependency name or specifier.",
+      suggestion:
+        "Use a valid package name and an npm version, range, tag, alias or remote URL.",
+    });
   }
-  return { root, manifest: manifest.data, package: metadata.data };
+  if (!manifest) return;
+  const { devDependencies, ...pkg } = metadata;
+  const declaresNodeTypes =
+    dependencies.has("@types/node") || !!devDependencies?.["@types/node"];
+  return { root, manifest, package: pkg, dependencies, declaresNodeTypes };
 }

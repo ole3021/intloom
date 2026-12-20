@@ -16,6 +16,7 @@ test("acquisition never repairs a broken slot or writes to an unrelated global p
       { name: existing, version: "1.2.3" },
     ]) {
       const selected = await client.call("acquireLoom", input);
+      assert.equal(selected.entryKind, "code");
       assert.equal(selected.loom.directory, dir);
       assert.equal(selected.loom.version, "1.2.3");
     }
@@ -36,7 +37,7 @@ test("acquisition never repairs a broken slot or writes to an unrelated global p
     await writeFile(join(dir, "main.js"), `throw Error("broken entry");`);
     await assert.rejects(
       client.call("acquireLoom", { name: existing, version: "2.0.0" }),
-      (e) => e.cause?.message === "broken entry",
+      (e) => /artifact changed/.test(e.cause?.message),
     );
     await mkdir(join(globalModulesDir, "bad-package"));
     await assert.rejects(

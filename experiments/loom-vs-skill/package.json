@@ -1,0 +1,17 @@
+{
+  "name": "loom-vs-skill-experiment",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/run.mjs",
+    "faults": "node scripts/run.mjs --faults",
+    "live": "node scripts/run.mjs --live"
+  },
+  "dependencies": {
+    "@intloom/loom-sdk": "0.6.0",
+    "@intloom/compiler": "0.6.0",
+    "@intloom/kernel": "0.6.0",
+    "zod": "4.6.7"
+  }
+}

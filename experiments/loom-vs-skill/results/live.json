@@ -1,0 +1,803 @@
+{
+  "baseline": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "records": [
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "A",
+      "runId": "live-planner-generator-evaluator-A-smoke-none-2026-12-10T14-02-48-481Z",
+      "phase": "smoke",
+      "mode": "live",
+      "fault": "none",
+      "model": "gpt-6-astra",
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": "low",
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": null,
+      "tokenUsage": {
+        "modelCalls": 5,
+        "inputTokens": 105274,
+        "outputTokens": 2251,
+        "totalTokens": 107525,
+        "toolCalls": 0,
+        "retryCount": 0,
+        "estimatedCostUsd": 2.3756,
+        "actualCostUsd": null,
+        "usageComplete": true
+      },
+      "executionTimeMs": 115002.297208,
+      "toolCalls": {
+        "fsCalls": 0,
+        "processCalls": 0
+      },
+      "adapterCalls": 5,
+      "acceptanceResult": false,
+      "acceptanceStatus": "failed",
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-planner-generator-evaluator-A-smoke-none-2026-12-10T14-02-48-481Z/work/delivery.json'"
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": false,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": false
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": false
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": false
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": false
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": false
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": false
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": false
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-planner-generator-evaluator-A-smoke-none-2026-12-10T14-02-48-481Z/work/report.md'"
+          }
+        ],
+        "criticalDefects": 10,
+        "requirementCoverage": 0.16666666666666666,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": false,
+      "failureReason": {
+        "name": "Error",
+        "message": "ACCEPTANCE: missing required criterion"
+      },
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 2.3756,
+        "method": "sensitivity estimate, not verified tariff"
+      },
+      "artifacts": []
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "C",
+      "runId": "live-planner-generator-evaluator-C-smoke-none-2026-12-10T14-02-48-481Z",
+      "phase": "smoke",
+      "mode": "live",
+      "fault": "none",
+      "model": "gpt-6-astra",
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": "low",
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": "internal openRuntime test seam"
+      },
+      "loomPackageHash": "b654ab35273a023f236710ab7e3ee20772fbc7670f460fea74589042a3f0030e",
+      "tokenUsage": {
+        "modelCalls": 5,
+        "inputTokens": 103324,
+        "outputTokens": 2296,
+        "totalTokens": 105620,
+        "toolCalls": 0,
+        "retryCount": 0,
+        "estimatedCostUsd": 2.342,
+        "actualCostUsd": null,
+        "usageComplete": true
+      },
+      "executionTimeMs": 120253.252875,
+      "toolCalls": null,
+      "adapterCalls": 5,
+      "acceptanceResult": false,
+      "acceptanceStatus": "failed",
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-planner-generator-evaluator-C-smoke-none-2026-12-10T14-02-48-481Z/work/delivery.json'"
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": false,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": false
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": false
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": false
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": false
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": false
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": false
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": false
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-planner-generator-evaluator-C-smoke-none-2026-12-10T14-02-48-481Z/work/report.md'"
+          }
+        ],
+        "criticalDefects": 10,
+        "requirementCoverage": 0.16666666666666666,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": false,
+      "failureReason": {
+        "type": "execution",
+        "message": "Code execution failed",
+        "cause": {
+          "name": "Error",
+          "message": "ACCEPTANCE: missing required criterion"
+        },
+        "details": {
+          "stage": "fn"
+        }
+      },
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 2.342,
+        "method": "sensitivity estimate, not verified tariff"
+      },
+      "artifacts": []
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "B",
+      "runId": "live-planner-generator-evaluator-B-smoke-none-2026-12-10T14-02-48-481Z",
+      "phase": "smoke",
+      "mode": "live",
+      "fault": "none",
+      "model": "gpt-6-astra",
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": "low",
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": null,
+      "tokenUsage": {
+        "modelCalls": 5,
+        "inputTokens": 105503,
+        "outputTokens": 2396,
+        "totalTokens": 107899,
+        "toolCalls": 0,
+        "retryCount": 0,
+        "estimatedCostUsd": 2.39758,
+        "actualCostUsd": null,
+        "usageComplete": true
+      },
+      "executionTimeMs": 107614.61045800001,
+      "toolCalls": {
+        "fsCalls": 0,
+        "processCalls": 0
+      },
+      "adapterCalls": 5,
+      "acceptanceResult": false,
+      "acceptanceStatus": "failed",
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-planner-generator-evaluator-B-smoke-none-2026-12-10T14-02-48-481Z/work/delivery.json'"
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": false,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": false
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": false
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": false
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": false
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": false
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": false
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": false
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-planner-generator-evaluator-B-smoke-none-2026-12-10T14-02-48-481Z/work/report.md'"
+          }
+        ],
+        "criticalDefects": 10,
+        "requirementCoverage": 0.16666666666666666,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": false,
+      "failureReason": {
+        "name": "Error",
+        "message": "ACCEPTANCE: missing required criterion"
+      },
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 2.39758,
+        "method": "sensitivity estimate, not verified tariff"
+      },
+      "artifacts": []
+    },
+    {
+      "caseId": "planner-generator-evaluator",
+      "groupId": "D",
+      "runId": "live-planner-generator-evaluator-D-smoke-none-2026-12-10T14-02-48-481Z",
+      "phase": "smoke",
+      "mode": "live",
+      "fault": "none",
+      "model": "gpt-6-astra",
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": "low",
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": "b654ab35273a023f236710ab7e3ee20772fbc7670f460fea74589042a3f0030e",
+      "tokenUsage": {
+        "modelCalls": 5,
+        "inputTokens": 105475,
+        "outputTokens": 2539,
+        "totalTokens": 108014,
+        "toolCalls": 0,
+        "retryCount": 0,
+        "estimatedCostUsd": 2.41418,
+        "actualCostUsd": null,
+        "usageComplete": true
+      },
+      "executionTimeMs": 120463.47791700001,
+      "toolCalls": {
+        "agentCalls": 5,
+        "codeCalls": 1,
+        "toolCalls": 0,
+        "processCalls": 0
+      },
+      "adapterCalls": 5,
+      "acceptanceResult": false,
+      "acceptanceStatus": "failed",
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-planner-generator-evaluator-D-smoke-none-2026-12-10T14-02-48-481Z/work/delivery.json'"
+          },
+          {
+            "name": "evaluation_input_has_defined_contract",
+            "passed": true
+          },
+          {
+            "name": "input_has_an_eligible_vendor",
+            "passed": true
+          },
+          {
+            "name": "recommendation_is_cheapest_eligible_vendor",
+            "passed": false,
+            "detail": "Eligible minimum: cedar"
+          },
+          {
+            "name": "annual_costs_cover_all_vendors_and_match_arithmetic",
+            "passed": false
+          },
+          {
+            "name": "sources_cite_every_input_vendor",
+            "passed": false
+          },
+          {
+            "name": "rationale_is_present",
+            "passed": false
+          },
+          {
+            "name": "risks_are_explicit",
+            "passed": false
+          },
+          {
+            "name": "synthetic_data_assumption_is_explicit",
+            "passed": false
+          },
+          {
+            "name": "tax_assumption_is_explicit",
+            "passed": false
+          },
+          {
+            "name": "cost_security_budget_criteria_are_covered",
+            "passed": false
+          },
+          {
+            "name": "markdown_report_contains_recommendation",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-planner-generator-evaluator-D-smoke-none-2026-12-10T14-02-48-481Z/work/report.md'"
+          }
+        ],
+        "criticalDefects": 10,
+        "requirementCoverage": 0.16666666666666666,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": false,
+      "failureReason": {
+        "name": "Error",
+        "message": "ACCEPTANCE: missing required criterion",
+        "stage": "code.execute"
+      },
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 2.41418,
+        "method": "sensitivity estimate, not verified tariff"
+      },
+      "artifacts": []
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "A",
+      "runId": "live-long-running-agents-A-smoke-none-2026-12-10T14-02-48-481Z",
+      "phase": "smoke",
+      "mode": "live",
+      "fault": "none",
+      "model": "gpt-6-astra",
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": "low",
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": null,
+      "tokenUsage": {
+        "modelCalls": 2,
+        "inputTokens": 40649,
+        "outputTokens": 647,
+        "totalTokens": 41296,
+        "toolCalls": 0,
+        "retryCount": 0,
+        "estimatedCostUsd": 0.89062,
+        "actualCostUsd": null,
+        "usageComplete": true
+      },
+      "executionTimeMs": 29417.27120899997,
+      "toolCalls": {
+        "fsCalls": 0,
+        "processCalls": 0
+      },
+      "adapterCalls": 2,
+      "acceptanceResult": false,
+      "acceptanceStatus": "failed",
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": false,
+            "detail": "Cannot find module '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-A-smoke-none-2026-12-10T14-02-48-481Z/work/ledger.mjs' imported from /Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/evaluation/ledger-checks.mjs"
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-A-smoke-none-2026-12-10T14-02-48-481Z/work/progress.json'"
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": false
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-A-smoke-none-2026-12-10T14-02-48-481Z/work/delivery.json'"
+          },
+          {
+            "name": "stage_1_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_2_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_3_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 7,
+        "requirementCoverage": 0,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": false,
+      "failureReason": {
+        "name": "Error",
+        "message": "ACCEPTANCE: required feature step omitted"
+      },
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0.89062,
+        "method": "sensitivity estimate, not verified tariff"
+      },
+      "artifacts": []
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "C",
+      "runId": "live-long-running-agents-C-smoke-none-2026-12-10T14-02-48-481Z",
+      "phase": "smoke",
+      "mode": "live",
+      "fault": "none",
+      "model": "gpt-6-astra",
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": "low",
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": "internal openRuntime test seam"
+      },
+      "loomPackageHash": "64b56c18f9a57e9871b8e36442fc9bc3280c9f23d7fa3bcb9a9ce5069a5086d8",
+      "tokenUsage": {
+        "modelCalls": 2,
+        "inputTokens": 40783,
+        "outputTokens": 691,
+        "totalTokens": 41474,
+        "toolCalls": 0,
+        "retryCount": 0,
+        "estimatedCostUsd": 0.89858,
+        "actualCostUsd": null,
+        "usageComplete": true
+      },
+      "executionTimeMs": 33056.65316700004,
+      "toolCalls": null,
+      "adapterCalls": 2,
+      "acceptanceResult": false,
+      "acceptanceStatus": "failed",
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": false,
+            "detail": "Cannot find module '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-C-smoke-none-2026-12-10T14-02-48-481Z/work/ledger.mjs' imported from /Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/evaluation/ledger-checks.mjs"
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-C-smoke-none-2026-12-10T14-02-48-481Z/work/progress.json'"
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": false
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-C-smoke-none-2026-12-10T14-02-48-481Z/work/delivery.json'"
+          },
+          {
+            "name": "stage_1_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_2_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_3_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 7,
+        "requirementCoverage": 0,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": false,
+      "failureReason": {
+        "type": "execution",
+        "message": "Code execution failed",
+        "cause": {
+          "name": "Error",
+          "message": "ACCEPTANCE: required feature step omitted"
+        },
+        "details": {
+          "stage": "fn"
+        }
+      },
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0.89858,
+        "method": "sensitivity estimate, not verified tariff"
+      },
+      "artifacts": []
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "B",
+      "runId": "live-long-running-agents-B-smoke-none-2026-12-10T14-02-48-481Z",
+      "phase": "smoke",
+      "mode": "live",
+      "fault": "none",
+      "model": "gpt-6-astra",
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": "low",
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": null,
+      "tokenUsage": {
+        "modelCalls": 2,
+        "inputTokens": 40653,
+        "outputTokens": 607,
+        "totalTokens": 41260,
+        "toolCalls": 0,
+        "retryCount": 0,
+        "estimatedCostUsd": 0.8859,
+        "actualCostUsd": null,
+        "usageComplete": true
+      },
+      "executionTimeMs": 33165.09583300003,
+      "toolCalls": {
+        "fsCalls": 0,
+        "processCalls": 0
+      },
+      "adapterCalls": 2,
+      "acceptanceResult": false,
+      "acceptanceStatus": "failed",
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": false,
+            "detail": "Cannot find module '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-B-smoke-none-2026-12-10T14-02-48-481Z/work/ledger.mjs' imported from /Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/evaluation/ledger-checks.mjs"
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-B-smoke-none-2026-12-10T14-02-48-481Z/work/progress.json'"
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": false
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-B-smoke-none-2026-12-10T14-02-48-481Z/work/delivery.json'"
+          },
+          {
+            "name": "stage_1_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_2_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_3_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 7,
+        "requirementCoverage": 0,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": false,
+      "failureReason": {
+        "name": "Error",
+        "message": "ACCEPTANCE: required feature step omitted"
+      },
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0.8859,
+        "method": "sensitivity estimate, not verified tariff"
+      },
+      "artifacts": []
+    },
+    {
+      "caseId": "long-running-agents",
+      "groupId": "D",
+      "runId": "live-long-running-agents-D-smoke-none-2026-12-10T14-02-48-481Z",
+      "phase": "smoke",
+      "mode": "live",
+      "fault": "none",
+      "model": "gpt-6-astra",
+      "actualModelVersion": null,
+      "configuration": {
+        "reasoning": "low",
+        "maxAgentCalls": 6,
+        "isolatedDirectory": true,
+        "sharedProfessionalKnowledge": true,
+        "kernelAdapter": null
+      },
+      "loomPackageHash": "64b56c18f9a57e9871b8e36442fc9bc3280c9f23d7fa3bcb9a9ce5069a5086d8",
+      "tokenUsage": {
+        "modelCalls": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "toolCalls": 0,
+        "retryCount": 0,
+        "estimatedCostUsd": 0,
+        "actualCostUsd": null,
+        "usageComplete": true
+      },
+      "executionTimeMs": 2.7023749999934807,
+      "toolCalls": {
+        "agentCalls": 1,
+        "codeCalls": 0,
+        "toolCalls": 0,
+        "processCalls": 0
+      },
+      "adapterCalls": 0,
+      "acceptanceResult": false,
+      "acceptanceStatus": "not_reached",
+      "independentEvaluation": {
+        "passed": false,
+        "checks": [
+          {
+            "name": "ledger_module_imports",
+            "passed": false,
+            "detail": "Cannot find module '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-D-smoke-none-2026-12-10T14-02-48-481Z/work/ledger.mjs' imported from /Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/evaluation/ledger-checks.mjs"
+          },
+          {
+            "name": "progress.json_is_readable_json",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-D-smoke-none-2026-12-10T14-02-48-481Z/work/progress.json'"
+          },
+          {
+            "name": "three_features_recorded_complete_in_order",
+            "passed": false
+          },
+          {
+            "name": "delivery.json_is_readable_json",
+            "passed": false,
+            "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/live-long-running-agents-D-smoke-none-2026-12-10T14-02-48-481Z/work/delivery.json'"
+          },
+          {
+            "name": "stage_1_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_2_artifact_present",
+            "passed": false
+          },
+          {
+            "name": "stage_3_artifact_present",
+            "passed": false
+          }
+        ],
+        "criticalDefects": 7,
+        "requirementCoverage": 0,
+        "subjective": null
+      },
+      "runtimeReportedSuccess": false,
+      "failureReason": {
+        "name": "Error",
+        "message": "Live experiment budget stopped: input-token-reservation-limit",
+        "stage": "agent.execute"
+      },
+      "humanIntervention": 0,
+      "cost": {
+        "actualUsd": null,
+        "estimatedUsd": 0,
+        "method": "sensitivity estimate, not verified tariff"
+      },
+      "artifacts": []
+    }
+  ]
+}

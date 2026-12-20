@@ -1,0 +1,3 @@
+Implemented `parse(query)` in `src/parser.mjs`, added regression tests in `tests/parser.test.mjs`, and set `feature-registry.json` to `{"modules":["parser"]}`. The parser treats `data` as a case-sensitive table identifier and accepts unsigned decimal digits for `LIMIT`.
+
+All 8 regression tests passed on Node.js 26.13.0. An additional 256 generated cases verified doubled-apostrophe handling and trailing-token rejection. Engine and CLI integration remain unverified in this parser-only clone.

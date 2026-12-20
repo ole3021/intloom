@@ -1,0 +1,63 @@
+{
+  "id": "formal-A-original-01",
+  "case_id": "A",
+  "group_id": "original",
+  "repetition": 1,
+  "execution_type": "real_model",
+  "model": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T15:17:22.305Z",
+  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-A-original-01/project",
+  "package": "/tmp/intloom-v2-consumer-2919f13e/node_modules/@professional-v2/parallel-agent-engineering-original",
+  "git_sha": "2919f13e0de843e2c036c3068b5b6e7e2bd01e40",
+  "human_intervention": 0,
+  "retry_count": 0,
+  "phases": [],
+  "failure_reason": null,
+  "recovery": null,
+  "execution_duration_ms": 516409,
+  "runtime_exit_code": 0,
+  "runtime_signal": null,
+  "runtime_reported_success": true,
+  "acceptance": {
+    "kind": "independent_blackbox",
+    "passed": true,
+    "passed_checks": 23,
+    "total_checks": 23,
+    "failed_checks": 0,
+    "evaluator_exit": 0
+  },
+  "agent_reported": {
+    "agentReportedSuccess": false,
+    "testsRun": [
+      "node --test tests/parser.test.mjs (10 passed)",
+      "node --test tests/engine.test.mjs (11 passed)",
+      "node --test tests/cli.test.mjs (4 passed)",
+      "npm --offline test (25 passed on Node.js v26.13.0)",
+      "Verified that the feature registry contains both modules and ran the README CLI example against its sample data."
+    ],
+    "knownLimitations": [
+      "The working-tree conflict in feature-registry.json is resolved. Git still reports it as unmerged because the sandbox prevents git add from writing .git/index.lock."
+    ]
+  },
+  "internal_acceptance": {
+    "code": 0,
+    "stdout": "✔ CLI reads a JSON file and writes only the result array (23.44575ms)\n✔ CLI reports database errors using the public codes (83.274958ms)\n✔ CLI reports invalid JSON, invalid records, missing files and usage errors (106.163875ms)\n✔ CLI rejects invalid UTF-8 bytes inside otherwise valid JSON strings (20.944584ms)\n✔ filter, order and limit by fields outside the projection (0.970042ms)\n✔ sorts stably, including ties between null and missing in both directions (0.1565ms)\n✔ star copies each record and retains only the actual fields (0.087875ms)\n✔ prototype names are ordinary columns and inherited properties are missing (0.206667ms)\n✔ comparisons preserve primitive types and treat absent fields as null (0.206625ms)\n✔ validates references against all input rows before filtering or limiting (0.12225ms)\n✔ empty input permits all column references and yields empty aggregates (0.073166ms)\n✔ sort validates all filtered values before limit, even for a single row (0.080542ms)\n✔ aggregates use the filtered population and limit the single result row (0.405791ms)\n✔ rejects malformed datasets and non-JSON fields (0.709792ms)\n✔ plain JSON records parsed in another realm can be queried and sorted (0.475375ms)\n✔ parses a full query and preserves column names and string contents (1.282416ms)\n✔ returns all defaults for SELECT * and accepts adjacent punctuation (0.072458ms)\n✔ parses both aggregate forms with optional filtering and limit (0.081542ms)\n✔ matches whole identifiers and distinguishes column names from function calls (0.045708ms)\n✔ parses each comparison and literal kind (0.136834ms)\n✔ normalizes ORDER BY direction and defaults to ascending (0.078916ms)\n✔ rejects malformed projections, identifiers and unsupported tables (0.246709ms)\n✔ rejects malformed filters and unsupported expressions (0.146167ms)\n✔ enforces clause order, integer LIMIT and a single statement (0.195042ms)\n✔ reports non-string query arguments as invalid input types (0.364458ms)\nℹ tests 25\nℹ suites 0\nℹ pass 25\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 273.612375\n",
+    "stderr": ""
+  },
+  "duration_ms": 516486,
+  "finished_at": "2026-12-10T15:25:58.791Z",
+  "completed_agent_sessions": 3,
+  "started_agent_sessions": 3,
+  "actual_model_request_count": null,
+  "token_usage": {
+    "input_tokens": 1320856,
+    "cached_input_tokens": 1257984,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 23088,
+    "reasoning_output_tokens": 8795
+  },
+  "token_usage_completeness": "complete_cli_reported_sessions",
+  "tool_calls": 76
+}

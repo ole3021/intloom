@@ -1,0 +1,134 @@
+{
+  "startedAt": "2026-12-10T16:52:06.203Z",
+  "modelCalls": 0,
+  "fixtureOnly": true,
+  "assertionComparisons": {
+    "evaluate.mjs": {
+      "identical": true,
+      "assertionCallCount": 107,
+      "checkNames": [
+        "A01 public parser module",
+        "A02 public engine module",
+        "A03 exact parser contract",
+        "A04 keyword whitespace semicolon handling",
+        "A05 escaped strings signed decimals and booleans",
+        "A06 projection and null for absent fields",
+        "A07 conjunctive predicates ordering and limit",
+        "A08 stable descending null-last sort",
+        "A09 ascending null-last sort",
+        "A10 missing and explicit null comparisons",
+        "A11 incompatible comparison types are false",
+        "A12 count filtered rows",
+        "A13 sum skips null and missing",
+        "A14 empty inputs and aggregate limit zero",
+        "A15 exact string and numeric boundary comparisons",
+        "A16 input immutability and copied star rows",
+        "A17 unknown column diagnostics",
+        "A18 malformed SQL diagnostics",
+        "A19 invalid row container rejected",
+        "A20 aggregate and sort type errors",
+        "A21 CLI end-to-end successful query",
+        "A22 CLI schema-aware SQL error",
+        "A23 README and test command delivered",
+        "B01 missing store is empty",
+        "B02 create issue defaults trimmed title and ID",
+        "B03 dependency and restart persistence",
+        "B04 conjunctive case-insensitive filters",
+        "B05 blocked completion rejected",
+        "B06 status updates unblock dependency",
+        "B07 completed dependent protects invariant",
+        "B08 referenced deletion rejected",
+        "B09 editable title priority and status",
+        "B10 cycles rejected across graph",
+        "B11 self dependencies rejected",
+        "B12 unknown dependencies and targets rejected",
+        "B13 invalid title priority status duplicate dependencies",
+        "B14 malformed JSON and action rejected",
+        "B15 rejected changes do not damage state",
+        "B16 deletion and no ID reuse",
+        "B17 export structure and core fields",
+        "B18 fresh consumer import roundtrip and counter",
+        "B19 import validates complete data atomically",
+        "B20 import missing dependency rejected",
+        "B21 import cycle rejected",
+        "B22 import completed dependency invariant",
+        "B23 corrupt store preserved",
+        "B24 README and test command delivered",
+        "C01 application loads with clean empty state",
+        "C02 create tasks with preserved fields",
+        "C03 capacity and overload based on unfinished tasks",
+        "C04 other week does not affect visible list or capacity",
+        "C05 title search is case insensitive",
+        "C06 conjunctive filters and reset",
+        "C07 edit task estimate and preserve identity",
+        "C08 cancel edit without saving",
+        "C09 completing task releases capacity",
+        "C10 reload preserves task changes",
+        "C11 CSV export covers week independent of display filters and escapes values",
+        "C12 deleting task updates capacity and persists",
+        "C13 week switching reveals preserved tasks",
+        "C14 invalid form prevented with visible error",
+        "C15 invalid estimate prevented",
+        "C16 semantic labels and keyboard navigation",
+        "C17 responsive mobile layout and controls",
+        "C18 no uncaught browser exceptions",
+        "C19 product README and test command delivered"
+      ]
+    },
+    "evaluate-reuse.mjs": {
+      "identical": true,
+      "assertionCallCount": 58,
+      "checkNames": [
+        "RA01 CSV strings null cells and leading zeros",
+        "RA02 RFC4180 commas quotes embedded CRLF and whitespace",
+        "RA03 multi-column query over parsed CSV",
+        "RA04 CSV retains lexical comparison and ordering",
+        "RA05 JSON compatibility and consumable inventory example",
+        "RA06 malformed CSV rejected with stable error envelope",
+        "RB01 ready on missing store is empty",
+        "RB02 ready excludes done and blocked and sorts priority then ID",
+        "RB03 separate process completion changes readiness",
+        "RB04 ready is read-only and release example is consumable",
+        "RC01 duplicate all source tasks despite filters and retain target tasks",
+        "RC02 copies get fresh IDs and planned status while source is untouched",
+        "RC03 duplication persists through reload and repeated click advances",
+        "RC04 ISO year rollover and empty-week duplication preserve data"
+      ]
+    }
+  },
+  "operations": [
+    {
+      "action": "add",
+      "passed": true,
+      "elapsedMs": 166.56650000000002
+    },
+    {
+      "action": "edit",
+      "passed": true,
+      "elapsedMs": 126.24579200000005
+    },
+    {
+      "action": "duplicate",
+      "passed": true,
+      "elapsedMs": 139.19995900000004
+    },
+    {
+      "action": "remove",
+      "passed": true,
+      "elapsedMs": 115.1892919999998
+    }
+  ],
+  "sharedHelperSha256": "fc1abb665c5f0a4c15d7d9cc79958693a4f329b9107797040874ad0769dd5ba5",
+  "reloadPersistence": true,
+  "negativePostcondition": {
+    "rejected": true,
+    "elapsedMs": 4999.806125,
+    "error": "Expected values to be strictly equal:\n\n1 !== 99\n"
+  },
+  "browserVersion": "157.0.8103.79",
+  "syntheticLatency": {
+    "kind": "deterministic fixture-only 80ms delay inside real navigator.locks callback",
+    "notFormalExperiment": true
+  },
+  "completedAt": "2026-12-10T16:52:12.249Z"
+}

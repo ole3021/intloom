@@ -19,11 +19,49 @@ export type ExecOutput<E> =
       ? Awaited<R>
       : never;
 
+declare const issue: unique symbol;
+export type DefinitionIssue<Reason extends string> = {
+  readonly [issue]: Reason;
+};
+export type OnlyKeys<T, Keys extends string> = Record<
+  Exclude<keyof T, Keys>,
+  never
+>;
+
+// An optional schema on a widened annotation hides whether a boundary transforms data.
+type HiddenSchema<E, K extends string> = E extends { kind: "code" }
+  ? K extends keyof E
+    ? undefined extends E[K]
+      ? Exclude<E[K], undefined>
+      : never
+    : never
+  : never;
+export type KnownSchemas<E, K extends string> = [HiddenSchema<E, K>] extends [
+  never,
+]
+  ? unknown
+  : DefinitionIssue<"Keep code() inference or use satisfies CodeDefinition to preserve schema types.">;
+
+type ExtraAgentKeys<T> = T extends object
+  ? Exclude<keyof T, keyof Exclude<AgentInput, string>>
+  : never;
+export type AgentFields<E, T> = [Extract<E, AgentDefinition>] extends [never]
+  ? unknown
+  : [ExtraAgentKeys<T>] extends [never]
+    ? unknown
+    : DefinitionIssue<`Unexpected Agent field '${ExtraAgentKeys<T> & string}'. Select prompt and optional instructions in fromEntryInput or input.transform.`>;
+
 export type ValidExec<E> =
-  ExecOutput<E> extends JsonResult<ExecOutput<E>>
-    ? E extends { fn: () => unknown }
-      ? unknown
-      : ExecInput<E> extends JsonData<ExecInput<E>>
-        ? unknown
+  E extends AgentDefinition<infer R>
+    ? unknown extends R
+      ? DefinitionIssue<"Preserve agent() inference or specify AgentDefinition<Result>.">
+      : [R] extends [JsonData<R>]
+        ? E
         : never
-    : never;
+    : [ExecOutput<E>] extends [JsonResult<ExecOutput<E>>]
+      ? E extends { fn: () => unknown }
+        ? E
+        : [ExecInput<E>] extends [JsonData<ExecInput<E>>]
+          ? E
+          : never
+      : never;

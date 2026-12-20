@@ -1,0 +1,1 @@
+[assessment.json](./assessment.json) is written and validated. All 24 supplied functional checks passed. The review found one minor README issue: a storage error can occur after a mutation takes effect, so retrying an add can create a duplicate. The product was left untouched.

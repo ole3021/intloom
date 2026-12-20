@@ -18,7 +18,8 @@ writeFileSync(
       engines,
       repository,
       publishConfig,
-      description: "Check, build and run IntLoom packages.",
+      description:
+        "Build Looms and manage IntLoom Runs in a terminal or from scripts.",
       bin: { intloom: "./dist/bin.js" },
       files: ["dist", "LICENSE", "README.md"],
       dependencies: { "@intloom/cli": version },
@@ -30,7 +31,7 @@ writeFileSync(
 copyFileSync(new URL("LICENSE", cli), join(destination, "LICENSE"));
 writeFileSync(
   join(destination, "README.md"),
-  "# intloom\n\nInstall with `npm install -g intloom` and run `intloom --help`. The matching version of @intloom/cli supplies the executable.\n",
+  "# intloom\n\nRequires Node.js 26.4.0 or later. Install with `npm install -g intloom`. Run `intloom` for the terminal workspace or `intloom --help` for commands. Use `--json` in scripts. The matching version of @intloom/cli supplies the executable.\n",
 );
 writeFileSync(
   join(destination, "dist/bin.js"),

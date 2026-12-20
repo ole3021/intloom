@@ -1,0 +1,23 @@
+{
+  "name": "runtime-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:55:32.783Z",
+  "duration_ms": 316623,
+  "exit_code": 0,
+  "thread_id": "01a260aa-c0b8-7d32-ad2e-0800a77c11cf",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 18,
+  "usage": {
+    "input_tokens": 442038,
+    "cached_input_tokens": 428288,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 12705,
+    "reasoning_output_tokens": 5343
+  },
+  "final": "Implemented the query engine, JSON and CSV input modes, and 16 regression tests. CSV preserves nonempty cells as strings, maps empty cells to `null`, and reports malformed records with `QUERY_TYPE_ERROR`. Updated `feature-registry.json` to `{\"modules\":[\"runtime\"]}`.\n\nAll 16 tests passed on Node 26 using a temporary parser stub, and 2,000 generated CSV records round-tripped exactly through the CLI. The stub was removed.\n\nFull parser integration remains unverified until the clones are combined. The project README and `examples/inventory.csv` remain integration deliverables.",
+  "errors": []
+}

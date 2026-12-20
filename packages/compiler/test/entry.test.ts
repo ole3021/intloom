@@ -1,0 +1,151 @@
+import assert from "node:assert/strict";
+import { appendFile, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { test, type TestContext } from "node:test";
+import { build, check } from "../src/index.ts";
+import { fixture } from "./fixtures/project.ts";
+
+async function project(t: TestContext) {
+  const root = await fixture(t);
+  const file = join(root, "package.json");
+  const metadata = JSON.parse(await readFile(file, "utf8"));
+  metadata.dependencies.zod = "^4.6.7";
+  await writeFile(file, JSON.stringify(metadata));
+  return root;
+}
+
+const imports = `
+  import { agent, code, entry, workflow } from "@intloom/loom-sdk";
+  import { z } from "zod";
+  const increment = code({fn: (n: number) => n + 1});
+`;
+
+test("entry metadata follows the raw schema and checks names even on untyped descriptions", async (t) => {
+  const root = await project(t);
+  const file = join(root, "src/main.ts");
+  const source = `${imports}
+    const schema=z.object({count:z.string().transform(Number),mode:z.enum(["new","old"])});
+    const description={fields:{count:{control:"text",label:"How many"},mode:{enumLabels:{new:"New task"}}}} as const;
+    export default entry({exec:increment,inputSchema:schema,inputDescription:description,
+      fromEntryInput:({count})=>count,toEntryOutput:(value,{mode})=>({mode,value:value.toFixed()})});`;
+  await writeFile(file, source);
+  const built = await build(root);
+  assert.ok(built.built, JSON.stringify(built));
+  assert.equal(built.loomJson.artifact.definition.toEntryOutput, true);
+  assert.equal(
+    built.loomJson.artifact.definition.input.display?.fields?.count?.label,
+    "How many",
+  );
+  for (const fields of [
+    { missing: { label: "Absent" } },
+    { mode: { enumLabels: { absent: "Absent" } } },
+    { mode: { control: "file" } },
+  ]) {
+    await writeFile(
+      file,
+      source.replace(
+        "inputDescription:description",
+        `inputDescription:JSON.parse('${JSON.stringify({ fields })}')`,
+      ),
+    );
+    const invalid = await check(root);
+    assert.ok(
+      !invalid.passed &&
+        invalid.issues.some((x) => x.code === "INVALID_INPUT_DESCRIPTION"),
+      JSON.stringify(invalid),
+    );
+  }
+});
+
+test("one exported entry binds the public schema and adapter without running them", async (t) => {
+  const root = await project(t);
+  for (const [kind, declaration] of [
+    ["code", "entry({ inputSchema: schema, fromEntryInput, exec: increment })"],
+    [
+      "workflow",
+      'entry({ exec: workflow(schema).step("increment", {exec: increment}).build(), fromEntryInput })',
+    ],
+    [
+      "agent",
+      'entry({ inputSchema: schema, exec: agent({ instructions: "Report" }), fromEntryInput: async (text) => ({prompt:text}) })',
+    ],
+  ]) {
+    await writeFile(
+      join(root, "src/main.ts"),
+      `${imports}
+      const schema = z.string().transform(async (value) => {
+        if(value) throw new Error("must not parse");
+        return value.trim();
+      });
+      async function fromEntryInput(text: string): Promise<number> {
+        throw new Error("must not call " + text);
+      }
+      export default ${declaration};
+    `,
+    );
+    const result = await build(root);
+    assert.equal(result.built, true, JSON.stringify(result));
+    assert.equal(result.loomJson.entry.kind, kind);
+    const target = { module: "./src/main.js", export: "default" };
+    assert.deepEqual(result.loomJson.inputSchema, target);
+    assert.deepEqual(result.loomJson.fromEntryInput, target);
+    assert.equal(result.loomJson.artifact.definition.input.kind, "custom");
+  }
+  await appendFile(
+    join(root, "src/main.ts"),
+    "\nexport const inputSchema = schema;",
+  );
+  const conflict = await check(root);
+  assert.equal(conflict.passed, false);
+  assert.ok(conflict.issues.some(({ code }) => code === "CONFLICTING_ENTRY"));
+});
+
+test("project switches cannot relax the Workflow, adapter or nullable input contracts", async (t) => {
+  const root = await project(t);
+  const main = join(root, "src/main.ts");
+  for (const override of [false, true]) {
+    if (override) {
+      await writeFile(
+        join(root, "base.json"),
+        JSON.stringify({
+          compilerOptions: {
+            noCheck: true,
+            strictFunctionTypes: false,
+            strictNullChecks: false,
+            noImplicitAny: false,
+          },
+        }),
+      );
+      await writeFile(join(root, "tsconfig.json"), '{"extends":"./base.json"}');
+    }
+    for (const declaration of [
+      'export default workflow(z.string()).step("first",{exec:increment}).build();',
+      'export default workflow(z.number()).step("one",{exec:increment}).step("two",{exec:increment}).build();',
+      'export default workflow().step("one",{exec:code({fn:() => 1}), output:{ schema: z.string() }}).build();',
+      "export const inputSchema = z.number().nullable(); export default increment;",
+      'export const inputSchema = z.number(); export default agent({instructions:"Report"});',
+      "export default entry({inputSchema:z.string(),exec:increment,fromEntryInput: async value => value.trim()});",
+    ]) {
+      await writeFile(main, imports + declaration);
+      const result = await check(root);
+      assert.equal(result.passed, false, declaration);
+      assert.ok(
+        result.issues.some(({ code }) => code.startsWith("TS")),
+        JSON.stringify(result),
+      );
+    }
+  }
+  await appendFile(
+    join(root, "loom.yaml"),
+    "fromEntryInput: ./src/main.ts#adapt\n",
+  );
+  await writeFile(
+    main,
+    imports +
+      `
+    export function adapt(text: string) { return Promise.resolve(text.length); }
+    export default workflow(z.string()).step("first",{exec:increment}).build();`,
+  );
+  const result = await build(root);
+  assert.equal(result.built, true, JSON.stringify(result));
+});

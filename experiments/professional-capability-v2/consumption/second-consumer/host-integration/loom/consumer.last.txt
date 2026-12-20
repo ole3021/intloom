@@ -1,0 +1,3 @@
+The installed capability completed the real-model smoke check. I independently verified that [work/smoke-marker.json](./work/smoke-marker.json) contained exactly `{"ready":true}` and recorded success in [consumer-report.json](./consumer-report.json). No repairs were needed.
+
+Run ID `b2feb8eb-81f7-49c0-8114-1e4515f0f915`

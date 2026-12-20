@@ -1,0 +1,23 @@
+{
+  "name": "generator-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T15:58:51.700Z",
+  "duration_ms": 1049699,
+  "exit_code": 0,
+  "thread_id": "01a260ad-c9bc-7681-bf4f-f442b2e5ec5f",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 42,
+  "usage": {
+    "input_tokens": 3011941,
+    "cached_input_tokens": 2970880,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 41940,
+    "reasoning_output_tokens": 12410
+  },
+  "final": "Implemented Weekcraft as a dependency-free, local-first planner. It opens with an empty **2026-W50** plan and supports task CRUD, combined filters, weekly capacity tracking, overload feedback, and CSV export.\n\nRun `npm start` and open [Weekcraft locally](http://127.0.0.1:8000/).\n\n**Verification:** All 11 Node.js regression tests and 8 WebKit browser scenarios passed. Checks covered persistence after reload, cancelled edits, filtered CSV exports, and the 390 px layout without horizontal scrolling. The sandbox blocked TCP listeners, so HTTP responses were tested in-process.\n\n[README](./README.md) · [Desktop screenshot](./evidence/01.png) · [Mobile screenshot](./evidence/02.png)",
+  "errors": []
+}

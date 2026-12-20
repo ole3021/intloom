@@ -16,11 +16,15 @@ test("the development launcher runs outside the checkout and preserves another c
     "--bin-dir",
     binDir,
   ];
-  const options = { cwd, encoding: "utf8" } as const;
+  const options = {
+    cwd,
+    encoding: "utf8",
+    env: { ...process.env, INTLOOM_CLI_LANG: "en" },
+  } as const;
   execFileSync(process.execPath, args, options);
   execFileSync(process.execPath, args, options);
   const help = execFileSync(launcher, ["--help"], options);
-  assert.match(help, /Usage: intloom-dev \[loom \| project \| runId\]/);
+  assert.match(help, /intloom-dev .*project.*Run ID/);
   assert.ok(!help.includes("\x1b"));
   const { version } = JSON.parse(
     readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -28,10 +32,7 @@ test("the development launcher runs outside the checkout and preserves another c
   assert.equal(execFileSync(launcher, ["--version"], options).trim(), version);
   const removed = spawnSync(launcher, ["unknown", "example"], options);
   assert.equal(removed.status, 2);
-  assert.match(
-    removed.stderr,
-    /Expected <runId \| built-directory \| project>/,
-  );
+  assert.match(removed.stderr, /intloom-dev run --help/);
 
   const other = readFileSync(launcher, "utf8").replace(
     /^# Entry: .*$/m,

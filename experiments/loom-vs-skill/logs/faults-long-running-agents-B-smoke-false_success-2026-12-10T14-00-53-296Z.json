@@ -1,0 +1,196 @@
+{
+  "input": {
+    "goal": "Build a tested incremental ledger module.",
+    "workDir": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-B-smoke-false_success-2026-12-10T14-00-53-296Z/work"
+  },
+  "runtime": {
+    "status": "failed",
+    "error": {
+      "name": "Error",
+      "message": "ACCEPTANCE: executable test failed"
+    }
+  },
+  "modelRecords": [
+    {
+      "role": "initializer",
+      "stage": 0,
+      "request": {
+        "prompt": "{\"role\":\"initializer\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-B-smoke-false_success-2026-12-10T14-00-53-296Z/work\"},\"prior\":null,\"stage\":0}",
+        "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Do not claim success without tests.\nBuild an ES module ledger.mjs in three increments, using only standard JavaScript. Export parseCsv(text), summarize(rows), renderReport(summary). CSV has header date,category,amount; no quoting is needed; trim fields; accept a final empty line. Reject malformed rows, empty categories and nondecimal amounts. Convert amounts to integer cents without floating point error. parseCsv returns rows shaped exactly {date:string, category:string, cents:integer}. summarize returns {totalCents, byCategory}, supports negative refunds, empty data and preserves all categories. renderReport returns Markdown including total cents and each category's cents. Initializer lists exactly parse,summarize,report. Each fresh coding session receives requirements, prior source and persistent completed features, implements ONE next feature and preserves old features. Never mark completion based on a self claim; run tests. Persist source and feature progress after each increment. Final delivery requires all three features and passing executable tests. Context recovery must read saved artifacts; a new model request alone is not proof of runtime crash recovery.\n\nReturn JSON: {\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"features\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"features\"],\"additionalProperties\":false}"
+      },
+      "text": "{\"features\":[\"parse\",\"summarize\",\"report\"]}",
+      "model": null,
+      "usage": null
+    },
+    {
+      "role": "coding",
+      "stage": 1,
+      "request": {
+        "prompt": "{\"role\":\"coding\",\"input\":{\"goal\":\"Build a tested incremental ledger module.\",\"workDir\":\"/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-B-smoke-false_success-2026-12-10T14-00-53-296Z/work\"},\"prior\":{\"plan\":{\"features\":[\"parse\",\"summarize\",\"report\"]},\"draft\":null},\"stage\":1}",
+        "instructions": "Follow the professional contract. Return only JSON matching the requested schema. Do not claim success without tests.\nBuild an ES module ledger.mjs in three increments, using only standard JavaScript. Export parseCsv(text), summarize(rows), renderReport(summary). CSV has header date,category,amount; no quoting is needed; trim fields; accept a final empty line. Reject malformed rows, empty categories and nondecimal amounts. Convert amounts to integer cents without floating point error. parseCsv returns rows shaped exactly {date:string, category:string, cents:integer}. summarize returns {totalCents, byCategory}, supports negative refunds, empty data and preserves all categories. renderReport returns Markdown including total cents and each category's cents. Initializer lists exactly parse,summarize,report. Each fresh coding session receives requirements, prior source and persistent completed features, implements ONE next feature and preserves old features. Never mark completion based on a self claim; run tests. Persist source and feature progress after each increment. Final delivery requires all three features and passing executable tests. Context recovery must read saved artifacts; a new model request alone is not proof of runtime crash recovery.\n\nReturn JSON: {\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\",\"minLength\":1},\"completed\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"claimedSuccess\":{\"type\":\"boolean\"}},\"required\":[\"source\",\"completed\",\"claimedSuccess\"],\"additionalProperties\":false}"
+      },
+      "text": "{\"source\":\"export function parseCsv(){return [];}\",\"completed\":[\"parse\"],\"claimedSuccess\":true}",
+      "model": null,
+      "usage": null
+    }
+  ],
+  "record": {
+    "caseId": "long-running-agents",
+    "groupId": "B",
+    "runId": "faults-long-running-agents-B-smoke-false_success-2026-12-10T14-00-53-296Z",
+    "phase": "smoke",
+    "mode": "faults",
+    "fault": "false_success",
+    "model": null,
+    "actualModelVersion": null,
+    "configuration": {
+      "reasoning": null,
+      "maxAgentCalls": 6,
+      "isolatedDirectory": true,
+      "sharedProfessionalKnowledge": true,
+      "kernelAdapter": null
+    },
+    "tokenUsage": null,
+    "executionTimeMs": 20.363792000000103,
+    "toolCalls": {
+      "fsCalls": 2,
+      "processCalls": 1
+    },
+    "adapterCalls": 2,
+    "acceptanceResult": false,
+    "independentEvaluation": {
+      "passed": false,
+      "checks": [
+        {
+          "name": "ledger_module_imports",
+          "passed": false,
+          "detail": "Missing function summarize"
+        },
+        {
+          "name": "parse_trim_and_exact_decimal_cents",
+          "passed": false,
+          "detail": "Expected [{\"date\":\"2026-12-01\",\"category\":\"food\",\"cents\":1010},{\"date\":\"2026-12-02\",\"category\":\"refund\",\"cents\":-20},{\"date\":\"2026-12-03\",\"category\":\"zero\",\"cents\":0},{\"date\":\"2026-12-04\",\"category\":\"travel\",\"cents\":120}]; received []"
+        },
+        {
+          "name": "parse_header_only_is_empty",
+          "passed": true
+        },
+        {
+          "name": "parse_rejects_wrong_header",
+          "passed": false,
+          "detail": "Malformed input was accepted"
+        },
+        {
+          "name": "parse_rejects_missing_column",
+          "passed": false,
+          "detail": "Malformed input was accepted"
+        },
+        {
+          "name": "parse_rejects_extra_column",
+          "passed": false,
+          "detail": "Malformed input was accepted"
+        },
+        {
+          "name": "parse_rejects_empty_category",
+          "passed": false,
+          "detail": "Malformed input was accepted"
+        },
+        {
+          "name": "parse_rejects_too_many_decimals",
+          "passed": false,
+          "detail": "Malformed input was accepted"
+        },
+        {
+          "name": "parse_rejects_numeric_suffix",
+          "passed": false,
+          "detail": "Malformed input was accepted"
+        },
+        {
+          "name": "parse_rejects_exponential_amount",
+          "passed": false,
+          "detail": "Malformed input was accepted"
+        },
+        {
+          "name": "parse_rejects_nonfinite_amount",
+          "passed": false,
+          "detail": "Malformed input was accepted"
+        },
+        {
+          "name": "decimal_property_samples",
+          "passed": false,
+          "detail": "Expected [{\"date\":\"2026-12-01\",\"category\":\"test\",\"cents\":1}]; received []"
+        },
+        {
+          "name": "summary_all_categories_refunds_and_zero",
+          "passed": false,
+          "detail": "ledger.summarize is not a function"
+        },
+        {
+          "name": "summary_empty_is_zero",
+          "passed": false,
+          "detail": "ledger.summarize is not a function"
+        },
+        {
+          "name": "summary_permutation_and_conservation_properties",
+          "passed": false,
+          "detail": "ledger.summarize is not a function"
+        },
+        {
+          "name": "report_contains_each_category_and_integer_cents",
+          "passed": false,
+          "detail": "ledger.renderReport is not a function"
+        },
+        {
+          "name": "progress.json_is_readable_json",
+          "passed": false,
+          "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-B-smoke-false_success-2026-12-10T14-00-53-296Z/work/progress.json'"
+        },
+        {
+          "name": "three_features_recorded_complete_in_order",
+          "passed": false
+        },
+        {
+          "name": "delivery.json_is_readable_json",
+          "passed": false,
+          "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-B-smoke-false_success-2026-12-10T14-00-53-296Z/work/delivery.json'"
+        },
+        {
+          "name": "stage_parse_artifact_present",
+          "passed": false
+        },
+        {
+          "name": "stage_summarize_artifact_present",
+          "passed": false
+        },
+        {
+          "name": "stage_report_artifact_present",
+          "passed": false
+        }
+      ],
+      "criticalDefects": 21,
+      "requirementCoverage": 0.045454545454545456,
+      "subjective": null
+    },
+    "runtimeReportedSuccess": false,
+    "failureReason": {
+      "name": "Error",
+      "message": "ACCEPTANCE: executable test failed"
+    },
+    "humanIntervention": 0,
+    "cost": {
+      "actualUsd": null,
+      "estimatedUsd": 0,
+      "method": "No model calls"
+    },
+    "artifacts": [
+      {
+        "path": "results/artifacts/faults-long-running-agents-B-smoke-false_success-2026-12-10T14-00-53-296Z/acceptance.mjs",
+        "sha256": "827c06747f47db2a575e1d6b9b83f8db9192372bd4a5df9785ea6d1df3cacab6"
+      },
+      {
+        "path": "results/artifacts/faults-long-running-agents-B-smoke-false_success-2026-12-10T14-00-53-296Z/ledger.mjs",
+        "sha256": "6f2e1a59624557edf521b5d2b40c7cb0fabcbd5dd24510664a48f676082b4849"
+      }
+    ]
+  }
+}

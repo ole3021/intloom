@@ -1,0 +1,86 @@
+[
+  {
+    "id": "@professional-v2/planner-generator-evaluator-loom@1.0.2",
+    "name": "@professional-v2/planner-generator-evaluator-loom",
+    "version": "1.0.2",
+    "size": 19205,
+    "unpackedSize": 61027,
+    "shasum": "4dad4e025a75b65511099e5a1ef8712fb48eecda",
+    "integrity": "sha512-Y3QBgPMPru4EqlhQhk3Xr0HTLOeXqK8aisf+fT8sfse3/V3BYnEBrHlKsSDAYTs2T9gvKGgefzWstC6XsJs1/w==",
+    "filename": "professional-v2-planner-generator-evaluator-loom-1.0.2.tgz",
+    "files": [
+      {
+        "path": "README.md",
+        "size": 2725,
+        "mode": 420
+      },
+      {
+        "path": "loom.json",
+        "size": 634,
+        "mode": 420
+      },
+      {
+        "path": "package.json",
+        "size": 548,
+        "mode": 420
+      },
+      {
+        "path": "resources/harness/agent.mjs",
+        "size": 3271,
+        "mode": 420
+      },
+      {
+        "path": "resources/harness/main.mjs",
+        "size": 18276,
+        "mode": 420
+      },
+      {
+        "path": "resources/harness/rubric.json",
+        "size": 2067,
+        "mode": 420
+      },
+      {
+        "path": "resources/harness/task-specifications.md",
+        "size": 11735,
+        "mode": 420
+      },
+      {
+        "path": "resources/harness/visual.mjs",
+        "size": 4211,
+        "mode": 420
+      },
+      {
+        "path": "src/adapter.d.ts",
+        "size": 3510,
+        "mode": 420
+      },
+      {
+        "path": "src/adapter.js",
+        "size": 3102,
+        "mode": 420
+      },
+      {
+        "path": "src/adapter.js.map",
+        "size": 6668,
+        "mode": 420
+      },
+      {
+        "path": "src/main.d.ts",
+        "size": 3782,
+        "mode": 420
+      },
+      {
+        "path": "src/main.js",
+        "size": 148,
+        "mode": 420
+      },
+      {
+        "path": "src/main.js.map",
+        "size": 350,
+        "mode": 420
+      }
+    ],
+    "entryCount": 14,
+    "bundled": []
+  }
+]

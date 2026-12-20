@@ -9,8 +9,7 @@
     "typecheck": "intloom check"
   },
   "dependencies": {
-    "@intloom/loom-sdk": "0.6.0",
-    "zod": "^4.6.7"
+    "@intloom/loom-sdk": "0.6.0"
   },
   "devDependencies": {
     "@intloom/cli": "0.6.0"

@@ -1,0 +1,57 @@
+{
+  "runId": "4346582e-1917-4cbd-8077-eebb0acf3f96",
+  "execution": {
+    "status": "succeeded"
+  },
+  "files": [
+    {
+      "path": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/nl-1796911484836-kernel-lowest-compliant.artifact/report.json",
+      "change": "created"
+    },
+    {
+      "path": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/logs/nl-1796911484836-kernel-lowest-compliant.artifact/report.md",
+      "change": "created"
+    }
+  ],
+  "outputs": {
+    "status": "none",
+    "issues": [],
+    "result": {},
+    "current": {}
+  },
+  "value": {
+    "status": "recommended",
+    "recommendedId": "beta",
+    "reason": "Lowest first-year cost among vendors satisfying the supplied budget and security requirements.",
+    "vendors": [
+      {
+        "id": "alpha",
+        "sourceId": "alpha",
+        "annualCost": 380,
+        "eligible": true,
+        "risks": []
+      },
+      {
+        "id": "beta",
+        "sourceId": "beta",
+        "annualCost": 340,
+        "eligible": true,
+        "risks": []
+      },
+      {
+        "id": "cheap",
+        "sourceId": "cheap",
+        "annualCost": 120,
+        "eligible": false,
+        "risks": [
+          "Required security condition is not satisfied."
+        ]
+      }
+    ],
+    "limitations": [
+      "Synthetic experimental data; no external vendor verification.",
+      "Taxes are excluded.",
+      "Costs cover the first year and use the same supplied currency unit."
+    ]
+  }
+}

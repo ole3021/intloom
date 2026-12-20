@@ -1,0 +1,73 @@
+{
+  "group": "skill",
+  "package": "@professional-v2/parallel-agent-engineering-skill",
+  "version": "1.0.1",
+  "executionType": "real_model_upgrade_smoke",
+  "modelRequested": "gpt-6.2-sol",
+  "reasoningEffortRequested": "xhigh",
+  "exactProviderSnapshotVersion": null,
+  "startedAt": "2026-12-10T15:34:00.207Z",
+  "durationMs": 13266,
+  "exitCode": 0,
+  "marker": {
+    "ready": true
+  },
+  "markerVerified": true,
+  "agents": [
+    {
+      "name": "smoke-1",
+      "model_requested": "gpt-6.2-sol",
+      "model_version": null,
+      "reasoning_effort": "xhigh",
+      "execution_type": "real_model",
+      "started_at": "2026-12-10T15:34:00.251Z",
+      "duration_ms": 13199,
+      "exit_code": 0,
+      "thread_id": "01a26097-07af-7d52-8d22-53ab3e0180b4",
+      "completed_turns": 1,
+      "model_requests": null,
+      "tool_calls": 1,
+      "usage": {
+        "input_tokens": 47596,
+        "cached_input_tokens": 37120,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 230,
+        "reasoning_output_tokens": 0
+      },
+      "final": "Created [smoke-marker.json](/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/skill/work/smoke-marker.json). Node.js verified that it contains exactly `{\"ready\":true}`.",
+      "errors": [],
+      "observedConfiguration": {
+        "verified": true,
+        "source": "matching Codex session turn_context metadata only",
+        "turnContexts": [
+          {
+            "model": "gpt-6.2-sol",
+            "effort": "xhigh",
+            "approvalPolicy": "never",
+            "sandbox": "workspace-write"
+          }
+        ],
+        "exactProviderSnapshotVersion": null
+      }
+    }
+  ],
+  "passed": true,
+  "input": {
+    "caseId": "A",
+    "workspace": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/skill/work",
+    "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/skill/logs",
+    "model": "gpt-6.2-sol",
+    "effort": "xhigh",
+    "gitCommits": false,
+    "smoke": true
+  },
+  "launcher": {
+    "executable": "/Users/ole3021/.local/share/fnm/node-versions/v26.13.0/installation/bin/node",
+    "args": [
+      "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/consumer/node_modules/@professional-v2/parallel-agent-engineering-skill/scripts/run.mjs",
+      "--input",
+      "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/skill/input.json"
+    ]
+  },
+  "professionalRuleEffectVerified": false
+}

@@ -1,10 +1,12 @@
+import { downgradeToV13 } from "./fixtures/legacy-data.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, rename } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { openKernelData } from "../dist/data.js";
-import { mergeRunStateUpdate, startServer } from "../dist/index.js";
+import { startServer } from "../dist/diagnostics.js";
+import { mergeRunStateUpdate } from "../dist/index.js";
 import { fixture } from "./fixtures/data.mjs";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
@@ -207,10 +209,12 @@ for (const command of ["resumeRun", "finalizeInterruptedRun"]) {
       await kernel.stop();
       db.exec("DROP TRIGGER fail_terminal");
       // Exercise a v7 baseline at an unfinished Run, then append native facts after upgrading.
-      if (command === "resumeRun")
+      if (command === "resumeRun") {
+        downgradeToV13(db);
         db.exec(
           "ALTER TABLE runs DROP COLUMN process_tracking; DROP TABLE settings; DROP INDEX state_update_fact; ALTER TABLE run_state_updates DROP COLUMN history_id; DROP TABLE run_journal_baselines; ALTER TABLE run_events DROP COLUMN material; PRAGMA user_version=7",
         );
+      }
     } finally {
       db.close();
     }

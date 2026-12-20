@@ -1,0 +1,23 @@
+{
+  "name": "hardening-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T16:59:52.854Z",
+  "duration_ms": 318538,
+  "exit_code": 0,
+  "thread_id": "01a260e5-a6ff-7ec2-9098-7aef9733156c",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 36,
+  "usage": {
+    "input_tokens": 1174011,
+    "cached_input_tokens": 1130624,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 11876,
+    "reasoning_output_tokens": 3085
+  },
+  "final": "All seven CLI actions passed local verification on Node.js 26.13.0. All 22 regressions passed, and a separate 43-process check confirmed readiness changes across restarts, atomic import rejection, and ID preservation after deletion and restore. I also fixed a bug that allowed a mutation to overwrite a store containing invalid UTF-8.\n\n**25 of 26 features are verified.** The workflow record confirms the release request reached all four sessions of `@professional-v2/long-running-agent-loom@1.0.0`. The workspace lacks evidence tying that build to the original archive, so archive reuse remains unchecked and `agentReportedSuccess` is `false`. [Delivery report](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-B-loom-01/project/delivery.json)",
+  "errors": []
+}

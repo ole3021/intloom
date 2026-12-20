@@ -1,0 +1,224 @@
+import {
+  absolutePathSchema,
+  compiledInputSchema,
+  definitionKindSchema,
+  loomManifestSchema,
+  recordedPurposeSchema,
+  packageIdentitySchema,
+} from "@intloom/loom-sdk/framework";
+import { catalogSchema, providerInfoSchema } from "../providers/contracts.ts";
+import { effortPlanEntrySchema } from "./effort.ts";
+import { z } from "zod";
+import { loomErrorDataSchema } from "../errors.ts";
+import {
+  localLoomBindingSchema,
+  npmLoomBindingSchema,
+} from "../installations/contracts.ts";
+import type { RunStateEvent } from "./event.ts";
+import { execution, history, historyDetail } from "./history.ts";
+import { runOutcomeSchema } from "./outcome.ts";
+import type { KernelOperations } from "./service.ts";
+import {
+  resumePreviewSchema,
+  effectiveModelsSchema,
+  loomSettingsSchema,
+  workDirectoryChoiceSchema,
+} from "./settings.ts";
+import { question, submission, summary, snapshot, update } from "./state.ts";
+
+const id = z.uuid();
+const text = z.string().min(1);
+const missing = z.strictObject({ status: z.literal("not-found") });
+const found = z.literal("found");
+const runId = z.strictObject({ runId: id });
+const receipt = runId.extend({ requestId: id });
+const usage = loomManifestSchema.shape.usage.removeDefault();
+const preview = z.strictObject({
+  name: text,
+  entryKind: definitionKindSchema,
+  description: z.string().optional(),
+  requireWorkDir: z.boolean(),
+  permissions: loomManifestSchema.shape.permissions.removeDefault(),
+  input: compiledInputSchema,
+  requiredModels: z.array(recordedPurposeSchema),
+  missingModels: z.array(recordedPurposeSchema),
+  effortPlan: z.array(effortPlanEntrySchema).optional(),
+  effectiveModels: effectiveModelsSchema,
+  workDir: workDirectoryChoiceSchema,
+});
+const installedPreview = preview.extend({ loom: npmLoomBindingSchema, usage });
+const listed = z.discriminatedUnion("status", [
+  z.strictObject({
+    status: z.literal("available"),
+    packageName: text,
+    name: text,
+    description: z.string().optional(),
+    version: packageIdentitySchema.shape.version,
+    source: z.enum(["npm-global", "npm-project"]),
+    usage,
+  }),
+  z.strictObject({
+    status: z.literal("unavailable"),
+    packageName: text,
+    error: loomErrorDataSchema,
+  }),
+]);
+
+const event = z.strictObject({
+  cursor: text,
+  entry: history,
+  updateState: update.optional(),
+});
+
+const schemas = {
+  providerCatalog: catalogSchema,
+  listProviders: providerInfoSchema.array(),
+  saveProvider: providerInfoSchema,
+  removeProvider: z.strictObject({ status: z.literal("removed") }),
+  setModel: z.strictObject({ status: z.literal("saved") }),
+  loadLoom: z.union([
+    preview.extend({ loom: localLoomBindingSchema }),
+    installedPreview,
+  ]),
+  acquireLoom: installedPreview,
+  listLooms: listed.array(),
+  startRun: receipt,
+  receipt: z.union([missing, receipt.extend({ status: found })]),
+  retryFinalization: runId,
+  previewResume: resumePreviewSchema,
+  resume: runId,
+  state: z.union([missing, z.strictObject({ status: found, snapshot })]),
+  result: z.discriminatedUnion("status", [
+    missing,
+    z.strictObject({ status: z.literal("not-ready") }),
+    z.strictObject({ status: z.literal("ready"), outcome: runOutcomeSchema }),
+  ]),
+  locateRunFile: z.union([
+    z.strictObject({
+      status: z.enum([
+        "not-found",
+        "not-recorded",
+        "outside-work-dir",
+        "unavailable",
+      ]),
+    }),
+    z.strictObject({
+      status: z.literal("available"),
+      path: absolutePathSchema,
+    }),
+  ]),
+  history: z.union([
+    missing,
+    z.strictObject({
+      status: found,
+      entries: history.array(),
+      nextCursor: text.optional(),
+    }),
+  ]),
+  historyDetail: z.union([
+    missing,
+    z.strictObject({ status: found, entry: historyDetail }),
+    z.strictObject({ status: found, execution }),
+  ]),
+  runs: z.strictObject({
+    entries: summary.array(),
+    nextCursor: text.optional(),
+  }),
+  question: z.union([
+    missing,
+    z.strictObject({ status: found, runId: id, question }),
+  ]),
+  answer: submission,
+  cancel: z.strictObject({
+    status: z.enum([
+      "not-found",
+      "requested",
+      "already-requested",
+      "finalizing",
+      "ended",
+    ]),
+  }),
+  getSettings: loomSettingsSchema,
+  effectiveSettings: effectiveModelsSchema,
+  setSettings: z.strictObject({ status: z.literal("saved") }),
+  stop: z.strictObject({
+    status: z.enum(["stopped", "confirmation-required"]),
+  }),
+} satisfies Record<keyof KernelOperations, z.ZodType>;
+
+function match(expected: unknown, actual: unknown, key: string) {
+  if (expected !== undefined && expected !== actual)
+    throw new Error(`Kernel response has an unexpected ${key}`);
+}
+
+export function decodeResult<K extends keyof KernelOperations>(
+  operation: K,
+  value: unknown,
+  request?: unknown,
+): KernelOperations[K]["result"] {
+  const result = schemas[operation].parse(value);
+  if (request && typeof request === "object" && !Array.isArray(result)) {
+    if ("requestId" in request && "requestId" in result)
+      match(request.requestId, result.requestId, "requestId");
+    if ("questionId" in request && "question" in result)
+      match(request.questionId, result.question.questionId, "questionId");
+    if ("runId" in request) {
+      if ("runId" in result) match(request.runId, result.runId, "runId");
+      if ("snapshot" in result)
+        match(request.runId, result.snapshot.state.runId, "runId");
+      if ("outcome" in result)
+        match(request.runId, result.outcome.runId, "runId");
+      if ("entries" in result)
+        for (const row of result.entries)
+          match(request.runId, row.runId, "runId");
+      if ("entry" in result || "execution" in result) {
+        if ("entry" in result) {
+          match(request.runId, result.entry.runId, "runId");
+          if (!("historyId" in request))
+            throw new Error("Expected execution detail");
+          match(request.historyId, result.entry.historyId, "historyId");
+          if (
+            result.entry.type === "created" ||
+            result.entry.type === "finished"
+          )
+            match(request.runId, result.entry.data.runId, "runId");
+        } else {
+          match(request.runId, result.execution.runId, "runId");
+          if (!("exeId" in request)) throw new Error("Expected history detail");
+          match(request.exeId, result.execution.exeId, "exeId");
+        }
+      }
+    }
+  }
+  // Keep business JSON intact. Schema parsing can drop a literal "__proto__" key.
+  return value as KernelOperations[K]["result"];
+}
+
+export function decodeEvent(value: unknown, runId?: string): RunStateEvent {
+  const decoded = event.parse(value);
+  const { entry, updateState } = decoded;
+  match(runId, entry.runId, "runId");
+  if (updateState) {
+    match(entry.runId, updateState.runId, "runId");
+    match(decoded.cursor, updateState.cursor, "cursor");
+    const { question, exe, file } = updateState.change;
+    if (question) {
+      if (entry.type !== "question")
+        throw new Error("Unexpected question delta");
+      match(entry.questionId, question.questionId, "questionId");
+      match(entry.exeId, question.exeId, "exeId");
+      match(entry.status, question.status, "status");
+    }
+    if (exe) {
+      if (entry.type !== "exe" && entry.type !== "agent-receipt")
+        throw new Error("Unexpected execution delta");
+      match(entry.exeId, exe.exeId, "exeId");
+    }
+    if (file) {
+      if (entry.type !== "storage") throw new Error("Unexpected file delta");
+      match(entry.path, file.path, "path");
+      match(entry.change, file.change, "change");
+    }
+  }
+  return value as RunStateEvent;
+}

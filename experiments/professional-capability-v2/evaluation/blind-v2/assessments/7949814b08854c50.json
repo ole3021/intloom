@@ -1,0 +1,32 @@
+{
+  "opaque_id": "7949814b08854c50",
+  "case_id": "B",
+  "assessable": true,
+  "scores": {
+    "issue_dependency_semantics": 5,
+    "persistent_progress": 5,
+    "readme_usability": 4,
+    "regression_tests": 5
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "The README's assurance that a rejected request preserves the file needs a qualification for I/O errors. On POSIX, an add can return STORE_ERROR after its issue is visible. Retrying it can create a second issue.",
+      "evidence": "README.md:53 promises preservation. In src/store.mjs:49–54 the rename precedes the directory sync. If that sync throws, src/cli.mjs:40–43 returns STORE_ERROR. This finding comes from source inspection."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 24 independent checks passed, including B07 completed dependent protects invariant, B15 rejected changes do not damage state, and B19 import validates complete data atomically.",
+    "src/issues.mjs:41–90 resolves references against the entire candidate graph, handles forward references, detects cycles iteratively, and checks every done issue for unfinished prerequisites. Add and update validate the proposed state, and list uses the same blocking predicate even when its filters hide a prerequisite.",
+    "feature-list.json gives 26 features concrete acceptance steps. Across four sessions, progress.md records the initial seven failures, the intermediate 13 passes and five failures, and the later Greek sigma regression before and after its fix. The final test is present at tests/core.test.mjs:141. The log labels its 27-test result as local and leaves independent acceptance to the harness.",
+    "README.md:5–71 gives offline setup, a runnable sequence covering all six actions, response envelopes, and instructions for moving the export payload into an import. It explains how to reopen a prerequisite and why the restored store allocates I0003. The original mode of init.sh was 0755, matching the documented invocation.",
+    "tests/helpers.mjs:15–39 checks exit status and parses all stdout from fresh CLI processes. tests/dependencies.test.mjs exercises combined edits, a shared prerequisite, and a 15,000-issue chain. tests/snapshots.test.mjs:18–40 compares old and new file views after replacement and checks both bytes and exported state after rejection. tests/core.test.mjs:195–211 verifies that all 12 simultaneous adds survive with distinct sequential IDs."
+  ],
+  "limitations": [
+    "Product scripts and tests were inspected without execution. The supplied 24-check evaluation is the independent runtime evidence. It does not report a post-rename directory sync failure.",
+    "The final checklist, source and tests support review of the handoffs. The recorded initial flags, fresh-session chronology and local run counts cannot be independently reconstructed from the snapshot.",
+    "The qualitative scores reflect one assessor's reading. README usability was assessed without observing a new user follow the examples."
+  ],
+  "summary": "All 24 independent checks passed. The graph rules are consistent across edits and imports, the handoffs preserve intermediate failures, and the regression suite checks persisted outcomes. The README overstates rollback guarantees after an I/O error."
+}

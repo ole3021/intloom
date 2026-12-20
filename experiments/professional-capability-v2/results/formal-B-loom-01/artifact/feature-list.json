@@ -1,0 +1,251 @@
+{
+  "project": "LedgerIssue",
+  "contractVersion": "1.0.0",
+  "features": [
+    {
+      "id": "project-runtime",
+      "area": "Project and handoff",
+      "requirement": "Run on Node.js 26 as ESM with no production dependency installation or runtime network access.",
+      "check": "From a fresh checkout without node_modules and with networking disabled, run an add and a list under Node 26. Inspect package.json for type=module and the source for ESM entry points.",
+      "passes": true
+    },
+    {
+      "id": "project-tests",
+      "area": "Project and handoff",
+      "requirement": "Provide a package test command and project-owned regression tests.",
+      "check": "Run npm test under Node 26. Confirm it discovers local tests, including CLI tests that start a separate OS process for each operation, and that they pass on the implemented tracker.",
+      "passes": true
+    },
+    {
+      "id": "project-readme",
+      "area": "Project and handoff",
+      "requirement": "Document setup and intended CLI usage in English.",
+      "check": "Follow README.md from a fresh checkout. Check the setup and test commands, then exercise the documented add and list examples against a new store.",
+      "passes": true
+    },
+    {
+      "id": "project-handoff",
+      "area": "Project and handoff",
+      "requirement": "Track requirements and evidence across fresh development sessions.",
+      "check": "Check that the initial feature list records false for every feature. After each session, inspect progress.md for changed work, commands, observed results and remaining work. Require functional checks for completion claims and record independent acceptance separately when available.",
+      "passes": true
+    },
+    {
+      "id": "cli-protocol",
+      "area": "CLI and storage",
+      "requirement": "Accept --store FILE --request JSON and print one machine-readable response.",
+      "check": "Invoke node src/cli.mjs --store FILE --request JSON. Parse the entire stdout, allowing surrounding whitespace. For a valid list require exit 0 and exactly {ok:true,data:[] } on a fresh store. For an unknown action require exit 1 and exactly {ok:false,error:{code:'INVALID_INPUT',message:<string>}}.",
+      "passes": true
+    },
+    {
+      "id": "cli-input",
+      "area": "CLI and storage",
+      "requirement": "Reject malformed requests, unknown actions and invalid known fields with INVALID_INPUT.",
+      "check": "Try truncated JSON, null, an array, a request without an action and an unknown action. Try a numeric title, a non-string query and a non-object changes value. Verify the error envelope and unchanged store. Unknown request fields may be ignored.",
+      "passes": true
+    },
+    {
+      "id": "store-empty",
+      "area": "CLI and storage",
+      "requirement": "Treat a missing store as an empty database.",
+      "check": "Use a path that has never existed. In separate invocations list returns [] and export returns {version:1,nextId:1,issues:[]}. The first successful add receives I0001.",
+      "passes": true
+    },
+    {
+      "id": "store-persistence",
+      "area": "CLI and storage",
+      "requirement": "Create missing parent directories on mutation and persist JSON across processes.",
+      "check": "Add an issue at a path below two missing directories. Parse the file as JSON. In new processes list, update and export the issue, then delete it and verify the deletion with another list. Also import into a path with missing parents. Add and export at a 255-byte filename and at a deeply nested path supported by the local filesystem.",
+      "passes": true
+    },
+    {
+      "id": "store-atomic",
+      "area": "CLI and storage",
+      "requirement": "Commit mutations by atomic replacement.",
+      "check": "Inspect the add, update, delete and import write paths for a complete replacement file followed by an atomic rename on the same filesystem. On a filesystem supporting open-file replacement, keep the original store open across an update. Verify the old handle still reads the old complete JSON and the path reads the new complete JSON. Terminate a writer before publication and verify competing writers preserve the original issues and allocate distinct consecutive IDs.",
+      "passes": true
+    },
+    {
+      "id": "store-rejections",
+      "area": "CLI and storage",
+      "requirement": "Preserve prior data and the next ID after any rejected operation.",
+      "check": "Save existing bytes and export (including nextId). Submit a rejected add, update, delete and import. Check bytes and export after each failure, then add successfully and verify it receives the saved nextId.",
+      "passes": true
+    },
+    {
+      "id": "store-corruption",
+      "area": "CLI and storage",
+      "requirement": "Report CORRUPT_STORE for invalid preexisting store JSON and preserve it.",
+      "check": "Write truncated JSON to the store. Invoke list, add and a valid import against it. Each must exit 1 with CORRUPT_STORE and leave the original bytes intact.",
+      "passes": true
+    },
+    {
+      "id": "issue-add",
+      "area": "Issues and editing",
+      "requirement": "Return a new issue with the five core fields and their defaults.",
+      "check": "Add {title:'  Draft  '}. Require exactly {id:'I0001',title:'Draft',status:'open',priority:'normal',dependsOn:[]} in a fresh store. Check the same core values after restart.",
+      "passes": true
+    },
+    {
+      "id": "issue-ids",
+      "area": "Issues and editing",
+      "requirement": "Assign increasing, zero-padded I-prefixed IDs and never recycle deleted IDs.",
+      "check": "Add ten issues in separate processes and check I0001 through I0010. Delete I0010, restart and require I0011 on add. Delete all remaining issues, restart and require I0012.",
+      "passes": true
+    },
+    {
+      "id": "issue-title",
+      "area": "Issues and editing",
+      "requirement": "Require a trimmed title of 1 to 120 characters.",
+      "check": "On add and update accept trimmed lengths 1 and 120, including surrounding spaces. Reject empty, whitespace-only, non-string and 121-character titles with INVALID_INPUT. Reject add with no title.",
+      "passes": true
+    },
+    {
+      "id": "issue-enums",
+      "area": "Issues and editing",
+      "requirement": "Support only open, in_progress, done and low, normal, high for the respective fields.",
+      "check": "Round-trip each status and priority on unblocked issues, including explicitly supplied values on add. Reject an out-of-range value or null in either field on add or update with INVALID_INPUT.",
+      "passes": true
+    },
+    {
+      "id": "issue-update",
+      "area": "Issues and editing",
+      "requirement": "Apply partial changes and return the resulting core issue.",
+      "check": "Update title, status, priority and dependsOn together, then change only priority. Verify id and untouched fields persist, the response contains exactly the five core fields, and a later list reflects the edits.",
+      "passes": true
+    },
+    {
+      "id": "issue-delete",
+      "area": "Issues and editing",
+      "requirement": "Remove an existing unreferenced issue and return its ID.",
+      "check": "Delete an issue with no incoming references. Require exactly {deleted:ID}. Check list and export in later processes for its removal.",
+      "passes": true
+    },
+    {
+      "id": "issue-target",
+      "area": "Issues and editing",
+      "requirement": "Return NOT_FOUND for a missing mutation target.",
+      "check": "Update and delete well-formed I0099 on an empty store. Repeat against an ID that was successfully deleted. Require NOT_FOUND in each case.",
+      "passes": true
+    },
+    {
+      "id": "dep-array",
+      "area": "Dependencies",
+      "requirement": "Require a unique array of issue IDs.",
+      "check": "On add and update, accept [] and an array of multiple distinct existing IDs. Try a scalar, null, a non-string entry and an array with the same existing ID twice. Require INVALID_INPUT.",
+      "passes": true
+    },
+    {
+      "id": "dep-missing",
+      "area": "Dependencies",
+      "requirement": "Return NOT_FOUND for a missing referenced issue.",
+      "check": "Add and update using dependsOn:['I0099'] when I0099 is absent. Require NOT_FOUND, and verify no edge or new issue was saved.",
+      "passes": true
+    },
+    {
+      "id": "dep-cycle",
+      "area": "Dependencies",
+      "requirement": "Reject self-dependencies and indirect cycles with DEPENDENCY_CYCLE.",
+      "check": "Attempt a self-edge on an existing issue and a first add depending on its own would-be I0001. Build A <- B <- C, then update A to depend on C. Check DEPENDENCY_CYCLE and the original graph.",
+      "passes": true
+    },
+    {
+      "id": "dep-complete",
+      "area": "Dependencies",
+      "requirement": "Return BLOCKED if a done issue would have any dependency that is not done.",
+      "check": "With one done and one unfinished prerequisite, reject adding a done dependent, completing an existing dependent and attaching the unfinished prerequisite to a done issue. Test open and in_progress blockers. Finish the prerequisites, then successfully complete the dependent.",
+      "passes": true
+    },
+    {
+      "id": "dep-reopen",
+      "area": "Dependencies",
+      "requirement": "Prevent reopening a prerequisite of any done dependent with BLOCKED.",
+      "check": "Complete A and a dependent B. Attempt to change A to both open and in_progress and verify both fail. Reopen B first and verify A can then be reopened if no other done issue depends on A.",
+      "passes": true
+    },
+    {
+      "id": "dep-delete",
+      "area": "Dependencies",
+      "requirement": "Return REFERENCED when another issue depends on the deletion target.",
+      "check": "Try to delete A while B depends on it. Require REFERENCED and unchanged data. Remove the edge by updating B and verify deleting A succeeds.",
+      "passes": true
+    },
+    {
+      "id": "list-order",
+      "area": "Listing",
+      "requirement": "List all issues in ascending ID order when filters are absent.",
+      "check": "Import issues in the order I0010, I0002, I0001 and require list to return I0001, I0002, I0010 with the core fields plus blocked on each.",
+      "passes": true
+    },
+    {
+      "id": "list-blocked",
+      "area": "Listing",
+      "requirement": "Compute blocked as a boolean from current dependency statuses.",
+      "check": "List an issue with no dependencies and one with two dependencies. Check false for the first and true for the second while either dependency is open or in_progress. Complete both prerequisites and check false. Reopen one while the dependent is open and check true.",
+      "passes": true
+    },
+    {
+      "id": "list-filters",
+      "area": "Listing",
+      "requirement": "Apply status, priority and case-insensitive title substring filters conjunctively.",
+      "check": "Create issues covering open/high/'Write Parser', done/high/'Parser tests', open/low/'parser docs' and open/high/'Ship'. Try each filter alone, then combine open, high and 'aRs' and require only 'Write Parser'. An unmatched query returns [].",
+      "passes": true
+    },
+    {
+      "id": "list-invalid",
+      "area": "Listing",
+      "requirement": "Reject invalid list filter values with INVALID_INPUT.",
+      "check": "Call list with an unknown status, an invalid priority and a non-string query in separate requests. Check the error envelope each time.",
+      "passes": true
+    },
+    {
+      "id": "export-shape",
+      "area": "Export and import",
+      "requirement": "Export version 1, the future ID counter and core issues only.",
+      "check": "Add three issues, delete the highest ID and export. Check keys version, nextId and issues, version=1, nextId=4, exactly the five core fields per issue and no computed blocked field.",
+      "passes": true
+    },
+    {
+      "id": "import-replace",
+      "area": "Export and import",
+      "requirement": "Replace the entire store with a valid snapshot and return the imported count.",
+      "check": "Import a valid two-issue snapshot with a forward dependency reference and nextId=20 over unrelated data. Require {imported:2}, removal of old data, preserved graph and I0020 on the next add. Import an empty valid snapshot and require {imported:0}.",
+      "passes": true
+    },
+    {
+      "id": "import-roundtrip",
+      "area": "Export and import",
+      "requirement": "Preserve issues and the future ID counter across export and import.",
+      "check": "Export a store with a deleted ID and a completed prerequisite. Import that data into a different store, compare exported core issues by ID and nextId, then compare the ID allocated by add in both stores.",
+      "passes": true
+    },
+    {
+      "id": "import-shape",
+      "area": "Export and import",
+      "requirement": "Require a version-1 object, a valid future counter and an issues array.",
+      "check": "Try missing data, a non-object, absent required keys, version 2, a string version, non-array issues and malformed entries. Try nextId of 0, a fraction, a string, and a value equal to or below the highest ID. Require INVALID_INPUT and a preserved destination.",
+      "passes": true
+    },
+    {
+      "id": "import-fields",
+      "area": "Export and import",
+      "requirement": "Validate all imported issue fields, ID formats and uniqueness.",
+      "check": "Starting from a valid snapshot, omit each required core field in turn. Try duplicate issue IDs, a malformed ID, empty or overlong title, invalid status or priority, a non-array dependency field and duplicate dependency IDs. Require INVALID_INPUT for each snapshot.",
+      "passes": true
+    },
+    {
+      "id": "import-graph",
+      "area": "Export and import",
+      "requirement": "Validate all references and reject cycles throughout the imported graph.",
+      "check": "Import a graph with a missing dependency and require NOT_FOUND. Try a self-edge and a multi-issue cycle and require DEPENDENCY_CYCLE. Put a valid unrelated issue first and verify the original store survives each rejection.",
+      "passes": true
+    },
+    {
+      "id": "import-done",
+      "area": "Export and import",
+      "requirement": "Enforce the done-dependency invariant before committing the import.",
+      "check": "Try a done issue depending on an open issue, then on an in_progress issue. Require BLOCKED and unchanged destination bytes. Verify the same graph imports successfully when both issues are done.",
+      "passes": true
+    }
+  ]
+}

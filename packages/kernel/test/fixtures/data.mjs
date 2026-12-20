@@ -1,8 +1,10 @@
+import { seal } from "./seal.mjs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export const kernelUrl = new URL("../../dist/index.js", import.meta.url).href;
+export const kernelUrl = new URL("../../dist/diagnostics.js", import.meta.url)
+  .href;
 
 export async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), "intloom-data-"));
@@ -62,5 +64,5 @@ export async function prepared(
     join(directory, "node_modules/fixture-dependency/index.js"),
     `export const label = ${JSON.stringify(version)};\n`,
   );
-  return directory;
+  return seal(directory);
 }

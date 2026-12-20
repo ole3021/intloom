@@ -1,0 +1,39 @@
+{
+  "opaque_id": "4b1ba2b294a8430f",
+  "case_id": "C",
+  "assessable": true,
+  "scores": {
+    "professional": 4,
+    "visual": 4,
+    "usability": 4
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "Selecting another task’s pencil silently discards unsaved changes to the current edit. The previously saved task remains intact.",
+      "evidence": "In app.js:169–183, editMode preserves the draft when reopening the same task. Selecting a different task calls fillDraft(task) immediately. tests/editor.test.mjs:73–100 covers reopening the same task and cancelling."
+    },
+    {
+      "severity": "minor",
+      "description": "The capacity heading leaves users to infer which statuses count toward load.",
+      "evidence": "In evidence/view-01.png, Sam has a 6 h Done task and a 0 / 16 h load. The status rule is explicit in README.md and planner.js:153–159, but the capacity band in index.html:50–64 gives no explanation."
+    },
+    {
+      "severity": "minor",
+      "description": "The unfilled capacity bars are faint on mobile, making their full length harder to judge at a glance.",
+      "evidence": "In evidence/view-02.png, the empty tracks for Alex and Sam have little contrast with the card. styles.css:71–73 and :186 use a pale segmented track at 4 px high. The adjacent hours remain legible."
+    }
+  ],
+  "evidence": [
+    "Objective result from review-input.json: all 19 independent browser checks passed, including creation, combined filters, edit and cancel, completion releasing capacity, reload persistence, and CSV export of the full week with escaped values.",
+    "Desktop visual judgment, evidence/view-01.png: the serif page heading, dark team total and aligned ledger columns establish a clear reading order. Alex’s 28 / 24 h, rust meter and “4 h over capacity” identify both the person and the size of the overload. The save confirmation names the task and week.",
+    "Mobile usability judgment, evidence/view-02.png: at 390 px the capacity cards become comparable rows and each task title sits above its details and actions. The invalid −1 estimate remains visible beside a message giving both bounds. The focus outline is distinct from the error border.",
+    "app.js:97–117 gives row buttons task-specific accessible names and distinguishes an empty week from a filter with no matches. app.js:145–154 associates the error with its field and focuses it. tests/editor.test.mjs:123–169 asserts error focus, unchanged data after an invalid edit, stable weekly loads under filtering, and the actual CSV contents."
+  ],
+  "limitations": [
+    "The browser results and two screenshots came from the supplied session. I inspected the source and authored tests without executing them. The draft-switch finding follows from the event handler.",
+    "One evaluator reviewed one desktop state and one mobile state. Cross-browser rendering and screen-reader behavior were not independently observed."
+  ],
+  "summary": "Weekcraft makes overload easy to locate and quantify, and all supplied functional checks passed. The clearest interaction weakness is losing an unfinished edit when selecting another task."
+}

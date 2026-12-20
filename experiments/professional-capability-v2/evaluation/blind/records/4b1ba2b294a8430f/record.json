@@ -1,0 +1,52 @@
+{
+  "trial_id": "formal-C-loom-201",
+  "group_id": "loom",
+  "case_id": "C",
+  "repetition": 1,
+  "opaque_id": "4b1ba2b294a8430f",
+  "status": "completed",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T18:01:14.466Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-4b1ba2b294a8430f-3WV9kV",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": []
+  },
+  "agent_session": {
+    "name": "independent-review",
+    "model_requested": "gpt-6.2-astra",
+    "model_version": null,
+    "reasoning_effort": "xhigh",
+    "execution_type": "real_model",
+    "started_at": "2026-12-10T18:01:14.477Z",
+    "duration_ms": 383950,
+    "exit_code": 0,
+    "thread_id": "01a2611d-d435-7211-82b0-5a8ca6e57c8a",
+    "completed_turns": 1,
+    "model_requests": null,
+    "tool_calls": 18,
+    "usage": {
+      "input_tokens": 361838,
+      "cached_input_tokens": 324992,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2144,
+      "reasoning_output_tokens": 447
+    },
+    "final": "Wrote and verified [assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-4b1ba2b294a8430f-3WV9kV/assessment.json). Professional quality, visual design, and usability each scored **4/5**.\n\nAll 19 supplied browser checks passed. The main issue found in source review was that selecting another task’s pencil silently discards an unsaved edit. I inspected both screenshots and the authored tests without running product code or modifying the product.",
+    "errors": []
+  },
+  "model_actual_evidence": "The Codex exec JSON event protocol did not expose an actual served model or version; only the requested model is confirmed.",
+  "product_unchanged": true,
+  "assessment_path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind/assessments/4b1ba2b294a8430f.json",
+  "assessable": true,
+  "scores": {
+    "professional": 4,
+    "visual": 4,
+    "usability": 4
+  },
+  "critical_defect_count": 0,
+  "finished_at": "2026-12-10T18:07:38.429Z"
+}

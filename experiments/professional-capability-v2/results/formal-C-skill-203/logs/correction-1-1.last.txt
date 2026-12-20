@@ -1,0 +1,5 @@
+Fixed all three reported defects. Selecting **Edit** again preserves the draft and returns focus to the title. Field borders now measure 3.57:1 against the form and 3.46:1 against the filter strip. Mobile capacity rows give all three tracks equal width and allow balance labels to wrap.
+
+**All 15 regression tests passed on Node.js 26.13.0.** The new test reproduced the draft loss before the fix and verified that saving afterward retains the revised title under the original task ID.
+
+Browser acceptance remains pending in the parent harness. The test results and outstanding interaction and visual checks are recorded in [delivery.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-203/project/delivery.json).

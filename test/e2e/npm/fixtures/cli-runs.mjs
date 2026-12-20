@@ -9,8 +9,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { pathToFileURL } from "node:url";
-import { verifyDeliveredFile } from "./cli-deliveries.mjs";
+import { verifyCliExamples } from "./cli-examples.mjs";
 
 export async function verifyCliRuns({
   cli,
@@ -24,39 +23,13 @@ export async function verifyCliRuns({
   const directory = join(scratch, "cli-runs");
   mkdirSync(directory);
   const scenario = join(directory, "current-scenario.json");
-  const preloader = join(directory, "offline-fetch.mjs");
-  writeFileSync(
-    preloader,
-    `import assert from "node:assert/strict";
-    import {appendFileSync,readFileSync} from "node:fs";
-    const transport=globalThis.fetch;
-    globalThis.fetch=async(input,init)=>{
-      const request=new Request(input,init);
-      if(new URL(request.url).hostname==="127.0.0.1")return transport(input,init);
-      const fixture=JSON.parse(readFileSync(process.env.INTLOOM_CLI_TEST_CASE,"utf8"));
-      if(request.url==="https://wttr.in/?format=j1"){
-        assert.equal(process.env.OPENAI_API_KEY,undefined,"Provider credentials must stay in the CLI host");
-        appendFileSync(fixture.audit,JSON.stringify({kind:"weather"})+"\\n");
-        return Response.json({nearest_area:[{areaName:[{value:"Offline City"}]}],current_condition:[{temp_C:"20",weatherCode:"113"}]});
-      }
-      assert.equal(request.url,"https://api.openai.com/v1/responses","Unexpected network request in offline CLI verification");
-      assert.equal(request.headers.get("authorization"),"Bearer offline-cli-fixture");
-      const body=await request.json();
-      assert.equal(body.model,"gpt-4o");
-       const calls=readFileSync(fixture.audit,"utf8").trim().split("\\n").filter(Boolean).length+1;
-       const next=fixture.responses[calls-1];
-      assert.ok(next,"Unexpected model call");
-      if(next.includes) assert.ok(JSON.stringify(body).includes(next.includes));
-      appendFileSync(fixture.audit,JSON.stringify({kind:"model",call:calls})+"\\n");
-      return Response.json({id:"resp_"+calls,model:body.model,status:"completed",output:[{type:"message",role:"assistant",id:"msg_"+calls,content:[{type:"output_text",text:typeof next.value==="string"?next.value:JSON.stringify(next.value),annotations:[]}]}],usage:{input_tokens:10,output_tokens:5}});
-    };`,
-  );
   const baseEnv = {
     ...env,
     npm_config_prefix: join(directory, "unused-global-prefix"),
     OPENAI_API_KEY: "offline-cli-fixture",
     INTLOOM_CLI_TEST_CASE: scenario,
-    NODE_OPTIONS: `--import=${pathToFileURL(preloader).href}`,
+    INTLOOM_CLI_LANG: "en",
+    NODE_OPTIONS: `--import=${new URL("./offline-fetch.mjs", import.meta.url).href}`,
   };
   const records = [];
   function invoke(args, { input } = {}) {
@@ -100,11 +73,20 @@ export async function verifyCliRuns({
   function invocation(
     name,
     args,
-    { input, responses = [], status = 0, outcomeStatus = 0 } = {},
+    {
+      input,
+      responses = [],
+      status = 0,
+      outcomeStatus = 0,
+      weatherFailure = false,
+    } = {},
   ) {
     const audit = join(directory, `${name}-requests.jsonl`);
     writeFileSync(audit, "");
-    writeFileSync(scenario, JSON.stringify({ responses, audit }));
+    writeFileSync(
+      scenario,
+      JSON.stringify({ responses, audit, weatherFailure }),
+    );
     const command = [
       "run",
       ...args,
@@ -116,7 +98,11 @@ export async function verifyCliRuns({
     const output = checked(command, status, { input });
     assert.equal(output.command, "run");
     if (status === 0)
-      assert.deepEqual(Object.keys(output).sort(), ["command", "runId"]);
+      assert.deepEqual(Object.keys(output).sort(), [
+        "command",
+        "requestId",
+        "runId",
+      ]);
     const result =
       status === 0 ? resultFor(output.runId, outcomeStatus) : undefined;
     const requests = readFileSync(audit, "utf8")
@@ -133,174 +119,16 @@ export async function verifyCliRuns({
   const local = (name) => join(author, name, "dist");
   // Install the offline model transport in the host; --env only configures Code.
   checked(["kernel", "start"]);
-  const nicknameFile = join(directory, "hello-input.json");
-  writeFileSync(nicknameFile, JSON.stringify({ nickname: " CLI Ada " }));
-  const hello = invocation("hello", [
-    local("hello-loom"),
-    "--input-file",
-    nicknameFile,
-  ]);
-  assert.deepEqual(hello.output.result.status, {
-    kind: "ended",
-    reason: "completed",
-  });
-  assert.match(hello.output.result.value, /CLI Ada/);
-  assert.match(hello.output.result.value, /Offline City/);
-  assert.deepEqual(hello.requests, [{ kind: "weather" }]);
-  records.push({
-    result: hello.output.result,
-    kind: "code",
-    source: "local-build",
-    exes: ["code"],
-    input: { nickname: " CLI Ada " },
-  });
-
-  const prompt = "Two ideas for Suzhou.";
-  const suggestion = "Morning: a garden. Afternoon: a gallery.";
-  configure({ default: { id: "openai/gpt-4o" } });
-  const simple = invocation(
-    "simple-agent",
-    [local("trip-planner-simple"), "--input-file", "-"],
-    {
-      input: JSON.stringify({ prompt }),
-      responses: [{ includes: prompt, value: suggestion }],
-    },
+  records.push(
+    ...verifyCliExamples({
+      invocation,
+      checked,
+      configure,
+      local,
+      directory,
+      runtime,
+    }),
   );
-  assert.equal(simple.output.result.value, suggestion);
-  records.push({
-    result: simple.output.result,
-    kind: "agent",
-    source: "local-build",
-    exes: ["agent"],
-  });
-
-  const source = "The team agreed that Ada will confirm the rollout on Friday.";
-  const original = join(directory, "original.txt");
-  const meetingInput = join(directory, "meeting-input.json");
-  const minutes = join(directory, "minutes");
-  mkdirSync(minutes);
-  writeFileSync(original, source);
-  writeFileSync(meetingInput, JSON.stringify({ files: [original] }));
-  const emptyFile = join(directory, "empty-meeting.txt");
-  writeFileSync(emptyFile, "");
-  const emptyMeeting = [
-    local("meeting-notes"),
-    "--input",
-    JSON.stringify({ files: [emptyFile] }),
-  ];
-  configure({});
-  for (const [scenario, args] of [
-    ["trip", [local("trip-planner"), "--input", JSON.stringify({ prompt })]],
-    ["meeting", [local("meeting-notes"), "--input-file", meetingInput]],
-    ["empty-meeting", emptyMeeting],
-  ]) {
-    const { output, requests } = invocation(`missing-model-${scenario}`, args, {
-      status: 1,
-    });
-    assert.deepEqual(output, {
-      command: "run",
-      error: {
-        code: "CLI_ERROR",
-        message: "Missing model configuration: default",
-        details: { missingModels: ["default"] },
-      },
-    });
-    assert.deepEqual(requests, []);
-  }
-  configure({ default: { id: "openai/gpt-4o" } });
-  const retried = invocation("empty-meeting-configured", emptyMeeting);
-  assert.equal(retried.output.result.status.reason, "completed");
-  assert.equal(
-    retried.output.result.value.summary,
-    "The selected file contains no meeting text.",
-  );
-  assert.deepEqual(retried.requests, []);
-  records.push({
-    result: retried.output.result,
-    kind: "workflow",
-    source: "local-build",
-    exes: ["code"],
-    steps: ["prepare"],
-  });
-  const meeting = invocation(
-    "meeting",
-    [
-      local("meeting-notes"),
-      "--input-file",
-      meetingInput,
-      "--work-dir",
-      minutes,
-    ],
-    {
-      responses: [
-        {
-          includes: source,
-          value: {
-            valid: true,
-            type: "action",
-            reason: "The team assigned a follow-up.",
-          },
-        },
-        {
-          includes: source,
-          value: {
-            title: "CLI archive review",
-            bullets: ["Confirm the rollout on Friday."],
-            sections: [
-              {
-                heading: "Actions",
-                points: ["Ada will confirm the rollout on Friday."],
-              },
-            ],
-          },
-        },
-        {
-          includes: "Independently compare",
-          value: { passed: true, issues: [] },
-        },
-      ],
-    },
-  );
-  assert.deepEqual(meeting.output.result.status, {
-    kind: "ended",
-    reason: "completed",
-  });
-  assert.equal(
-    meeting.output.result.value.summary,
-    "- Confirm the rollout on Friday.",
-  );
-  assert.equal(meeting.output.result.workDir, realpathSync(minutes));
-  assert.equal(
-    join(
-      meeting.output.result.workDir,
-      meeting.output.result.value.items[0].path,
-    ),
-    meeting.output.result.files[0].path,
-  );
-  assert.equal(meeting.output.result.files.length, 1);
-  assert.match(
-    readFileSync(meeting.output.result.files[0].path, "utf8"),
-    /Ada will confirm the rollout on Friday/,
-  );
-  await verifyDeliveredFile({
-    cli,
-    dataDir,
-    directory,
-    env: baseEnv,
-    outcome: meeting.output.result,
-  });
-  assert.deepEqual(
-    checked(["result", meeting.output.result.runId]).result.outcome,
-    meeting.output.result,
-  );
-  records.push({
-    result: meeting.output.result,
-    kind: "workflow",
-    source: "local-build",
-    exes: ["code", "agent", "agent", "agent", "code"],
-    steps: ["prepare", "analyze", "draft", "review", "save"],
-  });
-
   checked(["kernel", "stop"]);
   checked([
     "kernel",
@@ -308,15 +136,21 @@ export async function verifyCliRuns({
     "--global-modules-dir",
     join(runtime, "node_modules"),
   ]);
-  const global = invocation("global", [
-    "--package",
-    "@intloom-example/hello-loom",
-    "--global-modules-dir",
-    join(runtime, "node_modules"),
-    "--input",
-    '{"nickname":"Global CLI"}',
-  ]);
+  const global = invocation(
+    "global",
+    [
+      "--package",
+      "@intloom/hello-loom",
+      "--global-modules-dir",
+      join(runtime, "node_modules"),
+      "--input",
+      '{"nickname":"Global CLI"}',
+    ],
+    { weatherFailure: true },
+  );
   assert.match(global.output.result.value, /Global CLI/);
+  assert.doesNotMatch(global.output.result.value, /Offline City/);
+  assert.match(global.output.result.value, /weather.*unavailable/i);
   assert.deepEqual(global.requests, [{ kind: "weather" }]);
   records.push({
     result: global.output.result,
@@ -374,33 +208,22 @@ export async function verifyCliRuns({
     exes: ["code"],
   });
 
-  const invalidJson = invocation(
-    "invalid-json",
-    [local("hello-loom"), "--input", "{"],
-    { status: 2 },
-  );
-  assert.equal(invalidJson.output.result, undefined);
-  const invalidInput = invocation(
-    "invalid-input",
-    [local("hello-loom"), "--input", '{"nickname":" "}'],
-    { outcomeStatus: 1 },
-  );
-  assert.equal(invalidInput.output.result.error.type, "validation");
-  records.push({
-    result: invalidInput.output.result,
-    kind: "code",
-    source: "local-build",
-    exes: [],
-  });
-
-  const controls = join(author, "cli-controls");
-  mkdirSync(join(controls, "src"), { recursive: true });
   const sdk = JSON.parse(
     readFileSync(
       join(author, "node_modules/@intloom/loom-sdk/package.json"),
       "utf8",
     ),
   );
+  const build = (project) => {
+    const result = spawnSync(cli, ["build", project], {
+      cwd: tools,
+      env,
+      encoding: "utf8",
+      timeout: 30_000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+  };
   const thinking = join(author, "cli-thinking");
   mkdirSync(thinking);
   writeFileSync(
@@ -426,18 +249,7 @@ export async function verifyCliRuns({
       return rule + ": " + prompt;
     }});`,
   );
-  const thinkingBuild = spawnSync(cli, ["build", thinking], {
-    cwd: tools,
-    env,
-    encoding: "utf8",
-    timeout: 30_000,
-  });
-  assert.ifError(thinkingBuild.error);
-  assert.equal(
-    thinkingBuild.status,
-    0,
-    thinkingBuild.stdout + thinkingBuild.stderr,
-  );
+  build(thinking);
   configure({ thinkingHigh: { id: "openai/gpt-4o" } });
   const thinkingRun = invocation(
     "thinking-agent",
@@ -462,6 +274,8 @@ export async function verifyCliRuns({
     source: "local-build",
     exes: ["agent"],
   });
+  const controls = join(author, "cli-controls");
+  mkdirSync(join(controls, "src"), { recursive: true });
   writeFileSync(
     join(controls, "package.json"),
     JSON.stringify({
@@ -491,14 +305,7 @@ export async function verifyCliRuns({
       return "Command ended";
     }});`,
   );
-  const built = spawnSync(cli, ["build", controls], {
-    cwd: tools,
-    env,
-    encoding: "utf8",
-    timeout: 30_000,
-  });
-  assert.ifError(built.error);
-  assert.equal(built.status, 0, built.stdout + built.stderr);
+  build(controls);
   const questionRun = checked(
     [
       "run",
@@ -528,11 +335,15 @@ export async function verifyCliRuns({
   assert.ok(question);
   const { questionId } = question;
   const invalidAnswer = checked(["answer", questionId, "true"], 2);
-  assert.ok(invalidAnswer.error.message.includes(questionId));
+  assert.equal(invalidAnswer.error.code, "INPUT_ERROR");
+  assert.equal(invalidAnswer.runId, runId);
+  assert.equal(invalidAnswer.questionId, questionId);
   const deferred = checked(["answer", questionId, "/defer"]);
   assert.equal(deferred.result.question.questionId, questionId);
   assert.equal(deferred.result.question.status, "deferred");
-  assert.match(checked(["kernel", "stop"], 1).error.message, /--force/);
+  assert.deepEqual(checked(["kernel", "stop"], 1).result, {
+    status: "confirmation-required",
+  });
   checked(["answer", questionId, "/true"]);
   const answerOutcome = resultFor(runId);
   assert.deepEqual(answerOutcome.value, { status: "answered", value: true });
@@ -652,7 +463,7 @@ export async function verifyCliRuns({
     readback,
     `import assert from "node:assert/strict";
     import {readFile} from "node:fs/promises";
-    import {startServer} from "@intloom/kernel";
+    import {startServer} from "@intloom/kernel/diagnostics";
     import {runOutcomeSchema} from "@intloom/kernel/protocol";
     const [dataDir,expected]=process.argv.slice(2);
     const records=JSON.parse(await readFile(expected,"utf8"));
@@ -668,7 +479,7 @@ export async function verifyCliRuns({
       if(item.input)assert.deepEqual(run.input,item.input);
       const {entries:exes}=await kernel.listExes({runId:result.runId});
       assert.deepEqual(exes.map(exe=>exe.kind),item.exes);
-      for(const exe of exes){assert.ok(exe.completion);if(exe.kind==="agent")assert.equal(exe.completion.agent.usage.totalTokens,15);}
+      for(const exe of exes){assert.ok(exe.completion);if(exe.kind==="agent")assert.equal(exe.completion.agent.usage.totalTokens,item.tokens ?? 15);}
       if(item.steps)assert.deepEqual(Object.keys(run.workflow.steps),item.steps);
       const history=await kernel.listHistory(result.runId);assert.equal(history.at(-1).type,"finished");
       assert.deepEqual((await kernel.getHistoryEntry(history.at(-1).historyId)).data,run.result);
@@ -684,5 +495,5 @@ export async function verifyCliRuns({
   });
   assert.ifError(persisted.error);
   assert.equal(persisted.status, 0, persisted.stdout + persisted.stderr);
-  return `Installed CLI: submit/exit, answer by ID, detach/cancel, restart and readback passed (${records.length} persisted Runs; offline model/weather responses).`;
+  return `Installed CLI: Hello, simple text, structured itinerary with a tool round, reviewed minutes, submit/exit, answer by ID, detach/cancel, restart and readback passed (${records.length} persisted Runs; offline model/weather responses).`;
 }

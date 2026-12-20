@@ -1,3 +1,4 @@
+import { seal } from "./fixtures/seal.mjs";
 import assert from "node:assert/strict";
 import { readFile, stat, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -51,12 +52,16 @@ test("concurrent Runs have distinct processes and cancellation does not stop a s
 test("loading errors retain the preparing Run without recording an EXE", {
   timeout: 20_000,
 }, async (t) => {
-  const { kernel, start, directory } = await runtimeFixture(t);
+  const { kernel, directory } = await runtimeFixture(t);
   await writeFile(
     join(directory, "main.js"),
-    'throw new Error("module binding failure");',
+    'if(process.send)throw new Error("module binding failure");export default {kind:"code",fn(){}}',
   );
-  const { runId } = await start();
+  await seal(directory);
+  const { runId } = await kernel.startRun({
+    loom: (await kernel.loadLoom({ directory })).loom,
+    input: {},
+  });
   const result = await kernel.waitRun(runId);
   assert.equal(result.runId, runId);
   assert.equal(result.execution.status, "failed");
@@ -252,9 +257,15 @@ test("request failures precede Runs, invalid business input has no EXE, and raw 
   const failure = (await kernel.waitRun(rejected.runId)).execution;
   assert.equal(failure.error.type, "validation");
   assert.deepEqual(failure.error.details.issues[0].path, ["prompt"]);
-  assert.equal((await kernel.listExes(rejected)).entries.length, 0);
+  assert.equal(
+    (await kernel.listExes({ runId: rejected.runId })).entries.length,
+    0,
+  );
   const invoked = await start({ prompt: "ok" });
   const result = await kernel.waitRun(invoked.runId);
   assert.equal(result.execution.error.details.stage, "raw-output");
-  assert.equal((await kernel.listExes(invoked)).entries.length, 1);
+  assert.equal(
+    (await kernel.listExes({ runId: invoked.runId })).entries.length,
+    1,
+  );
 });

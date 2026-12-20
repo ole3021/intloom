@@ -1,0 +1,18 @@
+{
+  "name": "v2-evolution-v110-consumer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@professional-v2/parallel-agent-engineering-original": "file:archives/professional-v2-parallel-agent-engineering-original-1.1.0.tgz",
+    "@professional-v2/parallel-agent-engineering-skill": "file:archives/professional-v2-parallel-agent-engineering-skill-1.1.0.tgz",
+    "@professional-v2/parallel-agent-engineering-loom": "file:archives/professional-v2-parallel-agent-engineering-loom-1.1.0.tgz",
+    "@intloom/cli": "file:archives/intloom-cli-0.6.0.tgz"
+  },
+  "overrides": {
+    "@intloom/loom-sdk": "file:archives/intloom-loom-sdk-0.6.0.tgz",
+    "@intloom/compiler": "file:archives/intloom-compiler-0.6.0.tgz",
+    "@intloom/kernel": "file:archives/intloom-kernel-0.6.0.tgz",
+    "@intloom/cli": "file:archives/intloom-cli-0.6.0.tgz"
+  }
+}

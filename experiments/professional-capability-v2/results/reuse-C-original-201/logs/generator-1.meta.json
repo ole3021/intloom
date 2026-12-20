@@ -1,0 +1,23 @@
+{
+  "name": "generator-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:08:07.405Z",
+  "duration_ms": 670792,
+  "exit_code": 0,
+  "thread_id": "01a260ed-32e5-7c92-8aac-33d975172862",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 29,
+  "usage": {
+    "input_tokens": 688025,
+    "cached_input_tokens": 668160,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 29890,
+    "reasoning_output_tokens": 8152
+  },
+  "final": "Implemented **Field Notes**, a dependency-free weekly editorial desk with persistent assignments, capacity tracking, combined filters, and CSV export.\n\n**Duplicate week** copies every assignment in the selected week, including hidden and completed work. Each copy receives a fresh ID and planned status. Existing assignments are preserved, the desk advances to the next ISO week, and filters clear.\n\nRun `npm start` from the project directory. The [README](./README.md) covers setup and the editorial workflow.\n\n**All 18 regression tests passed on Node.js 26.13.0**, including `2026-W53` → `2027-W01`, repeated duplication, empty weeks, and persistence across processes.\n\nThe sandbox blocked a live HTTP check with `EPERM`. Direct static-server response tests passed. Desktop and 390px browser interaction checks remain with the parent harness.",
+  "errors": []
+}

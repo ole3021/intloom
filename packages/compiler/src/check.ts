@@ -1,14 +1,15 @@
-import type { CheckOptions, CheckResult } from "./contracts.ts";
-import { prepare } from "./prepare.ts";
+import type { CheckResult } from "./contracts.ts";
+import { argumentIssues, prepare } from "./prepare.ts";
+
+export function check(projectDir: string): Promise<CheckResult>;
 export async function check(
   projectDir: string,
-  _options?: CheckOptions,
+  ...extra: unknown[]
 ): Promise<CheckResult> {
-  const result = await prepare(
-    projectDir,
-    async () => ({ passed: true }) as const,
-  );
+  const issues = argumentIssues(projectDir, extra[0]);
+  if (issues) return { passed: false, issues };
+  const result = await prepare(projectDir, "check");
   return "issues" in result
     ? { passed: false, issues: result.issues }
-    : result.value;
+    : { passed: true, ...(result.warnings && { warnings: result.warnings }) };
 }

@@ -1,8 +1,8 @@
 # Intloom website
 
-The Rspress site serves the English and Chinese homepage and Loom catalog. Both link to the current English documentation.
+Rspress serves the homepage, Loom catalog and documentation in English and Chinese. Chinese routes start with `/zh/`.
 
-From the repository root:
+Run these commands from the repository root.
 
 ```sh
 bun run --cwd apps/site dev
@@ -11,9 +11,23 @@ bun run --cwd apps/site test
 bun run --cwd apps/site preview
 ```
 
-- **Homepage** — `content/home.ts` holds bilingual product copy. The CLI section shows how to install and run Looms with the published CLI, with separate links for the development checkout and its CLI guide. `src/home/packet-loom.ts` renders the Hero animation; homepage layout and responsive styles live in `src/styles/home*.css`.
-- **Documentation** — edit the repository's `docs/` Markdown. Rspress renders these files, the linked package READMEs, CLI guide and example guides, and builds navigation and full-text search. The site exposes these sources through `config/docs.ts`.
-- **Loom catalog** — edit `data/looms.yaml`. Each record has a stable ID, entry kind, guide link and bilingual descriptions of its purpose, input and output. The site validates the YAML during compilation.
-- **Theme** — `src/components/site-header.tsx` supplies the navigation and search entry on every page. The shared header, search panel and documentation reading styles live in `src/styles/header.css`, `search.css` and `docs.css`; `tokens.css` owns shared colors, type and spacing.
+## Where to edit
 
-The test command builds the site and checks its generated routes, links, search indexes and catalog. To build alone, run `bun run --cwd apps/site build`. The build writes static assets to `dist/`. Cloudflare deployment CI is paused.
+- **Homepage** — `content/home.ts` holds bilingual copy and CLI commands. The hero previews Hello Loom through `npx`. The CLI section pairs installation instructions with two ways to run Meeting Notes. Hover over or select a mode description to switch the terminal view. The controls above the terminal select the same modes. The command preview uses the npm package name and passes a transcript from the current directory with `--file`. It assumes a compatible Meeting Notes build and a configured model. The CLI version label comes from its manifest. Verify both npm releases together before removing the preview notice.
+- **Components** — `src/home/` owns the capability panels, diagrams, CLI demo and Studio splash screen. The hero animation lives in `packet-loom.ts`. Shared layout, header, typography and link styles live in `src/styles/`.
+- **Loom catalog** — `data/looms.yaml` defines the components used by each listing, its model requirement, input, output and guide. List each component type once, including Skills and Code tools. At build time `config/catalog.ts` reads `examples/<id>/package.json` and requires an `@intloom/` name and `private: false`. The URL stores the query in `q` and the open entry in the fragment.
+- **Search** — `config/search.ts` maps the custom pages to Rspress index entries in each language. Keep section IDs stable across languages. The catalog search and site index use the same descriptions from `content/catalog.ts`. Add new data files to `indexInputs` in `rspress.config.ts` so cached builds update the search index URL.
+- **Documentation** — `config/docs.ts` reads the repository’s `docs/` Markdown and the CLI, example and package READMEs. Update the matching file under `i18n/zh/` with each source change. Keep code blocks identical, use explicit heading IDs such as `{#run-a-loom}` to match English anchors, and link to translated pages with absolute paths starting with `/zh/`. The sidebar in `src/components/docs-sidebar.tsx` keeps the current group open and tracks manual toggles separately.
+
+## Verification
+
+`test` rebuilds the site and checks generated routes, links, search targets, catalog content, homepage commands and the translated guides’ heading IDs and code examples. To build only, run `bun run --cwd apps/site build`. Static assets go to `dist/`.
+
+Run the browser suite separately. It rebuilds the site and starts a local preview for the tests. Install Playwright’s Chromium once, or set `CHROMIUM_EXECUTABLE_PATH` to a compatible browser executable and skip the first command.
+
+```sh
+bun run --cwd apps/site playwright-core install chromium
+bun run --cwd apps/site test:browser
+```
+
+The browser suite covers search, keyboard focus, language changes, sidebar state, catalog history, mobile navigation, motion preferences and clipboard behavior. It simulates clipboard responses and never runs the commands shown on the site.

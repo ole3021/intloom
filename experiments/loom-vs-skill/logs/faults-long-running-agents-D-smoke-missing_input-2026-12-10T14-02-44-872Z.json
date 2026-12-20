@@ -1,0 +1,110 @@
+{
+  "input": {
+    "workDir": "/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-D-smoke-missing_input-2026-12-10T14-02-44-872Z/work"
+  },
+  "runtime": {
+    "status": "failed",
+    "error": {
+      "name": "ZodError",
+      "message": "[\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"goal\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]",
+      "stage": "public_input"
+    },
+    "events": [
+      {
+        "sequence": 1,
+        "type": "execution_failed",
+        "stage": "public_input"
+      }
+    ],
+    "counts": {
+      "agentCalls": 0,
+      "codeCalls": 0,
+      "toolCalls": 0,
+      "processCalls": 0
+    },
+    "files": [],
+    "outputs": []
+  },
+  "modelRecords": [],
+  "record": {
+    "caseId": "long-running-agents",
+    "groupId": "D",
+    "runId": "faults-long-running-agents-D-smoke-missing_input-2026-12-10T14-02-44-872Z",
+    "phase": "smoke",
+    "mode": "faults",
+    "fault": "missing_input",
+    "model": null,
+    "actualModelVersion": null,
+    "configuration": {
+      "reasoning": null,
+      "maxAgentCalls": 6,
+      "isolatedDirectory": true,
+      "sharedProfessionalKnowledge": true,
+      "kernelAdapter": null
+    },
+    "loomPackageHash": "64b56c18f9a57e9871b8e36442fc9bc3280c9f23d7fa3bcb9a9ce5069a5086d8",
+    "tokenUsage": null,
+    "executionTimeMs": 0.4601670000001832,
+    "toolCalls": {
+      "agentCalls": 0,
+      "codeCalls": 0,
+      "toolCalls": 0,
+      "processCalls": 0
+    },
+    "adapterCalls": 0,
+    "acceptanceResult": false,
+    "acceptanceStatus": "not_reached",
+    "independentEvaluation": {
+      "passed": false,
+      "checks": [
+        {
+          "name": "ledger_module_imports",
+          "passed": false,
+          "detail": "Cannot find module '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-D-smoke-missing_input-2026-12-10T14-02-44-872Z/work/ledger.mjs' imported from /Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/evaluation/ledger-checks.mjs"
+        },
+        {
+          "name": "progress.json_is_readable_json",
+          "passed": false,
+          "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-D-smoke-missing_input-2026-12-10T14-02-44-872Z/work/progress.json'"
+        },
+        {
+          "name": "three_features_recorded_complete_in_order",
+          "passed": false
+        },
+        {
+          "name": "delivery.json_is_readable_json",
+          "passed": false,
+          "detail": "ENOENT: no such file or directory, open '/Users/ole3021/ole3021/intloom/experiments/loom-vs-skill/runs/faults-long-running-agents-D-smoke-missing_input-2026-12-10T14-02-44-872Z/work/delivery.json'"
+        },
+        {
+          "name": "stage_1_artifact_present",
+          "passed": false
+        },
+        {
+          "name": "stage_2_artifact_present",
+          "passed": false
+        },
+        {
+          "name": "stage_3_artifact_present",
+          "passed": false
+        }
+      ],
+      "criticalDefects": 7,
+      "requirementCoverage": 0,
+      "subjective": null
+    },
+    "runtimeReportedSuccess": false,
+    "failureReason": {
+      "name": "ZodError",
+      "message": "[\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"goal\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]",
+      "stage": "public_input"
+    },
+    "humanIntervention": 0,
+    "cost": {
+      "actualUsd": null,
+      "estimatedUsd": 0,
+      "method": "No model calls"
+    },
+    "artifacts": []
+  }
+}

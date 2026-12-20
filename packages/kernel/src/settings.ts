@@ -1,4 +1,16 @@
-import type { AgentDefinition } from "@intloom/loom-sdk/framework";
+export { modelPurpose } from "@intloom/loom-sdk/framework";
+import { isDeepStrictEqual } from "node:util";
+import { projectConfigSchema } from "./installations/project.ts";
+import { readConfig, writeConfig } from "./persistence/config.ts";
+import type { ProviderStore } from "./providers/store.ts";
+import { purposeSchema } from "@intloom/loom-sdk/framework";
+import {
+  modelRefSchema,
+  type ModelRef,
+  type Model,
+  type ProviderConnection,
+  type ProviderInfo,
+} from "./providers/contracts.ts";
 import { z } from "zod";
 import { LoomError } from "./errors.ts";
 import {
@@ -8,58 +20,42 @@ import {
   type NpmLoomBinding,
   type LoomBinding,
 } from "./installations/contracts.ts";
-import { loomDataKey, resolveWorkDirectory } from "./paths.ts";
+import {
+  loomDataKey,
+  resolveWorkDirectory,
+  settingsFile,
+  projectConfigFile,
+} from "./paths.ts";
 
-const llmModelSchema = z.strictObject({
-  id: z.string().trim().min(1),
-  capabilities: z
-    .strictObject({
-      json: z.boolean().optional(),
-      tools: z.boolean().optional(),
-      toolsWithJson: z.boolean().optional(),
-    })
-    .optional(),
-});
-export type LlmModel = z.infer<typeof llmModelSchema>;
+import {
+  settingsScopeSchema,
+  canonicalPurpose,
+  selectPurpose,
+  type LlmModel,
+  type ModelSelection,
+  modelSettingsSchema,
+  loomSettingsSchema,
+  type LoomSettings,
+  type SettingsScope,
+  type ModelSettings,
+  type ModelPurpose,
+  type RecordedModelPurpose,
+  type EffectiveModels,
+} from "./protocol/settings.ts";
+export {
+  modelSettingsSchema,
+  settingsScopeSchema,
+  type LlmModel,
+  type ModelSettings,
+  type ModelPurpose,
+  type RecordedModelPurpose,
+  type LoomSettings,
+  type SettingsScope,
+  type EffectiveModels,
+  type WorkDirectoryChoice,
+} from "./protocol/settings.ts";
 
-export const modelSettingsSchema = z.strictObject({
-  default: llmModelSchema.optional(),
-  thinkingLow: llmModelSchema.optional(),
-  thinkingMedium: llmModelSchema.optional(),
-  thinkingHigh: llmModelSchema.optional(),
-});
-const loomSettingsSchema = modelSettingsSchema.extend({
-  workDir: z.string().min(1).optional(),
-});
-export type ModelSettings = z.infer<typeof modelSettingsSchema>;
-export type ModelPurpose = keyof ModelSettings;
-export type LoomSettings = z.infer<typeof loomSettingsSchema>;
 type SelectedLoom = LocalLoomBinding | NpmLoomBinding;
-export const settingsScopeSchema = z.discriminatedUnion("scope", [
-  z.strictObject({ scope: z.literal("global") }),
-  z.strictObject({
-    scope: z.literal("project"),
-    projectDir: z.string().min(1),
-  }),
-  z.strictObject({
-    scope: z.literal("loom"),
-    loom: z.union([localLoomBindingSchema, npmLoomBindingSchema]),
-  }),
-]);
-export type SettingsScope = z.infer<typeof settingsScopeSchema>;
-
-export type EffectiveModels = Partial<
-  Record<
-    ModelPurpose,
-    {
-      readonly model: LlmModel;
-      readonly source: SettingsScope["scope"] | "host";
-    }
-  >
->;
-export type WorkDirectoryChoice =
-  | { readonly source: "project" | "request" | "loom"; readonly path: string }
-  | { readonly source: "required" | "run" };
 
 export function scopeForLoom(loom: LoomBinding): SettingsScope {
   if ("projectDir" in loom && loom.projectDir)
@@ -69,10 +65,24 @@ export function scopeForLoom(loom: LoomBinding): SettingsScope {
     : { scope: "loom", loom };
 }
 
+export type ResolvedModel =
+  | LlmModel
+  | (Model & {
+      connection: ProviderConnection;
+      ref: ModelRef;
+      catalogStatus?: ProviderInfo["catalogStatus"];
+    });
+export type ExecutionModels = Partial<
+  Record<RecordedModelPurpose, ResolvedModel>
+>;
+
 export async function resolveSettings(
   settings: ServerSettings,
   scope: SettingsScope,
+  providers: ProviderStore,
   host: ModelSettings = {},
+  execute?: readonly RecordedModelPurpose[],
+  deferEffort = false,
 ) {
   const global = await settings.getGlobalSettings();
   let local: LoomSettings = {};
@@ -80,8 +90,17 @@ export async function resolveSettings(
     local = await settings.getProjectSettings(scope.projectDir);
   if (scope.scope === "loom")
     local = await settings.getLoomSettings(scope.loom);
-  const models: ModelSettings = {};
+  const models: ExecutionModels = {};
   const effectiveModels: EffectiveModels = {};
+  const resolveModel = providers.createModelResolver(execute !== undefined);
+  const winning = new Map<
+    ReturnType<typeof canonicalPurpose>,
+    {
+      purpose: RecordedModelPurpose;
+      model: ModelSelection;
+      source: SettingsScope["scope"] | "host";
+    }
+  >();
   for (const [source, layer] of [
     ["global", global],
     [scope.scope, local],
@@ -89,28 +108,40 @@ export async function resolveSettings(
   ] as const) {
     for (const purpose of modelSettingsSchema.keyof().options) {
       const model = layer[purpose];
-      if (model) {
-        models[purpose] = model;
-        effectiveModels[purpose] = { model, source };
-      }
+      if (!model) continue;
+      winning.set(canonicalPurpose(purpose), { purpose, model, source });
+    }
+  }
+  for (const { purpose, model, source } of winning.values())
+    effectiveModels[purpose] = { model, source };
+  for (const requested of execute ?? modelSettingsSchema.keyof().options) {
+    const purpose = selectPurpose(requested, effectiveModels);
+    const binding = effectiveModels[purpose];
+    if (!binding || binding.issue) continue;
+    const key = canonicalPurpose(purpose);
+    try {
+      const { model } = binding;
+      const resolved =
+        models[key] ??
+        ("model" in model ? await resolveModel(model, deferEffort) : model);
+      models[key] = resolved;
+      models[canonicalPurpose(requested)] = resolved;
+    } catch (error) {
+      if (execute || !(error instanceof LoomError)) throw error;
+      const status = error.details?.catalogStatus;
+      effectiveModels[purpose] = {
+        ...binding,
+        issue: error.message,
+        ...((status === "synced" || status === "stale") && {
+          catalogStatus: status,
+        }),
+      };
     }
   }
   return { models, effectiveModels, workDir: local.workDir };
 }
 
-const thinkingModels = {
-  low: "thinkingLow",
-  medium: "thinkingMedium",
-  high: "thinkingHigh",
-} as const;
-
-export function modelPurpose(
-  thinking: AgentDefinition["thinking"],
-): ModelPurpose {
-  return thinking === undefined ? "default" : thinkingModels[thinking];
-}
-
-export function missingModelsError(missingModels: ModelPurpose[]) {
+export function missingModelsError(missingModels: RecordedModelPurpose[]) {
   return new LoomError(
     "validation",
     `Missing model configuration: ${missingModels.join(", ")}`,
@@ -122,6 +153,11 @@ export function missingModelsError(missingModels: ModelPurpose[]) {
 }
 
 export interface ServerSettings {
+  setModel(
+    scope: SettingsScope,
+    purpose: ModelPurpose,
+    model: ModelRef | null,
+  ): Promise<void>;
   getGlobalSettings(): Promise<ModelSettings>;
   setGlobalSettings(settings: ModelSettings): Promise<void>;
   getProjectSettings(projectDir: string): Promise<ModelSettings>;
@@ -133,44 +169,140 @@ export interface ServerSettings {
   setLoomSettings(loom: SelectedLoom, settings: LoomSettings): Promise<void>;
 }
 
+const globalFile = z.strictObject({
+  schemaVersion: z.literal(1),
+  models: modelSettingsSchema.optional(),
+});
+const localFile = globalFile.extend({ workDir: z.string().min(1).optional() });
+
 export function serverSettings(
   dataDir: string,
-  read: (owner: string) => LoomSettings,
-  replace: (owner: string, value: LoomSettings) => void,
+  providers: ProviderStore,
+  ensureOpen: () => void,
+  legacy: (owner: string) => unknown,
+  retire: (owner: string) => void,
 ): ServerSettings {
-  async function projectKey(directory: string) {
-    return `project:${await resolveWorkDirectory(directory, dataDir)}`;
+  function snapshot(scope: SettingsScope) {
+    ensureOpen();
+    if (scope.scope === "project") {
+      const owner = `project:${scope.projectDir}`;
+      const file = projectConfigFile(scope.projectDir);
+      const { models, ...project } = readConfig(file, projectConfigSchema) ?? {
+        schemaVersion: "0.6" as const,
+        looms: {},
+      };
+      return {
+        file,
+        owner,
+        header: project,
+        settings: models ?? modelSettingsSchema.parse(legacy(owner) ?? {}),
+      };
+    }
+    let key: string | undefined;
+    if (scope.scope === "loom") {
+      const loom = z
+        .union([localLoomBindingSchema, npmLoomBindingSchema])
+        .parse(scope.loom);
+      if ("projectDir" in loom && loom.projectDir !== undefined)
+        throw new LoomError(
+          "validation",
+          "A project Loom uses project settings",
+        );
+      key = loomDataKey(loom);
+    }
+    const owner = key ? `loom:${key}` : "global";
+    const file = settingsFile(dataDir, key);
+    const saved =
+      scope.scope === "global"
+        ? readConfig(file, globalFile)
+        : readConfig(file, localFile);
+    const settings: LoomSettings = saved
+      ? {
+          ...saved.models,
+          ...("workDir" in saved &&
+            typeof saved.workDir === "string" && { workDir: saved.workDir }),
+        }
+      : (scope.scope === "global"
+          ? modelSettingsSchema
+          : loomSettingsSchema
+        ).parse(legacy(owner) ?? {});
+    return { owner, file, header: { schemaVersion: 1 }, settings };
   }
-  function loomKey(selection: SelectedLoom) {
-    const loom = z
-      .union([localLoomBindingSchema, npmLoomBindingSchema])
-      .parse(selection);
-    if ("projectDir" in loom && loom.projectDir !== undefined)
-      throw new LoomError("validation", "A project Loom uses project settings");
-    return `loom:${loomDataKey(loom)}`;
+
+  function write(current: ReturnType<typeof snapshot>, settings: LoomSettings) {
+    const { workDir, ...models } = settings;
+    writeConfig(current.file, {
+      ...current.header,
+      ...(Object.keys(models).length && { models }),
+      ...(workDir && { workDir }),
+    });
+    retire(current.owner);
   }
+
+  async function project(directory: string): Promise<SettingsScope> {
+    return {
+      scope: "project",
+      projectDir: await resolveWorkDirectory(directory, dataDir),
+    };
+  }
+
+  async function replace(scope: SettingsScope, next: LoomSettings) {
+    const previous = snapshot(scope);
+    const resolveModel = providers.createModelResolver();
+    const value: LoomSettings =
+      scope.scope === "loom"
+        ? loomSettingsSchema.parse(next)
+        : modelSettingsSchema.parse(next);
+    if (scope.scope === "loom" && next.workDir !== undefined)
+      value.workDir = await resolveWorkDirectory(next.workDir, dataDir);
+    for (const purpose of modelSettingsSchema.keyof().options) {
+      const m = value[purpose];
+      if (
+        m &&
+        "model" in m &&
+        !isDeepStrictEqual(m, previous.settings[purpose])
+      )
+        await resolveModel(m);
+    }
+    if (!isDeepStrictEqual(previous, snapshot(scope)))
+      throw new LoomError(
+        "validation",
+        "Settings changed. Reload and try again.",
+      );
+    write(previous, value);
+  }
+  const global = { scope: "global" } as const;
   return {
+    async setModel(raw, requested, selection) {
+      const target = settingsScopeSchema.parse(raw);
+      const purpose = purposeSchema.parse(requested);
+      const model = modelRefSchema.nullable().parse(selection);
+      const scope =
+        target.scope === "project" ? await project(target.projectDir) : target;
+      if (model) await providers.createModelResolver()(model);
+      const current = snapshot(scope);
+      const next = { ...current.settings };
+      delete next[purpose];
+      if (model) next[purpose] = model;
+      write(current, next);
+    },
     async getGlobalSettings() {
-      return read("global");
+      return snapshot(global).settings;
     },
     async setGlobalSettings(settings) {
-      replace("global", modelSettingsSchema.parse(settings));
-    },
-    async getProjectSettings(directory) {
-      return read(await projectKey(directory));
-    },
-    async setProjectSettings(directory, settings) {
-      replace(await projectKey(directory), modelSettingsSchema.parse(settings));
+      await replace(global, settings);
     },
     async getLoomSettings(loom) {
-      return read(loomKey(loom));
+      return snapshot({ scope: "loom", loom }).settings;
     },
     async setLoomSettings(loom, settings) {
-      const key = loomKey(loom);
-      const value = loomSettingsSchema.parse(settings);
-      if (value.workDir !== undefined)
-        value.workDir = await resolveWorkDirectory(value.workDir, dataDir);
-      replace(key, value);
+      await replace({ scope: "loom", loom }, settings);
+    },
+    async getProjectSettings(directory) {
+      return snapshot(await project(directory)).settings;
+    },
+    async setProjectSettings(directory, settings) {
+      await replace(await project(directory), settings);
     },
   };
 }

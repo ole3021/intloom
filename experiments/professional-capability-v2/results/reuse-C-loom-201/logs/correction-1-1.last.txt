@@ -1,0 +1,5 @@
+Fixed both reported issues. All three mobile capacity meters now use the same track width, with room for availability and overload messages to wrap. The estimated-hours field now shows `2.5` as a valid example.
+
+All 15 regression tests passed on Node.js 26.13.0. The updated test caught the original `0` placeholder before the fix.
+
+[delivery.json](./delivery.json) records the checks still awaiting the parent browser: the 390px overload layout, editing and cancelling, invalid submissions, deletion, filtered capacity and CSV download, and year-end duplication into an occupied week followed by reload and a second duplication.

@@ -12,16 +12,19 @@
 .site-header nav {
   display: flex;
 }
-.site-header :is(a, button) {
+.site-header > :is(.site-brand, button) {
   display: inline-flex;
   justify-content: center;
   align-items: center;
   gap: 0.3em;
+  text-decoration: none;
+}
+.site-header > :is(a, button),
+.site-header nav a {
   padding-inline: clamp(5px, 1vw, 15px);
   color: var(--site-color-muted);
   border: 0;
   border-right: 1px solid var(--site-color-border);
-  text-decoration: none;
   white-space: nowrap;
   font: inherit;
 }
@@ -39,21 +42,14 @@
   border: 0;
   border-inline: 1px solid var(--site-color-border);
 }
-.terminal-link .external-arrow {
-  align-self: center;
+.site-header .rp-search-button:hover {
   color: var(--site-color-accent);
 }
-.site-header .terminal-link > [aria-hidden="true"],
-.site-header :is(a, .rp-search-button):hover {
-  color: var(--site-color-accent);
-}
-.site-header [aria-current] .nav-label {
-  text-decoration: underline solid var(--site-color-accent) 1px;
-  text-underline-offset: 1px;
-  text-decoration-skip-ink: none;
+.site-header nav [aria-current] {
+  background: var(--site-color-surface);
 }
 .site-header .language-switch {
-  min-inline-size: 44px;
+  min-inline-size: var(--site-control-size);
   gap: 0;
   background: transparent;
   cursor: pointer;
@@ -78,12 +74,12 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) 4.5rem 5.5rem;
     grid-template-rows: repeat(2, 1fr);
-    font-size: 0.8125rem;
   }
   .site-header nav {
     grid-column: 2 / -1;
   }
-  .site-header a {
+  .site-header > a,
+  .site-header nav a {
     padding-inline: clamp(4px, 1.5vw, 8px);
   }
   .site-header nav a {
@@ -108,7 +104,7 @@
     height: auto;
     clip-path: none;
   }
-  .site-header > :nth-child(n + 3) {
+  .site-header > :is(button, a:last-child) {
     border-top: 1px solid var(--site-color-border);
   }
 }

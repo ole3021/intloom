@@ -1,0 +1,23 @@
+{
+  "name": "generator-1",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:06:57.643Z",
+  "duration_ms": 686903,
+  "exit_code": 0,
+  "thread_id": "01a260ec-2265-7562-8030-d1ec33249d97",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 27,
+  "usage": {
+    "input_tokens": 971901,
+    "cached_input_tokens": 939392,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 28662,
+    "reasoning_output_tokens": 6332
+  },
+  "final": "Implemented Weekcraft in the supplied workspace. It opens with an empty plan for `2026-W50` and supports persistent task editing, combined filters, individual overload indicators, and weekly CSV export. Capacity and exports include all tasks in scope for the selected week, regardless of display filters.\n\nRun `npm start` and open `http://127.0.0.1:8080`. The [README](</var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-201/project/README.md>) covers serving, storage, and testing.\n\n**All 17 regression tests passed on Node.js 26.13.0.** The sandbox blocked loopback listening, so HTTP routes were tested in-process. Live browser interactions and desktop and 390px layout verification remain with the parent harness.",
+  "errors": []
+}

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 import {
   type CodeFn,
@@ -6,13 +7,13 @@ import {
   type ReadIssue,
   type LoomSchema,
   loomInputSchema,
+  describeBoundDefinition,
   readDefinition,
   readEntryTransform,
   readSchema,
 } from "@intloom/loom-sdk/framework";
-import { z } from "zod";
 import { LoomError } from "../errors.ts";
-import type { LoomInputDescription } from "../installations/contracts.ts";
+
 import { assertJsonValue } from "../persistence/json.ts";
 import type { ExecResult, ExeMetadata } from "./contracts.ts";
 import type { executionContext } from "./context.ts";
@@ -62,7 +63,7 @@ export async function transformEntryInput(
   });
 }
 
-export async function prepareCall(
+async function loadDefinition(
   binding: Pick<RunProcessBinding, "entry" | "inputSchema">,
 ) {
   const namespace = await import(pathToFileURL(binding.entry.module).href);
@@ -94,18 +95,22 @@ export async function prepareCall(
   return { entry, inputSchema: schema.value };
 }
 
-export function describeInput(
-  schema: LoomSchema,
-  kind: LoomInputDescription["kind"],
-): LoomInputDescription {
-  try {
-    const description = z.toJSONSchema(schema, { io: "input" });
-    const parsed = z.record(z.string(), z.json()).safeParse(description);
-    if (parsed.success) return { kind, schema: parsed.data };
-  } catch {
-    // Some Zod effects have no JSON Schema representation. The executable schema remains authoritative.
-  }
-  return { kind };
+export async function prepareCall(binding: RunProcessBinding) {
+  const loaded = await loadDefinition(binding);
+  const actual = describeBoundDefinition(
+    loaded.entry,
+    binding.inputSchema ? loaded.inputSchema : undefined,
+    binding.definition,
+  );
+  if (
+    !isDeepStrictEqual(binding.definition, actual.definition) ||
+    !isDeepStrictEqual(binding.tools, actual.tools)
+  )
+    throw new LoomError(
+      "load",
+      "The executing Loom definition does not match its build",
+    );
+  return loaded;
 }
 
 export async function parseBoundary(
@@ -161,6 +166,37 @@ export function validateData(
   }
 }
 
+export async function deliverEntry(
+  entry: Extract<ReturnType<typeof readDefinition>, { ok: true }>["entry"],
+  input: JsonValue,
+  exeId: string,
+  completion: ExecResult,
+  signal: AbortSignal,
+  peer: Peer,
+): Promise<ExecResult> {
+  const transform = entry?.toEntryOutput;
+  if (!transform || completion.result.status !== "succeeded") return completion;
+  await peer.request("exe.complete", { exeId, completion });
+  return captureExecResult(completion.metadata, signal, () =>
+    observeBoundary(peer, "entry.output.transform", async () => {
+      try {
+        const value = await transform(completion.value, input);
+        if (value !== undefined) validateData(value, "output");
+        return value;
+      } catch (cause) {
+        throw new LoomError(
+          cause instanceof LoomError ? cause.type : "execution",
+          "toEntryOutput failed",
+          {
+            cause,
+            details: { stage: "entry.output.transform" },
+          },
+        );
+      }
+    }),
+  );
+}
+
 export async function callCode(
   binding: RunProcessBinding,
   peer: Peer,
@@ -169,6 +205,7 @@ export async function callCode(
     input: JsonValue,
     publicInput?: JsonValue,
   ) => Promise<{
+    exeId: string;
     input: JsonValue;
     execution: ReturnType<typeof executionContext>;
     metadata: ExeMetadata;
@@ -190,17 +227,25 @@ export async function callCode(
   );
   signal.throwIfAborted();
   const validated = await validateBoundaryData(peer, parsed, "input");
-  const { input, execution, metadata } = binding.fromEntryInput
+  const { input, execution, metadata, exeId } = binding.fromEntryInput
     ? await begin(
         await transformEntryInput(binding.fromEntryInput, validated, peer),
         validated,
       )
     : await begin(validated);
-  return execCode(
+  const completion = await execCode(
     prepared.entry.value,
     input,
     execution,
     metadata,
+    signal,
+    peer,
+  );
+  return deliverEntry(
+    prepared.entry.entry,
+    validated,
+    exeId,
+    completion,
     signal,
     peer,
   );

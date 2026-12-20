@@ -1,0 +1,82 @@
+{
+  "startedAt": "2026-12-10T16:43:36.795Z",
+  "temp": "/tmp/professional-v2-browser-controls-NYosZa",
+  "harnessSource": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/harness/visual.mjs",
+  "harnessHash": "dafdc22e4b1fc62f8bffc9618583c2e0121745d712f59da27ba720e14764392e",
+  "identicalHarnessCopy": true,
+  "dependencyResolution": "Temporary diagnostic copy uses evaluation/node_modules; this is not an archived-consumer test.",
+  "controls": [
+    {
+      "group": "original",
+      "unchangedProductDirectory": "/tmp/professional-v2-browser-create-nAGwxB/original",
+      "frozenHarness": [
+        {
+          "type": "create_task",
+          "visible_tasks": 0,
+          "alex_load": "0",
+          "alex_overloaded": "false"
+        },
+        {
+          "type": "reload",
+          "visible_tasks": 0
+        },
+        {
+          "type": "mobile",
+          "horizontal_overflow": false
+        }
+      ],
+      "noInstrumentation": true,
+      "errors": [],
+      "clickReturnedAfterMs": 24.556749999999738,
+      "uiPostconditionObservedAfterMs": 72.06504099999984,
+      "beforeReload": {
+        "cards": 1,
+        "load": "30",
+        "overloaded": "true",
+        "storage": {
+          "weekcraft.tasks.v1": "[{\"id\":\"af80e082-b154-4f69-bd5f-6e734d3af362\",\"title\":\"Release readiness\",\"assignee\":\"Alex\",\"week\":\"2026-W50\",\"estimate\":30,\"status\":\"active\"}]"
+        }
+      },
+      "afterReload": {
+        "cards": 1,
+        "load": "30"
+      }
+    },
+    {
+      "group": "skill",
+      "unchangedProductDirectory": "/tmp/professional-v2-browser-create-nAGwxB/skill",
+      "frozenHarness": [
+        {
+          "type": "create_task",
+          "visible_tasks": 0,
+          "alex_load": "0",
+          "alex_overloaded": "false"
+        },
+        {
+          "type": "reload",
+          "visible_tasks": 0
+        },
+        {
+          "type": "mobile",
+          "horizontal_overflow": false
+        }
+      ],
+      "noInstrumentation": true,
+      "errors": [],
+      "clickReturnedAfterMs": 32.95983400000023,
+      "uiPostconditionObservedAfterMs": 79.47766700000011,
+      "beforeReload": {
+        "cards": 1,
+        "load": "30",
+        "overloaded": "true",
+        "storage": {
+          "weekcraft.tasks.v1": "[{\"id\":\"9c9f734a-960e-4536-8ad2-8563fdaf061a\",\"title\":\"Release readiness\",\"assignee\":\"Alex\",\"week\":\"2026-W50\",\"estimate\":30,\"status\":\"active\"}]"
+        }
+      },
+      "afterReload": {
+        "cards": 1,
+        "load": "30"
+      }
+    }
+  ]
+}

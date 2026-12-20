@@ -1,9 +1,6 @@
 import { lstat } from "node:fs/promises";
 import { isAbsolute, resolve } from "node:path";
-import { packageIdentitySchema } from "@intloom/loom-sdk/framework";
 import { InputError } from "./input.ts";
-
-const packageRequest = packageIdentitySchema.partial({ version: true });
 
 export async function loomTarget(target: string, cwd: string) {
   const directory = resolve(cwd, target);
@@ -19,6 +16,8 @@ export async function loomTarget(target: string, cwd: string) {
     },
   );
   if (existing) return { directory };
+  const { packageIdentitySchema } = await import("@intloom/loom-sdk/framework");
+  const packageRequest = packageIdentitySchema.partial({ version: true });
   const separator = target.lastIndexOf("@");
   const parsed = packageRequest.safeParse(
     separator > 0
@@ -30,7 +29,5 @@ export async function loomTarget(target: string, cwd: string) {
   );
   if (parsed.success) return parsed.data;
   if (!target.includes("@") && !target.includes(":")) return { directory };
-  throw new InputError(
-    "Expected an npm package name or name@exact-version. Use ./ for a local path.",
-  );
+  throw new InputError("invalidTarget");
 }

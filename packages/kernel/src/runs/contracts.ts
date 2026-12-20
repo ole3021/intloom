@@ -1,3 +1,4 @@
+import { runEffortSchema, type RunEffort } from "../protocol/effort.ts";
 import {
   absolutePathSchema,
   askInputSchema,
@@ -25,6 +26,7 @@ import {
 } from "../installations/contracts.ts";
 import type { RunFile, RunResult } from "./result.ts";
 import type { RunStatus } from "../protocol/status.ts";
+import type { WorkDirectoryChoice } from "../settings.ts";
 import type { AgentFacts, ExeResult } from "../executions/contracts.ts";
 import { loomErrorDataSchema } from "../errors.ts";
 
@@ -51,6 +53,8 @@ const inputResourcesSchema = z.strictObject({
 export type InputResources = z.infer<typeof inputResourcesSchema>;
 
 export const startRunSchema = z.strictObject({
+  reasoningEffort: runEffortSchema.optional(),
+  requestId: z.uuid().optional(),
   loom: z.union([localLoomBindingSchema, npmLoomBindingSchema]),
   input: z.unknown(),
   inputResources: inputResourcesSchema.optional(),
@@ -133,8 +137,11 @@ export interface RunProcess {
   readonly kind: "execution" | "command";
 }
 export interface RunRecord {
+  readonly reasoningEffort?: RunEffort;
   readonly runId: string;
   readonly loom: LoomBinding;
+  readonly displayName?: string;
+  readonly workDirSource?: Exclude<WorkDirectoryChoice["source"], "required">;
   readonly input: JsonValue;
   readonly inputResources?: InputResources;
   readonly entryKind: DefinitionKind;
@@ -146,6 +153,9 @@ export interface RunRecord {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly entryExeId?: string;
+  readonly entryOutput?:
+    | "pending"
+    | { readonly result: ExeResult; readonly value?: JsonValue };
   readonly processes: readonly RunProcess[];
   readonly questions: readonly Question[];
   readonly authorizations?: readonly HistoricalAuthorization[];
@@ -164,20 +174,38 @@ export interface RunQuery extends PageOptions {
   readonly loomId?: string;
   readonly phase?: RunPhase;
   readonly status?: RunStatus["kind"];
+  readonly text?: string;
 }
+export type RunHit = { readonly excerpt: string } & (
+  | { readonly source: "run" | "file" | "result" }
+  | { readonly source: "question"; readonly questionId: string }
+  | {
+      readonly source: "receipt";
+      readonly questionId: string;
+      readonly historyId?: number;
+    }
+);
 export interface RunSummary
   extends Pick<
     RunRecord,
-    "runId" | "loom" | "entryKind" | "phase" | "createdAt" | "updatedAt"
+    | "runId"
+    | "loom"
+    | "displayName"
+    | "entryKind"
+    | "phase"
+    | "createdAt"
+    | "updatedAt"
   > {
   readonly status: RunStatus;
   readonly conclusion?: ExeResult["status"];
+  readonly hits?: readonly RunHit[];
 }
 export const runQuerySchema = pageOptionsSchema.extend({
   order: z.enum(["asc", "desc"]).default("asc"),
   loomId: loomIdSchema.optional(),
   phase: runPhaseSchema.optional(),
   status: z.enum(["open", "ended"]).optional(),
+  text: z.string().trim().toLowerCase().optional(),
 });
 export type RunEventInput =
   | { readonly type: "created"; readonly data: RunRecord }
@@ -257,6 +285,7 @@ export const boundaryFactSchema = z.strictObject({
     "entry.input.schema",
     "agent.input.transform",
     "entry.input.transform",
+    "entry.output.transform",
     "agent.input.schema",
     "agent.output.decode",
     "component.output.schema",

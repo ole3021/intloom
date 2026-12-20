@@ -1,0 +1,25 @@
+{
+  "accepted": false,
+  "scores": {
+    "professional": null,
+    "visual": 4.75,
+    "usability": null
+  },
+  "defects": [
+    {
+      "severity": "minor",
+      "description": "The hours field suggests an invalid value and keeps its error after the user corrects it.",
+      "evidence": "The empty form shows 0 as the hours placeholder. In a Node test of the production submit handler, entering 0 correctly prevented a save. Changing it to 30 left the error visible and aria-invalid set to true until a second submission. That submission saved the assignment and updated Alex’s load to 30."
+    },
+    {
+      "severity": "minor",
+      "description": "The studio descriptor and workspace indicator are cramped in the mobile masthead.",
+      "evidence": "Both labels wrap to two short lines beside the wordmark at 390px. The capacity grid, filters and editor fit the same width without horizontal scrolling. The visual score averages 5 for hierarchy and typography, 5 for spacing and alignment, 5 for color and contrast, and 4 for desktop and mobile composition. The desktop ledger and editor align under the capacity band, and Alex’s six-hour overload is legible in both text and color."
+    }
+  ],
+  "requestedChanges": [
+    "Use a positive example for estimated hours. After a failed submission, clear the field’s error message and aria-invalid state when its value becomes valid, preserving any errors on other fields.",
+    "Adjust the 390px masthead so the workspace indicator can be read on one line, for example by placing the studio descriptor beneath the wordmark.",
+    "Complete browser sign-off in the parent harness by editing an assignment, applying combined filters and downloading the selected week’s CSV while a task is hidden. Check the updated capacity and downloaded rows. The supplied browser evidence covers creation, overload, reload and mobile layout. All 19 repository tests passed, and independent Node checks covered validation, CRUD, filtering, CSV contents, persistence and repeated ISO-year rollover duplication. Browser evidence for editing, filtering and export is still missing, so acceptance and the two interaction-dependent scores are pending."
+  ]
+}

@@ -1,13 +1,66 @@
-# IntLoom CLI
+# Intloom CLI
 
-The CLI checks and builds Loom packages with Compiler, and runs built or installed Looms with Kernel. The current checkout implements the `0.6` contract; a local build is not evidence that this CLI version has been published. See [implementation status](../../docs/loom-authoring/references/status.md) before choosing installed tools.
+Use Node.js **26.4.0 or later** on macOS or Linux. Run `intloom` in a terminal for the workspace or use individual commands in a script. Both use the same local Kernel, data directory and Run IDs. This checkout uses Loom format `0.6` and local service protocol `0.13`. Check [implementation status](../../docs/loom-authoring/references/status.md) before choosing a package version.
+
+## Terminal workspace
+
+```sh
+intloom
+intloom ./my-loom/dist
+intloom ./my-project
+intloom --data-dir ./local-data
+intloom RUN_ID
+```
+
+Start in Run Session. Press Space while browsing to find Runs, questions, receipts, installed Looms, saved session drafts and commands. Use `n` to browse Looms, Tab for details and Enter to prepare a Run. In Setup, select a field with the arrow keys, press Enter to edit and use Tab then Enter to submit. Review the selected binding, working directory and inputs first. A confirmed submission opens its Run. Search can include accepted answers and result excerpts, which may be private.
+
+### Set up models on the first Run
+
+Open a Loom and fill in its Run Setup form. When a required model is missing, press `m` or focus **Configure models** with Tab and press Enter. A connection that needs authorization can be repaired in the same flow. A Loom that needs no model skips this step.
+
+1. Choose a connection or a template. Leave the name and instance ID blank to accept the defaults. Check the destination and press `y` to save and continue. ChatGPT sign-in opens your system browser and syncs the selected account. For an API key, enter the key only at the provider's hidden prompt. The built-in model list does not verify account access. For a compatible service, enter the API root and first model ID. Choose **No authentication** explicitly for a local service that accepts it.
+2. Search with `/` and press Enter on an enabled model. Check the connection when different accounts offer the same model. Choosing a model leaves the enabled list unchanged.
+3. Press Enter to toggle purposes. Only missing selections are checked initially. For example, Meeting Notes can use one model for Default and Reasoning. Leave both checked and press `s` to save them together with automatic effort. To use two different models, uncheck one purpose, save the first and choose the second. Each purpose remains independently editable.
+4. The save target starts at the standalone Loom or its project. Select the scope row and press Enter to switch to Global. Project changes affect all Looms in that project and write connection identifiers to `intloom.json`. Review project writes and replacements, including overrides of inherited selections, and confirm with `y`.
+5. Review the original draft when Setup returns. Tab to Start and press Enter to submit. Setting up models never starts a Run.
+
+Press Esc to go back. An already saved connection, completed authorization or applied batch is retained. Reopen the guide to finish the remaining steps. If account sync fails, retry the sync. If all models are disabled, choose which to enable. The provider controls the terminal during authorization. Unsaved Run inputs and effort adjustments last for this workspace session.
+
+In **Settings**, select the first connection prompt or press `g` on the models tab to apply one model to several purposes. Global setup initially selects only an unset Default. On the Providers tab, select **New connection** for guided setup, or press `g` on a connection to use it. Use `n` for the separate connection editor.
+
+### Edit individual settings
+
+Press `m` while browsing Runs, Looms or Run Setup to edit the selection for future Runs. **Model purposes** shows the model, connection and source for Default, Reasoning and Coding. An asterisk marks a required purpose. Move the cursor to compare the global selection, the local override and the effective choice. The details include the steps that use the purpose, when available. Press `.` for full details and shortcuts.
+
+| Action | Keys and effect |
+| --- | --- |
+| Switch a model or account | Press Enter on a purpose. The current choice comes first, followed by other connections with the same model ID, then other models on the current connection. Press Enter on a candidate, review the account, scope and effort, then press `y`. Enter at confirmation cancels. Selecting the current choice makes no change. |
+| Find a model | Press `/` and type words such as `work sol`. Each word can match a different part of the connection, template or model name or ID. Press Enter to finish searching. Use `c` to restrict the results to one connection. Esc clears the search, then the connection filter, then returns. |
+| Change scope | Use `v` to switch between Global and the current project or standalone Loom. A project shares its settings across its project Looms. Standalone Looms inherit directly from Global, even when their working directory is a project. Changing Global leaves an explicit local override in effect. |
+| Restore inheritance | Press `r` on an override to preview the selection that will take over. Press `y` to remove the override. At Global this clears the purpose. Missing or broken references require attention and never silently switch accounts. |
+| Set effort | Press `e` on a purpose or during single-model review. Saving effort on an inherited choice pins the entire connection and model locally. Replacing a model or account starts with automatic effort. Choose a supported level or the service default explicitly if needed. |
+| Use one model for several purposes | Press `g`, choose a model, toggle purposes with Enter and press `s`. Review replacements and project changes with `y`. A purpose already using that connection and model keeps its effort. |
+
+For example, in Meeting Notes you can keep Default inherited for drafting and override only Reasoning for analysis and review. To follow later global changes again, restore inheritance. Even an override identical to the global value stays fixed until removed. Esc returns to the draft without starting a Run.
+
+Open **Settings** from Space for global choices. With a project open, `v` also offers that project. Tab switches to **Providers**. Connections are shared across scopes in the data directory. Use `/` to find one, Enter for details and actions, `a` to authorize, `n` to add one manually and `x` to remove one. Use `u` to reread local configuration. Refreshing an account catalog is a separate action for the selected connection. A stale list is read-only. Repair the original connection or explicitly choose another one.
+
+On a connection, press `m` to edit its enabled models. Use `/` to search and `f` to cycle through all, enabled and referenced models. Enter toggles a model, `n` adds an ID when permitted and `s` saves. Filtering preserves hidden selections. Switching from following a catalog to an explicit list stops automatically enabling new models. Review the affected references before disabling a model, changing a connection target, signing out or removing a connection. The review covers Global and the current context only. These actions leave purpose bindings in place. Press `g` on a connection to assign one of its enabled models.
+
+In Run Setup, press `f` or open the reasoning effort row to adjust only the current draft. Choose one level for all Agents or adjust individual steps. Clear a step to restore the Run choice. Clear all adjustments to return to your settings. For an eligible continuation, press `r`, then `f` to review or change the pending choices and `y` to confirm.
+
+A single target opens a Run, build, installed package or project without installing or running it. Commands take precedence. Use `./runs` for a directory named `runs` or `intloom open TARGET` for an explicit target. Press Esc to go back. Ctrl-C closes the workspace and leaves the service and Runs running. Unsubmitted drafts last only for this workspace session.
+
+The full workspace runs in a separate Node process with experimental FFI for OpenTUI. It needs a usable terminal on all three standard streams. Without a terminal, a bare invocation prints help. A Run ID follows that Run until a question needs attention, the Run is interrupted or a result is available. Use `state` and `result` for one-shot reads. The command path does not initialize the renderer. If a workspace launch reports a missing platform library, reinstall with optional dependencies enabled.
+
+English is the default. The CLI selects Simplified Chinese for the system time zones `Asia/Shanghai` and `Asia/Urumqi`. Set `INTLOOM_CLI_LANG=en`, `zh-CN` or `auto` for one invocation. This affects interface text. Command names, option values, JSON keys, timestamps in receipts and content from Looms retain their original meaning.
 
 ## Check and build
 
 Create a new standalone Code Loom with the installed CLI:
 
 ```sh
-intloom dev init ./my-greeting --name @example/my-greeting
+intloom init ./my-greeting --name @example/my-greeting
 cd my-greeting
 npm install
 intloom check
@@ -15,7 +68,7 @@ intloom build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
 
-`dev init` writes a private source package with a user README, `loom.yaml`, a Code entry and a dependency on the matching SDK. It uses the directory name when `--name` is omitted and refuses existing destinations. It does not install dependencies or start Kernel. With `--json`, success includes `projectDir` and `result.name`. See [independent package verification](../../docs/loom-authoring/references/authoring.md#5-verify-what-will-be-delivered) to test a packed build.
+`init` (also available as `dev init`) writes a private source package with a user README, `loom.yaml`, a Code entry and a dependency on the matching SDK. It uses the directory name when `--name` is omitted and refuses existing destinations. It does not install dependencies or start Kernel. With `--json`, success includes `projectDir` and `result.name`. See [independent package verification](../../docs/loom-authoring/references/authoring.md#5-verify-what-will-be-delivered) to test a packed build.
 
 ```sh
 intloom check ./my-loom
@@ -23,20 +76,21 @@ intloom build ./my-loom
 intloom check ./my-loom --json
 ```
 
-The directory defaults to the current working directory. Relative paths are resolved from where you invoke the command. Quote paths containing spaces; use `--` before a directory beginning with `-`, for example `intloom check --json -- '-my-loom'`.
+The directory defaults to the current working directory. Relative paths are resolved from where you invoke the command. Quote paths containing spaces. Use `--` before a directory beginning with `-`, for example `intloom check --json -- '-my-loom'`.
 
-Check leaves `dist/` unchanged. A successful build replaces it with a standalone npm package. See the [Compiler contract](../../packages/compiler/README.md) for inspection behavior and output layout. With a project-local CLI dependency, invoke your package's scripts, such as `bun run typecheck` and `bun run build`; the bare `intloom` command requires the executable on `PATH`.
+Check leaves `dist/` unchanged. A successful build replaces it with a standalone npm package. See the [Compiler contract](../../packages/compiler/README.md) for inspection behavior and output layout. With a project-local CLI dependency, invoke your package's scripts, such as `bun run typecheck` and `bun run build`. The bare `intloom` command requires the executable on `PATH`.
 
-Text output reports `Checked <absolute project path>` or `Built <absolute output path>`. Compiler issues go to stderr in their original order, with absolute file locations when known and a separate `Hint:` for suggestions.
+The starter uses `main.ts` at the package root. No compiler options or `tsconfig.json` are needed. Use `--json` to check `result.passed`, `result.built`, `result.outputDir` and ordered `result.issues`. Cleanup warnings appear in `result.warnings` on success (exit 0). If restoring an old build fails, `OUTPUT_RESTORE_FAILED` identifies the backup. Avoid running stale output after a failure.
 
 ## Run a Loom
 
-On macOS or Linux, `run` submits to the local Kernel and prints the accepted Run ID. A second CLI can use that ID after the first has exited:
+`run` exits once Kernel accepts the request. **Migrate scripts that captured an entire line of text to `--json`.** This example uses jq to read the ID, then checks the same Run from other processes.
 
 ```sh
-run_id=$(intloom run ./my-loom/dist --input '{"nickname":"Ada"}')
-intloom state "$run_id"
-intloom result "$run_id"
+receipt=$(intloom run ./my-loom/dist --input '{"nickname":"Ada"}' --json) || exit $?
+run_id=$(printf '%s\n' "$receipt" | jq -er '.runId') || exit $?
+intloom state "$run_id" --json
+intloom result "$run_id" --json
 ```
 
 To run a standalone npm Loom, supply its name or an exact version:
@@ -46,7 +100,7 @@ intloom run @example/welcome-loom --input '{"nickname":"Ada"}'
 intloom run @example/welcome-loom@2.0.0 --input '{"nickname":"Ada"}'
 ```
 
-A bare name uses the installed version without checking the registry. If the package is absent, Kernel asks npm to install the bare name, using npm's configured tag. An exact version authorizes a global install, upgrade or downgrade in the service's selected prefix. The version stays installed after the Run. A broken installation, a load error, or a prefix Kernel cannot match is reported without starting a Run. Existing directories keep their path meaning; use `./name` to unambiguously select a local build.
+A bare name uses the installed version without checking the registry. If the package is absent, Kernel asks npm to install the bare name, using npm's configured tag. An exact version authorizes a global install, upgrade or downgrade in the service's selected prefix. The version stays installed after the Run. A broken installation, a load error, or a prefix Kernel cannot match is reported without starting a Run. Existing directories keep their path meaning. Use `./name` to unambiguously select a local build.
 
 To select **only an existing installation**, including a project Loom:
 
@@ -63,44 +117,160 @@ The package form uses Kernel's [discovery and project dependency rules](../../do
 | `--project DIR` | Select a project for `--package` |
 | `--global-modules-dir DIR` | Override the npm global modules directory |
 | `--input JSON` | Supply a JSON value, preserving its type |
-| `--input-file FILE` | Read JSON from a UTF-8 file; `-` reads stdin |
-| `--work-dir DIR` | Select a standalone Loom's business working directory; cannot be combined with `--project` |
-| `--data-dir DIR` | Select the Kernel data directory; the default is `~/.intloom` |
-| `--env NAME` | Pass a named host environment variable to Code; repeat for multiple variables |
-| `--json` | Write `{"command":"run","runId":"…"}` on acceptance |
+| `--input-file FILE` | Read JSON from a UTF-8 file. `-` reads stdin |
+| `--work-dir DIR` | Select a standalone Loom's business working directory. Cannot be combined with `--project` |
+| `--data-dir DIR` | Select the Kernel data directory. The default is `~/.intloom` |
+| `--effort LEVEL` | Set reasoning effort for every Agent in this Run |
+| `--step-effort STEP=LEVEL` | Override one Agent step by exact name. Repeat for different steps |
+| `--env NAME` | Pass a named host environment variable to Code. Repeat for multiple variables |
+| `--request-id UUID` | Supply a unique submission ID. The CLI generates one by default |
+| `--json` | Write `{"command":"run","runId":"…","requestId":"…"}` on acceptance |
 
-Choose at most one input option. Omission supplies `{}`; a Loom may reject that input. JSON strings, numbers, arrays and other JSON values are passed without wrapping them in a `prompt` object. Files and stdin must contain valid UTF-8. The CLI rejects invalid encoding or malformed JSON before opening the Kernel data directory; valid JSON may still fail the Loom's input schema. Relative CLI paths resolve against the caller's working directory. Paths inside a JSON business input follow that Loom's contract; the CLI does not rewrite them.
+Use `loom list` and `loom info TARGET --inputs` for discovery. Choose one of `--input`, `--input-file` or shorthand fields (`--prompt TEXT`, `--field KEY=VALUE`, `--file PATH`, `--folder PATH`). Use whole JSON for complex inputs. Only `run` and `answer` can ask for missing simple values in a terminal. With no supplied input a noninteractive run submits `{}`, which a Loom may reject. `--attach-file PATH` and `--attach-dir PATH` supply separate input resources to Code or Workflow. An Agent entry cannot take attachments. JSON strings, numbers, arrays and other JSON values are passed without wrapping them in a `prompt` object. Files and stdin must contain valid UTF-8. The CLI rejects invalid encoding or malformed JSON before opening the Kernel data directory. Valid JSON may still fail the Loom's input schema. Relative CLI paths resolve against the caller's working directory. Paths inside a JSON business input follow that Loom's contract. The CLI does not rewrite them.
 
-Kernel checks the model purposes required by the whole Loom before accepting a Run. A missing purpose produces an error without a Run ID. Use `intloom config show` to see saved global settings, or select `--project DIR` or `--loom BUILT_DIR` for that scope. `config set` replaces the selected scope; `{}` clears it. For example, to configure the default model just for one standalone build:
+Kernel checks the model purposes required by the whole Loom before accepting a Run. A missing purpose produces an error without a Run ID. Code-only Runs need no model.
+
+Code workers receive Kernel's baseline environment and any variables explicitly selected with `--env`. For example, `--env SERVICE_API_KEY` passes the invoking shell's value to this Run. If that command starts Kernel, the selected names are omitted from the new service's environment. A missing variable or a `NAME=value` argument is an input error. The diagnostic does not print the supplied value. Keep model provider credentials out of `--env`.
+
+The workspace can show a Loom's field labels, examples of what to type, choice labels and path pickers. Inspect the actual keys with `intloom loom info TARGET --inputs`. Use `--field source=notes.txt` for a single path named `source`. `--file` and `--folder` supply the `files` and `folders` arrays. For a different array key, use the workspace or whole JSON. Meeting Notes accepts exactly one file. Selecting a path in a business field leaves attachments and access permissions unchanged.
+
+## Connect a provider
+
+Choose a template with `provider catalog`. A connection has a stable ID and a separate display name. Omit `--id` for an automatically generated ID. Reuse a template to add another account.
 
 ```sh
-printf '%s\n' '{"default":{"id":"openai/gpt-4o"}}' |
+intloom provider catalog
+intloom provider catalog openai_api_key
+intloom provider add openai_api_key --id work --name Work
+intloom provider login openai_api_key work
+intloom provider add openai_api_key --id home --name Personal --model gpt-5.4
+intloom provider list
+intloom provider show openai_api_key work
+intloom provider models openai_api_key work
+```
+
+Check the destination before authorizing. The provider handles hidden key entry or browser sign-in and stores credentials in the system credential store. For automation, pipe a key from a trusted secret manager directly to `intloom provider login TYPE INSTANCE --stdin --json`. API keys never belong in command arguments or JSON files. Browser sign-in requires a terminal. Use `provider logout TYPE INSTANCE` to clear local authorization before `provider remove TYPE INSTANCE`. Removal by itself deletes the connection configuration and leaves model references in place.
+
+For a subscription, log in from a terminal with the system browser. A successful login requests the account catalog once. If loading fails, the login still succeeds. Retry just the catalog request with `--refresh`. To use a different account, create a separate connection. Signing back into an existing connection checks the original account identity.
+
+```sh
+intloom provider add openai_subscription --id personal
+intloom provider login openai_subscription personal
+intloom provider models openai_subscription personal
+intloom provider models openai_subscription personal --refresh --json
+```
+
+`provider list`, `show` and `models` identify the catalog source. An account catalog uses a per-connection cache for the current Kernel session. Use **Refresh account models** in the workspace or `--refresh` on `provider show` or `provider models` to request the latest list. An explicit refresh that fails exits 1 and keeps the catalog status in the result. With `--json`, check `result.catalogSource`, `result.catalogStatus` and the optional `result.catalogError`.
+
+| Account catalog status | Meaning |
+| --- | --- |
+| `not_loaded` | No account list loaded in this session |
+| `synced` | Account list loaded successfully, including an empty list |
+| `stale` | Refresh failed. The last successful list is still available |
+| `error` | Loading failed and no cached list is available |
+
+For an OpenAI subscription, `provider models` shows the available reasoning levels and context window when known. **Catalog default** is the level listed for the model. **Service default** omits the effort field, so the service may use another level. Choose an explicit level if a particular Run requires it.
+
+A shared catalog describes models known to Kernel and does not confirm account access. For a private gateway, enter the API root and exact model IDs. Choose `--auth-method none` only for a service that accepts anonymous requests.
+
+```sh
+intloom provider add openai_compatible --id local --base-url http://127.0.0.1:8080/v1 --auth-method none --model team/chat
+intloom provider update openai_compatible local --name Lab --model team/chat --model team/review
+intloom provider update openai_api_key home --all-models
+```
+
+Editing individual fields preserves other settings. Repeating `--model` replaces the enabled list. `--no-models` disables all models. `--all-models` removes the explicit list and follows the template. Model edits become hints on shared and account catalogs. Manual connections have no catalog, so this clears their list and metadata. For advanced metadata, `provider add TYPE --input-file FILE` or `provider update TYPE INSTANCE --input-file FILE` accepts a complete replacement for **one** instance. Use `-` for stdin. With `--json`, `provider show` returns that object under `result.config`. The editable file in the data directory is `providers.json`.
+
+## Choose models by purpose
+
+Use `config model PURPOSE TYPE INSTANCE MODEL` to save one selection. Choose `default` for general work, `reasoning` for analysis or `coding` for programming. Omitting `--effort` or choosing `@author` saves automatic effort. Choose a level to fix it or `@service` to always omit the parameter. Use `config inherit PURPOSE` to clear just the selected override.
+
+```sh
+intloom config model default openai_api_key work gpt-5.4
+intloom config model reasoning openai_api_key work gpt-5.4 --effort high --project ./my-project
+intloom config model coding openai_compatible local team/chat --project ./my-project
+intloom config model default openai_compatible local team/chat --loom ./my-loom/dist
+intloom config show --effective --loom ./my-loom/dist
+intloom config inherit default --loom ./my-loom/dist
+```
+
+### Adjust reasoning effort for one Run
+
+Use `loom info` to preview the same choices you can pass to `run`. For example, after building Meeting Notes and configuring its default and reasoning models, try the following commands from the repository root.
+
+```sh
+intloom loom info ./examples/meeting-notes/dist --effort low --step-effort recheck=high
+intloom run ./examples/meeting-notes/dist --prompt "Alex will ship on Friday." --effort low --step-effort recheck=high
+intloom run ./examples/meeting-notes/dist --input-file meeting.json --effort '@author'
+```
+
+The first two commands choose low effort except for the final recheck, which requests high if the Workflow reaches it. The third uses author suggestions throughout. For this example, `meeting.json` can contain `{"prompt":"Alex will ship on Friday."}`.
+
+Kernel checks every possible Agent position, including conditional steps. A step choice wins over the Run choice, then the saved model setting, the author's step suggestion, the Agent suggestion and finally the service default. Changing effort keeps the selected model and account. Existing references with no effort automatically use supported suggestions. Older builds without suggestions keep the service default. Rebuild older Workflows to enable per-step selection.
+
+| Choice | Effect |
+| --- | --- |
+| A model level such as `high` | Request that exact value. A known incompatibility blocks submission. An unverified level may fail at the provider |
+| `@author` | Skip lower-priority user settings and use the step or Agent suggestion if supported. Otherwise omit the parameter |
+| `@service` | Omit the parameter even if the author suggested a level. A saved selection stores `options.reasoningEffort` as `null` |
+| `none` | Send the literal value `none` to a model that supports it |
+
+For a local preview use `loom info TARGET --json` and inspect `result.effortPlan`. Each entry includes the model purpose, effective value and source, and any warning or issue. A missing effective value without an issue means the parameter will be omitted. Kernel rechecks account visibility on submission. The `--inputs` view excludes model information and cannot be combined with effort flags. Code-only Looms do not accept these options.
+
+Temporary choices leave saved settings unchanged. Changing settings while an Agent is running does not change the current attempt. On an eligible Workflow, `resume RUN_ID` keeps its temporary choices and rechecks current settings. Pass `--clear-effort` to drop all temporary choices or supply new effort flags to replace the entire set. Previous committed steps retain their recorded requests. Use `history RUN_ID --json` to inspect `effort` on each new `agent-receipt`. The requested level does not measure actual compute or cost.
+
+Older settings, builds and receipts retain their original purpose names. A build requesting `reasoning_low`, `reasoning_medium` or `reasoning_high` first uses the corresponding saved selection, including its older `thinkingLow`, `thinkingMedium` or `thinkingHigh` spelling. If that selection is absent, it can use `reasoning`. The suffix never sets effort. The three older selections remain independent. Use the current purpose names with `config model` and `config inherit`.
+
+`config show` reads saved global settings. Choose `--project DIR` or `--loom TARGET` to read or edit one scope. The corresponding files are `settings.json` in the data directory, `intloom.json` in the project and `looms/<key>/settings.json` in the data directory for a standalone Loom. Each keeps model selections under `models`. See [Kernel settings](../../packages/kernel/README.md#settings-and-directories) for inheritance and working-directory rules.
+
+`config set` replaces all settings in the selected scope using the **flat** JSON shape returned by `config show --json` under `result`. An empty object `{}` clears that scope. This example replaces the settings of one standalone build.
+
+```sh
+printf '%s\n' '{"default":{"type":"openai_api_key","instance":"work","model":"gpt-5.4"}}' |
   intloom config set --loom ./my-loom/dist --input-file -
 ```
 
-Use `config show --effective` for model IDs, capabilities and the scope supplying each value. Add `--project DIR` for that project's view. To inspect a particular build or installed package, use `--loom TARGET`; for an enabled project package add `--project DIR`. The selected Loom's report also includes its actual binding, required and missing model purposes, and the working-directory choice (`project`, `request`, saved `loom`, per-`run`, or `required`). `--work-dir DIR` previews a one-time standalone directory. These reads do not install a package or create a Run. `config set --loom PACKAGE_NAME` saves settings for that standalone npm installation.
+Use `config show --effective` for model selections, their sources and any unresolved references. Add `--project DIR` for that project's view. To inspect a particular build or installed package, use `--loom TARGET`. For an enabled project package add `--project DIR`. The selected Loom's report also includes its actual binding, required and missing model purposes, and the working-directory choice (`project`, `request`, saved `loom`, per-`run`, or `required`). `--work-dir DIR` previews a one-time standalone directory. These reads do not install a package or create a Run. `config set --loom PACKAGE_NAME` saves settings for that standalone npm installation.
 
-The shared service uses saved settings. The old `run --model` and `--thinking-*-model` switches report a migration error. Set provider credentials in the environment that **starts the Kernel**. Code-only Runs need no model. See [Kernel settings](../../packages/kernel/README.md#settings-and-directories) for inheritance and working-directory rules.
+## Recover a submission receipt
 
-Code workers receive Kernel's baseline environment and any variables explicitly selected with `--env`. For example, `--env SERVICE_API_KEY` passes the invoking shell's value to this Run. If that command starts Kernel, the selected names are omitted from the new service's environment. A missing variable or a `NAME=value` argument is an input error; the diagnostic does not print the supplied value. Model provider credentials normally stay in the host process and do not need `--env`.
+For automation, save a fresh UUID before each submission and pass it to `run`. This lets you check acceptance even if the client exits before displaying a reply.
+
+```sh
+request_id=$(node -p 'crypto.randomUUID()')
+intloom run ./my-loom/dist --request-id "$request_id" --input '{"nickname":"Ada"}' --json
+intloom receipt "$request_id" --json
+```
+
+Use the same Kernel data directory for both commands. A found receipt returns `result.status` set to `"found"` with `result.requestId` and `result.runId`. A missing receipt returns `"not-found"` and exit 1. The original submission may still be in progress. Check again before deciding whether to submit another task.
+
+If the connection breaks during submission, `run --json` includes the request ID and a lookup command in `error.info`. The CLI never automatically repeats the submission. Reusing an accepted ID produces a conflict with the existing Run reference in `error.details`. Give each new business task a fresh ID.
 
 ## Find a Run and answer a question
 
-`intloom runs` lists Runs newest first. Use `--limit N` and `--cursor CURSOR` to page, or `--active` for the Runs scheduled by the current service. `intloom history RUN_ID` reads the Run's complete history in recording order. `state` reads once; `intloom RUN_ID` follows updates and allows interactive answers. Opening a Run, exhausting stdin or pressing Ctrl-C leaves the Run and its questions in place. `intloom` in a terminal lets you select a Loom; a built directory or project can also be opened directly.
+`intloom runs` lists Runs newest first. Text defaults to 10 entries and JSON to 100. Use `--limit N` and `--cursor CURSOR` with the same filters. `--active` selects Runs scheduled by this service. Use `--loom`, `--phase` or `--status` to narrow the list.
 
-At the Loom selection or input prompt, EOF leaves without submitting a Run. At a stop or restart confirmation, EOF keeps the active service running. Ctrl-C interrupts either prompt with exit code `130`.
+`intloom state RUN_ID --questions --json` gives pending and deferred questions under `result.snapshot.state.questions`. To answer a specific question, use `intloom answer QUESTION_ID` in a terminal or supply `--yes`, `--no`, `--text TEXT`, `--text-file FILE`, `--choice VALUE`, `--custom TEXT`, `--skip` or `--defer` as the question permits. Repeat choices for multiple selections. Use either flags or the positional form.
 
-`intloom answer QUESTION_ID ANSWER` needs only the question ID from `state`. For confirmation use `/true` or `/false`; for a single choice use its stable value, and for multiple choices a JSON array such as `'["rail","walk"]'`. A leading `//` escapes a literal slash. Use `/skip`, `/defer` or `/custom 'your text'` where the question allows it. A deferred or invalid submission keeps the same question ID. Once an answer has been accepted it cannot be replaced. A question in a finished Loom's business output has no such ID.
+`intloom answer QUESTION_ID ANSWER` needs only the question ID from `state`. For confirmation use `/true` or `/false`. For a single choice use its stable value, and for multiple choices a JSON array such as `'["rail","walk"]'`. A leading `//` escapes a literal slash. Use `/skip`, `/defer` or `/custom 'your text'` where the question allows it. A deferred or invalid submission keeps the same question ID. Once an answer has been accepted it cannot be replaced. A question in a finished Loom's business output has no such ID.
 
-`intloom cancel RUN_ID` requests cancellation; the final technical conclusion comes from Kernel. After a host crash the new service checks the old worker and its managed command groups. While a group still exists, `result` stays `not-ready`. Once Kernel verifies they all stopped, it settles the Run from its records without executing the Loom. Older Runs or incomplete launch records can remain `not-ready`. Only `intloom resume RUN_ID` retries an eligible Workflow Step, using the original Run ID, package and work directory.
+`intloom cancel RUN_ID` requests cancellation. The final technical conclusion comes from Kernel. After a host crash the new service checks the old worker and its managed command groups. While a group still exists, `result` stays `not-ready`. Once Kernel verifies they all stopped, it settles the Run from its records without executing the Loom. Older Runs or incomplete launch records can remain `not-ready`. Only `intloom resume RUN_ID` retries an eligible Workflow Step. It uses the original Run ID, verified installation and work directory. A missing or changed pinned build prevents continuation.
 
-`result` text mode prints the Loom's summary and ordered items or its ordinary text/JSON value. `Location:` resolves a Loom-supplied path against the Run's working directory. `Delivered:` reports a confirmed write, and `Output` a declared path found at finalization. These receipts do not guarantee that the file is still present.
+`history RUN_ID` shows key events. Add `--json` for the ordered summaries. Choose one of `--failures`, `--entry HISTORY_ID` or `--exe EXE_ID`. The latter two read `result.entry.data` or `result.execution`. A component can succeed even if its enclosing step fails later. Explicit details may contain inputs and answers. `resume RUN_ID --env NAME` supplies fresh values to an eligible continuation, which returns `result.runId`. An uncommitted step can repeat external effects.
 
-In a terminal, `intloom RUN_ID` offers numbered choices for delivered files Kernel can still read inside the Run's working directory. Enter a number to open one using macOS `open` or Linux `xdg-open` in your desktop session. Press Enter to leave without opening anything. Kernel checks the receipt and resolves the path again when you select it. Moving a file or losing access does not change the recorded Outcome. `intloom result RUN_ID` remains a single read.
+**Agent receipts.** History shows the requested reasoning effort, the level reported by the service and reasoning tokens. For example, a draft can request the service default and receive `medium`. The service can omit either observation. A zero is a reported count. A missing value can also mean that tool rounds supplied incomplete counts or different levels. `state RUN_ID` shows the known reasoning subtotal and how many Agent executions reported it. Reasoning tokens are already included in output tokens.
+
+In the workspace, press `h` for History or `l` for events. Press `/` and filter by model or step. Select an Agent receipt and press Enter for details or `e` for the execution. Press `c` to see token totals and reporting coverage. With `history RUN_ID --json`, read `effort.requested`, `effort.reported` and `usage.reasoningTokens` on each `agent-receipt`. These fields are optional, including on older Runs.
+
+`result RUN_ID` reads the latest outcome. Use one of `--value`, `--files` or `--outputs` to narrow the receipt. A business location is a hint. A file receipt records a write. Check current availability with `result RUN_ID --locate ABSOLUTE_PATH`. The workspace checks a recorded file again with Kernel before sending it to macOS `open` or Linux `xdg-open`. Moving a file does not rewrite the original receipt.
 
 ## Manage the local Kernel
 
-Run, query and settings commands acquire the same persistent service for their `--data-dir`. `kernel status` only probes; `kernel start` starts or reuses the service. The service stays running when clients exit. `kernel stop` and `kernel restart` list active Runs and ask before cancelling them. In a script use `--force` to agree to cancel **all active Runs of that instance**. A normal stop waits for cleanup. Service operations, Run requests and events use the same loopback HTTP port, without a token or login.
+Run, query and settings commands acquire the same persistent service for their `--data-dir`. `kernel status` only probes. `kernel start` starts or reuses the service. The service stays running when clients exit. With active Runs or submissions in progress, `kernel stop` and `kernel restart` return `confirmation-required` and exit 1. Check `runs --active` first. Use `--force` only to agree to cancel **all active Runs of that instance**. The workspace shows the affected Runs for confirmation. Forced shutdown can reject a submission before acceptance. A normal stop waits for cleanup. Service operations, Run requests and events use the same loopback HTTP port, without a token or login.
+
+The workspace reuses its current connection for status refreshes and discovers the service again after disconnection. A new command checks the local service endpoint. If the endpoint is unavailable, the client checks the directory's scheduling record. A busy lookup can be interrupted with Ctrl-C. If it times out, `--json` reports `error.details.stage` as `discovery` and `error.details.sqliteCode` as `SQLITE_BUSY`, with `waitedMs` and `attempts`. Other SQLite busy errors identify `startup`, `operation` or `store` in the error details. Check `kernel status` and the relevant Run before trying again. The CLI never automatically resends a submission with a lost receipt.
+
+Clients check the protocol before sending operations. Local protocol `0.13` requires a matching Kernel version. If an older service owns the data directory, use its matching CLI to check ongoing Runs, wait for them to finish and stop that service before starting this version. Back up the stopped data directory before switching versions. To roll back, start the matching older packages with a separate copy of that backup. Keep the newer data directory intact. A restart does not resume failed steps.
 
 ## JSON, help and exit codes
 
@@ -110,17 +280,17 @@ For a valid `check` or `build` operation, `--json` writes one object to stdout:
 {"command":"check","projectDir":"/absolute/my-loom","result":{"passed":true}}
 ```
 
-`result` is the unmodified Compiler result, including its issues on failure. An issue's relative `file` is resolved against `projectDir`. An unexpected command failure instead returns `error: { "code": "CLI_ERROR", "message": "..." }` in place of `result`.
+`result` includes the ordered Compiler issues on failure. An issue's relative `file` is resolved against `projectDir`. An unexpected command failure instead returns `error: { "code": "CLI_ERROR", "message": "..." }` in place of `result`.
 
-Migrate scripts that previously read a final value from `run --json`: take its `runId`, then call `result RUN_ID --json`. The `result` field is `{ "status": "not-ready" }`, `{ "status": "not-found" }` or `{ "status": "ready", "outcome": … }`. A ready `result.outcome` is the complete [Kernel Outcome](../../packages/kernel/README.md#reading-history-and-results); `value` can be absent or explicitly `null`. Check `result.outcome.status.reason` for the technical conclusion.
+Migrate scripts that previously read a final value from `run --json`: take its `runId`, then call `result RUN_ID --json`. The `result` field is `{ "status": "not-ready" }`, `{ "status": "not-found" }` or `{ "status": "ready", "outcome": … }`. A ready `result.outcome` is the complete [Kernel Outcome](../../packages/kernel/README.md#reading-history-and-results). `value` can be absent or explicitly `null`. Check `result.outcome.status.reason` for the technical conclusion.
 
-Before an Outcome is available, JSON failures use `{ "command": "run", "error": { "code": "CLI_ERROR", "message": "..." } }`. Invalid UTF-8, malformed JSON and invalid `--env` selections use `INPUT_ERROR` and exit 2. Argument-parsing errors instead produce a usage error on stderr and exit 2, even when `--json` is present. Help and version output are text.
+Before an Outcome is available, JSON failures use `{ "command": "run", "error": { "code": "CLI_ERROR", "message": "..." } }`. Invalid UTF-8, malformed JSON and invalid `--env` selections use `INPUT_ERROR` and exit 2. Argument errors have code `USAGE_ERROR`. With `--json`, read a single object from stdout even on failure. The CLI does not prompt in JSON mode. Help and version are always text. Successful text goes to stdout, failure text and prompts to stderr.
 
 | Exit code | Meaning |
 | --- | --- |
-| `0` | Request succeeded; for `run` this means accepted, for `result` a technically completed Run |
-| `1` | Command failure, missing Run/question, unconfirmed stop, or a failed/cancelled Outcome |
-| `2` | Unsupported command, invalid arguments, invalid input encoding or JSON, or an invalid environment variable selection |
+| `0` | Request succeeded. For `run` this means accepted, for `result` a technically completed Run |
+| `1` | Command failure, missing receipt/Run/question, unconfirmed stop, or a failed/cancelled Outcome |
+| `2` | Unsupported command, invalid arguments, invalid input encoding or JSON, an invalid environment variable selection or an answer requiring correction |
 | `3` | `result` was read successfully but the Outcome is not ready |
 | `130` / `143` | CLI interrupted by SIGINT / SIGTERM |
 
@@ -140,6 +310,6 @@ intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 
 The global development launcher preserves the caller's working directory and points to this checkout. The `intloom` npm launcher delegates to the matching `@intloom/cli` version. See [development and verification](../../docs/maintainers/development.md).
 
-`src/bin.ts` connects process I/O to `src/command.ts`. `src/run.ts` submits to `@intloom/kernel/client`; `src/manage.ts` handles one-shot queries and service commands, and `src/interactive.ts` follows a Run. `src/io.ts` owns command signals and line prompts; `src/input.ts` and `src/output.ts` own input and output representations. Compiler owns preparation; Kernel owns execution and persistent facts. Looms declare their own runtime and public-declaration dependencies.
+`src/bin.ts` and `src/route.ts` dispatch into `command/` or `interactive/`. Keep argument parsing, receipts and Clack prompts in `command/`. Keep OpenTUI, navigation and session drafts in `interactive/`. Share field projection, submission, service control and client operations in `operations/`. Add translations under `i18n/<locale>/` and check their keys and message parameters against English. Compiler owns preparation. Kernel owns persistent Run facts and execution.
 
 Package tests cover command parsing, the development launcher and real Kernel runs, including inputs, questions, cancellation and result reporting. Root archive-consumer checks install the launcher and its dependencies independently. Keep those checks distinct from real provider or business-quality verification.

@@ -1,0 +1,23 @@
+{
+  "name": "independent-review",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T18:37:44.992Z",
+  "duration_ms": 98438,
+  "exit_code": 0,
+  "thread_id": "01a2613f-411b-7310-8915-277124693d4e",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 28,
+  "usage": {
+    "input_tokens": 322239,
+    "cached_input_tokens": 287232,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3058,
+    "reasoning_output_tokens": 1310
+  },
+  "final": "[assessment.json](./assessment.json) is written and validated. The supplied evaluation passed all 24 functional checks. The review found no critical defects and one minor documentation gap concerning retries after a storage error. No product files were modified or executed.",
+  "errors": []
+}

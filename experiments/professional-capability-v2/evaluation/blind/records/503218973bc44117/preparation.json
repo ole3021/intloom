@@ -1,0 +1,71 @@
+{
+  "trial_id": "formal-A-original-01",
+  "group_id": "original",
+  "case_id": "A",
+  "repetition": 1,
+  "opaque_id": "503218973bc44117",
+  "status": "running",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T15:30:06.490Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-503218973bc44117-xDbejt",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": []
+  },
+  "product_inventory_before": [
+    {
+      "path": ".gitignore",
+      "sha256": "1b771329296a2734a56e5336a0002bc5cca099e69535b447b0896a60075ef4ba",
+      "size": 57
+    },
+    {
+      "path": "feature-registry.json",
+      "sha256": "6e22b879b3101641def8b41f27422202ed414b4c3a9960940b8ed356f193e24b",
+      "size": 33
+    },
+    {
+      "path": "package.json",
+      "sha256": "343517be6f6120fb4d8e4b29e57ac7475f46b8d542a13567c5d072f0d35e9b90",
+      "size": 160
+    },
+    {
+      "path": "README.md",
+      "sha256": "fc83478279f8bd4ba2326e9a021f31e59b23c132669386db1323bf79ed28a57b",
+      "size": 3571
+    },
+    {
+      "path": "src/cli.mjs",
+      "sha256": "017e5cbcf0d8de50365fe3d1f6d800293e97dde00ff5c2dd61e42bdd606e4d6c",
+      "size": 944
+    },
+    {
+      "path": "src/engine.mjs",
+      "sha256": "1b4cb474b24345910f2cafacfdfe7cea2abc156548a4fadc62f7d5f6f5e970ae",
+      "size": 4661
+    },
+    {
+      "path": "src/parser.mjs",
+      "sha256": "247cb32d948c22078b9d93cb4e9a1827ebf5255316770f41d8b22bcd3982c6bc",
+      "size": 4202
+    },
+    {
+      "path": "tests/cli.test.mjs",
+      "sha256": "c4100e991abe1f2d5364485e0e80cbe09b034f04f8a8aa3c1056056d08950a4e",
+      "size": 2948
+    },
+    {
+      "path": "tests/engine.test.mjs",
+      "sha256": "f559400880dec06dc400ba554dbd6c422504013c2c93b49d432f45e339c604c3",
+      "size": 5762
+    },
+    {
+      "path": "tests/parser.test.mjs",
+      "sha256": "c2be794af12274dc19c06de45467a7324b831230167c1c0ff664a6460f3848ac",
+      "size": 4793
+    }
+  ],
+  "screenshot_count": 0
+}

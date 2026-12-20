@@ -1,0 +1,16 @@
+{
+  "command": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/node_modules/.bin/intloom",
+  "args": [
+    "kernel",
+    "stop",
+    "--data-dir",
+    "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom/kernel-data",
+    "--force",
+    "--json"
+  ],
+  "cwd": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/loom",
+  "exitCode": 0,
+  "durationMs": 111,
+  "stdout": "{\"command\":\"kernel\",\"result\":{\"status\":\"stopped\"}}\n",
+  "stderr": ""
+}

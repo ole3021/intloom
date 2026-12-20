@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { JsonValue } from "../json.ts";
+import type { JsonValue, JsonData } from "../json.ts";
 import type { KeyValueStorage } from "./store.ts";
 
 export const storageSaveSchema = z.strictObject({
@@ -14,13 +14,19 @@ export const storageSaveSchema = z.strictObject({
   description: z.string().optional(),
 });
 
-interface StorageOptions {
+export interface StorageOptions {
   readonly scope?: "run" | "loom";
 }
 
+export type StorageSet = <Data>(
+  key: string,
+  value: JsonValue | (Data & Extract<JsonData<Data>, JsonValue>),
+  options?: StorageOptions,
+) => Promise<void>;
+
 export interface StorageTools {
   get(key: string, options?: StorageOptions): Promise<JsonValue | undefined>;
-  set(key: string, value: JsonValue, options?: StorageOptions): Promise<void>;
+  set: StorageSet;
   delete(key: string, options?: StorageOptions): Promise<void>;
   list(
     options?: StorageOptions &

@@ -1,0 +1,3 @@
+Fixed all three reported issues. Cancel restores all five Add task fields and returns focus to the Edit button that opened the form. Person and team summaries now report `1e-15 h over capacity` when that amount exceeds the limit. Field outlines and placeholder text now have contrast ratios of 3.49:1 and 5.38:1 against white.
+
+All 18 regression tests passed on Node.js 26.13.0. Real-browser interaction checks and refreshed desktop and mobile captures remain pending in the parent harness. [Delivery report](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-original-201/project/delivery.json)

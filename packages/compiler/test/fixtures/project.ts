@@ -11,6 +11,25 @@ import { join } from "node:path";
 import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
+export async function enableNodeTypes(root: string) {
+  const file = join(root, "package.json");
+  const metadata = JSON.parse(await readFile(file, "utf8"));
+  metadata.devDependencies = { "@types/node": "*" };
+  await writeFile(file, JSON.stringify(metadata));
+  await rm(join(root, "node_modules"));
+  await mkdir(join(root, "node_modules"), { recursive: true });
+  for (const [name, path] of [
+    ["@types", "../../../../node_modules/@types"],
+    ["@intloom", "../../node_modules/@intloom"],
+    ["zod", "../../node_modules/zod"],
+  ] as const)
+    await symlink(
+      fileURLToPath(new URL(path, import.meta.url)),
+      join(root, "node_modules", name),
+      "junction",
+    );
+}
+
 export async function fixture(
   t: TestContext,
   kind: "code" | "agent" | "workflow" = "code",

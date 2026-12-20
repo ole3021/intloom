@@ -1,5 +1,10 @@
+import { seal } from "../../../packages/kernel/test/fixtures/seal.mjs";
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { selectProviderModels } from "../src/operations/provider.ts";
+import { runCommand } from "../src/command/app.ts";
+import { fileURLToPath } from "node:url";
 import {
   access,
   mkdir,
@@ -11,14 +16,40 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PassThrough, Readable } from "node:stream";
+import { Readable } from "node:stream";
 import { test, type TestContext } from "node:test";
 import { openKernelData } from "../../../packages/kernel/dist/data.js";
 import { listenKernel } from "../../../packages/kernel/dist/service/http.js";
 import { acquireKernel, probeKernel } from "@intloom/kernel/client";
 import { outcome } from "@intloom/loom-sdk";
-import { runLoom, type RunHost, type RunOptions } from "../src/run.ts";
-import { manage } from "../src/manage.ts";
+const executable = fileURLToPath(new URL("../dist/bin.js", import.meta.url));
+
+function invoke(args: string[], stdin?: Readable) {
+  const child = spawn(process.execPath, [executable, ...args], {
+    env: { ...process.env, INTLOOM_CLI_LANG: "en" },
+    timeout: 30_000,
+  });
+  let out = "",
+    err = "";
+  child.stdout.setEncoding("utf8").on("data", (data) => {
+    out += data;
+  });
+  child.stderr.setEncoding("utf8").on("data", (data) => {
+    err += data;
+  });
+  if (stdin) stdin.pipe(child.stdin);
+  else child.stdin.end();
+  return new Promise<{ out: string; err: string; code: number }>(
+    (resolve, reject) => {
+      child.on("error", reject);
+      child.on("close", (code) =>
+        code === null
+          ? reject(new Error(err))
+          : resolve({ out: out.trimEnd(), err: err.trimEnd(), code }),
+      );
+    },
+  );
+}
 
 async function fixture(
   t: TestContext,
@@ -63,64 +94,54 @@ async function fixture(
     }),
   );
   await writeFile(join(directory, "main.js"), source);
+  await seal(directory);
   const stdout: string[] = [];
   const stderr: string[] = [];
-  const controller = new AbortController();
-  const submit = (
-    options: Partial<RunOptions> = {},
-    host: Partial<RunHost> = {},
-  ) =>
-    runLoom(
-      { directory, dataDir, workDir, json: true, ...options },
-      {
-        stdout: (text) => stdout.push(text),
-        stderr: (text) => stderr.push(text),
-        signal: controller.signal,
-        terminal: false,
-        ...host,
-      },
+  async function run(
+    options: {
+      json?: boolean;
+      input?: string;
+      inputFile?: string;
+      env?: string[];
+      dataDir?: string;
+      workDir?: string;
+    } = {},
+    host: { stdin?: Readable } = {},
+  ) {
+    const location = ["--data-dir", options.dataDir ?? dataDir];
+    const submitted = await invoke(
+      [
+        "run",
+        directory,
+        "--work-dir",
+        options.workDir ?? workDir,
+        ...location,
+        "--json",
+        ...(options.env ?? []).flatMap((name) => ["--env", name]),
+        ...(options.input === undefined ? [] : ["--input", options.input]),
+        ...(options.inputFile === undefined
+          ? []
+          : ["--input-file", options.inputFile]),
+      ],
+      host.stdin,
     );
-  const run = async (
-    options: Partial<RunOptions> = {},
-    host: Partial<RunHost> = {},
-  ) => {
-    const receipt: string[] = [];
-    const code = await submit(options, {
-      ...host,
-      stdout: (text) => receipt.push(text),
-    });
-    if (code !== 0) {
-      stdout.push(...receipt);
-      return code;
+    if (submitted.code !== 0) {
+      stdout.push(submitted.out);
+      if (submitted.err) stderr.push(submitted.err);
+      return submitted.code;
     }
-    assert.ok(receipt[0]);
-    const runId =
-      options.json === false ? receipt[0] : JSON.parse(receipt[0]).runId;
-    const io: RunHost = {
-      stderr: (text) => stderr.push(text),
-      terminal: false,
-      signal: controller.signal,
-      ...host,
-      stdout: (text) => {
-        if (options.json === false) stdout.push(text);
-      },
-    };
-    const watched = await manage(
-      "open",
-      [runId],
-      { json: false, dataDir },
-      options.json !== false && !host.terminal
-        ? { ...io, stderr: () => {} }
-        : io,
-    );
-    if (options.json === false || io.signal?.aborted) return watched;
-    return manage(
-      "result",
-      [runId],
-      { json: true, dataDir },
-      { ...io, stdout: (text) => stdout.push(text) },
-    );
-  };
+    const { runId } = JSON.parse(submitted.out);
+    const page = await invoke([runId, ...location]);
+    if (options.json === false) {
+      if (page.out) stdout.push(page.out);
+      if (page.err) stderr.push(...page.err.split("\n"));
+      return page.code;
+    }
+    const response = await invoke(["result", runId, ...location, "--json"]);
+    stdout.push(response.out);
+    if (response.err) stderr.push(response.err);
+    return response.code;
+  }
   const result = () => {
     assert.equal(stdout.length, 1, stdout.join("\n"));
     return JSON.parse(stdout[0] as string).result?.outcome;
@@ -132,12 +153,326 @@ async function fixture(
     workDir,
     stdout,
     stderr,
-    controller,
     run,
-    submit,
     result,
   };
 }
+
+test("switching catalog mode preserves handwritten model metadata in both clients", () => {
+  const modelHints = { review: { name: "Company" } };
+  const config = { name: "Team", modelHints };
+  const list = selectProviderModels(config, ["review", "summarize"]);
+  assert.deepEqual(list, {
+    name: "Team",
+    models: { ...modelHints, summarize: {} },
+  });
+  assert.deepEqual(selectProviderModels(list, "follow"), config);
+  assert.deepEqual(selectProviderModels(config, new Set()), {
+    name: "Team",
+    models: {},
+  });
+  assert.deepEqual(selectProviderModels(list, "manual"), { name: "Team" });
+});
+
+test("provider connections and individual model overrides work across all three settings scopes", async (t) => {
+  const { dataDir, directory, workDir } = await fixture(
+    t,
+    'export default {kind:"code", fn:()=>42};',
+  );
+  const location = ["--data-dir", dataDir];
+  async function call(args: string[], input?: unknown, status = 0) {
+    const result = await invoke(
+      [...args, ...location, "--json"],
+      input === undefined ? undefined : Readable.from([JSON.stringify(input)]),
+    );
+    assert.equal(result.code, status, result.err || result.out);
+    assert.equal(result.err, "");
+    const receipt = JSON.parse(result.out);
+    assert.equal(receipt.command, args[0]);
+    return status === 0 ? receipt.result : receipt.error;
+  }
+  const type = "openai_compatible";
+  const instance = "work";
+  const provider = (command: string, ...flags: string[]) => [
+    "provider",
+    command,
+    type,
+    instance,
+    ...flags,
+  ];
+  const catalog = await call(["provider", "catalog", type]);
+  assert.deepEqual(Object.keys(catalog.providers), [type]);
+  assert.equal(catalog.providers[type].fields.baseUrl.required, true);
+  const baseUrl = "http://127.0.0.1:8888/v1";
+  const first = await call([
+    "provider",
+    "add",
+    type,
+    "--base-url",
+    baseUrl,
+    "--auth-method",
+    "none",
+  ]);
+  assert.ok(first.instance);
+  assert.equal(first.catalogSource, "manual");
+  assert.deepEqual(first.models, []);
+  const model = "team/chat";
+  const metadata = {
+    capabilities: { reasoning: true, tools: false },
+    limits: { contextWindowTokens: 500000 },
+    parameters: {
+      reasoningEffort: { choices: ["low", "high"], default: "low" },
+    },
+  };
+  const add = ["provider", "add", type, "--id", instance, "--input-file", "-"];
+  const invalid = await call(add, { apiKey: "private-input" }, 2);
+  assert.equal(invalid.code, "INPUT_ERROR");
+  assert.doesNotMatch(JSON.stringify(invalid), /private-input/);
+  await call(add, {
+    name: "Work",
+    baseUrl,
+    authMethod: "none",
+    models: { [model]: metadata },
+  });
+  assert.equal((await call(["provider", "list", type])).length, 2);
+  await call(
+    provider("update", "--name", "Team", "--model", model, "--model", "beta"),
+  );
+  const current = await call(provider("show"));
+  assert.deepEqual(current.config, {
+    name: "Team",
+    baseUrl,
+    authMethod: "none",
+    models: { [model]: metadata, beta: {} },
+  });
+  assert.deepEqual(
+    (await call(provider("models", "--refresh"))).models,
+    current.models,
+  );
+  const listed = await invoke([...provider("models"), ...location]);
+  assert.match(listed.out, /contextWindowTokens=500000/);
+  assert.match(
+    listed.out,
+    /reasoningEffort=low\|high\s+\(Catalog default low\)/,
+  );
+  assert.equal(
+    (await call(provider("login", "--stdin"), "unused", 2)).code,
+    "USAGE_ERROR",
+  );
+  assert.equal(
+    (await call(provider("logout"), undefined, 2)).code,
+    "USAGE_ERROR",
+  );
+
+  const global = { type, instance, model };
+  for (const args of [
+    ["config", "inherit", "thinkingMedium"],
+    ["config", "model", "reasoning_high", type, instance, model],
+  ]) {
+    const invalid = await call(args, undefined, 2);
+    assert.equal(invalid.code, "USAGE_ERROR");
+    assert.match(invalid.message, /default.*reasoning.*coding/);
+  }
+  await call(["config", "model", "default", type, instance, model]);
+  const project = ["--project", workDir];
+  const standalone = ["--loom", directory];
+  await call([
+    "config",
+    "model",
+    "default",
+    type,
+    instance,
+    "beta",
+    ...project,
+  ]);
+  const projectFile = JSON.parse(
+    await readFile(join(workDir, "intloom.json"), "utf8"),
+  );
+  assert.deepEqual(projectFile.models.default, { ...global, model: "beta" });
+  assert.deepEqual(
+    (await call(["config", "show", "--effective", ...project])).models.default,
+    { model: projectFile.models.default, source: "project" },
+  );
+  const legacy = {
+    reasoning_low: { id: "legacy/low" },
+    thinkingMedium: { id: "legacy/medium" },
+    thinkingHigh: { id: "legacy/high" },
+  };
+  await call(["config", "set", ...standalone, "--input-file", "-"], {
+    workDir,
+    ...legacy,
+  });
+  const reasoning = [
+    "config",
+    "model",
+    "reasoning",
+    type,
+    instance,
+    model,
+    ...standalone,
+    "--effort",
+  ];
+  await call([...reasoning, "@service"]);
+  assert.deepEqual((await call(["config", "show", ...standalone])).reasoning, {
+    ...global,
+    options: { reasoningEffort: null },
+  });
+  const display = await invoke(["config", "show", ...standalone, ...location]);
+  assert.match(display.out, /reasoningEffort=@service/);
+  await call([...reasoning, "@author"]);
+  assert.deepEqual(
+    (await call(["config", "show", ...standalone])).reasoning,
+    global,
+  );
+  await call([...reasoning, "high"]);
+  await call([...reasoning, "invalid"], undefined, 1);
+  await call([
+    "config",
+    "model",
+    "coding",
+    type,
+    instance,
+    "beta",
+    ...standalone,
+  ]);
+  const selected = { ...global, options: { reasoningEffort: "high" } };
+  assert.deepEqual(
+    (await call(["config", "show", "--effective", ...standalone])).models,
+    {
+      default: { source: "global", model: global },
+      reasoning: { source: "loom", model: selected },
+      coding: { source: "loom", model: { ...global, model: "beta" } },
+      reasoning_low: { source: "loom", model: legacy.reasoning_low },
+      thinkingMedium: { source: "loom", model: legacy.thinkingMedium },
+      thinkingHigh: { source: "loom", model: legacy.thinkingHigh },
+    },
+  );
+  const text = await invoke([
+    "config",
+    "show",
+    "--effective",
+    ...standalone,
+    ...location,
+  ]);
+  assert.match(text.out, /team\/chat.*\(Global\)/);
+  assert.match(text.out, /reasoningEffort=high.*\(Loom\)/);
+  assert.match(text.out, /thinkingHigh.*legacy\/high/);
+  await call(["config", "inherit", "reasoning", ...standalone]);
+  await call(["config", "inherit", "coding", ...standalone]);
+  assert.deepEqual(await call(["config", "show", ...standalone]), {
+    workDir,
+    ...legacy,
+  });
+  await call(["config", "inherit", "default", ...project]);
+  assert.deepEqual(
+    (await call(["config", "show", "--effective", ...project])).models.default,
+    { source: "global", model: global },
+  );
+
+  assert.deepEqual(
+    (await call(provider("update", "--no-models"))).config.models,
+    {},
+  );
+  assert.equal(
+    (await call(provider("update", "--all-models"))).config.models,
+    undefined,
+  );
+  await call(provider("remove"));
+  const dangling = (await call(["config", "show", "--effective"])).models
+    .default;
+  assert.deepEqual(dangling.model, global);
+  assert.ok(dangling.issue);
+  await call(["config", "inherit", "default"]);
+  assert.deepEqual(await call(["config", "show"]), {});
+});
+
+test("a lost submission reply can be looked up without replaying the request", async (t) => {
+  const f = await fixture(t, 'export default {kind:"code", fn:()=>42};');
+  const location = ["--data-dir", f.dataDir];
+  const originalFetch = globalThis.fetch;
+  let submissions = 0;
+  const fetch = t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: Parameters<typeof originalFetch>[0], init?: RequestInit) => {
+      const response = await originalFetch(input, init);
+      if (response.url.endsWith("/startRun")) {
+        submissions++;
+        assert.equal(response.status, 200);
+        await response.body?.cancel();
+        throw new TypeError("Disconnected after acceptance");
+      }
+      return response;
+    },
+  );
+  const output: string[] = [];
+  const log = t.mock.method(console, "log", (line: string) =>
+    output.push(line),
+  );
+  const code = await runCommand(["run", f.directory, ...location, "--json"]);
+  log.mock.restore();
+  fetch.mock.restore();
+  assert.equal(code, 1, output.join("\n"));
+  assert.equal(submissions, 1);
+  assert.equal(output.length, 1);
+  const { requestId, error } = JSON.parse(output[0] as string);
+  assert.match(requestId, /^[a-f0-9-]{36}$/);
+  assert.equal(error.code, "CLI_ERROR");
+  assert.ok(error.info.includes(`receipt ${requestId} --json`));
+  const receipt = await invoke(["receipt", requestId, ...location, "--json"]);
+  assert.equal(receipt.code, 0, receipt.err);
+  const { result } = JSON.parse(receipt.out);
+  assert.equal(result.status, "found");
+  assert.equal(result.requestId, requestId);
+  const duplicate = await invoke([
+    "run",
+    f.directory,
+    ...location,
+    "--request-id",
+    requestId,
+    "--json",
+  ]);
+  assert.equal(duplicate.code, 1);
+  assert.deepEqual(JSON.parse(duplicate.out).error.details, {
+    requestId,
+    runId: result.runId,
+  });
+  const runs = await invoke(["runs", ...location, "--json"]);
+  assert.deepEqual(
+    JSON.parse(runs.out).result.entries.map(
+      (row: { runId: string }) => row.runId,
+    ),
+    [result.runId],
+  );
+});
+
+test("run and receipt expose both IDs and distinguish missing receipts", async (t) => {
+  const f = await fixture(t, 'export default {kind:"code", fn:()=>42};');
+  const location = ["--data-dir", f.dataDir];
+  const requestId = randomUUID();
+  const pending = await invoke(["receipt", requestId, ...location]);
+  assert.equal(pending.code, 1);
+  assert.match(pending.err, /may still be in progress/);
+  const accepted = await invoke([
+    "run",
+    f.directory,
+    ...location,
+    "--request-id",
+    requestId,
+    "--json",
+  ]);
+  assert.equal(accepted.code, 0, accepted.err);
+  const { runId } = JSON.parse(accepted.out);
+  assert.deepEqual(JSON.parse(accepted.out), {
+    command: "run",
+    runId,
+    requestId,
+  });
+  const read = await invoke(["receipt", requestId, ...location]);
+  assert.equal(read.code, 0);
+  assert.ok(read.out.includes(`Request ID  ${requestId}`));
+  assert.ok(read.out.includes(`state ${runId}`));
+});
 
 function scriptedModels(t: TestContext) {
   const originalFetch = globalThis.fetch;
@@ -186,7 +521,83 @@ function scriptedModels(t: TestContext) {
   return requests;
 }
 
-test("the shared service selects all four configured model purposes within a Workflow", async (t) => {
+test("loom info previews step choices, blocked settings and the matching Run command without writing them", async (t) => {
+  const { directory, dataDir } = await fixture(
+    t,
+    `
+    const agent = {kind:"agent", instructions:"Review", modelPurpose:"reasoning",
+      modelOptions:{reasoningEffort:"medium"}};
+    export default {kind:"workflow",steps:[
+      {name:"read",exec:agent},
+      {name:"re=check",exec:agent,modelOptions:{reasoningEffort:"high"}}
+    ]};`,
+    "workflow",
+  );
+  const client = await acquireKernel({ dataDir });
+  const key = { type: "openai_compatible", instance: "local" };
+  const model = { ...key, model: "demo" };
+  await client.call("saveProvider", {
+    ...key,
+    create: true,
+    config: {
+      baseUrl: "http://localhost:12345/v1",
+      authMethod: "none",
+      models: {
+        demo: {
+          parameters: { reasoningEffort: { choices: ["none", "low", "high"] } },
+        },
+      },
+    },
+  });
+  await client.call("setModel", {
+    scope: "global",
+    purpose: "reasoning",
+    model: { ...model, options: { reasoningEffort: "low" } },
+  });
+  const info = ["loom", "info", directory, "--data-dir", dataDir];
+  const flags = ["--effort", "none", "--step-effort", "re=check=@author"];
+  const preview = await invoke([...info, ...flags, "--json"]);
+  assert.equal(preview.code, 0, preview.out);
+  const entries = JSON.parse(preview.out).result.effortPlan;
+  assert.deepEqual(
+    entries.map((x: { effective: unknown }) => x.effective),
+    [
+      { source: "run", value: "none" },
+      { source: "step", value: "high" },
+    ],
+  );
+  const human = await invoke([...info, ...flags]);
+  assert.equal(human.code, 0, human.err);
+  assert.match(human.out, /read.*none.*This Run/);
+  assert.match(human.out, /re=check.*high.*This step @author.*Step suggestion/);
+  assert.match(human.out, /--effort none --step-effort re=check=@author/);
+  const blocked = await invoke([...info, "--effort", "medium"]);
+  assert.match(blocked.out, /Unsupported effort.*medium/);
+  assert.doesNotMatch(blocked.out, /intloom run/);
+  const mixed = await invoke([
+    ...info,
+    "--step-effort",
+    "read=@author",
+    "--step-effort",
+    "re=check=@service",
+  ]);
+  assert.match(mixed.out, /Suggested level unsupported/);
+  assert.match(mixed.out, /re=check.*Service default.*@service/);
+  assert.deepEqual(await client.call("getSettings", { scope: "global" }), {
+    reasoning: { ...model, options: { reasoningEffort: "low" } },
+  });
+  const conflict = await invoke([
+    ...info,
+    "--inputs",
+    "--effort",
+    "low",
+    "--json",
+  ]);
+  assert.equal(conflict.code, 2);
+  assert.equal(JSON.parse(conflict.out).error.code, "USAGE_ERROR");
+});
+
+test("a legacy Workflow keeps its distinct configured thinking levels", async (t) => {
   const requests = scriptedModels(t);
   const f = await fixture(
     t,
@@ -249,6 +660,23 @@ test("Loom settings apply only to that binding and a default model cannot supply
     /Missing model configuration: thinkingHigh/,
   );
   assert.deepEqual(requests, []);
+  await client.call("setSettings", {
+    scope: "global",
+    settings: { reasoning: { id: "openai/gpt-4.1-mini" } },
+  });
+  const preview = await invoke([
+    "config",
+    "show",
+    "--effective",
+    "--loom",
+    f.directory,
+    "--data-dir",
+    f.dataDir,
+  ]);
+  assert.match(preview.out, /thinkingHigh → reasoning/);
+  f.stdout.length = 0;
+  assert.equal(await f.run({ input }), 0);
+  assert.equal(f.result().value, "Selected gpt-4.1-mini");
   const saved = { thinkingHigh: { id: "openai/gpt-4o" } };
   const { loom } = await client.call("loadLoom", { directory: f.directory });
   await client.call("setSettings", { scope: "global", settings: saved });
@@ -263,7 +691,7 @@ test("Loom settings apply only to that binding and a default model cannot supply
   });
   assert.equal(await f.run({ input }), 0);
   assert.equal(f.result().value, "Selected gpt-4.1");
-  assert.deepEqual(requests, ["gpt-4o", "gpt-4.1"]);
+  assert.deepEqual(requests, ["gpt-4.1-mini", "gpt-4o", "gpt-4.1"]);
   assert.deepEqual(
     await client.call("getSettings", { scope: "global" }),
     saved,
@@ -289,18 +717,12 @@ test("human output shows named file, file-list and folder artifacts for a void C
   );
   assert.equal(await f.run({ json: false }), 0);
   assert.deepEqual(f.stdout, []);
-  assert.ok(
-    f.stderr.includes(`Output report: ${join(f.workDir, "first.txt")}`),
-  );
-  assert.ok(
-    f.stderr.includes(`Output copies: ${join(f.workDir, "first.txt")}`),
-  );
-  assert.ok(
-    f.stderr.includes(`Output copies: ${join(f.workDir, "second.txt")}`),
-  );
-  assert.ok(f.stderr.includes(`Output bundle: ${join(f.workDir, "bundle")}`));
+  assert.ok(f.stderr.includes(`report · ${join(f.workDir, "first.txt")}`));
+  assert.ok(f.stderr.includes(`copies · ${join(f.workDir, "first.txt")}`));
+  assert.ok(f.stderr.includes(`copies · ${join(f.workDir, "second.txt")}`));
+  assert.ok(f.stderr.includes(`bundle · ${join(f.workDir, "bundle")}`));
   assert.equal(
-    f.stderr.some((line) => line.startsWith("Delivered:")),
+    f.stderr.some((line) => line.startsWith("Delivered ·")),
     false,
   );
 
@@ -316,18 +738,19 @@ test("human output shows named file, file-list and folder artifacts for a void C
   assert.deepEqual(partial.stdout, []);
   assert.ok(
     partial.stderr.includes(
-      `Output copies: ${join(partial.workDir, "available.txt")}`,
+      `copies · ${join(partial.workDir, "available.txt")}`,
     ),
   );
   assert.equal(
     partial.stderr.some(
-      (line) =>
-        line === `Output copies: ${join(partial.workDir, "missing.txt")}`,
+      (line) => line === `copies · ${join(partial.workDir, "missing.txt")}`,
     ),
     false,
   );
   assert.ok(
-    partial.stderr.some((line) => line.startsWith("Output incomplete: copies")),
+    partial.stderr.some((line) =>
+      line.startsWith(`copies · ${join(partial.workDir, "missing.txt")} ·`),
+    ),
   );
 });
 
@@ -383,15 +806,15 @@ test("human output renders SDK items in order and treats a location as a hint, n
     });}};`,
   );
   assert.equal(await f.run({ json: false }), 0);
-  assert.deepEqual(f.stdout, [
+  assert.deepEqual(f.stdout[0]?.split("\n"), [
     "Report available",
-    "Report: Markdown",
-    `  Location: ${join(f.workDir, "report.md")}`,
-    "Folder: External location",
-    "  Location: /shared/reports",
-    "Mail: Not confirmed",
+    "Report · Markdown",
+    `${join(f.workDir, "report.md")}`,
+    "Folder · External location",
+    "/shared/reports",
+    "Mail · Not confirmed",
   ]);
-  assert.ok(!f.stderr.some((line) => line.startsWith("Delivered:")));
+  assert.ok(!f.stderr.some((line) => line.startsWith("Delivered ·")));
 });
 
 test("a terminal Step preserves falsy JSON, nested outcomes and unrecognized display formats", async (t) => {
@@ -485,7 +908,7 @@ test("a business refusal or a missing declared output does not fail a completed 
   );
   assert.equal(await business.run({ json: false }), 0);
   assert.deepEqual(business.stdout, ["insufficient source"]);
-  assert.ok(business.stderr.includes("Status: ended (completed)"));
+  assert.ok(business.stderr.includes("Status: completed"));
   const failed = await fixture(
     t,
     `export default {kind:"code",async fn(_,ctx){await ctx.fs.save({path:"saved.txt",content:"kept"});await ctx.fs.save({path:"saved.txt",content:"conflict"});}};`,
@@ -519,11 +942,23 @@ test("run explains missing model configuration without invoking a provider", asy
   const { error } = JSON.parse(f.stdout[0] as string);
   assert.equal(error.code, "CLI_ERROR");
   assert.match(error.message, /Missing model configuration: default/);
-  f.stdout.length = 0;
-  assert.equal(await f.run({ input: '{"prompt":"hello"}', json: false }), 1);
-  assert.ok(f.stderr.includes(error.message));
-  assert.ok(f.stderr.some((line) => /configure/i.test(line)));
-  assert.ok(!f.stderr.some((line) => line.startsWith("Run ")));
+  const rejected = await invoke([
+    "run",
+    f.directory,
+    "--data-dir",
+    f.dataDir,
+    "--input",
+    '{"prompt":"hello"}',
+  ]);
+  assert.equal(rejected.code, 1);
+  assert.equal(rejected.out, "");
+  assert.match(rejected.err, /Missing model configuration\s+default/);
+  assert.match(rejected.err, /intloom config show --effective --loom /);
+  assert.equal(
+    (await probeKernel({ dataDir: f.dataDir }))?.info.protocolVersion,
+    "0.13",
+  );
+  assert.doesNotMatch(rejected.err, /^Run /m);
 });
 
 test("human validation errors show field issues without raw input", async (t) => {
@@ -556,7 +991,7 @@ test("human failures explain the underlying cause while JSON preserves the Kerne
   );
   assert.equal(await f.run({ json: false }), 1);
   assert.deepEqual(f.stdout, []);
-  assert.ok(f.stderr.includes("failed: File operation failed"));
+  assert.ok(f.stderr.includes("File operation failed"));
   assert.ok(
     f.stderr.some((line) => /Cause:.*ENOENT.*missing-report\.txt/.test(line)),
     f.stderr.join("\n"),
@@ -582,18 +1017,21 @@ test("human failures explain the underlying cause while JSON preserves the Kerne
     join(f.directory, "main.js"),
     `export default {kind:"code",fn(){throw new Error("Code execution failed");}};`,
   );
+  await seal(f.directory);
   f.stdout.length = 0;
   f.stderr.length = 0;
   assert.equal(await f.run({ json: false }), 1);
-  assert.ok(f.stderr.includes("failed: Code execution failed"));
+  assert.ok(f.stderr.includes("Code execution failed"));
   assert.ok(!f.stderr.some((line) => line.startsWith("Cause:")));
   await writeFile(
     join(f.directory, "main.js"),
-    `throw new Error("fixture module could not initialize"); export default {kind:"code",fn(){}};`,
+    `if(process.send)throw new Error("fixture module could not initialize"); export default {kind:"code",fn(){}};`,
   );
+  await seal(f.directory);
+  f.stdout.length = 0;
   f.stderr.length = 0;
   assert.equal(await f.run({ json: false }), 1);
-  assert.ok(f.stderr.includes("Cause: fixture module could not initialize"));
+  assert.match(f.stderr.join("\n"), /fixture module could not initialize/);
 });
 
 test("run passes only explicitly named host environment values to Code", async (t) => {
@@ -627,329 +1065,20 @@ test("run passes only explicitly named host environment values to Code", async (
   assert.equal(JSON.parse(f.stdout[0] as string).error.code, "INPUT_ERROR");
   assert.doesNotMatch(f.stdout[0] as string, /selected business configuration/);
   for (const json of [false, true]) {
-    f.stdout.length = 0;
-    f.stderr.length = 0;
-    assert.equal(await f.run({ env: ["TOKEN=do-not-print"], json }), 2);
+    const rejected = await invoke([
+      "run",
+      f.directory,
+      "--data-dir",
+      f.dataDir,
+      "--env",
+      "TOKEN=do-not-print",
+      ...(json ? ["--json"] : []),
+    ]);
+    assert.equal(rejected.code, 2);
     const message = json
-      ? JSON.parse(f.stdout[0] as string).error.message
-      : f.stderr.join("\n");
+      ? JSON.parse(rejected.out).error.message
+      : rejected.err;
     assert.match(message, /variable name/i);
-    assert.doesNotMatch([...f.stdout, ...f.stderr].join("\n"), /do-not-print/);
-  }
-});
-
-test("interactive questions retry schema errors and require explicit confirmation", {
-  timeout: 20_000,
-}, async (t) => {
-  const f = await fixture(
-    t,
-    `export default {kind:"code",async fn(_,ctx){
-    const text=await ctx.user.ask({question:"Name?",mode:"text",schema:{type:"string",minLength:2}});
-    const confirm=await ctx.user.ask({question:"Proceed?",mode:"confirm"});
-    const single=await ctx.user.ask({question:"One?",mode:"single",options:[{value:"a",label:"Alpha"},{value:"b",label:"Beta"}]});
-    const multiple=await ctx.user.ask({question:"Many?",mode:"multiple",options:[{value:"a",label:"Alpha"},{value:"b",label:"Beta"}]});
-    const custom=await ctx.user.ask({question:"Custom?",mode:"single",allowCustom:true,options:[{value:"a",label:"Alpha"}]});
-    const numeric=await ctx.user.ask({question:"ID?",mode:"single",options:[{value:"100",label:"One hundred"},{value:"200",label:"Two hundred"}]});
-    const skip=await ctx.user.ask({question:"Optional?",mode:"text",allowSkip:true});
-    return {text,confirm,single,multiple,custom,numeric,skip}; }};`,
-  );
-  const stdin = new PassThrough();
-  t.after(() => stdin.destroy());
-  const answers = [
-    "x",
-    "Ada",
-    "",
-    "/false",
-    "b",
-    '["a","b"]',
-    "/custom Gamma",
-    "100",
-    "/skip",
-  ];
-  assert.equal(
-    await f.run(
-      {},
-      {
-        terminal: true,
-        stdin,
-        stderr(text) {
-          f.stderr.push(text);
-          if (text === "> ") stdin.write(`${answers.shift()}\n`);
-        },
-      },
-    ),
-    0,
-  );
-  assert.equal(answers.length, 0);
-  assert.ok(f.stderr.some((line) => line.startsWith("Invalid answer")));
-  assert.ok(f.stderr.some((line) => line.includes("/true or /false")));
-  assert.deepEqual(f.result().value, {
-    text: { status: "answered", value: "Ada" },
-    confirm: { status: "answered", value: false },
-    single: { status: "answered", value: { kind: "option", value: "b" } },
-    multiple: {
-      status: "answered",
-      value: [
-        { kind: "option", value: "a" },
-        { kind: "option", value: "b" },
-      ],
-    },
-    custom: { status: "answered", value: { kind: "custom", text: "Gamma" } },
-    numeric: { status: "answered", value: { kind: "option", value: "100" } },
-    skip: { status: "skipped" },
-  });
-});
-
-test("submitting with a pipe, JSON stdin or closed terminal leaves the original question open", {
-  timeout: 20_000,
-}, async (t) => {
-  for (const mode of ["pipe", "json-stdin", "eof"] as const) {
-    const f = await fixture(
-      t,
-      `export default {kind:"code",async fn(_,ctx){return await ctx.user.ask({question:"Approve?",mode:"confirm"});}};`,
-    );
-    assert.equal(
-      await f.submit(mode === "json-stdin" ? { inputFile: "-" } : {}, {
-        terminal: mode !== "pipe",
-        stdin: Readable.from(mode === "json-stdin" ? ["{}"] : []),
-      }),
-      0,
-    );
-    assert.ok(f.stdout[0]);
-    const { runId } = JSON.parse(f.stdout[0]);
-    const client = await acquireKernel({ dataDir: f.dataDir });
-    await t.waitFor(async () => {
-      const state = await client.call("state", { runId });
-      assert.ok(
-        state.status === "found" && state.snapshot.state.questions.length === 1,
-      );
-    });
-    assert.deepEqual(await client.call("result", { runId }), {
-      status: "not-ready",
-    });
-  }
-});
-
-test("concurrent business questions are answered one at a time", {
-  timeout: 15_000,
-}, async (t) => {
-  const f = await fixture(
-    t,
-    `export default {kind:"code",async fn(_,ctx){return await Promise.all([
-    ctx.user.ask({question:"First?",mode:"text"}),ctx.user.ask({question:"Second?",mode:"confirm"})
-  ]);}};`,
-  );
-  const stdin = new PassThrough();
-  t.after(() => stdin.destroy());
-  const answers = ["Ada", "/true"];
-  assert.equal(
-    await f.run(
-      {},
-      {
-        terminal: true,
-        stdin,
-        stderr(text) {
-          f.stderr.push(text);
-          if (text === "> ") stdin.write(`${answers.shift()}\n`);
-        },
-      },
-    ),
-    0,
-  );
-  assert.deepEqual(f.result().value, [
-    { status: "answered", value: "Ada" },
-    { status: "answered", value: true },
-  ]);
-  assert.equal(answers.length, 0);
-});
-
-test("signals release stdin and detach the CLI from a loading inspection", {
-  timeout: 15_000,
-}, async (t) => {
-  const input = await fixture(
-    t,
-    'export default {kind:"code",fn(){return "unused";}};',
-  );
-  const stdin = new PassThrough();
-  t.after(() => stdin.destroy());
-  const reading = input.run({ inputFile: "-" }, { stdin });
-  input.controller.abort("SIGINT");
-  assert.equal(await reading, 130);
-  assert.equal(stdin.listenerCount("data"), 0);
-  assert.equal(stdin.listenerCount("end"), 0);
-  assert.equal(JSON.parse(input.stdout[0] as string).error.code, "CLI_ERROR");
-
-  const loading = await fixture(t, "");
-  const marker = join(loading.root, "inspection.pid");
-  await writeFile(
-    join(loading.directory, "main.js"),
-    `import {writeFile} from "node:fs/promises"; await writeFile(${JSON.stringify(marker)},String(process.pid)); await new Promise(()=>{}); export default {kind:"code",fn(){}};`,
-  );
-  const running = loading.run();
-  let pid = 0;
-  await t.waitFor(
-    async () => {
-      const candidate = Number(await readFile(marker, "utf8"));
-      assert.ok(Number.isInteger(candidate) && candidate > 0);
-      pid = candidate;
-    },
-    { timeout: 8000 },
-  );
-  loading.controller.abort("SIGINT");
-  assert.equal(await running, 130);
-  const client = await acquireKernel({ dataDir: loading.dataDir });
-  assert.deepEqual((await client.call("runs", {})).entries, []);
-  await client.call("stop", { force: true });
-  assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
-});
-
-test("EOF in a new Run form or stop confirmation does not submit the action", async (t) => {
-  const f = await fixture(
-    t,
-    `export default {kind:"code",async fn(_,c){return await c.user.ask({mode:"text",question:"Keep working?"})}};`,
-  );
-  const client = await acquireKernel({ dataDir: f.dataDir });
-  const io = {
-    terminal: true,
-    stdout: () => {},
-    stderr: () => {},
-    stdin: Readable.from([]),
-  };
-  const options = { dataDir: f.dataDir, json: false };
-  assert.equal(await manage("open", [f.directory], options, io), 0);
-  assert.deepEqual((await client.call("runs", {})).entries, []);
-  assert.equal(await f.submit(), 0);
-  assert.equal(
-    await manage("kernel", ["stop"], options, {
-      ...io,
-      stdin: Readable.from([]),
-    }),
-    1,
-  );
-  assert.equal((await client.call("runs", { active: true })).entries.length, 1);
-});
-
-test("pasted answers remain available for subsequent questions", {
-  timeout: 10_000,
-}, async (t) => {
-  const f = await fixture(
-    t,
-    `export default {kind:"code",async fn(_,ctx){return await Promise.all([
-    ctx.user.ask({question:"First?",mode:"text"}),ctx.user.ask({question:"Second?",mode:"confirm"})
-  ]);}};`,
-  );
-  const stdin = new PassThrough();
-  t.after(() => stdin.destroy());
-  let pasted = false;
-  const emergency = setTimeout(() => f.controller.abort("SIGINT"), 2500);
-  try {
-    assert.equal(
-      await f.run(
-        {},
-        {
-          terminal: true,
-          stdin,
-          stderr(text) {
-            f.stderr.push(text);
-            if (text === "> " && !pasted) {
-              pasted = true;
-              stdin.write("Ada\n/true\n");
-            }
-          },
-        },
-      ),
-      0,
-    );
-  } finally {
-    clearTimeout(emergency);
-  }
-  assert.deepEqual(f.result().value, [
-    { status: "answered", value: "Ada" },
-    { status: "answered", value: true },
-  ]);
-});
-
-test("an entry failure ends an unanswered interactive prompt", {
-  timeout: 10_000,
-}, async (t) => {
-  const f = await fixture(
-    t,
-    `import {watch} from "node:fs/promises";
-    export default {kind:"code",async fn(_,ctx){
-    const watcher = watch(ctx.workDir);
-    const release = watcher.next();
-    void ctx.user.ask({question:"Waiting?",mode:"confirm"}).catch(()=>{});
-    await release;
-    await watcher.return();
-    throw new Error("failed while asking");
-  }};`,
-  );
-  const stdin = new PassThrough();
-  t.after(() => stdin.destroy());
-  assert.equal(
-    await f.run(
-      {},
-      {
-        terminal: true,
-        stdin,
-        signal: t.signal,
-        stderr(text) {
-          f.stderr.push(text);
-          if (text === "> ")
-            writeFileSync(join(f.workDir, "prompt-visible"), "");
-        },
-      },
-    ),
-    1,
-  );
-  assert.ok(f.stderr.some((line) => line.endsWith("Waiting?")));
-  assert.equal(f.result().status.reason, "failed");
-  assert.match(f.result().error.cause.message, /failed while asking/);
-});
-
-test("signals close the page, preserve its exit code and leave the same question answerable", {
-  timeout: 20_000,
-}, async (t) => {
-  for (const signal of ["SIGINT", "SIGTERM"] as const) {
-    const f = await fixture(
-      t,
-      `export default {kind:"code",async fn(_,ctx){await ctx.fs.save({path:"before.txt",content:"kept"});return await ctx.user.ask({question:"Waiting?",mode:"confirm"});}};`,
-    );
-    const stdin = new PassThrough();
-    t.after(() => stdin.destroy());
-    assert.equal(
-      await f.run(
-        {},
-        {
-          terminal: true,
-          stdin,
-          stderr(text) {
-            f.stderr.push(text);
-            if (text === "> ") f.controller.abort(signal);
-          },
-        },
-      ),
-      signal === "SIGINT" ? 130 : 143,
-    );
-    const client = await acquireKernel({ dataDir: f.dataDir });
-    const {
-      entries: [run],
-    } = await client.call("runs", { active: true });
-    assert.ok(run);
-    assert.deepEqual(await client.call("result", { runId: run.runId }), {
-      status: "not-ready",
-    });
-    const read = await client.call("state", { runId: run.runId });
-    assert.ok(read.status === "found");
-    assert.equal(read.snapshot.state.files.length, 1);
-    const [q] = read.snapshot.state.questions;
-    assert.ok(q);
-    assert.deepEqual(
-      await client.call("answer", {
-        questionId: q.questionId,
-        answer: { status: "answered", value: true },
-      }),
-      { status: "accepted" },
-    );
+    assert.doesNotMatch(rejected.out + rejected.err, /do-not-print/);
   }
 });

@@ -1,6 +1,7 @@
 import {
   agent,
   code,
+  entry,
   outcome,
   readLoomOutcome,
   workflow,
@@ -9,13 +10,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { z } from "zod";
 import {
+  askInputSchema,
   askRequestSchema,
   createAnswerSchema,
   decodeUtf8,
   describeQuestion,
   encodeUtf8,
-  compiledLoomSchema,
+  unsealedLoomSchema,
   readDefinition,
+  readEntryTransform,
   readSchema,
   loomInputSchema,
   loomManifestSchema,
@@ -24,7 +27,7 @@ import {
   TextEncodingError,
 } from "../dist/framework.js";
 import { agentDefinitionSchema } from "../dist/exec/agent.js";
-import { workflowDefinitionSchema } from "../dist/exec/workflow.js";
+import { workflowDefinitionSchema } from "../dist/exec/workflow/definition.js";
 
 const manifest = {
   schemaVersion: "0.6",
@@ -103,27 +106,30 @@ test("shared readers select real definitions and schemas without running callbac
   ]);
 });
 
-test("questions preserve executable validators and expose only serializable descriptions", () => {
+test("questions keep answer validation separate from the displayed fields", () => {
   const schema = z
     .string()
     .trim()
     .min(1)
     .refine((answer) => answer !== "forbidden", "Choose a different name");
-  const request = askRequestSchema.parse({
+  const question = {
     question: "Your name?",
     context: "A plain explanation",
     mode: "text",
-    schema,
-  });
+  };
+  const request = askRequestSchema.parse({ ...question, schema });
   assert.equal(request.schema, schema);
   const answer = createAnswerSchema(request);
   assert.equal(answer.safeParse(" forbidden ").success, false);
   assert.equal(answer.parse(" Ada "), "Ada");
-  assert.equal(describeQuestion(request).schema.type, "string");
-  assert.equal(
-    JSON.parse(JSON.stringify(describeQuestion(request))).question,
-    "Your name?",
-  );
+  assert.deepEqual(describeQuestion(request), question);
+
+  const input = askInputSchema.parse({
+    ...question,
+    schema: { type: "string", minLength: 2 },
+  });
+  assert.deepEqual(describeQuestion(input), question);
+  assert.equal(createAnswerSchema(input).safeParse("x").success, false);
   for (const input of [
     { question: "?", mode: "text", multiline: true },
     { mode: "text", content: "Markdown" },
@@ -139,6 +145,94 @@ test("questions preserve executable validators and expose only serializable desc
     assert.equal(askRequestSchema.safeParse(input).success, false);
 });
 
+test("questions reject incompatible inputs before display and leave dynamic checks to the answer", () => {
+  const text = { mode: "text", question: "Name?" };
+  const unexpected = () => assert.fail("Unexpected answer callback");
+  for (const schema of [
+    z.number().transform(unexpected),
+    z.number().optional(),
+    z.union([z.number(), z.boolean()]),
+    { type: "integer" },
+  ]) {
+    const parsed = askRequestSchema.safeParse({ ...text, schema });
+    assert.equal(parsed.success, false);
+    assert.match(
+      parsed.error.issues[0].message,
+      /text.*string.*(number|integer)/,
+    );
+  }
+  for (const schema of [
+    z.coerce.number().transform(String),
+    z.union([z.boolean(), z.string()]),
+    z.literal("yes"),
+    z.string().default(unexpected),
+    z.string().refine(unexpected),
+    z.lazy(unexpected),
+  ]) {
+    assert.ok(askRequestSchema.safeParse({ ...text, schema }).success);
+  }
+});
+
+test("describing a question never evaluates or converts its answer schema", async () => {
+  const question = {
+    mode: "text",
+    question: "Your name?",
+    allowSkip: false,
+    allowDefer: true,
+  };
+  const unexpected = () => assert.fail("Unexpected answer callback");
+  for (const schema of [
+    z.string().default(unexpected),
+    z.string().prefault(unexpected),
+    z.string().catch(unexpected),
+    z.custom((value) => value === "Ada"),
+  ]) {
+    const request = askRequestSchema.parse({ ...question, schema });
+    const answer = createAnswerSchema(request);
+    assert.deepEqual(describeQuestion(request), question);
+    assert.equal(await answer.parseAsync("Ada"), "Ada");
+  }
+  let calls = 0;
+  const request = askRequestSchema.parse({
+    ...question,
+    schema: z.lazy(() => {
+      calls++;
+      return z.string().trim();
+    }),
+  });
+  const answer = createAnswerSchema(request);
+  assert.deepEqual(describeQuestion(request), question);
+  assert.equal(calls, 0);
+  assert.equal(await answer.parseAsync(" Ada "), "Ada");
+  assert.ok(calls > 0);
+});
+
+test("source references select local TypeScript implementations", () => {
+  for (const entry of ["./main.ts", "./src/main.mts#run"]) {
+    assert.equal(loomManifestSchema.parse({ ...manifest, entry }).entry, entry);
+  }
+  for (const field of ["entry", "agent", "fromEntryInput"]) {
+    for (const reference of [
+      "main.ts",
+      "src/main.ts#run",
+      "https://example.invalid/main.ts",
+      "file:///tmp/main.ts",
+      "./../main.ts",
+      "./main.js",
+      "./main.mjs#run",
+      "./main.d.ts",
+      "./main.d.mts#run",
+      "./main.cts",
+    ]) {
+      const result = loomManifestSchema.safeParse({
+        ...manifest,
+        [field]: reference,
+      });
+      assert.equal(result.success, false, `${field} = ${reference}`);
+    }
+  }
+});
+
 test("author declarations normalize defaults while preserving missing and empty inputs", () => {
   assert.deepEqual(loomManifestSchema.parse(manifest).output, {});
   assert.equal(loomManifestSchema.parse(manifest).usage, "standalone");
@@ -148,7 +242,7 @@ test("author declarations normalize defaults while preserving missing and empty 
   );
   assert.deepEqual(loomInputSchema.parse({}), {});
   assert.deepEqual(loomInputSchema.parse({ files: [] }), { files: [] });
-  const compiled = compiledLoomSchema.parse({
+  const compiled = unsealedLoomSchema.parse({
     ...manifest,
     package: { name: "report", version: "1.0.0" },
     entry: { module: "./src/main.js", export: "default", kind: "code" },
@@ -332,4 +426,69 @@ test("Skills use standard frontmatter metadata limits", () => {
       false,
     );
   }
+});
+
+test("an entry selects its own schema, adapter and component without executing them", () => {
+  const inputSchema = z.string().transform(() => assert.fail("parsed"));
+  const fromEntryInput = () => assert.fail("adapted");
+  const target = code({ fn: () => assert.fail("executed") });
+  for (const wrapped of [
+    entry({ inputSchema, fromEntryInput, exec: target }),
+    entry({
+      fromEntryInput,
+      exec: workflow(inputSchema).step("hello", { exec: target }).build(),
+    }),
+  ]) {
+    const namespace = { default: wrapped };
+    const definition = readDefinition(namespace, "default");
+    assert.equal(definition.value, wrapped.exec);
+    assert.equal(definition.entry.inputSchema, inputSchema);
+    assert.equal(readSchema(namespace, "default").value, inputSchema);
+    assert.equal(
+      readEntryTransform(namespace, "default").value,
+      fromEntryInput,
+    );
+  }
+  for (const invalid of [
+    entry({ exec: target, fromEntryInput: false }),
+    entry({ exec: target, inputSchema: false }),
+    entry({
+      inputSchema,
+      exec: workflow(inputSchema).step("hello", { exec: target }).build(),
+    }),
+    agent({ instructions: "Report", model: "unmanaged" }),
+  ])
+    assert.equal(readDefinition({ invalid }, "invalid").ok, false);
+});
+
+test("undefined control fields are omitted without changing business data", () => {
+  const question = {
+    mode: "single",
+    question: "Select",
+    options: [{ label: "A", value: "a" }],
+  };
+  assert.deepEqual(
+    describeQuestion(
+      askRequestSchema.parse({
+        ...question,
+        context: undefined,
+        allowSkip: undefined,
+        allowDefer: undefined,
+        allowCustom: undefined,
+        schema: undefined,
+      }),
+    ),
+    question,
+  );
+  assert.deepEqual(
+    workflowStepResultSchema.parse({ data: null, next: undefined }),
+    { data: null },
+  );
+  for (const invalid of [
+    { data: undefined },
+    { error: undefined },
+    { data: { value: undefined } },
+    { next: null },
+  ])
+    assert.equal(workflowStepResultSchema.safeParse(invalid).success, false);
 });

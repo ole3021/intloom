@@ -1,0 +1,1 @@
+{"modules":["trim","parse","summarize"],"integration":"Trim nonempty lines, parse name/finite-number pairs, and aggregate record count and total","prohibited":"No requirement or external test changes"}

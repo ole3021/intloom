@@ -1,0 +1,3 @@
+[review-2.json](./review-2.json) records a visual score of **5/5**. Acceptance and the professional and usability scores remain pending because the supplied browser evidence omits editing, combined filtering, and CSV download.
+
+All 24 regression tests passed. Independent Node checks found one minor defect: switching directly to another task’s edit form silently discards unsaved changes. Saved tasks remain intact.

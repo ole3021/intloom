@@ -1,0 +1,4 @@
+schemaVersion: "0.6"
+name: long-running-agents
+entry: ./src/main.ts
+requireWorkDir: true

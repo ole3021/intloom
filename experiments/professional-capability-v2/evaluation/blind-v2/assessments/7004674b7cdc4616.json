@@ -1,0 +1,40 @@
+{
+  "opaque_id": "7004674b7cdc4616",
+  "case_id": "C",
+  "assessable": true,
+  "scores": {
+    "professional": 4,
+    "visual": 4,
+    "usability": 4
+  },
+  "critical_defects": [],
+  "findings": [
+    {
+      "severity": "minor",
+      "description": "Choosing Edit on a second task silently discards unsaved changes to the first task.",
+      "evidence": "app.js:228–239 replaces the form values when the task ID changes. tests/app.test.mjs:215–225 changes the first title, opens the second task and expects the first record to retain its original title."
+    },
+    {
+      "severity": "minor",
+      "description": "If saved tasks cannot be read at startup, the list reports that it is unavailable while the capacity band presents all 60 hours as available. That figure can mislead someone assigning work.",
+      "evidence": "In app.js:23–24 and 45–53, a failed initial read leaves tasks empty. app.js:374–377 still renders the week, and renderCapacity at app.js:105–109 calculates the figures from that empty collection."
+    },
+    {
+      "severity": "minor",
+      "description": "The mobile task list takes substantial vertical space to scan. Each short task has a separate right-aligned Edit/Delete row, pushing the form farther down the page.",
+      "evidence": "In evidence/view-02.png, three single-line task titles and their details occupy about 370 pixels of list height. The visible Add task shortcut above them helps users reach the form directly."
+    }
+  ],
+  "evidence": [
+    "The independent evaluation in review-input.json reports 19 of 19 browser checks passed, including task creation, combined filters, edit and cancel, capacity release on completion, reload persistence, full-week CSV export with filters active and mobile layout.",
+    "In evidence/view-01.png, the serif week heading, aligned list and editor, and prominent capacity figures establish a clear reading order. Alex's 28 / 24 h, rust-colored bar and explicit ‘4 h over capacity’ identify where work needs to move even with 24 h available across the team.",
+    "In evidence/view-02.png, aligned roster rows keep names, loads and hours free readable at 390 px. The form retains the entered −1 estimate and displays the allowed range directly below the marked field. The keyboard focus outline is distinct from the error styling.",
+    "app.js:133–153 gives an empty week an add action and a filtered list with no matches a clear-filters instruction. index.html labels the native controls. app.js:183–199 and 271–278 associate each error with its field and focus the first invalid field.",
+    "README.md explains the storage scope, capacity rule and CSV contents. tests/planner.test.mjs checks fractional overload boundaries and CSV field recovery. tests/app.test.mjs checks restoration of a new-task draft and keyboard focus after cancelling an edit."
+  ],
+  "limitations": [
+    "Product code and authored tests were inspected without execution. Runtime evidence comes from the supplied browser results and two screenshots. The storage-failure and edit-switch findings come from source inspection.",
+    "One assessor judged the captured desktop and mobile states. Screen-reader behavior, other browser layouts and usability with real users were not independently evaluated."
+  ],
+  "summary": "Weekcraft makes individual overload easy to spot and gives clear feedback on task changes. All 19 supplied checks passed. Silent loss of an edit draft, misleading capacity after a failed storage read and tall mobile task rows account for the deductions."
+}

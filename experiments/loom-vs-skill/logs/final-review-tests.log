@@ -1,0 +1,28 @@
+✔ ledger oracle accepts an independently authored correct candidate (27.235916ms)
+✔ ledger oracle rejects binary floating-point conversion and malformed acceptance (24.671958ms)
+✔ ledger oracle rejects prototype-key category loss and ignores self-reported acceptance (24.785458ms)
+✔ ledger oracle rejects incomplete feature history (24.321417ms)
+✔ report oracle accepts correct arithmetic and changes optimum for a new input (1.335375ms)
+✔ report oracle rejects cheap insecure choice, altered totals and missing provenance (0.651791ms)
+✔ report oracle accepts any equal-price eligible minimum (0.542583ms)
+✔ malformed deliveries return failed evaluations instead of throwing (0.538875ms)
+✔ public input transforms once and Code entry uses public schema (16.950125ms)
+✔ flat Workflow routes forward, retains actual previous step and applies Step overrides (3.215875ms)
+✔ Agent reads packaged Skill, invokes validated tool and validates original result schema (3.660458ms)
+✔ invalid Agent result fails even when the model claims success (1.767375ms)
+✔ tool failure cannot be swallowed by the model adapter (1.650375ms)
+✔ incomplete public input stops before any Agent invocation (1.585792ms)
+✔ Agent invocation budget prevents a model request (1.694209ms)
+✔ business refusal and missing declared file remain distinct from technical status (2.13825ms)
+✔ Code saves and executes a generated module with real process receipts (23.660583ms)
+✔ process timeout returns a timed-out receipt (24.497125ms)
+✔ process commands receive only baseline environment and explicit additions (21.887625ms)
+✔ unsupported user interaction fails explicitly and pre-aborted execution stays cancelled (1.673625ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 177.663667

@@ -1,0 +1,3605 @@
+{
+  "records": [
+    {
+      "log": "external-executor/consumer-evidence/logs/smoke-1.meta.json",
+      "thread_id": "01a26108-42d1-7542-8ca2-34d0760e7d0f",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "consumption/second-consumer/skill/consumer.meta.json",
+      "thread_id": "01a2608c-3ee5-7852-8574-e5575986e579",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "consumption/second-consumer/original/consumer.meta.json",
+      "thread_id": "01a2608a-bba2-7d13-8253-e685ff0fba9a",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "consumption/second-consumer/host-integration/skill/consumer.meta.json",
+      "thread_id": "01a26090-efdc-75a1-b0ce-561114f49fd1",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "consumption/second-consumer/host-integration/skill/consumer-files/logs/smoke-1.meta.json",
+      "thread_id": "01a26091-92ea-7c82-9808-028e74c08740",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "consumption/second-consumer/host-integration/original/consumer.meta.json",
+      "thread_id": "01a2608f-ff6f-78c2-a3b6-af199719bd30",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "consumption/second-consumer/host-integration/original/consumer-files/logs/smoke-1.meta.json",
+      "thread_id": "01a26090-4644-7752-a313-1478fa55dcef",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "consumption/second-consumer/host-integration/loom/consumer.meta.json",
+      "thread_id": "01a26092-7eac-7ed3-8f5b-11384164733b",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "consumption/second-consumer/host-integration/loom/consumer-files/logs/smoke-1.meta.json",
+      "thread_id": "01a26092-cdd8-7ff2-9cf1-a831a220736a",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "consumption/second-consumer/loom/consumer.meta.json",
+      "thread_id": "01a2608e-de90-7001-8c9a-f94bde6734b2",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-loom-02/logs/foundation-1.meta.json",
+      "thread_id": "01a260ee-6d34-7f63-a730-496ef033708d",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-loom-02/logs/advanced-2.meta.json",
+      "thread_id": "01a260f5-7e49-76a0-8472-2445a29ce666",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-loom-02/logs/initializer-1.meta.json",
+      "thread_id": "01a260eb-2c79-73e2-9d09-4104ad6fccb9",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-loom-02/logs/hardening-1.meta.json",
+      "thread_id": "01a260fa-120e-70d0-a84b-c9201d04cf90",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-201/logs/correction-1-1.meta.json",
+      "thread_id": "01a260f8-a60a-7622-81a8-a9e78831a42c",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-201/logs/evaluator-0-1.meta.json",
+      "thread_id": "01a260f6-a583-7691-a58a-b9c33722e020",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-201/logs/planner-1.meta.json",
+      "thread_id": "01a260e9-fd3a-7413-a32d-7fee4a86c786",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-201/logs/correction-2-1.meta.json",
+      "thread_id": "01a260ff-279a-76d0-972c-adaa24d13788",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-201/logs/generator-1.meta.json",
+      "thread_id": "01a260ec-2265-7562-8030-d1ec33249d97",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-201/logs/evaluator-1-1.meta.json",
+      "thread_id": "01a260fc-9024-7643-9873-3e3eea6b6333",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-201/logs/evaluator-2-1.meta.json",
+      "thread_id": "01a26101-bcbf-75b3-a53d-f4a9be007932",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/smoke-C-skill-201/logs/smoke-1.meta.json",
+      "thread_id": "01a260e8-a5b9-7fe2-a8ff-9e414dd9a632",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-loom-03/logs/foundation-1.meta.json",
+      "thread_id": "01a26113-b029-7172-a0f9-0ed08eac64f8",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-loom-03/logs/advanced-2.meta.json",
+      "thread_id": "01a2611a-99cb-77e0-b749-8ba791045210",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-loom-03/logs/initializer-1.meta.json",
+      "thread_id": "01a26110-d9e5-7a03-bb2b-077e54e34d35",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-loom-03/logs/hardening-1.meta.json",
+      "thread_id": "01a26123-5b31-7022-bb24-2b364d20797c",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/smoke-C-original-201/logs/smoke-1.meta.json",
+      "thread_id": "01a260e8-6442-79d0-9923-febedd61c213",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-original-02/logs/runtime-1.meta.json",
+      "thread_id": "01a260e4-cd57-7dd1-873b-aaefb6c44fdb",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-original-02/logs/parser-1.meta.json",
+      "thread_id": "01a260e4-cd57-7ae1-b2e1-3a6812ccd3ae",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-original-02/logs/integrator-1.meta.json",
+      "thread_id": "01a260e8-36c9-7ab0-9455-c1c407810bd1",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-original-03/logs/runtime-1.meta.json",
+      "thread_id": "01a26105-4e2f-7790-8b47-37db63c9d924",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-original-03/logs/parser-1.meta.json",
+      "thread_id": "01a26105-4e2f-75d3-8b5a-6b03db746160",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-original-03/logs/integrator-1.meta.json",
+      "thread_id": "01a26109-14b8-78a0-af39-07599e1ab428",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/smoke-C-original-01/logs/smoke-1.meta.json",
+      "thread_id": "01a26087-4f0d-72d3-ae7f-d988b1fac078",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/smoke-C-loom-101/logs/smoke-1.meta.json",
+      "thread_id": "01a260e5-1b65-7750-8211-4a2d6e88cc67",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-B-loom-01/logs/foundation-1.meta.json",
+      "thread_id": "01a260d9-b1b8-74c2-a12a-16de44771418",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-B-loom-01/logs/initializer-1.meta.json",
+      "thread_id": "01a260d5-eca5-7ea0-9ed5-136ea899e065",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-B-loom-01/logs/advanced-1.meta.json",
+      "thread_id": "01a260e0-40db-7111-b910-441833f57129",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-B-loom-01/logs/hardening-1.meta.json",
+      "thread_id": "01a260e5-a6ff-7ec2-9098-7aef9733156c",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-loom-03/logs/runtime-1.meta.json",
+      "thread_id": "01a260fe-c883-7361-93cb-b183760f3966",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-loom-03/logs/parser-1.meta.json",
+      "thread_id": "01a260fe-c883-7293-ba90-f3cf890ab09e",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-loom-03/logs/integrator-1.meta.json",
+      "thread_id": "01a26102-9eaf-7993-a218-4ecdd2885af9",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-203/logs/correction-1-1.meta.json",
+      "thread_id": "01a26149-8b99-7a90-b88d-dde6427aa4fa",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-203/logs/evaluator-0-1.meta.json",
+      "thread_id": "01a26146-d178-7c91-b601-d7d930b8189d",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-203/logs/planner-1.meta.json",
+      "thread_id": "01a2613a-9a0d-7b52-aad7-5d2cb0d96588",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-203/logs/correction-2-1.meta.json",
+      "thread_id": "01a2614f-236a-7e11-a78d-0d7202212108",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-203/logs/generator-1.meta.json",
+      "thread_id": "01a2613c-4c6a-7ee1-953b-f756a0401e29",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-203/logs/evaluator-1-1.meta.json",
+      "thread_id": "01a2614d-821d-7901-a6fc-b37c17751f93",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-203/logs/evaluator-2-1.meta.json",
+      "thread_id": "01a26150-be6e-7891-8a97-27e98f702585",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/smoke-A-skill-01/logs/smoke-1.meta.json",
+      "thread_id": "01a26086-c7a3-7420-b8e3-b9171bcdaf0f",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-original-03/logs/foundation-1.meta.json",
+      "thread_id": "01a26115-ca62-7021-8ca3-399bf34475a0",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-original-03/logs/advanced-2.meta.json",
+      "thread_id": "01a2611d-3f8f-7e31-9eaf-354ddef29743",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-original-03/logs/initializer-1.meta.json",
+      "thread_id": "01a26112-a205-7263-84e6-5c0f5d0ad3f5",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-original-03/logs/hardening-1.meta.json",
+      "thread_id": "01a26128-44f5-7f71-9141-0318b47b627b",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/smoke-C-skill-101/logs/smoke-1.meta.json",
+      "thread_id": "01a260e4-d660-78d0-80ae-6207dbc1d9e1",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-202/logs/correction-1-1.meta.json",
+      "thread_id": "01a26131-2598-7ea3-a18d-3ec28ca3f068",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-202/logs/evaluator-0-1.meta.json",
+      "thread_id": "01a2612e-b7dc-7043-9840-93f19eb25422",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-202/logs/planner-1.meta.json",
+      "thread_id": "01a2611d-991c-7b50-a304-db868e03aa14",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-202/logs/correction-2-1.meta.json",
+      "thread_id": "01a26137-1522-7d53-a3f7-4cdb81fa8823",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-202/logs/generator-1.meta.json",
+      "thread_id": "01a26124-0c8c-7d90-a197-22108a17a695",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-202/logs/evaluator-1-1.meta.json",
+      "thread_id": "01a26134-6189-7f30-89aa-e0d0be5a6c21",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-202/logs/evaluator-2-1.meta.json",
+      "thread_id": "01a26138-cbc6-71d1-9c91-c2bce734f1ca",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-loom-02/logs/runtime-1.meta.json",
+      "thread_id": "01a260dd-90b9-7c01-b55c-e4b63393e42f",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-loom-02/logs/parser-1.meta.json",
+      "thread_id": "01a260dd-90b8-71b3-9089-1ce9dfb3f16e",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-loom-02/logs/integrator-1.meta.json",
+      "thread_id": "01a260e1-c1e7-71c0-a736-cfd825ec9c61",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-01/logs/correction-1-1.meta.json",
+      "thread_id": "01a260d5-a436-72c1-8882-3596fa54b0f4",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-01/logs/evaluator-0-1.meta.json",
+      "thread_id": "01a260d0-4da7-7db0-8cee-53992bce95f7",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-01/logs/planner-1.meta.json",
+      "thread_id": "01a260c1-31b6-74d0-8396-b8bd5523291b",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-01/logs/generator-1.meta.json",
+      "thread_id": "01a260c3-05d0-75d1-af2f-bc7d7bd5554c",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-skill-01/logs/foundation-1.meta.json",
+      "thread_id": "01a26099-3cda-7651-acf6-88ce25b7e9c5",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-skill-01/logs/advanced-2.meta.json",
+      "thread_id": "01a260a1-8932-73d1-9def-416cc389d57d",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-skill-01/logs/initializer-1.meta.json",
+      "thread_id": "01a26096-39d4-7172-ae3a-be8011ca8a48",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-skill-01/logs/hardening-1.meta.json",
+      "thread_id": "01a260a6-4384-7823-ae77-bd7974a2d89e",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-original-02/logs/foundation-1.meta.json",
+      "thread_id": "01a260fd-a5e2-7873-83cb-0e005ca005d6",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-original-02/logs/advanced-2.meta.json",
+      "thread_id": "01a26104-3525-7ca3-9f38-d5c62ac210f1",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-original-02/logs/initializer-1.meta.json",
+      "thread_id": "01a260fa-39af-7d40-bdeb-bf04d7317156",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-original-02/logs/hardening-1.meta.json",
+      "thread_id": "01a26108-8dc1-7b83-8c9c-fe1128caa0db",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-203/logs/correction-1-1.meta.json",
+      "thread_id": "01a2614b-59c8-7441-9978-985fe3e6c92d",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-203/logs/evaluator-0-1.meta.json",
+      "thread_id": "01a26147-8498-7721-81ea-df0bda1bcb20",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-203/logs/planner-1.meta.json",
+      "thread_id": "01a2613a-ebae-7221-87a0-613cdbb66454",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-203/logs/correction-2-1.meta.json",
+      "thread_id": "01a26152-8ad7-7603-bcb0-644bb6c3bd31",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-203/logs/generator-1.meta.json",
+      "thread_id": "01a2613c-a35e-7f42-9546-5255e812e7ea",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-203/logs/evaluator-1-1.meta.json",
+      "thread_id": "01a26150-327f-7c43-b0cb-4aff4a98bde4",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-203/logs/evaluator-2-1.meta.json",
+      "thread_id": "01a26153-d43f-7ab0-8eee-377a8cc3fcf6",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-B-skill-01/logs/foundation-1.meta.json",
+      "thread_id": "01a260c8-7fb9-7341-a405-14aacea7b724",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-B-skill-01/logs/initializer-1.meta.json",
+      "thread_id": "01a260c4-620c-7b62-88fd-14cf7bac49e1",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-B-skill-01/logs/advanced-1.meta.json",
+      "thread_id": "01a260cd-c7ae-7482-b51c-c9efbade834e",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-B-skill-01/logs/hardening-1.meta.json",
+      "thread_id": "01a260d1-e096-7ba1-beb6-71179448ea24",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-skill-02/logs/runtime-1.meta.json",
+      "thread_id": "01a260dd-8ffa-7df1-a15f-3f23543f2d25",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-skill-02/logs/parser-1.meta.json",
+      "thread_id": "01a260dd-8ff9-7e80-b16d-7c1305cabdc8",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-skill-02/logs/integrator-1.meta.json",
+      "thread_id": "01a260e2-000c-7fb0-b37b-ecdde60acabb",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/smoke-C-original-101/logs/smoke-1.meta.json",
+      "thread_id": "01a260e4-9f14-7423-9c3c-b648531501f3",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-A-loom-01/logs/runtime-1.meta.json",
+      "thread_id": "01a260aa-c0b8-7d32-ad2e-0800a77c11cf",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-A-loom-01/logs/parser-1.meta.json",
+      "thread_id": "01a260aa-c0b8-7c72-993e-fa4651073bcf",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-A-loom-01/logs/integrator-1.meta.json",
+      "thread_id": "01a260af-961d-7821-a3d6-2d32c648f023",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-01/logs/correction-1-1.meta.json",
+      "thread_id": "01a260c2-d7fa-7542-b7f0-40c14ed35422",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-01/logs/evaluator-0-1.meta.json",
+      "thread_id": "01a260bd-d5e4-7473-a9b5-a346242ec032",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-01/logs/planner-1.meta.json",
+      "thread_id": "01a260ab-afaa-7702-b914-280e0695fb0a",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-01/logs/correction-2-1.meta.json",
+      "thread_id": "01a260ce-b5c5-74d0-acd3-55f2f4fe23a4",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-01/logs/generator-1.meta.json",
+      "thread_id": "01a260ad-c9bc-7681-bf4f-f442b2e5ec5f",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-01/logs/evaluator-1-1.meta.json",
+      "thread_id": "01a260c8-697b-77d3-a240-d2881df403a4",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/smoke-C-loom-201/logs/smoke-1.meta.json",
+      "thread_id": "01a260e8-e32e-7a83-813e-124e12788082",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-skill-03/logs/runtime-1.meta.json",
+      "thread_id": "01a2610c-8ef1-7fb3-884e-11d29ae60c6f",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-skill-03/logs/parser-1.meta.json",
+      "thread_id": "01a2610c-8ef1-73b1-b7f3-38e1f69a113c",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-skill-03/logs/integrator-1.meta.json",
+      "thread_id": "01a26110-2840-7b33-ad86-1aee4112e99c",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-202/logs/correction-1-1.meta.json",
+      "thread_id": "01a26130-98e6-7673-a6a1-85e28b561604",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-202/logs/evaluator-0-1.meta.json",
+      "thread_id": "01a2612d-fef8-7ee3-81a4-1642f22a4d89",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-202/logs/planner-1.meta.json",
+      "thread_id": "01a26123-22a0-7c13-a832-3f0344ae925c",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-202/logs/correction-2-1.meta.json",
+      "thread_id": "01a26136-d20c-7fc0-bd33-154ab2d10c2d",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-202/logs/generator-1.meta.json",
+      "thread_id": "01a26124-d428-75e2-94ff-4e13e33a6290",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-202/logs/evaluator-1-1.meta.json",
+      "thread_id": "01a26135-0515-7473-b564-94cd7991d452",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-202/logs/evaluator-2-1.meta.json",
+      "thread_id": "01a26138-687a-7f72-9f08-202d661252a2",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/smoke-B-original-01/logs/smoke-1.meta.json",
+      "thread_id": "01a26087-0afb-7841-8bcd-3b2bb3149ca8",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-loom-01/logs/foundation-1.meta.json",
+      "thread_id": "01a260a8-d8e9-7b40-b387-c2954abf505b",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-loom-01/logs/advanced-2.meta.json",
+      "thread_id": "01a260af-f079-7711-96ce-5c471bdfaa60",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-loom-01/logs/initializer-1.meta.json",
+      "thread_id": "01a260a5-35d5-76f1-9955-ef89adcb7814",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-loom-01/logs/hardening-1.meta.json",
+      "thread_id": "01a260b6-61b9-7cf0-a6c8-23261628a6d7",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-202/logs/correction-1-1.meta.json",
+      "thread_id": "01a26113-c297-7242-a6ba-333103326344",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-202/logs/evaluator-0-1.meta.json",
+      "thread_id": "01a26110-4e81-7391-9704-f6a318109bb8",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-202/logs/planner-1.meta.json",
+      "thread_id": "01a26104-41e3-7330-92d9-ff93406d8688",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-202/logs/correction-2-1.meta.json",
+      "thread_id": "01a2611a-8052-7c70-93af-94bad9887393",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-202/logs/generator-1.meta.json",
+      "thread_id": "01a26105-e949-74c0-a0b3-5ea9875bd3de",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-202/logs/evaluator-1-1.meta.json",
+      "thread_id": "01a26118-6780-7cb3-a706-df0a2bb08e41",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-202/logs/evaluator-2-1.meta.json",
+      "thread_id": "01a2611b-fae8-7121-91f6-2093610d20ac",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/smoke-C-loom-01/logs/smoke-1.meta.json",
+      "thread_id": "01a26087-5d83-7170-bb8f-b35a7594780a",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-203/logs/correction-1-1.meta.json",
+      "thread_id": "01a26161-73a8-7fe1-a9c0-00d6c2bc2bd0",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-203/logs/evaluator-0-1.meta.json",
+      "thread_id": "01a2615e-cba6-7372-a56b-e85b463e6f78",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-203/logs/planner-1.meta.json",
+      "thread_id": "01a26152-f93f-7560-9316-526b9c28021e",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-203/logs/correction-2-1.meta.json",
+      "thread_id": "01a26166-ff34-7b23-b5e3-cdfc4fe924fe",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-203/logs/generator-1.meta.json",
+      "thread_id": "01a26154-a4d8-79d3-ac54-b5c948a5c886",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-203/logs/evaluator-1-1.meta.json",
+      "thread_id": "01a26163-bcc7-7d41-b1e2-0163e9c2b655",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-skill-203/logs/evaluator-2-1.meta.json",
+      "thread_id": "01a2616a-bd99-71e3-98a3-d5f225bc2b49",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/smoke-B-loom-01/logs/smoke-1.meta.json",
+      "thread_id": "01a26087-1501-7b72-8409-abd644b65438",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-original-201/logs/correction-1-1.meta.json",
+      "thread_id": "01a260f9-ddf9-7672-b905-0fc9dcdb6a5e",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-original-201/logs/evaluator-0-1.meta.json",
+      "thread_id": "01a260f7-76c2-7d73-b9f7-f94cb776401b",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-original-201/logs/planner-1.meta.json",
+      "thread_id": "01a260eb-7465-7822-aa33-a225f7b1994a",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-original-201/logs/correction-2-1.meta.json",
+      "thread_id": "01a260fd-8848-74f3-9acb-eea6a4d43889",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-original-201/logs/generator-1.meta.json",
+      "thread_id": "01a260ed-32e5-7c92-8aac-33d975172862",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-original-201/logs/evaluator-1-1.meta.json",
+      "thread_id": "01a260fa-e99a-7b42-8dea-07325d40f945",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-original-201/logs/evaluator-2-1.meta.json",
+      "thread_id": "01a26100-c96f-7d30-8ef0-a5e71fa81c00",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-original-01/logs/runtime-1.meta.json",
+      "thread_id": "01a26087-ced7-7042-b682-46849d0e6e5d",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-original-01/logs/parser-1.meta.json",
+      "thread_id": "01a26087-ced7-71a1-b5d7-380ba963cc08",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-original-01/logs/integrator-1.meta.json",
+      "thread_id": "01a2608c-41c7-7550-ad5e-9e6f68f20d8d",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-A-original-01/logs/runtime-1.meta.json",
+      "thread_id": "01a2609b-3a4a-7d02-acd7-cf4f6073e990",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-A-original-01/logs/parser-1.meta.json",
+      "thread_id": "01a2609b-3a4a-7e31-ba4a-6a82b603f9c9",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-A-original-01/logs/integrator-1.meta.json",
+      "thread_id": "01a2609f-f072-7341-9e5f-179d10ed6ab8",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-skill-03/logs/foundation-1.meta.json",
+      "thread_id": "01a2612d-e582-73b3-be48-0bfb594afc8c",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-skill-03/logs/advanced-2.meta.json",
+      "thread_id": "01a26135-6295-7bc2-879d-308b00a2b156",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-skill-03/logs/initializer-1.meta.json",
+      "thread_id": "01a2612b-0cde-7413-8d26-7235bfce57a2",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-skill-03/logs/hardening-1.meta.json",
+      "thread_id": "01a2613a-64c4-77c0-9c32-25751724844d",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-B-original-01/logs/foundation-1.meta.json",
+      "thread_id": "01a260b6-7b3b-7a11-a776-359882b4bc4e",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-B-original-01/logs/initializer-1.meta.json",
+      "thread_id": "01a260b2-58cb-7df3-aa00-f0d4812b8532",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-B-original-01/logs/advanced-1.meta.json",
+      "thread_id": "01a260bb-d6f8-7d51-9792-aeca3cced6ad",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-B-original-01/logs/hardening-1.meta.json",
+      "thread_id": "01a260c0-0ff2-7033-943a-fef4ea65c91f",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-A-skill-01/logs/runtime-1.meta.json",
+      "thread_id": "01a260a2-ae50-77d0-a9e7-5945fee45f57",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-A-skill-01/logs/parser-1.meta.json",
+      "thread_id": "01a260a2-ae50-7372-b567-5c0df6ba8705",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-A-skill-01/logs/integrator-1.meta.json",
+      "thread_id": "01a260a7-5523-7aa2-9a17-2c0a3a9e10bd",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-original-01/logs/foundation-1.meta.json",
+      "thread_id": "01a26092-ee4b-7b12-b85f-e046c268d376",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-original-01/logs/advanced-2.meta.json",
+      "thread_id": "01a2609a-ae9c-7cd3-a197-81902c05d51c",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-original-01/logs/initializer-1.meta.json",
+      "thread_id": "01a2608f-af72-7281-b9f9-4d310fc643e6",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-original-01/logs/hardening-1.meta.json",
+      "thread_id": "01a2609e-df75-7471-a8c8-cf6509edfb81",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-skill-02/logs/foundation-1.meta.json",
+      "thread_id": "01a260e8-13a3-7073-a9ce-f2440d6b3dc6",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-skill-02/logs/advanced-2.meta.json",
+      "thread_id": "01a260ef-0fb1-72d1-a637-5a065e4acc24",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-skill-02/logs/initializer-1.meta.json",
+      "thread_id": "01a260e4-f10b-7a72-9c66-1a58fa478d9a",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-B-skill-02/logs/hardening-1.meta.json",
+      "thread_id": "01a260f4-1111-7541-a843-e0ef0cbf95b4",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-loom-01/logs/runtime-1.meta.json",
+      "thread_id": "01a2608e-c5a7-7c73-bfb3-64e37da047b7",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-loom-01/logs/parser-1.meta.json",
+      "thread_id": "01a2608e-c5a7-78d0-896c-f2469caf5130",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-loom-01/logs/integrator-1.meta.json",
+      "thread_id": "01a26093-4c5a-75b2-98dd-7a6107a6be14",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-201/logs/correction-1-1.meta.json",
+      "thread_id": "01a26110-d58e-7dc1-957e-17d0c55fa804",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-201/logs/evaluator-0-1.meta.json",
+      "thread_id": "01a2610d-ea21-7590-9774-27312f50df30",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-201/logs/planner-1.meta.json",
+      "thread_id": "01a26103-6e63-7232-95c8-68b807aa9522",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-201/logs/correction-2-1.meta.json",
+      "thread_id": "01a26117-ec05-7fc2-98dd-4268f7907319",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-201/logs/generator-1.meta.json",
+      "thread_id": "01a26105-10b3-70d0-b4ab-996a15da6bc3",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-201/logs/evaluator-1-1.meta.json",
+      "thread_id": "01a26115-4900-7ad2-9dee-8630090eb662",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-loom-201/logs/evaluator-2-1.meta.json",
+      "thread_id": "01a2611b-9957-7202-a1af-6e6ed78775d6",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-loom-201/logs/correction-1-1.meta.json",
+      "thread_id": "01a26131-b1a7-75e1-a226-e2902d9dc931",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-loom-201/logs/evaluator-0-1.meta.json",
+      "thread_id": "01a2612f-cbfe-7ad2-ad87-54665a139ad8",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-loom-201/logs/planner-1.meta.json",
+      "thread_id": "01a26124-12d1-7ea1-860e-02ce39b2eae9",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-loom-201/logs/correction-2-1.meta.json",
+      "thread_id": "01a26136-9b8f-7e31-a38a-ca5563348a5e",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-loom-201/logs/generator-1.meta.json",
+      "thread_id": "01a26126-13a0-7de2-bcca-0900b7c6d1a2",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-loom-201/logs/evaluator-1-1.meta.json",
+      "thread_id": "01a26132-e2bb-75e3-96ee-b8c714f3f158",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-loom-201/logs/evaluator-2-1.meta.json",
+      "thread_id": "01a26139-5f80-7e63-b06e-f7076846a69b",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-skill-01/logs/runtime-1.meta.json",
+      "thread_id": "01a26087-ced7-7ff3-a217-507229af9c9d",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-skill-01/logs/parser-1.meta.json",
+      "thread_id": "01a26087-ced7-7090-a985-b1b1e7953765",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-A-skill-01/logs/integrator-1.meta.json",
+      "thread_id": "01a2608b-f86e-7402-9d0c-161bdb076e6b",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/smoke-C-skill-01/logs/smoke-1.meta.json",
+      "thread_id": "01a26087-5c08-7ba0-95bf-9e470f4706df",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/smoke-B-skill-01/logs/smoke-1.meta.json",
+      "thread_id": "01a26087-0f86-71e0-9b76-b6fedbe98a59",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/smoke-A-loom-01/logs/smoke-1.meta.json",
+      "thread_id": "01a26086-c84a-7512-beca-b72b91d8b9e7",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-201/logs/correction-1-1.meta.json",
+      "thread_id": "01a260f8-c307-7f71-ae99-c0f05fe99360",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-201/logs/evaluator-0-1.meta.json",
+      "thread_id": "01a260f6-33e6-7231-8b02-64f6b811bc8b",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-201/logs/planner-1.meta.json",
+      "thread_id": "01a260e9-fd3a-7571-b2ca-62360eada0bc",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-201/logs/correction-2-1.meta.json",
+      "thread_id": "01a26100-9225-7d01-a5b2-98d41400097b",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-201/logs/generator-1.meta.json",
+      "thread_id": "01a260eb-ed33-7d23-8200-37776921eeda",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-201/logs/evaluator-1-1.meta.json",
+      "thread_id": "01a260fe-1e4f-7b43-aecb-35717d8ed59e",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/formal-C-original-201/logs/evaluator-2-1.meta.json",
+      "thread_id": "01a26102-4c44-7ca0-93eb-f1c176250fc2",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/smoke-A-original-01/logs/smoke-1.meta.json",
+      "thread_id": "01a26086-c7a4-7e23-a34e-e0446e8b7f19",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-skill-201/logs/correction-1-1.meta.json",
+      "thread_id": "01a26113-1f89-7b91-a0d3-cbfc10a3d830",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-skill-201/logs/evaluator-0-1.meta.json",
+      "thread_id": "01a2610f-cf9d-7ca1-bedb-17d0220f1e30",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-skill-201/logs/planner-1.meta.json",
+      "thread_id": "01a26103-252e-79a3-93ad-90aae4830c2b",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-skill-201/logs/correction-2-1.meta.json",
+      "thread_id": "01a26119-fbd3-7940-82bf-437ce30a03e1",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-skill-201/logs/generator-1.meta.json",
+      "thread_id": "01a26105-327c-7472-a51d-ea7ddd41626d",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-skill-201/logs/evaluator-1-1.meta.json",
+      "thread_id": "01a26117-a56f-7b42-98f9-977f581205e0",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "results/reuse-C-skill-201/logs/evaluator-2-1.meta.json",
+      "thread_id": "01a2611c-dc65-7c20-91cf-9760c40c1306",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "logs/agent-smoke/write-test.meta.json",
+      "thread_id": "01a2607c-6649-7d21-97b5-097421dff9be",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/model-probe/logs/sol-xhigh-availability.meta.json",
+      "thread_id": "01a26091-d8c2-7133-bf06-4076ea81a4a2",
+      "requested_model": "gpt-6.2-sol",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/v1.1.0/runs/skill/logs/final-reviewer-1.meta.json",
+      "thread_id": "01a260f2-b598-7832-b9c9-357c4dd2124d",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/v1.1.0/runs/skill/logs/runtime-1.meta.json",
+      "thread_id": "01a260eb-8010-7213-850b-49a0e5b00534",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/v1.1.0/runs/skill/logs/parser-1.meta.json",
+      "thread_id": "01a260eb-8010-79c3-96f5-1078088d264c",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/v1.1.0/runs/skill/logs/integrator-1.meta.json",
+      "thread_id": "01a260ef-c178-7d93-ba06-67173db37406",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/v1.1.0/runs/original/logs/final-reviewer-1.meta.json",
+      "thread_id": "01a260ea-5271-7353-88fd-ecfa336f9fe4",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/v1.1.0/runs/original/logs/runtime-1.meta.json",
+      "thread_id": "01a260e3-5fc1-73c3-9c2b-14045dba2348",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/v1.1.0/runs/original/logs/parser-1.meta.json",
+      "thread_id": "01a260e3-5fc1-70a0-9876-e5f50016d6bc",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/v1.1.0/runs/original/logs/integrator-1.meta.json",
+      "thread_id": "01a260e7-73d6-76c3-8973-5cf1009b0806",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/v1.1.0/runs/loom/logs/final-reviewer-1.meta.json",
+      "thread_id": "01a260fa-3f11-7bc2-975b-c8b361832ac4",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/v1.1.0/runs/loom/logs/runtime-1.meta.json",
+      "thread_id": "01a260f3-cd72-7543-a533-bf7a2dfcd8eb",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/v1.1.0/runs/loom/logs/parser-1.meta.json",
+      "thread_id": "01a260f3-cd72-78a2-9ccf-cadb384e9889",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/v1.1.0/runs/loom/logs/integrator-1.meta.json",
+      "thread_id": "01a260f7-403a-7e63-bc6c-11498d648f37",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/runs/skill/logs/smoke-1.meta.json",
+      "thread_id": "01a26097-07af-7d52-8d22-53ab3e0180b4",
+      "requested_model": "gpt-6.2-sol",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/runs/original/logs/smoke-1.meta.json",
+      "thread_id": "01a26096-c765-7270-b589-4324ebdfb011",
+      "requested_model": "gpt-6.2-sol",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evolution/runs/loom/logs/smoke-1.meta.json",
+      "thread_id": "01a26097-3c7f-7961-8652-32777d0232a6",
+      "requested_model": "gpt-6.2-sol",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/cba157f0d58c4249/independent-review.meta.json",
+      "thread_id": "01a26103-aec3-7482-af32-2f405d823c8f",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/8eafa5a15efc487b/independent-review.meta.json",
+      "thread_id": "01a260ab-b535-7a83-bc94-1c572bd0f379",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/5602d15d9b5e49d5/independent-review.meta.json",
+      "thread_id": "01a260e4-dddc-7c01-9ef6-086242983299",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/0cc8a3165d774b10/independent-review.meta.json",
+      "thread_id": "01a260e5-ee57-79e1-bc8a-02ce2175fd3d",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/3ded874e635c405c/independent-review.meta.json",
+      "thread_id": "01a260c1-5330-7241-a116-7f263aefbac2",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/f8d10705cab240c1/independent-review.meta.json",
+      "thread_id": "01a26105-76af-7820-b4d7-5ee7d199ec0a",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/04f17321591a43f7/independent-review.meta.json",
+      "thread_id": "01a2610c-9ff6-7581-a1d3-312d57f3fff1",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/7a4cb7efbef848dd/independent-review.meta.json",
+      "thread_id": "01a26096-6bba-7c90-b4d0-bfd190452791",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/4b1ba2b294a8430f/independent-review.meta.json",
+      "thread_id": "01a2611d-d435-7211-82b0-5a8ca6e57c8a",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/f838bd2bff3749ba/independent-review.meta.json",
+      "thread_id": "01a260fe-ee25-75a1-a5ac-8106551e1b55",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/503218973bc44117/independent-review.meta.json",
+      "thread_id": "01a26093-768f-7841-a512-0369c9907abd",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/98ddb3e703d44e62/independent-review.meta.json",
+      "thread_id": "01a2612b-352c-7581-a8a0-27786d77a3f7",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/507ac98963194465/independent-review.meta.json",
+      "thread_id": "01a26111-24f0-7132-aa6d-ca835be70d60",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/1e0880f38789436f/independent-review.meta.json",
+      "thread_id": "01a26092-545c-7ac1-a74b-7e16daedaebb",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/b6d654b75f134cc0/independent-review.meta.json",
+      "thread_id": "01a260fa-5596-7561-9ed2-fe4aa276d97d",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/17da76c55f1149b1/independent-review.meta.json",
+      "thread_id": "01a260eb-630f-7d01-87e7-aba8c714958c",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/b3a1ebf4e0a144d1/independent-review.meta.json",
+      "thread_id": "01a26123-fe5a-7b92-ab72-364534c527be",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/d8888aa20bec4c7d/independent-review.meta.json",
+      "thread_id": "01a2613b-e9f6-7732-af03-44bb352c2c23",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/4fd23f83cf2d40f5/independent-review.meta.json",
+      "thread_id": "01a260a5-7ecf-7d02-9338-e703bf5a9e87",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/844498f6d74c4209/independent-review.meta.json",
+      "thread_id": "01a2613f-411b-7310-8915-277124693d4e",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/7a25e4e7581c4bca/independent-review.meta.json",
+      "thread_id": "01a26106-7fad-7353-bd46-79991e4d6af3",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/d2ab2ce7599a4310/independent-review.meta.json",
+      "thread_id": "01a2613a-acd9-7382-8e27-155a9bcbae25",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/9fe74cca60fc474a/independent-review.meta.json",
+      "thread_id": "01a2612d-3689-74e2-bba6-7a70f7213b05",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind/logs/5c365ee8781d4213/independent-review.meta.json",
+      "thread_id": "01a26112-d218-7cd2-8fe6-d0e3135c0d2d",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2-pre-task-retention/logs/c14cc0dccf5946e1/independent-review.meta.json",
+      "thread_id": "01a2614a-befc-7641-a2ad-59023227ab7b",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2-pre-task-retention/logs/26cb573b994f48f6/independent-review.meta.json",
+      "thread_id": "01a26148-469e-77a3-8137-7738d74ffc0c",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2-pre-task-retention/logs/c27b86e0a54349ca/independent-review.meta.json",
+      "thread_id": "01a26149-9b88-7142-9c5e-f1b4ef054f3b",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2-pre-task-retention/logs/606bd870c76b4864/independent-review.meta.json",
+      "thread_id": "01a26148-469e-76c3-b640-571884ca256a",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2-pre-task-retention/logs/41630df6f94f4cef/independent-review.meta.json",
+      "thread_id": "01a26149-9b88-7131-adfb-7099ddde952e",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2-pre-task-retention/logs/bb2d38d9e8d64727/independent-review.meta.json",
+      "thread_id": "01a2614a-befc-7702-9671-e82b251056d2",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/155600c7d39f4507/independent-review.meta.json",
+      "thread_id": "01a26151-b179-7491-9644-a57a35d7f665",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/60a64de911484349/independent-review.meta.json",
+      "thread_id": "01a2615d-6920-71b0-be24-f31cac809998",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/4868e8270e714ee4/independent-review.meta.json",
+      "thread_id": "01a26159-5b90-7d42-8f5c-557de1afb94c",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/05f55a71ba014a38/independent-review.meta.json",
+      "thread_id": "01a2615c-27bd-7f43-b691-7b69b31316f5",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/f2d63ee444cb43ff/independent-review.meta.json",
+      "thread_id": "01a2614d-a3da-70f1-91cd-bc9a724f280d",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/7949814b08854c50/independent-review.meta.json",
+      "thread_id": "01a26156-1c7b-7d50-9493-b28b13991cd6",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/3f8e815fab904976/independent-review.meta.json",
+      "thread_id": "01a26153-b510-7dd2-8f42-389a927e6c7e",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/16d9f66efb5f4e45/independent-review.meta.json",
+      "thread_id": "01a2615d-6921-7363-9396-b2f4eeeffb46",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/4e65f25e0ac84c21/independent-review.meta.json",
+      "thread_id": "01a26153-b510-7ce1-91b4-ddbe451174a0",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/2de16104a7ec4294/independent-review.meta.json",
+      "thread_id": "01a26152-c7eb-7400-b3b9-95dfb2d043f1",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/7a4fea2cc5c242af/independent-review.meta.json",
+      "thread_id": "01a26159-5b90-7172-8b30-2804bd203049",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/62a2edac0ff54f15/independent-review.meta.json",
+      "thread_id": "01a26154-f738-7062-a9b6-c6eeade4a503",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/c88fe4871f9044cb/independent-review.meta.json",
+      "thread_id": "01a26156-1c7b-7763-8d8e-e300ad877ecc",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/8d4aa9d743b94126/independent-review.meta.json",
+      "thread_id": "01a26158-8006-7060-8621-a0018d87fa77",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/d29c9c2882b84185/independent-review.meta.json",
+      "thread_id": "01a26151-b179-7763-8f2d-52fc847221fa",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/8dad789dbc234134/independent-review.meta.json",
+      "thread_id": "01a2614e-f378-7203-9619-67213326c9eb",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/d997cf3409914da4/independent-review.meta.json",
+      "thread_id": "01a2615a-99e2-76f3-9129-529933978005",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/144c8e8df90a4d41/independent-review.meta.json",
+      "thread_id": "01a26150-62ef-7d03-a34d-bdcb187a3358",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/dde3bc556c094045/independent-review.meta.json",
+      "thread_id": "01a26158-8005-7a61-8898-fe7afec72d1a",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/e768541a449049f0/independent-review.meta.json",
+      "thread_id": "01a26150-62ef-7922-bcd4-6a691e2a4450",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/433d41a9f98e4edb/independent-review.meta.json",
+      "thread_id": "01a2614d-a3da-7903-9060-9425e0724eaa",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/7004674b7cdc4616/independent-review.meta.json",
+      "thread_id": "01a2614e-f378-7323-8302-42b890676d0e",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/e19442124e974ed0/independent-review.meta.json",
+      "thread_id": "01a26154-f738-7fe3-b1d4-b577a3177f02",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/7620c4f58a434795/independent-review.meta.json",
+      "thread_id": "01a2615c-27be-7051-a183-54305e5c6879",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/7c5c072a49f64344/independent-review.meta.json",
+      "thread_id": "01a2616c-729f-71d2-8107-e43158c46094",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/08dadd18f14d4c23/independent-review.meta.json",
+      "thread_id": "01a26152-c7ec-7162-b6d4-9766a2ad9e1e",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    },
+    {
+      "log": "evaluation/blind-v2/logs/f4ee78ca668b4c75/independent-review.meta.json",
+      "thread_id": "01a2615a-99e1-78b0-a4be-bdb6baf5dcb4",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "observed_turn_contexts": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh"
+        }
+      ],
+      "provider_snapshot_version": null
+    }
+  ]
+}

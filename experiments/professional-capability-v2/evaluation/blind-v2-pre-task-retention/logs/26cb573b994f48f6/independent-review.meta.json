@@ -1,0 +1,23 @@
+{
+  "name": "independent-review",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T18:47:36.279Z",
+  "duration_ms": 53907,
+  "exit_code": 0,
+  "thread_id": "01a26148-469e-77a3-8137-7738d74ffc0c",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 15,
+  "usage": {
+    "input_tokens": 154324,
+    "cached_input_tokens": 132736,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1644,
+    "reasoning_output_tokens": 165
+  },
+  "final": "[assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-26cb573b994f48f6-FQad1Z/assessment.json) is written and validated. All 23 supplied functional checks passed. The source review found two minor diagnostic issues and no critical defects. Only `assessment.json` was written.",
+  "errors": []
+}

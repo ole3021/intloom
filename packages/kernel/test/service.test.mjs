@@ -1,3 +1,4 @@
+import { seal } from "./fixtures/seal.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
@@ -25,7 +26,7 @@ import {
   kernelProtocolVersion,
   mergeRunStateUpdate,
 } from "@intloom/kernel/protocol";
-import { startServer } from "../dist/index.js";
+import { startServer } from "../dist/diagnostics.js";
 import { prepared } from "./fixtures/data.mjs";
 
 test("only recorded readable files inside the Run directory are offered, including after a failure", async (t) => {
@@ -46,10 +47,16 @@ test("only recorded readable files inside the Run directory are offered, includi
     throw Error("After delivery");
   }};`,
   );
+  await seal(directory);
   const client = await acquireKernel({ dataDir: join(root, "data") });
   try {
     const { loom } = await client.call("loadLoom", { directory });
-    const run = await client.call("startRun", { loom, input: {}, workDir });
+    const { runId } = await client.call("startRun", {
+      loom,
+      input: {},
+      workDir,
+    });
+    const run = { runId };
     for await (const { state } of observeRun(client, run.runId, {
       signal: AbortSignal.timeout(15_000),
     })) {
@@ -98,6 +105,7 @@ test("two cold starters share one directory owner; HTTP answers, replay and shut
     return (await c.user.ask({mode:"text",question:"Name?",allowDefer:true,schema:z.string().refine(async value => value.trim().length >= 2, "Name too short").transform(async value => value.trim())})).value;
   }};`,
   );
+  await seal(directory);
   try {
     assert.equal(await probeKernel({ dataDir }), undefined);
     await assert.rejects(access(dataDir), { code: "ENOENT" });
@@ -108,7 +116,7 @@ test("two cold starters share one directory owner; HTTP answers, replay and shut
     ]);
     assert.deepEqual(first.info, second.info);
     const { port, instanceId, protocolVersion } = first.info;
-    assert.equal(kernelProtocolVersion, "0.6");
+    assert.equal(kernelProtocolVersion, "0.13");
     assert.equal(protocolVersion, kernelProtocolVersion);
     const raw = (op, input, headers = {}) =>
       fetch(`http://127.0.0.1:${port}/v${protocolVersion}/${op}`, {
@@ -116,14 +124,40 @@ test("two cold starters share one directory owner; HTTP answers, replay and shut
         headers: { "content-type": "application/json", ...headers },
         body: JSON.stringify(input),
       });
-    const legacy = await fetch(`http://127.0.0.1:${port}/v1/stop`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ force: true }),
-    });
-    assert.equal(legacy.status, 404);
+    for (const version of ["1", "0.6", "0.6-command-lab"]) {
+      const legacy = await fetch(`http://127.0.0.1:${port}/v${version}/stop`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ force: true }),
+      });
+      assert.equal(legacy.status, 404);
+    }
     for (const [op, input] of [
       ["runs", { cursor: "broken!" }],
+      ["runs", { text: 1 }],
+      ["runs", { search: "unsupported" }],
+      ...[
+        {},
+        { historyId: 1, exeId: randomUUID() },
+        { historyId: 0 },
+        { historyId: -1 },
+        { historyId: 1.5 },
+        { historyId: Number.MAX_SAFE_INTEGER + 1 },
+        { historyId: "1" },
+        { historyId: 1, other: true },
+        { exeId: "invalid" },
+        { runId: "invalid", historyId: 1 },
+      ].map((selector) => ["historyDetail", { ...absent, ...selector }]),
+      ...[
+        { env: { "": "x" } },
+        { env: { "A=B": "x" } },
+        { env: { "A\0B": "x" } },
+        { env: { A: "b\0c" } },
+        { env: { A: false } },
+        { processesStopped: true },
+        { input: {} },
+        { step: "other" },
+      ].map((options) => ["resume", { ...absent, ...options }]),
       ["getSettings", { scope: "project" }],
       ["setSettings", { scope: "project", settings: {} }],
       ["resume", absent],
@@ -131,7 +165,10 @@ test("two cold starters share one directory owner; HTTP answers, replay and shut
     ]) {
       const response = await raw(op, input);
       assert.equal(response.status, 400, op);
-      assert.equal((await response.json()).error.type, "validation", op);
+      const { error } = await response.json();
+      assert.equal(error.type, "validation", op);
+      if (op === "resume" && input !== absent)
+        assert.equal(error.message, "Invalid Kernel request");
     }
     for (const op of ["state", "history", "result", "cancel"])
       assert.deepEqual(await (await raw(op, absent)).json(), {
@@ -194,7 +231,12 @@ test("two cold starters share one directory owner; HTTP answers, replay and shut
         if (updateState) snapshot = mergeRunStateUpdate(snapshot, updateState);
         if (snapshot.state.questions.length) break;
       }
-    const { questionId } = snapshot.state.questions[0];
+    const { questionId, question } = snapshot.state.questions[0];
+    assert.deepEqual(question, {
+      mode: "text",
+      question: "Name?",
+      allowDefer: true,
+    });
     const refused = await raw("answer", {
       questionId,
       answer: { status: "skipped" },
@@ -213,6 +255,7 @@ test("two cold starters share one directory owner; HTTP answers, replay and shut
       });
     const invalid = await answer("x");
     assert.equal(invalid.question.questionId, questionId);
+    assert.deepEqual(invalid.question.question, question);
     assert.equal(invalid.question.issues[0].message, "Name too short");
     await second.call("answer", { questionId, answer: { status: "deferred" } });
     assert.deepEqual(await answer(" Ada "), { status: "accepted" });
@@ -230,6 +273,7 @@ test("two cold starters share one directory owner; HTTP answers, replay and shut
     assert.deepEqual(snapshot, (await second.call("state", older)).snapshot);
     assert.equal(snapshot.state.questions.length, 0);
     assert.equal(snapshot.state.recordedQuestions[0].status, "answered");
+    assert.deepEqual(snapshot.state.recordedQuestions[0].question, question);
     assert.deepEqual(snapshot.state.recordedQuestions[0].issues, []);
     assert.equal(
       Object.hasOwn(snapshot.state.recordedQuestions[0], "draft"),
@@ -285,10 +329,21 @@ test("an embedded owner or an incompatible HTTP protocol is reported before any 
   http.listen(0, "127.0.0.1");
   await once(http, "listening");
   try {
-    for (advertised of [1, "0.7"]) {
+    for (advertised of [
+      1,
+      "0.6",
+      "0.6-command-lab",
+      "0.7",
+      "0.8",
+      "0.9",
+      "0.10",
+      "0.11",
+      "0.12",
+      "0.14",
+    ]) {
       requests.length = 0;
       await assert.rejects(connectKernel(http.address().port), {
-        message: `Kernel 0.6.0 uses protocol ${advertised}; this client supports 0.6`,
+        message: `Kernel 0.6.0 uses protocol ${advertised}; this client supports 0.13`,
       });
       assert.deepEqual(requests, ["GET /service"]);
     }

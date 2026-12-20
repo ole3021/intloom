@@ -1,0 +1,5 @@
+Implemented `add`, `list`, `update` and `delete` with atomic JSON storage, persistent monotonic IDs, field validation and combined status, priority and title filters. Concurrent writers use a sibling `.lock` file. All issue data stays in JSON.
+
+**Local verification on Node 26.13.0:** All 10 focused regression tests passed, including atomic replacement, byte preservation after rejected requests and concurrent updates. Both `./init.sh` and `npm test` reported 13 passed and 3 failed. All three failures reached the deferred `import` or `ready` actions.
+
+Seven verified items are marked passing in [feature-list.json](./feature-list.json). The [session handoff](./progress.md) records the remaining indirect-cycle and done-state checks, import/export and readiness work. Archive compatibility remains unverified because the workspace contains no capability archive. Independent acceptance is pending.

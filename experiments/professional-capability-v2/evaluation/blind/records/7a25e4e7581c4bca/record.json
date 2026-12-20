@@ -1,0 +1,52 @@
+{
+  "trial_id": "formal-C-original-201",
+  "group_id": "original",
+  "case_id": "C",
+  "repetition": 1,
+  "opaque_id": "7a25e4e7581c4bca",
+  "status": "completed",
+  "model_requested": "gpt-6.2-astra",
+  "model_actual": null,
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "started_at": "2026-12-10T17:35:45.458Z",
+  "opaque_workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-7a25e4e7581c4bca-g6Dcnt",
+  "redaction": {
+    "redactedFiles": [],
+    "omittedSymbolicLinks": []
+  },
+  "agent_session": {
+    "name": "independent-review",
+    "model_requested": "gpt-6.2-astra",
+    "model_version": null,
+    "reasoning_effort": "xhigh",
+    "execution_type": "real_model",
+    "started_at": "2026-12-10T17:35:45.469Z",
+    "duration_ms": 61429,
+    "exit_code": 0,
+    "thread_id": "01a26106-7fad-7353-bd46-79991e4d6af3",
+    "completed_turns": 1,
+    "model_requests": null,
+    "tool_calls": 17,
+    "usage": {
+      "input_tokens": 303559,
+      "cached_input_tokens": 263680,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1742,
+      "reasoning_output_tokens": 142
+    },
+    "final": "Wrote and validated [assessment.json](./assessment.json). Professional quality, visual quality, and usability each scored **4/5**. All 19 supplied functional checks passed. The review found three minor issues and no critical defects. The product was left untouched.",
+    "errors": []
+  },
+  "model_actual_evidence": "The Codex exec JSON event protocol did not expose an actual served model or version; only the requested model is confirmed.",
+  "product_unchanged": true,
+  "assessment_path": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evaluation/blind/assessments/7a25e4e7581c4bca.json",
+  "assessable": true,
+  "scores": {
+    "professional": 4,
+    "visual": 4,
+    "usability": 4
+  },
+  "critical_defect_count": 0,
+  "finished_at": "2026-12-10T17:36:46.901Z"
+}

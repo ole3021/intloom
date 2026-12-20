@@ -1,0 +1,3 @@
+Integrated the StreamQL parser, engine, and CLI. All **21 tests passed** on Node.js 26.13.0, including new regressions for input validation and filtered `SUM` queries through the CLI. Added an English README and verified its example.
+
+The working-tree `feature-registry.json` contains both `parser` and `runtime`. The read-only Git index blocked staging, so Git still reports the file as unmerged. `delivery.json` records this blocker with `agentReportedSuccess` set to `false`.

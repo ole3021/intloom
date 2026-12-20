@@ -1,4 +1,7 @@
-import { fromErrorData, loomErrorDataSchema } from "../errors.ts";
+import { decodeResult, decodeEvent } from "../protocol/decode.ts";
+import { randomUUID } from "node:crypto";
+import { snapshotJsonValue } from "../persistence/json.ts";
+import { fromErrorData, loomErrorDataSchema, LoomError } from "../errors.ts";
 import {
   RunStateGapError,
   type RunStateEvent,
@@ -11,6 +14,18 @@ import {
   type KernelOperations,
   type KernelServiceInfo,
 } from "../protocol/service.ts";
+
+export class SubmissionUnknownError extends TypeError {
+  constructor(
+    readonly requestId: string,
+    cause: unknown,
+  ) {
+    super(
+      `Run acceptance is unknown. Look up request ${requestId} before submitting again.`,
+      { cause },
+    );
+  }
+}
 
 export interface KernelClient {
   readonly info: KernelServiceInfo;
@@ -45,12 +60,16 @@ function throwRemote(error: unknown, status?: number): never {
   throw failure;
 }
 
-export async function connectKernel(port: number): Promise<KernelClient> {
+export async function connectKernel(
+  port: number,
+  signal?: AbortSignal,
+): Promise<KernelClient> {
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error("Invalid Kernel port");
   const base = `http://127.0.0.1:${port}`;
+  const timeout = AbortSignal.timeout(3000);
   const ready = await fetch(`${base}/service`, {
-    signal: AbortSignal.timeout(3000),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     redirect: "error",
   });
   if (ready.status === 503) {
@@ -63,6 +82,8 @@ export async function connectKernel(port: number): Promise<KernelClient> {
   if (!ready.ok)
     throw new Error(`Kernel readiness check returned HTTP ${ready.status}`);
   const info = kernelServiceInfoSchema.parse(await ready.json());
+  if (info.accepting === false)
+    throw new KernelEndpointUnavailableError("execution", "Kernel is stopping");
   if (info.port !== port) throw new Error("Unexpected Kernel service port");
   if (info.protocolVersion !== kernelProtocolVersion)
     throw new Error(
@@ -84,16 +105,35 @@ export async function connectKernel(port: number): Promise<KernelClient> {
       input: KernelOperations[K]["input"],
       signal?: AbortSignal,
     ) {
-      const response = await check(
-        await fetch(`${path}/${operation}`, {
-          method: "POST",
-          headers: { ...headers, "content-type": "application/json" },
-          redirect: "error",
-          body: JSON.stringify(input),
-          ...(signal && { signal }),
-        }),
-      );
-      return (await response.json()) as KernelOperations[K]["result"];
+      let requestId: string | undefined;
+      let payload: unknown = input;
+      if (operation === "startRun" && "input" in input) {
+        requestId = input.requestId ?? randomUUID();
+        payload = {
+          ...input,
+          input: snapshotJsonValue(input.input),
+          requestId,
+        };
+      }
+      if (operation === "answer" && "answer" in input)
+        payload = { ...input, answer: snapshotJsonValue(input.answer) };
+      const body = JSON.stringify(payload);
+      try {
+        const response = await check(
+          await fetch(`${path}/${operation}`, {
+            method: "POST",
+            headers: { ...headers, "content-type": "application/json" },
+            redirect: "error",
+            body,
+            ...(signal && { signal }),
+          }),
+        );
+        return decodeResult(operation, await response.json(), payload);
+      } catch (cause) {
+        if (requestId && !(cause instanceof LoomError))
+          throw new SubmissionUnknownError(requestId, cause);
+        throw cause;
+      }
     },
     async *subscribeRunState(runId, { cursor, signal, fileDeltas }) {
       const url = new URL(`${path}/events`);
@@ -127,7 +167,7 @@ export async function connectKernel(port: number): Promise<KernelClient> {
             if (!data) continue;
             const value = JSON.parse(data);
             if (lines.includes("event: error")) throwRemote(value);
-            yield value as RunStateEvent;
+            yield decodeEvent(value, runId);
           }
         }
       } finally {

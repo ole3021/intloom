@@ -1,6 +1,10 @@
 import { useLocation, usePage } from "@rspress/core/runtime";
-import { Layout as BaseLayout } from "@rspress/core/theme-original";
-import { SiteLink } from "../src/components/site-link.tsx";
+import {
+  Layout as BaseLayout,
+  useActiveAnchor as useThemeAnchor,
+} from "@rspress/core/theme-original";
+import site from "../package.json";
+import { useHomeLanguageScroll } from "../src/components/language-switch.tsx";
 import { TerminalLink } from "../src/components/terminal-link.tsx";
 import {
   MotionProvider,
@@ -14,6 +18,7 @@ import "../src/styles/links.css";
 import "../src/styles/search.css";
 import "../src/styles/header.css";
 import "../src/styles/docs.css";
+export { Sidebar } from "../src/components/docs-sidebar.tsx";
 export { SiteHeader as Nav } from "../src/components/site-header.tsx";
 export * from "@rspress/core/theme-original";
 // Rspress consumes these theme slots in its search, navigation and code controls.
@@ -49,15 +54,32 @@ export {
   IconLink,
 } from "@tabler/icons-react";
 
+// The mobile menu normally names the last heading above the viewport.
+// On an anchor jump, show the heading at the reading edge, as the outline does.
+export function useActiveAnchor(headers: Parameters<typeof useThemeAnchor>[0]) {
+  const anchor = useThemeAnchor(headers);
+  const { hash } = useLocation();
+  if (hash && hash === `#${anchor.activeAnchorId}`) {
+    return {
+      ...anchor,
+      scrolledHeader: headers.find(({ id }) => id === anchor.activeAnchorId),
+    };
+  }
+  return anchor;
+}
+
 function SiteLayout() {
-  const { paused, toggle } = useMotionControl();
-  const zh = useSiteLanguage() === "zh";
+  const { paused } = useMotionControl();
+  const lang = useSiteLanguage();
+  const zh = lang === "zh";
+  useHomeLanguageScroll(lang);
   const home = /^\/(zh\/?)?$/.test(
     useLocation().pathname.replace(/\.html$/, ""),
   );
   return (
     <div
       id="top"
+      lang={lang}
       className={home ? "site home-frame" : "site"}
       data-site-frame=""
       data-paused={paused}
@@ -68,15 +90,10 @@ function SiteLayout() {
       <BaseLayout
         bottom={
           <footer className="site-footer">
-            <span>Intloom / 0.6.0</span>
-            {home ? (
-              <TerminalLink href="#top">{zh ? "返回顶部" : "top"}</TerminalLink>
-            ) : (
-              <SiteLink href="#top">{zh ? "返回顶部" : "Back to top"}</SiteLink>
-            )}
-            <button type="button" aria-pressed={paused} onClick={toggle}>
-              {zh ? "暂停动效" : "Pause motion"}
-            </button>
+            <span>Intloom / {site.version}</span>
+            <TerminalLink href="#top">
+              {zh ? "返回顶部" : "Back to top"}
+            </TerminalLink>
           </footer>
         }
       />

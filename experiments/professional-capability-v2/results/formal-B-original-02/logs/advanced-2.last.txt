@@ -1,0 +1,5 @@
+LedgerIssue now enforces dependency cycles, completion and reopening rules, and deletion of referenced issues. Filtered lists compute `blocked` against the full store. Export and import preserve the next ID, and invalid imports leave the original file intact.
+
+On Node.js 26.13.0, `node --run test` exited 0 with **24 tests passed**. All seven README examples produced the expected responses.
+
+Updated `feature-list.json` and `progress.md` to record all 28 features as locally verified. Independent acceptance is pending.

@@ -1,0 +1,23 @@
+{
+  "name": "advanced-2",
+  "model_requested": "gpt-6.2-astra",
+  "model_version": null,
+  "reasoning_effort": "xhigh",
+  "execution_type": "real_model",
+  "started_at": "2026-12-10T17:10:09.484Z",
+  "duration_ms": 327980,
+  "exit_code": 0,
+  "thread_id": "01a260ef-0fb1-72d1-a637-5a065e4acc24",
+  "completed_turns": 1,
+  "model_requests": null,
+  "tool_calls": 42,
+  "usage": {
+    "input_tokens": 1060272,
+    "cached_input_tokens": 1027712,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 11506,
+    "reasoning_output_tokens": 2508
+  },
+  "final": "LedgerIssue now detects dependency cycles, computes `blocked` on every list result, and prevents invalid completion, reopening, and deletion. Export and import preserve the next issue ID. A rejected import leaves the existing store byte-for-byte intact.\n\n`npm test` exited 0 on Node.js 26.13.0. All 22 regression tests passed. A separate check detected a cycle across 12,000 issues and preserved the store after rejection.\n\nUpdated the README, feature checklist, and progress log. All 22 features are marked locally verified. Independent acceptance remains pending.",
+  "errors": []
+}

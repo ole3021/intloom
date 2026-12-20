@@ -1,0 +1,8 @@
+warehouse,sku,stock,note
+North,0007,9,"Rack A, upper"
+North,0012,20,"Check label ""B"""
+South,0003,100,
+North,0018,100,"Awaiting
+recount"
+South,0042,,""
+North,0021,20,"  hold  "
