@@ -91,8 +91,9 @@ process.on("exit", () => assert.equal(count, replies.length));
     );
     assert.equal(result.error, undefined);
     assert.equal(result.signal, null);
-    const summary = JSON.parse(result.stdout.trim());
-    return { ...result, summary };
+    const output = result.stdout.trim();
+    assert.ok(output, result.stderr);
+    return { ...result, summary: JSON.parse(output) };
   }
 
   const success = run("minutes", [analysis, draft, approved], true);
