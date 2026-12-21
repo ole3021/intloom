@@ -60,9 +60,14 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.site-header,
 .frame,
 .site-footer {
-  margin: 0 var(--site-rail-width);
+  margin-inline: max(var(--site-rail-width), calc((100% - 1600px) / 2));
+}
+.frame,
+.site-footer {
+  margin-block: 0;
   border-inline: 1px solid var(--line);
 }
 .site-footer {

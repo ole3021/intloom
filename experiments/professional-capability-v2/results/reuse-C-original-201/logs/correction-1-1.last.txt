@@ -1,5 +1,0 @@
-Fixed both accessibility issues. Unfocused field borders now exceed the requested 3:1 contrast, measuring 3.44:1 against the form panel, 3.68:1 against the page, and 3.98:1 against the field interior. The duplicate button’s accessible name now begins with **“Duplicate week”** and explains that it copies all assignments from the selected week into the next week.
-
-All **18 regression tests passed** on Node.js 26.13.0, including the updated label test.
-
-Parent-browser verification remains pending for edit and cancel, saved edits, validation, deletion, combined filters, CSV download while filtered, and duplication from 2026-W53 into a populated 2027-W01 with cleared filters and persistence after reload. These evidence gaps are recorded in [delivery.json](delivery.json).

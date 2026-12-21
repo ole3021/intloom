@@ -1,7 +1,0 @@
-Implemented Weekcraft in the supplied workspace. It opens with an empty `2026-W50` ledger and supports task creation, editing, cancellation, deletion, and local persistence. Capacity totals and CSV exports use the full selected week, even when filters hide tasks.
-
-Run `npm start` and open `http://127.0.0.1:4173`.
-
-**All 14 regression tests passed on Node.js 26.13.0**, covering validation, stable IDs, persistence across processes, fractional overloads, combined filters, CSV escaping, and static delivery.
-
-The sandbox blocked localhost binding, so static delivery was checked through the request handler. Browser interactions, downloaded files, and the 390 px layout remain for the parent harness to verify.

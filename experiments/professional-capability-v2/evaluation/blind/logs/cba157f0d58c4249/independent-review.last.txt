@@ -1,3 +1,0 @@
-[assessment.json](./assessment.json) is written and validated. Professional quality, visual quality, and usability each scored **4/5**.
-
-All 19 supplied functional checks passed. The main finding was that switching directly between tasks silently discards unsaved edits to the first task. The review found no critical defects.

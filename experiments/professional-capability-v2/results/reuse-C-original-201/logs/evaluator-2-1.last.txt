@@ -1,7 +1,0 @@
-**Accepted with two minor findings.** [review-2.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-original-201/project/review-2.json)
-
-All 21 regression tests passed. Independent Node checks exercised the production handlers for editing, filtering, capacity, CSV export, and repeated week duplication across the ISO-year boundary.
-
-Professional quality scored **4.67/5** and visual quality **4.75/5**. The usability score is `null` because the supplied browser evidence did not cover editing, filtering, or downloading the CSV.
-
-The two findings concern save feedback when filters hide a new assignment and placeholder text contrast of **4.46:1**. Only `review-2.json` was added.

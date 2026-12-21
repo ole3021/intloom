@@ -1,5 +1,0 @@
-Implemented the StreamQL engine and CLI, added 11 regression tests, and set `feature-registry.json` to `{"modules":["runtime"]}`.
-
-All 11 tests passed on Node 26.13.0 using a temporary parser stub. Another 200 ordering checks passed across 100 generated datasets, covering stable ties, null placement, and input immutability.
-
-I removed the stub. End-to-end verification with the independently developed parser remains pending.

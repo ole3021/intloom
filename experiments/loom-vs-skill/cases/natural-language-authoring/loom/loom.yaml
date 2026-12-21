@@ -1,4 +1,0 @@
-schemaVersion: "0.6"
-name: Vendor cost recommendation
-description: Compare supplied first-year costs against budget and security requirements.
-entry: ./src/main.ts

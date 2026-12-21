@@ -1,3 +1,0 @@
-Created [plan.json](./plan.json) as the Generator handoff. The plan keeps weekly capacity visible while users filter tasks and defines concrete acceptance scenarios for overload, cross-week edits, CSV export, and the 390px mobile layout.
-
-Node checks passed for the requested JSON structure and all 33 public automation identifiers and attributes. Browser interaction and screenshot evidence remain pending until generation and parent-harness evaluation.

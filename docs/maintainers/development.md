@@ -20,7 +20,7 @@ Read [Loom implementation status](../loom-authoring/references/status.md) for th
 
 Biome checks the website in `apps/site`. The imported standalone homepage reference, its bundled preview, and the design skill's copy are retained as design snapshots rather than formatted as application sources.
 
-`bun run release:prepare --plan-only` lists the affected npm packages. `bun run release:prepare` also runs fresh verification and prepares local archives without publishing. `CI · Verify` runs verification on Linux and macOS. Both platforms then consume the same [seven archives](#test-scope) on Node 26.4.0 and 26.13.0. The library-only job on Node 22.22.0, 24.0.0 and 26.0.0 strictly installs SDK, Compiler and Kernel, builds and runs a Code Loom, and checks that installing the CLI fails the Node engine requirement.
+`bun run release:prepare --plan-only` lists the affected npm packages. `bun run release:prepare` also runs fresh verification and prepares local archives without publishing. For product PRs, `CI · Verify` runs verification on Linux and macOS. Both platforms then consume the same [seven archives](#test-scope) on Node 26.4.0 and 26.13.0. The library-only job on Node 22.22.0, 24.0.0 and 26.0.0 strictly installs SDK, Compiler and Kernel, builds and runs a Code Loom, and checks that installing the CLI fails the Node engine requirement. On `main`, CI checks the PR's verified source tree and release plan. Scheduled releases rebuild from the final commit, compare the archives with the PR candidate, and rehearse installation. Missing or different evidence triggers the full checks on `main`.
 
 On a fresh checkout, prepare the workspace authoring binaries after the first frozen install:
 

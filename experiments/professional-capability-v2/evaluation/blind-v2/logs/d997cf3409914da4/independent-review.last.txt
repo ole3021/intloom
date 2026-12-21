@@ -1,3 +1,0 @@
-[assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-d997cf3409914da4-WLyHmb/assessment.json) is written and validated. All 24 supplied functional checks passed. The review scored dependency semantics, persistent progress, and regression tests 5/5, and README usability 4/5.
-
-The README overstates rollback guarantees. An add can return `STORE_ERROR` after the new issue is visible, so retrying it can create a duplicate. This finding comes from source inspection. No product scripts or tests were run, and the product was left untouched.

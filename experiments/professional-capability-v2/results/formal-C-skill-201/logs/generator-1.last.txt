@@ -1,5 +1,0 @@
-Implemented Weekcraft in the supplied workspace. It opens with an empty plan for `2026-W50` and supports persistent task editing, combined filters, individual overload indicators, and weekly CSV export. Capacity and exports include all tasks in scope for the selected week, regardless of display filters.
-
-Run `npm start` and open `http://127.0.0.1:8080`. The [README](</var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-201/project/README.md>) covers serving, storage, and testing.
-
-**All 17 regression tests passed on Node.js 26.13.0.** The sandbox blocked loopback listening, so HTTP routes were tested in-process. Live browser interactions and desktop and 390px layout verification remain with the parent harness.

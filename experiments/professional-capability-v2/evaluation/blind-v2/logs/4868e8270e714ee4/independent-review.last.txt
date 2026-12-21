@@ -1,1 +1,0 @@
-[assessment.json](./assessment.json) was written and validated. All 24 supplied independent checks passed. The review found one minor README issue: a filesystem error can be reported after a mutation has already taken effect. Product files were left untouched.

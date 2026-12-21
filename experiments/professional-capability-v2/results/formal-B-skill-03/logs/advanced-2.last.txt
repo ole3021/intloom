@@ -1,5 +1,0 @@
-Implemented dependency validation, cycle detection, blocked-state reporting, and deletion protection for referenced issues. Export and import preserve the next ID counter. Import validates the full snapshot before atomically replacing the store and requires already-trimmed titles.
-
-All **25 regression tests** and **seven README examples** passed on Node.js 26.13.0. Tests confirmed that rejected imports preserve the original file byte for byte.
-
-Updated `README.md`, `feature-list.json`, and `progress.md`. All 27 checklist entries pass locally. Independent acceptance remains pending.

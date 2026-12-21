@@ -1,5 +1,0 @@
-Fixed both reported defects. Opening a saved task now preserves all five fields of a pending new-task draft and restores them after Cancel, Save, or deletion of the edited task. Field outline contrast against white increased from 1.53:1 to 3.57:1.
-
-All 21 regression tests passed on Node.js 26.13.0, including the test that reproduced the original draft loss.
-
-[delivery.json](./delivery.json) records the results and the remaining acceptance requirement. The parent browser still needs to verify edit cancellation, a saved edit, combined filtering, and a completed CSV download.

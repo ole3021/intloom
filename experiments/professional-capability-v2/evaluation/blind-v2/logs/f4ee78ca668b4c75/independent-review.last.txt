@@ -1,1 +1,0 @@
-Wrote and validated [assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-f4ee78ca668b4c75-nDNpcu/assessment.json). All 24 supplied functional checks passed. The review found no critical defects and identified two minor findings concerning lock filenames and regression coverage. Product files were untouched.

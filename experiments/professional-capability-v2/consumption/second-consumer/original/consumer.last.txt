@@ -1,3 +1,0 @@
-The smoke check failed. I ran the installed package twice with the supplied `input.json`. Both attempts exited before a model turn because Codex could not initialize its app-server client (`Operation not permitted`). Using workspace-local runtime storage on the retry cleared the database warning, but the startup error persisted.
-
-I independently checked `work/smoke-marker.json` after each attempt. The file was absent both times. I recorded and validated `success: false` and `markerVerified: false` in [consumer-report.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c/original/consumer-report.json).

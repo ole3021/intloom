@@ -1,9 +1,0 @@
-{
-  "base": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/professional-v2-second-consumer-aOzY4c",
-  "startedAt": "2026-12-10T15:20:34.155Z",
-  "model": "gpt-6.2-astra",
-  "reasoningEffort": "xhigh",
-  "consumersConcurrent": 1,
-  "auth": "ChatGPT (codex login status observed)",
-  "formalProfessionalTask": false
-}

@@ -1,3 +1,0 @@
-{"group":"original","passed":true,"durationMs":16458,"agents":1,"usage":{"input_tokens":47613,"cached_input_tokens":37120,"cache_write_input_tokens":0,"output_tokens":242,"reasoning_output_tokens":0}}
-{"group":"skill","passed":true,"durationMs":13266,"agents":1,"usage":{"input_tokens":47596,"cached_input_tokens":37120,"cache_write_input_tokens":0,"output_tokens":230,"reasoning_output_tokens":0}}
-{"group":"loom","passed":true,"durationMs":19181,"agents":1,"usage":{"input_tokens":71992,"cached_input_tokens":61312,"cache_write_input_tokens":0,"output_tokens":333,"reasoning_output_tokens":0}}

@@ -1,7 +1,0 @@
-Weekcraft now preserves an explicitly chosen task week while browsing. Fresh Add forms still follow the planning week. Cancelling an edit restores all five unfinished Add fields and preserves the saved task.
-
-All **19 Node regression tests passed**. The W50 → W51 scenario saved Mei’s 6.5 hours in W52 and left W51 at zero. Tests also verified recovery after invalid input, combined filters, and the CSV contents and filename.
-
-Field borders now measure **3.59:1** against white, and the offset keyboard focus ring measures **5.05:1**.
-
-[delivery.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-202/project/delivery.json) records the results and remaining browser checks. Native editing, cancellation, filtering, focus, lock recovery, and download delivery await the parent harness. Professional and usability scores remain pending.

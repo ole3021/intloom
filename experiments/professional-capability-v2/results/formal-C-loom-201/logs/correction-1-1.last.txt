@@ -1,5 +1,0 @@
-Fixed the capacity calculation and mobile meter sizing. Alex now shows `24.000000000000001` hours booked and `0.000000000000001` hours over capacity. Exactly 24 hours still shows “At capacity.” All three mobile meters use the same column widths, and balance text can wrap.
-
-All 15 regression tests passed on Node.js 26.13.0. Additional Node checks verified edit cancellation, a saved load change, invalid-estimate feedback, combined filters, and an export containing all four W50 rows while only one was visible. The export filename was `weekcraft-2026-W50.csv`.
-
-The parent browser capture is still needed to confirm rendered states, keyboard focus, meter alignment at 390 px, and the downloaded file on disk. The capture sequence is in the [README](./README.md), and test results and limitations are recorded in [delivery.json](./delivery.json).

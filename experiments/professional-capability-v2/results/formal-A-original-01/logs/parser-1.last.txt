@@ -1,5 +1,0 @@
-Implemented `parse(query)` in [src/parser.mjs](./src/parser.mjs) and set `feature-registry.json` to `{"modules":["parser"]}`.
-
-All 10 [parser regression tests](./tests/parser.test.mjs) passed with `npm test` on Node.js 26.13.0. They cover exact AST shapes, escaped strings, aggregate restrictions, malformed SQL, and trailing tokens. The parser treats `data` as a case-sensitive table identifier and returns `QUERY_TYPE_ERROR` for non-string input.
-
-Engine and CLI integration remains unverified in this parser-only clone.

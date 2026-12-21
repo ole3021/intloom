@@ -1,7 +1,0 @@
-schemaVersion: "0.6"
-name: Persistent issue-tracker engineering
-description: Build an issue tracker incrementally with persistent progress and resumable stages.
-entry: ./src/main.ts
-requireWorkDir: true
-resources:
-  - ./resources/harness

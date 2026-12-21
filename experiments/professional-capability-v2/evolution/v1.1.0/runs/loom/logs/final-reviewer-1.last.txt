@@ -1,1 +1,0 @@
-Rejected. `SUM` raises `QUERY_TYPE_ERROR` when an intermediate addition overflows, even when the final total is exactly representable. The Bun suite and all six supplied Node acceptance checks passed. The independent Node review reproduced the defect. [Final review](./.v2/final-review.json)

@@ -1,8 +1,0 @@
-{
-  "attempts": [
-    {"stage":"initial Case C build","result":"failed","issues":["TS2532 possibly undefined cheapest candidate","TS2345 readonly Workflow input array passed to mutable input type"],"resolution":"readonly public vendors and non-null narrowed candidate; no framework change"},
-    {"stage":"initial independent evaluation","result":"instrumentation mismatch","evidence":"results/preflight-evaluator-contract-mismatch.json","resolution":"freeze numeric stage-1/2/3 names in producer and evaluator; preserve original records"},
-    {"stage":"v2 Case C enum build","result":"failed","issue":"TS2345 generic string passed to literal enum includes","resolution":"as const criterion tuple; no framework change"},
-    {"stage":"official Skill quick_validate.py","result":"environment failure","issue":"PyYAML unavailable","resolution":"repository YAML parser plus SDK Skill metadata validation; not claimed equivalent to all Python validator checks"}
-  ]
-}

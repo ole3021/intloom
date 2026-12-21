@@ -1,7 +1,0 @@
-5ad8c8eff163b77f7a3d2767fd4e695f09f1f0a6 Initialize fixed module requirements
-e62425ffecf7811e3c21f1262843c926a01781cb Claim trim
-57bde97bad4e245a263b4bb3a2ffe61f1475a8a4 Claim parse
-9798804e9149000361d5a09a40ccdcd479c1c9ed Implement and verify parse
-b298d4ae637e0e66a3e36cd1d1e58e9054ff7a81 Claim summarize
-dbb009a090af6055559142a5c675089272aa7d71 Implement and verify trim
-746d3fafbb46de84494ca186140bac1512a0dfb2 Implement and verify summarize

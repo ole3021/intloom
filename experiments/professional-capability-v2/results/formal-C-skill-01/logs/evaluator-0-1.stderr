@@ -1,5 +1,0 @@
-Reading prompt from stdin...
-2026-12-10T16:36:33.869297Z  WARN codex_skills_extension::loader::metadata: ignoring file:///Users/ole3021/.agents/skills/hallmark/agents/openai.yaml: invalid openai.yaml: dependencies: invalid type: sequence, expected struct Dependencies at line 13 column 15
-2026-12-10T16:36:36.630452Z  WARN codex_skills_extension::loader::metadata: ignoring file:///Users/ole3021/.agents/skills/hallmark/agents/openai.yaml: invalid openai.yaml: dependencies: invalid type: sequence, expected struct Dependencies at line 13 column 15
-2026-12-10T16:37:18.344776Z  WARN codex_sandboxing::violation: recorded sandbox violation: resource=filesystem backend=seatbelt reason=operation_not_permitted path=unknown
-2026-12-10T16:37:58.315854Z  WARN codex_sandboxing::violation: recorded sandbox violation: resource=filesystem backend=seatbelt reason=policy_denied path=unknown

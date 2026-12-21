@@ -1,5 +1,0 @@
-**Acceptance remains pending.** All 19 regression tests passed on Node 26. The visual score is **4.75/5**. Professional quality and usability remain unscored because the supplied browser evidence omits editing, combined filtering, and inspection of the downloaded CSV. Those paths passed Node handler checks.
-
-I found two minor issues. Opening a saved task for editing discards an unfinished new-task draft, and the mobile overload label wraps at 11px.
-
-[Read the evaluation](./review-2.json)

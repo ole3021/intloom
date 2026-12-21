@@ -1,3 +1,0 @@
-Implemented `parse(query)` in `src/parser.mjs` and updated `feature-registry.json` to `{"modules":["parser"]}`. Keywords are case-insensitive. The parser treats `data` as a case-sensitive table identifier.
-
-`npm test` passed all 6 parser regression tests on Node.js 26.13.0. They cover the exact AST, literals and escapes, aggregates, clause ordering, malformed SQL, and error codes. Engine and CLI integration remain unverified in this parser-only clone.

@@ -1,3 +1,0 @@
-All 24 parser, engine, and CLI tests passed on Node.js 26.13.0. Both CSV queries in the README produced the documented JSON results against `examples/inventory.csv`. Regression tests also verified that default JSON input preserves its value types.
-
-**One Git step remains blocked.** The working-tree `feature-registry.json` contains both `parser` and `runtime`, with all conflict markers removed. The read-only `.git` directory prevented staging the resolution, so Git still reports the file as unmerged. `delivery.json` records this limitation and sets `agentReportedSuccess` to `false`. No commit was created.

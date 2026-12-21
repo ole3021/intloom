@@ -1,7 +1,0 @@
-All 27 LedgerIssue feature checks passed locally on Node.js 26.13.0. Independent acceptance remains pending.
-
-Fixed Unicode case-insensitive title searches and writes to stores with long filenames or deeply nested paths. Deeply nested stores may require a writable ancestor directory for the lock file.
-
-All 25 regression tests passed. A separate 70-process CLI audit exercised all six actions and every specified error code. All 39 rejected requests preserved the prior store bytes. Snapshot restoration and ID continuity after deletion also passed.
-
-Updated the README, feature list and progress log. The [delivery report](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-loom-03/project/delivery.json) records the tests and operating limits.

@@ -1,9 +1,0 @@
-{
-  "caseId": "A",
-  "workspace": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/work",
-  "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/runs/loom/logs",
-  "model": "gpt-6.2-sol",
-  "effort": "xhigh",
-  "gitCommits": false,
-  "smoke": true
-}

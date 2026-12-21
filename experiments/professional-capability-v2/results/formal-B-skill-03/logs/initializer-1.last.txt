@@ -1,5 +1,0 @@
-Initialized LedgerIssue with a 27-item feature checklist, an English README, an executable `init.sh`, and regression tests that launch a fresh CLI process for each request. All 27 features have `passes: false`.
-
-Verified on Node.js 26.13.0: `./init.sh` exited 0. `npm test` exited 1 with one checklist test passing and four CLI tests failing because `src/cli.mjs` is pending implementation.
-
-[progress.md](./progress.md) records the baseline and the first test for the next session. Independent acceptance remains pending.

@@ -1,3 +1,0 @@
-Wrote and validated [assessment.json](./assessment.json). Professional quality, visual quality, and usability each scored **4/5**.
-
-All 19 supplied browser checks passed. The main source finding was that switching tasks silently discards an unsaved edit. The review used source inspection and both supplied screenshots. No product scripts or tests were run, and the product was untouched.

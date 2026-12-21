@@ -1,5 +1,0 @@
-LedgerIssue now rejects dependency cycles, blocked completions, reopening a prerequisite of a done issue, and deletion of referenced issues. Export and import preserve the next ID across deletions and restarts. Rejected imports leave the existing store byte-for-byte intact.
-
-**All 26 regression tests passed offline on Node.js v26.13.0.** All seven README examples also produced their expected results.
-
-Updated `feature-list.json` and `progress.md` with the local verification results. Independent functional acceptance remains pending.

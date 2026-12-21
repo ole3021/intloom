@@ -1,3 +1,0 @@
-The real-model transport smoke check passed on the first invocation. The package runner exited with code 0, and an independent check confirmed that [smoke-marker.json](/tmp/professional-v2-host-integration-consumer-IKz1QF/skill/work/smoke-marker.json) contained exactly `{"ready":true}`.
-
-The [consumer report](/tmp/professional-v2-host-integration-consumer-IKz1QF/skill/consumer-report.json) records the commands, Codex thread ID, and verification result. No repairs were needed.

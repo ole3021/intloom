@@ -3,6 +3,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parseDocument } from "yaml";
 import { checksFor } from "../../.github/scripts/ci-scope.mjs";
+import {
+  assertMatchingCandidate,
+  assertPrPlan,
+  findPrCandidate,
+} from "../../.github/scripts/pr-npm-candidate.mjs";
 import { siteTarget } from "../../.github/scripts/site-target.mjs";
 
 test("CI gates npm publishing and website deployment and keeps Studio paused", () => {
@@ -37,6 +42,22 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
       assert.deepEqual(workflow.on.push.branches, ["**"]);
       assert.deepEqual(workflow.on.pull_request.branches, ["main"]);
       assert.deepEqual(workflow.permissions, { contents: "read" });
+      const main = workflow.jobs["main-candidate"];
+      assert.match(main.if, /github\.event_name == 'push'.*refs\/heads\/main/);
+      assert.deepEqual(main.permissions, {
+        contents: "read",
+        actions: "read",
+        "pull-requests": "read",
+      });
+      const upload = main.steps.find(
+        (step) => step.with?.name === "npm-candidate",
+      );
+      assert.equal(upload.if, "steps.compare.outcome == 'success'");
+      assert.ok(main.steps.some((step) => step.run?.includes("--pack-only")));
+      assert.match(
+        workflow.jobs.verify.if,
+        /needs\.main-candidate\.outputs\.verified != 'true'/,
+      );
       const site = workflow.jobs.site.steps.at(-1);
       assert.equal(site.uses, "actions/upload-artifact@v7");
       assert.equal(site.with.name, "site-dist");
@@ -123,6 +144,102 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
   }
 });
 
+test("main can reuse only a successful verification of the merged PR head", () => {
+  const repo = "owner/project";
+  const sha = "a".repeat(40);
+  const head = "b".repeat(40);
+  const run = {
+    id: 32,
+    path: ".github/workflows/verify.yml",
+    event: "pull_request",
+    conclusion: "success",
+    head_sha: head,
+    head_repository: { full_name: repo },
+    pull_requests: [],
+  };
+  const artifact = { id: 45, name: "npm-candidate", expired: false };
+  const responses = {
+    [`commits/${sha}/pulls`]: [
+      {
+        merged_at: "2026-01-01T00:00:00Z",
+        merge_commit_sha: sha,
+        base: { ref: "main", repo: { full_name: repo } },
+        head: { sha: head, repo: { full_name: repo } },
+      },
+    ],
+    [`actions/workflows/verify.yml/runs?event=pull_request&status=success&head_sha=${head}`]:
+      {
+        workflow_runs: [run],
+      },
+    "actions/runs/32/artifacts?name=npm-candidate": {
+      total_count: 1,
+      artifacts: [artifact],
+    },
+  };
+  const find = () => findPrCandidate({ repo, sha }, (path) => responses[path]);
+  assert.deepEqual(find(), { run: run.id, artifact: artifact.id, head });
+  run.conclusion = "failure";
+  assert.equal(find(), undefined);
+  run.conclusion = "success";
+  artifact.expired = true;
+  assert.equal(find(), undefined);
+});
+
+test("the main release plan and rebuilt bytes must match the test merge", () => {
+  const sha = "a".repeat(40);
+  const base = "b".repeat(40);
+  const head = "c".repeat(40);
+  const commit = "d".repeat(40);
+  const tree = "e".repeat(40);
+  const item = { name: "intloom", publish: true, sha256: "pr-digest" };
+  const reviewed = { commit, base, packages: [item] };
+  const plan = { base, head, tree, selected: [item.name] };
+  const tested = {
+    tree: { sha: tree },
+    parents: [{ sha: base }, { sha: head }],
+  };
+  const api = (path) => {
+    assert.equal(path, `git/commits/${commit}`);
+    return tested;
+  };
+
+  assertPrPlan(reviewed, plan, api);
+  assertPrPlan(
+    { ...reviewed, packages: [{ ...item, publish: false }] },
+    { ...plan, selected: [] },
+    api,
+  );
+  assert.throws(
+    () => assertPrPlan(reviewed, { ...plan, selected: [] }, api),
+    /release plan changed/,
+  );
+  assert.throws(
+    () => assertPrPlan(reviewed, { ...plan, tree: "f".repeat(40) }, api),
+    /different source tree/,
+  );
+  assert.throws(
+    () => assertPrPlan(reviewed, { ...plan, base: sha }, api),
+    /different main base/,
+  );
+  assert.throws(() => assertPrPlan(reviewed, { ...plan, head: sha }, api));
+
+  const candidate = { ...reviewed, commit: sha };
+  assertMatchingCandidate(candidate, reviewed, sha);
+  assert.throws(
+    () => assertMatchingCandidate(reviewed, reviewed, sha),
+    /not built from main/,
+  );
+  assert.throws(
+    () =>
+      assertMatchingCandidate(
+        { ...candidate, packages: [{ ...item, sha256: "different" }] },
+        reviewed,
+        sha,
+      ),
+    /differ from the tested PR/,
+  );
+});
+
 test("site deployment accepts a current main merge or an open same-repository PR", () => {
   const repo = "owner/project";
   const sha = "a".repeat(40);
@@ -189,8 +306,8 @@ test("site deployment accepts a current main merge or an open same-repository PR
   assert.throws(() => select());
 });
 
-test("check scope isolates Docs and experiments and runs regression on product and shared changes", () => {
-  assert.deepEqual(checksFor(["experiments/data.json"], false), []);
+test("check scope isolates website changes and runs regression on product and shared changes", () => {
+  assert.deepEqual(checksFor([], false), []);
   assert.deepEqual(checksFor(["apps/cli/src/bin.ts"], true), ["branch"]);
   assert.deepEqual(
     checksFor(["docs/README.md", "apps/site/i18n/zh/page.md"], false),

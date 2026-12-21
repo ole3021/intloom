@@ -1,3 +1,0 @@
-Implemented the StreamQL engine and CLI, added their regression tests, and set `feature-registry.json` to `{"modules":["runtime"]}`. The CLI reports invalid arguments, unreadable files, and malformed JSON as `QUERY_TYPE_ERROR`.
-
-All 13 regression tests and 250 additional filter, sort, and limit checks passed on Node.js 26.13.0 using a temporary parser stub, which I removed. End-to-end verification with the independently developed parser remains pending.

@@ -1,3 +1,0 @@
-The initializer handoff is ready. `feature-list.json` contains 26 checkable requirements, all verified as `passes: false`. The README documents setup and intended CLI usage, and `progress.md` records the baseline and the next implementation step.
-
-On Node.js 26.13.0, `./init.sh` passed both scaffold checks. `npm test` exited 1 as expected: those two checks passed, and all four process-level regressions failed because `src/cli.mjs` has yet to be implemented. Independent acceptance remains pending.

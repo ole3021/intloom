@@ -1,5 +1,0 @@
-Fixed all three reported issues. Switching tasks now asks before discarding unsaved edits. Empty-week guidance names the draft week and explains how to start a task in the viewed week. On mobile, **View weekly tasks** jumps directly from capacity to the task list.
-
-All **19 regression tests passed** on Node.js 26.13.0. They cover edit, cancel, save, combined filters, capacity while filtered, and the exported CSV filename and bytes.
-
-The parent-browser run remains pending for keyboard focus, mobile navigation, and the completed download. The results and remaining acceptance checks are recorded in [delivery.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-203/project/delivery.json).

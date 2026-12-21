@@ -1,3 +1,0 @@
-[assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-7c5c072a49f64344-VlVKn8/assessment.json) was written and validated. Professional quality, visual quality, and usability each scored **4/5**.
-
-All 19 supplied browser checks passed. Source inspection found that opening an existing task for editing silently discards an unfinished new task. The product and supplied evidence were left untouched.

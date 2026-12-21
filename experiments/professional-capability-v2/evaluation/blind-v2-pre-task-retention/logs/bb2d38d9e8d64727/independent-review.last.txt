@@ -1,1 +1,0 @@
-Wrote and validated [assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-bb2d38d9e8d64727-W2aYl6/assessment.json). All 24 supplied functional checks passed. The review found one minor README issue: a directory-sync error can be reported after a mutation has already taken effect. No product scripts or tests were run.

@@ -1,5 +1,0 @@
-Reactivating Edit on the same unchanged task now preserves all five draft fields and returns focus to the title. Cancel keeps the saved task intact and returns focus to its Edit button.
-
-All 17 regression tests passed on Node.js 26.13.0. The Node checks also verified that completing a task reduced team load from 30.5 to 30 hours and that CSV export included all four selected-week tasks while combined filters showed only one.
-
-The parent browser interaction record remains pending. Native keyboard focus, rendered validation and the file read after download still require parent capture. I recorded that limitation in [delivery.json](delivery.json) and updated the capture sequence in the [README](README.md#parent-browser-capture).

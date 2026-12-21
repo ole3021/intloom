@@ -1,9 +1,0 @@
-{
-  "caseId": "A",
-  "workspace": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-external-executor-22nJmq/work",
-  "logs": "/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-external-executor-22nJmq/logs",
-  "model": "gpt-6.2-astra",
-  "effort": "xhigh",
-  "smoke": true,
-  "gitCommits": false
-}

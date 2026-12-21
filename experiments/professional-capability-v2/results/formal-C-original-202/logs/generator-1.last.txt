@@ -1,7 +1,0 @@
-Implemented Weekcraft with persistent task CRUD, combined filters, weekly capacity and overload indicators, and CSV export. It opens empty at `2026-W50` and runs without production dependencies or remote assets.
-
-**All 16 regression tests passed on Node.js 26.13.0**, including cross-process persistence, stable-ID edits, fractional loads and CSV escaping.
-
-Run `npm start` to launch the app or `npm test` to repeat the checks. [README](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-original-202/project/README.md)
-
-The sandbox blocked a live HTTP listener. Static-handler tests passed directly. Browser interactions and desktop and 390px screenshots remain for the parent harness.

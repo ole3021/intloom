@@ -1,9 +1,0 @@
-{
-  "authoritative_blind_cohort": "blind-v2",
-  "evaluation_revision": "executable-modes-and-task-v2",
-  "expected_formal_artifacts": 27,
-  "legacy_completed": 24,
-  "pre_task_retention_completed": 6,
-  "historical_scores_pooled": false,
-  "source_sha256": "c0d5bcc5ffb16ea186281b16e2028c3f5fc333296aa1859ad7d99d79ac912160"
-}

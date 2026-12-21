@@ -1,7 +1,0 @@
-Implemented **Field Notes**, a dependency-free editorial planner with persistent assignments, combined filters, weekly capacity tracking, and CSV export.
-
-**Duplicate week** carries every assignment forward as planned work, including completed and filtered entries. It preserves existing target-week assignments, clears filters, and opens the new week. Regression tests cover ISO-year rollover, repeated duplication, and empty weeks.
-
-Run `npm start` to open the app locally. [Usage guide](./README.md)
-
-**All 13 regression tests passed on Node.js 26.13.0.** The sandbox blocked a listening port, so HTTP responses were verified in memory. Browser interactions and the 390px layout remain unverified pending the parent harness.

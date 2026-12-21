@@ -1,9 +1,0 @@
-{
-  "requested_model": "claude-sonnet-4-6",
-  "max_output_tokens": 16,
-  "purpose": "access smoke probe",
-  "started_at": 1796910718.7105489,
-  "status": "unavailable",
-  "error_class": "HTTPError",
-  "http_status": 403
-}

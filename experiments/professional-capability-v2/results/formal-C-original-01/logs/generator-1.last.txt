@@ -1,7 +1,0 @@
-Implemented Weekcraft as a dependency-free, local-first planner. It opens with an empty **2026-W50** plan and supports task CRUD, combined filters, weekly capacity tracking, overload feedback, and CSV export.
-
-Run `npm start` and open [Weekcraft locally](http://127.0.0.1:8000/).
-
-**Verification:** All 11 Node.js regression tests and 8 WebKit browser scenarios passed. Checks covered persistence after reload, cancelled edits, filtered CSV exports, and the 390 px layout without horizontal scrolling. The sandbox blocked TCP listeners, so HTTP responses were tested in-process.
-
-[README](./README.md) · [Desktop screenshot](./evidence/01.png) · [Mobile screenshot](./evidence/02.png)

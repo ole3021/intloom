@@ -20,7 +20,7 @@
 
 Biome 会检查 `apps/site` 中的网站代码。引入的独立首页参考、打包的预览及设计技能中的副本作为设计快照保留，不按应用源码格式化。
 
-`bun run release:prepare --plan-only` 列出受影响的 npm 包。`bun run release:prepare` 还会重新运行验证并在本机生成归档，不会发布。`CI · Verify` 在 Linux 和 macOS 上运行验证，随后在两个平台上使用 Node 26.4.0 和 26.13.0 验证同一批[七份归档](#test-scope)。仅验证库的作业在 Node 22.22.0、24.0.0 和 26.0.0 上以严格模式安装 SDK、Compiler 和 Kernel，构建并运行一个 Code Loom，还会检查安装 CLI 时是否因不满足 Node 版本要求而失败。
+`bun run release:prepare --plan-only` 列出受影响的 npm 包。`bun run release:prepare` 还会重新运行验证并在本机生成归档，不会发布。对于产品 PR，`CI · Verify` 在 Linux 和 macOS 上运行验证，随后在两个平台上使用 Node 26.4.0 和 26.13.0 验证同一批[七份归档](#test-scope)。仅验证库的作业在 Node 22.22.0、24.0.0 和 26.0.0 上以严格模式安装 SDK、Compiler 和 Kernel，构建并运行一个 Code Loom，还会检查安装 CLI 时是否因不满足 Node 版本要求而失败。在 `main` 上，CI 核对 PR 已验证的源码树和发布计划。有计划的发布会从最终提交重新打包，与 PR 候选比较，再做安装演练。若证据缺失或不一致，则在 `main` 上执行完整检查。
 
 首次检出仓库并按锁文件完成第一次安装后，请准备工作区中编写 Loom 所需的可执行文件。
 

@@ -1,5 +1,0 @@
-**Corrections requested.** All 13 project tests passed. Independent checks found that a valid fractional estimate can exceed capacity without triggering an overload warning, and that duplicating a week can overwrite the week chosen for an unsaved assignment.
-
-Visual quality scored **4.75/5**. Professional quality and usability remain unscored because browser evidence for editing, filtering, and CSV export was unavailable. The corresponding Node handler checks passed.
-
-The only file I wrote was [review-0.json](./review-0.json).

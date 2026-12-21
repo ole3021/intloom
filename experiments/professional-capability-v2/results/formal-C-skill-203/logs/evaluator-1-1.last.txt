@@ -1,3 +1,0 @@
-[review-1.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-203/project/review-1.json) records **acceptance pending browser evidence**. All 15 regression tests passed, and independent Node checks verified CRUD, combined filtering, capacity, and CSV contents. The supplied browser capture did not exercise editing, filtering, or a completed CSV download, so the professional and usability scores remain null.
-
-Visual quality scored **4.75/5**. The review found three minor issues and no major or critical defects. The most consequential was that opening another task’s editor silently discarded an unsaved draft.

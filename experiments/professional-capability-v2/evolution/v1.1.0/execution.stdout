@@ -1,9 +1,0 @@
-{"event":"evolution_start","group":"original","at":"2026-12-10T16:57:23.224Z"}
-{"group":"original","runtime":1,"externalPassed":true,"reviewerAccepted":false,"completedSessions":4,"result":"/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/original/result.json"}
-{"event":"evolution_finished","group":"original","exit":{"code":1,"signal":null},"resultPath":"/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/original/result.json","runtimeCode":1,"externalPassed":true,"at":"2026-12-10T17:06:15.898Z"}
-{"event":"evolution_start","group":"skill","at":"2026-12-10T17:06:15.898Z"}
-{"group":"skill","runtime":1,"externalPassed":true,"reviewerAccepted":false,"completedSessions":4,"result":"/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/skill/result.json"}
-{"event":"evolution_finished","group":"skill","exit":{"code":1,"signal":null},"resultPath":"/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/skill/result.json","runtimeCode":1,"externalPassed":true,"at":"2026-12-10T17:15:19.723Z"}
-{"event":"evolution_start","group":"loom","at":"2026-12-10T17:15:19.723Z"}
-{"group":"loom","runtime":1,"externalPassed":true,"reviewerAccepted":false,"completedSessions":4,"result":"/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/loom/result.json"}
-{"event":"evolution_finished","group":"loom","exit":{"code":1,"signal":null},"resultPath":"/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/evolution/v1.1.0/runs/loom/result.json","runtimeCode":1,"externalPassed":true,"at":"2026-12-10T17:23:49.984Z"}

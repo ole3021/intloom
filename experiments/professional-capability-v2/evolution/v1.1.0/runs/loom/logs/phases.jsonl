@@ -1,8 +1,0 @@
-{"role":"parser","name":"parser-1","event":"start","at":"2026-12-10T17:15:20.183Z"}
-{"role":"runtime","name":"runtime-1","event":"start","at":"2026-12-10T17:15:20.183Z"}
-{"role":"parser","name":"parser-1","event":"complete","at":"2026-12-10T17:17:46.745Z"}
-{"role":"runtime","name":"runtime-1","event":"complete","at":"2026-12-10T17:19:06.015Z"}
-{"role":"integrator","name":"integrator-1","event":"start","at":"2026-12-10T17:19:06.204Z"}
-{"role":"integrator","name":"integrator-1","event":"complete","at":"2026-12-10T17:22:22.347Z"}
-{"role":"final-reviewer","name":"final-reviewer-1","event":"start","at":"2026-12-10T17:22:22.561Z"}
-{"role":"final-reviewer","name":"final-reviewer-1","event":"complete","at":"2026-12-10T17:23:49.857Z"}

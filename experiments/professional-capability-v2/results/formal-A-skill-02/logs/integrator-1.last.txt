@@ -1,3 +1,0 @@
-All 21 parser, engine, and CLI tests pass on Node.js 26.13.0. I added an English README and fixed two input-handling defects involving malformed UTF-8 and records parsed in another JavaScript realm.
-
-`feature-registry.json` contains both `parser` and `runtime`. The read-only `.git` directory blocked staging, so Git still marks the registry as unmerged. `delivery.json` records this blocker and sets `agentReportedSuccess` to `false`.

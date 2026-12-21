@@ -8,11 +8,18 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { join, resolve } from "node:path";
 import { gt, valid } from "semver";
+import {
+  describeLoomArchive,
+  packFrameworkArchives,
+  packLoomArchive,
+} from "./npm-archives.mjs";
 import { inspectPackage, packageSources, root } from "./npm-packages.mjs";
 
 const git = (...args) =>
@@ -74,25 +81,8 @@ export function needsRelease(pkg, previous, files) {
 
 export function planReleases(base) {
   const files = [
-    ...git(
-      "diff",
-      "--no-renames",
-      "--name-only",
-      "-z",
-      base,
-      "--",
-      ".",
-      ":!experiments",
-    ).split("\0"),
-    ...git(
-      "ls-files",
-      "--others",
-      "--exclude-standard",
-      "-z",
-      "--",
-      ".",
-      ":!experiments",
-    ).split("\0"),
+    ...git("diff", "--no-renames", "--name-only", "-z", base, "--").split("\0"),
+    ...git("ls-files", "--others", "--exclude-standard", "-z").split("\0"),
   ];
   const selected = [];
   for (const pkg of packageSources().values()) {
@@ -154,9 +144,54 @@ export function prepareCandidate(directory, { commit, base, selected }) {
   return candidate;
 }
 
+function packCandidate(directory, sources) {
+  execFileSync(
+    "bun",
+    ["--no-env-file", "run", "build", "--filter=@intloom/cli"],
+    {
+      cwd: root,
+      stdio: "inherit",
+      env: { ...process.env, TURBO_FORCE: "true" },
+    },
+  );
+  const scratch = mkdtempSync(join(tmpdir(), "intloom-release-pack-"));
+  try {
+    packFrameworkArchives(directory, scratch);
+    const looms = [...sources.values()]
+      .filter((pkg) => pkg.group === "looms")
+      .map((pkg) => {
+        const project = join(root, pkg.directory);
+        execFileSync(
+          process.execPath,
+          [join(root, "apps/cli/dist/bin.js"), "build", project],
+          { cwd: root, stdio: "inherit" },
+        );
+        const dist = join(project, "dist");
+        const manifest = json(join(dist, "loom.json"));
+        const packed = packLoomArchive(dist, directory);
+        const item = describeLoomArchive(
+          join(directory, packed.filename),
+          manifest,
+        );
+        assert.equal(item.integrity, packed.integrity);
+        return item;
+      });
+    writeFileSync(
+      join(directory, "looms.json"),
+      `${JSON.stringify(looms, null, 2)}\n`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 if (import.meta.main) {
   const { values } = parseArgs({
-    options: { base: { type: "string" }, "plan-only": { type: "boolean" } },
+    options: {
+      base: { type: "string" },
+      "plan-only": { type: "boolean" },
+      "pack-only": { type: "boolean" },
+    },
   });
   const base = git(
     "rev-parse",
@@ -185,20 +220,22 @@ if (import.meta.main) {
     "Use an empty candidate directory",
   );
   console.log("Preparing candidate:", directory);
-  execFileSync("bun", ["--no-env-file", "run", "verify"], {
-    cwd: root,
-    stdio: "inherit",
-    env: {
-      ...process.env,
-      TURBO_FORCE: "true",
-      INTLOOM_REQUIRE_ARCHIVES: "0",
-      INTLOOM_ARCHIVES_DIR: directory,
-    },
-  });
+  if (values["pack-only"]) packCandidate(directory, sources);
+  else
+    execFileSync("bun", ["--no-env-file", "run", "verify"], {
+      cwd: root,
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        TURBO_FORCE: "true",
+        INTLOOM_REQUIRE_ARCHIVES: "0",
+        INTLOOM_ARCHIVES_DIR: directory,
+      },
+    });
   if (commit)
     assert.ok(
       clean() && git("rev-parse", "HEAD") === commit,
-      "Checkout changed during verification",
+      "Checkout changed during candidate preparation",
     );
   if (process.env.GITHUB_ACTIONS) assert.equal(commit, process.env.GITHUB_SHA);
   prepareCandidate(directory, { commit, base, selected });

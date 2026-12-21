@@ -1,5 +1,0 @@
-LedgerIssue now detects dependency cycles, computes `blocked` on every list result, and prevents invalid completion, reopening, and deletion. Export and import preserve the next issue ID. A rejected import leaves the existing store byte-for-byte intact.
-
-`npm test` exited 0 on Node.js 26.13.0. All 22 regression tests passed. A separate check detected a cycle across 12,000 issues and preserved the store after rejection.
-
-Updated the README, feature checklist, and progress log. All 22 features are marked locally verified. Independent acceptance remains pending.

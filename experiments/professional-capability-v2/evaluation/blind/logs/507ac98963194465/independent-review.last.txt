@@ -1,1 +1,0 @@
-[assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-507ac98963194465-IuxodM/assessment.json) is written and validated. All 24 supplied functional checks passed. The review found no critical defects and one minor documentation gap about retrying a write after `IO_ERROR`. Product files were left untouched.

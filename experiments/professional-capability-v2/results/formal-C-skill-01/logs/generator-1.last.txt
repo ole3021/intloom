@@ -1,7 +1,0 @@
-Implemented **Weekcraft** as a dependency-free, local-first web app. It opens with an empty plan for `2026-W50` and supports persistent task CRUD, combined filters, weekly capacity tracking and CSV export.
-
-Run `npm start` to open the planner at `http://127.0.0.1:4173`. Setup and usage details are in the [README](./README.md).
-
-**Verification passed:** 13 Node regression tests and 90 WebKit browser checks at each of two viewport sizes. The populated 390px layout had no horizontal scrolling. The sandbox blocked localhost listeners, so browser testing used an in-process HTTP transport.
-
-[Desktop preview](./screenshots/desktop.png) · [Mobile preview](./screenshots/mobile.png)

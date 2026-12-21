@@ -1,5 +1,0 @@
-**Acceptance withheld.** All 22 regression tests passed, but an independent check found that Alex’s 24-hour load plus a valid `1e-15`-hour task still displays “At capacity.”
-
-**Visual score: 4.5/5.** Professional and usability scores remain `null`. Node checks exercised editing, filtering, and CSV generation. The supplied browser evidence covers creation, reload, overload feedback, and mobile layout, with edit, filter, and download interactions still unverified.
-
-The [review and requested corrections](./review-0.json) record four minor defects.

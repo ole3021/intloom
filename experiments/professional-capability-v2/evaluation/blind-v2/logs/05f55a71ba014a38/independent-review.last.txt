@@ -1,1 +1,0 @@
-Wrote and validated [assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-05f55a71ba014a38-0381hJ/assessment.json). All 23 supplied functional checks passed. The review found two minor issues and no critical defects. Product files were neither executed nor modified.

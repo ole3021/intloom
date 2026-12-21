@@ -1,3 +1,0 @@
-Initialized the LedgerIssue workspace with 27 checkable requirements in `feature-list.json`, all set to `passes: false`. Added an English `README.md`, executable `init.sh`, four subprocess regression tests, and a `progress.md` handoff for the next session.
-
-**Verification:** `./init.sh` passed on Node.js 26.13.0. `npm test` ran all four tests and exited 1 because `src/cli.mjs` has not been implemented. This establishes the expected failing baseline. Independent acceptance remains unverified.

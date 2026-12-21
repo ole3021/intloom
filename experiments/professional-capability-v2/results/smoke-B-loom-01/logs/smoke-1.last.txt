@@ -1,1 +1,0 @@
-Created `smoke-marker.json` in the project root. Node.js verified that its contents are exactly `{"ready":true}`.

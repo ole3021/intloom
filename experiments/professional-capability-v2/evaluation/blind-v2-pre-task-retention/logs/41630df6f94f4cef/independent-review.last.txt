@@ -1,1 +1,0 @@
-Wrote and validated [assessment.json](./assessment.json). All 24 supplied functional checks passed. The review found one minor README gap about retrying a write after `STORE_ERROR`. The product was inspected read-only.

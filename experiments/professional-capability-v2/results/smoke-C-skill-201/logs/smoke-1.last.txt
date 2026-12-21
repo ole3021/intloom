@@ -1,1 +1,0 @@
-Created `smoke-marker.json`. Node.js verified that the file contains exactly `{"ready":true}` and parses as JSON with `ready` set to boolean `true`.

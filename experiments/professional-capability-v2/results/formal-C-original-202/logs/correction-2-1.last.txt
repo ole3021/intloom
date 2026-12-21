@@ -1,5 +1,0 @@
-Clicking **Edit** again on the open task now preserves all five unsaved fields and returns focus to the title. The new controller regression reproduced the draft loss before the fix. All 20 tests pass on Node.js 26.13.0.
-
-The controller also verified that cancelling a second edit kept the saved 6.5-hour estimate. Combined filters showed only *Review notes*, while team load stayed at 30.5/60 hours and the CSV included all three tasks for the week. The field values, capacity totals, export filename and CSV contents are recorded in [delivery.json](./delivery.json).
-
-Acceptance still awaits parent-browser evidence for editing, cancelling, filtering and downloading the CSV.

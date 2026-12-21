@@ -1,1 +1,0 @@
-Created [smoke-marker.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-original-201/project/smoke-marker.json). Node.js verified that its contents are exactly `{"ready":true}` and that `ready` parses as the boolean `true`. The package transport smoke test passed.

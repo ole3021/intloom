@@ -6,8 +6,8 @@ Minimal means fewer competing visual devices, not less information. Modern means
 
 ### Authority levels
 
-- **Approved:** core brand palette; overall language; static logo appearance; animated deconstruction; link grammar; Tabler; approved homepage motion and hero copy. Change only with explicit approval.
-- **Current reference:** grayscale values, type scale, frame, nav height, responsive spacing, motion timing and opacity in the bundled standalone code. Preserve for matching the homepage; adapt deliberately if real source or accessibility requires it.
+- **Approved:** core brand palette; overall language; static logo appearance; animated deconstruction; link grammar; Tabler; shared website frame; approved homepage motion and hero copy. Change only with explicit approval.
+- **Current reference:** grayscale values, type scale, nav height, responsive spacing, motion timing and opacity in the bundled standalone code. Preserve for matching the homepage; adapt deliberately if real source or accessibility requires it.
 - **Evolution guidance:** cross-platform spacing, typography choice, client density, components, state colors, visualizations. These are proposed standards rather than a claim of existing production implementation.
 
 ## Color
@@ -37,7 +37,7 @@ Current reference: `"Helvetica Neue", Arial, sans-serif`; technical type `ui-mon
 | Module heading | `clamp(20px, 2.5vw, 36px)`, weight 400, line height 1.15 |
 | Technical labels | Typically 9–12px in reference; enlarge when needed for legibility |
 | Navigation | Reference 36px visual height; keep compact but ensure adequate hit areas, particularly on touch |
-| Frame | Max 1600px; outer margin `clamp(0px, 2.2vw, 32px)` |
+| Frame | Approved: center the shared navigation and the home and catalog frames and footers, at most 1600px wide, with responsive side margins. Keep the Hero canvas and ticker inside the home frame. Documentation keeps its own reading layout. |
 | Gutter | `clamp(14px, 2.2vw, 36px)`; mobile override 13px |
 | Section spacing | `clamp(30px, 4.3vw, 70px)` vertical |
 | Borders | 1px, neutral, aligned; corners mainly square |

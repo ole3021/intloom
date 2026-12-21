@@ -1,1 +1,0 @@
-Created [smoke-marker.json](/tmp/professional-v2-host-integration-consumer-IKz1QF/skill/work/smoke-marker.json). Node.js verified that its contents are exactly `{"ready":true}`.

@@ -1,3 +1,0 @@
-Implemented `parse(query)` in [src/parser.mjs](src/parser.mjs) and set `feature-registry.json` to `{"modules":["parser"]}`. The parser returns the specified AST, preserves quoted inventory values such as `'0010'`, and rejects malformed SQL with `SQL_PARSE_ERROR`.
-
-All 8 [parser regression tests](tests/streamql-parser.test.mjs) passed on Node.js 26.13.0. Engine and CLI integration remain unverified in this parser-only clone.

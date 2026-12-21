@@ -1,5 +1,0 @@
-All 26 requirements passed local verification on Node.js 26.13.0. The 20 inherited tests passed before edits, and all 22 regression tests passed after fixing Unicode case-insensitive search and writer locking for long store filenames.
-
-A separate 43-process check exercised all six CLI actions, including malformed JSON, corrupt stores, cycles, blocked reopening, import rollback, export restoration, and ID allocation after deletion. Another check covered all 64 directed dependency graphs on three issues without self-references.
-
-Updated the README, feature checklist, and progress log. The [delivery report](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-B-original-01/project/delivery.json) records `agentReportedSuccess: true`, the tests run, and the counter and command-line size limits. Independent harness acceptance remains pending.

@@ -1,5 +1,0 @@
-Fixed both reported defects. The brand and week arrows now render inline, and each task has visible **Edit** and **Delete** labels. Cancelling an edit restores all five unfinished new-task fields. Clicking **Edit** again on the current row preserves the revision and focuses the editor.
-
-All **11 Node tests and 9 WebKit scenarios passed**. At desktop and 390 px widths, “Plan the December rollout” remained the only card after reload, retained its ID, and showed Alex at **26 / 24 h**, overloaded by **2 h**. [Desktop capture](evidence/03.png) · [Mobile capture](evidence/04.png)
-
-The sandbox blocked localhost listeners, so WebKit loaded the project files through an in-process request handler. The Node suite tested the shipped HTTP handler separately. [Delivery report](delivery.json)

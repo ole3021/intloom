@@ -1,8 +1,0 @@
-warehouse,sku,stock,note
-East,0007,0004,"Counted twice, same total"
-East,0042,0012,"Aisle ""B"""
-West,0007,0000,"On hold
-for pickup"
-East,0110,0008,
-West,0215,,Awaiting count
-North,0300,0004,""

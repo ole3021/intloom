@@ -1,5 +1,0 @@
-Implemented `add`, `list`, `update`, and `delete` with atomic JSON storage, monotonic IDs, field validation, and combined status, priority, and title filters. Invalid mutations preserve the previous store bytes.
-
-On Node.js 26.13.0, `./init.sh` and all nine core regression tests passed. The tests verified atomic replacement and twelve concurrent adds without lost issues. The full suite had **14 passes and one failure** at the deferred `import` action.
-
-Dependency graphs and import/export remain for the next session. The CLI currently accepts empty dependency arrays. Six checklist entries are marked locally verified. Independent acceptance is pending. [Session handoff](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-skill-02/project/progress.md:29)
