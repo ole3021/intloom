@@ -74,6 +74,7 @@ export type StartRunInput = Omit<z.infer<typeof startRunSchema>, "input"> & {
 };
 
 export const workflowProgressSchema = z.strictObject({
+  waitingFor: z.uuid().optional(),
   stepInput: z
     .json()
     .transform((value): JsonValue => value)
@@ -118,7 +119,6 @@ export const pendingQuestionSchema = z.strictObject({
     .readonly(),
 });
 interface QuestionRecord {
-  readonly exeId: string;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly status:
@@ -129,6 +129,8 @@ interface QuestionRecord {
     | "cancelled";
 }
 export interface Question extends QuestionRecord {
+  readonly exeId?: string;
+  readonly validation?: "definition";
   readonly questionId: string;
   readonly kind: "question";
   readonly question: PendingQuestion["question"];
@@ -140,6 +142,7 @@ export interface Question extends QuestionRecord {
   readonly answer?: AcceptedAnswer;
 }
 export interface HistoricalAuthorization extends QuestionRecord {
+  readonly exeId: string;
   readonly id: string;
   readonly kind: "authorization";
   readonly request: AuthorizationRequest;
@@ -191,6 +194,11 @@ export interface RunRecord {
   };
   readonly result?: RunResult;
 }
+export function waitingQuestion(run: RunRecord) {
+  const id = run.workflow?.waitingFor;
+  return id ? run.questions.find((item) => item.questionId === id) : undefined;
+}
+
 export interface RunQuery extends PageOptions {
   readonly order?: "asc" | "desc";
   readonly loomId?: string;

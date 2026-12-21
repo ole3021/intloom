@@ -36,6 +36,8 @@ function questionHit(
   const { questionId, question, status } = item;
   const fields = [questionId, question.question];
   const answer = receipt?.answer;
+  if (item.answer?.status === "answered")
+    fields.push(valueText(item.answer.value));
   if (status === "answered" && answer?.status === "answered") {
     fields.push(valueText(answer.value));
     if ("options" in question) {

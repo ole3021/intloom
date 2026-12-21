@@ -49,6 +49,7 @@ export type RecordedModelPurpose = z.infer<typeof recordedPurposeSchema>;
 export type ModelPurpose = z.infer<typeof modelPurposeSchema>;
 
 export const compiledAgentSchema = z.strictObject({
+  ask: z.literal(true).optional(),
   modelPurpose: recordedPurposeSchema,
   suggestion: z
     .strictObject({
@@ -78,7 +79,7 @@ export const compiledInputSchema = z.strictObject({
   display: inputDisplaySchema.optional(),
 });
 export const artifactSchema = z.strictObject({
-  formatVersion: z.literal(1),
+  formatVersion: z.union([z.literal(1), z.literal(2)]),
   buildId: digest,
   files: z
     .array(artifactFileSchema)
@@ -98,7 +99,7 @@ export const artifactSchema = z.strictObject({
         .array(
           z.strictObject({
             name: workflowStepNameSchema,
-            kind: z.enum(["code", "agent"]),
+            kind: z.enum(["code", "agent", "ask"]),
             agent: compiledAgentSchema.optional(),
             next: z.record(z.string().min(1), z.string().min(1)).optional(),
           }),
@@ -160,9 +161,24 @@ export const unsealedLoomSchema = z.strictObject({
     .default([]),
 });
 
-export const compiledLoomSchema = unsealedLoomSchema.extend({
-  artifact: artifactSchema,
-});
+export function requiresFormat2(definition: LoomArtifact["definition"]) {
+  return (
+    definition.entryAgent?.ask ||
+    definition.steps?.some((step) => step.kind === "ask" || step.agent?.ask)
+  );
+}
+
+export const compiledLoomSchema = unsealedLoomSchema
+  .extend({
+    artifact: artifactSchema,
+  })
+  .refine(
+    ({ schemaVersion, artifact }) =>
+      schemaVersion === "0.7"
+        ? artifact.formatVersion === 2
+        : artifact.formatVersion === 1 && !requiresFormat2(artifact.definition),
+    "Expected Artifact Format 1 for schema 0.6 or Format 2 for schema 0.7",
+  );
 
 export type CompiledReference = z.infer<typeof compiledReferenceSchema>;
 export type CompiledExport = z.infer<typeof compiledExportSchema>;

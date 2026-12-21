@@ -35,13 +35,18 @@ export const questionRecord = {
 };
 export const question = pendingQuestionSchema.extend({
   ...questionRecord,
+  exeId: id.optional(),
+  validation: z.literal("definition").optional(),
   kind: z.literal("question"),
   step: text.optional(),
   origin: z.enum(["code", "agent", "workflow"]).optional(),
   answer: acceptedAnswerSchema.optional(),
 });
 export const submission = z.discriminatedUnion("status", [
-  z.strictObject({ status: z.literal("accepted") }),
+  z.strictObject({
+    status: z.literal("accepted"),
+    resumeRequired: z.literal(true).optional(),
+  }),
   z.strictObject({
     status: z.literal("pending"),
     question: pendingQuestionSchema,
@@ -109,6 +114,7 @@ const stateFields = z.strictObject({
     .strictObject({
       previous: text.optional(),
       current: text.optional(),
+      waitingFor: id.optional(),
       next: text.nullable(),
     })
     .optional(),

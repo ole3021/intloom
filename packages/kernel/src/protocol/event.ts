@@ -34,6 +34,7 @@ export interface RunStateFields {
   /** Includes closed questions. `questions` remains the pending/deferred list. */
   readonly recordedQuestions?: readonly Question[];
   readonly workflow?: {
+    readonly waitingFor?: string;
     readonly previous?: string | undefined;
     readonly current?: string | undefined;
     readonly next: string | null;

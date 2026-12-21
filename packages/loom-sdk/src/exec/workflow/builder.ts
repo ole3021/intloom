@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { ReadonlyData } from "../../json.ts";
 import type { LoomInput } from "../../loom/input.ts";
 import type { ModelOptions } from "../agent.ts";
+import type { AskInput, AskRequest, AskResult } from "../../tools/user.ts";
 import type {
   Exec,
   ValidExec,
@@ -55,6 +56,41 @@ export class WorkflowBuilder<
 
   step<
     const Name extends string,
+    const Q extends AskRequest,
+    const Next extends Routes = Record<never, never>,
+    const Result = never,
+  >(
+    name: Name extends keyof Steps ? never : Name,
+    options: {
+      readonly ask:
+        | (Q & AskRequest<Q>)
+        | ((
+            this: void,
+            step: WorkflowView<Input, Steps>,
+          ) => (Q & AskInput) | Promise<Q & AskInput>);
+      readonly exec?: never;
+      readonly output?: {
+        readonly transform: ((
+          this: void,
+          answer: AskResult<Q>,
+          step: WorkflowView<Input, Steps>,
+        ) => Result | Promise<Result>) &
+          NoInfer<ValidStepResult<Result>> &
+          ValidRoutes<NoInfer<Result>, Next>;
+      };
+      readonly next?: Next;
+    },
+  ): WorkflowBuilder<
+    Input,
+    S,
+    Steps & Record<Name, StepResult<Result, AskResult<Q>>>,
+    Sequential<StepResult<Result, AskResult<Q>>>,
+    Links | Routed<Result, Next>,
+    First,
+    FirstAgent
+  >;
+  step<
+    const Name extends string,
     const Options extends object,
     E extends Exec<z.output<NonNullable<In>>>,
     In extends Schema = undefined,
@@ -64,7 +100,7 @@ export class WorkflowBuilder<
   >(
     name: Name extends keyof Steps ? never : Name,
     options: Options &
-      OnlyKeys<Options, Exclude<keyof WorkflowNode, "name">> & {
+      OnlyKeys<Options, Exclude<keyof WorkflowNode, "name" | "ask">> & {
         readonly exec: E &
           ValidExec<E> &
           CheckedOutput<E, Out> &
@@ -119,10 +155,11 @@ export class WorkflowBuilder<
           ? false
           : true
       : FirstAgent
-  > {
+  >;
+  step(name: string, options: Omit<WorkflowNode, "name">): unknown {
     return new WorkflowBuilder(this.schema, [
       ...this.steps,
-      { ...options, name },
+      { ...options, name } as WorkflowNode,
     ]);
   }
 

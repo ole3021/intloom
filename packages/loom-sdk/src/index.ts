@@ -40,6 +40,7 @@ export type {
 export type {
   UserTools,
   AskRequest,
+  AskInput,
   AskAnswer,
   AskResult,
   Selection,

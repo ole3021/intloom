@@ -119,7 +119,7 @@ export const history = z.discriminatedUnion("type", [
   z.strictObject({
     ...link,
     type: z.literal("question"),
-    exeId: id,
+    exeId: id.optional(),
     questionId: id,
     status: questionStatus,
   }),

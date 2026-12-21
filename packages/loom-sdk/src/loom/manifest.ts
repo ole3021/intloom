@@ -20,7 +20,7 @@ export const moduleReferenceSchema = z.string().refine((reference) => {
 }, "Use a TypeScript source path starting with './' and ending in .ts or .mts, optionally followed by #exportName. For example: ./main.ts");
 
 export const loomManifestSchema = z.strictObject({
-  schemaVersion: z.literal("0.6"),
+  schemaVersion: z.enum(["0.6", "0.7"]),
   name: z.string().trim().min(1),
   description: z.string().optional(),
   entry: moduleReferenceSchema,

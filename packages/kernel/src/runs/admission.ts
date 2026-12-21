@@ -30,6 +30,7 @@ import {
 import type { openDataResources } from "../data.ts";
 import {
   startRunSchema,
+  waitingQuestion,
   type RunRecord,
   type StartRunInput,
   type RuntimeOwner,
@@ -391,12 +392,13 @@ export function createAdmissions({
   }) {
     ensureOpen();
     const run = runs.require(runId);
+    const waiting = run.phase === "running" && waitingQuestion(run)?.answer;
     if (
       run.entryKind !== "workflow" ||
       (run.phase !== "paused" && !run.workflow?.next) ||
       (run.phase === "finished"
         ? run.result?.execution.status !== "failed"
-        : run.phase !== "paused" && !run.interruption) ||
+        : run.phase !== "paused" && !waiting && !run.interruption) ||
       (run.interruption && runs.cancellationReason(run) !== undefined)
     )
       throw new LoomError(
@@ -411,7 +413,7 @@ export function createAdmissions({
       bound.manifest.artifact.definition,
       effort ?? undefined,
       false,
-      run.phase === "paused" ? run.executionSettings : undefined,
+      run.phase === "paused" || waiting ? run.executionSettings : undefined,
     );
     return {
       ...(effort && { reasoningEffort: effort }),

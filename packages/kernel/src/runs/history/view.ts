@@ -154,7 +154,7 @@ type HistoryFact =
   | {
       type: "question";
       questionId: string;
-      exeId: string;
+      exeId?: string;
       status: Question["status"];
     }
   | {
@@ -267,7 +267,7 @@ function fact(detail: HistoryEntry): HistoryFact {
       return {
         type,
         questionId: data.questionId,
-        exeId: data.exeId,
+        ...(data.exeId && { exeId: data.exeId }),
         status: data.status,
       } as const;
     case "storage":

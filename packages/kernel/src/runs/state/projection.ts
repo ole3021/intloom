@@ -60,6 +60,7 @@ function stateFields(run: RunRecord): Omit<RunStateFields, "status"> {
     }),
     ...(workflow && {
       workflow: {
+        ...(workflow.waitingFor && { waitingFor: workflow.waitingFor }),
         ...(workflow.previous !== undefined && { previous: workflow.previous }),
         ...(workflow.current !== undefined && { current: workflow.current }),
         next: workflow.next,

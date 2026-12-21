@@ -1,5 +1,6 @@
 export {
   agentCallSchema,
+  agentTools,
   thinkingSchema,
   purposeSchema,
   agentPurposeSchema,
@@ -30,6 +31,7 @@ export {
 export type { JsonValue } from "./json.ts";
 export {
   artifactIdentity,
+  requiresFormat2,
   artifactSchema,
   compiledInputSchema,
   type LoomArtifact,

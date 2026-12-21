@@ -21,6 +21,7 @@ import {
 import { transaction } from "../persistence/database.ts";
 import {
   runIdSchema,
+  waitingQuestion,
   type InputResources,
   type HistoryLinks,
   type BoundaryEntry,
@@ -118,6 +119,13 @@ export function runRecords(
       exeId,
       ...(typeof created?.attempt === "number" && { attempt: created.attempt }),
     };
+  }
+  function questionLink(runId: string, question: Question) {
+    if (question.exeId) return exeLink(runId, question.exeId);
+    if (!question.step || question.origin !== "workflow")
+      throw new Error("Missing question origin");
+    const attempt = stepAttempt(runId, question.step);
+    return attempt === undefined ? undefined : { attempt };
   }
   function writeUpdate(
     existing: RunRecord,
@@ -343,10 +351,13 @@ export function runRecords(
         const run = queries.require(runId);
         const { result, workflow } = run;
         const paused = run.phase === "paused";
+        const waiting = waitingQuestion(run);
+        const answered = waiting?.answer && run.phase === "running";
         if (
           run.entryKind !== "workflow" ||
           workflow?.next === null ||
           (!paused &&
+            !answered &&
             (run.phase !== "finished" ||
               result?.execution.status !== "failed" ||
               !workflow))
@@ -360,15 +371,19 @@ export function runRecords(
         const at = new Date().toISOString();
         const material = {
           owner,
+          ...(waiting?.answer && { continuedQuestion: true }),
           ...(reasoningEffort && { reasoningEffort }),
           ...(executionSettings && { executionSettings }),
         };
-        const event = { type: "phase", data: { phase: "preparing" } } as const;
+        const event = {
+          type: "phase",
+          data: { phase: waiting ? "running" : "preparing" },
+        } as const;
         const historyId = append(
           runId,
           event,
           at,
-          workflow?.next
+          workflow?.next && !answered
             ? {
                 continuation: {
                   reason: paused
@@ -445,7 +460,7 @@ export function runRecords(
         runId,
         { type: "question", data: question },
         undefined,
-        exeLink(runId, question.exeId),
+        questionLink(runId, question),
       );
     },
     storage(runId: string, exeId: string, file: RunRecord["files"][number]) {
@@ -498,7 +513,7 @@ export function runRecords(
                     ? "skipped"
                     : "answered",
               });
-        const link = exeLink(runId, current.exeId);
+        const link = questionLink(runId, current);
         const event = { type: "question", data: question } as const;
         const historyId = append(runId, event, at, link);
         saveProjection(run, event, at, historyId);
@@ -519,6 +534,14 @@ export function runRecords(
           { type: "answer" }
         >["data"]["answer"];
     },
+    answeredWaits() {
+      return database
+        .prepare(`SELECT r.run_id FROM runs r JOIN run_questions q
+        ON q.question_id=json_extract(r.record,'$.workflow.waitingFor')
+        WHERE r.phase='running' AND json_type(q.record,'$.answer')='object'`)
+        .all()
+        .map((row) => String(row.run_id));
+    },
     subscribe(runId: string, listener: () => void) {
       changes.on(runId, listener);
       return () => {
@@ -528,7 +551,8 @@ export function runRecords(
     ...runtimeOwnership(database, () => {
       const rows = database
         .prepare(
-          "SELECT record FROM runs WHERE phase NOT IN ('finished','paused')",
+          `SELECT record FROM runs WHERE phase NOT IN ('finished','paused')
+           AND (phase <> 'running' OR json_extract(record,'$.workflow.waitingFor') IS NULL)`,
         )
         .all();
       return rows.map((row) => {

@@ -12,6 +12,7 @@ export interface HistoryMaterial {
   readonly prepared?: Pick<WorkflowProgress, "input" | "next" | "firstInput">;
   readonly stepValue?: WorkflowProgress["steps"][string];
   readonly owner?: RunRecord["owner"];
+  readonly continuedQuestion?: boolean;
   readonly reasoningEffort?: RunRecord["reasoningEffort"];
   readonly executionSettings?: RunRecord["executionSettings"];
   readonly entryExeId?: string;
@@ -58,7 +59,8 @@ export function projectRun(
         delete record.pause;
         if (record.workflow) {
           record.workflow = { ...record.workflow };
-          delete record.workflow.current;
+          if (!record.workflow.waitingFor) delete record.workflow.current;
+          if (material.continuedQuestion) delete record.workflow.waitingFor;
         }
         return {
           ...record,
@@ -76,12 +78,18 @@ export function projectRun(
         record.processes = [];
         if (material.cleanupFailures)
           record.cleanupFailures = material.cleanupFailures;
-        if (record.workflow) {
+        if (record.workflow && !record.workflow.waitingFor) {
           record.workflow = { ...record.workflow };
           delete record.workflow.current;
         }
       }
-      if (data.phase === "cancelling") delete record.pause;
+      if (data.phase === "cancelling") {
+        delete record.pause;
+        if (record.workflow?.waitingFor) {
+          record.workflow = { ...record.workflow };
+          delete record.workflow.waitingFor;
+        }
+      }
       if (material.prepared) delete record.boundInput;
       return {
         ...record,
@@ -124,6 +132,11 @@ export function projectRun(
     case "question":
       return {
         ...record,
+        ...(data.origin === "workflow" &&
+          data.status === "pending" &&
+          before.workflow && {
+            workflow: { ...before.workflow, waitingFor: data.questionId },
+          }),
         questions: [
           ...before.questions.filter(
             (item) => item.questionId !== data.questionId,

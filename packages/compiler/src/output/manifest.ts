@@ -53,7 +53,12 @@ export function createManifest(
     skills,
     ...(tools && { tools }),
   };
-  const artifact = { formatVersion: 1 as const, definition, files };
+  const artifact = {
+    formatVersion:
+      declaration.schemaVersion === "0.7" ? (2 as const) : (1 as const),
+    definition,
+    files,
+  };
   const buildId = createHash("sha256")
     .update(artifactIdentity({ ...manifest, artifact }))
     .digest("hex");

@@ -222,6 +222,10 @@ async function closeAttempt(
       });
   }
   const workflow = run.workflow;
-  if (workflow?.current && execution.status !== "succeeded")
+  if (
+    workflow?.current &&
+    execution.status !== "succeeded" &&
+    !(pausing && workflow.waitingFor)
+  )
     records.stopCurrentStep(runId, execution);
 }

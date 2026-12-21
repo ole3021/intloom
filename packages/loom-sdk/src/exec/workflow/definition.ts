@@ -7,6 +7,11 @@ import {
 } from "../agent.ts";
 import { codeDefinitionSchema } from "../code.ts";
 import type { Exec } from "../types.ts";
+import {
+  askRequestSchema,
+  type AskInput,
+  type AskRequest,
+} from "../../tools/user.ts";
 
 declare const workflowInput: unique symbol;
 declare const firstInput: unique symbol;
@@ -44,14 +49,25 @@ interface Boundary {
   readonly transform?: (this: void, value: never, step: never) => unknown;
 }
 
-export interface WorkflowNode {
+type AskFactory = (this: void, step: never) => AskInput | Promise<AskInput>;
+export type WorkflowNode = {
   readonly name: string;
-  readonly exec: Exec;
-  readonly modelOptions?: ModelOptions;
-  readonly input?: Boundary;
   readonly output?: Boundary;
   readonly next?: Readonly<Record<string, string>>;
-}
+} & (
+  | {
+      readonly exec: Exec;
+      readonly ask?: never;
+      readonly modelOptions?: ModelOptions;
+      readonly input?: Boundary;
+    }
+  | {
+      readonly ask: AskRequest | AskFactory;
+      readonly exec?: never;
+      readonly modelOptions?: never;
+      readonly input?: never;
+    }
+);
 
 export interface WorkflowDefinition<
   in Input = never,
@@ -85,10 +101,18 @@ export const workflowDefinitionSchema = z
       .array(
         z.strictObject({
           name: workflowStepNameSchema,
-          exec: z.discriminatedUnion("kind", [
-            codeDefinitionSchema,
-            agentDefinitionSchema,
-          ]),
+          exec: z
+            .discriminatedUnion("kind", [
+              codeDefinitionSchema,
+              agentDefinitionSchema,
+            ])
+            .optional(),
+          ask: z
+            .union([
+              askRequestSchema,
+              z.custom<AskFactory>((value) => typeof value === "function"),
+            ])
+            .optional(),
           modelOptions: modelOptionsSchema.optional(),
           input: boundarySchema.optional(),
           output: boundarySchema.optional(),
@@ -100,7 +124,20 @@ export const workflowDefinitionSchema = z
   .superRefine(({ steps }, context) => {
     const positions = new Map<string, number>();
     for (const [index, step] of steps.entries()) {
-      if (step.modelOptions && step.exec.kind !== "agent")
+      if (!!step.ask === !!step.exec)
+        context.addIssue({
+          code: "custom",
+          path: ["steps", index],
+          message: "Select exactly one of exec or ask for each Step",
+        });
+      if (step.ask && (step.input || step.output?.schema))
+        context.addIssue({
+          code: "custom",
+          path: ["steps", index, "ask"],
+          message:
+            "An ask Step takes a question and an optional output transform",
+        });
+      if (step.modelOptions && step.exec?.kind !== "agent")
         context.addIssue({
           code: "custom",
           path: ["steps", index, "modelOptions"],

@@ -12,6 +12,7 @@ import type { RunResult } from "./result.ts";
 import type { createAdmissions, Scheduling } from "./admission.ts";
 import {
   environmentSchema,
+  waitingQuestion,
   RunInterruptedError,
   type RunRecord,
 } from "./contracts.ts";
@@ -50,13 +51,20 @@ export function createRecovery({
     ),
   );
   let recoveryTimer: NodeJS.Timeout | undefined;
-  function settleInterruptedRun(run: RunRecord): Promise<RunResult> {
+  function settleInterruptedRun(
+    run: RunRecord,
+    stopping?: Promise<unknown>,
+  ): Promise<RunResult> {
     const { runId } = run;
     const pending = finalizing.get(runId);
     if (pending) return pending;
-    const promise = finalizeInterrupted(data, runs, run).finally(() =>
-      finalizing.delete(runId),
-    );
+    const promise = (
+      stopping
+        ? stopping
+            .catch(() => {})
+            .then(() => finalizeInterrupted(data, runs, runs.require(runId)))
+        : finalizeInterrupted(data, runs, run)
+    ).finally(() => finalizing.delete(runId));
     finalizing.set(runId, promise);
     return promise;
   }
@@ -117,6 +125,8 @@ export function createRecovery({
             await finalizing.get(runId);
           const run = runs.require(runId);
           const paused = run.phase === "paused";
+          const waiting =
+            run.phase === "running" && waitingQuestion(run)?.answer;
           if (
             run.entryKind !== "workflow" ||
             (!paused && !run.workflow) ||
@@ -126,18 +136,19 @@ export function createRecovery({
             (run.phase === "finished"
               ? run.result?.execution.status !== "failed" ||
                 run.workflow?.next === null
-              : !paused && !run.interruption)
+              : !paused && !waiting && !run.interruption)
           )
             throw new LoomError(
               "validation",
               "This Run has no failed Workflow Step to continue",
             );
-          if (paused || !processesStopped) {
+          if (paused || waiting || !processesStopped) {
             const stopped = runs.processStatus(runId);
             if (
               run.phase === "finished"
                 ? stopped !== "untracked" && stopped !== "stopped"
-                : (!paused && port === undefined) || stopped !== "stopped"
+                : (!paused && !waiting && port === undefined) ||
+                  stopped !== "stopped"
             )
               throw new RunInterruptedError(run);
           }
@@ -148,7 +159,8 @@ export function createRecovery({
           }
           const installation = npmPackages.watchBinding(run.loom.directory);
           const bound = await builds.restore(run.loom);
-          const recorded = paused ? run.executionSettings : undefined;
+          const recorded =
+            paused || waiting ? run.executionSettings : undefined;
           const missing = recorded?.environmentNames.filter(
             (name) => !Object.hasOwn(env ?? {}, name),
           );
@@ -208,7 +220,7 @@ export function createRecovery({
           ensureOpen();
           installation.check();
           awaitingRecovery.delete(runId);
-          if (run.phase !== "finished" && !paused) {
+          if (run.phase !== "finished" && !paused && !waiting) {
             if (
               finalizing.has(runId) ||
               runs.require(runId).phase !== run.phase
@@ -221,15 +233,16 @@ export function createRecovery({
             ensureOpen();
             installation.check();
           }
-          launch(
-            runs.restart(runId, owner, effort, {
-              models: plan.effectiveModels,
-              environmentNames: Object.keys(env ?? {}),
-            }),
-            bound,
-            plan,
-            env,
-          );
+          if ((waiting || paused) && runs.require(runId).phase !== run.phase)
+            throw new LoomError(
+              "validation",
+              "Workflow changed during continuation",
+            );
+          const restarted = runs.restart(runId, owner, effort, {
+            models: plan.effectiveModels,
+            environmentNames: Object.keys(env ?? {}),
+          });
+          launch(restarted, bound, plan, env);
         })().finally(() => resuming.delete(runId)),
       );
     },

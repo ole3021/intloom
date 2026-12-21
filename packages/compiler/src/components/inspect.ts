@@ -118,7 +118,7 @@ export async function inspectModules(
         ? result.value.steps.map((step) => step.exec)
         : [result.value];
     for (const component of components) {
-      if (component.kind !== "agent" || seen.has(component)) continue;
+      if (component?.kind !== "agent" || seen.has(component)) continue;
       seen.add(component);
       skillGroups.push({ file, paths: component.skills ?? [] });
     }

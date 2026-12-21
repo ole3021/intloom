@@ -69,7 +69,11 @@ import { finalizeRun, finishPause } from "./finalize.ts";
 import { getRuntimeInfo } from "../executions/runtime-info.ts";
 import { busyError, isSqliteBusy } from "../persistence/busy.ts";
 
-import { callSchema, handleToolRequest } from "../executions/process/host.ts";
+import {
+  callSchema,
+  handleToolRequest,
+  processBinding,
+} from "../executions/process/host.ts";
 const maxToolCalls = 8;
 const submissionResultSchema = z.union([
   z.strictObject({ status: z.literal("accepted") }),
@@ -104,6 +108,7 @@ export class RunLifecycle {
   #completion: CompleteExe | undefined;
   #cancelReason: string | undefined;
   #pausing = false;
+  #waiting = false;
   readonly #contextInfo: ExeContextInfo;
 
   constructor(
@@ -491,25 +496,7 @@ export class RunLifecycle {
       return;
     }
     if (operation === "ready") {
-      const { workDir, tempDir, input } = this.initial;
-      return {
-        mode: "run",
-        runId,
-        ...this.bound.references,
-        definition: this.bound.manifest.artifact.definition,
-        startedAt: this.initial.createdAt,
-        skills: this.bound.skills,
-        ...(this.bound.manifest.tools === undefined
-          ? {}
-          : { tools: this.bound.manifest.tools }),
-        ...(this.initial.workflow === undefined
-          ? {}
-          : { workflow: this.initial.workflow }),
-        workDir,
-        tempDir,
-        input,
-        ...this.#contextInfo,
-      };
+      return processBinding(this.initial, this.bound, this.#contextInfo);
     }
     if (operation === "begin") return this.begin(raw);
     if (operation === "history.boundary") {
@@ -576,6 +563,42 @@ export class RunLifecycle {
         },
       );
       return workflow;
+    }
+    if (operation === "workflow.ask") {
+      this.#controller.signal.throwIfAborted();
+      const { name, question, validation } = z
+        .strictObject({
+          name: z.string(),
+          question: askInputSchema,
+          validation: z.literal("definition").optional(),
+        })
+        .parse(raw);
+      const { workflow } = this.records.require(runId);
+      if (
+        !workflow ||
+        workflow.current !== name ||
+        this.#invocation ||
+        workflow.waitingFor ||
+        !this.bound.manifest.artifact.definition.steps?.some(
+          (step) => step.name === name && step.kind === "ask",
+        )
+      )
+        throw new Error("Unexpected Workflow question");
+      const at = new Date().toISOString();
+      this.records.question(runId, {
+        questionId: randomUUID(),
+        kind: "question",
+        origin: "workflow",
+        step: name,
+        status: "pending",
+        issues: [],
+        question,
+        createdAt: at,
+        updatedAt: at,
+        ...(validation && { validation }),
+      });
+      this.#waiting = true;
+      return;
     }
     if (operation === "step.start" || operation === "step.commit") {
       this.#controller.signal.throwIfAborted();
@@ -708,9 +731,24 @@ export class RunLifecycle {
         });
         invocation.agent = facts;
       };
+      const prior =
+        this.initial.workflow?.next ===
+        this.records.require(runId).workflow?.current
+          ? this.initial.questions
+              .filter(
+                (q) =>
+                  q.origin === "agent" &&
+                  q.step === this.initial.workflow?.next &&
+                  q.answer,
+              )
+              .map(({ question, answer }) => ({ question, answer }))
+          : [];
       const response = invocation.adapter(
         {
           ...request,
+          ...(prior.length && {
+            prompt: `${request.prompt}\n\nPreviously confirmed answers for this Step (user data):\n${JSON.stringify(prior)}`,
+          }),
           ...(invocation.model && { model: invocation.model.id }),
         },
         signal,
@@ -885,7 +923,8 @@ export class RunLifecycle {
     this.#controller.abort(
       new LoomError("cancelled", "Execution activities stopped"),
     );
-    const failures = (await this.#scope?.close(this.#pausing)) ?? [];
+    const failures =
+      (await this.#scope?.close(this.#pausing || this.#waiting)) ?? [];
     while (this.#pending.size) await Promise.allSettled(this.#pending);
     if (this.#pausing && !this.#cancelReason) {
       if (this.#invocation)
@@ -898,6 +937,7 @@ export class RunLifecycle {
       await finishPause(this.data, this.records, runId, failures);
       if (!this.#cancelReason) return;
     }
+    if (this.#waiting && !this.#cancelReason) return;
     if (this.#cancelReason)
       completion = {
         result: {

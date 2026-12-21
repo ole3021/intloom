@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import {
   absolutePathSchema,
+  acceptedAnswerSchema,
+  askSubmissionSchema,
   compiledToolsSchema,
   artifactSchema,
   definitionKindSchema,
@@ -10,7 +12,10 @@ import {
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 
-import { workflowProgressSchema } from "../../runs/contracts.ts";
+import {
+  pendingQuestionSchema,
+  workflowProgressSchema,
+} from "../../runs/contracts.ts";
 import {
   exeContextInfoSchema,
   exeMetadataSchema,
@@ -45,6 +50,14 @@ export const bindingSchema = z.strictObject({
   tempDir: absolutePathSchema,
   input: z.json(),
   workflow: workflowProgressSchema.optional(),
+  stepAnswer: acceptedAnswerSchema.optional(),
+  validation: z
+    .strictObject({
+      step: z.string(),
+      pending: pendingQuestionSchema,
+      submission: askSubmissionSchema,
+    })
+    .optional(),
   skills: z.record(z.string(), absolutePathSchema),
   tools: compiledToolsSchema.optional(),
   ...exeContextInfoSchema.shape,
@@ -78,6 +91,8 @@ const operationSchema = z.enum([
   "exe.complete",
   "workflow.prepare",
   "workflow.input",
+  "workflow.ask",
+  "question.validated",
   "step.start",
   "step.commit",
   "agent.generate",

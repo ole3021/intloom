@@ -44,6 +44,8 @@ import {
 } from "./runs/contracts.ts";
 
 import { RunLifecycle } from "./runs/lifecycle.ts";
+import { answerWorkflowQuestion } from "./runs/questions.ts";
+import { finishPause } from "./runs/finalize.ts";
 import type { SubmissionResult } from "./tools/interactions.ts";
 
 export interface ServerOptions extends DataOptions {
@@ -142,6 +144,11 @@ export async function openRuntime(
     throw error;
   }
   const active = new Map<string, RunLifecycle>();
+  const validations = new Map<
+    string,
+    { controller: AbortController; done: Promise<SubmissionResult> }
+  >();
+  const waitingEnv = new Map<string, Readonly<Record<string, string>>>();
   const starting = new Set<Promise<unknown>>();
   const admissions = new Set<Promise<unknown>>();
   function trackAdmission<T>(promise: Promise<T>) {
@@ -152,6 +159,19 @@ export async function openRuntime(
   const ensureOpen = () => {
     if (closing) throw new Error("Kernel runtime is closed");
   };
+  function executionEnv(
+    run: RunRecord,
+    env?: Readonly<Record<string, string>>,
+  ) {
+    return {
+      PATH: process.env.PATH ?? "/usr/bin:/bin",
+      TMPDIR: run.tempDir,
+      TMP: run.tempDir,
+      TEMP: run.tempDir,
+      ...config.env,
+      ...env,
+    };
+  }
   function launch(
     run: RunRecord,
     bound: BoundLoom,
@@ -159,6 +179,11 @@ export async function openRuntime(
     env?: Readonly<Record<string, string>>,
   ) {
     const { runId, loom } = run;
+    waitingEnv.delete(runId);
+    if (run.workflow?.waitingFor) {
+      if (env) waitingEnv.set(runId, env);
+      return;
+    }
     const lifecycle = new RunLifecycle(data, runs, run, bound, {
       nodePath: config.nodePath,
       cancellationGraceMs: config.cancellationGraceMs,
@@ -168,18 +193,16 @@ export async function openRuntime(
       ...(adapter && { agent: adapter }),
       getStore: (scope) => getStore(loom, scope === "run" ? runId : undefined),
       closeRunStore: () => closeRunStore(runId),
-      env: {
-        PATH: process.env.PATH ?? "/usr/bin:/bin",
-        TMPDIR: run.tempDir,
-        TMP: run.tempDir,
-        TEMP: run.tempDir,
-        ...config.env,
-        ...env,
-      },
+      env: executionEnv(run, env),
     });
     active.set(runId, lifecycle);
     void lifecycle.done.then(
-      () => active.delete(runId),
+      () => {
+        active.delete(runId);
+        if (env && runs.require(runId).workflow?.waitingFor)
+          waitingEnv.set(runId, env);
+        else waitingEnv.delete(runId);
+      },
       () => active.delete(runId),
     );
   }
@@ -202,6 +225,14 @@ export async function openRuntime(
       return;
     }
     const lifecycle = active.get(runId);
+    if (!lifecycle && run.phase === "running" && run.workflow?.waitingFor) {
+      runs.update(runId, { type: "phase", data: { phase: "pausing", pause } });
+      const validation = validations.get(runId);
+      validation?.controller.abort();
+      await validation?.done.catch(() => {});
+      await finishPause(data, runs, runId);
+      return;
+    }
     if (
       !lifecycle ||
       run.phase === "cancelling" ||
@@ -224,14 +255,22 @@ export async function openRuntime(
     if (run.interruption) throw new RunInterruptedError(run);
     if (run.phase === "finalizing") return "finalizing";
     if (run.phase === "cancelling") return "already-requested";
-    if (run.phase === "paused") {
+    if (
+      run.phase === "paused" ||
+      (!active.has(runId) && run.workflow?.waitingFor)
+    ) {
       runs.update(
         runId,
         { type: "phase", data: { phase: "cancelling" } },
         undefined,
         { cancellationReason: reason ?? "Run cancelled" },
       );
-      void recovery.settleInterruptedRun(runs.require(runId)).catch(() => {});
+      waitingEnv.delete(runId);
+      const validation = validations.get(runId);
+      validation?.controller.abort();
+      void recovery
+        .settleInterruptedRun(runs.require(runId), validation?.done)
+        .catch(() => {});
       return "requested";
     }
     const lifecycle = active.get(runId);
@@ -312,6 +351,43 @@ export async function openRuntime(
       ensureOpen();
       const found = runs.findQuestion(z.uuid().parse(questionId));
       const lifecycle = found && active.get(found.runId);
+      if (found?.question.origin === "workflow") {
+        const { runId, question } = found;
+        if (question.status !== "pending" && question.status !== "deferred")
+          throw new LoomError(
+            "validation",
+            `No pending question '${questionId}'`,
+          );
+        const raw = snapshotJsonValue(answer);
+        await lifecycle?.done;
+        ensureOpen();
+        if (validations.has(runId))
+          throw new LoomError(
+            "validation",
+            "An answer is already being validated",
+          );
+        const controller = new AbortController();
+        const env = waitingEnv.get(runId);
+        const done = answerWorkflowQuestion(runId, question, raw, {
+          runs,
+          builds,
+          nodePath: config.nodePath,
+          kernelVersion,
+          signal: AbortSignal.any([controller.signal, shutdown.signal]),
+          env: executionEnv(runs.require(runId), env),
+        }).finally(() => validations.delete(runId));
+        validations.set(runId, { controller, done });
+        const result = await trackAdmission(done);
+        if (result.status === "accepted") {
+          try {
+            await recovery.resumeRun(runId, env ? { env } : {});
+          } catch {
+            // The answer is durable even when the pinned build or a resource is unavailable.
+            return { status: "accepted", resumeRequired: true };
+          }
+        }
+        return result;
+      }
       if (lifecycle)
         return lifecycle.submitAnswer(
           found.question,
@@ -330,6 +406,8 @@ export async function openRuntime(
       if (pending) return pending;
       if (run.interruption) throw new RunInterruptedError(run);
       const lifecycle = active.get(runId);
+      if (!lifecycle && (run.workflow?.waitingFor || run.phase === "paused"))
+        throw new LoomError("validation", "Workflow is suspended");
       if (!lifecycle) throw new Error("Run has no active scheduling operation");
       const result = await lifecycle.done;
       if (!result) throw new LoomError("validation", "Workflow is suspended");
@@ -342,9 +420,11 @@ export async function openRuntime(
         recovery.stop();
         shutdown.abort();
         builds.close();
-        for (const [id, lifecycle] of active)
-          if (runs.require(id).phase !== "pausing")
+        for (const [id, lifecycle] of active) {
+          const run = runs.require(id);
+          if (run.phase !== "pausing" && !run.workflow?.waitingFor)
             lifecycle.cancel("Kernel runtime closed");
+        }
         await Promise.allSettled(starting);
         const results = await Promise.allSettled(
           [...active.values()]
@@ -364,6 +444,9 @@ export async function openRuntime(
     },
   };
   await recoverInterruptedRuns();
+  await Promise.allSettled(
+    runs.answeredWaits().map((id) => recovery.resumeRun(id)),
+  );
   const unpublish =
     port === undefined
       ? undefined

@@ -2,7 +2,13 @@ import { z } from "zod";
 import { fromErrorData, LoomError, toErrorData } from "../../errors.ts";
 
 import { callAgent, type WorkerBindings } from "../agent/call.ts";
-import { callCode } from "../call.ts";
+import { callCode, prepareCall } from "../call.ts";
+import {
+  createAnswerSchema,
+  describeQuestion,
+} from "@intloom/loom-sdk/framework";
+import { isDeepStrictEqual } from "node:util";
+import { validateSubmission } from "../../tools/interactions.ts";
 import { executionContext } from "../context.ts";
 import { beginResultSchema, bindingSchema, Peer } from "./protocol.ts";
 import { callWorkflow } from "../workflow.ts";
@@ -80,6 +86,30 @@ try {
   const binding = bindingSchema.parse(await peer.request("ready", {}));
   try {
     signal.throwIfAborted();
+    if (binding.validation) {
+      const { step, pending, submission } = binding.validation;
+      const { entry } = await prepareCall(binding);
+      const request =
+        entry.kind === "workflow" &&
+        entry.value.steps.find((node) => node.name === step)?.ask;
+      if (
+        !request ||
+        typeof request === "function" ||
+        !(request.schema instanceof z.ZodType) ||
+        !isDeepStrictEqual(describeQuestion(request), pending.question)
+      )
+        throw new LoomError(
+          "load",
+          "Workflow question no longer matches its definition",
+        );
+      const checked = await validateSubmission(
+        pending,
+        submission,
+        createAnswerSchema(request),
+      );
+      await peer.request("question.validated", checked);
+      process.exit(0);
+    }
     const completion =
       binding.entry.kind === "workflow"
         ? await callWorkflow(binding, peer, signal, worker)
@@ -113,6 +143,7 @@ try {
                 };
               },
             );
+    if (!completion) process.exit(0);
     if (completion.result.status !== "succeeded")
       controller.abort(fromErrorData(completion.result.error));
     await peer.request("done", completion);

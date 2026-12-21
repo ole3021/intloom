@@ -18,7 +18,7 @@ export interface PendingQuestion {
   readonly questionId: string;
   readonly question: AskInput;
   readonly status: "pending" | "deferred";
-  readonly draft?: JsonValue;
+  readonly draft?: JsonValue | undefined;
   readonly issues: readonly {
     readonly path: readonly (string | number)[];
     readonly message: string;
@@ -26,7 +26,7 @@ export interface PendingQuestion {
 }
 
 export type SubmissionResult =
-  | { readonly status: "accepted" }
+  | { readonly status: "accepted"; readonly resumeRequired?: true }
   | { readonly status: "pending"; readonly question: PendingQuestion };
 
 export type AcceptedAnswer = Exclude<AskSubmission, { status: "deferred" }>;
