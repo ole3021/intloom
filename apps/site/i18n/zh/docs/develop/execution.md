@@ -25,4 +25,4 @@ Meeting Notes 要在文件重名时保留原件，并为新文件尝试另一个
 
 [Workflow](/zh/docs/develop/workflow) 让作者明确写出这个顺序和停止条件。同一份 Agent 定义可以用在两次复核中，每次调用有独立的输入和记录。
 
-Intloom 支持一个公开入口和由同一包内 Code、Agent 组成的平铺 Workflow。需要复用一段逻辑时，先考虑普通函数或复用组件。嵌套 Workflow 和跨 Loom 调用尚未实现。输入方式由[公开入口](/zh/docs/develop/entry)统一确定。
+Intloom 支持一个公开入口。扁平 Workflow 可以组合同包的 Code、Agent 和[提问步骤](/zh/docs/develop/interaction)。需要复用一段逻辑时，先考虑普通函数或复用组件。嵌套 Workflow 和跨 Loom 调用尚未实现。输入方式由[公开入口](/zh/docs/develop/entry)统一确定。

@@ -87,7 +87,9 @@ To deliver a UTF-8 file, `await context.fs.save({ path, content, description?, o
 
 For `context.fs`, `context.process.run` and `context.user.ask`, a top-level optional argument set to `undefined` has the same meaning as an omitted key. For example, pass `description: settings.description` to `fs.save` or `timeoutMs: settings.timeoutMs` to `process.run`. Unknown keys, missing required arguments, and `undefined` inside `args` or `env` fail validation. Business values and stored data must still be JSON.
 
-For `context.user.ask`, put the question in `question` and any instructions or examples in `context`. Use `mode` and the choice options to specify how to answer. The optional `schema` accepts Zod or JSON Schema and applies to submitted answers. The question shown to the user omits the schema, including any descriptions attached to it.
+For `context.user.ask`, put the question in `question` and any instructions or examples in `context`. Use `mode` and the choice options to specify how to answer. The optional `schema` accepts Zod or JSON Schema and applies to submitted answers. Include any constraints the user needs to know in the question itself.
+
+Use a stable `key` such as `"approve-draft:42"` when a retried Code Step can reuse an answer. Include the document revision or other business conditions that would change the decision. Kernel matches the Run, Step, key and question details, then revalidates the original submission. Only an identical validated answer can be reused. Without a key, or if the decision changes, expect a new question. A key gives no guarantee that a file write or external request happens only once.
 
 `context.storage` stores JSON values by key. Its `get`, `set`, `delete` and `list` methods default to the current Run. Pass `{ scope: "loom" }` to share values between Runs of this Loom. A missing key returns `undefined` without trying the other scope; stored `null` remains `null`.
 
@@ -206,6 +208,21 @@ The first review suggests medium effort. The second suggests high. Both are stat
 
 The user can override a suggestion in settings or for a single Run or Step. Under automatic settings, Kernel uses the Step suggestion when present, otherwise the Agent suggestion. If support for that value is missing or unknown, Kernel omits the effort parameter and reports a warning. Keep required checks in the Workflow and result schema so they apply at every effort level.
 
+### Agent questions
+
+With declaration `0.7`, enable `ask: true` to let the model call `askUser`. This name is reserved in that Agent. Use a model that supports tools and instruct it when to ask:
+
+```ts
+import { agent } from "@intloom/loom-sdk";
+
+export const reviewer = agent({
+  instructions: "Check the brief. Ask the user if the intended audience is unclear.",
+  ask: true,
+});
+```
+
+The model can request text, confirmation, single or multiple choices. The tool uses the same question and answer records as Code. When an Agent Step retries, its earlier confirmed questions and answers are supplied as user data for that Step. The model starts a new invocation and can ask again. For a mandatory decision, use a [Workflow question](#workflow-questions).
+
 ### Skills and tools
 
 `skills` lists explicit Loom-relative directories using the [Agent Skills format](https://agentskills.io/specification): a matching directory/name, `SKILL.md` YAML metadata and task instructions. The Compiler packages the selected directories, including their `references/` or `assets/`. Kernel supplies the selected `SKILL.md` bodies, not every resource file. A declared Code tool can read its own packaged references when needed. Skill instructions and `allowed-tools` do not grant capabilities, and packaged scripts are not executed automatically.
@@ -228,15 +245,16 @@ export default workflow()
   .build();
 ```
 
-Use `workflow(schema)` for custom public input. The implemented flat path uses `exec`; the other targets describe the planned contract, not runnable options.
+Use `workflow(schema)` for custom public input. Each flat Step has one action: `exec` or `ask`. The remaining targets are planned.
 
 | Target | Meaning | Execution boundary |
 | --- | --- | --- |
 | `exec` | Same-package Code or Agent definition | Code/Agent EXE |
+| `ask` | A decision required by the Workflow | Step attempt with a persisted question and no EXE |
 | `workflow` (planned) | Same-package Workflow definition | Same RUN; no Workflow EXE |
 | `loom` (planned) | A declared npm dependency's public Loom entry | Child RUN |
 
-Step data flow is:
+Data flows through an `exec` Step as follows:
 
 ```text
 first Workflow input / previous actual Step result
@@ -254,6 +272,39 @@ The first Step receives the package adapter's result, or the parsed public input
 For a direct connection, the target must accept every reachable predecessor result. For example, after a Code that returns a number, the next Step accepts `{ data: number }`. To send the number alone, add `input: { transform: result => result.data }`. At a join the transform receives the union of the possible incoming results. A Step schema can validate a dynamic input instead. Its parsed value must fit the target, and an output schema must accept the target's result. Compiler checks the first connection against the selected entry and adapter. JavaScript and dynamically computed routes still require runtime validation.
 
 The optional `input.transform(value, step)` and `output.transform(value, step)` callbacks receive a readonly view: `step.name`, `step.previous?.name`, `step.input` and `step.steps`. Unexecuted positions have no result. Callbacks can be asynchronous; they adapt data and do not receive Kernel tools. The optional schema at each boundary is declared alongside its transform.
+
+### Workflow questions
+
+Use a dedicated question Step for a decision the Workflow must wait for, even if the service restarts. This `0.7` example asks for a name, then uses the validated name to phrase a confirmation:
+
+```ts
+import { workflow } from "@intloom/loom-sdk";
+import { z } from "@intloom/loom-sdk/zod";
+
+export default workflow()
+  .step("name", {
+    ask: {
+      mode: "text",
+      question: "Which name should appear on the report?",
+      schema: z.string().trim().min(1),
+      allowDefer: true,
+    },
+  })
+  .step("approve", {
+    ask: (step) => ({
+      mode: "confirm",
+      question: `Use ${step.steps.name?.data.value} on the report?`,
+    }),
+    output: { transform: (answer) => ({ data: answer.value }) },
+  })
+  .build();
+```
+
+Static `ask` definitions accept Zod or JSON Schema. Kernel can load the original static validator from the pinned build. A synchronous or asynchronous question factory receives the Step view and must return a serializable question. Use JSON Schema or omit the schema there. A factory cannot return a Zod validator that closes over live values.
+
+The default Step result is `{ data: answer }`. An accepted answer has `{ status: "answered", value }` or, with `allowSkip: true`, `{ status: "skipped" }`. Deferral keeps the same question open. Use `output.transform(answer, step)` and `next` to adapt or route the decision. An `ask` Step has no component input, model settings or separate output schema.
+
+Kernel persists the question before releasing the execution process. A rejected answer keeps the question pending. Kernel stores an accepted answer before acknowledging it and continuing. If continuation fails, resume the Run using the saved answer. A Step advances only when its result and next position commit together.
 
 ### Result and control
 

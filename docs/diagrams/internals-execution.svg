@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" lang="en" viewBox="0 0 720 440" width="720" height="440" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
 <title id="title">Run admission and step commits</title>
-<desc id="desc">Kernel checks the installation, models and directory before issuing a receipt and Run ID. Invalid input can end the Run with zero EXEs. Each Workflow step invocation gets one EXE. The step must finish output processing and routing before it can commit.</desc>
+<desc id="desc">Kernel checks the installation, models and directory before issuing a receipt and Run ID. Invalid input can end the Run with zero EXEs. Each Code or Agent invocation gets one EXE. The step must finish output processing and routing before it can commit.</desc>
 <style>
   text { font: 17px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
   .label, .focus { font-size: 18px; font-weight: 500 }

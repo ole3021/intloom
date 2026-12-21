@@ -16,14 +16,16 @@
 
 | 阶段 | 职责 |
 | --- | --- |
-| `src/project/source.ts` | 读取包元数据和 `loom.yaml`，解析入口、可选主 Agent 和适配器 |
+| `src/project/source.ts` | 读取包元数据和 `loom.yaml`，解析入口、可选主 Agent、适配器和迁移导出 |
 | `src/analyze-source.ts` | 生成 ESM、声明和源码映射，准备普通资源，检查导入、声明和定义 |
 | `src/output/assemble.ts` | 复制所选 Skill，核对文件清单并写入 `loom.json` |
 | `src/output/verify.ts` | 独立加载完整的包，比对定义和文件内容 |
 
 `src/project/read.ts` 依次报告 `loom.yaml` 和 `package.json` 的问题。文件不可读时报告 `PROJECT_ERROR`，解析失败时报告 `INVALID_YAML` 或 `INVALID_JSON`，结构或 npm 包身份无效时报告 `INVALID_DECLARATION`。`package-json.ts` 在生成对象前检查重复键，包括嵌套或转义后相同的键。
 
-[源码契约](/zh/docs/loom-authoring/references/package#source-package)不依赖目录名。`src/typescript/program.ts` 使用固定的严格 NodeNext 设置，忽略作者的 `tsconfig.json`。声明 `@types/node` 即启用 Node 类型。`assertions.ts` 生成的断言导入清单中的所有根模块，使用 Compiler 自带的 SDK 检查所选导出、公开输入、适配器和目标。通过 `--listFiles` 检查 `.ts`、`.mts` 和 JSON 输入。拒绝本地手写声明、JavaScript 实现、链接、私有路径和根目录构建产物（`OUTPUT_AS_INPUT`）。已安装依赖可以使用链接。
+声明 `0.6` 生成格式 `1` 的构建产物。声明 `0.7` 生成格式 `2`，支持 Workflow 提问步骤、Agent `askUser` 和 `migrations`。按 SemVer 顺序解析迁移，拒绝高于包版本的节点，检查所选导出。两次检查都可能执行模块初始化，均不调用 `up` 或 `validate`。
+
+[源码契约](/zh/docs/loom-authoring/references/package#source-package)不依赖目录名。`src/typescript/program.ts` 使用固定的严格 NodeNext 设置，忽略作者的 `tsconfig.json`。声明 `@types/node` 即启用 Node 类型。`assertions.ts` 生成的断言导入清单中的所有根模块。优先使用作者声明且已安装的 SDK，以保留唯一符号的标识，缺少时使用 Compiler 自带的 SDK。通过 `--listFiles` 检查 `.ts`、`.mts` 和 JSON 输入。拒绝本地手写声明、JavaScript 实现、链接、私有路径和根目录构建产物（`OUTPUT_AS_INPUT`）。已安装依赖可以使用链接。
 
 项目读取器使用 npm 解析器统一解析 `dependencies`。本地引用和无效声明分别返回 `LOCAL_DEPENDENCY` 和 `INVALID_DEPENDENCY`。Loom 自身不能声明可选依赖、对等依赖或对等依赖元数据。`devDependencies` 留在源码项目中。`src/typescript/imports.ts` 检查生成代码的静态导入和字面量动态导入，包括包自引用、受管能力和 JSON 属性。根据直接依赖的 SemVer 声明和 npm 别名检查已安装包名与版本。版本检查不覆盖标签、远程 URL 和传递依赖。
 

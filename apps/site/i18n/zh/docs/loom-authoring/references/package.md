@@ -1,6 +1,6 @@
 # 包与声明 {#package-and-declaration}
 
-本页定义 `0.6` 版的作者契约。使用工具链前，请先查看[实现状态](/zh/docs/loom-authoring/references/status)，确认当前可用的功能。
+本页说明 `0.7` 声明及旧版 `0.6` 支持的功能。请对照已安装的工具链核对[实现状态](/zh/docs/loom-authoring/references/status)。
 
 ## 源码包 {#source-package}
 
@@ -63,7 +63,7 @@ Compiler 使用固定的严格 TypeScript 规则，忽略 `tsconfig.json`，无�
 
 | 字段 | 必填 | 含义 |
 | --- | --- | --- |
-| `schemaVersion` | 是 | 声明格式版本，本契约当前为 `"0.6"` |
+| `schemaVersion` | 是 | 新包使用 `"0.7"`，`"0.6"` 继续按原格式构建 |
 | `name` | 是 | 面向用户的显示名称，与 npm 包名分开 |
 | `entry` | 是 | 指向包内模块的引用，用于选择公开的 Code、Agent 或 Workflow 定义 |
 | `description` | 否 | 面向用户的能力简介 |
@@ -74,15 +74,16 @@ Compiler 使用固定的严格 TypeScript 规则，忽略 `tsconfig.json`，无�
 | `permissions` | 否 | 能力需求摘要，目前支持 `input.read` 和 `storage.create`。声明需求不会自动获得运行时授权。 |
 | `output` | 否 | Code 的静态输出声明，在 Run 获受理时一并保存。通过 `context.fs.save` 交付的文件无须在此声明路径。 |
 | `resources` | 否 | 运行时需要的其他包内文件或目录 |
+| `migrations` | 否 | 在 `"0.7"` 中按包版本指定共享 Store 迁移模块 |
 
-新版声明已移除旧的 `execution.scope` 和 YAML 中的 `input` 区块。新实现遵循本契约，不提供 `0.5` 兼容、迁移或旧产物识别功能。不得静默忽略或转换旧字段。仓库中的既有实现和生成文件不构成本格式的兼容要求，也不应作为模板。
+两种声明都不支持 `0.5` 的 `execution.scope` 和 YAML 中的 `input` 区块。项目文件 `intloom.json` 的版本独立管理。
 
 ### 模块引用 {#module-references}
 
-`loom.yaml` 中的 `entry`、`agent` 和 `fromEntryInput` 必须以 `./` 开头，指向相对于包根目录的 `.ts` 或 `.mts` 实现文件。追加 `#exportName` 可以选择具名导出，例如 `./main.ts#run`。以下示例使用默认导出。
+`loom.yaml` 中的 `entry`、`agent`、`fromEntryInput` 和 `migrations` 中的每个值必须以 `./` 开头，指向相对于包根目录的 `.ts` 或 `.mts` 实现文件。追加 `#exportName` 可以选择具名导出，例如 `./main.ts#run`。以下示例使用默认导出。
 
 ```yaml
-schemaVersion: "0.6"
+schemaVersion: "0.7"
 name: Personal welcome
 description: Enter a nickname to receive a personal welcome to Intloom.
 entry: ./main.ts
@@ -91,6 +92,45 @@ entry: ./main.ts
 引用必须能解析到包内真实存在的文件和导出项，不接受 URL 或第三方包引用。由库导入的 schema 可以通过包内模块重新导出。即使某个模块只由 YAML 引用，Compiler 也必须将它纳入模块图。
 
 编译生成的 `loom.json` 包含权限摘要，方便在执行前检查。默认的 `LoomInput` 支持选择输入文件，因此编译后的摘要会包含 `input.read`。使用自定义 schema 时，如果调用方会向 Loom 提供输入文件或文件夹，请声明 `input.read`。Compiler 在加载定义前，会拒绝 Loom 代码直接导入原生文件系统和子进程模块。这项检查无法提供安全沙箱的隔离能力，请通过 Kernel 提供的能力进行 I/O。
+
+### 共享 Store 迁移 {#shared-store-migrations}
+
+同一安装的各版本共用 Loom Store。尽量让新版本继续兼容已有数据。例如新增一个可选偏好时，缺少键就使用默认值。只有在新版代码运行前必须转换旧值时，才需要声明迁移。
+
+假设包版本 `2.0.0` 要更改一个偏好设置的键名，在 `0.7` 声明中加上：
+
+```yaml
+migrations:
+  "2.0.0": "./migrations/v2.ts"
+```
+
+在 `migrations/v2.ts` 中编写：
+
+```ts
+import { migration } from "@intloom/loom-sdk";
+
+export default migration({
+  async up(store) {
+    const old = await store.get("nickname");
+    if (old === undefined) return;
+    if (typeof old !== "string") throw new Error("Expected a nickname");
+    await store.set("displayName", old);
+    await store.delete("nickname");
+  },
+  async validate(store) {
+    const name = await store.get("displayName");
+    return name === undefined || typeof name === "string";
+  },
+});
+```
+
+后续版本保留原来的迁移项。如果 `3.1.0` 又需转换，追加 `"3.1.0": "./migrations/v3.ts"`。使用完整的语义化版本号，不得高于包版本。Compiler 按 SemVer 顺序检查并打包引用的导出。检查时会运行模块初始化代码，因此把所有迁移操作放在回调中。
+
+Kernel 核对已应用的版本是否与声明列表的开头一致。删除、重排或插入历史节点都会导致不兼容。请勿改写已发布的迁移。Kernel 在暂存副本上依次执行待处理的 `up`，再调用对应的可选 `validate`，后者只能使用 `get` 和 `list`。返回 `true` 表示校验通过。抛出异常或校验返回 `false` 时，原 Store 保持有效。新建的空 Store 直接以当前版本为基线，跳过所有回调。新数据请在正常业务逻辑中初始化。
+
+迁移只处理共享 Store。请勿修改 Run 独立数据、历史、结果、文件或外部服务。执行进程没有沙箱，回滚无法撤销外部操作。使用独立数据目录验证全新安装、各种受支持旧结构的升级、无效数据和失败恢复。
+
+迁移前请完成或取消使用该 Store 的未结束任务。对于可以续跑的失败 Workflow，请先续跑或明确放弃。受管版本通过 `intloom loom use NAME@VERSION` 切换默认值，本地构建通过 `intloom loom migrate ./dist` 迁移。缺少已应用迁移的旧版本无法继续使用新数据，历史仍然可读。
 
 ## 公开输入 {#public-input}
 
@@ -188,9 +228,9 @@ Compiler 单独生成 JavaScript 源码映射，并将对应的 TypeScript 源�
 
 ### 编译后的引用和默认值 {#compiled-references-and-defaults}
 
-编译后的 Loom 清单使用 `0.6` 声明格式以及包的实际名称和版本。公开入口显式指定相对于包目录的 `module`、导出名 `export` 和类型 `kind`（`code`、`agent` 或 `workflow`）。自定义公开输入 schema `inputSchema` 和可选的 `fromEntryInput` 都通过模块及导出名引用。对于包装后的入口，两项引用都指向该入口的导出。对于未包装的 Workflow，schema 引用还会选择入口的 `inputSchema` 属性。Kernel 直接使用这些编译后的引用。
+编译后的 Loom 清单保留声明版本以及包的实际名称和版本。公开入口显式指定相对于包目录的 `module`、导出名 `export` 和类型 `kind`（`code`、`agent` 或 `workflow`）。自定义公开输入 schema `inputSchema` 和可选的 `fromEntryInput` 都通过模块及导出名引用。对于包装后的入口，两项引用都指向该入口的导出。对于未包装的 Workflow，schema 引用还会选择入口的 `inputSchema` 属性。Kernel 直接使用这些编译后的引用。
 
-Compiler 将 `artifact.formatVersion` 写为 1，该版本独立于作者声明版本。`artifact.definition` 记录公开输入种类、可用时生成的 JSON Schema 提示、所有分支需要的模型用途，以及 Workflow 的 Step 和路由。预览时直接读取这份说明，无须导入 Loom。输入提示仅供参考。即使没有提示，运行时仍会调用可执行的 Zod 解析器。为避免触发作者的回调，生成描述时会省略默认值和捕获错误后的回退值，并跳过惰性 schema 的提示。工具输入必须能投影为对象，因此不应包含惰性 schema。
+Compiler 为 `0.6` 和 `0.7` 写入的 `artifact.formatVersion` 分别为 `1` 和 `2`。只有后者支持 Workflow 独立提问步骤、显式启用的 Agent 提问及 `migrations`。`artifact.definition` 记录公开输入种类、可用时生成的 JSON Schema 提示、所有分支需要的模型用途，以及 Workflow 的 Step 和路由。预览时直接读取这份说明，无须导入 Loom。输入提示仅供参考。即使没有提示，运行时仍会调用可执行的 Zod 解析器。为避免触发作者的回调，生成描述时会省略默认值和捕获错误后的回退值，并跳过惰性 schema 的提示。工具输入必须能投影为对象，因此不应包含惰性 schema。
 
 `artifact.definition.requiredModels` 列出所需的模型用途，每种用途只记录一次。新构建还会在 `entryAgent` 或 `steps[].agent` 记录每个 Agent 位置的用途。可选的 `suggestion` 记录[推理强度建议](/zh/docs/loom-authoring/references/components#reasoning-effort)以及它来自 Agent 还是 Step。缺少这些字段的旧构建仍沿用原有模型要求。要逐步调整推理强度，请重新构建 Workflow。
 

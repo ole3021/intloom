@@ -4,6 +4,8 @@ Code 通过 `context.user.ask(request)` 提问，得到 `Promise<AskResult<Q>>`�
 
 ## AskRequest {#request}
 
+在 Code 步骤中用 `key?: string` 标识重试时仍然相同的决定。键中应包含文档修订号等业务条件。Kernel 比对原任务中同一步骤的问题，重新校验先前的提交，只有校验后的值仍然一致才复用。没有键时，新的尝试会再次提问。
+
 每道题都需要 `mode` 和非空白的 `question`。可用 `context?: string` 补充材料。`allowSkip?` 和 `allowDefer?` 是两个独立的布尔选项，默认都不启用。`schema?` 接受 Zod Schema 或受支持的 JSON Schema 对象。
 
 | `mode` | 自定义校验前的回答 | 额外字段 |
@@ -45,4 +47,4 @@ export default code({
 
 在可选 Schema 处理前后，系统都会按题型检查回答。允许使用异步校验和转换，最终值仍需符合题型。要求文字非空时可以用 `z.string().trim().min(1)`。输入类型明显不相符的 Schema 可能在问题显示前就被拒绝。
 
-使用者看不到 Schema 及其中的说明。请把作答要求写在 `question` 或 `context`。[回答未通过校验](/zh/docs/internals/interaction#answer)时，原 `questionId` 保持有效，并附带草稿和校验提示。历史保留之前的尝试。参阅[让使用者参与任务](/zh/docs/develop/interaction)和 [answer](/zh/docs/cli/commands/answer#forms)。
+请把作答要求写在 `question` 或 `context`。[回答未通过校验](/zh/docs/internals/interaction#answer)时，原 `questionId` 保持有效，并附带已提交的草稿和校验提示。历史保留之前的尝试。Kernel 将有效答案保存后再交给 Code。参阅[让使用者参与任务](/zh/docs/develop/interaction)和 [answer](/zh/docs/cli/commands/answer#forms)。

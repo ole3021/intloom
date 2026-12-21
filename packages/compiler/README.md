@@ -16,14 +16,16 @@ On failure the flag is `false` and `issues` is nonempty. Issues have a code and 
 
 | Stage | Responsibility |
 | --- | --- |
-| `src/project/source.ts` | Read package metadata and `loom.yaml`; resolve the entry, optional main Agent and adapter |
+| `src/project/source.ts` | Read package metadata and `loom.yaml`; resolve the entry, optional main Agent, adapter and migration exports |
 | `src/analyze-source.ts` | Compile ESM, declarations and source maps; prepare ordinary resources; check imports, declarations and definitions |
 | `src/output/assemble.ts` | Copy selected Skills, check the inventory and write `loom.json` |
 | `src/output/verify.ts` | Load the completed package independently and compare definitions and file contents |
 
 `src/project/read.ts` reports declaration issues from `loom.yaml` and `package.json` in that order. `PROJECT_ERROR` covers unreadable files, `INVALID_YAML` and `INVALID_JSON` cover parsing, and `INVALID_DECLARATION` covers schema violations and unusable npm identities. `package-json.ts` detects duplicate keys before materialization, including nested and escaped equivalents.
 
-The [source contract](../../docs/loom-authoring/references/package.md#source-package) is independent of directory names. `src/typescript/program.ts` uses fixed strict NodeNext options, ignoring the author's `tsconfig.json`. It enables Node types for a declared `@types/node`. The generated assertions in `assertions.ts` import every manifest root and check the selected export, public input, adapter and target against Compiler's SDK. The `--listFiles` pass checks `.ts`, `.mts` and JSON inputs. Reject local handwritten declarations, JavaScript implementations, links, private paths and root output (`OUTPUT_AS_INPUT`). Installed dependencies may be linked.
+Declaration `0.6` produces artifact format `1`. Declaration `0.7` produces format `2` and supports Workflow question Steps, Agent `askUser` and `migrations`. Resolve migrations in SemVer order, reject versions above the package version and inspect each selected export. Both inspection passes can execute module initialization. Neither invokes `up` or `validate`.
+
+The [source contract](../../docs/loom-authoring/references/package.md#source-package) is independent of directory names. `src/typescript/program.ts` uses fixed strict NodeNext options, ignoring the author's `tsconfig.json`. It enables Node types for a declared `@types/node`. The generated assertions in `assertions.ts` import every manifest root. They use the author's declared and installed SDK when available to preserve the identity of its unique symbols, falling back to Compiler's SDK. The `--listFiles` pass checks `.ts`, `.mts` and JSON inputs. Reject local handwritten declarations, JavaScript implementations, links, private paths and root output (`OUTPUT_AS_INPUT`). Installed dependencies may be linked.
 
 The project reader parses `dependencies` once with npm's specifier parser. Local references and invalid specs return `LOCAL_DEPENDENCY` and `INVALID_DEPENDENCY`. The Loom itself cannot declare optional or peer dependencies or peer metadata. `devDependencies` stay in the source project. `src/typescript/imports.ts` checks emitted static imports and literal dynamic imports, including package self-references, managed capabilities and JSON attributes. Installed names and versions are checked against direct SemVer specs and npm aliases. Tags, remote URLs and transitive resolution are outside this version check.
 

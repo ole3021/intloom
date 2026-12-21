@@ -1,6 +1,6 @@
 # loom.yaml：Loom 声明 {#manifest}
 
-源码包根目录的 `loom.yaml` 选择公开入口，声明用途、工作目录要求和资源。Compiler 按 `0.6` 格式严格读取。以下是 Meeting Notes 的主要声明：
+源码包根目录的 `loom.yaml` 选择公开入口，声明用途、工作目录要求和资源。新包使用 `0.7`。以下是 Meeting Notes 仍受支持的 `0.6` 声明：
 
 ```yaml
 schemaVersion: "0.6"
@@ -16,7 +16,7 @@ permissions:
 
 | 名称 | 类型、默认值与用途 |
 | --- | --- |
-| `schemaVersion` | 字符串 `"0.6"`，请保留引号 |
+| `schemaVersion` | 字符串 `"0.7"` 或 `"0.6"`，请保留引号 |
 | `name` | 非空显示名称，去掉首尾空白 |
 | `entry` | 指向公开入口的模块引用 |
 | `description?` | 给使用者看的用途说明 |
@@ -27,6 +27,7 @@ permissions:
 | `permissions?` | `input.read`、`storage.create` 组成的数组，源码默认 `[]` |
 | `output?` | Code 的静态输出声明，默认 `{}`。见[文件交付](/zh/docs/reference/files#declared) |
 | `resources?` | 相对文件或目录路径数组，默认 `[]` |
+| `migrations?` | 在 `"0.7"` 中用完整的包版本号指定[共享 Store 迁移模块](/zh/docs/loom-authoring/references/package#shared-store-migrations)。按 SemVer 顺序追加 |
 
 不要在 YAML 里写 `input`、`inputSchema` 或旧版 `execution.scope`。输入由[入口模块](/zh/docs/reference/entry)声明。
 

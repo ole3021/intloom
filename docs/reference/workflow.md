@@ -37,6 +37,6 @@ Names must be unique and nonempty. They can't start or end with whitespace or `_
 
 ## Supported Targets {#targets}
 
-Each [Step](step.md) has one `exec`: a Code or Agent definition in the same package. All positions share the Run. Only an actual component invocation creates an EXE. Nested Workflows, cross-Loom calls, and loop constructs are unavailable.
+Each [Step](step.md) uses `exec` for Code or an Agent in the same package, or `ask` for a decision. All positions share the Run. Only a component invocation creates an EXE. Nested Workflows, cross-Loom calls, and loops are unavailable.
 
 The builder tracks reachable result types. Compiler checks the first connection against the selected public schema and adapter. Kernel checks actual values and [routes](routing.md) at runtime. For a review and delivery branch, see [Arranging Steps and Branches](../develop/workflow.md).

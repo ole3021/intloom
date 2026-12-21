@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" lang="zh" viewBox="0 0 336 562" width="336" height="562" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
 <title id="title">中断后的任务收尾与续跑</title>
-<desc id="desc">如果无法确认旧进程已停止，结果仍为 not-ready。确认后，Kernel 核对取消请求、已记录的交付和未完成的工作。只有明确请求续跑且 Workflow 符合条件时，才会重试步骤。</desc>
+<desc id="desc">服务崩溃后，如果无法确认旧进程已停止，结果仍为 not-ready。确认后，Kernel 核对取消请求、已记录的交付和未完成的工作。明确请求续跑可重试符合条件的失败步骤。</desc>
 <style>
   text { font: 16px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
   .label, .focus { font-size: 17px; font-weight: 500 }
@@ -52,5 +52,5 @@
 <path class="pass" d="M76 462V496" fill="none"/>
 <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" transform="translate(64 503)" fill="none" stroke="#1ed63b" stroke-width="1.7"/>
 <text x="99" y="510" class="focus" text-anchor="start">重新尝试该步骤</text>
-<text x="99" y="533" class="sub" text-anchor="start">原 Run，新的 EXE</text>
+<text x="99" y="533" class="sub" text-anchor="start">原 Run，新的尝试</text>
 </svg>

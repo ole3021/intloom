@@ -11,7 +11,7 @@ import {
 export function execution({ compact, t, svg }: Drawing) {
   const title = t("Run admission and step commits", "Run 受理与步骤提交");
   const description = t(
-    "Kernel checks the installation, models and directory before issuing a receipt and Run ID. Invalid input can end the Run with zero EXEs. Each Workflow step invocation gets one EXE. The step must finish output processing and routing before it can commit.",
+    "Kernel checks the installation, models and directory before issuing a receipt and Run ID. Invalid input can end the Run with zero EXEs. Each Code or Agent invocation gets one EXE. The step must finish output processing and routing before it can commit.",
     "Kernel 核对安装、模型和工作目录，受理后生成回执和 Run ID。输入错误时，任务可能在第一条 EXE 产生前就结束。Workflow 每次调用步骤组件产生一条 EXE，完成输出转换和路由选择后才能提交步骤。",
   );
   const request = t("Request", "执行请求");

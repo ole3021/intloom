@@ -1,11 +1,11 @@
 # 中断、收尾与 Workflow 续跑 {#recovery}
 
-服务中断后，Kernel 先确认之前的进程是否已经停止，再判断已有记录能够说明什么。这个过程可以在不执行 Loom 代码的情况下确定任务结果。要重试尚未完成的 Workflow 步骤，需要明确发起续跑。
+服务崩溃后，Kernel 先确认之前的进程是否已经停止，再判断已有记录能够说明什么。这个过程可以在不执行 Loom 代码的情况下确定任务结果。主动请求暂停有单独的处理流程。
 
 <figure class="docs-diagram">
   <picture>
     <source media="(max-width: 679px), (min-width: 769px) and (max-width: 979px)" srcset="../diagrams/internals-recovery-compact.svg" width="336" height="562" />
-    <img src="../diagrams/internals-recovery.svg" width="720" height="412" alt="如果无法确认旧进程已停止，结果仍为 not-ready。确认后，Kernel 核对取消请求、已记录的交付和未完成的工作。只有明确请求续跑且 Workflow 符合条件时，才会重试步骤。" />
+    <img src="../diagrams/internals-recovery.svg" width="720" height="412" alt="服务崩溃后，如果无法确认旧进程已停止，结果仍为 not-ready。确认后，Kernel 核对取消请求、已记录的交付和未完成的工作。明确请求续跑可重试符合条件的失败步骤。" />
   </picture>
 </figure>
 
@@ -20,6 +20,12 @@
 已经受理的取消请求优先。否则，已记录的入口交付结果或已提交的终止步骤可以用来确定结果。入口带有输出适配器时，只有 EXE 成功的记录还不能证明已经交付。未完成的调用可以按失败收尾。如果缺少收尾所需的信息，结果可能仍需等待。
 
 已经提交的复核结论无需再次调用模型就能恢复。清理和声明输出检查仍会影响最后显示的信息。详见[成果交付](/zh/docs/internals/delivery)。
+
+## 暂停与升级 {#pause}
+
+在 `pausing` 阶段，Kernel 停止当前尝试及受管命令。确认停止后，Workflow 可以保持 `paused`，暂不做最终清理。两个阶段都属于 `open`。取消优先。用户主动暂停的任务在服务重启或升级后仍保持暂停。
+
+确认升级后，旧服务停止受理新任务，暂停符合条件的 Workflow，取消正在执行的独立 Code 和 Agent 任务。新服务只会尝试继续本次 `upgradeId` 暂停的 Workflow。缺少输入或环境变量时，任务可能保持暂停。`0.6.x` 服务不支持暂停，请等待活动任务结束或明确确认终止。
 
 ## 重试尚未提交的步骤 {#resume}
 

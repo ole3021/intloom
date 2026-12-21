@@ -12,7 +12,7 @@ This page records agreed runtime responsibilities. The current implementation do
 
 ## Package discovery and dependencies
 
-Loom package identity and installation belong to npm and `package.json`. The author declares `usage: project` only when the Loom must run in a project; omission makes it a standalone Loom. Either kind may be installed globally. Kernel discovers global Loom metadata in the one npm global modules directory supplied by the host. It checks project packages only for an explicitly selected directory and loads author modules on demand, not during discovery.
+`package.json` owns package identity. npm distributes packages and resolves dependencies. Intloom manages standalone versions in its data directory. Declare `usage: project` only for a Loom that must run in a project. Kernel still reads global npm metadata from the host's configured directory and checks project packages for an explicitly selected project. Discovery does not load author modules.
 
 A project is identified by its own `intloom.json`, not an ancestor's configuration, a `package.json`, or a directory selected for output. Its `looms` map enables project Looms and limits their runtime versions:
 
@@ -29,7 +29,7 @@ The values use npm's semantic version matching, including exact versions, ranges
 
 For a root invocation, an installed project dependency takes precedence. When it is genuinely absent, Kernel may use the same project Loom in the configured global directory. The actual version must meet `looms` and any comparable npm version requirement. A damaged or incompatible local installation is an error, not a reason to run the global one. A non-version npm source requirement needs its actual local installation. Project selection is read-only.
 
-For standalone Looms, the [CLI](../../../apps/cli/README.md#run-a-loom) can request a global installation when a positional target resolves to a package name. npm resolves the version. `--package NAME` requires an existing installation. Checking a version does not reproduce a lockfile.
+For a standalone Loom, the [CLI](../../../apps/cli/README.md#run-a-loom) can request an installation when a positional target resolves to a package name. A bare name uses the default or imports a complete global installation before fetching from npm. `NAME@VERSION` can add a version without changing the default. `--package NAME` requires an existing installation. An imported Loom retains the original settings and shared Store even when the npm prefix changes. All managed versions of that name share them.
 
 Binding records the actual identity, version, directory and source separately from the project directory. A global fallback still runs in the selected project. See the [Kernel discovery API](../../../packages/kernel/README.md#npm-loom-discovery) for listing, loading and starting a selected npm Loom. A changed installation requires a fresh selection. Kernel pins a verified copy of the build and its resolved runtime dependencies in the selected data directory. The build ID describes packaged files and structure. The installation ID also covers the resolved dependency tree.
 
@@ -53,7 +53,7 @@ These synchronous readers come from `@intloom/loom-sdk/framework`. `readDefiniti
 
 Compiler's artifact acceptance proves that prepared output can be loaded/interpreted in its **current environment**, alongside its declaration/type/resource checks. It does not install the package independently, open Kernel or invoke business functions/models. Preparation discovers definitions in a fresh process, completes the manifest/resources and loads the final prepared package in a second fresh process using the generated references. See [authoring](authoring.md#4-check-and-build) for the full check/build flow.
 
-An embedded host from `openKernel()` and a local service client use the same operations. `kernel.call("loadLoom", { directory })` selects a built standalone package. Use `{ name }` for a global npm installation or `{ name, projectDir }` for a project Loom. The response includes the binding in `loom`, display information and the default/custom input kind with a JSON Schema hint when representable. Preview reads the manifest without importing business modules. The caller collects input. The Run process compares the loaded structure with the manifest and evaluates the executable schema during preparation. See the [Kernel API](../../../packages/kernel/README.md#code-runs).
+An embedded host from `openKernel()` and a local service client use the same operations. `kernel.call("loadLoom", { directory })` selects a built standalone package. Use `{ name }` for a managed default or global package, `{ name, version }` for an exact installation and `{ name, projectDir }` for a project Loom. The response includes the binding in `loom`, display information and the default/custom input kind with a JSON Schema hint when representable. Preview reads the manifest without importing business modules. The caller collects input. The Run process compares the loaded structure with the manifest and evaluates the executable schema during preparation. See the [Kernel API](../../../packages/kernel/README.md#code-runs).
 
 Build and local use are explicit separate operations. A local load targets the selected artifact, not author source or a Compiler scratch directory. Local Looms use the same data root, working-directory rules, History and cleanup as installed Looms.
 
@@ -75,6 +75,8 @@ Package source, project directory, business `workDir` and Kernel `dataDir` are d
 Relative delivery paths start in the Run's working directory. Kernel cleans up `tempDir` when the Run closes and retains the working directory. Keep files needed after completion out of `tempDir`.
 
 Trusted local Looms have the user's filesystem and command access. File and command operations run without a Kernel approval prompt and can still fail for ordinary OS reasons. Selected inputs identify resources for the task. A declared permission summary is descriptive. The internal data root and its subdirectories cannot be selected as an external `workDir`. Kernel records when different Looms use the same external working directory.
+
+Workflow preparation resolves standard `LoomInput.files` and file attachments. Files inside `workDir` or a selected folder stay at their original paths. Kernel copies other selected files into the Run and passes the corresponding paths for standard file inputs. Keep referenced folders and files available. Standalone Code retains direct file access. A path in custom JSON stays business data; Kernel cannot infer what to preserve from an arbitrary string.
 
 ## Business results and runtime facts
 
@@ -133,7 +135,7 @@ An Agent EXE may have several model rounds and Code tool calls. The host-side ad
 
 ### RUN state, updates and results
 
-Kernel reports whether this execution has a committed finalization: `{ kind: "open" }` or `{ kind: "ended", reason: "completed" | "failed" | "cancelled" }`. An open RUN may be preparing, waiting for an answer, cancelling or interrupted. Its phase, pending questions and files are separate facts. Loom code does not receive or set its RUN's technical conclusion.
+Kernel reports whether this execution has a committed finalization: `{ kind: "open" }` or `{ kind: "ended", reason: "completed" | "failed" | "cancelled" }`. An open RUN may be preparing, waiting for an answer, pausing, paused, cancelling or interrupted. Its phase, pending questions and files are separate facts. Loom code does not receive or set its RUN's technical conclusion.
 
 | Operation | Responsibility |
 | --- | --- |
@@ -144,7 +146,7 @@ Kernel reports whether this execution has a committed finalization: `{ kind: "op
 
 `kernel.call("runs", { status: "open" })` filters summaries by status. Use `"ended"` for finished tasks. Record-level methods such as `waitRun` and `getRunResult` belong to the diagnostic server from `@intloom/kernel/diagnostics`. Applications using `openKernel()` read the public outcome through `call("result", …)`.
 
-RunState is Kernel execution state, not the author's business `state`. It covers lifecycle/conclusion, source/identity, necessary invocation/progress/interaction/diagnostic information and result availability; it is not a dump of all historical events or business result bodies. The snapshot and cursor must describe the same consistent read point. Clients then resume after that cursor and apply typed changes to the matching part of their local state.
+Kernel persists RunState with the facts needed for continuation, including prepared inputs, committed Step results and accepted answers. The client's `state` view contains lifecycle, identity, progress, interaction, diagnostics and result availability. A snapshot and cursor describe one consistent read point. Clients resume after that cursor and apply typed changes to their local view. Kernel connections, worker handles and credentials stay outside the record.
 
 Business result bodies do not travel through the state stream. A reconnect can read the current Outcome by ID, or continue from the last applied cursor; a replay gap requires a fresh snapshot. Continuing a failed Workflow under the same ID makes it `open` again and the current Outcome `not-ready`. Its earlier finalization stays in History.
 
@@ -180,8 +182,14 @@ Authors use normal errors and cooperate with cancellation through the supplied s
 
 Preparation, schema waiting and actual execution share RUN cancellation. Asynchronous parsing does not itself interrupt arbitrary callbacks; the host can terminate the managed process after its cancellation grace period. Closing an observation iterator stops observation only, not the task. There is no schema-specific timeout or retry policy.
 
-Explicit continuation of a supported Workflow uses the same RUN and original working-directory binding. Kernel checks the original build identity, the recorded Step, the whole Workflow's model requirements and the original canonical work directory before accepting the retry. A missing Step, missing settings, or a work directory that is gone or redirects elsewhere leaves the existing RUN and its outcome untouched. Reading results or settling a committed terminal Step needs no model. Continuation starts the failed or interrupted Step again, reusing committed steps. It does not restore JavaScript/model state or roll back files and Store operations; a repeated Step can write another file. Code and Agent entries have no continuation: a host can retrieve the original RUN input and start a new RUN.
+Use `pause` on a Workflow to stop its current attempt while keeping the Run open. Kernel waits for the worker and managed commands to stop and preserves temporary material. Cancellation takes priority. A dedicated `ask` Step keeps its question and attempt while waiting. A Code or Agent question inside a terminated invocation needs a new attempt. Standalone Code and Agent entries cannot pause or resume.
+
+Continuation keeps the RUN and verifies the original build, shared data, working directory, inputs and model access. Kernel records the Step position before execution. Only `step.commit` advances the Workflow. An unfinished Code or Agent Step starts another attempt with a new EXE ID and reuses the prepared input when available. Earlier committed results stay in place. JavaScript state and model sessions are lost. File writes, Store changes, charges and external calls can repeat. Use a business idempotency key for effects that must happen once.
+
+Kernel retains model references for paused and waiting Workflows. It records environment variable names only. Supply values again after a restart. If an answer was saved but continuation could not start, resume the original RUN. Do not submit the answer a second time.
 
 Continuation loads the verified copy of the original build and its dependencies that Kernel retained for the RUN. Rebuilding or removing the source directory leaves this copy intact. If the retained copy is missing or changed, Kernel refuses to resume. External inputs and files in the working directory may still change.
 
 After a host crash the local Kernel service checks its old worker and managed command groups. Once it confirms they stopped, it can settle the RUN from recorded facts without loading the original build or invoking a Step. Incomplete stop evidence leaves the result `not-ready`; only an explicit continuation can execute another Step.
+
+During a confirmed upgrade the old Kernel pauses eligible Workflows and terminates standalone Code and Agent executions. The replacement attempts to continue only Workflows paused for this `upgradeId`. A user pause survives the upgrade. A `0.6.x` service can wait for active Runs or terminate them with confirmation.

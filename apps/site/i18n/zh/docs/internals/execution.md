@@ -17,7 +17,7 @@ Kernel 将请求回执和初始任务状态一起写入。如果客户端没有�
 
 ## Workflow 怎样向前执行？ {#workflow}
 
-公开输入解析并完成必要的适配后，Kernel 记录准备好的输入和第一个步骤的位置。每到一个步骤，就准备输入、调用组件、记录组件的执行结论。组件成功返回后，还要处理输出转换并确定路由。只有步骤提交后，Workflow 才会前进。
+公开输入解析并完成必要的适配后，Kernel 记录准备好的输入和第一个步骤的位置。每次调用组件或[提问](/zh/docs/internals/interaction)前，先记录这次步骤尝试。调用组件时，Kernel 会保留实际输入并记录组件的执行结论。组件成功返回或接受回答后，还要处理输出并确定路由。只有 `step.commit` 才会推进 Workflow。
 
 Meeting Notes 初稿通过复核时，执行顺序是 `prepare → analyze → draft → review → save`，共五次 EXE。需要修订时会多出 `revise` 和 `recheck`。虽然复用了已有定义，两次调用仍然各有新的 EXE。
 

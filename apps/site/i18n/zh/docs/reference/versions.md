@@ -1,15 +1,17 @@
 # 版本兼容性与能力限制 {#versions}
 
-文档中的示例使用 `0.6` 声明格式。安装命令未指定版本时，npm 默认使用 `latest` 标签。框架包和各个 Loom 独立发布。使用可选命令或读取可选结果字段前，请先核对本机安装的版本。
+Intloom `0.7.0` 支持两种声明格式的构建。已有示例使用 `0.6`。新项目使用 `0.7`，可以声明 Workflow 提问、Agent 提问和共享 Store 迁移。Loom 的 npm 包版本独立于声明格式。
 
 ## 运行环境与格式要求 {#matrix}
 
 | 对象 | 要求 |
 | --- | --- |
 | CLI 环境 | macOS 或 Linux，Node.js 26.4.0 及以上 |
-| `loom.yaml`、编译后的 `schemaVersion`、项目 `intloom.json` | 字符串 `"0.6"` |
-| `loom.json` 中的 `artifact.formatVersion` | 数字 `1` |
-| CLI 与 Kernel 的本地协议 | `0.13` |
+| `loom.yaml` 和编译后的 `schemaVersion` | `"0.6"` 或 `"0.7"` |
+| `loom.json` 中的 `artifact.formatVersion` | `"0.6"` 对应 `1`，`"0.7"` 对应 `2` |
+| 项目 `intloom.json` | `"0.6"` |
+| CLI 与 Kernel 的业务协议 / 生命周期控制协议 | `0.14` / `1` |
+| 系统 SQLite 结构版本 | `15` |
 | `@intloom/hello-loom` | 无需模型 |
 | `@intloom/meeting-notes` | 配置 `default` 和 `reasoning` |
 
@@ -26,7 +28,7 @@ intloom loom list
 
 在源码项目中，用 `npm ls @intloom/loom-sdk` 查看安装版本，并检查 `loom.yaml`。Compiler 不会自动升级旧声明。请先核对[当前字段](/zh/docs/reference/loom-yaml)和[入口约定](/zh/docs/reference/entry)，再重新构建。只改版本号无法完成旧组件的迁移。
 
-正在运行的服务协议不兼容时，等活跃任务完成，[安全停止服务](/zh/docs/guide/install#update)后再切换版本。旧构建缺少 Agent 位置信息时，需要重新构建才能单独调整某个步骤的推理强度。新构建不会替换已有任务保留的构建。
+用 `intloom kernel upgrade --plan` [在升级前检查服务](/zh/docs/guide/install#update)。使用协议 `0.13` 的 `0.6.x` 服务只能等待活动任务完成或终止它们，无法暂停。旧构建缺少 Agent 位置信息时，需要重新构建才能单独调整某个步骤的推理强度。已有任务仍使用各自保留的构建。
 
 ## 已实现的范围 {#scope}
 

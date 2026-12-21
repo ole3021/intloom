@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" lang="en" viewBox="0 0 720 412" width="720" height="412" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
 <title id="title">Settling an interrupted Run</title>
-<desc id="desc">The result remains not-ready until the service confirms the old processes have stopped. Kernel checks for cancellation, recorded completion or unfinished work. Only an explicit resume of an eligible Workflow retries a step.</desc>
+<desc id="desc">After a crash, the result remains not-ready until the service confirms the old processes have stopped. Kernel checks for cancellation, recorded completion or unfinished work. An explicit resume can retry a failed Workflow step.</desc>
 <style>
   text { font: 17px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
   .label, .focus { font-size: 18px; font-weight: 500 }
@@ -69,6 +69,6 @@
 <rect x="22" y="317" width="275" height="72" class="highlight"/>
 <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" transform="translate(34 329)" fill="none" stroke="#1ed63b" stroke-width="1.7"/>
 <text x="66" y="347" class="focus" text-anchor="start">Retry the step</text>
-<text x="36" y="373" class="sub" text-anchor="start">Same Run, new EXE</text>
+<text x="36" y="373" class="sub" text-anchor="start">Same Run, new attempt</text>
 </g>
 </svg>

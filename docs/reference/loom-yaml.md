@@ -1,6 +1,6 @@
 # loom.yaml: Loom Declaration {#manifest}
 
-The source package's root `loom.yaml` selects the public entry and declares usage, working directory requirements, and resources. Compiler reads the strict `0.6` format. Here are the main declarations for Meeting Notes:
+The source package's root `loom.yaml` selects the public entry and declares usage, working directory requirements, and resources. New packages use `0.7`. Meeting Notes illustrates the supported `0.6` declaration:
 
 ```yaml
 schemaVersion: "0.6"
@@ -16,7 +16,7 @@ permissions:
 
 | Name | Type, default, and purpose |
 | --- | --- |
-| `schemaVersion` | String `"0.6"`. Keep the quotes |
+| `schemaVersion` | String `"0.7"` or `"0.6"`. Keep the quotes |
 | `name` | Nonblank display name, trimmed |
 | `entry` | Module reference selecting the public entry |
 | `description?` | User-facing description |
@@ -27,6 +27,7 @@ permissions:
 | `permissions?` | Array of `input.read` and `storage.create`, default `[]` in source |
 | `output?` | Static output declarations for Code, default `{}`. See [file delivery](files.md#declared) |
 | `resources?` | Array of relative file or directory paths, default `[]` |
+| `migrations?` | In `"0.7"`, map complete package versions to [shared Store migration modules](../loom-authoring/references/package.md#shared-store-migrations). Append changes in SemVer order |
 
 Omit YAML `input`, `inputSchema`, and legacy `execution.scope`. Declare public input in the [entry module](entry.md).
 
