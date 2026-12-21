@@ -41,6 +41,8 @@ type PublicCreation = Pick<
   | "runId"
   | "loom"
   | "entryKind"
+  | "entryId"
+  | "entryName"
   | "createdAt"
   | "input"
   | "inputResources"
@@ -75,6 +77,8 @@ export function runHistoryEntry(entry: HistoryEntry): RunHistoryEntry {
         runId,
         loom,
         entryKind,
+        entryId,
+        entryName,
         createdAt,
         input,
         inputResources,
@@ -89,6 +93,8 @@ export function runHistoryEntry(entry: HistoryEntry): RunHistoryEntry {
           runId,
           loom,
           entryKind,
+          ...(entryId && { entryId }),
+          ...(entryName && { entryName }),
           createdAt,
           input,
           workDir,
@@ -148,7 +154,10 @@ type HistoryFact =
       name: string;
       status: ToolCallEntry["data"]["call"]["status"];
     }
-  | { type: "created"; entryKind: RunRecord["entryKind"] }
+  | ({ type: "created" } & Pick<
+      RunRecord,
+      "entryKind" | "entryId" | "entryName"
+    >)
   | {
       type: "phase" | "interrupted";
       phase: RunRecord["phase"];
@@ -249,7 +258,12 @@ function fact(detail: HistoryEntry): HistoryFact {
         status: data.call.status,
       };
     case "created":
-      return { type, entryKind: data.entryKind } as const;
+      return {
+        type,
+        entryKind: data.entryKind,
+        ...(data.entryId && { entryId: data.entryId }),
+        ...(data.entryName && { entryName: data.entryName }),
+      };
     case "phase":
       return { type, ...data } as const;
     case "exe":

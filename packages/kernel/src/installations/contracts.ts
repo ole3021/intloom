@@ -1,7 +1,8 @@
 import { runEffortSchema, type EffortPlanEntry } from "../protocol/effort.ts";
 import {
   absolutePathSchema,
-  compiledLoomSchema,
+  unsealedLoomSchema,
+  type CompiledEntry,
   type DefinitionKind,
   type CompiledLoom,
   loomIdSchema,
@@ -28,7 +29,7 @@ const bindingFields = {
     .regex(/^[0-9a-f]{64}$/)
     .optional(),
   directory: absolutePathSchema,
-  schemaVersion: compiledLoomSchema.shape.schemaVersion,
+  schemaVersion: unsealedLoomSchema.shape.schemaVersion,
 };
 
 export const localLoomBindingSchema = packageIdentitySchema.extend({
@@ -46,7 +47,7 @@ export const npmLoomBindingSchema = z.discriminatedUnion("source", [
   }),
   packageIdentitySchema.extend({
     ...bindingFields,
-    source: z.literal("npm-project"),
+    source: z.enum(["npm-project", "project-file"]),
     projectDir: absolutePathSchema,
   }),
   packageIdentitySchema.extend({
@@ -78,7 +79,7 @@ export const recordedLoomSchema = z.discriminatedUnion("source", [
   }),
   recordedBinding.extend({ source: z.literal("local-build") }),
   recordedBinding.extend({
-    source: z.literal("npm-project"),
+    source: z.enum(["npm-project", "project-file"]),
     projectDir: absolutePathSchema,
   }),
   recordedBinding.extend({
@@ -93,12 +94,15 @@ export const listLoomsSchema = z.strictObject({
   projectDir: z.string().min(1).optional(),
 });
 export const loadLoomSchema = listLoomsSchema.extend({
+  entryId: z.string().min(1).optional(),
   name: loomIdSchema,
   version: packageIdentitySchema.shape.version.optional(),
   workDir: z.string().min(1).optional(),
   reasoningEffort: runEffortSchema.optional(),
 });
 export const localSelectionSchema = z.strictObject({
+  entryId: loadLoomSchema.shape.entryId,
+  inspectOnly: z.literal(true).optional(),
   directory: z.string().min(1),
   workDir: z.string().min(1).optional(),
   reasoningEffort: runEffortSchema.optional(),
@@ -107,11 +111,14 @@ export const acquireLoomSchema = packageIdentitySchema
   .partial({
     version: true,
   })
-  .extend({ reasoningEffort: runEffortSchema.optional() });
+  .extend({
+    entryId: loadLoomSchema.shape.entryId,
+    reasoningEffort: runEffortSchema.optional(),
+  });
 export type AcquireLoomInput = z.input<typeof acquireLoomSchema>;
 export const upgradeLoomSchema = packageIdentitySchema.pick({ name: true });
 export const installLoomSchema = acquireLoomSchema
-  .omit({ reasoningEffort: true })
+  .omit({ reasoningEffort: true, entryId: true })
   .extend({
     fromGlobal: z.literal(true).optional(),
   });
@@ -157,16 +164,29 @@ export type LoomInputDescription = Readonly<
   LoomArtifact["definition"]["input"]
 >;
 
+export interface LoomEntryPreview {
+  readonly entryId: string;
+  readonly name?: string;
+  readonly description?: string;
+  readonly entryKind: DefinitionKind;
+  readonly input: LoomInputDescription;
+  readonly requiredModels: readonly RecordedModelPurpose[];
+  readonly steps?: CompiledEntry["definition"]["steps"];
+  readonly output: CompiledEntry["output"];
+}
+
 interface LoomPreview {
   readonly fileOperations?: NonNullable<CompiledLoom["fileOperations"]>;
   readonly existingPaths?: string[];
   readonly store?: StoreStatus;
   readonly name: string;
-  readonly entryKind: DefinitionKind;
+  readonly entries?: readonly LoomEntryPreview[];
+  readonly entryId?: string;
+  readonly entryKind?: DefinitionKind;
   readonly description?: string;
   readonly requireWorkDir: boolean;
   readonly permissions: readonly LoomPermission[];
-  readonly input: LoomInputDescription;
+  readonly input?: LoomInputDescription;
   readonly requiredModels: readonly RecordedModelPurpose[];
   readonly missingModels: readonly RecordedModelPurpose[];
   readonly effortPlan?: EffortPlanEntry[];
@@ -176,6 +196,7 @@ interface LoomPreview {
 
 export interface LoadedLocalLoom extends LoomPreview {
   readonly loom: LocalLoomBinding;
+  readonly usage?: "project";
 }
 
 export interface LoadedLoom extends LoomPreview {

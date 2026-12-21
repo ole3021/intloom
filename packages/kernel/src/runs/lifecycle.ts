@@ -35,7 +35,11 @@ import {
   beginCallSchema,
   type Operation,
 } from "../executions/process/protocol.ts";
-import type { BoundLoom } from "../installations/compiled.ts";
+import {
+  selectEntry,
+  type BoundEntry,
+  type BoundLoom,
+} from "../installations/compiled.ts";
 import { LoomError, loomErrorDataSchema, toErrorData } from "../errors.ts";
 import type { RunResult } from "./result.ts";
 import { isWithin, resolveInputPaths } from "../paths.ts";
@@ -110,6 +114,7 @@ export class RunLifecycle {
   #pausing = false;
   #waiting = false;
   readonly #contextInfo: ExeContextInfo;
+  readonly #entry: BoundEntry;
 
   constructor(
     private readonly data: KernelData,
@@ -128,6 +133,7 @@ export class RunLifecycle {
       agent?: AgentAdapter;
     },
   ) {
+    this.#entry = selectEntry(bound, initial.entryId);
     this.#contextInfo = {
       kernel: { version: options.kernelVersion },
       loom: {
@@ -151,7 +157,7 @@ export class RunLifecycle {
   }
 
   private async prepareInput(input: JsonValue) {
-    const standard = this.bound.manifest.inputSchema
+    const standard = this.#entry.references.inputSchema
       ? undefined
       : (input as LoomInput);
     const selected = this.initial.inputResources ?? {};
@@ -496,7 +502,12 @@ export class RunLifecycle {
       return;
     }
     if (operation === "ready") {
-      return processBinding(this.initial, this.bound, this.#contextInfo);
+      return processBinding(
+        this.initial,
+        this.#entry,
+        this.bound.skills,
+        this.#contextInfo,
+      );
     }
     if (operation === "begin") return this.begin(raw);
     if (operation === "history.boundary") {
@@ -579,7 +590,7 @@ export class RunLifecycle {
         workflow.current !== name ||
         this.#invocation ||
         workflow.waitingFor ||
-        !this.bound.manifest.artifact.definition.steps?.some(
+        !this.#entry.definition.steps?.some(
           (step) => step.name === name && step.kind === "ask",
         )
       )

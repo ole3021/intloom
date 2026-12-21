@@ -2,10 +2,11 @@ import { runEffortSchema, type RunEffort } from "../protocol/effort.ts";
 import {
   absolutePathSchema,
   askInputSchema,
+  entryIdSchema,
   loomIdSchema,
   workflowStepResultSchema,
   type AskSubmission,
-  type CompiledLoom,
+  type CompiledEntry,
   type DefinitionKind,
   type JsonValue,
 } from "@intloom/loom-sdk/framework";
@@ -62,6 +63,7 @@ const inputResourcesSchema = z.strictObject({
 export type InputResources = z.infer<typeof inputResourcesSchema>;
 
 export const startRunSchema = z.strictObject({
+  entryId: z.string().min(1).optional(),
   reasoningEffort: runEffortSchema.optional(),
   requestId: z.uuid().optional(),
   loom: z.union([localLoomBindingSchema, npmLoomBindingSchema]),
@@ -171,8 +173,10 @@ export interface RunRecord {
   readonly input: JsonValue;
   readonly inputResources?: InputResources;
   readonly boundInput?: JsonValue;
+  readonly entryId?: string;
+  readonly entryName?: string;
   readonly entryKind: DefinitionKind;
-  readonly declaredOutputs?: NonNullable<CompiledLoom["output"]>;
+  readonly declaredOutputs?: CompiledEntry["output"];
   readonly workDir: string;
   readonly tempDir: string;
   readonly owner: RuntimeOwner;
@@ -204,6 +208,7 @@ export function waitingQuestion(run: RunRecord) {
 export interface RunQuery extends PageOptions {
   readonly order?: "asc" | "desc";
   readonly loomId?: string;
+  readonly entryId?: string;
   readonly phase?: RunPhase;
   readonly status?: RunStatus["kind"];
   readonly text?: string;
@@ -223,6 +228,8 @@ export interface RunSummary
     | "runId"
     | "loom"
     | "displayName"
+    | "entryId"
+    | "entryName"
     | "entryKind"
     | "phase"
     | "pause"
@@ -243,6 +250,7 @@ export interface RunPage extends Page<RunSummary> {
 export const runQuerySchema = pageOptionsSchema.extend({
   order: z.enum(["asc", "desc"]).default("asc"),
   loomId: loomIdSchema.optional(),
+  entryId: entryIdSchema.optional(),
   phase: runPhaseSchema.optional(),
   status: z.enum(["open", "ended"]).optional(),
   text: z.string().trim().toLowerCase().optional(),

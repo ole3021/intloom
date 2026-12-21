@@ -15,6 +15,7 @@ export type { RunFileLocation, RunOutcomeRead } from "./response.ts";
 export type {
   AcquireLoomInput,
   InstallLoomInput,
+  LoomEntryPreview,
   LoomInstallation,
   StoreStatus,
   UpgradeLoomInput,

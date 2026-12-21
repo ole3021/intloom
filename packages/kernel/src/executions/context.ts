@@ -74,6 +74,7 @@ export function executionContext(
     };
   } = {
     mode: "run",
+    entryId: binding.entryId,
     runId: binding.runId,
     exeId,
     ...(stepName !== undefined && { stepName }),

@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
+import { inc } from "semver";
 import {
   acquireKernel,
   discoverKernel,
@@ -50,11 +51,12 @@ async function fixture(t) {
   const pkg = JSON.parse(
     await readFile(join(kernelRoot, "package.json"), "utf8"),
   );
-  await writeJson(join(next, "package.json"), { ...pkg, version: "0.7.2" });
+  const nextVersion = inc(pkg.version, "patch");
+  await writeJson(join(next, "package.json"), { ...pkg, version: nextVersion });
   const protocol = join(next, "dist/protocol/service.js");
   await writeFile(
     protocol,
-    (await readFile(protocol, "utf8")).replace('"0.15"', '"0.16"'),
+    (await readFile(protocol, "utf8")).replace('"0.16"', '"0.17"'),
   );
   const candidate = await import(
     pathToFileURL(join(next, "dist/client/index.js"))
@@ -95,7 +97,17 @@ async function fixture(t) {
     }
     throw new Error("Run did not ask a question");
   }
-  return { root, dataDir, old, workflow, code, next, candidate, start };
+  return {
+    root,
+    dataDir,
+    old,
+    workflow,
+    code,
+    next,
+    nextVersion,
+    candidate,
+    start,
+  };
 }
 
 async function result(client, { runId }) {
@@ -110,7 +122,7 @@ async function result(client, { runId }) {
 test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and preserves other pauses and history across protocols", {
   timeout: 60000,
 }, async (t) => {
-  const { dataDir, old, workflow, code, next, candidate, start } =
+  const { dataDir, old, workflow, code, next, nextVersion, candidate, start } =
     await fixture(t);
   const paused = await start();
   await old.call("pause", paused);
@@ -157,7 +169,7 @@ test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and
     body: JSON.stringify({
       upgradeId: randomUUID(),
       target: {
-        kernelVersion: "0.7.2",
+        kernelVersion: nextVersion,
         runtimeId: old.info.runtimeId,
         buildId: old.info.buildId,
       },
@@ -182,7 +194,7 @@ test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and
   });
   assert.equal(prompts, 1);
   const { upgrade, runtimeId, protocolVersion } = current.info;
-  assert.equal(protocolVersion, "0.16");
+  assert.equal(protocolVersion, "0.17");
   assert.notEqual(runtimeId, old.info.runtimeId);
   assert.deepEqual(upgrade.resumed, [active.runId]);
   assert.equal(upgrade.paused[0].runId, env.runId);
@@ -202,8 +214,8 @@ test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and
     "kernel/dist/executions/process/runner.js",
   );
   assert.deepEqual((await result(current, active)).value, [
-    "0.7.1",
-    "0.7.2",
+    old.info.kernelVersion,
+    nextVersion,
     entry,
   ]);
   const history = (await current.call("history", active)).entries;
@@ -218,8 +230,8 @@ test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and
       (e) => e.phase === "paused" && e.pause?.upgradeId === upgrade.upgradeId,
     ),
   );
-  await assert.rejects(probeKernel(options), /protocol 0.16/);
-  await assert.rejects(acquireKernel(options), /protocol 0.16/);
+  await assert.rejects(probeKernel(options), /protocol 0.17/);
+  await assert.rejects(acquireKernel(options), /protocol 0.17/);
   assert.equal(
     (await discoverKernel(options)).instanceId,
     current.info.instanceId,
@@ -240,8 +252,8 @@ test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and
   await rm(next, { recursive: true });
   await restarted.call("resume", { ...env, env: { PRIVATE: "replacement" } });
   assert.deepEqual((await result(restarted, env)).value, [
-    "0.7.1",
-    "0.7.2",
+    old.info.kernelVersion,
+    nextVersion,
     entry,
   ]);
   await restarted.call("cancel", paused);
@@ -251,12 +263,12 @@ test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and
 test("a failed activation restarts the pinned previous runtime and continues only the Workflows paused for this upgrade", {
   timeout: 60000,
 }, async (t) => {
-  const { dataDir, candidate, start, old } = await fixture(t);
+  const { dataDir, candidate, start, old, nextVersion } = await fixture(t);
   const run = await start();
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
   try {
     db.exec(`CREATE TRIGGER block_release BEFORE UPDATE OF release ON runtime_release
-      WHEN json_extract(NEW.release,'$.kernelVersion')='0.7.2' BEGIN SELECT RAISE(ABORT,'disk fault'); END`);
+      WHEN json_extract(NEW.release,'$.kernelVersion')='${nextVersion}' BEGIN SELECT RAISE(ABORT,'disk fault'); END`);
     await assert.rejects(
       candidate.acquireKernel({ dataDir, confirmUpgrade: () => true }),
       (e) => e.details?.reason === "upgrade-rolled-back",
@@ -266,8 +278,8 @@ test("a failed activation restarts the pinned previous runtime and continues onl
     assert.equal(restored.info.runtimeId, old.info.runtimeId);
     assert.deepEqual(restored.info.upgrade.resumed, [run.runId]);
     assert.deepEqual((await result(restored, run)).value.slice(0, 2), [
-      "0.7.1",
-      "0.7.1",
+      old.info.kernelVersion,
+      old.info.kernelVersion,
     ]);
     assert.equal(
       db.prepare("SELECT handoff FROM runtime_release").get().handoff,
@@ -275,7 +287,7 @@ test("a failed activation restarts the pinned previous runtime and continues onl
     );
     db.exec("DROP TRIGGER block_release");
     const upgraded = await candidate.acquireKernel({ dataDir });
-    assert.equal(upgraded.info.kernelVersion, "0.7.2");
+    assert.equal(upgraded.info.kernelVersion, nextVersion);
   } finally {
     db.close();
   }

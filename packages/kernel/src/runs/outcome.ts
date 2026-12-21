@@ -26,6 +26,10 @@ export function runOutcome(run: RunRecord): RunOutcome | undefined {
   }
   return {
     runId,
+    ...(run.entryId && { entryId: run.entryId, entryKind: run.entryKind }),
+    ...(run.loom.buildId && { buildId: run.loom.buildId }),
+    ...(execution.status === "failed" &&
+      run.workflow?.next && { failedStep: run.workflow.next }),
     workDir: run.workDir,
     status: runStatus(execution.status),
     ...(execution.status !== "succeeded" && { error: execution.error }),

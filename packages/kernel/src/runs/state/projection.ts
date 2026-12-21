@@ -93,6 +93,8 @@ export function projectRunState(
   return {
     runId: run.runId,
     entryKind: run.entryKind,
+    ...(run.entryId && { entryId: run.entryId }),
+    ...(run.entryName && { entryName: run.entryName }),
     loom: run.loom,
     ...(run.displayName !== undefined && { displayName: run.displayName }),
     createdAt: run.createdAt,

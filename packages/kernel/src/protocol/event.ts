@@ -50,6 +50,8 @@ export interface RunState extends RunStateFields {
   readonly runId: string;
   readonly loom: LoomBinding;
   readonly displayName?: string;
+  readonly entryId?: string;
+  readonly entryName?: string;
   readonly entryKind: DefinitionKind;
   readonly createdAt: string;
   readonly exes: readonly ExeState[];

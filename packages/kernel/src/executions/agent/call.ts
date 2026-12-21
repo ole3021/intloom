@@ -171,6 +171,7 @@ export async function execAgent(
       resolved = await resolved(
         Object.freeze({
           mode: "run",
+          entryId: binding.entryId,
           runId: binding.runId,
           ...(stepName !== undefined && { stepName }),
           startedAt: binding.startedAt,

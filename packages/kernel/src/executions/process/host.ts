@@ -8,12 +8,13 @@ import type { ToolScope } from "../../tools/scope.ts";
 import { LoomError } from "../../errors.ts";
 import type { Operation } from "./protocol.ts";
 import type { RunRecord } from "../../runs/contracts.ts";
-import type { BoundLoom } from "../../installations/compiled.ts";
+import type { BoundEntry, BoundLoom } from "../../installations/compiled.ts";
 import type { ExeContextInfo } from "../contracts.ts";
 
 export function processBinding(
   run: RunRecord,
-  bound: BoundLoom,
+  { entryId, references, definition, tools }: BoundEntry,
+  skills: BoundLoom["skills"],
   context: ExeContextInfo,
 ) {
   const { workDir, tempDir, input, runId, workflow } = run;
@@ -28,11 +29,12 @@ export function processBinding(
   return {
     mode: "run",
     runId,
-    ...bound.references,
-    definition: bound.manifest.artifact.definition,
+    entryId,
+    ...references,
+    definition,
     startedAt: run.createdAt,
-    skills: bound.skills,
-    ...(bound.manifest.tools && { tools: bound.manifest.tools }),
+    skills,
+    ...(tools && { tools }),
     ...(workflow && { workflow }),
     ...(stepAnswer && { stepAnswer }),
     workDir,

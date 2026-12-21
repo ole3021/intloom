@@ -83,6 +83,7 @@ export type {
   LoomInstallation,
   StoreStatus,
   LoomInputDescription,
+  LoomEntryPreview,
   LoadedLocalLoom,
   LoadedLoom,
   LoomListEntry,

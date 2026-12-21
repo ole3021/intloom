@@ -9,6 +9,7 @@ import { launchExecution } from "../executions/process/launch.ts";
 import { processBinding } from "../executions/process/host.ts";
 import { getRuntimeInfo } from "../executions/runtime-info.ts";
 import type { openBuilds } from "../installations/artifacts.ts";
+import { selectEntry } from "../installations/compiled.ts";
 import {
   validateSubmission,
   type PendingQuestion,
@@ -88,7 +89,12 @@ export async function answerWorkflowQuestion(
       async handle(operation, data) {
         if (operation === "ready")
           return {
-            ...processBinding(run, bound, context),
+            ...processBinding(
+              run,
+              selectEntry(bound, run.entryId),
+              bound.skills,
+              context,
+            ),
             validation: { step, pending, submission: answer },
           };
         if (operation === "question.validated") {

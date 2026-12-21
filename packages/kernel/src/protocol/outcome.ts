@@ -1,5 +1,7 @@
 import {
   absolutePathSchema,
+  entryIdSchema,
+  definitionKindSchema,
   type JsonValue,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
@@ -84,6 +86,10 @@ export const runResultFields = {
 export const runOutcomeSchema = z
   .strictObject({
     ...runResultFields,
+    entryId: entryIdSchema.optional(),
+    entryKind: definitionKindSchema.optional(),
+    buildId: z.string().min(1).optional(),
+    failedStep: z.string().min(1).optional(),
     workDir: absolutePathSchema,
     status: endedRunStatusSchema,
     error: loomErrorDataSchema.optional(),

@@ -1,8 +1,13 @@
-import { compiledLoomSchema, loomIdSchema } from "@intloom/loom-sdk/framework";
+import {
+  absolutePathSchema,
+  unsealedLoomSchema,
+  loomIdSchema,
+} from "@intloom/loom-sdk/framework";
 import { validRange } from "semver";
 import { z } from "zod";
 import { modelSettingsSchema } from "../protocol/settings.ts";
 import { projectProvidersSchema } from "../providers/contracts.ts";
+import { npmLoomBindingSchema } from "./contracts.ts";
 
 const versionRange = z
   .string()
@@ -11,17 +16,28 @@ const versionRange = z
   .refine((value) => validRange(value) !== null, {
     message: "Expected an npm semantic version or version range",
   });
+export const projectFileSchema = z
+  .string()
+  .regex(
+    /^file:(?!\/|[A-Za-z]:)(?=\S)[^\\\0\r\n]+$/,
+    "Expected a build directory relative to the project root, e.g. file:../notes/dist",
+  );
 export const projectConfigSchema = z.strictObject({
   models: modelSettingsSchema.optional(),
   providers: projectProvidersSchema.optional(),
   schemaVersion: z.literal("0.6"),
-  looms: z.record(loomIdSchema, versionRange),
+  looms: z.record(loomIdSchema, z.union([versionRange, projectFileSchema])),
 });
 const root = z.strictObject({ projectDir: z.string().min(1) });
-export const projectRequestSchema = z.discriminatedUnion("action", [
+export const projectRequestSchema = z.union([
   root.extend({ action: z.literal("init") }),
   root.extend({ action: z.literal("status") }),
   root.extend({ action: z.literal("remove"), name: loomIdSchema }),
+  root.extend({
+    action: z.literal("add"),
+    directory: absolutePathSchema,
+    confirm: z.boolean().optional(),
+  }),
   root.extend({
     action: z.literal("add"),
     name: loomIdSchema,
@@ -38,8 +54,9 @@ export const projectResultSchema = root.extend({
     "confirmation-required",
   ]),
   config: projectConfigSchema,
+  loom: npmLoomBindingSchema.optional(),
   existingPaths: z.array(z.string()).optional(),
-  fileOperations: compiledLoomSchema.shape.fileOperations,
+  fileOperations: unsealedLoomSchema.shape.fileOperations,
 });
 export type ProjectRequest = z.input<typeof projectRequestSchema>;
 export type ProjectResult = z.output<typeof projectResultSchema>;
