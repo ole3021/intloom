@@ -175,13 +175,13 @@ export const run = buildCommand({
       } else if (!flags.entry && effort.reasoningEffort)
         selected = await load(selected.entryId);
       if (!hasEntry(selected)) throw new Error(m.requireEntry);
-      const { loom } = selected;
-      // Admission refreshes account visibility even when the local list is stale.
+      const { loom, effectiveModels } = selected;
+      // Admission refreshes account visibility for every entry.
+      const { selectPurpose } = await import("@intloom/kernel/protocol");
       const missingModels = selected.missingModels.filter(
         (purpose) =>
-          !selected.effortPlan?.some(
-            (entry) => entry.modelPurpose === purpose && entry.catalogStatus,
-          ),
+          !effectiveModels[selectPurpose(purpose, effectiveModels)]
+            ?.catalogStatus,
       );
       if (!flags.json && missingModels.length) {
         const scope = flags.project ? ["--project", flags.project] : [];

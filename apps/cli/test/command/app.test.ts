@@ -197,7 +197,7 @@ test("human diagnostics are localized, JSON receipts stay in English and exclude
   }
 });
 
-function providerCommand(
+function kernelCommand(
   client: string,
   args: string[],
   options: { input?: string; terminal?: boolean; lang?: string } = {},
@@ -216,12 +216,7 @@ function providerCommand(
     } });`;
   const result = spawnSync(
     process.execPath,
-    [
-      `--import=data:text/javascript,${encodeURIComponent(hook)}`,
-      cli,
-      "provider",
-      ...args,
-    ],
+    [`--import=data:text/javascript,${encodeURIComponent(hook)}`, cli, ...args],
     {
       encoding: "utf8",
       input: options.input ?? "",
@@ -236,6 +231,36 @@ function providerCommand(
   assert.ifError(result.error);
   return result;
 }
+
+test("run lets admission refresh an account model required only by a different entry", () => {
+  const client = `
+    export const acquireKernel = () => ({
+      call(operation, {entryId, requestId}) {
+        if (entryId !== "read") throw Error("Unexpected entry");
+        if (operation === "loadLoom") return {
+          loom: {name: "notes", version: "1.0.0", source: "local-build"},
+          entries: [{entryId}, {entryId: "query", requiredModels: ["reasoning"]}],
+          entryId, entryKind: "code", input: {}, workDir: {source: "run"},
+          missingModels: ["reasoning"],
+          effectiveModels: {
+            reasoning: {source: "global", issue: "Model is not available", catalogStatus: "stale"}
+          }
+        };
+        if (operation === "startRun") return {runId: "accepted-run", requestId};
+        throw Error("Unexpected operation");
+      }
+    });`;
+  const result = kernelCommand(client, [
+    "run",
+    "./dist",
+    "--entry",
+    "read",
+    "--input",
+    "{}",
+  ]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /accepted-run/);
+});
 
 test("API key login delegates a pipe intact and never echoes the key in help or errors", () => {
   const input = randomUUID();
@@ -253,9 +278,9 @@ test("API key login delegates a pipe intact and never echoes the key in help or 
       if (child.status !== 0) throw Error("Incomplete input");
     }`;
   function login(...args: string[]) {
-    const result = providerCommand(
+    const result = kernelCommand(
       client,
-      ["login", "openai_api_key", "work", ...args],
+      ["provider", "login", "openai_api_key", "work", ...args],
       { input },
     );
     assert.equal((result.stdout + result.stderr).includes(input), false);
@@ -289,13 +314,14 @@ test("account discovery distinguishes an empty catalog from unloaded, stale and 
   for (const state of ["not_loaded", "synced", "stale", "error"]) {
     const refresh = state !== "not_loaded";
     const args = [
+      "provider",
       "models",
       "openai_subscription",
       state,
       ...(refresh ? ["--refresh"] : []),
     ];
     const failed = state === "error" || state === "stale";
-    const receipt = providerCommand(client, [...args, "--json"]);
+    const receipt = kernelCommand(client, [...args, "--json"]);
     assert.equal(receipt.status, failed ? 1 : 0, receipt.stdout);
     assert.equal(receipt.stderr, "");
     const { result } = JSON.parse(receipt.stdout);
@@ -306,7 +332,7 @@ test("account discovery distinguishes an empty catalog from unloaded, stale and 
       result.models,
       state === "stale" ? [{ id: "cached-model" }] : [],
     );
-    const text = providerCommand(client, args, { lang: "zh-CN" });
+    const text = kernelCommand(client, args, { lang: "zh-CN" });
     const message = failed ? text.stderr : text.stdout;
     assert.ok(
       message.includes(
@@ -318,7 +344,8 @@ test("account discovery distinguishes an empty catalog from unloaded, stale and 
     if (state === "stale") assert.match(message, /cached-model/);
     if (state !== "synced") assert.match(message, /--refresh/);
   }
-  const offline = providerCommand(client, [
+  const offline = kernelCommand(client, [
+    "provider",
     "show",
     "openai_subscription",
     "stale",
@@ -346,9 +373,9 @@ test("subscription login refreshes once and preserves a successful login if the 
         }];
       }};
     }`;
-  const args = ["login", "openai_subscription"];
+  const args = ["provider", "login", "openai_subscription"];
   for (const instance of ["synced", "error", "disconnected"]) {
-    const result = providerCommand(client, [...args, instance], {
+    const result = kernelCommand(client, [...args, instance], {
       terminal: true,
     });
     assert.equal(result.status, 0, result.stderr);
@@ -360,7 +387,7 @@ test("subscription login refreshes once and preserves a successful login if the 
     if (instance === "error") assert.match(result.stdout, /Offline/);
   }
   for (const flags of [[], ["--stdin"], ["--json"]]) {
-    const rejected = providerCommand(client, [...args, "synced", ...flags], {
+    const rejected = kernelCommand(client, [...args, "synced", ...flags], {
       terminal: flags.includes("--json"),
     });
     assert.equal(rejected.status, 2);
