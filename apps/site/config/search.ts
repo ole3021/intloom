@@ -106,17 +106,9 @@ export function indexSitePages(pages: PageIndexInfo[], catalog: LoomListing[]) {
         catalogText(item, lang),
       ]);
     } else {
-      // Rspress includes explicit Markdown IDs in snippets. Removing them
-      // shifts the starting offset of every subsequent heading.
-      const { content, toc } = page;
-      if (!content.includes(" {#")) continue;
-      page.content = content.slice(0, toc[0]?.charIndex);
-      for (const [i, section] of toc.entries()) {
-        const block = content.slice(section.charIndex, toc[i + 1]?.charIndex);
-        section.charIndex = page.content.length;
+      // Rspress strips inline code delimiters from the body but keeps them in headings.
+      for (const section of page.toc)
         section.text = section.text.replaceAll("`", "");
-        page.content += block.replace(` {#${section.id}}`, "");
-      }
       continue;
     }
     page.content = "";

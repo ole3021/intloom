@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { serve } from "@rspress/core";
@@ -15,6 +16,9 @@ before(async () => {
   browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
   });
+  console.log(
+    `Chromium ${browser.version()} · ${process.platform} ${process.arch} · Node ${process.version}`,
+  );
   preview = await serve({
     config,
     configFilePath: fileURLToPath(
@@ -30,15 +34,14 @@ after(async () => {
   await preview?.server.close();
 });
 
-async function visit(t, route, width = 1280, reducedMotion = "reduce") {
+async function newPage(t, options = {}) {
   const page = await browser.newPage({
     baseURL: `http://127.0.0.1:${preview.port}`,
-    viewport: { width, height: 844 },
-    hasTouch: width < 640,
-    isMobile: width < 640,
-    reducedMotion,
+    ...options,
   });
-  page.setDefaultTimeout(5000);
+  const diagnostics = process.env.INTLOOM_BROWSER_DIAGNOSTICS;
+  const start = performance.now();
+  const network = [];
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (msg) => {
@@ -48,10 +51,86 @@ async function visit(t, route, width = 1280, reducedMotion = "reduce") {
     )
       errors.push(msg.text());
   });
+  if (diagnostics) {
+    await page.context().tracing.start({ screenshots: true, snapshots: true });
+    page.on("response", (response) => {
+      if (!response.ok() || response.url().includes("/static/search_index."))
+        network.push([
+          Math.round(performance.now() - start),
+          new URL(response.url()).pathname,
+          response.status(),
+        ]);
+    });
+    page.on("requestfailed", (request) =>
+      network.push([
+        Math.round(performance.now() - start),
+        new URL(request.url()).pathname,
+        request.failure()?.errorText,
+      ]),
+    );
+  }
   t.after(async () => {
-    await page.close();
-    assert.deepEqual(errors, [], route);
+    try {
+      if (diagnostics && (!t.passed || errors.length)) {
+        mkdirSync(diagnostics, { recursive: true });
+        const dir = mkdtempSync(join(diagnostics, "page-"));
+        const state = await page
+          .evaluate(() => ({
+            query: document.querySelector(".site-search input")?.value,
+            busy: document
+              .querySelector(".site-search [role=listbox]")
+              ?.getAttribute("aria-busy"),
+            status: document.querySelector(".site-search [role=status]")
+              ?.textContent,
+            results: Array.from(
+              document.querySelectorAll(".site-search [role=option]"),
+              (a) => a.getAttribute("href"),
+            ),
+            viewport: [innerWidth, innerHeight],
+          }))
+          .catch(() => null);
+        writeFileSync(
+          join(dir, "state.json"),
+          JSON.stringify(
+            {
+              test: t.fullName,
+              url: new URL(page.url()).pathname,
+              browser: browser.version(),
+              elapsedMs: Math.round(performance.now() - start),
+              node: process.version,
+              platform: process.platform,
+              errors,
+              network,
+              state,
+            },
+            null,
+            2,
+          ),
+        );
+        const files = await Promise.allSettled([
+          page.screenshot({ path: join(dir, "page.png"), timeout: 3000 }),
+          page.context().tracing.stop({ path: join(dir, "trace.zip") }),
+        ]);
+        for (const file of files)
+          if (file.status === "rejected")
+            t.diagnostic(`Capture failed: ${file.reason}`);
+      }
+      assert.deepEqual(errors, [], page.url());
+    } finally {
+      await page.close();
+    }
   });
+  return { page, errors };
+}
+
+async function visit(t, route, width = 1280, reducedMotion = "reduce") {
+  const { page } = await newPage(t, {
+    viewport: { width, height: 844 },
+    hasTouch: width < 640,
+    isMobile: width < 640,
+    reducedMotion,
+  });
+  page.setDefaultTimeout(5000);
   await page.goto(route);
   // The static markup is visible before keyboard handlers are attached.
   await page.waitForFunction(
@@ -123,6 +202,13 @@ test("search opens the matching guide section and language changes keep its anch
   await page.locator(".rp-search-button").click();
   await page.getByRole("combobox").fill("输入昵称，启动任务");
   const path = "/docs/guide/quick-start#start";
+  await page.locator(`[role=option][href="/zh${path}"]`).waitFor();
+  assert.equal(
+    await page
+      .locator('[role=option][href="/zh/docs/guide/quick-start#install"]')
+      .count(),
+    0,
+  );
   await page.locator(`[role=option][href="/zh${path}"]`).click();
   await page.waitForURL(`/zh${path}`);
   await page.locator(".rspress-doc h2#start").waitFor();
@@ -133,6 +219,62 @@ test("search opens the matching guide section and language changes keep its anch
     await page.evaluate(() => document.documentElement.scrollWidth),
     390,
   );
+});
+
+test("the first query survives a delayed index and only the latest text is used", async (t) => {
+  const page = await visit(t, "/docs/");
+  const release = Promise.withResolvers();
+  t.after(() => release.resolve());
+  const requested = page.waitForRequest("**/static/search_index.en.*.json");
+  await page.route("**/static/search_index.en.*.json", async (request) => {
+    await release.promise;
+    await request.continue();
+  });
+  await page.locator(".rp-search-button").click();
+  await requested;
+  const input = page.getByRole("combobox");
+  await input.fill("runId");
+  await input.fill("Enter a Nickname and Start a Run");
+  await page.getByText("Searching…", { exact: true }).waitFor();
+  release.resolve();
+  await page
+    .locator('[role=option][href="/docs/guide/quick-start#start"]')
+    .waitFor();
+  assert.deepEqual(
+    await page
+      .getByRole("option")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+    ["/docs/guide/quick-start#start"],
+  );
+});
+
+test("an unavailable index offers a retry without losing the query", async (t) => {
+  const { page, errors } = await newPage(t);
+  await page.route(
+    "**/static/search_index.zh.*.json",
+    (route) => route.fulfill({ status: 404 }),
+    { times: 1 },
+  );
+  await page.goto("/zh/docs/");
+  await page.waitForFunction(
+    () => document.querySelector(".rp-search-button__hotkey span")?.textContent,
+  );
+  await page.locator(".rp-search-button").click();
+  await page.getByRole("combobox").fill("输入昵称，启动任务");
+  await page.getByText("无法加载搜索索引").waitFor();
+  assert.ok(
+    errors.some((text) => text.startsWith("Failed to fetch search index")),
+  );
+  for (const message of errors.splice(0)) {
+    assert.match(
+      message,
+      /^(Failed to fetch search index|Failed to load resource: .*404|Response)/,
+    );
+  }
+  await page.getByRole("button", { name: "重试" }).click();
+  await page
+    .locator('[role=option][href="/zh/docs/guide/quick-start#start"]')
+    .waitFor();
 });
 
 test("documentation diagrams follow language and available reading width", async (t) => {
@@ -175,8 +317,7 @@ test("documentation diagrams follow language and available reading width", async
 });
 
 test("SVG labels fit their canvases and nodes in both languages", async (t) => {
-  const page = await browser.newPage();
-  t.after(() => page.close());
+  const { page } = await newPage(t);
   for (const { lang, files } of diagrams()) {
     for (const { filename } of files) {
       const path = `${lang === "zh" ? "/zh" : ""}/docs/diagrams/${filename}`;

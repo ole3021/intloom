@@ -1,18 +1,44 @@
 import { useSiteLanguage } from "../site.ts";
+import { PageSearcher } from "@rspress/core/dist/theme/components/Search/logic/search.js";
+import { usePage, useSite } from "@rspress/core/runtime";
 import {
   type DefaultMatchResultItem,
   Link,
-  useFullTextSearch,
 } from "@rspress/core/theme-original";
 import { IconSearch, IconX } from "@tabler/icons-react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export function SiteSearch({ label }: { label: string }) {
   const zh = useSiteLanguage() === "zh";
+  const { page } = usePage();
+  const { site } = useSite();
+  const [index, setIndex] = useState<PageSearcher | "error">();
   const [metaKey, setMetaKey] = useState("");
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  // The theme hook hides initialization errors. Keep the ready index across
+  // dialog opens, and allow a failed download to be retried with the same query.
+  useEffect(() => {
+    if (!open || index) return;
+    const searcher = new PageSearcher({
+      ...site.search,
+      currentLang: page.lang,
+      currentVersion: page.version,
+    });
+    let active = true;
+    searcher.init().then(
+      () => {
+        if (active) setIndex(searcher);
+      },
+      () => {
+        if (active) setIndex("error");
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [open, index, page.lang, page.version, site.search]);
   useEffect(() => {
     setMetaKey(/Mac|iPhone|iPod|iPad/i.test(navigator.platform) ? "⌘" : "Ctrl");
     function handleKey(event: KeyboardEvent) {
@@ -74,15 +100,31 @@ export function SiteSearch({ label }: { label: string }) {
         }}
         onClose={() => setOpen(false)}
       >
-        {open && <SearchPanel zh={zh} close={() => dialog.current?.close()} />}
+        {open && (
+          <SearchPanel
+            zh={zh}
+            index={index}
+            retry={() => setIndex(undefined)}
+            close={() => dialog.current?.close()}
+          />
+        )}
       </dialog>
     </>
   );
 }
 
-function SearchPanel({ zh, close }: { zh: boolean; close: () => void }) {
+function SearchPanel({
+  zh,
+  index,
+  retry,
+  close,
+}: {
+  zh: boolean;
+  index: PageSearcher | "error" | undefined;
+  retry: () => void;
+  close: () => void;
+}) {
   const [query, setQuery] = useState("");
-  const { initialized, search } = useFullTextSearch();
   const [results, setResults] = useState<
     DefaultMatchResultItem[] | null | "error"
   >(null);
@@ -90,24 +132,21 @@ function SearchPanel({ zh, close }: { zh: boolean; close: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const selected = useRef<HTMLAnchorElement>(null);
   useEffect(() => input.current?.focus(), []);
-  const lookup = useEffectEvent(async (text: string) => {
-    const groups = await search(text);
-    const matches = groups.flatMap((group) =>
-      group.renderType === "default" ? group.result : [],
-    );
-    const unique = new Map<string, DefaultMatchResultItem>();
-    for (const item of matches) {
-      if (!unique.has(item.link)) unique.set(item.link, item);
-    }
-    return [...unique.values()];
-  });
   useEffect(() => {
-    if (!initialized || !query.trim()) return;
+    if (!index || index === "error" || !query.trim()) return;
     let active = true;
     const timeout = window.setTimeout(() => {
-      lookup(query.trim()).then(
-        (items) => {
-          if (active) setResults(items);
+      index.match(query.trim()).then(
+        (groups) => {
+          if (!active) return;
+          const unique = new Map<string, DefaultMatchResultItem>();
+          for (const group of groups) {
+            if (group.renderType !== "default") continue;
+            for (const item of group.result) {
+              if (!unique.has(item.link)) unique.set(item.link, item);
+            }
+          }
+          setResults([...unique.values()]);
         },
         () => {
           if (active) setResults("error");
@@ -118,10 +157,12 @@ function SearchPanel({ zh, close }: { zh: boolean; close: () => void }) {
       active = false;
       window.clearTimeout(timeout);
     };
-  }, [initialized, query]);
+  }, [index, query]);
   const items = Array.isArray(results) ? results : [];
   let status = "";
-  if (query.trim()) {
+  if (index === "error") {
+    status = zh ? "无法加载搜索索引" : "Could not load the search index.";
+  } else if (query.trim()) {
     if (results === null) status = zh ? "正在搜索…" : "Searching…";
     else if (results === "error")
       status = zh ? "搜索失败，请重试" : "Search failed. Try again.";
@@ -182,6 +223,17 @@ function SearchPanel({ zh, close }: { zh: boolean; close: () => void }) {
         >
           <IconX size={18} aria-hidden="true" />
         </button>
+        {index === "error" && (
+          <button
+            type="button"
+            onClick={() => {
+              input.current?.focus();
+              retry();
+            }}
+          >
+            {zh ? "重试" : "Retry"}
+          </button>
+        )}
       </div>
       <p role="status" className={items.length ? "sr-only" : "search-status"}>
         {status}
@@ -189,6 +241,10 @@ function SearchPanel({ zh, close }: { zh: boolean; close: () => void }) {
       <div
         id="site-search-results"
         role="listbox"
+        aria-busy={
+          index === undefined ||
+          (!!query.trim() && index !== "error" && results === null)
+        }
         aria-label={zh ? "搜索结果" : "Search results"}
         hidden={!items.length}
       >

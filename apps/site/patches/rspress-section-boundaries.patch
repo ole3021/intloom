@@ -1,0 +1,16 @@
+diff --git a/dist/theme/components/Search/logic/search.js b/dist/theme/components/Search/logic/search.js
+--- a/dist/theme/components/Search/logic/search.js
++++ b/dist/theme/components/Search/logic/search.js
+@@ -109,10 +109,10 @@ class PageSearcher {
+         const headersIndex = toc.map((h)=>h.charIndex);
+         const getCurrentHeader = (currentIndex)=>{
+             const currentHeaderIndex = headersIndex.findIndex((hIndex, position)=>{
+-                if (!(position < toc.length - 1)) return hIndex < currentIndex;
++                if (!(position < toc.length - 1)) return hIndex <= currentIndex;
+                 else {
+                     const next = headersIndex[position + 1];
+-                    if (hIndex <= currentIndex && next >= currentIndex) return true;
++                    if (hIndex <= currentIndex && next > currentIndex) return true;
+                 }
+                 return false;
+             });

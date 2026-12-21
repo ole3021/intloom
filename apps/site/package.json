@@ -13,7 +13,7 @@
     "test:browser": "bun run build && node --test test/browser/*.test.mjs"
   },
   "dependencies": {
-    "@rspress/core": "2.0.21",
+    "@rspress/core": "2.0.22",
     "@tabler/icons-react": "3.54.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"

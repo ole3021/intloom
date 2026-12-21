@@ -38,7 +38,10 @@ export function SiteHeader() {
           {zh ? "文档" : "docs"}
         </TerminalLink>
       </nav>
-      <SiteSearch label={zh ? "搜索" : "Search"} />
+      <SiteSearch
+        key={`${page.lang}:${page.version}`}
+        label={zh ? "搜索" : "Search"}
+      />
       <LanguageSwitch />
       <TerminalLink href="https://github.com/ole3021/intloom">
         GitHub
