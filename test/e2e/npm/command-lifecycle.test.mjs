@@ -216,6 +216,7 @@ test("installed command CLI lifecycle", async (t) => {
         "runs",
         "state",
         "answer",
+        "wait",
         "history",
         "result",
         "cancel",
@@ -306,7 +307,7 @@ test("installed command CLI lifecycle", async (t) => {
         ["runs", "--status", "waiting", "--json"],
         ["result", unknown, "--value", "--files", "--json"],
         ["dev", "unknown"],
-        ["dev", "init"],
+        ["dev", "init", ".", "extra"],
         ["help", "run", "--", "oops"],
         ["run", "./missing", "--input", "{}", "--input-file", "-", "--json"],
         ["run", "--project", ".", "./missing", "--json"],
@@ -547,7 +548,7 @@ test("installed command CLI lifecycle", async (t) => {
         "--global-modules-dir",
         modules,
       ]).result;
-      assert.equal(first.protocolVersion, "0.15");
+      assert.equal(first.protocolVersion, "0.16");
       assert.equal(
         call(["kernel", "start"]).result.instanceId,
         first.instanceId,
@@ -1059,7 +1060,7 @@ test("installed command CLI lifecycle", async (t) => {
         assert.equal(call(["resume", runId], 1).error.type, "load");
         assert.deepEqual(call(["history", runId]).result.entries, entries);
         const replacement = call(["kernel", "status"]).result;
-        assert.equal(replacement.protocolVersion, "0.15");
+        assert.equal(replacement.protocolVersion, "0.16");
         const oldStop = spawnSync(
           process.execPath,
           [

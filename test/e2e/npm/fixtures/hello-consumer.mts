@@ -72,7 +72,7 @@ export async function readOutcome(
   client: KernelClient,
   runId: string,
 ): Promise<RunOutcomeRead> {
-  const supported: "0.15" = kernelProtocolVersion;
+  const supported: "0.16" = kernelProtocolVersion;
   const connected: typeof supported = client.info.protocolVersion;
   void connected;
   const state = await client.call("state", { runId });
@@ -120,6 +120,7 @@ export async function consume(runtime: KernelServer) {
   // @ts-expect-error A subscription must resume from a snapshot cursor.
   runtime.subscribeRunState("id", {});
   const { loom, input } = await runtime.loadLoom({ directory: "./build" });
+  if (!input) throw new Error("Expected a single Loom entry");
   // @ts-expect-error Hosts load an existing package; they cannot register a copy.
   void runtime.registerInstallation;
   // @ts-expect-error The host has no catalog of package copies.

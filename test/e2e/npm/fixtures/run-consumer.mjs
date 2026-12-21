@@ -9,11 +9,19 @@ import { modelOverrides, modelResponse } from "./offline-model.mjs";
 import { meetingReplies, source as meetingSource } from "./example-data.mjs";
 import { assertEntryRecords } from "./entry-records.mjs";
 import projectEntry from "@intloom-fixture/project-loom";
+import * as notes from "@intloom-fixture/notes";
+import notesManifest from "@intloom-fixture/notes/loom.json" with {
+  type: "json",
+};
 import projectManifest from "@intloom-fixture/project-loom/loom.json" with {
   type: "json",
 };
 
 const root = await realpath(process.cwd());
+assert.equal(notesManifest.artifact.formatVersion, 3);
+assert.deepEqual(Object.keys(notes), ["approve", "query", "read", "save"]);
+assert.equal(notes.save.inputSchema.parse({ note: " test " }).note, "test");
+assert.equal(notes.query.kind, "agent");
 assert.equal(projectEntry.kind, projectManifest.entry.kind);
 await assert.rejects(import("@intloom-fixture/project-loom/src/adapt.js"), {
   code: "ERR_PACKAGE_PATH_NOT_EXPORTED",
@@ -77,6 +85,7 @@ try {
       "runId",
       "loom",
       "displayName",
+      "entryId",
       "entryKind",
       "phase",
       "createdAt",
@@ -330,6 +339,7 @@ const projectLoom = "@intloom-fixture/project-loom";
 const fallbackRoot = join(root, "global-use");
 await mkdir(fallbackRoot);
 const projectKernel = await startServer({
+  modelOverrides: { reasoning: modelOverrides.default },
   dataDir: join(root, "project-data"),
   globalModulesDir: join(root, "node_modules"),
 });
@@ -340,6 +350,23 @@ try {
     )?.usage,
     "project",
   );
+  const name = notesManifest.package.name;
+  await projectKernel.project({ action: "init", projectDir: root });
+  const { loom: notesLoom } = await projectKernel.project({
+    action: "add",
+    projectDir: root,
+    name,
+    range: "0.1.0",
+  });
+  assert.equal(notesLoom.source, "npm-project");
+  const note = await projectKernel.startRun({
+    loom: notesLoom,
+    entryId: "save",
+    input: { note: "test" },
+  });
+  const saved = await projectKernel.waitRun(note.runId);
+  assert.deepEqual(saved.value, ["save", "test"], JSON.stringify(saved));
+  assert.equal(saved.outputs.status, "ready");
   for (const [projectDir, source] of [
     [root, "npm-project"],
     [fallbackRoot, "npm-global"],

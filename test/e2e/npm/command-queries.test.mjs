@@ -1,14 +1,62 @@
 // biome-ignore-all lint/suspicious/noUndeclaredEnvVars: Runs independently against packaged CLI archives.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync, renameSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { built, consumer } from "./fixtures/command/consumer.mjs";
 
 test("installed Run commands: text handoffs and selective JSON reads", async (t) => {
   const installation = consumer(t);
   const { author, instance, raw } = installation;
+  await t.test(
+    "timeout and SIGINT detach a waiter without changing the Run",
+    (t) => {
+      const { call, submit } = instance(t, "wait");
+      const missing = randomUUID();
+      assert.deepEqual(call(["wait", missing], 1).result, {
+        status: "not-found",
+        reason: "not-found",
+        runId: missing,
+      });
+      const slow = built(
+        author,
+        "slow",
+        "code",
+        `export default {kind:"code",async fn(){
+      await new Promise(resolve=>setTimeout(resolve,60000));
+    }};`,
+      );
+      const runId = submit(slow);
+      assert.deepEqual(call(["wait", runId, "--timeout", "1"], 3).result, {
+        status: "not-ready",
+        reason: "timeout",
+        runId,
+      });
+      const probe = join(installation.scratch, "interrupt-observer.mjs");
+      writeFileSync(
+        probe,
+        `
+      const request = globalThis.fetch;
+      globalThis.fetch = async (url,options)=>{
+        const response=await request(url,options);
+        if(new URL(url).pathname.endsWith("/events")) process.kill(process.pid,"SIGINT");
+        return response;
+      };`,
+      );
+      const interrupted = call(["wait", runId, "--timeout", "10"], 130, {
+        env: { NODE_OPTIONS: `--import=${pathToFileURL(probe).href}` },
+      });
+      assert.equal(interrupted.error.message, "Interrupted (SIGINT)");
+      assert.equal(
+        call(["state", runId]).result.snapshot.state.status.kind,
+        "open",
+      );
+      call(["cancel", runId]);
+      assert.equal(call(["wait", runId], 1).result.reason, "cancelled");
+    },
+  );
   await t.test(
     "usage errors do not contact a Kernel or echo raw arguments",
     () => {
@@ -100,6 +148,10 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
       assert.equal(current.runId, a);
       assert.equal(current.questions[0].questionId, q);
       assert.equal(current.questions[0].status, "deferred");
+      const waiting = call(["wait", a], 3).result;
+      assert.equal(waiting.reason, "question");
+      assert.deepEqual(waiting.questions, current.questions);
+      assert.match(text("wait", a).stderr, /Railway.*rail/);
       assert.equal(current.questions[0].draft, undefined);
       assert.equal(current.exes, undefined);
       assert.equal(current.recordedQuestions, undefined);
@@ -123,13 +175,21 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
       assert.match(text("result", a).stderr, /已取消/);
       assert.match(text("cancel", a).stdout, /已结束/);
       call(["answer", q2, "rail"]);
-      outcome(b);
+      const complete = call(["wait", b]).result;
+      assert.deepEqual(complete, {
+        status: "ready",
+        reason: "completed",
+        outcome: outcome(b),
+      });
       assert.equal(
         call(["state", b, "--questions"]).result.snapshot.state.questions
           .length,
         0,
       );
-      assert.match(text("state", b).stdout, /已完成.*\n查看结果/);
+      assert.match(
+        text("state", b).stdout,
+        /已完成.*入口 main[\s\S]+构建 ID +[\da-f]{64}\n查看结果/,
+      );
       assert.deepEqual(
         call([
           "runs",

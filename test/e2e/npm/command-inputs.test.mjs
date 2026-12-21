@@ -2,11 +2,20 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { basename, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { built, consumer } from "./fixtures/command/consumer.mjs";
+import { built, consumer, readJson } from "./fixtures/command/consumer.mjs";
+import { toolbox, writeToolbox } from "./fixtures/toolbox.mjs";
 
 test("installed run and answer inputs", async (t) => {
   const installation = consumer(t);
@@ -97,6 +106,238 @@ test("installed run and answer inputs", async (t) => {
       });
     }};
   `,
+  );
+  await t.test(
+    "build and select entries from an existing project repository, then resume the pinned build",
+    async (t) => {
+      const { author, scratch, raw, json } = installation;
+      const { call, dataDir } = installation.instance(t, "named");
+      const cwd = join(author, "notes");
+      const project = join(scratch, "playground");
+      const scoped = ["--project", project];
+      mkdirSync(project);
+      mkdirSync(cwd);
+      mkdirSync(join(cwd, ".git"));
+      writeFileSync(join(cwd, "LICENSE"), "existing license");
+      writeFileSync(join(cwd, "README.md"), "existing readme");
+      const init = json(
+        ["dev", "init", "--name", toolbox, "--project", "--json"],
+        0,
+        { cwd },
+      );
+      assert.deepEqual(init.result, { name: toolbox, usage: "project" });
+      assert.equal(
+        readFileSync(join(cwd, "README.md"), "utf8"),
+        "existing readme",
+      );
+      assert.equal(
+        readFileSync(join(cwd, "LICENSE"), "utf8"),
+        "existing license",
+      );
+      assert.equal(existsSync(join(cwd, "node_modules")), false);
+      assert.match(
+        readFileSync(join(cwd, "loom.yaml"), "utf8"),
+        /usage: project/,
+      );
+      assert.match(
+        json(["dev", "init", ".", "--json"], 1, { cwd }).error.message,
+        /main.ts/,
+      );
+      writeToolbox(cwd);
+      assert.equal(
+        json(["dev", "check", "--json"], 0, { cwd }).result.passed,
+        true,
+      );
+      const build = () =>
+        json(["dev", "build", "--json"], 0, { cwd }).result.loomJson.artifact
+          .buildId;
+      const first = build();
+      const ids = ["read", "save", "query", "approve"];
+      const info = call(["loom", "info", "./dist"], 0, { cwd }).result;
+      assert.equal(info.usage, "project");
+      assert.equal(info.store, undefined);
+      assert.equal(info.loom.buildId, first);
+      assert.deepEqual(info.requiredModels, ["reasoning"]);
+      assert.deepEqual(
+        info.entries.map((item) => item.entryId),
+        ids,
+      );
+      assert.equal(info.input, undefined);
+      assert.equal(info.entries[1].output.note.path, "note.md");
+      assert.equal(
+        call(["loom", "info", "./dist", "--entry", "save", "--inputs"], 0, {
+          cwd,
+        }).result.input.display.fields.note.label,
+        "New note",
+      );
+      const english = raw(["loom", "info", "./dist", "--data-dir", dataDir], {
+        cwd,
+        env: { INTLOOM_CLI_LANG: "en" },
+      });
+      assert.match(
+        english.stdout,
+        /Save note \(save\)[\s\S]+reasoning[\s\S]+Static preview/,
+      );
+      assert.equal(existsSync(join(project, "intloom.json")), false);
+      call(["run", "./dist", "--entry", "read"], 1, { cwd });
+      call(["init", project]);
+      const added = call(["project", "add", "./dist", ...scoped], 0, {
+        cwd,
+      }).result;
+      const reference = "file:../author/notes/dist";
+      assert.equal(added.config.looms[toolbox], reference);
+      assert.equal(added.loom.source, "project-file");
+      assert.equal(added.loom.directory, join(cwd, "dist"));
+      assert.equal(
+        call(["project", "add", toolbox, ...scoped]).result.config.looms[
+          toolbox
+        ],
+        reference,
+      );
+      assert.deepEqual(
+        call(["project", "status", ...scoped], 1).result.looms[0].info
+          .missingModels,
+        ["reasoning"],
+      );
+      const run = ["run", "--package", toolbox, ...scoped];
+      for (const [args, reason] of [
+        [run, "entry-required"],
+        [[...run, "--entry", "unknown"], "unknown-entry"],
+        [
+          ["loom", "info", toolbox, ...scoped, "--entry", "missing"],
+          "unknown-entry",
+        ],
+      ]) {
+        const error = call(args, 2).error;
+        assert.equal(error.code, "USAGE_ERROR");
+        assert.deepEqual(error.details, { reason, entries: ids });
+      }
+      const pipe = raw([...run, "--data-dir", dataDir, "--input-file", "-"], {
+        input: "{}",
+      });
+      assert.equal(pipe.status, 2);
+      assert.match(pipe.stderr, /--entry ID.*read.*save.*query.*approve/);
+      assert.match(
+        call([...run, "--entry", "read"], 1).error.message,
+        /Missing model configuration: reasoning/,
+      );
+      assert.deepEqual(call(["runs"]).result.entries, []);
+
+      const server = createServer();
+      server.listen(0, "127.0.0.1");
+      await once(server, "listening");
+      t.after(() => server.close());
+      const type = "openai_compatible";
+      call([
+        "provider",
+        "add",
+        type,
+        "--id",
+        "test",
+        "--base-url",
+        `http://127.0.0.1:${server.address().port}/v1`,
+        "--protocol",
+        "responses",
+        "--auth-method",
+        "none",
+        "--model",
+        "test-model",
+      ]);
+      call(["config", "model", "reasoning", type, "test", "test-model"]);
+      const launches = [...run, "--data-dir", dataDir];
+      assert.equal(tty(launches, [null]).code, 130);
+      assert.deepEqual(call(["runs"]).result.entries, []);
+      const selected = tty(launches, [[down], "coffee"]);
+      const savedId = submitted(selected);
+      assert.match(selected.stderr, /Save note.*save[\s\S]+New note/);
+      const wait = (id) => call(["wait", id, "--timeout", "20"]).result.outcome;
+      const saved = wait(savedId);
+      assert.deepEqual(saved.value, ["save", "coffee"]);
+      assert.equal(saved.outputs.status, "ready");
+      assert.equal(saved.files[0].path, join(project, "note.md"));
+      const submit = (id, ...args) => {
+        const result = call([...run, "--entry", id, ...args]);
+        assert.equal(result.entryId, id);
+        return result.runId;
+      };
+      assert.deepEqual(wait(submit("read")).value, [
+        "read",
+        { note: "coffee" },
+        1,
+      ]);
+      const query = submit("query", "--prompt", "Review");
+      const [request, response] = await once(server, "request", {
+        signal: AbortSignal.timeout(15000),
+      });
+      let body = "";
+      for await (const chunk of request) body += chunk;
+      response.setHeader("content-type", "application/json");
+      response.end(
+        JSON.stringify({
+          model: "test-model",
+          status: "completed",
+          output: [
+            {
+              type: "message",
+              content: [{ type: "output_text", text: "Reviewed" }],
+            },
+          ],
+        }),
+      );
+      assert.match(body, /Selected query/);
+      assert.equal(wait(query).value, "Reviewed");
+      const approval = submit("approve");
+      const pending = call(["wait", approval], 3).result;
+      assert.equal(pending.reason, "question");
+      assert.equal(pending.entryId, "approve");
+      const question = pending.questions[0].questionId;
+      call(["kernel", "stop"]);
+      writeToolbox(cwd, 2);
+      const second = build();
+      assert.notEqual(second, first);
+      const next = wait(submit("read"));
+      assert.deepEqual(next.value, ["read", { note: "coffee" }, 2]);
+      assert.equal(next.buildId, second);
+      assert.deepEqual(
+        call(["runs", "--loom", toolbox, "--entry", "save"]).result.entries.map(
+          (row) => row.runId,
+        ),
+        [savedId],
+      );
+      assert.equal(
+        call(["state", savedId]).result.snapshot.state.entryName,
+        "Save note",
+      );
+      const created = call(["history", savedId]).result.entries[0];
+      assert.equal(created.entryId, "save");
+      assert.equal(
+        call(["history", savedId, "--entry", String(created.historyId)]).result
+          .entry.data.entryId,
+        "save",
+      );
+      renameSync(join(cwd, "dist"), join(cwd, "moved"));
+      assert.equal(
+        call(["project", "status", ...scoped], 1).result.looms[0].ready,
+        false,
+      );
+      assert.equal(
+        call([...run, "--entry", "read"], 1).error.details.source,
+        "project-file",
+      );
+      assert.equal(call(["answer", question, "ada"]).result.status, "accepted");
+      const previous = wait(approval);
+      assert.equal(previous.buildId, first);
+      assert.deepEqual(previous.value, ["approve", "ADA", 1]);
+      assert.equal(
+        readJson(join(project, "intloom.json")).looms[toolbox],
+        reference,
+      );
+      call(["project", "remove", toolbox, ...scoped]);
+      assert.deepEqual(readJson(join(project, "intloom.json")).looms, {});
+      assert.equal(readFileSync(join(project, "note.md"), "utf8"), "coffee");
+      for (const file of ["package.json", "node_modules", "package-lock.json"])
+        assert.equal(existsSync(join(project, file)), false);
+    },
   );
   await t.test(
     "project path review defaults to declining and only enables on confirmation",
