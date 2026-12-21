@@ -242,7 +242,17 @@ jobs:
       - run: bun run --cwd apps/site test
       - name: Run browser tests against the same build
         working-directory: apps/site
+        env:
+          INTLOOM_BROWSER_DIAGNOSTICS: ${{ runner.temp }}/browser-diagnostics
         run: CHROMIUM_EXECUTABLE_PATH="$(command -v google-chrome)" node --test test/browser/*.test.mjs
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-diagnostics
+          path: ${{ runner.temp }}/browser-diagnostics
+          if-no-files-found: ignore
+          retention-days: 5
+          overwrite: true
       - uses: actions/upload-artifact@v7
         if: github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository
         with:

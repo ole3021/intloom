@@ -18,6 +18,8 @@ bun run --cwd apps/site preview
 - **Loom catalog** — `data/looms.yaml` defines the components used by each listing, its model requirement, input, output and guide. List each component type once, including Skills and Code tools. At build time `config/catalog.ts` reads `examples/<id>/package.json` and requires an `@intloom/` name and `private: false`. The URL stores the query in `q` and the open entry in the fragment.
 - **Search** — `config/search.ts` maps the custom pages to Rspress index entries in each language. Keep section IDs stable across languages. The catalog search and site index use the same descriptions from `content/catalog.ts`. Add new data files to `indexInputs` in `rspress.config.ts` so cached builds update the search index URL.
 
+The search dialog initializes Rspress `PageSearcher` directly to report download errors and let readers retry. The Bun patch in `patches/` assigns a match at a section boundary to the new heading. When upgrading Rspress, check the deep imports and run the search and browser tests without the patch first. Remove it when the upstream implementation passes the exact-heading checks.
+
 ## Documentation
 
 `config/outline.ts` defines eight chapters and the reading order for both languages. Each chapter links directly to articles. In long chapters, `{ topicStart: "cli/commands/basics" }` adds space above a link. Entries are relative to `docs/` without the `.md` extension. `README` opens at `/docs/`. The sidebar uses the first heading as the link label, or “Overview” when it matches the chapter title. `config/docs.ts` rejects missing, duplicate or unlisted articles. Authoring and maintenance documents and the CLI, example and package READMEs keep their URLs and share a separate sidebar.
@@ -52,6 +54,8 @@ bun run --cwd apps/site test:browser
 ```
 
 The browser suite covers search, keyboard focus, language changes, chapter toggles and article navigation, catalog history, mobile navigation, motion preferences and clipboard behavior. It checks the downloaded files against `dist/` in both languages. It simulates clipboard responses and never runs the commands shown on the site.
+
+Set `INTLOOM_BROWSER_DIAGNOSTICS` to an absolute directory to capture failed pages. CI keeps the separate `browser-diagnostics` artifact for five days. Each failed page includes search state, network paths and timings, a screenshot and a Playwright trace. Traces include local page content and requests. Use only public fixtures and review captures before sharing them.
 
 ## Deployment
 
