@@ -21,7 +21,7 @@ Check `context.signal.throwIfAborted()` before starting expensive work. Pass the
 
 ## Make a Step Safe to Retry {#retry}
 
-Consider a process interruption after `fs.save` succeeds but before the save step commits. The file receipt can survive even though executing the step again may create another file.
+Consider a process interruption after `fs.write` with `deliver: true` succeeds but before the save step commits. The file receipt can survive even though executing the step again may create another file.
 
 Decide whether repeated external effects are acceptable. If an external service supports idempotency keys, combine `runId`, `stepName`, and a business operation identifier to identify the same write. A retry gets a new `exeId`, so it can't serve as that key on its own.
 

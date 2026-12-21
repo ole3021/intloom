@@ -1,5 +1,5 @@
 import type { KernelServer } from "@intloom/kernel/diagnostics";
-import type hello from "@intloom/hello-loom";
+import hello from "@intloom/hello-loom";
 import type greeting from "@intloom-fixture/greeting";
 import * as kernel from "@intloom/kernel";
 import { helloInputSchema } from "@intloom/hello-loom";
@@ -12,6 +12,7 @@ import {
 import { agent } from "@intloom/loom-sdk";
 import type { KernelClient } from "@intloom/kernel/client";
 import type {
+  CheckedEntry,
   CodeContext,
   ExecInput,
   ExecOutput,
@@ -49,6 +50,8 @@ export async function previewEffort(client: KernelClient, directory: string) {
   return effortPlan?.map((entry) => entry.effective.value);
 }
 
+const entry: CheckedEntry<typeof hello> = hello;
+void entry;
 const parsed: ExecInput<typeof hello.exec> = helloInputSchema.parse({
   nickname: " Ada ",
 });
@@ -69,7 +72,7 @@ export async function readOutcome(
   client: KernelClient,
   runId: string,
 ): Promise<RunOutcomeRead> {
-  const supported: "0.14" = kernelProtocolVersion;
+  const supported: "0.15" = kernelProtocolVersion;
   const connected: typeof supported = client.info.protocolVersion;
   void connected;
   const state = await client.call("state", { runId });

@@ -50,11 +50,11 @@ async function fixture(t) {
   const pkg = JSON.parse(
     await readFile(join(kernelRoot, "package.json"), "utf8"),
   );
-  await writeJson(join(next, "package.json"), { ...pkg, version: "0.7.1" });
+  await writeJson(join(next, "package.json"), { ...pkg, version: "0.7.2" });
   const protocol = join(next, "dist/protocol/service.js");
   await writeFile(
     protocol,
-    (await readFile(protocol, "utf8")).replace('"0.14"', '"0.15"'),
+    (await readFile(protocol, "utf8")).replace('"0.15"', '"0.16"'),
   );
   const candidate = await import(
     pathToFileURL(join(next, "dist/client/index.js"))
@@ -157,7 +157,7 @@ test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and
     body: JSON.stringify({
       upgradeId: randomUUID(),
       target: {
-        kernelVersion: "0.7.1",
+        kernelVersion: "0.7.2",
         runtimeId: old.info.runtimeId,
         buildId: old.info.buildId,
       },
@@ -182,7 +182,7 @@ test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and
   });
   assert.equal(prompts, 1);
   const { upgrade, runtimeId, protocolVersion } = current.info;
-  assert.equal(protocolVersion, "0.15");
+  assert.equal(protocolVersion, "0.16");
   assert.notEqual(runtimeId, old.info.runtimeId);
   assert.deepEqual(upgrade.resumed, [active.runId]);
   assert.equal(upgrade.paused[0].runId, env.runId);
@@ -202,8 +202,8 @@ test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and
     "kernel/dist/executions/process/runner.js",
   );
   assert.deepEqual((await result(current, active)).value, [
-    "0.7.0",
     "0.7.1",
+    "0.7.2",
     entry,
   ]);
   const history = (await current.call("history", active)).entries;
@@ -218,8 +218,8 @@ test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and
       (e) => e.phase === "paused" && e.pause?.upgradeId === upgrade.upgradeId,
     ),
   );
-  await assert.rejects(probeKernel(options), /protocol 0.15/);
-  await assert.rejects(acquireKernel(options), /protocol 0.15/);
+  await assert.rejects(probeKernel(options), /protocol 0.16/);
+  await assert.rejects(acquireKernel(options), /protocol 0.16/);
   assert.equal(
     (await discoverKernel(options)).instanceId,
     current.info.instanceId,
@@ -240,8 +240,8 @@ test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and
   await rm(next, { recursive: true });
   await restarted.call("resume", { ...env, env: { PRIVATE: "replacement" } });
   assert.deepEqual((await result(restarted, env)).value, [
-    "0.7.0",
     "0.7.1",
+    "0.7.2",
     entry,
   ]);
   await restarted.call("cancel", paused);
@@ -256,7 +256,7 @@ test("a failed activation restarts the pinned previous runtime and continues onl
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
   try {
     db.exec(`CREATE TRIGGER block_release BEFORE UPDATE OF release ON runtime_release
-      WHEN json_extract(NEW.release,'$.kernelVersion')='0.7.1' BEGIN SELECT RAISE(ABORT,'disk fault'); END`);
+      WHEN json_extract(NEW.release,'$.kernelVersion')='0.7.2' BEGIN SELECT RAISE(ABORT,'disk fault'); END`);
     await assert.rejects(
       candidate.acquireKernel({ dataDir, confirmUpgrade: () => true }),
       (e) => e.details?.reason === "upgrade-rolled-back",
@@ -266,8 +266,8 @@ test("a failed activation restarts the pinned previous runtime and continues onl
     assert.equal(restored.info.runtimeId, old.info.runtimeId);
     assert.deepEqual(restored.info.upgrade.resumed, [run.runId]);
     assert.deepEqual((await result(restored, run)).value.slice(0, 2), [
-      "0.7.0",
-      "0.7.0",
+      "0.7.1",
+      "0.7.1",
     ]);
     assert.equal(
       db.prepare("SELECT handoff FROM runtime_release").get().handoff,
@@ -275,7 +275,7 @@ test("a failed activation restarts the pinned previous runtime and continues onl
     );
     db.exec("DROP TRIGGER block_release");
     const upgraded = await candidate.acquireKernel({ dataDir });
-    assert.equal(upgraded.info.kernelVersion, "0.7.1");
+    assert.equal(upgraded.info.kernelVersion, "0.7.2");
   } finally {
     db.close();
   }

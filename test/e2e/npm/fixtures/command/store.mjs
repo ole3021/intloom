@@ -12,7 +12,7 @@ export function verifyStoreUpgrade(t, installation) {
   const dir = join(author, "inventory");
   const dist = join(dir, "dist");
   const pkg = join(dir, "package.json");
-  json(["init", dir, "--name", "@fixture/inventory", "--json"]);
+  json(["dev", "init", dir, "--name", "@fixture/inventory", "--json"]);
   const metadata = readJson(pkg);
   const build = (version) => {
     jsonFile(pkg, { ...metadata, version });

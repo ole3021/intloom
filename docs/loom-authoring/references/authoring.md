@@ -18,8 +18,8 @@ Merge these fields into `my-loom/package.json`. Keep the generated name, version
 {
   "description": "Enter a nickname to receive a personal welcome to Intloom.",
   "scripts": {
-    "typecheck": "intloom check",
-    "build": "intloom build",
+    "typecheck": "intloom dev check",
+    "build": "intloom dev build",
     "start": "intloom run ./dist"
   }
 }
@@ -78,8 +78,8 @@ bun run build
 If `intloom` is on your shell's `PATH`, you can also run these commands from the parent directory of `my-loom`:
 
 ```sh
-intloom check ./my-loom
-intloom build ./my-loom
+intloom dev check ./my-loom
+intloom dev build ./my-loom
 ```
 
 Paths resolve from the caller's current directory. The [CLI guide](../../../apps/cli/README.md#check-and-build) covers help, JSON diagnostics, paths beginning with `-` and exit codes.

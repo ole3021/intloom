@@ -1,6 +1,6 @@
 {
   "name": "@intloom/kernel",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "type": "module",
   "license": "Apache-2.0",
   "repository": {
@@ -43,7 +43,7 @@
   "scripts": {
     "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', {recursive:true, force:true})\" && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "bun run build && node --test test/*.test.mjs"
+    "test": "bun run build && node --test --test-concurrency=3 test/*.test.mjs"
   },
   "engines": {
     "node": "^22.22.0 || ^24.0.0 || ^26.0.0"

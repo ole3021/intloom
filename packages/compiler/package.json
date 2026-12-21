@@ -1,6 +1,6 @@
 {
   "name": "@intloom/compiler",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "type": "module",
   "license": "Apache-2.0",
   "repository": {
@@ -34,13 +34,14 @@
   "scripts": {
     "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', {recursive:true, force:true})\" && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test --test-concurrency=3 test/*.test.ts"
   },
   "engines": {
     "node": "^22.22.0 || ^24.0.0 || ^26.0.0"
   },
   "dependencies": {
     "@intloom/loom-sdk": "workspace:*",
+    "acorn": "8.19.0",
     "es-module-lexer": "^3.0.4",
     "jsonc-parser": "3.3.1",
     "npm-package-arg": "13.0.2",

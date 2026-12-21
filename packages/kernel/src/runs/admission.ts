@@ -8,6 +8,7 @@ import { LoomError } from "../errors.ts";
 import { resolveWorkDirectory, loomDataKey, runDirectory } from "../paths.ts";
 import { snapshotJsonValue } from "../persistence/json.ts";
 import { bindSelected, resolveLocal } from "../installations/binding.ts";
+import { checkProjectPaths } from "../installations/project.ts";
 import {
   loadLoomSchema,
   localSelectionSchema,
@@ -134,19 +135,25 @@ export function createAdmissions({
     const { missingModels, effectiveModels, effortPlan, workDir } =
       await settingsFor(loom, bound.manifest.artifact.definition, effort);
     const { name, description, requireWorkDir, permissions } = bound.manifest;
+    const { fileOperations } = bound.manifest;
+    const paths =
+      "projectDir" in loom && loom.projectDir && fileOperations
+        ? await checkProjectPaths(data.dataDir, loom.projectDir, bound.manifest)
+        : undefined;
     const choice = await workDirectoryFor(
       loom,
       requireWorkDir,
       workDir,
       requestedWorkDir,
     );
+    const store = await generations.inspect(loom, bound, "preview");
     pinned.check();
-    const store = generations.status(
-      loomDataKey(loom),
-      Object.keys(bound.migrations),
-    );
     return {
       loom: pinned.loom,
+      ...(fileOperations && { fileOperations }),
+      ...(paths?.existingPaths.length && {
+        existingPaths: paths.existingPaths,
+      }),
       ...(store.declared.length || store.applied.length ? { store } : {}),
       name,
       entryKind: bound.manifest.entry.kind,
@@ -253,6 +260,27 @@ export function createAdmissions({
         },
       );
     const entryKind = bound.manifest.entry.kind;
+    if (projectDir) {
+      const paths = await checkProjectPaths(
+        data.dataDir,
+        projectDir,
+        bound.manifest,
+      );
+      if (paths.existingPaths.length)
+        throw new LoomError(
+          "validation",
+          `Existing project paths: ${paths.existingPaths.join(", ")}`,
+          {
+            details: {
+              reason: "project-confirmation-required",
+              paths: paths.existingPaths,
+            },
+            info: `Review with intloom project add ${loom.name} --project "${projectDir}" before running.`,
+          },
+        );
+      paths.accept();
+      await generations.inspect(loom, bound, "initialize");
+    }
     const settings = await settingsForExecution(loom, bound, reasoningEffort);
     const choice = await workDirectoryFor(
       loom,

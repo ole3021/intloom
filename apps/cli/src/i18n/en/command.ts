@@ -3,7 +3,9 @@ export const command = {
 ${name} open [target] [--data-dir DIR]
 ${name} <command> [arguments]
 
-Develop      init   check   build
+Project      init   project init   project add   project remove
+             project list   project status
+Develop      dev init   dev check   dev build
 Use a Loom   loom list   loom info   run   receipt
 Manage       loom install   loom versions   loom use   loom remove
              loom upgrade   loom migrate
@@ -15,9 +17,6 @@ Providers    provider catalog   provider list   provider show
              provider login   provider logout   provider models
 Service      kernel status   kernel start   kernel stop   kernel restart
              kernel upgrade
-
-Inspect      ${name} loom info ./dist
-Recent Runs  ${name} runs --limit 5
 
 --json          Write one JSON object without prompting
 -V, --version   Show the version
@@ -37,7 +36,28 @@ help <command>  Show usage, e.g. ${name} help run`,
   helpAll: "Include hidden commands.",
   version: "Show the version.",
   escape: "Treat all following values as positional arguments.",
-  compatibility: "Alias for init.",
+  develop: "Create, check and build Loom packages.",
+  devInitHint: "Use intloom dev init DIR to create a Loom package.",
+  projectInit:
+    "Initialize an existing directory (default: current). For a new Loom package use intloom dev init DIR.",
+  projectAdd:
+    "Enable NAME[@RANGE]. Missing packages install globally with npm install -g. Install local dependencies manually.",
+  projectRemove: "Disable a project Loom and keep its files.",
+  projectList: "List enabled Looms and their installations.",
+  projectStatus: "Check each enabled Loom, its models and existing paths.",
+  projectPaths: "File operations",
+  existingPaths: "Existing paths",
+  confirmPaths:
+    "Enable this Loom with the existing paths? This does not grant overwrite access.",
+  acceptPaths: "Acknowledge existing paths after review.",
+  projectResult: {
+    created: "Project created",
+    ready: "Project ready",
+    removed: "Disabled",
+    added: "Enabled",
+    "confirmation-required": "Review existing paths and retry with --confirm.",
+  },
+  duplicateRoot: "Use either DIR or --project DIR.",
   description: "Build Looms and manage local Runs.",
   uuid: "Provide the full UUID.",
   positiveInteger: "Enter a positive integer.",
@@ -98,7 +118,7 @@ help <command>  Show usage, e.g. ${name} help run`,
   buildLabel: "Build",
   hint: "Hint",
   enableProject:
-    "Install the build in your project and enable it in intloom.json.",
+    "Install the build in your project and run intloom project add NAME.",
   built: "Built",
   checked: "Check passed",
   distUnchanged: "dist unchanged",
@@ -155,7 +175,7 @@ help <command>  Show usage, e.g. ${name} help run`,
     "The running Kernel does not support Loom upgrades. Let active Runs finish, then restart it with the updated CLI.",
   npmDirectory: "Global npm directory",
   npmPermission:
-    "npm access denied. Check write access to the Kernel data directory and npm cache.",
+    "npm access denied. Check write access to the installation directory and npm cache.",
   installDirectory: "Installation directory",
   unavailable: "Unavailable",
   example: "Example",

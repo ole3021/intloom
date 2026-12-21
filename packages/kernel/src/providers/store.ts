@@ -21,6 +21,7 @@ import {
   type ProviderInstance,
 } from "./contracts.ts";
 import { accountModels, providerSession } from "./auth.ts";
+import { requireProject } from "../installations/project.ts";
 
 function readProviders(dataDir: string) {
   return (
@@ -67,7 +68,7 @@ export function createProviderStore(
 
   async function directory(
     connection: ProviderConnection,
-    mode: "list" | "refresh" | "execute",
+    mode: "list" | "check" | "refresh" | "execute",
   ) {
     const { type, instance } = connection;
     const id = `${type}/${instance}`;
@@ -81,7 +82,7 @@ export function createProviderStore(
       accounts.delete(id);
       account = undefined;
     }
-    if (mode === "execute") {
+    if (mode === "check" || mode === "execute") {
       if (status === "unavailable")
         throw new LoomError(
           "authorization",
@@ -94,7 +95,11 @@ export function createProviderStore(
         );
     }
     if (source !== "account") return { status, source };
-    if (mode !== "list" && status === "authorized" && accountKey) {
+    if (
+      (mode === "refresh" || mode === "execute") &&
+      status === "authorized" &&
+      accountKey
+    ) {
       try {
         account = {
           accountKey,
@@ -219,22 +224,59 @@ export function createProviderStore(
 
   // A single preview or admission resolves all its references against one
   // snapshot per instance. Execution always requests a fresh account list.
-  function createModelResolver(execute = false) {
+  function createModelResolver(
+    mode: "list" | "check" | "execute" = "list",
+    projectDir?: string,
+  ) {
     let data: ReturnType<typeof readProviders> | undefined;
+    let project: ReturnType<typeof requireProject> | undefined;
     const checked = new Map<string, AccountDirectory | undefined>();
     return async (ref: ModelRef, deferEffort = false) => {
-      data ??= readProviders(dataDir);
-      const { config, connection } = getConnection(dataDir, ref, data);
+      if (projectDir) project ??= requireProject(projectDir);
+      const local = project?.providers?.[ref.type]?.[ref.instance];
+      let connection: ProviderConnection;
+      let config: ProviderInstance;
+      if (local && projectDir) {
+        const { apiKeyEnv, ...fields } = local;
+        config = fields;
+        connection = connectionFor(dataDir, ref.type, ref.instance, config);
+        if (connection.authMethod === "chatgpt_oauth")
+          throw new LoomError(
+            "validation",
+            "Use a global Provider for subscription authentication.",
+          );
+        if ((connection.authMethod === "api_key") !== Boolean(apiKeyEnv))
+          throw new LoomError(
+            "validation",
+            "Project API key Providers require apiKeyEnv; unauthenticated Providers must omit it.",
+          );
+        if (apiKeyEnv)
+          connection.projectKey = {
+            directory: projectDir,
+            variable: apiKeyEnv,
+          };
+      } else {
+        data ??= readProviders(dataDir);
+        ({ config, connection } = getConnection(dataDir, ref, data));
+      }
       const account = templateFor(ref.type).catalog.source === "account";
       if (config.models && !Object.hasOwn(config.models, ref.model))
         throw new LoomError("validation", `Model is not enabled: ${ref.model}`);
       const id = `${ref.type}/${ref.instance}`;
       if (!checked.has(id)) {
-        const result =
-          execute || accounts.has(id)
-            ? await directory(connection, execute ? "execute" : "list")
-            : undefined;
-        checked.set(id, result?.account);
+        let snapshot: AccountDirectory | undefined;
+        if (connection.projectKey) {
+          if (
+            (await runtime.providerSession(connection)).status !== "authorized"
+          )
+            throw new LoomError(
+              "authorization",
+              `Missing or unreadable ${connection.projectKey.variable} in project .env`,
+            );
+        } else if (!local && (mode !== "list" || accounts.has(id))) {
+          snapshot = (await directory(connection, mode)).account;
+        }
+        checked.set(id, snapshot);
       }
       const snapshot = checked.get(id);
       const available = snapshot?.models;
@@ -243,7 +285,9 @@ export function createProviderStore(
       const { models } = modelDirectory(
         connection,
         config,
-        account && !execute && !available ? [{ id: ref.model }] : available,
+        account && mode !== "execute" && !available
+          ? [{ id: ref.model }]
+          : available,
       );
       const model = models.find((m) => m.id === ref.model);
       if (!model)

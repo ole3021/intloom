@@ -35,8 +35,8 @@ entry: ./main.ts
 ## 运行 Loom {#run-the-loom}
 
 ```sh
-intloom check
-intloom build
+intloom dev check
+intloom dev build
 intloom run ./dist --prompt Ada
 ```
 

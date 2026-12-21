@@ -14,7 +14,7 @@ export function verifyAttachments(t, installation) {
     import {z} from "zod";
     export const inputSchema=z.strictObject({label:z.string()});
     export default {kind:"code",async fn(input,c){
-      await c.fs.save({path:"receipt.txt",content:input.label,overwrite:true});
+      await c.fs.write({path:"receipt.txt",content:input.label,overwrite:true,deliver:true});
       if(input.label==="fail after save") throw new Error("After write");
       return input;
     }};`,

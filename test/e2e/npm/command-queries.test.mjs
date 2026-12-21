@@ -155,7 +155,7 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
         "code",
         `export default {
       kind:"code",async fn(input,c){
-        await c.fs.save({path:"receipt.txt",content:"delivered",overwrite:true});
+        await c.fs.write({path:"receipt.txt",content:"delivered",overwrite:true,deliver:true});
         if(input.prompt==="fail") throw new Error("Failed after writing");
         if(input.prompt==="report") return {
           format:"intloom.loom-outcome/v1",summary:"Report ready",items:[{label:"Score",text:"3"}],data:"private-data",

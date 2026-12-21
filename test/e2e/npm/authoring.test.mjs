@@ -256,7 +256,7 @@ test("the framework archives run both artifact formats and an installed project 
   });
   assert.equal(starterMetadata.private, true);
   for (const command of ["check", "build"])
-    execFileSync(cli, [command, starter], authorOptions);
+    execFileSync(cli, ["dev", command, starter], authorOptions);
   const starterManifest = JSON.parse(
     readFileSync(join(starter, "dist/loom.json"), "utf8"),
   );
@@ -289,13 +289,13 @@ test("the framework archives run both artifact formats and an installed project 
       renameSync(join(runtime, "node_modules"), join(project, "node_modules"));
     }
     const checked = JSON.parse(
-      execFileSync(cli, ["check", project, "--json"], authorOptions),
+      execFileSync(cli, ["dev", "check", project, "--json"], authorOptions),
     );
     assert.equal(checked.projectDir, project);
     assert.equal(checked.result.passed, true);
     const dist = join(project, "dist");
     const built = JSON.parse(
-      execFileSync(cli, ["build", project, "--json"], authorOptions),
+      execFileSync(cli, ["dev", "build", project, "--json"], authorOptions),
     );
     assert.equal(built.result.built, true);
     assert.equal(built.result.outputDir, dist);
@@ -510,7 +510,7 @@ test("the framework archives run both artifact formats and an installed project 
       if (text === "recall") return JSON.stringify([
         await context.storage.get("draft"), await context.storage.get("format", {scope:"loom"})
       ]);
-      await context.fs.write({ path: "project-result.txt", content: text });
+      await context.fs.write({ path: "project-result.txt", content: text, overwrite: true });
       return context.workDir;
     } });
   `,

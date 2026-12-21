@@ -93,8 +93,8 @@ export async function verifyInstall(
         await cli("--version"),
         name === "intloom" ? pkg.dependencies["@intloom/cli"] : version,
       );
-      assert.match(await cli("--help"), /init.*check.*build/);
-      await cli("init", "greeting");
+      assert.match(await cli("--help"), /dev init.*dev check.*dev build/);
+      await cli("dev", "init", "greeting");
       const sdk = "@intloom/loom-sdk";
       assert.equal(
         read("greeting/package.json").dependencies[sdk],
@@ -105,10 +105,15 @@ export async function verifyInstall(
         read(`greeting/node_modules/${sdk}/package.json`).version,
         read("greeting/package.json").dependencies[sdk],
       );
-      await cli("check", "greeting");
-      await cli("build", "greeting");
+      await cli("dev", "check", "greeting");
+      await cli("dev", "build", "greeting");
       const data = ["--data-dir", join(cwd, "data")];
       try {
+        await cli("init", "--json", ...data);
+        assert.deepEqual(read("intloom.json"), {
+          schemaVersion: "0.6",
+          looms: {},
+        });
         const receipt = JSON.parse(
           await cli(
             "run",

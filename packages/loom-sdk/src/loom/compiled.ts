@@ -140,6 +140,15 @@ export const unsealedLoomSchema = z.strictObject({
   usage: shared.usage,
   requireWorkDir: shared.requireWorkDir,
   permissions: shared.permissions,
+  fileOperations: z
+    .array(
+      z.strictObject({
+        action: z.enum(["write", "mkdir", "remove"]),
+        path: relativePathSchema,
+        kind: z.enum(["file", "directory", "path"]),
+      }),
+    )
+    .optional(),
   output: shared.output,
   resources: shared.resources,
   package: packageIdentitySchema,

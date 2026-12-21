@@ -71,7 +71,7 @@ npm config get cache
 
 ## 连接问题 {#errors}
 
-任务操作使用协议 `0.14`。独立的控制协议 `1` 负责升级。旧客户端无法自动降级新版 Kernel。遇到协议版本不匹配的提示，请按[版本切换说明](/zh/docs/guide/faq#version)处理。要更新单个 Loom，使用 [loom upgrade](/zh/docs/cli/commands/loom#upgrade)。
+任务操作使用协议 `0.15`。独立的控制协议 `1` 负责升级。旧客户端无法自动降级新版 Kernel。遇到协议版本不匹配的提示，请按[版本切换说明](/zh/docs/guide/faq#version)处理。要更新单个 Loom，使用 [loom upgrade](/zh/docs/cli/commands/loom#upgrade)。
 
 出现 `SQLITE_BUSY` 时，查看 JSON 中的 `error.details.stage`：`discovery` 是查找服务，`startup` 是启动，`operation` 和 `store` 分别涉及运行操作和数据存储。先核对原任务，再决定是否重试。
 

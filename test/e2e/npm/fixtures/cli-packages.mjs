@@ -222,7 +222,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     const service = (await call(["kernel", "status"])).result;
     assert.equal(service.globalModulesDir, modules);
     assert.equal(service.supportsLoomUpgrade, true);
-    assert.equal(service.protocolVersion, "0.14");
+    assert.equal(service.protocolVersion, "0.15");
     function post(operation, input) {
       return fetch(
         `http://127.0.0.1:${service.port}/v${service.protocolVersion}/${operation}`,

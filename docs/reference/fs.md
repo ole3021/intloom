@@ -4,13 +4,12 @@
 
 ## Methods {#methods}
 
-The last column shows the value after `await`. Paths, content, descriptions, and prefixes are strings. Flags are booleans.
+The last column shows the value after `await`. Paths, content and prefixes are strings. Flags are booleans.
 
 | Method | Arguments | Resolved value |
 | --- | --- | --- |
 | `read` | `{ path }` | File contents as `string` |
-| `write` | `{ path, content }` | `void`. Creates or replaces a file without a delivery receipt |
-| `save` | `{ path, content, description?, overwrite? }` | `void`. Preserves existing files by default and registers eligible deliveries |
+| `write` | `{ path, content, overwrite?, deliver? }` | `void`. Creates parent directories and preserves existing files by default |
 | `mkdir` | `{ path }` | `void`. Creates missing directories recursively |
 | `stat` | `{ path, followSymlinks? }` | `FileInfo` or `null` for a missing path. Default inspects the link itself |
 | `list` | `{ path }` | `readonly DirectoryEntry[]` for immediate children |
@@ -22,15 +21,14 @@ The last column shows the value after `await`. Paths, content, descriptions, and
 ## Saving a Deliverable {#save}
 
 ```ts
-await context.fs.mkdir({ path: "minutes" });
-await context.fs.save({
+await context.fs.write({
   path: "minutes/review.md",
   content: "# Review\n",
-  description: "Reviewed minutes",
+  deliver: true,
 });
 ```
 
-Create the parent directory first. On a conflict, `save` raises an execution error with `details.code === "EEXIST"` unless `overwrite: true` was requested. A successful save under `workDir` outside temporary storage creates a [file receipt](files.md). Use `write` for scratch content and keep it in `tempDir`.
+Both flags default to `false`. On a conflict, `write` raises an execution error with `details.code === "EEXIST"` unless you set `overwrite: true`. Use `deliver: true` for a [file receipt](files.md) after a successful write under `workDir` outside temporary storage. Either flag can be used alone. Use `outcome()` for a business description. The Loom decides whether to compare content, rename a file or overwrite it.
 
 ## Errors and Access {#errors}
 

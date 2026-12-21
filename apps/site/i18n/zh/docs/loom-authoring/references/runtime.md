@@ -25,9 +25,11 @@
 }
 ```
 
-映射值采用 npm 的语义化版本匹配规则，可以是确切版本、版本范围或 `*`，其中通配符不会主动包含预发布版本。这里不接受 `latest`、文件路径、URL 等 npm 安装说明符。即使没有 `package.json`，项目也可以使用兼容的全局 Loom。如果希望优先使用本地安装，请在项目的 `package.json.dependencies` 中声明该包，并用 npm 安装。Kernel 按 Node 的常规规则查找该依赖，也能找到被提升到上级目录的包。仅在 `devDependencies` 或 `peerDependencies` 中声明，或在 `optionalDependencies` 中声明同名依赖，都不符合本地安装契约。
+映射值使用确切版本、npm 语义化版本范围或 `*`（默认不含预发布版本）。这里不接受标签、文件路径或 URL。即使没有 `package.json`，Kernel 也会优先使用根目录 `node_modules` 中的实际安装。在 `dependencies` 中声明后还可以按 Node 的规则查找提升到上级的包。项目本地安装由用户自行管理。本地和全局都缺包时，`intloom project add` 可以通过 `npm install -g` 全局安装。详见[安装解析](/zh/docs/reference/intloom-json#resolve)。
 
 从根入口调用时，优先使用项目中已安装的依赖。只有确定该依赖不存在时，Kernel 才可以使用配置的全局目录中的同一个项目 Loom。实际版本必须满足 `looms` 以及所有可比较的 npm 版本要求。本地安装损坏或不兼容时会报错，不会改用全局版本。如果 npm 指定的来源无法用版本描述，必须使用实际安装的本地依赖。选择项目是只读操作。
+
+在普通 Run 中准备业务目录和文件。启用时可针对 Compiler 识别的已有路径提示用户，不会执行 Loom 或授予覆盖权限。真实根目录和包名标识共享 Store，切换版本或安装来源时保持一致。项目文件应保留足够的业务信息，支持克隆或移动后从全新 Store 开始使用。
 
 对于独立 Loom，[CLI](/zh/apps/cli/README#run-a-loom) 将位置参数解析为包名后，可以请求安装。省略版本时优先使用默认版本，其次导入完整的全局安装，最后才从 npm 获取。`NAME@VERSION` 可以新增一个版本，保留默认值。使用 `--package NAME` 时，包必须已经安装。导入后的 Loom 沿用原设置和共享 Store，更换 npm 前缀也不影响。该名称下的所有受管版本都共享这些数据。
 

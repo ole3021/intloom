@@ -24,7 +24,7 @@ The final rule spells out a likely mistake. Test the writer and reviewer against
 
 ## Select It for the Agents That Need It {#select}
 
-Add `skills: ["./skills/meeting-minutes"]` to the [Agent definition](agent.md#reviewer). Paths start at the package root. The directory name matches `name`. Run `intloom build` and inspect `dist/skills/meeting-minutes/SKILL.md`.
+Add `skills: ["./skills/meeting-minutes"]` to the [Agent definition](agent.md#reviewer). Paths start at the package root. The directory name matches `name`. Run `intloom dev build` and inspect `dist/skills/meeting-minutes/SKILL.md`.
 
 The Compiler includes Skills referenced by selected definitions. Kernel supplies the instructions from the body. Files in `references/` aren't automatically read into the model's context.
 

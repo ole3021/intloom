@@ -7,7 +7,7 @@ Build a reusable greeting tool. Give it `Ada` and it replies `Hello, Ada!`. You'
 From your [development directory](setup.md), run:
 
 ```sh
-intloom init ./my-greeting --name @example/my-greeting
+intloom dev init ./my-greeting --name @example/my-greeting
 cd my-greeting
 npm install
 ```
@@ -29,8 +29,8 @@ export default code({
 ## 2. Check, Build, and Run {#build}
 
 ```sh
-intloom check
-intloom build
+intloom dev check
+intloom dev build
 intloom run ./dist --prompt Ada --json
 ```
 
@@ -47,7 +47,7 @@ If `result.status` is `not-ready`, check the same ID again later. Once ready, ex
 Replace `"world"` in `main.ts` with `"friend"`. Update the explanation of empty input in `README.md` as well. Rebuild and try an explicit empty object, then a name with surrounding spaces:
 
 ```sh
-intloom build
+intloom dev build
 intloom run ./dist --input '{}' --json
 intloom run ./dist --input '{"prompt":" Ada "}' --json
 ```

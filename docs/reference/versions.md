@@ -1,6 +1,6 @@
 # Version Compatibility and Limits {#versions}
 
-Intloom `0.7.0` reads builds from both supported declaration formats. The existing example Looms use `0.6`. New projects use `0.7` for Workflow questions, Agent questions and shared Store migrations. A Loom's npm version is independent of its declaration format.
+Intloom `0.7.1` reads builds from both supported declaration formats. The existing example Looms use `0.6`. New Looms use `0.7` for Workflow questions, Agent questions and shared Store migrations. A Loom's npm version is independent of its declaration format.
 
 ## Environment and Format Requirements {#matrix}
 
@@ -10,10 +10,17 @@ Intloom `0.7.0` reads builds from both supported declaration formats. The existi
 | `loom.yaml` and compiled `schemaVersion` | `"0.6"` or `"0.7"` |
 | `loom.json` → `artifact.formatVersion` | `1` for `"0.6"`, `2` for `"0.7"` |
 | Project `intloom.json` | `"0.6"` |
-| CLI–Kernel operations / lifecycle control | `0.14` / `1` |
+| CLI–Kernel operations / lifecycle control | `0.15` / `1` |
 | System SQLite schema | `15` |
 | `@intloom/hello-loom` | No model required |
 | `@intloom/meeting-notes` | Configure `default` and `reasoning` |
+
+## Updating to 0.7.1 {#update}
+
+- Use `intloom dev init DIR` to scaffold a Loom. `intloom init` now [enables projects](intloom-json.md#init) in existing directories.
+- Review every [file write](fs.md). `fs.write` now refuses existing targets by default, including calls from older builds. Set `overwrite: true` where replacement is intended. Replace `fs.save` with `fs.write` and `deliver: true` in new source. Older packaged calls to `fs.save` still require an existing parent directory.
+- Use a matching Kernel for builds containing `fileOperations`. Older builds may have no path preview.
+- Project Looms now share one Store per real root and package name. The former global-installation-specific project Store stays on disk and is not merged. Finish pending Runs before upgrading and retain project files and backups.
 
 ## Diagnose a Mismatch {#diagnose}
 

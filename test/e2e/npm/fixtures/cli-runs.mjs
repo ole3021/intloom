@@ -178,6 +178,18 @@ export async function verifyCliRuns({
   assert.equal(discovery.status, 0, discovery.stderr);
   assert.ok(discovery.stdout.trim());
   assert.equal(existsSync(discovery.stdout.trim()), false);
+  const add = ["project", "add", projectName, "--project", runtime];
+  const review = checked(add, 1).result;
+  assert.equal(review.status, "confirmation-required");
+  assert.deepEqual(review.existingPaths, ["project-result.txt"]);
+  assert.deepEqual(review.fileOperations, [
+    { action: "write", kind: "file", path: "project-result.txt" },
+  ]);
+  assert.equal(checked([...add, "--confirm"]).result.status, "added");
+  assert.equal(
+    readFileSync(join(runtime, "project-result.txt"), "utf8"),
+    "npm-project",
+  );
   const project = invocation("project", [
     "--package",
     projectName,

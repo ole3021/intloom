@@ -30,6 +30,9 @@ export function createManifest(
   } = project.manifest;
   const manifest: Omit<CompiledLoom, "artifact"> = {
     ...declaration,
+    ...(inspected.fileOperations.length && {
+      fileOperations: inspected.fileOperations,
+    }),
     permissions: [
       ...new Set<LoomPermission>(
         inputSchema

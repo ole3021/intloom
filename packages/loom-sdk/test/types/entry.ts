@@ -3,6 +3,16 @@ import { agent, code, entry, workflow } from "../../src/index.ts";
 import type { CheckedEntry } from "../../src/framework.ts";
 
 const increment = code({ fn: (value: number) => value + 1 });
+const emptyStep = { kind: "workflow", steps: [{ name: "missing" }] } as const;
+// @ts-expect-error Each step still requires an execution or a question.
+const malformed: CheckedEntry<typeof emptyStep> = emptyStep;
+const wrongContext = {
+  kind: "code",
+  fn: (_: unknown, ctx: Date) => ctx.getTime(),
+} as const;
+// @ts-expect-error Entry validation requires a compatible execution context.
+const invalidCode: CheckedEntry<typeof wrongContext> = wrongContext;
+void [malformed, invalidCode];
 const reporter = agent({ instructions: "Report." });
 const inputSchema = z.string().transform((value) => ({ text: value }));
 entry({ exec: reporter });

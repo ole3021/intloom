@@ -20,7 +20,7 @@ export default entry({
     inputSchema: input,
     async fn({ minutes }, context) {
       const path = "minutes.md";
-      await context.fs.save({ path, content: `${minutes}\n` });
+      await context.fs.write({ path, content: `${minutes}\n`, deliver: true });
       return outcome({
         summary: "The minutes are ready.",
         items: [{ label: "Minutes", text: "Markdown", path }],
@@ -31,7 +31,7 @@ export default entry({
 });
 ```
 
-Wait for `save` to succeed before reporting success. `items` describes the result to a reader and `data` serves programmatic consumers. `path` points to a location. Kernel creates the write receipt when the save succeeds.
+Wait for `write` to succeed before reporting success. `items` describes the result to a reader and `data` serves programmatic consumers. `path` points to a location. Kernel creates the requested receipt when the write succeeds.
 
 ## Handle Filename Conflicts {#conflict}
 

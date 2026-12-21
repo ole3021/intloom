@@ -3,6 +3,7 @@ import {
   absolutePathSchema,
   compiledLoomSchema,
   type DefinitionKind,
+  type CompiledLoom,
   loomIdSchema,
   packageIdentitySchema,
   type LoomArtifact,
@@ -157,6 +158,8 @@ export type LoomInputDescription = Readonly<
 >;
 
 interface LoomPreview {
+  readonly fileOperations?: NonNullable<CompiledLoom["fileOperations"]>;
+  readonly existingPaths?: string[];
   readonly store?: StoreStatus;
   readonly name: string;
   readonly entryKind: DefinitionKind;

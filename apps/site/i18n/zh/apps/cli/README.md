@@ -1,6 +1,6 @@
 # Intloom CLI {#intloom-cli}
 
-在 macOS 或 Linux 上使用 Node.js **26.4.0 或更高版本**。在终端运行 `intloom` 可打开工作台，也可以在脚本中逐条调用命令。两种模式共用本地 Kernel、数据目录和 Run ID。当前 CLI 支持 Loom 声明格式 `0.6` 和 `0.7`、本地业务协议 `0.14` 和控制协议 `1`。选择包版本前，请先查看[实现状态](/zh/docs/loom-authoring/references/status)。
+在 macOS 或 Linux 上使用 Node.js **26.4.0 或更高版本**。在终端运行 `intloom` 可打开工作台，也可以在脚本中逐条调用命令。两种模式共用本地 Kernel、数据目录和 Run ID。当前 CLI 支持 Loom 声明格式 `0.6` 和 `0.7`、本地业务协议 `0.15` 和控制协议 `1`。选择包版本前，请先查看[实现状态](/zh/docs/loom-authoring/references/status)。
 
 **只使用可信的 Loom 及其依赖。** 检查和构建都会加载作者代码。运行中的 Loom 可以用当前账户的权限访问文件和执行命令。权限摘要说明预期用途，Kernel 不提供安全沙箱，也不会逐项请求批准。
 
@@ -65,28 +65,43 @@ intloom RUN_ID
 
 默认界面语言为英文。系统时区为 `Asia/Shanghai` 或 `Asia/Urumqi` 时，CLI 会选用简体中文。可以为单次调用设置 `INTLOOM_CLI_LANG=en`、`zh-CN` 或 `auto`。这项设置只影响界面文字。命令名、选项值、JSON 键、回执中的时间戳和 Loom 返回的内容保持原意。
 
+## 使用项目 {#use-a-project}
+
+在已有目录中运行 `intloom init` 或 `intloom project init`。只检查选中的根目录，可用 `--project DIR` 指定其他目录。项目可以为空，无需 `package.json`。
+
+```sh
+intloom project add '@example/project-loom@^1'
+intloom project list
+intloom project status
+intloom loom info @example/project-loom --project .
+intloom run --package @example/project-loom --project .
+intloom project remove @example/project-loom
+```
+
+本地和全局都缺包时，`add` 通过 `npm install -g` 全局安装。项目本地依赖请自行安装。请核对已有路径后再使用 `--confirm`。`remove` 会保留文件和已安装的软件包。安装优先级、项目 Provider、`.env` 和模型继承见[项目配置](/zh/docs/reference/intloom-json)。
+
 ## 检查与构建 {#check-and-build}
 
 使用已安装的 CLI 创建一个独立的 Code Loom。
 
 ```sh
-intloom init ./my-greeting --name @example/my-greeting
+intloom dev init ./my-greeting --name @example/my-greeting
 cd my-greeting
 npm install
-intloom check
-intloom build
+intloom dev check
+intloom dev build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
 
-`init`（也可用 `dev init`）会创建私有源码包，其中包括面向用户的 README、`loom.yaml`、Code 入口和对匹配版本 SDK 的依赖。省略 `--name` 时使用目录名。目标已存在时，命令会拒绝创建。该命令不会安装依赖或启动 Kernel。使用 `--json` 时，成功结果包含 `projectDir` 和 `result.name`。要测试打包后的构建产物，请参阅[独立验证包](/zh/docs/loom-authoring/references/authoring#5-verify-what-will-be-delivered)。
+`dev init` 会创建私有源码包，其中包括面向用户的 README、`loom.yaml`、Code 入口和对匹配版本 SDK 的依赖。省略 `--name` 时使用目录名。目标已存在时，命令会拒绝创建。该命令不会安装依赖或启动 Kernel。使用 `--json` 时，成功结果包含 `projectDir` 和 `result.name`。旧脚本里的 `init DIR` 请改成 `dev init DIR`。顶层 `check` 和 `build` 仍作为兼容别名保留。要测试打包后的构建产物，请参阅[独立验证包](/zh/docs/loom-authoring/references/authoring#5-verify-what-will-be-delivered)。
 
 ```sh
-intloom check ./my-loom
-intloom build ./my-loom
-intloom check ./my-loom --json
+intloom dev check ./my-loom
+intloom dev build ./my-loom
+intloom dev check ./my-loom --json
 ```
 
-默认使用当前工作目录。相对路径从执行命令的位置解析。路径含空格时要加引号。请在目录前加 `--` 来处理以 `-` 开头的目录名，例如 `intloom check --json -- '-my-loom'`。
+默认使用当前工作目录。相对路径从执行命令的位置解析。路径含空格时要加引号。请在目录前加 `--` 来处理以 `-` 开头的目录名，例如 `intloom dev check --json -- '-my-loom'`。
 
 检查不会改动 `dist/`。构建成功后，该目录的内容会替换为一个独立的 npm 包。有关检查行为和产物布局，请参阅 [Compiler 契约](/zh/packages/compiler/README)。如果 CLI 是项目本地依赖，请使用包内脚本，例如 `bun run typecheck` 和 `bun run build`。要直接运行 `intloom` 命令，可执行文件必须在 `PATH` 中。
 
@@ -318,10 +333,10 @@ intloom receipt "$request_id" --json
 
 ## JSON、帮助和退出码 {#json-help-and-exit-codes}
 
-对于有效的 `check` 或 `build` 操作，`--json` 会向标准输出写入一个对象。
+对于有效的 `dev check` 或 `dev build` 操作，`--json` 会向标准输出写入一个对象。
 
 ```json
-{"command":"check","projectDir":"/absolute/my-loom","result":{"passed":true}}
+{"command":"dev check","projectDir":"/absolute/my-loom","result":{"passed":true}}
 ```
 
 检查或构建失败时，`result` 包含按顺序排列的 Compiler 问题列表。问题中 `file` 的相对路径以 `projectDir` 为基准。命令意外失败时，返回值中会用 `error: { "code": "CLI_ERROR", "message": "..." }` 替代 `result`。
@@ -338,7 +353,7 @@ intloom receipt "$request_id" --json
 | `3` | 成功读取 `result`，但 Outcome 尚未就绪 |
 | `130` / `143` | CLI 被 SIGINT / SIGTERM 中断 |
 
-使用 `intloom --help`、`intloom help run`、`intloom check --help` 或 `intloom --version`。帮助和版本命令不会加载 Compiler 或 Kernel。
+使用 `intloom --help`、`intloom help run`、`intloom dev check --help` 或 `intloom --version`。帮助和版本命令不会加载 Compiler 或 Kernel。
 
 ## 开发与维护 {#development-and-maintenance}
 
@@ -347,8 +362,8 @@ intloom receipt "$request_id" --json
 ```sh
 bun run build:dev
 intloom-dev --help
-intloom-dev check examples/hello-loom
-intloom-dev build examples/hello-loom
+intloom-dev dev check examples/hello-loom
+intloom-dev dev build examples/hello-loom
 intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 ```
 

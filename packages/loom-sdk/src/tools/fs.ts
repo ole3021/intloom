@@ -4,7 +4,13 @@ import { absolutePathSchema } from "../loom/input.ts";
 const path = { path: absolutePathSchema };
 export const fileInputs = {
   read: z.strictObject(path),
-  write: z.strictObject({ ...path, content: z.string() }),
+  write: z.strictObject({
+    ...path,
+    content: z.string(),
+    overwrite: z.boolean().optional(),
+    deliver: z.boolean().optional(),
+  }),
+  // Older compiled Looms still send this operation to the host.
   save: z.strictObject({
     ...path,
     content: z.string(),
@@ -33,12 +39,11 @@ export interface DirectoryEntry {
   readonly type: FileInfo["type"];
 }
 
-type FileInput<Name extends keyof typeof fileInputs> = Readonly<
+export type FileInput<Name extends keyof typeof fileInputs> = Readonly<
   z.input<(typeof fileInputs)[Name]>
 >;
 
 export interface FileTools {
-  save(input: FileInput<"save">): Promise<void>;
   read(input: FileInput<"read">): Promise<string>;
   write(input: FileInput<"write">): Promise<void>;
   mkdir(input: FileInput<"mkdir">): Promise<void>;

@@ -54,7 +54,7 @@ Preserve unrelated work and agreed package identities/versions. A request to doc
 
 ### 5. Check, build and verify
 
-Use existing compatible `intloom check` and `intloom build` commands. Resolve real diagnostics at their owner rather than teaching a second Compiler rule. Checking imports top-level code and is not a security sandbox or business RUN.
+Use `intloom dev init` for a new source package, then `intloom dev check` and `intloom dev build`. Resolve diagnostics at their owner. Checking imports top-level code with local permissions. Keep business operations inside Run functions.
 
 For an authorized Run, use `intloom run` with an explicit build directory or `--package NAME` to select an existing installation. Positional targets prefer a matching local path. A standalone name or exact version can request [installation in the data directory](../../apps/cli/README.md#run-a-loom). An exact version keeps the current default. Running uses an existing build and can invoke services or write files.
 

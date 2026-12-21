@@ -18,8 +18,8 @@
 {
   "description": "Enter a nickname to receive a personal welcome to Intloom.",
   "scripts": {
-    "typecheck": "intloom check",
-    "build": "intloom build",
+    "typecheck": "intloom dev check",
+    "build": "intloom dev build",
     "start": "intloom run ./dist"
   }
 }
@@ -78,8 +78,8 @@ bun run build
 如果 `intloom` 已加入 `PATH`，也可以在 `my-loom` 的上一级目录运行以下命令：
 
 ```sh
-intloom check ./my-loom
-intloom build ./my-loom
+intloom dev check ./my-loom
+intloom dev build ./my-loom
 ```
 
 路径从调用方的当前目录解析。[CLI 指南](/zh/apps/cli/README#check-and-build)介绍了帮助、JSON 诊断、以 `-` 开头的路径和退出码。

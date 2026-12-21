@@ -72,7 +72,7 @@ Compiler 使用固定的严格 TypeScript 规则，忽略 `tsconfig.json`，无�
 | `usage` | 否 | 默认为 `standalone`。设为 `project` 后，即使全局安装了该包，也必须有已启用的 [Intloom 项目](/zh/docs/loom-authoring/references/runtime#package-discovery-and-dependencies) |
 | `requireWorkDir` | 否 | 布尔值。省略或设为 `false` 时，无须用户选择工作目录 |
 | `permissions` | 否 | 能力需求摘要，目前支持 `input.read` 和 `storage.create`。声明需求不会自动获得运行时授权。 |
-| `output` | 否 | Code 的静态输出声明，在 Run 获受理时一并保存。通过 `context.fs.save` 交付的文件无须在此声明路径。 |
+| `output` | 否 | Code 的静态输出检查，在 Run 获受理时一并保存。通过 `context.fs.write` 的 `deliver: true` 交付文件无须在此声明路径。 |
 | `resources` | 否 | 运行时需要的其他包内文件或目录 |
 | `migrations` | 否 | 在 `"0.7"` 中按包版本指定共享 Store 迁移模块 |
 
@@ -227,6 +227,8 @@ import type { Model } from "@demo/trip";
 Compiler 单独生成 JavaScript 源码映射，并将对应的 TypeScript 源码嵌入其中。保留公开类型声明，但不生成声明映射。请勿将密钥或项目私有材料嵌入映射文件。
 
 ### 编译后的引用和默认值 {#compiled-references-and-defaults}
+
+`loom.json` 中可选的 `fileOperations` 列出直接调用文件工具时可识别的相对路径。每项含 `action`（`write`、`mkdir`、`remove`）、`path` 和 `kind`（`file`、`directory`、`path`）。动态文件名可以显示固定目录前缀。清单参与 `buildId` 计算，无需在 YAML 中重复声明。[启用项目 Loom](/zh/docs/reference/intloom-json#init) 时检查已有路径，不执行业务代码。预览无法预测全部动态路径，也不限制实际访问权限。
 
 编译后的 Loom 清单保留声明版本以及包的实际名称和版本。公开入口显式指定相对于包目录的 `module`、导出名 `export` 和类型 `kind`（`code`、`agent` 或 `workflow`）。自定义公开输入 schema `inputSchema` 和可选的 `fromEntryInput` 都通过模块及导出名引用。对于包装后的入口，两项引用都指向该入口的导出。对于未包装的 Workflow，schema 引用还会选择入口的 `inputSchema` 属性。Kernel 直接使用这些编译后的引用。
 

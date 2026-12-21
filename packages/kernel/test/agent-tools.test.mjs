@@ -191,7 +191,7 @@ test("Agent Code tools use the Run context and do not create authorization quest
     tools: { entry: [{ name: "edit", parameters }] },
     source: `export default { kind: "agent", instructions: "Edit only if allowed.", tools: [{
       name: "edit", description: "Edit a supplied file.", inputSchema: z.object({ path: z.string() }),
-      kind: "code", async fn({ path }, ctx) { await ctx.fs.write({ path, content: "changed" }); },
+      kind: "code", async fn({ path }, ctx) { await ctx.fs.write({ path, content: "changed", overwrite: true }); },
     }] };`,
     async agent(_request, _signal, tool) {
       await tool("edit", { path: outside });

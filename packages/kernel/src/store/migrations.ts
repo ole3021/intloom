@@ -100,6 +100,23 @@ export function storeGenerations(
       declared,
     };
   }
+  const insertGeneration = database.prepare(`
+    INSERT INTO store_generations(scope,generation,applied,build_id,activated_at)
+    VALUES(?,?,?,?,?)`);
+  function record(
+    scope: string,
+    generation: string,
+    store: StoreStatus,
+    bound: BoundLoom,
+  ) {
+    insertGeneration.run(
+      scope,
+      generation,
+      JSON.stringify(store.declared),
+      bound.manifest.artifact.buildId,
+      new Date().toISOString(),
+    );
+  }
   const migrating = new Set<string>();
   function check(loom: LoomBinding, bound: BoundLoom) {
     const scope = loomDataKey(loom);
@@ -197,16 +214,7 @@ export function storeGenerations(
       }
       signal.throwIfAborted();
       transaction(database, () => {
-        database
-          .prepare(`INSERT INTO store_generations(scope,generation,applied,build_id,activated_at)
-          VALUES(?,?,?,?,?)`)
-          .run(
-            scope,
-            generation,
-            JSON.stringify(store.declared),
-            bound.manifest.artifact.buildId,
-            new Date().toISOString(),
-          );
+        record(scope, generation, store, bound);
         commit();
       });
       return { ...store, status: "ready" as const, applied: store.declared };
@@ -229,5 +237,33 @@ export function storeGenerations(
       migrating.delete(scope);
     }
   }
-  return { current, status, check, activate };
+  async function inspect(
+    loom: LoomBinding,
+    bound: BoundLoom,
+    mode: "preview" | "initialize",
+  ) {
+    const scope = loomDataKey(loom);
+    const store = status(scope, Object.keys(bound.migrations));
+    if (
+      !("projectDir" in loom && loom.projectDir) ||
+      store.status !== "migration-required" ||
+      store.applied.length
+    )
+      return store;
+    try {
+      await stat(sharedStorePath(root, scope));
+      return store;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    // A clone has no data to migrate. Preview must leave its first choice of build open.
+    if (mode === "initialize") {
+      const generation = randomUUID();
+      const empty = await openBoundStore(root, scope, undefined, generation);
+      await empty.close();
+      record(scope, generation, store, bound);
+    }
+    return { ...store, status: "ready" as const };
+  }
+  return { current, status, check, activate, inspect };
 }

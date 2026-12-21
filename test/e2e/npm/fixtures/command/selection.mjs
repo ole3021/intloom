@@ -50,7 +50,7 @@ export async function verifySelection(t, installation) {
     "registry",
     env,
   );
-  for (const version of ["1.0.0", "2.0.0"]) {
+  for (const version of ["1.0.0", "2.0.0", "3.0.0"]) {
     const parent = join(installation.scratch, `registry-${version}`);
     mkdirSync(parent);
     const dir = built(
@@ -58,7 +58,7 @@ export async function verifySelection(t, installation) {
       name,
       "code",
       `export default {kind:"code",fn:()=>${JSON.stringify(version)}};`,
-      {},
+      version === "3.0.0" ? { usage: "project" } : {},
       version,
     );
     const [packed] = JSON.parse(
@@ -131,5 +131,70 @@ export async function verifySelection(t, installation) {
   assert.equal(installations().length, 1);
   assert.equal(existsSync(installed[1].directory), false);
   call(["run", "--package", `${name}@1.0.0`], 1);
+  assert.deepEqual(requests, []);
+
+  const project = join(installation.scratch, "python-project");
+  mkdirSync(project);
+  call(["init", project]);
+  await assert.rejects(
+    exec(
+      installation.cli,
+      args(["project", "add", "@fixture/missing", "--project", project]),
+      {
+        env,
+        cwd: installation.runtime,
+        timeout: 30_000,
+      },
+    ),
+    (error) => JSON.parse(error.stdout).error.details.code === "E404",
+  );
+  assert.deepEqual(
+    call(["project", "list", "--project", project]).result.looms,
+    [],
+  );
+  const { stdout } = await exec(
+    installation.cli,
+    args(["project", "add", `${name}@^3`, "--project", project]),
+    { env, cwd: installation.runtime, timeout: 30_000 },
+  );
+  assert.equal(JSON.parse(stdout).result.status, "added");
+  assert.ok(requests.includes("/tar/3.0.0.tgz"));
+  requests.length = 0;
+  const [entry] = call(["project", "status", "--project", project]).result
+    .looms;
+  assert.equal(entry.source, "npm-global");
+  assert.equal(entry.version, "3.0.0");
+  assert.equal(entry.ready, true);
+  assert.equal(
+    entry.info.loom.directory,
+    join(prefix, "lib/node_modules", name),
+  );
+  assert.equal(existsSync(join(project, "node_modules")), false);
+  assert.equal(existsSync(join(project, "package.json")), false);
+  assert.equal(existsSync(join(project, "package-lock.json")), false);
+  assert.equal(
+    outcome(call(["run", "--package", name, "--project", project]).runId).value,
+    "3.0.0",
+  );
+  assert.equal(info(name).version, "2.0.0");
+  assert.match(
+    call(["project", "add", `${name}@^4`, "--project", project], 1).error
+      .message,
+    /does not match/,
+  );
+  assert.equal(
+    call(["project", "list", "--project", project]).result.looms[0].range,
+    "^3",
+  );
+  call(["project", "remove", name, "--project", project]);
+  assert.ok(existsSync(entry.info.loom.directory));
+  const other = join(installation.scratch, "another-project");
+  mkdirSync(other);
+  call(["init", other]);
+  call(["project", "add", name, "--project", other]);
+  assert.equal(
+    call(["project", "list", "--project", other]).result.looms[0].source,
+    "npm-global",
+  );
   assert.deepEqual(requests, []);
 }

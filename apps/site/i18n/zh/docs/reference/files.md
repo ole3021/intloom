@@ -4,15 +4,15 @@
 
 ## RunFile 回执 {#receipts}
 
-使用 `await context.fs.save({ path, content })` 交付 UTF-8 文本。保存到 `workDir` 内的非临时位置并符合登记条件时，Kernel 记录以下字段：
+使用 `await context.fs.write({ path, content, deliver: true })` 交付 UTF-8 文本。保存到 `workDir` 内的非临时位置并符合登记条件时，Kernel 记录以下字段：
 
 | 字段 | 含义 |
 | --- | --- |
 | `path` | 保存时的绝对路径 |
 | `change` | `created`（新建）或 `overwritten`（覆盖） |
-| `description?` | 作者提供的说明 |
+| `description?` | 旧版 Loom 提供的可选说明 |
 
-历史保留每次写入。`files` 按路径保留最后一次写入，包括失败或取消前已经完成的写入。`fs.write`、命令生成的文件和原有文件本身都不会产生回执。Meeting Notes 无需静态声明，就可以在每次运行时交付不同名称的文件。
+历史保留每次交付。`files` 按路径保留最后一次交付，包括失败或取消前已经完成的交付。未设置 `deliver: true` 的普通写入、命令生成的文件和原有文件都不会产生回执。Meeting Notes 无需静态声明，就可以在每次运行时交付不同名称的文件。
 
 ## 静态 `output` 声明 {#declared}
 

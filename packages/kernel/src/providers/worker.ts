@@ -1,4 +1,7 @@
 import { once } from "node:events";
+import { lstat, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { parseEnv } from "node:util";
 import { LoomError, toErrorData } from "../errors.ts";
 import { agentToolResultSchema } from "../executions/contracts.ts";
 import {
@@ -25,7 +28,27 @@ function send(reply: ProviderReply) {
 async function dispatch(connection: ProviderConnection, job: ProviderJob) {
   checkTarget(connection, job.action === "models" ? "account" : undefined);
   let loadModels: ((access: string) => Promise<Model[]>) | undefined;
-  if (connection.authMethod !== "none") {
+  if (connection.projectKey) {
+    const { directory, variable } = connection.projectKey;
+    const file = join(directory, ".env");
+    try {
+      if ((await lstat(file)).isFile()) {
+        const values = parseEnv(await readFile(file, "utf8"));
+        if (Object.hasOwn(values, variable)) secret = values[variable]?.trim();
+      }
+    } catch {
+      // Do not expose credential file contents in diagnostics.
+    }
+    if (job.action === "status")
+      return {
+        status: secret ? ("authorized" as const) : ("required" as const),
+      };
+    if (!secret || job.action !== "generate")
+      throw new LoomError(
+        "authorization",
+        `Missing or unreadable ${variable} in project .env`,
+      );
+  } else if (connection.authMethod !== "none") {
     try {
       const store = await credentials(connection);
       switch (job.action) {

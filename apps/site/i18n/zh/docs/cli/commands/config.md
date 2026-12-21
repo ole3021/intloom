@@ -30,6 +30,8 @@ intloom config show --effective --loom @intloom/meeting-notes --json
 | `--loom TARGET` | 数据目录下对应 Loom 的 `settings.json` | 该独立安装或本地构建来源 |
 | `--project DIR` | 项目根目录的 `intloom.json` | 该项目内的 Loom |
 
+先在所选根目录执行 `intloom init`。在 `intloom.json` 中配置[项目连接和密钥变量名](/zh/docs/reference/intloom-json#providers)。`provider` 命令管理全局连接。使用 `--project DIR` 时，`config model` 也可以选择项目连接。
+
 独立 Loom 即使把某个项目目录用作工作目录，也不会采用该项目的设置。只有查询项目已启用的 Loom 时，才可以用 `show --effective --project DIR --loom NAME` 同时指定两个范围。这里的 `NAME` 始终按包名处理。
 
 ```sh

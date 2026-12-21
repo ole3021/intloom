@@ -7,7 +7,7 @@ Deliver a verified build containing the code, declarations, instructions, and re
 From the greeting project's root, run:
 
 ```sh
-intloom build
+intloom dev build
 npm pack ./dist --json
 ```
 
@@ -40,4 +40,4 @@ If other TypeScript projects consume your types, import the public types from th
 
 Include the package name, exact version, compatible Intloom version, installation method, and user instructions. Explain model requirements, external services, working directories, and potential file writes. If sharing a directory, preserve the entire build and include dependency installation instructions.
 
-Projects created with `init` start with `private: true`. The build preserves this setting, which prevents publication. The Intloom CLI has no publish command. Public release requires separate authorization and version and access decisions. For exports and resource constraints, see [Build Artifacts](../reference/artifact.md).
+Packages created with `dev init` start with `private: true`. The build preserves this setting, which prevents publication. The Intloom CLI has no publish command. Public release requires separate authorization and version and access decisions. For exports and resource constraints, see [Build Artifacts](../reference/artifact.md).

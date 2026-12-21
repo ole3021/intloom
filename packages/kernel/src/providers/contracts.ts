@@ -88,6 +88,18 @@ export const providerInstanceSchema = z
     "Use either models or modelHints",
   );
 export type ProviderInstance = z.infer<typeof providerInstanceSchema>;
+export const projectProvidersSchema = z.record(
+  identifier,
+  z.record(
+    identifier,
+    providerInstanceSchema.safeExtend({
+      apiKeyEnv: z
+        .string()
+        .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/)
+        .optional(),
+    }),
+  ),
+);
 export const providersSchema = z.strictObject({
   schemaVersion: z.literal(1),
   providers: z.record(identifier, z.record(identifier, providerInstanceSchema)),
@@ -146,6 +158,7 @@ export const saveInput = removeInput.extend({
 });
 export const connectionSchema = providerKey.extend({
   dataDir: text,
+  projectKey: z.strictObject({ directory: text, variable: text }).optional(),
   authMethod,
   protocol,
   baseUrl: endpoint,
@@ -160,7 +173,12 @@ export const catalogStatusSchema = z.enum([
   "error",
 ]);
 export const providerInfoSchema = connectionSchema
-  .omit({ dataDir: true, organizationId: true, projectId: true })
+  .omit({
+    dataDir: true,
+    projectKey: true,
+    organizationId: true,
+    projectId: true,
+  })
   .extend({
     name: text,
     config: providerInstanceSchema,

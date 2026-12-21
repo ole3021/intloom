@@ -132,7 +132,7 @@ function paths(input: string, directory: boolean) {
 }
 
 export function prompts(
-  command: "run" | "answer" | "kernel upgrade" | "abandon",
+  command: "run" | "answer" | "kernel upgrade" | "abandon" | "project add",
   signal: AbortSignal,
 ) {
   output.write(

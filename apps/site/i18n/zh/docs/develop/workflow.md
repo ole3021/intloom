@@ -34,7 +34,7 @@ export default workflow(input)
     input: { transform: (_, step) => step.input.draft },
     exec: code({
       async fn(draft: string, context) {
-        await context.fs.save({ path: "minutes.md", content: draft });
+        await context.fs.write({ path: "minutes.md", content: draft, deliver: true });
         return "Saved minutes.md";
       },
     }),

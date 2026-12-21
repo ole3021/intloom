@@ -57,7 +57,8 @@ workflow()
 export function save(
   context: Extract<CodeContext, { mode: "run" }>,
 ): Promise<void> {
-  return context.fs.save({
+  return context.fs.write({
+    deliver: true,
     path: "minutes.md",
     content: context.startedAt,
   });

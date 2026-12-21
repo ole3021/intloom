@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -97,6 +97,49 @@ test("installed run and answer inputs", async (t) => {
       });
     }};
   `,
+  );
+  await t.test(
+    "project path review defaults to declining and only enables on confirmation",
+    (t) => {
+      const { call, dataDir } = installation.instance(t, "path-review");
+      const name = "review-paths";
+      built(
+        installation.author,
+        name,
+        "code",
+        'export default {kind:"code",fn:()=>42}',
+        {
+          usage: "project",
+          fileOperations: [{ action: "write", path: "notes.md", kind: "file" }],
+        },
+      );
+      call(["kernel", "start", "--global-modules-dir", installation.author]);
+      const project = join(installation.scratch, "notes");
+      mkdirSync(project);
+      const file = join(project, "notes.md");
+      writeFileSync(file, "existing notes");
+      call(["init", project]);
+      const add = [
+        "project",
+        "add",
+        name,
+        "--project",
+        project,
+        "--data-dir",
+        dataDir,
+      ];
+      const declined = tty(add, [[]]);
+      assert.match(declined.stderr, /write +file +notes\.md/);
+      assert.equal(declined.code, 130);
+      const list = () =>
+        call(["project", "list", "--project", project]).result.looms;
+      assert.deepEqual(list(), []);
+      const confirmed = tty(add, [[down]]);
+      assert.equal(confirmed.code, 0, confirmed.stderr);
+      assert.equal(list()[0].range, "1.0.0");
+      assert.equal(readFileSync(file, "utf8"), "existing notes");
+      assert.deepEqual(call(["runs"]).result.entries, []);
+    },
   );
   await t.test("usage errors are handled before service acquisition", (t) => {
     const { call } = installation.instance(t, "invalid");

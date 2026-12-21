@@ -1,10 +1,26 @@
 import type { JsonData, JsonResult } from "../json.ts";
+import type { ToolDefinition } from "../tools/definition.ts";
+import type { FileInput } from "../tools/fs.ts";
 import type { AgentDefinition, AgentInput } from "./agent.ts";
 import type { CodeDefinition } from "./code.ts";
+import type { CodeContext } from "./context.ts";
 
 export type Exec<Input = never> =
   | CodeDefinition<Input, unknown>
   | ([Input] extends [AgentInput] ? AgentDefinition : never);
+
+// CheckedEntry also accepts declarations from older SDKs. Only the runtime
+// supplies the legacy file method; new Code authors see CodeContext.
+type RuntimeContext = CodeContext & {
+  readonly fs: { save(input: FileInput<"save">): Promise<void> };
+};
+type RuntimeCode<T> = Omit<T, "fn"> & {
+  readonly fn: (this: void, input: never, context: RuntimeContext) => unknown;
+};
+export type EntryCode = RuntimeCode<CodeDefinition<never, unknown>>;
+export type EntryAgent = Omit<AgentDefinition, "tools"> & {
+  readonly tools?: readonly RuntimeCode<ToolDefinition>[];
+};
 
 export type ExecInput<E> = E extends AgentDefinition
   ? AgentInput

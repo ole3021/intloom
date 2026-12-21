@@ -13,13 +13,18 @@ const scratch = mkdtempSync(join(tmpdir(), "intloom-npm-"));
 try {
   const archives = target ? resolve(target) : join(scratch, "archives");
   if (!reuse) packFrameworkArchives(archives, scratch);
-  execFileSync(process.execPath, ["--test", "test/e2e/npm/*.test.mjs"], {
-    stdio: "inherit",
-    env: {
-      ...process.env,
-      INTLOOM_FRAMEWORK_ARCHIVES: archives,
+  // Each suite runs independent npm installs, daemons and interactive clients.
+  execFileSync(
+    process.execPath,
+    ["--test", "--test-concurrency=2", "test/e2e/npm/*.test.mjs"],
+    {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        INTLOOM_FRAMEWORK_ARCHIVES: archives,
+      },
     },
-  });
+  );
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }

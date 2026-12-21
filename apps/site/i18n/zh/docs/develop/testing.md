@@ -46,8 +46,8 @@ bun run --cwd examples/meeting-notes test
 先在项目根目录准备好 `input.json`。问候项目的[初始版本](/zh/docs/develop/first-loom)使用 `{"prompt":"Ada"}`。如果已经[改成必填昵称](/zh/docs/develop/entry)，就用 `{"nickname":"Ada"}`。
 
 ```sh
-intloom check
-intloom build
+intloom dev check
+intloom dev build
 intloom loom info ./dist --inputs
 intloom run ./dist --input-file input.json --json
 ```

@@ -19,7 +19,7 @@ intloom --version
 | 工具 | 开发时怎样用 |
 | --- | --- |
 | `@intloom/loom-sdk` | 在源码里定义输入、执行逻辑和结果。初始项目已经声明这项依赖 |
-| Compiler | 由 `intloom check` 和 `intloom build` 调用，检查 TypeScript 和 Loom 定义，准备可安装的软件包 |
+| Compiler | 由 `intloom dev check` 和 `intloom dev build` 调用，检查 TypeScript 和 Loom 定义，准备可安装的软件包 |
 | Kernel | 由 `intloom run` 使用，执行构建好的 Loom，提供文件、提问、模型和运行记录等能力 |
 
 CLI 会带上所需的 Compiler 和 Kernel。普通 Loom 不需要单独安装它们。编译使用固定的严格设置，无需创建 `tsconfig.json`。有关源码依赖的选择，参阅[软件包配置](/zh/docs/reference/package)。各个工具如何配合，见 [Intloom 的整体架构](/zh/docs/internals/architecture)。

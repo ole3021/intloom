@@ -1,14 +1,14 @@
 # 构建可运行的软件包：build {#build}
 
-`intloom build` 将 Loom 的源码和资源整理成可以安装的软件包，成功后替换源码目录里的整个 `dist/`。请把需要保留的文件放在其他位置。
+`intloom dev build` 将 Loom 的源码和资源整理成可以安装的软件包，成功后替换源码目录里的整个 `dist/`。请把需要保留的文件放在其他位置。
 
 ## 构建当前项目 {#command}
 
 ```sh
-intloom build --json
+intloom dev build --json
 ```
 
-在上一级目录也可以执行 `intloom build ./my-greeting`。构建会重新做 [check](/zh/docs/cli/dev/check) 的准备和验证工作，加载模块顶层代码。无需事先生成 JavaScript。
+在上一级目录也可以执行 `intloom dev build ./my-greeting`。构建会重新做 [check](/zh/docs/cli/dev/check) 的准备和验证工作，加载模块顶层代码。无需事先生成 JavaScript。
 
 ## 核对输出 {#output}
 

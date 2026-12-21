@@ -72,7 +72,7 @@ Do not add Kernel, a model framework or a Compiler to a Loom's runtime dependenc
 | `usage` | No | `standalone` (default), or `project` to require an enabled [Intloom project](runtime.md#package-discovery-and-dependencies) even when the package is installed globally |
 | `requireWorkDir` | No | Boolean; omission/`false` does not require the user to select a working directory |
 | `permissions` | No | Capability summary; currently `input.read` and `storage.create`. Declared needs are not runtime grants. |
-| `output` | No | Static output declarations for Code, saved with the Run when accepted. Files delivered via `context.fs.save` do not need a path declaration here. |
+| `output` | No | Static output checks for Code, saved with the Run when accepted. `context.fs.write` with `deliver: true` needs no path declaration here. |
 | `resources` | No | Additional package-local files or directories needed at runtime |
 | `migrations` | No | In `"0.7"`, map package versions to shared Store migration modules |
 
@@ -227,6 +227,8 @@ Development tools, author scripts and private project configuration do not belon
 Compiler emits separate JavaScript source maps with the corresponding TypeScript source embedded. It keeps public declarations without declaration maps. Do not embed secrets or private project material in those maps.
 
 ### Compiled references and defaults
+
+The optional `fileOperations` list in `loom.json` describes recognizable relative paths in direct file tool calls. Each entry lists `action` (`write`, `mkdir`, `remove`), `path` and `kind` (`file`, `directory`, `path`). A fixed directory prefix can be shown for a dynamic filename. The list participates in `buildId`. Do not duplicate it in YAML. [Project enablement](../../reference/intloom-json.md#init) checks existing paths without executing business code. This preview cannot predict all dynamic paths or enforce access restrictions.
 
 The compiled Loom manifest preserves the declaration version and the package's actual name/version. Its public entry has an explicit package-relative `module`, `export` and `kind` (`code`, `agent` or `workflow`). A custom public `inputSchema` and optional `fromEntryInput` use module/export references. For a wrapped entry, both references point at the entry export. An unwrapped Workflow schema reference additionally selects the entry's `inputSchema` property. Kernel consumes these compiled references directly.
 

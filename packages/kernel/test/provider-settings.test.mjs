@@ -329,7 +329,7 @@ test("older SQLite rows survive upgrade until explicit file edits and clear does
 test("a single admission pins the provider selection only for the current lookup", async (t) => {
   const { dataDir, call } = await app(t);
   await call("saveProvider", { ...id, config, create: true });
-  const select = createProviderStore(dataDir).createModelResolver(true);
+  const select = createProviderStore(dataDir).createModelResolver("execute");
   const initial = await select(local);
   await call("saveProvider", {
     ...id,
@@ -340,7 +340,7 @@ test("a single admission pins the provider selection only for the current lookup
   assert.deepEqual(next.connection, initial.connection);
   assert.deepEqual(next.ref, strong);
   await assert.rejects(
-    createProviderStore(dataDir).createModelResolver(true)(local),
+    createProviderStore(dataDir).createModelResolver("execute")(local),
     /not enabled/,
   );
 });
@@ -571,7 +571,7 @@ test("account directories follow the instance and login, retain stale data only 
     /Unsupported reasoning effort/,
   );
   assert.equal(requests, 2);
-  const admission = providers.createModelResolver(true);
+  const admission = providers.createModelResolver("execute");
   await admission(ref);
   await admission({ ...ref, model: "new" });
   assert.equal(requests, 3);
@@ -582,7 +582,7 @@ test("account directories follow the instance and login, retain stale data only 
   assert.deepEqual(stale.models, info.models);
   assert.doesNotMatch(stale.catalogError, /private/);
   await assert.rejects(
-    providers.createModelResolver(true)(ref),
+    providers.createModelResolver("execute")(ref),
     /Unable to read account models/,
   );
   available = [];
@@ -592,7 +592,7 @@ test("account directories follow the instance and login, retain stale data only 
   await assert.rejects(providers.createModelResolver()(ref), /not available/);
   assert.equal((await list(other)).models[0].id, "other-only");
   available = [{ id: "first-only" }];
-  await providers.createModelResolver(true)(ref);
+  await providers.createModelResolver("execute")(ref);
   assert.deepEqual((await list()).models, available);
   const edited = await providers.saveProvider({
     ...me,
@@ -611,9 +611,16 @@ test("account directories follow the instance and login, retain stale data only 
   login = "";
   assert.equal((await list()).catalogStatus, "not_loaded");
   await assert.rejects(
-    providers.createModelResolver(true)(ref),
+    providers.createModelResolver("execute")(ref),
+    /Authorize provider/,
+  );
+  const beforeCheck = requests;
+  await assert.rejects(
+    providers.createModelResolver("check")(ref),
     /Authorize provider/,
   );
   login = "second";
+  await providers.createModelResolver("check")(ref);
+  assert.equal(requests, beforeCheck);
   assert.deepEqual((await list()).candidates, []);
 });

@@ -2,6 +2,24 @@
 
 `intloom.json` 位于使用 Loom 的项目根目录。它启用 `usage: project` 的 Loom，限制可用版本，并可保存项目的模型选择。开发一个独立 Loom 无需这个文件。
 
+## 初始化和启用 {#init}
+
+在已有目录中运行以下命令。目录可以为空，也可以是代码仓库或已有文档的目录。
+
+```sh
+intloom init
+intloom project add '@example/project-loom@^1.2'
+intloom project list
+intloom project status
+intloom project remove @example/project-loom
+```
+
+`init` 和 `project init` 创建空的 `looms` 映射。已有合法配置原样保留，JSON 或字段损坏时会报错。可用 `--project DIR` 指定根目录。命令不会向上或向下查找。修改设置前需先初始化项目。
+
+`project add` 保存指定的版本范围。省略范围时沿用原配置，首次添加时锁定选中的版本。请核对已有路径再确认。脚本使用 `--json` 时会得到 `confirmation-required` 和退出码 1，核对后加 `--confirm` 重试。这一步不执行业务代码、不创建业务目录，确认后仍须遵守覆盖规则。
+
+`list` 列出各包的安装情况。`status` 还会检查模型选择、本机凭据、待确认路径和 Store 兼容性。有 Loom 需要处理时返回 1，其他可用的 Loom 仍可运行。就绪状态无法保证远端服务接受密钥或提供指定模型。`remove` 停用软件包并清除路径确认记录，保留业务文件和已安装的软件包。
+
 ## 文件结构 {#fields}
 
 下面假定 `@example/project-loom` 是一个已经安装的项目专用包。请替换成实际包名和可接受的版本范围。
@@ -20,15 +38,44 @@
 | `schemaVersion` | 必填，字符串 `"0.6"` |
 | `looms` | 必填，包名到 npm 语义版本范围的映射。可用确切版本、范围或 `*` |
 | `models?` | 项目内按用途保存的模型选择，优先于全局同名用途。见[模型参考](/zh/docs/reference/models#selection) |
+| `providers?` | 按 Provider 类型和实例 ID 组织的项目连接 |
 
 `*` 不会自动接受预发布版本。`latest`、文件路径和 URL 不能用作这里的版本范围。只读取明确指定的根目录，不向父目录寻找配置。`package.json` 不能替代 `intloom.json`。
 
 ## 如何选择安装版本？ {#resolve}
 
-1. 先检查 `looms` 是否启用了这个名称。要优先使用项目安装，请同时在项目的 `package.json` 中将它列为 `dependencies`，按 npm 的规则安装。
-2. Kernel 按 Node.js 的依赖查找规则选择项目依赖，包括提升到上层的安装。单独放在开发依赖或 peer 依赖中不能作为本地安装声明，同名可选依赖也不受支持。
-3. 没有项目安装时，可以使用兼容的全局项目包。已损坏或版本不符的本地安装会报错。非版本形式的 npm 依赖要求真实的本地安装。
-4. 实际版本必须同时满足 `looms` 和适用的 npm 依赖范围。项目选择不会自动安装软件包。
+1. 优先读取根目录 `node_modules` 里的实际安装，即使没有 `package.json` 也能识别。可以自行选择包管理器。安装损坏或版本不符时，需先修复本地安装。
+2. 在 `package.json.dependencies` 中声明时，还支持 Node.js 规则下提升到上层的依赖。非版本形式的来源要求真实的本地安装。不支持仅在开发依赖、peer 依赖中声明或同名可选依赖。
+3. 缺少本地安装时，检查 npm 全局安装。所选版本必须同时满足项目和 npm 依赖范围。全局版本不兼容时请手动调整，或在项目内自行安装兼容版本。
+4. 本地和全局都缺包时，`project add` 执行 `npm install -g`，禁用生命周期脚本，验证安装的 Loom 后再启用。该操作修改 npm 全局目录，多个项目可共享安装。项目依赖、锁文件和 `node_modules` 保持原样。自动安装要求全局目录与 `npm root -g` 一致。若在路径确认时取消，全局包仍会保留。
+
+## 项目 Provider {#providers}
+
+以下是根配置示例。请替换为你信任的服务地址和实际模型 ID：
+
+```json
+{
+  "schemaVersion": "0.6",
+  "looms": {},
+  "providers": {
+    "openai_compatible": {
+      "team": {
+        "baseUrl": "https://models.example.org/v1",
+        "authMethod": "api_key",
+        "apiKeyEnv": "TEAM_MODEL_KEY",
+        "models": { "team/chat": {} }
+      }
+    }
+  },
+  "models": {
+    "default": { "type": "openai_compatible", "instance": "team", "model": "team/chat" }
+  }
+}
+```
+
+把 `TEAM_MODEL_KEY` 的值写在项目根目录的普通文件 `.env` 中，排除在版本控制和构建资源之外。Provider 进程需要时读取指定变量。填写密钥前先核对服务地址。本地 Loom 拥有你的文件访问权限。
+
+项目模型先按类型和实例 ID 查找项目连接，再查找全局连接。已选连接失效或缺少密钥会报错。未设置的用途继承完整的全局模型和连接。订阅登录使用全局授权。可以运行 `intloom config show --project . --effective` 核对。
 
 ## 查询和运行 {#run}
 
@@ -39,3 +86,5 @@ intloom run --package @example/project-loom --project ./my-project --input-file 
 ```
 
 项目根目录就是这次任务的工作目录，不能另外指定 `--work-dir`。项目必须在 Kernel 数据目录之外。`config model ... --project DIR` 会修改项目共享选择，请先核对影响范围。参阅 [config 命令](/zh/docs/cli/commands/config#scope)。
+
+`loom info` 展示可识别的 `write`、`mkdir` 和 `remove` 路径。Compiler 从直接调用 `context.fs` 的代码中整理相对路径字面量、简单常量和稳定的目录前缀。动态输入、间接调用和外部工具可能无法识别，这份清单仅辅助核对。克隆或移动到其他真实路径后，需要重新确认已有路径，并由 Loom 从业务文件重建内部状态。

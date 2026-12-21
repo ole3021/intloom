@@ -4,11 +4,15 @@ import {
   loomIdSchema,
   packageIdentitySchema,
 } from "@intloom/loom-sdk/framework";
-import { satisfies, validRange } from "semver";
+import { Range, satisfies, validRange } from "semver";
 import { z } from "zod";
 import { LoomError, toErrorData } from "../errors.ts";
 import { resolvePath } from "../paths.ts";
-import { installationExists, npmGlobalDirectory } from "./acquire.ts";
+import {
+  installationExists,
+  installGlobalProjectLoom,
+  npmGlobalDirectory,
+} from "./acquire.ts";
 import type { InstallationCatalog } from "./catalog.ts";
 import {
   readCompiledLoom,
@@ -142,7 +146,23 @@ async function discoverGlobal(root: string) {
   return found;
 }
 
-async function projectPackageDirectory(project: LoomProject, name: string) {
+async function projectPackageDirectory(
+  project: LoomProject,
+  name: string,
+  declared: boolean,
+) {
+  const direct = join(project.projectDir, "node_modules", name);
+  const slot = await lstat(direct).catch((error) => {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  });
+  if (slot)
+    return realpath(direct).catch((cause) => {
+      throw new LoomError("load", `Broken project installation of ${name}`, {
+        cause,
+        details: { directory: direct },
+      });
+    });
+  if (!declared) return;
   const metadata = installedPackageManifest(name, project.packageFile);
   if (metadata !== undefined) return realpath(dirname(metadata));
 
@@ -159,6 +179,34 @@ async function projectPackageDirectory(project: LoomProject, name: string) {
       });
     if (root === dirname(root)) return;
   }
+}
+
+function projectRange(
+  project: LoomProject,
+  name: string,
+  npmRange: string | null,
+) {
+  const range = project.looms[name] ?? "*";
+  if (!npmRange || npmRange === "*") return range;
+  if (range === "*") return npmRange;
+  const declared = new Range(npmRange);
+  const requested = new Range(range);
+  if (!declared.intersects(requested))
+    throw new LoomError(
+      "load",
+      `No common version for ${name} in package.json and intloom.json`,
+    );
+  return declared.set
+    .flatMap((a) =>
+      requested.set.map(
+        (b) =>
+          [...a, ...b]
+            .map((item) => item.value)
+            .join(" ")
+            .trim() || "*",
+      ),
+    )
+    .join(" || ");
 }
 
 export async function openNpmLooms(
@@ -246,10 +294,9 @@ export async function openNpmLooms(
           `No managed installation of ${name}@${exact}`,
         );
       const dependency = project && projectDependency(project, name);
-      const local =
-        project && dependency !== undefined
-          ? await projectPackageDirectory(project, name)
-          : undefined;
+      const local = project
+        ? await projectPackageDirectory(project, name, dependency !== undefined)
+        : undefined;
       const npmRange = dependency === undefined ? null : validRange(dependency);
       if (local === undefined && dependency !== undefined && npmRange === null)
         throw new LoomError(
@@ -278,7 +325,11 @@ export async function openNpmLooms(
                     {
                       cause,
                       info: "Check the selected npm global modules directory or install the project dependency.",
-                      details: { name, globalModulesDir: root },
+                      details: {
+                        name,
+                        globalModulesDir: root,
+                        reason: "missing-installation",
+                      },
                     },
                   );
                 }),
@@ -290,7 +341,7 @@ export async function openNpmLooms(
           `No npm installation of ${name} is available`,
           {
             info: "Install the project dependency or provide an npm global modules directory.",
-            details: { name },
+            details: { name, reason: "missing-installation" },
           },
         );
 
@@ -331,7 +382,14 @@ export async function openNpmLooms(
             "load",
             `${name}@${version} does not match ${range} in ${file}`,
             {
-              details: { name, version, range, file, directory },
+              details: {
+                name,
+                version,
+                range,
+                file,
+                directory,
+                source: location.source,
+              },
               info: "Install a version that satisfies the project requirements.",
             },
           );
@@ -385,6 +443,32 @@ export async function openNpmLooms(
   }
   return {
     globalRoot,
+    async projectCandidate(
+      project: LoomProject,
+      name: string,
+      signal: AbortSignal,
+    ) {
+      try {
+        return await select(name, project);
+      } catch (error) {
+        if (
+          !(error instanceof LoomError) ||
+          error.details?.reason !== "missing-installation" ||
+          !globalRoot
+        )
+          throw error;
+        const range = projectRange(
+          project,
+          name,
+          validRange(projectDependency(project, name) ?? "*"),
+        );
+        if (await installationExists(join(globalRoot, name))) throw error;
+        await installGlobalProjectLoom(globalRoot, name, range, signal);
+        const selected = await select(name, project);
+        globalList = await scan();
+        return selected;
+      }
+    },
     global: (name: string) => select(name, undefined, undefined, true),
     async refresh() {
       globalList = await scan();

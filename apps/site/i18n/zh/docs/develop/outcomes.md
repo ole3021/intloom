@@ -20,7 +20,7 @@ export default entry({
     inputSchema: input,
     async fn({ minutes }, context) {
       const path = "minutes.md";
-      await context.fs.save({ path, content: `${minutes}\n` });
+      await context.fs.write({ path, content: `${minutes}\n`, deliver: true });
       return outcome({
         summary: "The minutes are ready.",
         items: [{ label: "Minutes", text: "Markdown", path }],
@@ -31,7 +31,7 @@ export default entry({
 });
 ```
 
-先等待 `save` 成功再返回「已保存」。`items` 给人阅读，`data` 可以供程序读取。`path` 帮助定位，真正的写入记录由 Kernel 在保存成功后产生。
+先等待 `write` 成功再返回「已保存」。`items` 给人阅读，`data` 可以供程序读取。`path` 帮助定位，Kernel 在成功写入后按请求登记交付。
 
 ## 处理同名文件 {#conflict}
 
