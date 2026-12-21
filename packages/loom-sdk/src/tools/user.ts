@@ -9,6 +9,7 @@ export type Selection = z.infer<typeof selectionSchema>;
 const answerJsonSchema = z.record(z.string(), z.json());
 
 const common = {
+  key: z.string().trim().min(1).optional(),
   question: z
     .string()
     .refine((text) => Boolean(text.trim()), "A question is required"),
@@ -223,9 +224,12 @@ export interface UserTools {
   ): Promise<AskResult<Q>>;
 }
 
-export const askSubmissionSchema = z.discriminatedUnion("status", [
+export const acceptedAnswerSchema = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("answered"), value: z.json() }),
   z.strictObject({ status: z.literal("skipped") }),
+]);
+export const askSubmissionSchema = z.discriminatedUnion("status", [
+  ...acceptedAnswerSchema.options,
   z.strictObject({ status: z.literal("deferred") }),
 ]);
 export type AskSubmission = z.infer<typeof askSubmissionSchema>;
@@ -272,11 +276,14 @@ export function createAnswerSchema(request: AskRequest): z.ZodType {
 }
 
 export function describeQuestion(request: AskRequest) {
-  const { schema: _schema, ...question } = request;
+  const { schema, ...question } = request;
+  if (question.key === undefined) delete question.key;
   if (question.context === undefined) delete question.context;
   if (question.allowSkip === undefined) delete question.allowSkip;
   if (question.allowDefer === undefined) delete question.allowDefer;
   if ("allowCustom" in question && question.allowCustom === undefined)
     delete question.allowCustom;
-  return question;
+  return question.key && schema && !(schema instanceof z.ZodType)
+    ? { ...question, schema }
+    : question;
 }

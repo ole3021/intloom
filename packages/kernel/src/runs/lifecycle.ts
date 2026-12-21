@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { mkdir } from "node:fs/promises";
 import {
   askSubmissionSchema,
+  askInputSchema,
+  acceptedAnswerSchema,
   workflowStepResultSchema,
   type ExecutionRuntimeInfo,
   type KeyValueStorage,
@@ -47,7 +50,10 @@ import {
   type ResolvedModel,
 } from "../settings.ts";
 import { createBoundToolScope, type ToolScope } from "../tools/scope.ts";
-import type { SubmissionResult } from "../tools/interactions.ts";
+import type {
+  AcceptedAnswer,
+  SubmissionResult,
+} from "../tools/interactions.ts";
 import {
   boundaryFactSchema,
   pendingQuestionSchema,
@@ -90,7 +96,7 @@ export class RunLifecycle {
   readonly #pending = new Set<Promise<unknown>>();
   readonly #confirmAnswers = new Map<
     string,
-    (result: SubmissionResult) => void
+    (result: SubmissionResult, accepted?: AcceptedAnswer) => void
   >();
   #process: ExecutionProcess | undefined;
   #completion: CompleteExe | undefined;
@@ -372,11 +378,12 @@ export class RunLifecycle {
           throw new Error("Execution process is not available");
         const submissionId = randomUUID();
         let committed: SubmissionResult | undefined;
-        this.#confirmAnswers.set(submissionId, (result) => {
+        this.#confirmAnswers.set(submissionId, (result, accepted) => {
           this.records.answer(this.initial.runId, {
             questionId,
             answer,
             result,
+            ...(accepted && { accepted }),
           });
           committed = result;
           this.#confirmAnswers.delete(submissionId);
@@ -428,15 +435,16 @@ export class RunLifecycle {
     const { runId } = this.initial;
     if (operation === "answer.confirm") {
       this.#controller.signal.throwIfAborted();
-      const { submissionId, result } = z
+      const { submissionId, result, accepted } = z
         .strictObject({
           submissionId: z.uuid(),
           result: submissionResultSchema,
+          accepted: acceptedAnswerSchema.optional(),
         })
         .parse(raw);
       const confirm = this.#confirmAnswers.get(submissionId);
       if (!confirm) throw new Error("No matching answer submission");
-      confirm(result as SubmissionResult);
+      confirm(result as SubmissionResult, accepted);
       return;
     }
     if (operation === "ready") {
@@ -659,6 +667,31 @@ export class RunLifecycle {
     const scope = this.#scope;
     if ((invocation.kind !== "code" && !this.#callingTool) || !scope)
       throw new Error("Code tools are not available");
+    if (operation === "question.previous") {
+      const { exeId, question } = z
+        .strictObject({ exeId: z.uuid(), question: askInputSchema })
+        .parse(raw);
+      if (exeId !== invocation.exeId) throw new Error("Unknown execution");
+      scope.signal.throwIfAborted();
+      if (invocation.kind !== "code" || !question.key) return;
+      const step = this.records.require(runId).workflow?.current;
+      const prior = [...this.initial.questions]
+        .reverse()
+        .find(
+          (item) =>
+            item.origin === "code" &&
+            item.step === step &&
+            item.question.key === question.key &&
+            item.answer,
+        );
+      if (!prior || !isDeepStrictEqual(prior.question, question)) return;
+      const submitted = this.records.acceptedSubmission(
+        runId,
+        prior.questionId,
+      );
+      if (submitted) return { submitted, accepted: prior.answer };
+      return;
+    }
     if (operation === "question.update") {
       const { exeId, question } = z
         .strictObject({ exeId: z.uuid(), question: pendingQuestionSchema })
@@ -667,10 +700,13 @@ export class RunLifecycle {
       scope.signal.throwIfAborted();
       const previous = this.records.findQuestion(question.questionId)?.question;
       const at = new Date().toISOString();
+      const step = this.records.require(runId).workflow?.current;
       const record: Question = {
         ...question,
         kind: "question",
         exeId,
+        origin: invocation.kind,
+        ...(step && { step }),
         createdAt: previous?.createdAt ?? at,
         updatedAt: at,
       };

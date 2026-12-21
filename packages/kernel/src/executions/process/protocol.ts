@@ -87,6 +87,7 @@ const operationSchema = z.enum([
   "answer.confirm",
   "stop",
   "question.update",
+  "question.previous",
   "fs.save",
   "fs.read",
   "fs.write",

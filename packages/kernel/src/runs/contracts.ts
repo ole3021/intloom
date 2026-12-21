@@ -16,6 +16,7 @@ import {
 } from "../persistence/pagination.ts";
 import type { CleanupFailure } from "../tools/fs.ts";
 import type {
+  AcceptedAnswer,
   PendingQuestion,
   SubmissionResult,
 } from "../tools/interactions.ts";
@@ -122,6 +123,10 @@ export interface Question extends QuestionRecord {
   readonly question: PendingQuestion["question"];
   readonly issues: PendingQuestion["issues"];
   readonly draft?: PendingQuestion["draft"];
+  readonly step?: string;
+  readonly origin?: "code" | "agent" | "workflow";
+  /** Missing on older acceptances whose transformed value was never recorded. */
+  readonly answer?: AcceptedAnswer;
 }
 export interface HistoricalAuthorization extends QuestionRecord {
   readonly id: string;
@@ -256,6 +261,7 @@ export type RunEventInput =
       readonly data: {
         readonly questionId: string;
         readonly answer: AskSubmission;
+        readonly accepted?: AcceptedAnswer;
         readonly result: SubmissionResult;
       };
     }

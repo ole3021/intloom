@@ -221,6 +221,7 @@ export const historyDetail = z.discriminatedUnion("type", [
     z.strictObject({
       questionId: id,
       answer: askSubmissionSchema,
+      accepted: question.shape.answer,
       result: submission,
     }),
   ),

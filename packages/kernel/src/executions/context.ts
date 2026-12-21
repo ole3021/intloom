@@ -37,9 +37,15 @@ export function executionContext(
     signal.throwIfAborted();
     return track(peer.request<T>(operation, { exeId, input }));
   };
-  const questions = createQuestionQueue(signal, (question) => {
-    void track(peer.request("question.update", { exeId, question }));
-  });
+  const questions = createQuestionQueue(
+    signal,
+    (question) => {
+      void track(peer.request("question.update", { exeId, question }));
+    },
+    stepName
+      ? (question) => peer.request("question.previous", { exeId, question })
+      : undefined,
+  );
   const tool = async <T>(
     name: keyof typeof fileInputs | "process.run",
     input: Readonly<Record<string, unknown>>,

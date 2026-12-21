@@ -120,7 +120,15 @@ test("a rejected answer commit does not deliver the answer or run the subsequent
       answers.map((item) => item.questionId),
       [question.data.questionId],
     );
-    assert.equal((await kernel.getRun(runId)).questions.length, 1);
+    const { questions } = await kernel.getRun(runId);
+    assert.equal(questions.length, 1);
+    assert.deepEqual(questions[0].answer, {
+      status: "answered",
+      value: result.value,
+    });
+    const { data } = await kernel.getHistoryEntry(answers[0].historyId);
+    assert.deepEqual(data.accepted, questions[0].answer);
+    assert.notEqual(data.answer.value, data.accepted.value);
   } finally {
     db.close();
   }

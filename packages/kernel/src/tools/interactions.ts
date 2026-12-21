@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import {
   askRequestSchema,
   askSubmissionSchema,
@@ -7,6 +8,7 @@ import {
   type AskInput,
   type AskRequest,
   type AskResult,
+  type AskSubmission,
   type JsonValue,
   type UserTools,
 } from "@intloom/loom-sdk/framework";
@@ -27,9 +29,74 @@ export type SubmissionResult =
   | { readonly status: "accepted" }
   | { readonly status: "pending"; readonly question: PendingQuestion };
 
+export type AcceptedAnswer = Exclude<AskSubmission, { status: "deferred" }>;
+export type ValidatedSubmission =
+  | { result: { status: "accepted" }; accepted: AcceptedAnswer }
+  | {
+      result: { status: "pending"; question: PendingQuestion };
+      accepted?: never;
+    };
+
+export async function validateSubmission(
+  pending: PendingQuestion,
+  submission: AskSubmission,
+  schema = createAnswerSchema(pending.question),
+): Promise<ValidatedSubmission> {
+  const { question, questionId } = pending;
+  let interaction: PendingQuestion;
+  if (submission.status === "deferred") {
+    if (!question.allowDefer)
+      throw new LoomError(
+        "validation",
+        "This question does not allow deferring",
+        {
+          details: { questionId },
+        },
+      );
+    interaction = { ...pending, status: "deferred" };
+  } else if (submission.status === "skipped") {
+    if (!question.allowSkip)
+      throw new LoomError(
+        "validation",
+        "This question does not allow skipping",
+        {
+          details: { questionId },
+        },
+      );
+    return { result: { status: "accepted" }, accepted: submission };
+  } else {
+    const answer = await schema.safeParseAsync(submission.value);
+    if (answer.success)
+      return {
+        result: { status: "accepted" },
+        accepted: {
+          status: "answered",
+          value: answer.data as typeof submission.value,
+        },
+      };
+    interaction = {
+      ...pending,
+      status: "pending",
+      draft: submission.value,
+      issues: answer.error.issues.map(({ path, message }) => ({
+        path: path.map((part) =>
+          typeof part === "symbol" ? String(part) : part,
+        ),
+        message,
+      })),
+    };
+  }
+  return { result: { status: "pending", question: interaction } };
+}
+
 export function createQuestionQueue(
   signal: AbortSignal,
   notify?: (interaction: PendingQuestion) => void,
+  previous?: (
+    question: AskInput,
+  ) => Promise<
+    { submitted: AskSubmission; accepted: AcceptedAnswer } | undefined
+  >,
 ) {
   const questions = new Map<
     string,
@@ -50,7 +117,9 @@ export function createQuestionQueue(
     { once: true },
   );
   const user: UserTools = {
-    ask: <const Q extends AskRequest>(input: Q): Promise<AskResult<Q>> => {
+    ask: async <const Q extends AskRequest>(
+      input: Q,
+    ): Promise<AskResult<Q>> => {
       signal.throwIfAborted();
       const request = askRequestSchema.parse(input);
       const schema = createAnswerSchema(request);
@@ -60,6 +129,20 @@ export function createQuestionQueue(
         status: "pending",
         issues: [],
       };
+      if (request.key && previous) {
+        const prior = await previous(interaction.question);
+        if (prior) {
+          const checked = await validateSubmission(
+            interaction,
+            prior.submitted,
+            schema,
+          );
+          signal.throwIfAborted();
+          if (isDeepStrictEqual(checked.accepted, prior.accepted))
+            return prior.accepted as AskResult<Q>;
+        }
+        signal.throwIfAborted();
+      }
       return new Promise((resolve, reject) => {
         questions.set(interaction.questionId, {
           interaction,
@@ -86,7 +169,7 @@ export function createQuestionQueue(
   async function prepare(
     id: string,
     input: unknown,
-  ): Promise<{ result: SubmissionResult; apply(): void }> {
+  ): Promise<ValidatedSubmission & { apply(): void }> {
     function requirePending() {
       signal.throwIfAborted();
       const pending = questions.get(id);
@@ -95,59 +178,22 @@ export function createQuestionQueue(
     }
     const pending = requirePending();
     const submission = askSubmissionSchema.parse(input);
-    const { question } = pending.interaction;
-    const accept = (value: unknown) => ({
-      result: { status: "accepted" as const },
-      apply() {
-        requirePending();
-        questions.delete(id);
-        pending.resolve(value);
-      },
-    });
-    let interaction: PendingQuestion;
-    if (submission.status === "deferred") {
-      if (!question.allowDefer)
-        throw new LoomError(
-          "validation",
-          "This question does not allow deferring",
-          {
-            details: { questionId: id },
-          },
-        );
-      interaction = { ...pending.interaction, status: "deferred" };
-    } else if (submission.status === "skipped") {
-      if (!question.allowSkip)
-        throw new LoomError(
-          "validation",
-          "This question does not allow skipping",
-          {
-            details: { questionId: id },
-          },
-        );
-      return accept(submission);
-    } else {
-      const answer = await pending.schema.safeParseAsync(submission.value);
-      requirePending();
-      if (answer.success) {
-        return accept({ status: "answered", value: answer.data });
-      }
-      interaction = {
-        ...pending.interaction,
-        status: "pending",
-        draft: submission.value,
-        issues: answer.error.issues.map(({ path, message }) => ({
-          path: path.map((part) =>
-            typeof part === "symbol" ? String(part) : part,
-          ),
-          message,
-        })),
-      };
-    }
+    const checked = await validateSubmission(
+      pending.interaction,
+      submission,
+      pending.schema,
+    );
+    requirePending();
     return {
-      result: { status: "pending", question: structuredClone(interaction) },
+      ...checked,
       apply() {
         requirePending();
-        pending.interaction = interaction;
+        if (checked.result.status === "pending")
+          pending.interaction = structuredClone(checked.result.question);
+        else {
+          questions.delete(id);
+          pending.resolve(checked.accepted);
+        }
       },
     };
   }

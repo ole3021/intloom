@@ -104,6 +104,7 @@ export {
   type AskResult,
   type UserTools,
   askSubmissionSchema,
+  acceptedAnswerSchema,
   type AskSubmission,
   createAnswerSchema,
   describeQuestion,

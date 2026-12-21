@@ -45,7 +45,7 @@ import type { SubmissionResult } from "../tools/interactions.ts";
 import type { RunStateSnapshot } from "./event.ts";
 import type { RunFileLocation, RunOutcomeRead } from "./response.ts";
 
-export const kernelProtocolVersion = "0.13";
+export const kernelProtocolVersion = "0.14";
 /** An HTTP 503 or instance precondition failure can be recovered by reconnecting a reader. */
 export class KernelEndpointUnavailableError extends LoomError {}
 export const kernelServiceInfoSchema = z.object({

@@ -1,4 +1,7 @@
-import { definitionKindSchema } from "@intloom/loom-sdk/framework";
+import {
+  acceptedAnswerSchema,
+  definitionKindSchema,
+} from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import { agentFactsSchema, exeResultSchema } from "../executions/contracts.ts";
 import {
@@ -29,6 +32,9 @@ export const questionRecord = {
 export const question = pendingQuestionSchema.extend({
   ...questionRecord,
   kind: z.literal("question"),
+  step: text.optional(),
+  origin: z.enum(["code", "agent", "workflow"]).optional(),
+  answer: acceptedAnswerSchema.optional(),
 });
 export const submission = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("accepted") }),

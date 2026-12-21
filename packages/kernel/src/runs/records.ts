@@ -458,6 +458,13 @@ export function runRecords(
           throw new Error(
             "Submission result does not match the pending question",
           );
+        if (
+          (result.status === "accepted") !== (data.accepted !== undefined) ||
+          (data.accepted && data.accepted.status !== answer.status)
+        )
+          throw new Error(
+            "Submission result does not match the accepted answer",
+          );
         const at = new Date().toISOString();
         const question: Question =
           result.status === "pending"
@@ -465,6 +472,7 @@ export function runRecords(
             : projectQuestion({
                 ...current,
                 updatedAt: at,
+                ...(data.accepted && { answer: data.accepted }),
                 status:
                   typeof answer === "object" && answer.status === "skipped"
                     ? "skipped"
@@ -477,6 +485,19 @@ export function runRecords(
         append(runId, { type: "answer", data }, at, link);
       });
       changes.emit(runId);
+    },
+    acceptedSubmission(runId: string, questionId: string) {
+      const row = database
+        .prepare(`SELECT json_extract(record, '$.data.answer') AS answer
+        FROM run_events WHERE run_id=? AND json_extract(record,'$.type')='answer'
+          AND json_extract(record,'$.data.questionId')=? AND json_extract(record,'$.data.result.status')='accepted'
+        ORDER BY sequence DESC LIMIT 1`)
+        .get(runId, questionId);
+      if (row)
+        return JSON.parse(String(row.answer)) as Extract<
+          RunEventInput,
+          { type: "answer" }
+        >["data"]["answer"];
     },
     subscribe(runId: string, listener: () => void) {
       changes.on(runId, listener);
