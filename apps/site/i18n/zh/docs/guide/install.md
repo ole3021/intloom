@@ -26,7 +26,7 @@ intloom --version
 
 如果保留了试跑的任务编号，用它替换 `intloom state RUN_ID` 或 `intloom result RUN_ID` 中的 `RUN_ID`，就能查看原任务的进度或结果。如果试跑时指定了 `--data-dir`，后续命令要沿用同一目录。
 
-全局只需安装一个 CLI。项目脚本使用的 `@intloom/cli` 也提供 `intloom` 命令。如果 npm 报 `EEXIST`，先用 `command -v intloom` 和 `npm ls -g --depth=0` 确认命令来源。若之前单独全局安装了 `@intloom/cli`，按下方步骤停服后，在原安装前缀下执行 `npm uninstall -g @intloom/cli`，再安装 `intloom`。保留项目内的开发依赖。
+全局只需安装一个 CLI。项目脚本使用的 `@intloom/cli` 也提供 `intloom` 命令。如果 npm 报 `EEXIST`，先用 `command -v intloom` 和 `npm ls -g --depth=0` 确认命令来源。若之前单独全局安装了 `@intloom/cli`，等活动任务结束，执行 `intloom kernel stop`，然后在原安装前缀下执行 `npm uninstall -g @intloom/cli`，再安装 `intloom`。保留项目内的开发依赖。
 
 如果 npm 提示权限不足，请使用当前账号可写的目录。首次安装 CLI 时，可先在当前终端执行 `export npm_config_prefix="$HOME/.local"` 和 `export PATH="$npm_config_prefix/bin:$PATH"`，再安装。如果服务已在运行，请先[核对服务使用的目录](/zh/docs/cli/commands/kernel#modules)。
 
@@ -40,12 +40,13 @@ intloom --version
 intloom runs --active
 ```
 
-等任务结束，退出工作台，再用原来的版本停止本地服务：
+如需备份，请等活动任务结束，退出工作台，执行 `intloom kernel stop`，再复制[本地数据目录](/zh/docs/guide/security#where)和另行保存的文件。按上方安装命令更新 CLI。用新版 CLI 查看计划，等待安全切换：
 
 ```sh
-intloom kernel stop
+intloom kernel upgrade --plan
+intloom kernel upgrade --wait
 ```
 
-如果提示还有任务，不要强行停止。确认服务已停后，备份[本地数据目录](/zh/docs/guide/security#where)和另行保存的文件。用原来的包管理器再次执行上面的安装命令，再检查版本号。
+空闲的 Kernel 可以自动切换。若正在运行的服务是 `0.6.x`，用旧 CLI 先处理待答问题。确认终止会取消全部活动任务。新版服务可以暂停 Workflow，之后重试未完成的步骤。确认前请[查看具体影响](/zh/docs/cli/commands/kernel#upgrade)。
 
 更新 Intloom 和更新某个 Loom 是两件事。如果出现版本不兼容的提示，先查看[常见问题](/zh/docs/guide/faq#version)。

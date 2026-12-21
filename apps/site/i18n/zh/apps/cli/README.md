@@ -1,6 +1,6 @@
 # Intloom CLI {#intloom-cli}
 
-在 macOS 或 Linux 上使用 Node.js **26.4.0 或更高版本**。在终端运行 `intloom` 可打开工作台，也可以在脚本中逐条调用命令。两种模式共用本地 Kernel、数据目录和 Run ID。当前源码使用 Loom 格式 `0.6` 和本地服务协议 `0.13`。选择包版本前，请先查看[实现状态](/zh/docs/loom-authoring/references/status)。
+在 macOS 或 Linux 上使用 Node.js **26.4.0 或更高版本**。在终端运行 `intloom` 可打开工作台，也可以在脚本中逐条调用命令。两种模式共用本地 Kernel、数据目录和 Run ID。当前 CLI 支持 Loom 声明格式 `0.6` 和 `0.7`、本地业务协议 `0.14` 和控制协议 `1`。选择包版本前，请先查看[实现状态](/zh/docs/loom-authoring/references/status)。
 
 **只使用可信的 Loom 及其依赖。** 检查和构建都会加载作者代码。运行中的 Loom 可以用当前账户的权限访问文件和执行命令。权限摘要说明预期用途，Kernel 不提供安全沙箱，也不会逐项请求批准。
 
@@ -59,7 +59,9 @@ intloom RUN_ID
 
 在 Run 详情中按 `n` 可用原始输入、受支持的附件和当时显式指定的工作目录新建草稿。工作台会先按原记录核对当前构建及安装的依赖。如果其中任何一项有变化，请回到浏览页核对 Loom。确认提交后才会启动新的 Run。
 
-完整工作台在独立的 Node 进程中运行，通过实验性的 FFI 使用 OpenTUI。标准输入、标准输出和标准错误都需要连接到可用终端。没有终端时，直接调用 CLI 会打印帮助信息。传入 Run ID 后，CLI 会持续跟踪该 Run，直到出现待处理的问题、运行中断或结果就绪。要单次读取状态或结果，请用 `state` 和 `result`。单条命令不会初始化渲染器。如果启动工作台时提示缺少平台库，请启用可选依赖并重新安装。
+在独立 Loom 列表中按 `v` 管理版本。在 Run 详情按 `p` 暂停 Workflow，按 `r` 续跑，按 `b` 永久放弃失败 Workflow 的续跑机会。核对提示后按 `y` 确认。运行列表提示无法读取的记录时，按 `i` 查看详情。
+
+完整工作台在独立的 Node 进程中运行，通过实验性的 FFI 使用 OpenTUI。标准输入、标准输出和标准错误都需要连接到可用终端。没有终端时，直接调用 CLI 会打印帮助信息。传入 Run ID 后，CLI 会持续跟踪该 Run，直到需要回答或续跑、运行中断或结果就绪。要单次读取状态或结果，请用 `state` 和 `result`。单条命令不会初始化渲染器。如果启动工作台时提示缺少平台库，请启用可选依赖并重新安装。
 
 默认界面语言为英文。系统时区为 `Asia/Shanghai` 或 `Asia/Urumqi` 时，CLI 会选用简体中文。可以为单次调用设置 `INTLOOM_CLI_LANG=en`、`zh-CN` 或 `auto`。这项设置只影响界面文字。命令名、选项值、JSON 键、回执中的时间戳和 Loom 返回的内容保持原意。
 
@@ -109,9 +111,18 @@ intloom result "$run_id" --json
 intloom run @intloom/hello-loom --input '{"nickname":"Ada"}'
 ```
 
-只提供包名时，优先使用已安装的版本，不查询注册表。如果包尚未安装，Kernel 会让 npm 按配置的标签安装。指定确切版本即授权在服务选定的全局安装前缀下安装、升级或降级。运行结束后，该版本仍会保留。安装损坏、加载出错或 Kernel 无法匹配安装前缀时，CLI 会报告问题，不会启动 Run。
+只提供包名时，优先使用受管的默认版本。尚无默认值时，Kernel 会导入已有的完整全局安装，否则按 npm 配置的标签安装。服务在数据目录的 `packages/` 下验证包和依赖。指定确切版本可以并存安装，不会改变默认值。安装损坏或加载出错时，CLI 会报告问题，不会启动 Run。
 
-如果 `intloom help loom` 列出了 `upgrade`，可用 `intloom loom upgrade @intloom/hello-loom` 升级已全局安装的独立 Loom，不启动 Run。该命令查询 npm 的 `latest` 标签，只安装更高版本。安装可能执行包内脚本，请先核对来源，升级后用 `intloom loom info @intloom/hello-loom` 检查要求。使用 `--json` 时，`result` 包含 `name`、`previousVersion`、`version` 和 `status`（`upgraded` 或 `current`）。CLI 识别出不兼容的旧安装时会提示升级。如果当前服务不支持升级，请等待活动任务结束，再用更新后的 CLI 重启服务。
+```sh
+intloom loom install @intloom/hello-loom
+intloom loom versions @intloom/hello-loom
+intloom loom use @intloom/hello-loom@0.6.1
+intloom loom upgrade @intloom/hello-loom --json
+```
+
+首次明确执行 `loom install NAME[@VERSION]` 时会设置默认版本。加 `--from-global` 可复制全局安装及其依赖，沿用原数据和设置。`loom use NAME@VERSION` 选择一个已安装版本。`loom upgrade NAME` 检查 npm 的 `latest` 标签，切到较新版本或替换不兼容的旧选择。查看 `result.previousVersion`、`result.version` 和 `result.status`（`upgraded` 或 `current`）。`loom remove NAME@VERSION` 会保留数据和已有任务锁定的构建。
+
+受管版本共用设置和 Store。修改默认版本前请核对来源：虽然 npm 安装脚本已禁用，切换版本仍可能执行作者提供的数据迁移。用 `loom info TARGET --json` 查看 `result.store`。显示 `migration-required` 时，受管版本使用 `loom use NAME@VERSION`，其他来源使用 `loom migrate TARGET`。迁移失败会保留之前的数据和默认版本。标记为 `incompatible` 的版本无法使用迁移后的数据。切换前请核对[迁移条件](/zh/docs/cli/commands/loom#migrate)。
 
 如需**只选择已安装的包**（包括项目 Loom），请使用以下形式。
 
@@ -124,7 +135,7 @@ intloom run --package @example/project-loom --project ./my-project --input-file 
 
 | 选项 | 含义 |
 | --- | --- |
-| `--package NAME` | 按名称选择已安装的包，代替构建目录 |
+| `--package NAME` | 选择已安装的包。用 `--package NAME@VERSION` 指定独立 Loom 的确切版本 |
 | `--project DIR` | 为 `--package` 选择项目 |
 | `--global-modules-dir DIR` | 只适用于 npm 包。服务已在运行时，必须与服务使用的全局目录一致 |
 | `--input JSON` | 提供 JSON 值，保留原始类型 |
@@ -236,7 +247,7 @@ Kernel 会检查每一个可能执行的 Agent 位置，包括条件分支。推
 
 用 `loom info TARGET --json` 查看本机预览中的 `result.effortPlan`。每个位置会列出模型用途、生效值及来源，还有可能存在的警告或问题。无问题且没有生效值时会省略参数。Kernel 在受理时重新检查账号可见性。只显示输入的 `--inputs` 不能与强度选项同用。纯 Code Loom 不接受推理强度选项。
 
-临时选择不会改写设置。Agent 运行期间修改设置不会改变本次执行。对于可继续的 Workflow，`resume RUN_ID` 沿用原临时选择并重新检查当前设置。可用 `--clear-effort` 清除全部临时选择，或用新的强度选项整体替换。已提交步骤保持原记录。用 `history RUN_ID --json` 查看新增的 `agent-receipt` 中的 `effort`。请求档位无法直接反映实际算力消耗和成本。
+临时选择不会改写设置。Agent 运行期间修改设置不会改变本次执行。`resume RUN_ID` 沿用原临时选择并检查模型访问权限。暂停的 Workflow 保留原模型引用。可用 `--clear-effort` 清除全部临时选择，或用新的强度选项整体替换。已提交步骤保持原记录。用 `history RUN_ID --json` 查看新增的 `agent-receipt` 中的 `effort`。请求档位无法直接反映实际算力消耗和成本。
 
 旧设置、旧构建和历史回执保留原有的用途名称。旧构建请求 `reasoning_low`、`reasoning_medium` 或 `reasoning_high` 时，先使用对应的已保存配置，也兼容原来的 `thinkingLow`、`thinkingMedium` 和 `thinkingHigh` 写法。该项未配置时，可使用 `reasoning`。三个旧用途仍然独立，系统不会从后缀推断强度。`config model` 和 `config inherit` 只接受新用途名称。
 
@@ -251,7 +262,7 @@ printf '%s\n' '{"default":{"type":"openai_api_key","instance":"work","model":"gp
 
 使用 `config show --effective` 查看选择的模型、来源及无法解析的引用。加上 `--project DIR` 可查看该项目的生效配置。要检查指定构建产物或已安装的包，请使用 `--loom TARGET`。如果是项目中已启用的包，还需加上 `--project DIR`。选中 Loom 后，报告还会列出实际绑定、所需及缺失的模型用途，以及工作目录的选择方式（项目 `project`、请求 `request`、保存的 `loom` 设置、按次分配的 `run` 或必须提供的 `required`）。`--work-dir DIR` 用于预览独立 Loom 的一次性工作目录。这些查询不会安装包或创建 Run。
 
-不加 `--project DIR` 时，`loom info` 和带 `--loom TARGET` 的 `config` 命令都会优先选择同名本地路径。要为全局安装的包修改设置，请先用 `config show --effective --loom TARGET --json` 确认 `result.loom.source` 为 `npm-global`。如果看到 `local-build`，请换到没有同名路径的目录再查一次。
+不加 `--project DIR` 时，`loom info` 和带 `--loom TARGET` 的 `config` 命令都会优先选择同名本地路径。用 `config show --effective --loom TARGET --json` 确认 `result.loom.source` 是 `managed`、`npm-global` 还是 `local-build`。
 
 ## 找回提交回执 {#recover-a-submission-receipt}
 
@@ -275,7 +286,11 @@ intloom receipt "$request_id" --json
 
 使用 `intloom answer QUESTION_ID ANSWER` 时，只需从 `state` 取得问题 ID。确认类问题用 `/true` 或 `/false`。单选用选项的稳定值，多选用 JSON 数组，例如 `'["rail","walk"]'`。开头的 `//` 用来转义字面斜杠。问题允许时可以使用 `/skip`、`/defer` 或 `/custom 'your text'`。暂缓或提交无效答案时保留原问题 ID。答案一经接收就不能替换。已结束 Loom 的业务输出中即使包含问句，也没有这种问题 ID。
 
-`intloom cancel RUN_ID` 发出取消请求。最终的技术执行结论由 Kernel 给出。宿主崩溃后，新服务会检查原工作进程及其管理的命令进程组。只要仍有进程组存在，`result` 就保持 `not-ready`。Kernel 确认它们全部停止后，会根据记录为该 Run 收尾，不会执行 Loom。旧版 Run 或启动记录不完整的 Run 可能一直处于 `not-ready`。只有 `intloom resume RUN_ID` 会重试符合条件的 Workflow Step。续跑使用原 Run ID、已核验的安装和原工作目录。锁定的构建产物缺失或发生变化时，不能续跑。
+`accepted` 表示校验后的答案已经保存。若 `result.resumeRequired` 为真，使用 `intloom resume RUN_ID` 续跑，无需重复作答。Workflow 的独立问题可以跨 Kernel 重启等待回答，期间无需保留执行进程。Code 或 Agent 内的问题依赖当前执行。
+
+`intloom pause RUN_ID` 停止 Workflow 的当前尝试。`pausing` 和 `paused` 都属于 `open`。使用 `intloom runs --status open` 可同时查看暂停和待答的 Workflow。若有无法读取的记录，查看 `result.issues`。续跑保留原 Run ID、固定构建、实际输入、已提交结果和已接受答案。未提交的 Code 和 Agent 步骤会重新尝试。重试前请核对已写入的文件、Store 变更、模型费用或外部请求。
+
+`intloom cancel RUN_ID` 请求取消，取消优先于暂停。宿主崩溃后，新服务会检查原工作进程及其管理的命令进程组。确认全部停止前，`result` 保持 `not-ready`。失败的 Workflow 可能需要手动续跑。`intloom abandon RUN_ID --confirm` 永久放弃这个机会，保留已有结果。
 
 `history RUN_ID` 显示关键事件。加上 `--json` 可获取按顺序排列的摘要。可以选择 `--failures`、`--entry HISTORY_ID` 或 `--exe EXE_ID` 之一。后两项分别读取 `result.entry.data` 或 `result.execution`。组件执行成功后，所在步骤仍可能失败。主动查询的详情可能包含输入和答案。`resume RUN_ID --env NAME` 为符合条件的续跑提供新的环境变量值，续跑返回 `result.runId`。尚未提交的步骤可能会重复产生外部影响。
 
@@ -293,13 +308,13 @@ intloom receipt "$request_id" --json
 
 重启正在运行的服务会保留其全局 npm 模块目录。用 `kernel restart --global-modules-dir DIR` 切换目录。如果服务尚未运行，`kernel restart` 使用与 `kernel start` 相同的目录发现规则。
 
-遇到 npm 权限错误时，请执行 `intloom kernel status --json`。服务运行时，对照 `result.globalModulesDir` 和 `npm root -g` 显示的目录，检查目录与 npm 缓存的写入权限。服务已停止或未设置全局目录时，没有这个字段。若需切换前缀，请先用 `intloom runs --active` 检查任务，等任务结束再执行 `intloom kernel stop`。确认停服成功后，在当前终端执行 `export npm_config_prefix="$HOME/.local"` 和 `intloom kernel start`。换用其他目录会使用独立的安装、独立 Loom 设置和存储。
+安装遇到权限错误时，检查数据目录和 npm 缓存的写入权限。若导入时找不到全局包，对照 `intloom kernel status --json` 中的 `result.globalModulesDir` 和 `npm root -g` 的输出。更换全局目录不会移动受管安装或其数据。
 
 工作台复用当前连接刷新状态，断开后会重新发现服务。每条新命令都会检查本地服务端点。如果端点不可用，客户端会检查该目录的调度记录。遇到繁忙的查询时可按 Ctrl-C 中断。如果查询超时，`--json` 会报告 `error.details.stage` 为 `discovery`、`error.details.sqliteCode` 为 `SQLITE_BUSY`，并提供 `waitedMs` 和 `attempts`。其他 SQLite 繁忙错误会在详情中标明是 `startup`、`operation` 还是 `store`。重试前请检查 `kernel status` 和对应的 Run。回执丢失时，CLI 不会自动重新发送提交请求。
 
-CLI 和 Kernel 都需要使用本地协议 `0.13`，软件包版本可以不同。执行 `loom upgrade` 前，CLI 还会检查正在运行的服务是否支持升级。
+使用 `intloom kernel upgrade --plan` 检查切换到当前 CLI 所带 Kernel 的影响。服务空闲时可自动切换。若仍有活动任务，使用 `intloom kernel upgrade --wait` 等待，或者核对计划后用 `intloom kernel upgrade --confirm` 确认。`0.6.x` 的服务无法暂停，此时确认会取消全部活动任务。
 
-如果旧服务使用的协议不兼容，请用兼容的 CLI 检查进行中的 Run，等待运行结束并停止旧服务，再启动本版本。切换版本前，请在服务停止后备份数据目录。回滚时，使用该备份的独立副本启动匹配的旧版包。保留新版数据目录不变。重启不会续跑失败的步骤。
+服务支持暂停时，确认后将终止独立的 Code 和 Agent 任务，暂停符合条件的 Workflow。只有本次升级暂停的 Workflow 才会尝试自动续跑。查看 `result.upgrade` 确认是否有任务仍在暂停。旧客户端无法自动降级新版 Kernel。如需备份，请先停服再复制整个数据目录。
 
 ## JSON、帮助和退出码 {#json-help-and-exit-codes}
 
@@ -337,7 +352,7 @@ intloom-dev build examples/hello-loom
 intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 ```
 
-全局开发启动器保留调用方的工作目录，并指向当前源码。`intloom` npm 启动器会将调用交给匹配版本的 `@intloom/cli`。参阅[开发与验证](/zh/docs/maintainers/development)。
+开发启动器保留调用方的工作目录，服务和数据使用 `~/.intloom-dev`。`intloom` npm 启动器会将调用交给匹配版本的 `@intloom/cli`，使用 `~/.intloom`。显式指定 `--data-dir` 可覆盖两者的默认目录。参阅[开发与验证](/zh/docs/maintainers/development)。
 
 `src/bin.ts` 和 `src/route.ts` 将调用分派到 `command/` 或 `interactive/`。参数解析、回执和 Clack 提示放在 `command/`。OpenTUI、导航和会话草稿放在 `interactive/`。字段投影、提交、服务控制和客户端操作在 `operations/` 中共享。在 `i18n/<locale>/` 下添加翻译，并对照英文检查键名和消息参数。Compiler 负责准备工作。Kernel 负责持久化 Run 事实和执行任务。
 

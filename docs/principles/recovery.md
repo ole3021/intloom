@@ -8,6 +8,10 @@ Usually, yes. Intloom's local service runs the task. The workspace lets you view
 
 Suppose you close the terminal while Meeting Notes is drafting the minutes. By the time you reopen the workspace, it may have finished the review and saved the file. Checking the original record can save you from creating a duplicate.
 
+## Can I Pause It Myself? {#pause}
+
+You can [pause a Workflow](../guide/retry.md) to stop its current attempt and keep earlier results. A task you paused stays paused even after an upgrade. An upgrade can also pause Workflows with your approval and try to continue them once the new service is ready. Standalone Code and Agent tasks cannot pause.
+
 ## What If My Computer Shuts Down Unexpectedly? {#interruption}
 
 When you reopen Intloom, the local service checks whether the previous work has stopped and tries to determine the outcome from existing records. This can take time. If it can't confirm that the work stopped, the result may stay unavailable.

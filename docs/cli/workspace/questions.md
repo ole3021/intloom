@@ -13,6 +13,8 @@ Run details may open directly on a waiting question. If you're reading the histo
 
 If an answer fails validation, read the message, correct it, and submit it again on the same question. Accepted answers are final. To check earlier steps, leave the editor and select the option to view history while keeping your draft.
 
+When the answer is saved but the Workflow needs your help to continue, open its details and press `r`. A paused Workflow must also resume before you can answer. Unsubmitted drafts are lost when you exit the workspace.
+
 ## Use the Inbox {#inbox}
 
 Press Space and choose **Inbox**, or press `b` in the **Waiting** group in Run Session to work through questions in the current scope.

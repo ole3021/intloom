@@ -1,8 +1,10 @@
 # IntLoom
 
-IntLoom lets you package a method as a Loom and run it locally. Define Code, an Agent or a flat Workflow with the SDK, check and build the package with Compiler, then run the result with Kernel. Looms can include Agent Skills, same-Loom Code tools and persistent Stores. Kernel supports cancellation and explicit Workflow continuation.
+IntLoom lets you package a method as a Loom and run it locally. Define Code, an Agent or a flat Workflow with the SDK, check and build the package with Compiler, then run the result with Kernel. Looms can include Agent Skills, same-Loom Code tools and persistent Stores. A Workflow can wait for an answer, pause and continue under the same Run ID.
 
-The [Loom authoring contract](docs/loom-authoring/README.md) and [implementation status](docs/loom-authoring/references/status.md) describe the paths demonstrated by Hello Loom, Trip Planner Simple, Trip Planner and Meeting Notes. The [CLI](apps/cli/README.md) requires Node.js 26.4.0 or later. Run `intloom` for the interactive workspace and use `--json` for scripts. Both modes share Run IDs through local Kernel protocol `0.13`. Hosts can also use the Kernel library directly. Desktop run integration is not implemented.
+The [Loom authoring contract](docs/loom-authoring/README.md) and [implementation status](docs/loom-authoring/references/status.md) describe the paths demonstrated by Hello Loom, Trip Planner Simple, Trip Planner and Meeting Notes. The [CLI](apps/cli/README.md) requires Node.js 26.4.0 or later. Run `intloom` for the interactive workspace and use `--json` for scripts. Both modes share Run IDs through local Kernel protocol `0.14`. Hosts can also use the Kernel library directly. Desktop run integration is not implemented.
+
+For 0.7.0, review [Kernel upgrades](docs/cli/commands/kernel.md#upgrade) and [Loom versions and shared data](docs/cli/commands/loom.md#versions). IntLoom maintains installed versions in its data directory. Existing 0.6 builds remain usable. New projects use declaration `0.7` for Workflow questions, opt-in Agent questions and shared Store migrations.
 
 ## Develop
 
@@ -18,7 +20,7 @@ bun run build:dev
 intloom-dev --help
 ```
 
-`build:dev` builds the CLI and installs the `intloom-dev` launcher:
+`build:dev` builds the CLI and installs the `intloom-dev` launcher. It uses `~/.intloom-dev` for its service and data. The release CLI uses `~/.intloom`. An explicit `--data-dir` overrides either default.
 
 ```sh
 intloom-dev check examples/hello-loom

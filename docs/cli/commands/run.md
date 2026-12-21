@@ -16,12 +16,12 @@ When you put the target directly after `run`, the CLI checks for a matching path
 
 | Form | Selection rule |
 | --- | --- |
-| `--package NAME` | Use only an existing installation. Add `--project DIR` for an enabled project package |
+| `--package NAME` | Use only an existing installation. For standalone Looms you can specify `--package NAME@VERSION`. For project packages use the bare name and `--project DIR` |
 | `./path` | Explicitly select a local build directory |
-| `NAME` with no matching path | Reuse the installed version. If absent, install globally with npm's configured default tag |
-| `NAME@VERSION` with no matching path | Request an exact version. This authorizes a global install, upgrade, or downgrade that persists after the run |
+| `NAME` with no matching path | Use the default, import a complete global installation, or install from npm using its configured tag, in that order |
+| `NAME@VERSION` with no matching path | Use or acquire that exact version alongside the others. This leaves the default unchanged, even on the first run |
 
-Choose either a positional target or `--package`. If the diagnostic recommends [loom upgrade](loom.md#upgrade), update the installed Loom before retrying. Repair other broken installations separately. Installation and execution can both run package code, so [check the source](../../guide/security.md).
+Choose either a positional target or `--package`. If the diagnostic recommends [loom upgrade](loom.md#upgrade), update the installed Loom before retrying. A version that needs a shared data migration cannot start until you select it with `loom use NAME@VERSION`. Check the [source](../../guide/security.md) before running a Loom or migrating its data.
 
 ## Supply Input {#input}
 

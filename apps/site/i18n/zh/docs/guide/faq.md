@@ -30,7 +30,7 @@
 
 ## 更新后提示版本不兼容怎么办？ {#version}
 
-如果提示本地服务版本不匹配，请用与旧服务配套的 CLI 查看任务，等它们结束后停止旧服务并备份数据，再使用新版本。不要直接让旧版本打开已经升级的数据目录。
+用新版 CLI 执行 `intloom kernel status` 和 `intloom kernel upgrade --plan`，核对服务和升级计划。用 `intloom kernel upgrade --wait` 等待活动任务结束。若客户端比服务旧，请更新客户端。不要让旧版本打开已经升级的数据目录。
 
 如果提示使用 `intloom loom upgrade`，请先核对包名和来源，再执行提示中的命令。例如，`intloom loom upgrade @intloom/hello-loom` 可以更新已识别的旧安装，不会启动任务。升级后用 `intloom loom info @intloom/hello-loom` 检查。其他错误请先核对作者的兼容性说明，必要时把删去敏感信息后的提示发给作者。
 

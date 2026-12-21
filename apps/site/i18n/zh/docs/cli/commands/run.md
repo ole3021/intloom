@@ -16,12 +16,12 @@ intloom run ./my-greeting/dist --prompt Ada
 
 | 写法 | 选择规则 |
 | --- | --- |
-| `--package NAME` | 只用已安装的版本。可加 `--project DIR` 选择项目启用的包 |
+| `--package NAME` | 只用已安装的版本。独立 Loom 可写成 `--package NAME@VERSION`。项目包使用不带版本的包名和 `--project DIR` |
 | `./path` | 明确指定本地构建目录 |
-| `NAME`，无同名路径 | 沿用已安装的版本。尚未安装时按 npm 的默认标签全局安装 |
-| `NAME@VERSION`，无同名路径 | 指定确切版本。允许全局安装、升级或降级，运行后保留该版本 |
+| `NAME`，无同名路径 | 优先使用默认版本，其次导入完整的全局安装，最后按 npm 配置的标签安装 |
+| `NAME@VERSION`，无同名路径 | 使用或获取指定版本，与其他版本共存。即使首次运行也不会设置或更换默认版本 |
 
-位置参数与 `--package` 二选一。如果提示使用 [loom upgrade](/zh/docs/cli/commands/loom#upgrade)，请升级后再试。其他损坏的安装需单独修复。安装和执行都可能运行来自软件包的代码，请先[确认来源](/zh/docs/guide/security)。
+位置参数与 `--package` 二选一。如果提示使用 [loom upgrade](/zh/docs/cli/commands/loom#upgrade)，请升级后再试。已安装的版本若需要迁移共享数据，先用 `loom use NAME@VERSION` 切换并迁移，才能启动。运行 Loom 或迁移数据前，请先[确认来源](/zh/docs/guide/security)。
 
 ## 提供输入 {#input}
 

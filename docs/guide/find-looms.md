@@ -15,11 +15,11 @@ Looms with similar names can come from different people. Verify the full name, v
 After [installing Intloom](install.md), run:
 
 ```sh
-npm install -g @intloom/meeting-notes
+intloom loom install @intloom/meeting-notes
 intloom loom list
 ```
 
-Look for `@intloom/meeting-notes` and check its availability. If it's missing, run `intloom kernel status --json` while the local service is running. Compare `result.globalModulesDir` with the output of `npm root -g`. If the directory is missing or the paths differ, [check where the service looks for Looms](../cli/commands/kernel.md#modules).
+Look for `@intloom/meeting-notes` and check its availability. If you already installed it globally with npm, use `intloom loom install @intloom/meeting-notes --from-global` to keep its data and settings. If the import cannot find it, [check the global directory](../cli/commands/kernel.md#modules).
 
 Open the workspace, press `n`, and type `Meeting Notes`. Press `↓` to move into the list, select Meeting Notes, and press `Tab` to read the details. When you're ready, press `Enter` to open Run Setup and [configure models](models.md).
 
@@ -35,13 +35,13 @@ Opening the folder shows the Loom's details. It won't add the folder to the list
 
 ## When Does the Installed Version Change? {#updates}
 
-The workspace uses the version you installed. If `intloom help loom` lists `upgrade`, you can update the global installation of Meeting Notes and check its requirements without starting a run:
+The workspace normally uses your default version. To update Meeting Notes and check its requirements without starting a run:
 
 ```sh
 intloom loom upgrade @intloom/meeting-notes
 intloom loom info @intloom/meeting-notes
 ```
 
-[Upgrade](../cli/commands/loom.md#upgrade) installs the release tagged `latest` only if it is newer. Review the updated requirements before running it. If the help lists only `list` and `info`, [update the CLI](install.md#update) or follow the author's installation instructions.
+[Upgrade](../cli/commands/loom.md#upgrade) checks npm's `latest` release. Review the author's notes first. An update may migrate shared data and prevent earlier versions from running. If the command is missing, [update the CLI](install.md#update).
 
-Providing an exact version to [run](../cli/commands/run.md#target) can also replace the installation, including with an older version.
+Providing an exact version to [run](../cli/commands/run.md#target) leaves the default unchanged. Use `intloom loom versions` to see installed versions and `intloom loom use NAME@VERSION` to select a default.

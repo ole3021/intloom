@@ -13,9 +13,9 @@ intloom runs --active
 
 The list starts with the most recently created run. Supply a package name without its version to `--loom`. `--status` accepts `open` or `ended`. `--active` limits the list to work scheduled by the current service. An interrupted run can still be `open` while the service verifies that execution stopped, even if it isn't active.
 
-`--phase` accepts `preparing`, `running`, `cancelling`, `finalizing`, or `finished`. A run waiting for an answer can still be in the `running` phase.
+`--phase` accepts `preparing`, `running`, `pausing`, `paused`, `cancelling`, `finalizing` or `finished`. Use `--status open` to include paused Workflows and those waiting at a question step without a running process.
 
-The default page size is 10 in text and 100 in JSON. `--limit` accepts 1 through 1000. With `--json`, read `result.entries`. If `result.nextCursor` is present, preserve the filters and pass that value to `--cursor CURSOR` for the next page.
+The default page size is 10 in text and 100 in JSON. `--limit` accepts 1 through 1000. With `--json`, read `result.entries` and check `result.issues` for records this version cannot decode. If `result.nextCursor` is present, preserve the filters and pass that value to `--cursor CURSOR` for the next page.
 
 ## Inspect One Run {#snapshot}
 
@@ -27,7 +27,8 @@ intloom state RUN_ID --questions --json
 
 The first command shows a text summary. The second returns the full snapshot and the third focuses on waiting questions. With `--json`, a `result.status` of `found` means the run exists. Check these fields in `result.snapshot.state` first:
 
-- If `questions` has entries, check the question and `questionId`, then use [answer](answer.md). `--questions` limits the response to the questions and the state needed to handle them.
+- If `phase` is `paused`, review `pause` and resume before answering. For a running Workflow with entries in `questions`, check each `questionId` and use [answer](answer.md). `--questions` limits the response to the questions and the state needed to handle them.
+- If `workflow.waitingFor` remains set while `questions` is empty and the phase is `running`, the answer has been saved. Check whether the Workflow needs to resume.
 - If `interruption` is present, read the reason and check [whether the run can resume](cancel-resume.md#resume).
 - When `resultReady` is `true`, use [result](result.md) to read the outcome. Completed, failed, and cancelled runs can all have results.
 

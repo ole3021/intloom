@@ -26,7 +26,7 @@ With Bun, use `bun add -g intloom` in place of the npm install command. Keep Nod
 
 If you saved a Run ID, substitute it for `RUN_ID` in `intloom state RUN_ID` or `intloom result RUN_ID` to check the same task. Keep the same `--data-dir` if you specified one.
 
-Install only one global CLI. `@intloom/cli` supplies the same `intloom` command for project scripts. If npm reports `EEXIST`, check `command -v intloom` and `npm ls -g --depth=0`. To switch from a separate global `@intloom/cli` installation, follow the shutdown steps below, run `npm uninstall -g @intloom/cli` in its prefix, then install `intloom`. Keep project dependencies in place.
+Install only one global CLI. `@intloom/cli` supplies the same `intloom` command for project scripts. If npm reports `EEXIST`, check `command -v intloom` and `npm ls -g --depth=0`. To switch from a separate global `@intloom/cli` installation, let active tasks finish, run `intloom kernel stop`, then `npm uninstall -g @intloom/cli` in its prefix and install `intloom`. Keep project dependencies in place.
 
 If npm reports a permission error, use a directory your account can write to. For a new CLI installation, you can set `export npm_config_prefix="$HOME/.local"` and `export PATH="$npm_config_prefix/bin:$PATH"` in your shell before installing. If the service is already running, [check its directory first](../cli/commands/kernel.md#modules).
 
@@ -40,12 +40,13 @@ Read the release notes for your target version and check compatibility with the 
 intloom runs --active
 ```
 
-Let those tasks finish, close the workspace, and use your existing version to stop the local service:
+For a backup, let active tasks finish, close the workspace and run `intloom kernel stop` before copying the [local data directory](security.md#where) and any files saved elsewhere. Update the CLI using the installation command above. With the new CLI, check the plan and wait for a safe switch:
 
 ```sh
-intloom kernel stop
+intloom kernel upgrade --plan
+intloom kernel upgrade --wait
 ```
 
-If the service reports active work, avoid forcing it to stop. Once stopped, back up the [local data directory](security.md#where) and any files you saved elsewhere. Run the installation command above again with the same package manager and check the installed version.
+An idle Kernel can switch automatically. When upgrading a running `0.6.x` service, use the old CLI to finish any pending questions. Confirming termination will cancel all active tasks. Newer services can pause Workflows and retry unfinished steps. [Review the effects](../cli/commands/kernel.md#upgrade) before confirming.
 
 Intloom and individual Looms are updated separately. If you get a version mismatch, see [Common Questions](faq.md#version).

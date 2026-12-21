@@ -8,6 +8,8 @@ Select a run in the workspace and press `Enter` to open its details. Check the s
 | --- | --- |
 | Preparing or running | Press `h` for recent history. Meeting Notes might be drafting or reviewing the minutes |
 | Waiting for an answer | Press `a` to see the question and select one if necessary |
+| Pausing or paused | Wait for the pause to finish. Press `r` when you want to continue |
+| Answer saved, needs resume | Check the message and press `r`. The service already has your answer |
 | Cancelling or finishing | Wait for the outcome to avoid a duplicate submission |
 | Interrupted | Read the message, check existing files, and find out [whether you can resume](retry.md) |
 | Completed, failed, or cancelled | Press `o` for the result or explanation and `f` to check files |

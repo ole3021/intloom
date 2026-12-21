@@ -10,11 +10,14 @@ Use `←` and `→` or `[` and `]` to change groups. `Tab` also moves to the nex
 | --- | --- |
 | All | Runs matching the current search and filters |
 | Waiting | Runs with questions for you, including deferred questions |
-| In progress | Open runs without questions waiting for an answer |
+| In progress | Open runs except those paused or waiting for an answer |
+| Paused | Workflows that have finished pausing |
 | Failed | Runs that ended in failure |
 | Ended | Completed, failed, or cancelled runs |
 
 To handle several questions together, go to **Waiting**, select a run with a question, and press `b`. Press `a` for just the selected run.
+
+If the list reports records it can't read, press `i` to check their IDs. You can still open the other runs.
 
 ## Find a Decision in Your Minutes {#search}
 

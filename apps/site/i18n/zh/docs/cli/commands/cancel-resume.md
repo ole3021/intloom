@@ -1,6 +1,15 @@
-# 取消与续跑：cancel 和 resume {#actions}
+# 暂停、取消与续跑 {#actions}
 
-`cancel` 请求停止一次任务。`resume` 让符合条件的 Workflow 从未完成的步骤继续。两条命令都使用原来的 Run ID。
+`pause` 暂停 Workflow。`cancel` 请求永久停止任务。`resume` 让符合条件的 Workflow 沿用原来的 Run ID 继续执行。
+
+## 暂停 Workflow {#pause}
+
+```sh
+intloom pause RUN_ID --json
+intloom runs --status open --phase paused
+```
+
+当前尝试会停止。执行进程和受管命令都停止后，阶段从 `pausing` 变为 `paused`。两个阶段都属于 `open`，尚无最终结果。重启后仍会保留暂停的 Workflow 及其工作材料。先恢复再回答暂停中的问题。取消优先于暂停。
 
 ## 确认取消是否生效 {#cancel}
 
@@ -23,7 +32,7 @@ intloom result RUN_ID --json
 intloom resume RUN_ID --json
 ```
 
-本地服务会确认原进程已停止，并检查保留的构建及其依赖、工作目录、步骤和当前模型设置。受理后读取 `result.runId`，用它查询新进度。如果已有记录足以确定任务结果，服务会自行完成收尾，无需重新执行步骤。
+服务确认原进程停止后，会检查保留的构建、依赖、工作目录、输入、共享数据和模型访问权限。暂停的 Workflow 保留原模型引用。未提交的 Code 或 Agent 步骤会发起新尝试。独立的提问步骤保留原问题和已经确认的答案。用 `result.runId` 查询进度。
 
 ## 改变这次尝试的设置 {#options}
 
@@ -32,3 +41,7 @@ intloom resume RUN_ID --json
 - 提供 `--effort` 或 `--step-effort` 会**整体替换**原来的临时选择，不能与 `--clear-effort` 一起使用。
 
 要更换原文、改用另一份构建或从头执行，请用 [run](/zh/docs/cli/commands/run) 创建新任务。
+
+## 放弃续跑 {#abandon}
+
+`intloom abandon RUN_ID --confirm` 会永久放弃失败 Workflow 的续跑机会。只在核对过失败原因、决定保留当前结果时使用。历史会记录这项决定，之后可以重新尝试之前受阻的共享数据迁移。要结束已暂停的 Workflow，请使用 `cancel`。

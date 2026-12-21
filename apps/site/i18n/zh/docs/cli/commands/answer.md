@@ -42,6 +42,8 @@ intloom answer QUESTION_ID --choice figures --choice sources
 | `pending`，且 `result.question.status` 为 `deferred` | `0` | 暂缓成功。稍后用同一个题号作答 |
 | `pending`，且 `result.question.status` 为 `pending` | `2` | 阅读 `result.question.issues`，用同一个题号更正回答 |
 
+收到 `accepted` 表示校验后的答案已经保存。若 `result.resumeRequired` 为 `true`，请用任务编号[续跑 Workflow](/zh/docs/cli/commands/cancel-resume#resume)，无需重新提交答案。任务处于暂停状态时，需要先恢复才能回答待答问题。
+
 如果退出码为 `1`，`not-found` 表示找不到问题，请核对题号和数据目录。`answered`、`skipped` 和 `cancelled` 表示问题已关闭。已经接受的答案不能替换，要查之前提交的内容可以查看[历史记录](/zh/docs/cli/commands/history)。
 
 Loom 在最终结果中提出的建议没有题号，无法通过这条命令回复。

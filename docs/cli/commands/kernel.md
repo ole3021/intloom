@@ -9,7 +9,24 @@ intloom kernel status --json
 intloom kernel start --json
 ```
 
-`status` only probes the service. `result.status` is `ready` or `stopped`. `start` starts or reuses a service. Check `instanceId`, `kernelVersion`, and `dataDir`, especially when using multiple terminals. All subcommands accept `--data-dir DIR`.
+`status` only probes the service. `result.status` is `ready`, `stopping` or `stopped`. `start` starts or reuses a service. Check `instanceId`, `kernelVersion`, `runtimeId` and `dataDir`, especially when using multiple terminals. All subcommands accept `--data-dir DIR`. Only one service can schedule work in a directory.
+
+## Upgrade a Running Service {#upgrade}
+
+Use the new CLI to inspect the running Kernel before changing it:
+
+```sh
+intloom kernel upgrade --plan --json
+```
+
+`result.status` is `stopped`, `current` or `upgrade-available`. For an available upgrade, review `result.plan.runs` and `result.plan.busy`. The plan leaves the service alone. An idle service can switch automatically when a command needs the new Kernel.
+
+- `intloom kernel upgrade --wait` keeps the service available until the work finishes. Respond to pending questions from a compatible client.
+- `intloom kernel upgrade --confirm` authorizes the listed actions. `pause` stops a Workflow attempt. `terminate` cancels standalone Code and Agent runs. `wait` lets work already finishing settle. A `0.6.x` Kernel cannot pause: confirmation terminates **all active runs**, including Workflows.
+
+Retrying an uncommitted step can repeat file writes, Store changes, model charges and external requests. Prefer waiting if you cannot safely repeat the work. If the impact changes or the service is busy, inspect a fresh plan. A script with no confirmation receives `kernel-upgrade-required` when a decision is needed.
+
+The new service attempts to continue only Workflows paused by this upgrade. Check `result.upgrade.resumed` and `result.upgrade.paused` when a report is present. Supply missing environment variables with `intloom resume RUN_ID --env NAME`. User pauses and independent unanswered Workflow questions survive the switch.
 
 ## Stop or Restart {#stop}
 
@@ -21,13 +38,13 @@ intloom kernel stop
 intloom kernel restart
 ```
 
-With active runs or submissions in progress, stop and restart return `confirmation-required` and exit `1`. Usually you should wait for runs to finish. `--force` agrees to cancel **all active runs on this instance**. Pending submissions may also be rejected. To cancel one run, use [cancel](cancel-resume.md#cancel).
+With active runs or submissions in progress, ordinary stop and restart return `confirmation-required` and exit `1`. `--force` agrees to cancel **all active executions on this instance**. Pending submissions may also be rejected. Paused Workflows and dedicated Workflow question waits can remain open while the service is stopped. To cancel one run, use [cancel](cancel-resume.md#cancel).
 
 For a backup, stop the service and confirm it's stopped before copying the entire data directory. Restarting won't retry failed steps automatically.
 
 ## Change the Global Modules Directory {#modules}
 
-The service usually finds global packages with `npm root -g` at startup. If an installed Loom is missing, check which directory the service uses:
+Intloom manages standalone versions in its data directory. For imports and project fallback, the service normally finds global packages with `npm root -g` at startup. To check that location:
 
 ```sh
 npm root -g
@@ -44,19 +61,17 @@ intloom kernel restart --global-modules-dir "$(npm root -g)"
 
 When no service is running, `restart` follows the same directory selection rules as `start`.
 
-For `EACCES`, `EPERM`, or `EROFS` during installation, check access to the service's directory and the npm cache. If you need a new prefix, check `intloom runs --active`, wait for all runs to finish and run `intloom kernel stop`. Only after a successful stop, run:
+For `EACCES`, `EPERM` or `EROFS` during installation, check write access to the reported `packages/` directory and to the npm cache:
 
 ```sh
-export npm_config_prefix="$HOME/.local"
-npm root -g
-intloom kernel start
+npm config get cache
 ```
 
-The export applies to this shell. A different directory has its own installed Looms, standalone Loom settings and Loom storage. Install the Loom in the new directory if needed. To keep existing settings, restore access to the original directory instead.
+Changing the global npm directory can affect which global packages are available for import. Managed versions and data already imported stay available in the same Intloom data directory.
 
 ## Troubleshoot Connections {#errors}
 
-The CLI and Kernel can have different package versions if both use local protocol `0.13`. For a protocol mismatch, follow the [version change instructions](../../guide/faq.md#version). Some operations, including [loom upgrade](loom.md#upgrade), also require support from the running service.
+Run operations use protocol `0.14`. Control protocol `1` handles upgrades separately. Older clients cannot automatically downgrade a newer Kernel. For a protocol mismatch, follow the [version change instructions](../../guide/faq.md#version). Use [loom upgrade](loom.md#upgrade) to update an individual Loom.
 
 For `SQLITE_BUSY`, inspect `error.details.stage` in JSON: `discovery` locates the service, `startup` starts it, and `operation` and `store` refer to runtime operations and data storage. Check the original run before retrying.
 

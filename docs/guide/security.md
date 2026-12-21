@@ -17,9 +17,9 @@ Enter account keys only at the appropriate authorization prompt. Keep them out o
 
 ## What's Stored Locally? {#where}
 
-Intloom uses `~/.intloom` in your home folder by default. It contains settings, run records, working copies of Looms, and automatically assigned working folders. Authorization credentials are kept separately in the system credential store.
+Intloom uses `~/.intloom` in your home folder by default. It contains settings, installed versions, Kernel runtimes, Run records, retained Loom builds, automatically assigned working folders and Store backups. The development launcher uses `~/.intloom-dev`. Use `--data-dir` to choose a directory explicitly. Authorization credentials are kept separately in the system credential store.
 
-Run records may include text you supplied, answers, model responses, and file locations. Even a rejected answer may leave a record. Search previews can show excerpts of this information.
+Run records may include text you supplied, submitted answers, model responses and file locations. Even a rejected answer may leave a record. Search previews can show excerpts. Workflows can also keep copies of selected input files. Answers that you have yet to submit stay in the client.
 
 If you chose another working directory, it may contain your results. When sharing minutes, select just the file you want to share.
 
