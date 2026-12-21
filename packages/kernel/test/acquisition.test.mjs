@@ -89,7 +89,7 @@ test("acquisition imports a verified Loom without writing to the npm prefix or b
   }
 });
 
-test("legacy npm diagnosis uses package identity and SDK metadata without coupling Kernel to sample names or versions", async (t) => {
+test("legacy discovery recognizes the old declaration and ignores ordinary SDK consumers", async (t) => {
   const { root, dataDir, globalModulesDir } = await npmFixture(t);
   const name = "@fixture/legacy-loom";
   const directory = join(globalModulesDir, name);
@@ -109,12 +109,23 @@ test("legacy npm diagnosis uses package identity and SDK metadata without coupli
           error.details.issues.some((issue) => issue.path.includes("loom")),
       );
     }
+    const consumer = join(globalModulesDir, "sdk-consumer");
+    await mkdir(consumer);
+    await writeJson(join(consumer, "package.json"), {
+      name: "sdk-consumer",
+      version: "1.0.0",
+      dependencies: { "@intloom/loom-sdk": "0.6.0" },
+    });
     await writeJson(join(directory, "package.json"), {
       name,
       version: "9.10.0",
-      dependencies: { "@intloom/loom-sdk": "0.1.0" },
     });
-    const [item] = await client.call("listLooms", {});
+    assert.deepEqual(await client.call("listLooms", {}), []);
+    await writeFile(join(directory, "loom.yaml"), "name: Legacy\n");
+    const items = await client.call("listLooms", {});
+    assert.equal(items.length, 1);
+    const [item] = items;
+    assert.equal(item.packageName, name);
     assert.equal(item.status, "unavailable");
     assert.equal(item.error.details.reason, "incompatible-loom");
     await assert.rejects(

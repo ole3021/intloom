@@ -30,13 +30,11 @@ function verifyPackage(bound: BoundLoom, name: string) {
     });
 }
 
-// Discovery needs evidence of a Loom; an explicit selection already names it.
 function legacyInstallation(
   root: string,
   name: string,
   directory: string,
   metadata: unknown,
-  explicit = false,
 ) {
   if (
     directory !== join(root, name) ||
@@ -51,12 +49,7 @@ function legacyInstallation(
   const { version } = metadata;
   if (
     typeof version === "string" &&
-    packageIdentitySchema.shape.version.safeParse(version).success &&
-    (explicit ||
-      ("dependencies" in metadata &&
-        metadata.dependencies &&
-        typeof metadata.dependencies === "object" &&
-        Object.hasOwn(metadata.dependencies, "@intloom/loom-sdk")))
+    packageIdentitySchema.shape.version.safeParse(version).success
   )
     return new LoomError(
       "load",
@@ -112,25 +105,23 @@ async function discoverGlobal(root: string) {
     try {
       directory = await realpath(join(root, name));
       metadata = await readPackageMetadata(directory);
+      if (!metadata || typeof metadata !== "object") continue;
+      if (!Object.hasOwn(metadata, "loom")) {
+        // Old packages shipped a root declaration. SDK consumers can be ordinary apps.
+        if (!(await lstat(join(directory, "loom.yaml"))).isFile()) continue;
+        const legacy = legacyInstallation(root, name, directory, metadata);
+        if (legacy)
+          found.push({
+            status: "unavailable",
+            packageName: name,
+            error: toErrorData(legacy),
+          });
+        continue;
+      }
     } catch {
       // A package without a readable marker is not discoverable by enumeration.
       continue;
     }
-    const legacy = legacyInstallation(root, name, directory, metadata);
-    if (legacy) {
-      found.push({
-        status: "unavailable",
-        packageName: name,
-        error: toErrorData(legacy),
-      });
-      continue;
-    }
-    if (
-      !metadata ||
-      typeof metadata !== "object" ||
-      !Object.hasOwn(metadata, "loom")
-    )
-      continue;
     try {
       const bound = await readCompiledLoom(directory, metadata);
       verifyPackage(bound, name);
@@ -312,7 +303,6 @@ export async function openNpmLooms(
           name,
           directory,
           metadata,
-          true,
         );
         if (legacy) throw legacy;
       }

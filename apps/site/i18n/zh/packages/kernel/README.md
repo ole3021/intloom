@@ -72,7 +72,7 @@ const read = await kernel.call("result", { runId });
 
 使用 `listInstallations({ name? })` 查询受管版本，通过 `useLoom({ name, version })` 更改默认值。`removeLoom` 保留共享数据和已有任务的构建。`upgradeLoom({ name })` 检查 npm 的 `latest` 标签，激活更新或兼容的版本，返回 `name`、`previousVersion`、`version` 和 `status`（`upgraded` 或 `current`）。这些操作都不创建 Run。
 
-`src/installations/npm.ts` 通过元数据识别旧包。识别到缺少 `loom` 标记的旧安装时，报告 `details.reason: "incompatible-loom"`。受管安装权限错误包含 `details.reason: "npm-permission"`。`src/installations/catalog.ts` 记录默认版本和导入来源。更换 npm 前缀后，`source: "managed"` 仍沿用该来源的设置和 Store 标识。历史中的 `installed` 绑定保留原来的标识。
+当 `package.json` 缺少 `loom` 字段时，`src/installations/npm.ts` 通过包根目录的 `loom.yaml` 识别旧版全局安装。按名称显式查询时，即使两种标记都不存在，也能诊断包身份匹配的安装。两种情况都报告 `details.reason: "incompatible-loom"`。受管安装权限错误包含 `details.reason: "npm-permission"`。`src/installations/catalog.ts` 记录默认版本和导入来源。更换 npm 前缀后，`source: "managed"` 仍沿用该来源的设置和 Store 标识。历史中的 `installed` 绑定保留原来的标识。
 
 ### 设置与目录 {#settings-and-directories}
 

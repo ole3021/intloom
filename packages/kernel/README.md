@@ -72,7 +72,7 @@ Each selection returns a binding and the current settings, model availability an
 
 Use `listInstallations({ name? })` for managed versions and `useLoom({ name, version })` to change the default. `removeLoom` preserves shared data and retained Run builds. `upgradeLoom({ name })` checks npm's `latest` tag, activates a newer or compatible replacement and returns `name`, `previousVersion`, `version` and `status` (`upgraded` or `current`). None of these operations submits a Run.
 
-`src/installations/npm.ts` recognizes legacy packages by metadata. A missing `loom` marker on a recognized legacy installation yields `details.reason: "incompatible-loom"`. Managed installation permission errors carry `details.reason: "npm-permission"`. `src/installations/catalog.ts` records the default and the imported origin. `source: "managed"` retains that origin's settings and Store identity across npm prefix changes. Historical `installed` bindings keep their own identity.
+`src/installations/npm.ts` recognizes older global packages by a root `loom.yaml` when `package.json` lacks the `loom` field. An explicit lookup can also diagnose a matching package without either marker. Both report `details.reason: "incompatible-loom"`. Managed installation permission errors carry `details.reason: "npm-permission"`. `src/installations/catalog.ts` records the default and the imported origin. `source: "managed"` retains that origin's settings and Store identity across npm prefix changes. Historical `installed` bindings keep their own identity.
 
 ### Settings and directories
 
