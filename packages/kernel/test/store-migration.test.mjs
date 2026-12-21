@@ -356,3 +356,66 @@ test("a new Store starts at the installed schema; new nodes apply exactly once a
   await writeFile(join(installed.directory, "main.js"), "invalid");
   await assert.rejects(call("loadLoom", { name, version }));
 });
+
+test("a migration blocks only its own Store and a worker exit discards staged writes", {
+  timeout: 20000,
+}, async (t) => {
+  const { root, globalModulesDir, open, dataDir } = await npmFixture(t);
+  const kernel = await open();
+  const call = client(kernel);
+  await npmLoom(globalModulesDir, { name, version: "1.0.0", source });
+  const { loom: original } = await call("acquireLoom", { name });
+  const seeded = await execute(kernel, original, "seed");
+  const unrelated = await npmLoom(globalModulesDir, {
+    name: "other-inventory",
+    source,
+  });
+  const { loom: other } = await call("loadLoom", { directory: unrelated });
+  const marker = join(root, "started");
+  const release = join(root, "release");
+  const version = "2.0.0";
+  await packageWithMigrations(globalModulesDir, version, {
+    [version]: `async up(store){
+      const fs=await import("node:fs");
+      await store.delete("legacy");
+      fs.writeFileSync(${JSON.stringify(marker)},"ready");
+      while(!fs.existsSync(${JSON.stringify(release)}))await new Promise(resolve=>setTimeout(resolve,10));
+      process.exit(1);
+    }`,
+  });
+  await call("installLoom", { name, fromGlobal: true });
+  const failed = assert.rejects(call("useLoom", { name, version }), (error) => {
+    assert.equal(error.details.reason, "migration-failed");
+    assert.equal(error.details.version, version);
+    return true;
+  });
+  try {
+    await t.waitFor(() => readFile(marker), { timeout: 10000 });
+    assert.equal(kernel.upgrades.impact().busy, true);
+    assert.deepEqual((await call("loadLoom", { name })).loom, original);
+    await assert.rejects(
+      call("startRun", { loom: original, input: {} }),
+      reason("migration-in-progress"),
+    );
+    assert.deepEqual((await execute(kernel, other)).result.value, []);
+  } finally {
+    await writeFile(release, "exit");
+    await failed;
+  }
+  assert.deepEqual(
+    (await execute(kernel, original)).result.value,
+    seeded.result.value,
+  );
+  const shared = loomDirectory(dataDir, loomDataKey(original));
+  assert.deepEqual(
+    (await readdir(shared)).filter((p) => p.endsWith(".sqlite")),
+    ["store.sqlite"],
+  );
+  await kernel.stop();
+  const reopened = await open();
+  assert.deepEqual((await reopened.loadLoom({ name })).loom, original);
+  assert.deepEqual(
+    (await execute(reopened, original)).result.value,
+    seeded.result.value,
+  );
+});

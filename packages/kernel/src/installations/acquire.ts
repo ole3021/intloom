@@ -236,8 +236,18 @@ export function npmAcquisition({
       return registered({ name, version: targetVersion });
     }
     const spec = targetVersion ? `${name}@${targetVersion}` : name;
-    await mkdir(base, { recursive: true });
-    const stage = await mkdtemp(join(base, ".prepare-"));
+    let stage: string;
+    try {
+      await mkdir(base, { recursive: true });
+      stage = await mkdtemp(join(base, ".prepare-"));
+    } catch (cause) {
+      throw npmFailure(
+        cause as NodeJS.ErrnoException,
+        `Could not prepare the installation directory for ${spec}`,
+        name,
+        base,
+      );
+    }
     let created: string | undefined;
     try {
       if (!global) {
