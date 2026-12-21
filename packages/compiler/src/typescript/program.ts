@@ -1,8 +1,8 @@
 import { spawn } from "node:child_process";
 import { readdir, realpath, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { createRequire, findPackageJSON } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type { CompilerIssue } from "../contracts.ts";
 import {
   isPrivateProjectPath,
@@ -90,9 +90,21 @@ export async function compile(
 ) {
   const { root, entry, agent, fromEntryInput } = project;
   const assertion = join(scratch, "entry-check.ts");
-  const sdk = fileURLToPath(import.meta.resolve("@intloom/loom-sdk/framework"));
+  // CheckedEntry uses unique symbols. Resolve it from the same SDK as the author's entry.
+  const framework = "@intloom/loom-sdk/framework";
+  let sdk = packagePath(fileURLToPath(import.meta.resolve(framework)));
+  if (project.package.dependencies?.["@intloom/loom-sdk"]) {
+    try {
+      if (findPackageJSON("@intloom/loom-sdk", pathToFileURL(assertion)))
+        sdk = framework;
+    } catch (error) {
+      // A plain object entry can be checked without an installed author SDK.
+      if ((error as NodeJS.ErrnoException).code !== "ERR_MODULE_NOT_FOUND")
+        throw error;
+    }
+  }
   const { source, assertionFields } = entryAssertions(
-    packagePath(sdk),
+    sdk,
     scratch,
     entry,
     agent,
