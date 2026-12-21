@@ -16,6 +16,7 @@ export interface ExeState {
 }
 
 export interface RunStateFields {
+  readonly resumeAbandonedAt?: string;
   readonly phase: RunPhase;
   readonly pause?: PauseReason;
   readonly updatedAt: string;

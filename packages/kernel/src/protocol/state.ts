@@ -99,6 +99,7 @@ const exeState = z.strictObject({
 });
 const tokens = z.strictObject({ known: count, reportedBy: count }).optional();
 const stateFields = z.strictObject({
+  resumeAbandonedAt: z.iso.datetime().optional(),
   phase: runPhaseSchema,
   pause: pauseReasonSchema.optional(),
   updatedAt: text,

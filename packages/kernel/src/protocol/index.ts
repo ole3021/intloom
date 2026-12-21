@@ -14,6 +14,9 @@ export { runOutcomeSchema, type RunOutcome } from "./outcome.ts";
 export type { RunFileLocation, RunOutcomeRead } from "./response.ts";
 export type {
   AcquireLoomInput,
+  InstallLoomInput,
+  LoomInstallation,
+  StoreStatus,
   UpgradeLoomInput,
   LoomUpgrade,
 } from "../installations/contracts.ts";

@@ -53,6 +53,7 @@ function stateFields(run: RunRecord): Omit<RunStateFields, "status"> {
   const { workflow, result } = run;
   return {
     phase: run.phase,
+    ...(run.resumeAbandonedAt && { resumeAbandonedAt: run.resumeAbandonedAt }),
     ...(run.pause && { pause: run.pause }),
     updatedAt: run.updatedAt,
     ...(result && {

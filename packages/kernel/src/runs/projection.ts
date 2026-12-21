@@ -51,6 +51,9 @@ export function projectRun(
   switch (type) {
     case "created":
       return data;
+    case "resume-abandoned":
+      // The decision is later than the result. Preserve the Run's elapsed time.
+      return { ...before, resumeAbandonedAt: at };
     case "phase": {
       if (material.owner) {
         delete record.reasoningEffort;

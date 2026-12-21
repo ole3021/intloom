@@ -4,7 +4,7 @@ import { LoomError } from "../errors.ts";
 import { resolveDirectory, resolveInputPaths } from "../paths.ts";
 import { isDeepStrictEqual } from "node:util";
 import type { KernelData } from "../data.ts";
-import type { npmAcquisition } from "../installations/acquire.ts";
+import type { storeGenerations } from "../store/migrations.ts";
 import type { openBuilds } from "../installations/artifacts.ts";
 import { finalizeInterrupted, finishPause } from "./finalize.ts";
 import type { RunRecords } from "./records.ts";
@@ -26,7 +26,7 @@ export function createRecovery({
   active,
   interrupted,
   port,
-  npmPackages,
+  generations,
   builds,
   settingsForExecution,
   trackAdmission,
@@ -36,7 +36,7 @@ export function createRecovery({
   active: { has(id: string): boolean };
   interrupted: string[];
   port: number | undefined;
-  npmPackages: ReturnType<typeof npmAcquisition>;
+  generations: ReturnType<typeof storeGenerations>;
   builds: ReturnType<typeof openBuilds>;
   settingsForExecution: ReturnType<
     typeof createAdmissions
@@ -129,6 +129,7 @@ export function createRecovery({
             run.phase === "running" && waitingQuestion(run)?.answer;
           if (
             run.entryKind !== "workflow" ||
+            run.resumeAbandonedAt ||
             (!paused && !run.workflow) ||
             active.has(runId) ||
             finalizing.has(runId) ||
@@ -157,7 +158,6 @@ export function createRecovery({
             await settleInterruptedRun(run);
             return;
           }
-          const installation = npmPackages.watchBinding(run.loom.directory);
           const bound = await builds.restore(run.loom);
           const recorded =
             paused || waiting ? run.executionSettings : undefined;
@@ -179,7 +179,6 @@ export function createRecovery({
           const plan = await settingsForExecution(
             run.loom,
             bound,
-            installation,
             effort,
             run.workflow?.next,
             recorded,
@@ -218,7 +217,7 @@ export function createRecovery({
             }
           }
           ensureOpen();
-          installation.check();
+          generations.check(run.loom, bound);
           awaitingRecovery.delete(runId);
           if (run.phase !== "finished" && !paused && !waiting) {
             if (
@@ -231,7 +230,7 @@ export function createRecovery({
               );
             await settleInterruptedRun(run);
             ensureOpen();
-            installation.check();
+            generations.check(run.loom, bound);
           }
           if ((waiting || paused) && runs.require(runId).phase !== run.phase)
             throw new LoomError(

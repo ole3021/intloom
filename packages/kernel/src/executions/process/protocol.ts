@@ -33,6 +33,10 @@ const referenceSchema = z.strictObject({
   module: absolutePathSchema,
   export: exportNameSchema,
 });
+export const migrationBindingSchema = z.strictObject({
+  mode: z.literal("migration"),
+  reference: referenceSchema,
+});
 const references = {
   entry: referenceSchema.extend({ kind: definitionKindSchema }),
   inputSchema: referenceSchema
@@ -116,6 +120,7 @@ const operationSchema = z.enum([
   "store.set",
   "store.delete",
   "store.list",
+  "store.validate",
   "process.run",
 ]);
 export type Operation = z.infer<typeof operationSchema>;

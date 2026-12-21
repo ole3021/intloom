@@ -18,7 +18,6 @@ import {
 } from "../installations/contracts.ts";
 import type { BoundLoom } from "../installations/compiled.ts";
 import type { openNpmLooms } from "../installations/npm.ts";
-import type { npmAcquisition } from "../installations/acquire.ts";
 import type { openBuilds } from "../installations/artifacts.ts";
 import {
   missingModelsError,
@@ -53,7 +52,7 @@ export function createAdmissions({
   providers,
   modelOverrides,
   npmLooms,
-  npmPackages,
+  generations,
   builds,
   owner,
   ensureOpen,
@@ -61,11 +60,10 @@ export function createAdmissions({
 }: Scheduling &
   Pick<
     Awaited<ReturnType<typeof openDataResources>>,
-    "data" | "runs" | "settings" | "providers"
+    "data" | "runs" | "settings" | "providers" | "generations"
   > & {
     modelOverrides: ModelSettings | undefined;
     npmLooms: Awaited<ReturnType<typeof openNpmLooms>>;
-    npmPackages: ReturnType<typeof npmAcquisition>;
     builds: ReturnType<typeof openBuilds>;
   }) {
   async function settingsFor(
@@ -131,7 +129,6 @@ export function createAdmissions({
     requestedWorkDir?: string,
     effort?: RunEffort,
   ) {
-    const installation = npmPackages.watchBinding(loom.directory);
     const { input, requiredModels } = bound.manifest.artifact.definition;
     const pinned = await builds.pin(loom, bound);
     const { missingModels, effectiveModels, effortPlan, workDir } =
@@ -143,9 +140,14 @@ export function createAdmissions({
       workDir,
       requestedWorkDir,
     );
-    installation.check();
+    pinned.check();
+    const store = generations.status(
+      loomDataKey(loom),
+      Object.keys(bound.migrations),
+    );
     return {
       loom: pinned.loom,
+      ...(store.declared.length || store.applied.length ? { store } : {}),
       name,
       entryKind: bound.manifest.entry.kind,
       ...(description === undefined ? {} : { description }),
@@ -163,12 +165,11 @@ export function createAdmissions({
   async function settingsForExecution(
     loom: RunRecord["loom"],
     bound: BoundLoom,
-    installation: ReturnType<typeof npmPackages.watchBinding>,
     effort?: RunEffort,
     nextStep?: string,
     recorded?: RunRecord["executionSettings"],
   ) {
-    installation.check();
+    generations.check(loom, bound);
     const definition = bound.manifest.artifact.definition;
     if (
       nextStep !== undefined &&
@@ -228,7 +229,6 @@ export function createAdmissions({
       env,
     } = request.data;
     runs.checkRequest(requestId);
-    const installation = npmPackages.watchBinding(selected.directory);
     let input: StartRunInput["input"];
     try {
       input = snapshotJsonValue(submitted);
@@ -253,12 +253,7 @@ export function createAdmissions({
         },
       );
     const entryKind = bound.manifest.entry.kind;
-    const settings = await settingsForExecution(
-      loom,
-      bound,
-      installation,
-      reasoningEffort,
-    );
+    const settings = await settingsForExecution(loom, bound, reasoningEffort);
     const choice = await workDirectoryFor(
       loom,
       bound.manifest.requireWorkDir,
@@ -311,7 +306,7 @@ export function createAdmissions({
       files: [],
       cleanupFailures: [],
     };
-    installation.check();
+    generations.check(loom, bound);
     ensureOpen();
     check();
     runs.create(run, requestId, "path" in choice);
@@ -360,6 +355,7 @@ export function createAdmissions({
         name,
         projectDir,
         data.dataDir,
+        request.data.version,
       );
       try {
         const preview = await inspectLoom(
@@ -395,6 +391,7 @@ export function createAdmissions({
     const waiting = run.phase === "running" && waitingQuestion(run)?.answer;
     if (
       run.entryKind !== "workflow" ||
+      run.resumeAbandonedAt ||
       (run.phase !== "paused" && !run.workflow?.next) ||
       (run.phase === "finished"
         ? run.result?.execution.status !== "failed"
@@ -406,6 +403,7 @@ export function createAdmissions({
         "This Run has no failed Workflow Step to continue",
       );
     const bound = await builds.restore(run.loom);
+    generations.check(run.loom, bound);
     const effort =
       reasoningEffort === undefined ? run.reasoningEffort : reasoningEffort;
     const { effortPlan, effectiveModels } = await settingsFor(

@@ -12,6 +12,8 @@ import { z } from "zod";
 import { loomErrorDataSchema } from "../errors.ts";
 import {
   localLoomBindingSchema,
+  storeStatusSchema,
+  installationSchema,
   loomUpgradeSchema,
   npmLoomBindingSchema,
 } from "../installations/contracts.ts";
@@ -36,6 +38,7 @@ const runId = z.strictObject({ runId: id });
 const receipt = runId.extend({ requestId: id });
 const usage = loomManifestSchema.shape.usage.removeDefault();
 const preview = z.strictObject({
+  store: storeStatusSchema.optional(),
   name: text,
   entryKind: definitionKindSchema,
   description: z.string().optional(),
@@ -56,7 +59,7 @@ const listed = z.discriminatedUnion("status", [
     name: text,
     description: z.string().optional(),
     version: packageIdentitySchema.shape.version,
-    source: z.enum(["npm-global", "npm-project"]),
+    source: z.enum(["npm-global", "npm-project", "managed"]),
     usage,
   }),
   z.strictObject({
@@ -83,12 +86,18 @@ const schemas = {
     installedPreview,
   ]),
   acquireLoom: installedPreview,
+  listInstallations: installationSchema.array(),
+  installLoom: installationSchema,
+  useLoom: installationSchema,
+  removeLoom: packageIdentitySchema,
+  migrateLoom: storeStatusSchema,
   upgradeLoom: loomUpgradeSchema,
   listLooms: listed.array(),
   startRun: receipt,
   receipt: z.union([missing, receipt.extend({ status: found })]),
   retryFinalization: runId,
   pause: runId,
+  abandonResume: runId,
   previewResume: resumePreviewSchema,
   resume: runId,
   state: z.union([missing, z.strictObject({ status: found, snapshot })]),
@@ -163,8 +172,12 @@ export function decodeResult<K extends keyof KernelOperations>(
 ): KernelOperations[K]["result"] {
   const result = schemas[operation].parse(value);
   if (request && typeof request === "object" && !Array.isArray(result)) {
-    if (operation === "upgradeLoom" && "name" in request && "name" in result)
-      match(request.name, result.name, "package name");
+    if ("name" in request && "name" in result) {
+      const pkg = "loom" in result ? result.loom : result;
+      match(request.name, pkg.name, "package name");
+      if ("version" in request && "version" in pkg)
+        match(request.version, pkg.version, "package version");
+    }
     if ("requestId" in request && "requestId" in result)
       match(request.requestId, result.requestId, "requestId");
     if ("questionId" in request && "question" in result)

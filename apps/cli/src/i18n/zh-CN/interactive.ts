@@ -26,6 +26,7 @@ export const interactive = {
   pausing: "暂停中",
   paused: "已暂停",
   unsupportedRecord: "暂不支持此记录的格式。",
+  resumeAbandoned: "已放弃续跑",
   finished: "已结束",
   failed: "失败",
   ended: "已结束",

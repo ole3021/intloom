@@ -73,9 +73,15 @@ export function applicationOperations(
     },
     loadLoom: (selection) => kernel.loadLoom(selection),
     acquireLoom: (input) => kernel.acquireLoom(input),
+    installLoom: kernel.installLoom,
+    useLoom: kernel.useLoom,
+    removeLoom: kernel.removeLoom,
+    migrateLoom: kernel.migrateLoom,
+    listInstallations: kernel.listInstallations,
     upgradeLoom: (input) => kernel.upgradeLoom(input),
     async listLooms(options) {
-      if (!options.projectDir) await kernel.refreshLooms();
+      if (!options.projectDir && Object.keys(options).length === 0)
+        return kernel.refreshLooms();
       return kernel.listLooms(options);
     },
     startRun: (input) => kernel.startRun(input),
@@ -148,6 +154,13 @@ export function applicationOperations(
     async pause(input) {
       const { runId } = z.strictObject({ runId: z.uuid() }).parse(input);
       await kernel.pauseRun(runId);
+      return { runId };
+    },
+    async abandonResume(input) {
+      const { runId } = z
+        .strictObject({ runId: z.uuid(), confirmed: z.literal(true) })
+        .parse(input);
+      kernel.abandonResume(runId);
       return { runId };
     },
     previewResume: (input) =>

@@ -96,6 +96,7 @@ const warning = {
 const outcome = { status: conclusion, errorType: errorType.optional() };
 export const history = z.discriminatedUnion("type", [
   z.strictObject({ ...link, type: z.literal("unavailable") }),
+  z.strictObject({ ...link, type: z.literal("resume-abandoned"), step: text }),
   z.strictObject({
     ...link,
     type: z.literal("created"),
@@ -205,6 +206,7 @@ export const historyDetail = z.discriminatedUnion("type", [
     }),
   ),
   detail("phase", z.strictObject(phase)),
+  detail("resume-abandoned", z.strictObject({ step: text })),
   detail("exe", z.strictObject(exe)),
   detail(
     "agent-receipt",

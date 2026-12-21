@@ -118,6 +118,7 @@ export function runHistoryEntry(entry: HistoryEntry): RunHistoryEntry {
         },
       };
     }
+    case "resume-abandoned":
     case "phase":
     case "exe":
     case "question":
@@ -139,6 +140,7 @@ export function runHistoryEntry(entry: HistoryEntry): RunHistoryEntry {
 
 type HistoryFact =
   | { type: "unavailable" }
+  | { type: "resume-abandoned"; step: string }
   | {
       type: "tool-call";
       exeId: string;
@@ -236,6 +238,8 @@ function outcome<T extends ExeResult | BoundaryFact["outcome"]>(
 function fact(detail: HistoryEntry): HistoryFact {
   const { type, data } = detail;
   switch (type) {
+    case "resume-abandoned":
+      return { type, step: data.step };
     case "tool-call":
       return {
         type,

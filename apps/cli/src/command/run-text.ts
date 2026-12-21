@@ -263,6 +263,8 @@ function summary(entry: HistorySummary) {
       return `${m.interruption}  ${phaseLabels[entry.phase]}`;
     case "unavailable":
       return m.unsupportedRecord;
+    case "resume-abandoned":
+      return `${m.resumeAbandoned}  ${entry.step}`;
     case "agent-receipt":
       return receiptText(entry);
     case "model-warning":

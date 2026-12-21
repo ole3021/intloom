@@ -1,15 +1,15 @@
 import { lstat, readdir, realpath } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { loomIdSchema } from "@intloom/loom-sdk/framework";
+import {
+  loomIdSchema,
+  packageIdentitySchema,
+} from "@intloom/loom-sdk/framework";
 import { satisfies, validRange } from "semver";
 import { z } from "zod";
 import { LoomError, toErrorData } from "../errors.ts";
 import { resolvePath } from "../paths.ts";
-import {
-  installationExists,
-  npmGlobalDirectory,
-  verifiedNpmPrefix,
-} from "./acquire.ts";
+import { installationExists, npmGlobalDirectory } from "./acquire.ts";
+import type { InstallationCatalog } from "./catalog.ts";
 import {
   readCompiledLoom,
   readPackageMetadata,
@@ -30,13 +30,13 @@ function verifyPackage(bound: BoundLoom, name: string) {
     });
 }
 
-// These published packages predate the marker. Its absence alone does not
-// identify a Loom or authorize replacing a damaged installation.
+// Discovery needs evidence of a Loom; an explicit selection already names it.
 function legacyInstallation(
   root: string,
   name: string,
   directory: string,
   metadata: unknown,
+  explicit = false,
 ) {
   if (
     directory !== join(root, name) ||
@@ -50,8 +50,13 @@ function legacyInstallation(
     return;
   const { version } = metadata;
   if (
-    (name === "@intloom/hello-loom" && version === "0.0.0") ||
-    (name === "@intloom/meeting-notes" && version === "1.0.1")
+    typeof version === "string" &&
+    packageIdentitySchema.shape.version.safeParse(version).success &&
+    (explicit ||
+      ("dependencies" in metadata &&
+        metadata.dependencies &&
+        typeof metadata.dependencies === "object" &&
+        Object.hasOwn(metadata.dependencies, "@intloom/loom-sdk")))
   )
     return new LoomError(
       "load",
@@ -167,7 +172,8 @@ async function projectPackageDirectory(project: LoomProject, name: string) {
 
 export async function openNpmLooms(
   globalModulesDir: string | undefined,
-  discoverDefault = false,
+  discoverDefault: boolean,
+  catalog: InstallationCatalog,
 ) {
   let globalRoot: string | undefined;
   let globalList: readonly LoomListEntry[] = [];
@@ -178,11 +184,7 @@ export async function openNpmLooms(
       : undefined);
   async function scan() {
     if (!globalRoot) return [];
-    if (discoverDefault && !(await installationExists(globalRoot))) {
-      if (globalModulesDir)
-        await verifiedNpmPrefix(globalRoot, resolve(globalModulesDir));
-      return [];
-    }
+    if (discoverDefault && !(await installationExists(globalRoot))) return [];
     return discoverGlobal(globalRoot);
   }
   if (directory !== undefined) {
@@ -204,7 +206,17 @@ export async function openNpmLooms(
     }
   }
 
-  async function select(name: string, project: LoomProject | undefined) {
+  async function select(
+    name: string,
+    project: LoomProject | undefined,
+    exact?: string,
+    globalOnly = false,
+  ) {
+    if (project && exact)
+      throw new LoomError(
+        "validation",
+        "Project Loom versions are selected by the project",
+      );
     if (project && !Object.hasOwn(project.looms, name))
       throw new LoomError("load", `${name} is not enabled in intloom.json`, {
         details: { name, projectDir: project.projectDir },
@@ -212,6 +224,36 @@ export async function openNpmLooms(
     const projectDir = project?.projectDir;
     let candidateDirectory: string | undefined;
     try {
+      const managed =
+        !project && !globalOnly ? catalog.find(name, exact) : undefined;
+      if (managed) {
+        candidateDirectory = managed.directory;
+        const bound = await readCompiledLoom(managed.directory);
+        verifyPackage(bound, name);
+        if (
+          bound.manifest.usage !== "standalone" ||
+          bound.manifest.package.version !== managed.version ||
+          bound.manifest.artifact.buildId !== managed.buildId
+        )
+          throw new LoomError(
+            "load",
+            "The managed Loom installation has changed",
+            { details: { directory: managed.directory } },
+          );
+        const loom: NpmLoomBinding = {
+          ...bound.manifest.package,
+          schemaVersion: bound.manifest.schemaVersion,
+          ...catalog.location(managed, managed.importedFrom),
+          buildId: managed.buildId,
+          installationId: managed.installationId,
+        };
+        return { loom, bound };
+      }
+      if (!project && !globalOnly && exact && catalog.origin(name)?.version)
+        throw new LoomError(
+          "load",
+          `No managed installation of ${name}@${exact}`,
+        );
       const dependency = project && projectDependency(project, name);
       const local =
         project && dependency !== undefined
@@ -270,6 +312,7 @@ export async function openNpmLooms(
           name,
           directory,
           metadata,
+          true,
         );
         if (legacy) throw legacy;
       }
@@ -286,6 +329,8 @@ export async function openNpmLooms(
         });
 
       const { version } = identity;
+      if (exact && version !== exact)
+        throw new LoomError("load", `No installation of ${name}@${exact}`);
       const projectRange = project?.looms[name];
       for (const [file, range] of [
         ["intloom.json", projectRange],
@@ -326,11 +371,34 @@ export async function openNpmLooms(
     }
   }
 
+  async function listAvailable() {
+    const available = new Map(
+      globalList.map((item) => [item.packageName, structuredClone(item)]),
+    );
+    for (const { name, default: isDefault } of catalog.list()) {
+      if (!isDefault) continue;
+      try {
+        const { bound } = await select(name, undefined);
+        available.set(name, listed(name, bound, "managed"));
+      } catch (cause) {
+        if (!(cause instanceof LoomError)) throw cause;
+        available.set(name, {
+          status: "unavailable",
+          packageName: name,
+          error: toErrorData(cause),
+        });
+      }
+    }
+    return [...available.values()].sort((a, b) =>
+      a.packageName.localeCompare(b.packageName),
+    );
+  }
   return {
     globalRoot,
+    global: (name: string) => select(name, undefined, undefined, true),
     async refresh() {
       globalList = await scan();
-      return structuredClone(globalList);
+      return listAvailable();
     },
     remember(name: string, bound: BoundLoom) {
       globalList = [
@@ -341,7 +409,7 @@ export async function openNpmLooms(
       );
     },
     async list(projectDir: string | undefined, dataDir: string) {
-      if (projectDir === undefined) return structuredClone(globalList);
+      if (projectDir === undefined) return listAvailable();
       const project = await readLoomProject(projectDir, dataDir);
       return Promise.all(
         Object.keys(project.looms)
@@ -361,12 +429,18 @@ export async function openNpmLooms(
           }),
       );
     },
-    async bind(name: string, projectDir: string | undefined, dataDir: string) {
+    async bind(
+      name: string,
+      projectDir: string | undefined,
+      dataDir: string,
+      version?: string,
+    ) {
       return select(
         name,
         projectDir === undefined
           ? undefined
           : await readLoomProject(projectDir, dataDir),
+        version,
       );
     },
   };

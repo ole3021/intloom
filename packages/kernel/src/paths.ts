@@ -81,17 +81,50 @@ export function loomDirectory(dataDir: string, loomId: string): string {
 
 export function loomDataKey(loom: LoomBinding): string {
   if (loom.source === "installed") return loom.name;
+  if (loom.source === "managed")
+    return managedDataKey(loom.name, loom.importedFrom);
+  if (loom.source === "npm-global")
+    return globalDataKey(loom.name, loom.globalModulesDir, loom.projectDir);
   const location =
-    loom.source === "local-build"
-      ? [loom.directory]
-      : loom.source === "npm-project"
-        ? [loom.projectDir]
-        : [loom.globalModulesDir, loom.projectDir ?? null];
+    loom.source === "local-build" ? [loom.directory] : [loom.projectDir];
   // A location-derived directory component keeps long and non-ASCII paths within filesystem limits.
   const prefix = loom.source === "local-build" ? "local" : loom.source;
   return `${prefix}:${createHash("sha256")
     .update(JSON.stringify([loom.name, ...location]))
     .digest("hex")}`;
+}
+
+function globalDataKey(name: string, root: string, project?: string) {
+  return `npm-global:${createHash("sha256")
+    .update(JSON.stringify([name, root, project ?? null]))
+    .digest("hex")}`;
+}
+
+export function managedDataKey(name: string, importedFrom?: string) {
+  return importedFrom ? globalDataKey(name, importedFrom) : `managed:${name}`;
+}
+
+export function packagesDirectory(dataDir: string) {
+  return join(dataDir, "packages");
+}
+
+export function packageDirectory(
+  dataDir: string,
+  name: string,
+  version: string,
+) {
+  return join(packagesDirectory(dataDir), encodeURIComponent(name), version);
+}
+
+export function sharedStorePath(
+  dataDir: string,
+  owner: string,
+  generation?: string,
+) {
+  return join(
+    loomDirectory(dataDir, owner),
+    generation ? `store-${generation}.sqlite` : "store.sqlite",
+  );
 }
 
 export function runDirectory(

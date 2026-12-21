@@ -182,6 +182,45 @@ export function runRecords(
     ...queries,
     checkRequest,
     update,
+    abandonResume(runId: string) {
+      transaction(database, () => {
+        const run = forUpdate(runId);
+        if (run.resumeAbandonedAt) return;
+        if (
+          run.phase !== "finished" ||
+          run.entryKind !== "workflow" ||
+          run.result?.execution.status !== "failed" ||
+          !run.workflow?.next
+        )
+          throw new LoomError(
+            "validation",
+            "Only a failed Workflow with a remaining Step can give up continuation",
+          );
+        const event = {
+          type: "resume-abandoned",
+          data: { step: run.workflow.next },
+        } as const;
+        const at = new Date().toISOString();
+        saveProjection(run, event, at, append(runId, event, at));
+      });
+      changes.emit(runId);
+    },
+    migrationBlockers(name: string, scope: string) {
+      const open: string[] = [];
+      const resumable: string[] = [];
+      for (const row of database
+        .prepare(`SELECT run_id, phase, json_extract(record, '$.loom') AS loom FROM runs
+        WHERE loom_id=? AND (phase <> 'finished' OR (
+          json_extract(record,'$.entryKind')='workflow' AND json_extract(record,'$.result.execution.status')='failed'
+          AND json_extract(record,'$.workflow.next') IS NOT NULL AND json_extract(record,'$.resumeAbandonedAt') IS NULL
+          AND json_extract(record,'$.loom.installationId') IS NOT NULL
+        )) ORDER BY position`)
+        .iterate(name)) {
+        if (loomDataKey(JSON.parse(String(row.loom))) !== scope) continue;
+        (row.phase === "finished" ? resumable : open).push(String(row.run_id));
+      }
+      return { open, resumable };
+    },
     processStatus: tracking.status,
     registerProcess(runId: string, kind: RunProcess["kind"]) {
       const launch = tracking.reserve(runId, kind);
@@ -355,6 +394,7 @@ export function runRecords(
         const answered = waiting?.answer && run.phase === "running";
         if (
           run.entryKind !== "workflow" ||
+          run.resumeAbandonedAt ||
           workflow?.next === null ||
           (!paused &&
             !answered &&

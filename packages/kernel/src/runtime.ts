@@ -8,6 +8,7 @@ import { publishEndpoint } from "./persistence/endpoint.ts";
 import type { DataOptions } from "./paths.ts";
 import type { BoundLoom } from "./installations/compiled.ts";
 import { openBuilds } from "./installations/artifacts.ts";
+import { bindSelected } from "./installations/binding.ts";
 import { createAdmissions } from "./runs/admission.ts";
 import { createRecovery } from "./runs/recovery.ts";
 import {
@@ -21,6 +22,9 @@ import { openNpmLooms } from "./installations/npm.ts";
 import { npmAcquisition } from "./installations/acquire.ts";
 import {
   listLoomsSchema,
+  listInstallationsSchema,
+  localLoomBindingSchema,
+  npmLoomBindingSchema,
   type AcquireLoomInput,
   type UpgradeLoomInput,
   type LocalLoomSelection,
@@ -127,17 +131,27 @@ export async function openRuntime(
         await readFile(new URL("../package.json", import.meta.url), "utf8"),
       ),
     );
-  const npmLooms = await openNpmLooms(
-    config.globalModulesDir,
-    port !== undefined,
+  const {
+    data,
+    runs,
+    settings,
+    providers,
+    getStore,
+    closeRunStore,
+    catalog,
+    generations,
+  } = await openDataResources(
+    config.dataDir === undefined ? {} : { dataDir: config.dataDir },
   );
-  const { data, runs, settings, providers, getStore, closeRunStore } =
-    await openDataResources(
-      config.dataDir === undefined ? {} : { dataDir: config.dataDir },
-    );
   const owner = { id: randomUUID(), pid: process.pid };
+  let npmLooms: Awaited<ReturnType<typeof openNpmLooms>>;
   let interrupted: string[];
   try {
+    npmLooms = await openNpmLooms(
+      config.globalModulesDir,
+      port !== undefined,
+      catalog,
+    );
     interrupted = runs.claim(owner, port);
   } catch (error) {
     await data.close();
@@ -281,21 +295,23 @@ export async function openRuntime(
   const { close: closeData, ...queries } = data;
   const shutdown = new AbortController();
   const builds = openBuilds(data.dataDir, shutdown.signal);
-  const npmPackages = npmAcquisition(
-    npmLooms.globalRoot,
-    config.globalModulesDir,
-    (name, reasoningEffort): Promise<LoadedLoom> =>
-      admission.loadLoom({ name, reasoningEffort }),
-    builds.verify,
-    shutdown.signal,
-  );
+  const npmPackages = npmAcquisition({
+    dataDir: data.dataDir,
+    npmLooms,
+    catalog,
+    generations,
+    builds,
+    nodePath: config.nodePath,
+    load: (input): Promise<LoadedLoom> => admission.loadLoom(input),
+    signal: shutdown.signal,
+  });
   const scheduling = {
     owner,
     ensureOpen,
     launch,
     data,
     runs,
-    npmPackages,
+    generations,
     builds,
   };
   const admission = createAdmissions({
@@ -470,6 +486,52 @@ export async function openRuntime(
       ensureOpen();
       return trackStarting(npmPackages.upgrade(input));
     },
+    async listInstallations(input: z.input<typeof listInstallationsSchema>) {
+      ensureOpen();
+      return catalog.list(listInstallationsSchema.parse(input).name);
+    },
+    installLoom(input: Parameters<typeof npmPackages.install>[0]) {
+      ensureOpen();
+      return trackStarting(npmPackages.install(input));
+    },
+    useLoom(input: Parameters<typeof npmPackages.use>[0]) {
+      ensureOpen();
+      return trackStarting(npmPackages.use(input));
+    },
+    removeLoom(input: Parameters<typeof npmPackages.remove>[0]) {
+      ensureOpen();
+      return trackStarting(npmPackages.remove(input));
+    },
+    migrateLoom(input: { loom: StartRunInput["loom"] }) {
+      ensureOpen();
+      const { loom: selected } = z
+        .strictObject({
+          loom: z.union([localLoomBindingSchema, npmLoomBindingSchema]),
+        })
+        .parse(input);
+      if (selected.source === "managed")
+        throw new LoomError(
+          "validation",
+          "Select this version as the default to migrate its Store",
+        );
+      return trackStarting(
+        npmPackages.schedule(async () => {
+          const { loom, bound, check } = await bindSelected(
+            selected,
+            npmLooms,
+            data.dataDir,
+            builds,
+          );
+          return generations.activate(
+            loom,
+            bound,
+            config.nodePath,
+            shutdown.signal,
+            check,
+          );
+        }),
+      );
+    },
     async effectiveSettings(scope: SettingsScope) {
       ensureOpen();
       const { effectiveModels } = await resolveSettings(
@@ -485,6 +547,7 @@ export async function openRuntime(
     hasRun: runs.exists,
     findQuestion: runs.findQuestion,
     requestCancellation,
+    abandonResume: runs.abandonResume,
     requestPause,
     listActiveRuns(options?: Parameters<KernelServer["listRuns"]>[0]) {
       const scan = runs.scan(options, {

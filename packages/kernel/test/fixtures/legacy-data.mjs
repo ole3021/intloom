@@ -1,6 +1,9 @@
 // Recreate the previous physical layout before simulating older upgrades.
 export function downgradeToV14(db) {
   db.exec(`
+    DROP TABLE loom_packages;
+    DROP TABLE loom_catalog;
+    DROP TABLE store_generations;
     DROP INDEX open_runs;
     DROP INDEX accepted_answers;
     PRAGMA user_version=14;

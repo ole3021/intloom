@@ -157,6 +157,7 @@ export interface RunProcess {
   readonly kind: "execution" | "command";
 }
 export interface RunRecord {
+  readonly resumeAbandonedAt?: string;
   readonly reasoningEffort?: RunEffort;
   readonly executionSettings?: {
     readonly models: EffectiveModels;
@@ -248,6 +249,10 @@ export const runQuerySchema = pageOptionsSchema.extend({
 });
 export type RunEventInput =
   | { readonly type: "created"; readonly data: RunRecord }
+  | {
+      readonly type: "resume-abandoned";
+      readonly data: { readonly step: string };
+    }
   | {
       readonly type: "phase";
       readonly data: { readonly phase: RunPhase; readonly pause?: PauseReason };

@@ -101,6 +101,29 @@ export const runIndexSchema = `
 `;
 
 export const continuationSchema = `
+  CREATE TABLE loom_catalog (
+    name TEXT PRIMARY KEY,
+    default_version TEXT,
+    imported_from TEXT,
+    FOREIGN KEY (name, default_version) REFERENCES loom_packages(name, version) DEFERRABLE INITIALLY DEFERRED
+  ) STRICT;
+  CREATE TABLE loom_packages (
+    name TEXT NOT NULL REFERENCES loom_catalog(name),
+    version TEXT NOT NULL,
+    build_id TEXT NOT NULL,
+    installation_id TEXT NOT NULL,
+    migrations TEXT NOT NULL,
+    PRIMARY KEY(name, version)
+  ) STRICT;
+  CREATE TABLE store_generations (
+    position INTEGER PRIMARY KEY,
+    scope TEXT NOT NULL,
+    generation TEXT NOT NULL UNIQUE,
+    applied TEXT NOT NULL,
+    build_id TEXT NOT NULL,
+    activated_at TEXT NOT NULL
+  ) STRICT;
+  CREATE INDEX store_scope ON store_generations(scope, position);
   CREATE INDEX open_runs ON runs(phase) WHERE phase <> 'finished';
   CREATE INDEX accepted_answers
     ON run_events(run_id, json_extract(record,'$.data.questionId'), sequence)

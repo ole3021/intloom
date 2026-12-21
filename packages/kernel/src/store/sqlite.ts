@@ -8,7 +8,12 @@ import {
   cursorScope,
   page,
 } from "../persistence/pagination.ts";
-import { dataRoot, loomDirectory, type DataOptions } from "../paths.ts";
+import {
+  dataRoot,
+  loomDirectory,
+  sharedStorePath,
+  type DataOptions,
+} from "../paths.ts";
 
 export async function openStore(
   loomId?: string,
@@ -23,11 +28,14 @@ export async function openBoundStore(
   root: string,
   owner: string | undefined,
   runId?: string,
+  generation?: string,
 ): Promise<StoreHandle> {
-  const file = join(
-    owner === undefined ? root : loomDirectory(root, owner),
-    runId === undefined ? "store.sqlite" : join("storage", `${runId}.sqlite`),
-  );
+  const file =
+    owner === undefined
+      ? join(root, "store.sqlite")
+      : runId
+        ? join(loomDirectory(root, owner), "storage", `${runId}.sqlite`)
+        : sharedStorePath(root, owner, generation);
   const database = await openDatabase(
     file,
     "CREATE TABLE kv (key TEXT PRIMARY KEY COLLATE BINARY, value TEXT NOT NULL) STRICT",

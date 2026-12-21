@@ -83,7 +83,16 @@ export async function handleToolRequest(
     .looseObject({ scope: z.enum(["run", "loom"]).default("run") })
     .parse(input);
   const store = await getStore(selected);
-  if (operation === "store.list") return store.list(args);
+  return handleStoreRequest(operation, args, store);
+}
+
+export function handleStoreRequest(
+  operation: Operation,
+  args: unknown,
+  store: KeyValueStorage,
+) {
+  if (operation === "store.list")
+    return store.list(z.looseObject({}).parse(args));
   const item = z
     .strictObject({ key: z.string(), value: z.unknown().optional() })
     .parse(args);

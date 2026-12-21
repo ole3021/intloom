@@ -20,6 +20,8 @@ import {
 import type { LoomBinding } from "./installations/contracts.ts";
 import { records } from "./executions/records.ts";
 import { openBoundStore } from "./store/sqlite.ts";
+import { storeGenerations } from "./store/migrations.ts";
+import { installationCatalog } from "./installations/catalog.ts";
 import { runRecords, type RunRecords } from "./runs/records.ts";
 import type { RunRecord, RunPage, RunQuery } from "./runs/contracts.ts";
 import { runStateStream } from "./runs/state/stream.ts";
@@ -195,6 +197,13 @@ export async function openDataResources(options: DataOptions = {}) {
     },
   );
 
+  async function closeStore(key: string) {
+    const store = stores.get(key);
+    stores.delete(key);
+    if (store) await (await store).close();
+  }
+  const generations = storeGenerations(database, dataDir, runs, closeStore);
+  const catalog = installationCatalog(database, dataDir, generations);
   async function getStore(
     loom: LoomBinding,
     runId?: string,
@@ -204,12 +213,15 @@ export async function openDataResources(options: DataOptions = {}) {
     const key = runId ?? owner;
     let opening = stores.get(key);
     if (!opening) {
-      opening = openBoundStore(dataDir, owner, runId).catch(
-        (error: unknown) => {
-          stores.delete(key);
-          throw error;
-        },
-      );
+      opening = openBoundStore(
+        dataDir,
+        owner,
+        runId,
+        runId ? undefined : generations.current(owner).generation,
+      ).catch((error: unknown) => {
+        stores.delete(key);
+        throw error;
+      });
       stores.set(key, opening);
     }
     const { get, set, delete: remove, list } = await opening;
@@ -234,10 +246,8 @@ export async function openDataResources(options: DataOptions = {}) {
       },
     ),
     getStore,
-    async closeRunStore(runId: string) {
-      const store = stores.get(runId);
-      stores.delete(runId);
-      if (store) await (await store).close();
-    },
+    catalog,
+    generations,
+    closeRunStore: closeStore,
   };
 }

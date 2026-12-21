@@ -126,20 +126,20 @@ export function openBuilds(dataDir: string, signal: AbortSignal) {
       });
     }
     const installed = await pending;
+    if (loom.installationId && loom.installationId !== installed.installationId)
+      throw new LoomError(
+        "load",
+        "The managed Loom or its dependencies have changed",
+      );
     return {
       loom: { ...loom, buildId, installationId: installed.installationId },
       bound: installed.bound,
       check: installed.check,
     };
   }
-  async function verify(directory: string) {
-    const bound = await readCompiledLoom(directory);
-    await capture(directory, bound, new Map(), undefined, signal);
-  }
   return {
     pin,
     restore,
-    verify,
     close() {
       builds.clear();
     },

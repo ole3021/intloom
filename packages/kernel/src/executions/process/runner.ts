@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pathToFileURL } from "node:url";
 import { fromErrorData, LoomError, toErrorData } from "../../errors.ts";
 
 import { callAgent, type WorkerBindings } from "../agent/call.ts";
@@ -6,11 +7,18 @@ import { callCode, prepareCall } from "../call.ts";
 import {
   createAnswerSchema,
   describeQuestion,
+  migrationSchema,
+  type KeyValueStorage,
 } from "@intloom/loom-sdk/framework";
 import { isDeepStrictEqual } from "node:util";
 import { validateSubmission } from "../../tools/interactions.ts";
 import { executionContext } from "../context.ts";
-import { beginResultSchema, bindingSchema, Peer } from "./protocol.ts";
+import {
+  beginResultSchema,
+  bindingSchema,
+  migrationBindingSchema,
+  Peer,
+} from "./protocol.ts";
 import { callWorkflow } from "../workflow.ts";
 import { getRuntimeInfo } from "../runtime-info.ts";
 import type { ExeMetadata } from "../contracts.ts";
@@ -83,9 +91,31 @@ process.on("unhandledRejection", unhandled);
 process.on("uncaughtException", unhandled);
 
 try {
-  const binding = bindingSchema.parse(await peer.request("ready", {}));
+  const binding = z
+    .discriminatedUnion("mode", [bindingSchema, migrationBindingSchema])
+    .parse(await peer.request("ready", {}));
   try {
     signal.throwIfAborted();
+    if (binding.mode === "migration") {
+      const { reference } = binding;
+      const exports = await import(pathToFileURL(reference.module).href);
+      const { up, validate } = migrationSchema.parse(exports[reference.export]);
+      const store: KeyValueStorage = {
+        get: (key) => peer.request("store.get", { key }),
+        set: (key, value) => peer.request("store.set", { key, value }),
+        delete: (key) => peer.request("store.delete", { key }),
+        list: (options = {}) => peer.request("store.list", options),
+      };
+      await up(store);
+      await peer.request("store.validate", {});
+      if (
+        validate &&
+        (await validate({ get: store.get, list: store.list })) !== true
+      )
+        throw new LoomError("validation", "Shared Store validation failed");
+      await peer.request("done", { validated: true });
+      process.exit(0);
+    }
     if (binding.validation) {
       const { step, pending, submission } = binding.validation;
       const { entry } = await prepareCall(binding);

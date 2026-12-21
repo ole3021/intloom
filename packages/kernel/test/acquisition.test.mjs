@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdir, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { acquireKernel } from "@intloom/kernel/client";
 import { npmFixture, npmLoom, writeJson } from "./fixtures/npm.mjs";
 
-test("acquisition never repairs a broken slot or writes to an unrelated global prefix", async (t) => {
+test("acquisition imports a verified Loom without writing to the npm prefix or binding to future replacements", async (t) => {
   const { root, globalModulesDir, dataDir } = await npmFixture(t);
   const existing = "installed-loom";
   const dir = await npmLoom(globalModulesDir, { name: existing });
@@ -22,11 +22,7 @@ test("acquisition never repairs a broken slot or writes to an unrelated global p
       });
     await assert.rejects(
       client.call("upgradeLoom", { name: "absent" }),
-      /No global installation/,
-    );
-    await assert.rejects(
-      client.call("upgradeLoom", { name: existing }),
-      /Cannot match npm's global prefix/,
+      /No installation/,
     );
     for (const input of [
       { name: existing },
@@ -34,7 +30,12 @@ test("acquisition never repairs a broken slot or writes to an unrelated global p
     ]) {
       const selected = await client.call("acquireLoom", input);
       assert.equal(selected.entryKind, "code");
-      assert.equal(selected.loom.directory, dir);
+      assert.equal(
+        selected.loom.directory,
+        join(dataDir, "packages", existing, "1.2.3", "loom"),
+      );
+      assert.equal(selected.loom.source, "managed");
+      assert.equal(selected.loom.importedFrom, globalModulesDir);
       assert.equal(selected.loom.version, "1.2.3");
     }
     for (const input of [
@@ -47,17 +48,22 @@ test("acquisition never repairs a broken slot or writes to an unrelated global p
       await assert.rejects(client.call("acquireLoom", input), {
         type: "validation",
       });
-    await assert.rejects(
-      client.call("acquireLoom", { name: "absent" }),
-      /Cannot match npm's global prefix/,
+    const [installed] = await client.call("listInstallations", {});
+    assert.equal(installed.default, true);
+    assert.equal(
+      await readFile(join(installed.directory, "main.js"), "utf8"),
+      await readFile(join(dir, "main.js"), "utf8"),
     );
     await writeFile(join(dir, "main.js"), `throw Error("broken entry");`);
-    await assert.rejects(client.call("upgradeLoom", { name: existing }), (e) =>
-      /artifact changed/.test(e.cause?.message),
+    const loaded = await client.call("acquireLoom", { name: existing });
+    assert.equal(loaded.loom.directory, installed.directory);
+    await chmod(join(installed.directory, "main.js"), 0o644);
+    await writeFile(
+      join(installed.directory, "main.js"),
+      `throw Error("tampered");`,
     );
-    await assert.rejects(
-      client.call("acquireLoom", { name: existing, version: "2.0.0" }),
-      (e) => /artifact changed/.test(e.cause?.message),
+    await assert.rejects(client.call("acquireLoom", { name: existing }), (e) =>
+      /artifact changed/.test(e.cause?.message),
     );
     await mkdir(join(globalModulesDir, "bad-package"));
     await assert.rejects(
@@ -74,8 +80,8 @@ test("acquisition never repairs a broken slot or writes to an unrelated global p
       );
     await symlink(dir, join(globalModulesDir, "linked"));
     await assert.rejects(
-      client.call("upgradeLoom", { name: "linked" }),
-      /linked npm package/,
+      client.call("installLoom", { name: "linked", fromGlobal: true }),
+      /does not match/,
     );
     assert.deepEqual((await client.call("runs", {})).entries, []);
   } finally {
@@ -83,15 +89,14 @@ test("acquisition never repairs a broken slot or writes to an unrelated global p
   }
 });
 
-test("only recognized legacy global packages can bypass the missing marker during upgrade", async (t) => {
+test("legacy npm diagnosis uses package identity and SDK metadata without coupling Kernel to sample names or versions", async (t) => {
   const { root, dataDir, globalModulesDir } = await npmFixture(t);
-  const name = "@intloom/hello-loom";
+  const name = "@fixture/legacy-loom";
   const directory = join(globalModulesDir, name);
   await mkdir(directory, { recursive: true });
   const client = await acquireKernel({ dataDir, globalModulesDir });
   try {
     for (const metadata of [
-      { name, version: "0.6.0" },
       { name, version: "0.0.0", loom: null },
       { name: "another-package", version: "0.0.0" },
       { name, version: "invalid" },
@@ -106,14 +111,17 @@ test("only recognized legacy global packages can bypass the missing marker durin
     }
     await writeJson(join(directory, "package.json"), {
       name,
-      version: "0.0.0",
+      version: "9.10.0",
+      dependencies: { "@intloom/loom-sdk": "0.1.0" },
     });
     const [item] = await client.call("listLooms", {});
     assert.equal(item.status, "unavailable");
     assert.equal(item.error.details.reason, "incompatible-loom");
     await assert.rejects(
-      client.call("upgradeLoom", { name }),
-      /Cannot match npm's global prefix/,
+      client.call("acquireLoom", { name }),
+      (e) =>
+        e.details.reason === "incompatible-loom" &&
+        e.details.version === "9.10.0",
     );
     await npmLoom(globalModulesDir, {
       usage: "project",
@@ -133,8 +141,8 @@ test("only recognized legacy global packages can bypass the missing marker durin
       dependencies: { [name]: "*" },
     });
     await symlink(
-      join(globalModulesDir, "@intloom"),
-      join(project, "node_modules", "@intloom"),
+      join(globalModulesDir, "@fixture"),
+      join(project, "node_modules", "@fixture"),
     );
     await assert.rejects(
       client.call("loadLoom", { name, projectDir: project }),

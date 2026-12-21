@@ -28,7 +28,9 @@ export async function loadTarget(api: WorkspaceApi, target: ModelTarget) {
       ? { directory: loom.directory }
       : {
           name: loom.name,
-          ...(loom.projectDir && { projectDir: loom.projectDir }),
+          ...(loom.source === "managed" && { version: loom.version }),
+          ...("projectDir" in loom &&
+            loom.projectDir && { projectDir: loom.projectDir }),
         }),
     ...(reasoningEffort && { reasoningEffort }),
   });

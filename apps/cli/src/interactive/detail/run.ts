@@ -59,6 +59,7 @@ export function eventName({ type }: HistorySummary) {
   if (type === "created") return t.eventCreated;
   if (type === "question") return t.eventQuestion;
   if (type === "answer") return t.eventAnswer;
+  if (type === "resume-abandoned") return t.resumeAbandoned;
   return t[type];
 }
 export function receiptLines(
@@ -95,6 +96,8 @@ export function fact(item: HistorySummary) {
       return [t[item.phase]];
     case "unavailable":
       return [t.unsupportedRecord];
+    case "resume-abandoned":
+      return [t.resumeAbandoned, item.step];
     case "finished":
       return [item.status, item.errorType];
     case "created":

@@ -1,5 +1,8 @@
 import type { RunEffort } from "./effort.ts";
-import type { purposeSchema } from "@intloom/loom-sdk/framework";
+import type {
+  purposeSchema,
+  PackageIdentity,
+} from "@intloom/loom-sdk/framework";
 import type {
   ProviderCatalog,
   ProviderInfo,
@@ -21,6 +24,9 @@ import type {
   UpgradeLoomInput,
   LoomUpgrade,
   LocalLoomSelection,
+  InstallLoomInput,
+  LoomInstallation,
+  StoreStatus,
 } from "../installations/contracts.ts";
 import type { Page } from "../persistence/pagination.ts";
 import type {
@@ -94,6 +100,11 @@ export interface KernelOperations {
   >;
   loadLoom: Call<LoomSelection, LoadedLocalLoom | LoadedLoom>;
   acquireLoom: Call<AcquireLoomInput, LoadedLoom>;
+  listInstallations: Call<{ name?: string }, readonly LoomInstallation[]>;
+  installLoom: Call<InstallLoomInput, LoomInstallation>;
+  useLoom: Call<PackageIdentity, LoomInstallation>;
+  removeLoom: Call<PackageIdentity, PackageIdentity>;
+  migrateLoom: Call<{ loom: StartRunInput["loom"] }, StoreStatus>;
   upgradeLoom: Call<UpgradeLoomInput, LoomUpgrade>;
   listLooms: Call<ListLoomsOptions, readonly LoomListEntry[]>;
   startRun: Call<StartRunInput, RunId & { readonly requestId: string }>;
@@ -103,6 +114,7 @@ export interface KernelOperations {
   >;
   retryFinalization: Call<RunId, RunId>;
   pause: Call<RunId, RunId>;
+  abandonResume: Call<RunId & { confirmed: true }, RunId>;
   state: Call<RunId, Missing | { status: "found"; snapshot: RunStateSnapshot }>;
   result: Call<RunId, RunOutcomeRead>;
   locateRunFile: Call<RunId & { readonly path: string }, RunFileLocation>;
