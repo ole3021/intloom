@@ -71,7 +71,7 @@ Changing the global npm directory can affect which global packages are available
 
 ## Troubleshoot Connections {#errors}
 
-Run operations use protocol `0.14`. Control protocol `1` handles upgrades separately. Older clients cannot automatically downgrade a newer Kernel. For a protocol mismatch, follow the [version change instructions](../../guide/faq.md#version). Use [loom upgrade](loom.md#upgrade) to update an individual Loom.
+Run operations use protocol `0.15`. Control protocol `1` handles upgrades separately. Older clients cannot automatically downgrade a newer Kernel. For a protocol mismatch, follow the [version change instructions](../../guide/faq.md#version). Use [loom upgrade](loom.md#upgrade) to update an individual Loom.
 
 For `SQLITE_BUSY`, inspect `error.details.stage` in JSON: `discovery` locates the service, `startup` starts it, and `operation` and `store` refer to runtime operations and data storage. Check the original run before retrying.
 

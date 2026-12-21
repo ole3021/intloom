@@ -33,7 +33,7 @@
     },
     "apps/cli": {
       "name": "@intloom/cli",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "bin": {
         "intloom": "./dist/bin.js",
       },
@@ -80,7 +80,7 @@
         "@intloom/loom-sdk": "0.6.0",
       },
       "devDependencies": {
-        "@intloom/cli": "0.7.0",
+        "@intloom/cli": "0.7.1",
       },
     },
     "examples/meeting-notes": {
@@ -90,17 +90,17 @@
         "@intloom/loom-sdk": "0.6.0",
       },
       "devDependencies": {
-        "@intloom/cli": "0.7.0",
+        "@intloom/cli": "0.7.1",
       },
     },
     "examples/trip-planner": {
       "name": "@intloom-example/trip-planner",
       "version": "0.6.0",
       "dependencies": {
-        "@intloom/loom-sdk": "0.7.0",
+        "@intloom/loom-sdk": "0.7.1",
       },
       "devDependencies": {
-        "@intloom/cli": "0.7.0",
+        "@intloom/cli": "0.7.1",
         "@types/node": "26.6.6",
       },
     },
@@ -108,17 +108,18 @@
       "name": "@intloom-example/trip-planner-simple",
       "version": "0.6.0",
       "dependencies": {
-        "@intloom/loom-sdk": "0.7.0",
+        "@intloom/loom-sdk": "0.7.1",
       },
       "devDependencies": {
-        "@intloom/cli": "0.7.0",
+        "@intloom/cli": "0.7.1",
       },
     },
     "packages/compiler": {
       "name": "@intloom/compiler",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "dependencies": {
         "@intloom/loom-sdk": "workspace:*",
+        "acorn": "8.19.0",
         "es-module-lexer": "^3.0.4",
         "jsonc-parser": "3.3.1",
         "npm-package-arg": "13.0.2",
@@ -133,7 +134,7 @@
     },
     "packages/kernel": {
       "name": "@intloom/kernel",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "dependencies": {
         "@intloom/loom-sdk": "workspace:*",
         "@mastra/core": "1.86.0",
@@ -146,7 +147,7 @@
     },
     "packages/loom-sdk": {
       "name": "@intloom/loom-sdk",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "dependencies": {
         "semver": "7.8.6",
         "zod": "4.6.7",

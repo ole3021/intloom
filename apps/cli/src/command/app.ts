@@ -20,6 +20,7 @@ import { loom } from "./looms.ts";
 import { messages as m } from "./messages.ts";
 import { cliName } from "./options.ts";
 import { provider } from "./provider.ts";
+import { projectCommands, projectInit } from "./project.ts";
 import { UsageError, usage } from "./receipt.ts";
 import { runCommands } from "./runs.ts";
 import { cliVersion, showStatic } from "./static.ts";
@@ -27,7 +28,8 @@ import { writeText } from "./terminal.ts";
 
 const root = buildRouteMap({
   routes: {
-    init: init("init"),
+    init: projectInit("init"),
+    project: projectCommands,
     check: compile("check"),
     build: compile("build"),
     loom,
@@ -36,11 +38,15 @@ const root = buildRouteMap({
     config,
     kernel,
     dev: buildRouteMap({
-      docs: { brief: m.compatibility },
-      routes: { init: init("dev init") },
+      docs: { brief: m.develop },
+      routes: {
+        init: init(),
+        check: compile("check", true),
+        build: compile("build", true),
+      },
     }),
   },
-  docs: { brief: m.description, hideRoute: { dev: true } },
+  docs: { brief: m.description, hideRoute: { check: true, build: true } },
 });
 
 export const registeredCommands = [
@@ -127,7 +133,7 @@ export async function runCommand(args: string[]): Promise<number> {
       route.some((word) => !/^[a-z]+$/.test(word)) ||
       route.length > 2 ||
       (route.length === 2 &&
-        !["config", "provider", "kernel", "loom", "dev"].includes(
+        !["config", "provider", "kernel", "loom", "dev", "project"].includes(
           route[0] ?? "",
         ))
     )
@@ -139,6 +145,8 @@ export async function runCommand(args: string[]): Promise<number> {
     args = [...route, "--help"];
   }
   const [verb = "", next = ""] = args;
+  if (verb === "init" && flags.some((word) => /^--name(?:=|$)/.test(word)))
+    return usage("init", json, new UsageError((t) => t.devInitHint));
   const group = root
     .getAllEntries()
     .find(({ name }) => name.original === verb)?.target;

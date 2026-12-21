@@ -6,13 +6,51 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { artifactIdentity } from "@intloom/loom-sdk/framework";
 import { build, check } from "../src/index.ts";
-import { fixture } from "./fixtures/project.ts";
+import { enableNodeTypes, fixture } from "./fixtures/project.ts";
 
 async function compiled(root: string) {
   const result = await build(root);
   assert.equal(result.built, true, JSON.stringify(result));
   return result.loomJson;
 }
+
+test("file operations include stable paths and directory prefixes without guessing user inputs", async (t) => {
+  const root = await fixture(t);
+  await enableNodeTypes(root);
+  await writeFile(
+    join(root, "src/main.ts"),
+    `
+    import { code } from "@intloom/loom-sdk";
+    import { join } from "node:path";
+    const dest = "unused.md";
+    export default code({ async fn(input, ctx) {
+      const folder = "wiki";
+      const path = join(folder, "log.md");
+      await ctx.fs.write({path, content: "started", deliver: true});
+      await ctx.fs.write({path: "./wiki/log.md", content: "done", overwrite: true});
+      await ctx.fs.mkdir({path: "inbox"});
+      await ctx.fs.write({path: \`\${folder}/pages/\${input.prompt}.md\`, content:""});
+      await ctx.fs.remove({path:"wiki/old"});
+      await ctx.fs.write({path: input.prompt ?? "", content: ""});
+      const write = (dest: string) => ctx.fs.write({path: dest, content: ""});
+      await write(input.prompt ?? "");
+      await ctx.fs.write({path:"../outside",content:""});
+      await ctx.fs.read({path:"source"});
+    }});
+  `,
+  );
+  const manifest = await compiled(root);
+  assert.deepEqual(manifest.fileOperations, [
+    { action: "mkdir", path: "inbox", kind: "directory" },
+    { action: "write", path: "wiki/log.md", kind: "file" },
+    { action: "remove", path: "wiki/old", kind: "path" },
+    { action: "write", path: "wiki/pages", kind: "directory" },
+  ]);
+  assert.notEqual(
+    artifactIdentity(manifest),
+    artifactIdentity({ ...manifest, fileOperations: [] }),
+  );
+});
 
 test("build identity includes compiled declarations, resources and normalized metadata across different project directories", async (t) => {
   const a = await fixture(t, "agent");

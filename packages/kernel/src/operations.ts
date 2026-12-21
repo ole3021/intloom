@@ -61,6 +61,7 @@ export function applicationOperations(
     ) => Promise<KernelOperations[K]["result"]>;
   };
   const handlers: Handlers = {
+    project: kernel.project,
     async providerCatalog(input) {
       z.strictObject({}).parse(input);
       return structuredClone(providerCatalog);

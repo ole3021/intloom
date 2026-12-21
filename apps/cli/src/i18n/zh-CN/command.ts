@@ -5,7 +5,9 @@ export const command: CommandMessages = {
 ${name} open [目标] [--data-dir DIR]
 ${name} <命令> [参数]
 
-开发 Loom    init   check   build
+项目         init   project init   project add   project remove
+             project list   project status
+开发 Loom    dev init   dev check   dev build
 选用 Loom    loom list   loom info   run   receipt
 管理版本     loom install   loom versions   loom use   loom remove
              loom upgrade   loom migrate
@@ -17,9 +19,6 @@ ${name} <命令> [参数]
              provider login   provider logout   provider models
 本机服务     kernel status   kernel start   kernel stop   kernel restart
              kernel upgrade
-
-查看成品     ${name} loom info ./dist
-找回任务     ${name} runs --limit 5
 
 --json       输出一份程序回执，不提问
 -V, --version  查看版本
@@ -39,7 +38,27 @@ help <命令>  查看用法，例如 ${name} help run`,
   helpAll: "包括隐藏命令。",
   version: "查看版本。",
   escape: "后面的内容都作为位置参数。",
-  compatibility: "兼容旧的创建命令。",
+  develop: "创建、检查和构建 Loom 包。",
+  devInitHint: "创建 Loom 包请使用 intloom dev init DIR。",
+  projectInit:
+    "初始化已有目录，默认当前目录。创建 Loom 包请使用 intloom dev init DIR。",
+  projectAdd:
+    "按包名和可选版本范围启用项目 Loom，缺包时用 npm install -g 全局安装。项目本地依赖请自行安装。",
+  projectRemove: "停用项目 Loom，保留文件。",
+  projectList: "列出已启用的 Loom 和安装来源。",
+  projectStatus: "逐个检查已启用的 Loom、模型和已有路径。",
+  projectPaths: "文件操作",
+  existingPaths: "已有路径",
+  confirmPaths: "确认在已有路径上启用此 Loom？确认后仍须遵守覆盖写入规则。",
+  acceptPaths: "核对后确认使用已有路径。",
+  projectResult: {
+    created: "项目已创建",
+    ready: "项目已就绪",
+    removed: "已停用",
+    added: "已启用",
+    "confirmation-required": "请核对已有路径，再使用 --confirm 确认。",
+  },
+  duplicateRoot: "DIR 和 --project DIR 只能选一个。",
   description: "开发 Loom，提交并管理本地任务。",
   uuid: "请提供完整的 UUID。",
   positiveInteger: "请提供正整数。",
@@ -96,7 +115,7 @@ help <命令>  查看用法，例如 ${name} help run`,
   checkLabel: "检查",
   buildLabel: "构建",
   hint: "提示",
-  enableProject: "将成品安装到项目，并在 intloom.json 中启用。",
+  enableProject: "将成品安装到项目，执行 intloom project add NAME 启用。",
   built: "已构建",
   checked: "检查通过",
   distUnchanged: "未写入 dist",
@@ -144,8 +163,7 @@ help <命令>  查看用法，例如 ${name} help run`,
   restartToUpgrade:
     "当前 Kernel 不支持升级 Loom。请等待活动任务结束，再用更新后的 CLI 重启服务。",
   npmDirectory: "npm 全局目录",
-  npmPermission:
-    "npm 访问被拒绝。请检查 Kernel 数据目录和 npm 缓存的写入权限。",
+  npmPermission: "npm 访问被拒绝。请检查安装目录和 npm 缓存的写入权限。",
   installDirectory: "安装目录",
   unavailable: "不可用",
   example: "运行示例",

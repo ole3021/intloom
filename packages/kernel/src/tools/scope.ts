@@ -20,6 +20,7 @@ export interface ToolScopeOptions {
 
 export interface ToolScope
   extends Pick<CodeTools, "signal" | "fs" | "process" | "user"> {
+  readonly fs: ReturnType<typeof createFileTools>["tools"];
   readonly tempDir: string;
   readonly interactions: Interactions;
   readonly cleanupFailures: readonly CleanupFailure[];

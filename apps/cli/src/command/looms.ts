@@ -55,10 +55,22 @@ function directoryText(workDir: WorkDirectoryChoice) {
   return `${m.workDir}  ${workDir.path}  (${sources[workDir.source]})`;
 }
 
+export function operationLines(
+  operations: NonNullable<
+    KernelOperations["loadLoom"]["result"]["fileOperations"]
+  >,
+) {
+  return operations.map((op) => `  ${op.action}  ${op.kind}  ${op.path}`);
+}
+
 export async function requirements(
   info: KernelOperations["loadLoom"]["result"],
 ) {
   const lines = [];
+  if (info.fileOperations?.length)
+    lines.push(m.projectPaths, ...operationLines(info.fileOperations));
+  if (info.existingPaths?.length)
+    lines.push(`${m.existingPaths}  ${info.existingPaths.join(m.listSep)}`);
   if (info.store)
     lines.push(
       `Store  ${m.storeStatus[info.store.status]}  ${info.store.applied.join(" → ") || m.none}`,

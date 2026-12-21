@@ -21,6 +21,11 @@ import {
   type ServerSettings,
 } from "./settings.ts";
 import { openNpmLooms } from "./installations/npm.ts";
+import { manageProject } from "./installations/project.ts";
+import type {
+  ProjectRequest,
+  ProjectResult,
+} from "./installations/project-contracts.ts";
 import { npmAcquisition } from "./installations/acquire.ts";
 import {
   listLoomsSchema,
@@ -65,6 +70,7 @@ export interface KernelServer
   extends Omit<KernelData, "close">,
     ServerSettings {
   stop(): Promise<void>;
+  project(input: ProjectRequest): Promise<ProjectResult>;
   listLooms(options?: ListLoomsOptions): Promise<readonly LoomListEntry[]>;
   refreshLooms(): Promise<readonly LoomListEntry[]>;
   loadLoom(input: LoadLoomInput): Promise<LoadedLoom>;
@@ -343,6 +349,21 @@ export async function openRuntime(
   const server: KernelServer = {
     ...queries,
     ...settings,
+    project(input) {
+      ensureOpen();
+      return trackStarting(
+        npmPackages.schedule(() =>
+          manageProject(
+            input,
+            data.dataDir,
+            npmLooms,
+            builds,
+            generations,
+            shutdown.signal,
+          ),
+        ),
+      );
+    },
     listLooms(options = {}) {
       ensureOpen();
       return trackStarting(

@@ -4,13 +4,12 @@
 
 ## 方法 {#methods}
 
-最后一列是 `await` 后得到的值。路径、内容、说明和前缀是字符串，开关选项是布尔值。
+最后一列是 `await` 后得到的值。路径、内容和前缀是字符串，开关选项是布尔值。
 
 | 方法 | 参数 | 返回值 |
 | --- | --- | --- |
 | `read` | `{ path }` | 文件内容，类型为 `string` |
-| `write` | `{ path, content }` | `void`。新建或替换文件，不产生交付回执 |
-| `save` | `{ path, content, description?, overwrite? }` | `void`。默认保留已有文件，符合条件的写入会登记为交付 |
+| `write` | `{ path, content, overwrite?, deliver? }` | `void`。自动创建父目录，默认保留已有文件 |
 | `mkdir` | `{ path }` | `void`。递归创建缺少的目录 |
 | `stat` | `{ path, followSymlinks? }` | `FileInfo`，路径不存在时为 `null`。默认查看符号链接本身 |
 | `list` | `{ path }` | 当前目录的直接子项，类型为 `readonly DirectoryEntry[]` |
@@ -22,15 +21,14 @@
 ## 保存交付文件 {#save}
 
 ```ts
-await context.fs.mkdir({ path: "minutes" });
-await context.fs.save({
+await context.fs.write({
   path: "minutes/review.md",
   content: "# Review\n",
-  description: "Reviewed minutes",
+  deliver: true,
 });
 ```
 
-先创建父目录。重名时，除非指定 `overwrite: true`，否则 `save` 会抛出带有 `details.code === "EEXIST"` 的执行错误。成功保存到 `workDir` 下的非临时位置会产生[文件回执](/zh/docs/reference/files)。中间内容可以用 `write` 写进 `tempDir`。
+两个开关都默认 `false`，可分别设置。重名时，除非指定 `overwrite: true`，否则 `write` 会抛出带有 `details.code === "EEXIST"` 的执行错误。设置 `deliver: true` 后，成功写入 `workDir` 下的非临时位置会产生[文件回执](/zh/docs/reference/files)。业务说明使用 `outcome()`。是否比较内容、换名或覆盖由 Loom 决定。
 
 ## 错误与访问范围 {#errors}
 

@@ -25,6 +25,8 @@
 
 声明 `0.6` 生成格式 `1` 的构建产物。声明 `0.7` 生成格式 `2`，支持 Workflow 提问步骤、Agent `askUser` 和 `migrations`。按 SemVer 顺序解析迁移，拒绝高于包版本的节点，检查所选导出。两次检查都可能执行模块初始化，均不调用 `up` 或 `validate`。
 
+`src/typescript/file-operations.ts` 检查生成模块中直接调用的 `fs.write`、旧版 `fs.save`、`fs.mkdir` 和 `fs.remove`，将已知相对路径及固定目录前缀写入 `loom.json` 的可选 `fileOperations`。`test/artifact.test.ts` 检查排序和动态输入。Kernel 负责路径确认和实际写入。
+
 [源码契约](/zh/docs/loom-authoring/references/package#source-package)不依赖目录名。`src/typescript/program.ts` 使用固定的严格 NodeNext 设置，忽略作者的 `tsconfig.json`。声明 `@types/node` 即启用 Node 类型。`assertions.ts` 生成的断言导入清单中的所有根模块。优先使用作者声明且已安装的 SDK，以保留唯一符号的标识，缺少时使用 Compiler 自带的 SDK。通过 `--listFiles` 检查 `.ts`、`.mts` 和 JSON 输入。拒绝本地手写声明、JavaScript 实现、链接、私有路径和根目录构建产物（`OUTPUT_AS_INPUT`）。已安装依赖可以使用链接。
 
 项目读取器使用 npm 解析器统一解析 `dependencies`。本地引用和无效声明分别返回 `LOCAL_DEPENDENCY` 和 `INVALID_DEPENDENCY`。Loom 自身不能声明可选依赖、对等依赖或对等依赖元数据。`devDependencies` 留在源码项目中。`src/typescript/imports.ts` 检查生成代码的静态导入和字面量动态导入，包括包自引用、受管能力和 JSON 属性。根据直接依赖的 SemVer 声明和 npm 别名检查已安装包名与版本。版本检查不覆盖标签、远程 URL 和传递依赖。

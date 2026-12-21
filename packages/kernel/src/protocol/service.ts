@@ -1,5 +1,9 @@
 import type { RunEffort } from "./effort.ts";
 import type {
+  ProjectRequest,
+  ProjectResult,
+} from "../installations/project-contracts.ts";
+import type {
   purposeSchema,
   PackageIdentity,
 } from "@intloom/loom-sdk/framework";
@@ -52,7 +56,7 @@ import type { SubmissionResult } from "../tools/interactions.ts";
 import type { RunStateSnapshot } from "./event.ts";
 import type { RunFileLocation, RunOutcomeRead } from "./response.ts";
 
-export const kernelProtocolVersion = "0.14";
+export const kernelProtocolVersion = "0.15";
 /** An HTTP 503 or instance precondition failure can be recovered by reconnecting a reader. */
 export class KernelEndpointUnavailableError extends LoomError {}
 export const kernelServiceInfoSchema = z.object({
@@ -92,6 +96,7 @@ export type HistoryDetailRead =
   | { status: "found"; execution: RunExecution };
 
 export interface KernelOperations {
+  project: Call<ProjectRequest, ProjectResult>;
   providerCatalog: Call<Record<string, never>, ProviderCatalog>;
   listProviders: Call<z.input<typeof providerQuery>, ProviderInfo[]>;
   saveProvider: Call<z.input<typeof saveInput>, ProviderInfo>;

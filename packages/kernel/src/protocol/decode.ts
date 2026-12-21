@@ -1,6 +1,7 @@
 import {
   absolutePathSchema,
   compiledInputSchema,
+  compiledLoomSchema,
   definitionKindSchema,
   loomManifestSchema,
   recordedPurposeSchema,
@@ -30,6 +31,7 @@ import {
 } from "./settings.ts";
 import { question, submission, summary, snapshot, update } from "./state.ts";
 import { runReadIssueSchema } from "../runs/contracts.ts";
+import { projectResultSchema } from "../installations/project-contracts.ts";
 
 const id = z.uuid();
 const text = z.string().min(1);
@@ -39,6 +41,8 @@ const runId = z.strictObject({ runId: id });
 const receipt = runId.extend({ requestId: id });
 const usage = loomManifestSchema.shape.usage.removeDefault();
 const preview = z.strictObject({
+  fileOperations: compiledLoomSchema.shape.fileOperations,
+  existingPaths: z.array(text).optional(),
   store: storeStatusSchema.optional(),
   name: text,
   entryKind: definitionKindSchema,
@@ -77,6 +81,7 @@ const event = z.strictObject({
 });
 
 const schemas = {
+  project: projectResultSchema,
   providerCatalog: catalogSchema,
   listProviders: providerInfoSchema.array(),
   saveProvider: providerInfoSchema,

@@ -1,6 +1,6 @@
 # Intloom CLI
 
-Use Node.js **26.4.0 or later** on macOS or Linux. Run `intloom` in a terminal for the workspace or use individual commands in a script. Both use the same local Kernel, data directory and Run IDs. This CLI supports Loom declarations `0.6` and `0.7`, service protocol `0.14` and control protocol `1`. Check [implementation status](../../docs/loom-authoring/references/status.md) before choosing a package version.
+Use Node.js **26.4.0 or later** on macOS or Linux. Run `intloom` in a terminal for the workspace or use individual commands in a script. Both use the same local Kernel, data directory and Run IDs. This CLI supports Loom declarations `0.6` and `0.7`, service protocol `0.15` and control protocol `1`. Check [implementation status](../../docs/loom-authoring/references/status.md) before choosing a package version.
 
 **Use trusted Looms and dependencies.** Checking and building load author code. A running Loom can access files and run commands with your account's permissions. The permission summary describes intended use. Kernel provides no sandbox or per-operation approval prompt.
 
@@ -65,28 +65,43 @@ The full workspace runs in a separate Node process with experimental FFI for Ope
 
 English is the default. The CLI selects Simplified Chinese for the system time zones `Asia/Shanghai` and `Asia/Urumqi`. Set `INTLOOM_CLI_LANG=en`, `zh-CN` or `auto` for one invocation. This affects interface text. Command names, option values, JSON keys, timestamps in receipts and content from Looms retain their original meaning.
 
+## Use a project
+
+Run `intloom init` (or `intloom project init`) in an existing directory. Only the selected root is checked. Use `--project DIR` to choose another directory. A project can start empty and needs no `package.json`.
+
+```sh
+intloom project add '@example/project-loom@^1'
+intloom project list
+intloom project status
+intloom loom info @example/project-loom --project .
+intloom run --package @example/project-loom --project .
+intloom project remove @example/project-loom
+```
+
+`add` uses `npm install -g` when the package is missing locally and globally. Install project-local dependencies yourself. Review existing paths before using `--confirm`. `remove` leaves files and packages in place. See [project configuration](../../docs/reference/intloom-json.md) for installation priority, project providers, `.env` and model inheritance.
+
 ## Check and build
 
 Create a new standalone Code Loom with the installed CLI:
 
 ```sh
-intloom init ./my-greeting --name @example/my-greeting
+intloom dev init ./my-greeting --name @example/my-greeting
 cd my-greeting
 npm install
-intloom check
-intloom build
+intloom dev check
+intloom dev build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
 
-`init` (also available as `dev init`) writes a private source package with a user README, `loom.yaml`, a Code entry and a dependency on the matching SDK. It uses the directory name when `--name` is omitted and refuses existing destinations. It does not install dependencies or start Kernel. With `--json`, success includes `projectDir` and `result.name`. See [independent package verification](../../docs/loom-authoring/references/authoring.md#5-verify-what-will-be-delivered) to test a packed build.
+`dev init` writes a private source package with a user README, `loom.yaml`, a Code entry and a dependency on the matching SDK. It uses the directory name when `--name` is omitted and refuses existing destinations. It does not install dependencies or start Kernel. With `--json`, success includes `projectDir` and `result.name`. Scripts using the old `init DIR` must switch to `dev init DIR`. Top-level `check` and `build` remain compatibility aliases. See [independent package verification](../../docs/loom-authoring/references/authoring.md#5-verify-what-will-be-delivered) to test a packed build.
 
 ```sh
-intloom check ./my-loom
-intloom build ./my-loom
-intloom check ./my-loom --json
+intloom dev check ./my-loom
+intloom dev build ./my-loom
+intloom dev check ./my-loom --json
 ```
 
-The directory defaults to the current working directory. Relative paths are resolved from where you invoke the command. Quote paths containing spaces. Use `--` before a directory beginning with `-`, for example `intloom check --json -- '-my-loom'`.
+The directory defaults to the current working directory. Relative paths are resolved from where you invoke the command. Quote paths containing spaces. Use `--` before a directory beginning with `-`, for example `intloom dev check --json -- '-my-loom'`.
 
 Check leaves `dist/` unchanged. A successful build replaces it with a standalone npm package. See the [Compiler contract](../../packages/compiler/README.md) for inspection behavior and output layout. With a project-local CLI dependency, invoke your package's scripts, such as `bun run typecheck` and `bun run build`. The bare `intloom` command requires the executable on `PATH`.
 
@@ -318,10 +333,10 @@ On a service that supports pausing, confirmation stops standalone Code and Agent
 
 ## JSON, help and exit codes
 
-For a valid `check` or `build` operation, `--json` writes one object to stdout:
+For a valid `dev check` or `dev build` operation, `--json` writes one object to stdout:
 
 ```json
-{"command":"check","projectDir":"/absolute/my-loom","result":{"passed":true}}
+{"command":"dev check","projectDir":"/absolute/my-loom","result":{"passed":true}}
 ```
 
 `result` includes the ordered Compiler issues on failure. An issue's relative `file` is resolved against `projectDir`. An unexpected command failure instead returns `error: { "code": "CLI_ERROR", "message": "..." }` in place of `result`.
@@ -338,7 +353,7 @@ Before an Outcome is available, JSON failures use `{ "command": "run", "error": 
 | `3` | `result` was read successfully but the Outcome is not ready |
 | `130` / `143` | CLI interrupted by SIGINT / SIGTERM |
 
-Use `intloom --help`, `intloom help run`, `intloom check --help` or `intloom --version`. Help and version do not load Compiler or Kernel.
+Use `intloom --help`, `intloom help run`, `intloom dev check --help` or `intloom --version`. Help and version do not load Compiler or Kernel.
 
 ## Development and maintenance
 
@@ -347,8 +362,8 @@ From the repository root:
 ```sh
 bun run build:dev
 intloom-dev --help
-intloom-dev check examples/hello-loom
-intloom-dev build examples/hello-loom
+intloom-dev dev check examples/hello-loom
+intloom-dev dev build examples/hello-loom
 intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 ```
 

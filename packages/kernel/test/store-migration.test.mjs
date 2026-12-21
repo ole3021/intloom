@@ -253,6 +253,31 @@ test("an open, paused or resumable Workflow blocks migration until cancellation 
   assert.deepEqual((await server.getRunResult(runId)).result, failure);
 });
 
+test("a fresh project starts at the current Store baseline without running historical migration code", async (t) => {
+  const { root, globalModulesDir, open } = await npmFixture(t);
+  await packageWithMigrations(
+    globalModulesDir,
+    "2.0.0",
+    { "2.0.0": first },
+    { usage: "project", name: projectLoom },
+  );
+  const server = await open();
+  const call = client(server);
+  for (const dir of ["original", "clone"]) {
+    const projectDir = await writeProject(join(root, dir));
+    const selection = { name: projectLoom, projectDir };
+    if (dir === "original")
+      await call("project", { action: "add", ...selection });
+    const { loom, store } = await call("loadLoom", selection);
+    assert.equal(store.status, "ready");
+    assert.deepEqual(store.applied, dir === "original" ? ["2.0.0"] : []);
+    assert.deepEqual((await execute(server, loom)).result.value, []);
+    assert.deepEqual((await call("loadLoom", selection)).store.applied, [
+      "2.0.0",
+    ]);
+  }
+});
+
 test("project and local builds must explicitly migrate their own scope, and failed activation keeps the original", async (t) => {
   const { root, dataDir, open } = await npmFixture(t);
   const server = await open();

@@ -1,6 +1,6 @@
 export { modelPurpose } from "@intloom/loom-sdk/framework";
 import { isDeepStrictEqual } from "node:util";
-import { projectConfigSchema } from "./installations/project.ts";
+import { requireProject } from "./installations/project.ts";
 import { readConfig, writeConfig } from "./persistence/config.ts";
 import type { ProviderStore } from "./providers/store.ts";
 import { purposeSchema } from "@intloom/loom-sdk/framework";
@@ -93,7 +93,16 @@ export async function resolveSettings(
     local = await settings.getLoomSettings(scope.loom);
   const models: ExecutionModels = {};
   const effectiveModels: EffectiveModels = { ...recorded };
-  const resolveModel = providers.createModelResolver(execute !== undefined);
+  const mode = execute
+    ? "execute"
+    : scope.scope === "project"
+      ? "check"
+      : "list";
+  const resolveModel = providers.createModelResolver(mode);
+  const resolveProjectModel =
+    scope.scope === "project"
+      ? providers.createModelResolver(mode, scope.projectDir)
+      : resolveModel;
   const winning = new Map<
     ReturnType<typeof canonicalPurpose>,
     {
@@ -124,7 +133,11 @@ export async function resolveSettings(
       const { model } = binding;
       const resolved =
         models[key] ??
-        ("model" in model ? await resolveModel(model, deferEffort) : model);
+        ("model" in model
+          ? await (binding.source === "project"
+              ? resolveProjectModel
+              : resolveModel)(model, deferEffort)
+          : model);
       models[key] = resolved;
       models[canonicalPurpose(requested)] = resolved;
     } catch (error) {
@@ -188,10 +201,7 @@ export function serverSettings(
     if (scope.scope === "project") {
       const owner = `project:${scope.projectDir}`;
       const file = projectConfigFile(scope.projectDir);
-      const { models, ...project } = readConfig(file, projectConfigSchema) ?? {
-        schemaVersion: "0.6" as const,
-        looms: {},
-      };
+      const { models, ...project } = requireProject(scope.projectDir);
       return {
         file,
         owner,
@@ -249,7 +259,10 @@ export function serverSettings(
 
   async function replace(scope: SettingsScope, next: LoomSettings) {
     const previous = snapshot(scope);
-    const resolveModel = providers.createModelResolver();
+    const resolveModel = providers.createModelResolver(
+      "list",
+      scope.scope === "project" ? scope.projectDir : undefined,
+    );
     const value: LoomSettings =
       scope.scope === "loom"
         ? loomSettingsSchema.parse(next)
@@ -280,7 +293,11 @@ export function serverSettings(
       const model = modelRefSchema.nullable().parse(selection);
       const scope =
         target.scope === "project" ? await project(target.projectDir) : target;
-      if (model) await providers.createModelResolver()(model);
+      if (model)
+        await providers.createModelResolver(
+          "list",
+          scope.scope === "project" ? scope.projectDir : undefined,
+        )(model);
       const current = snapshot(scope);
       const next = { ...current.settings };
       delete next[purpose];

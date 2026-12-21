@@ -67,7 +67,7 @@ const history = [
 const info = {
   instanceId: "live-instance",
   kernelVersion: "1",
-  protocolVersion: "0.14",
+  protocolVersion: "0.15",
   dataDir: "/tmp/data",
 };
 const base = {

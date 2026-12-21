@@ -273,11 +273,16 @@ void [entry, nonJsonEntry, invalidInput, checked];
 
 export async function checkContext(context: CodeContext) {
   const runtime: CodeContext["runtime"] = context.runtime;
-  await context.fs.save({
+  await context.fs.write({
     path: "draft.md",
     content: "",
-    description: undefined,
+    deliver: true,
+    overwrite: undefined,
   });
+  // @ts-expect-error Delivery is an option on write.
+  await context.fs.save({ path: "draft.md", content: "" });
+  // @ts-expect-error Describe a file in the business outcome.
+  await context.fs.write({ path: "draft.md", content: "", description: "" });
   await context.fs.stat({ path: "draft.md", followSymlinks: undefined });
   await context.fs.remove({ path: "draft.md", recursive: undefined });
   await context.fs.mkdtemp({ directory: ".", prefix: undefined });

@@ -24,7 +24,7 @@ deadline. The delivery date remains open.
 
 ## 让需要的 Agent 选用它 {#select}
 
-在 [Agent 定义](/zh/docs/develop/agent#reviewer) 中加入 `skills: ["./skills/meeting-minutes"]`。路径从包根目录算起，目录名与 `name` 一致。运行 `intloom build` 后检查 `dist/skills/meeting-minutes/SKILL.md`。
+在 [Agent 定义](/zh/docs/develop/agent#reviewer) 中加入 `skills: ["./skills/meeting-minutes"]`。路径从包根目录算起，目录名与 `name` 一致。运行 `intloom dev build` 后检查 `dist/skills/meeting-minutes/SKILL.md`。
 
 只有被选中定义引用的 Skill 才会按这套规则收录。Kernel 会提供正文。把资料放进 `references/` 不会让模型自动读到每个文件。
 

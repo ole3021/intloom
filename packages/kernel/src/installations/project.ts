@@ -1,22 +1,41 @@
-import { readFile } from "node:fs/promises";
+import { lstat, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { decodeUtf8, loomIdSchema } from "@intloom/loom-sdk/framework";
-import { validRange } from "semver";
+import {
+  compiledLoomSchema,
+  decodeUtf8,
+  type CompiledLoom,
+} from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import { LoomError } from "../errors.ts";
-import { projectConfigFile, resolveWorkDirectory } from "../paths.ts";
+import { readConfig, writeConfig } from "../persistence/config.ts";
+import {
+  projectConfigFile,
+  projectPathsFile,
+  resolveWorkDirectory,
+} from "../paths.ts";
+import type { storeGenerations } from "../store/migrations.ts";
+import type { openBuilds } from "./artifacts.ts";
+import type { openNpmLooms } from "./npm.ts";
+import {
+  projectConfigSchema,
+  projectRequestSchema,
+  type ProjectRequest,
+  type ProjectResult,
+} from "./project-contracts.ts";
 
-import { modelSettingsSchema } from "../protocol/settings.ts";
-export const projectConfigSchema = z.strictObject({
-  models: modelSettingsSchema.optional(),
-  schemaVersion: z.literal("0.6"),
-  looms: z.record(
-    loomIdSchema,
-    z.string().refine((value) => validRange(value) !== null, {
-      message: "Expected an npm semantic version or version range",
-    }),
-  ),
-});
+export function requireProject(directory: string) {
+  const file = projectConfigFile(directory);
+  const config = readConfig(file, projectConfigSchema);
+  if (!config)
+    throw new LoomError(
+      "load",
+      "No intloom.json in the selected directory. Run intloom init to initialize this project.",
+      {
+        details: { file, reason: "project-not-found" },
+      },
+    );
+  return config;
+}
 
 const requirements = z.record(z.string(), z.string()).optional();
 const packageDependencies = z.object({
@@ -26,7 +45,11 @@ const packageDependencies = z.object({
   peerDependencies: requirements,
 });
 
-export async function readLoomProject(directory: string, dataDir: string) {
+export async function readLoomProject(
+  directory: string,
+  dataDir: string,
+  candidate?: string,
+) {
   let projectDir: string;
   try {
     projectDir = await resolveWorkDirectory(directory, dataDir);
@@ -37,23 +60,11 @@ export async function readLoomProject(directory: string, dataDir: string) {
       details: { directory },
     });
   }
-  const configFile = projectConfigFile(projectDir);
-  let config: z.output<typeof projectConfigSchema>;
-  try {
-    config = projectConfigSchema.parse(
-      JSON.parse(decodeUtf8(await readFile(configFile))),
-    );
-  } catch (cause) {
-    throw new LoomError("load", "Could not read the project's intloom.json", {
-      cause,
-      info: "Use a valid intloom.json with a looms version map at the selected root.",
-      details: { file: configFile },
-    });
-  }
+  const config = requireProject(projectDir);
 
   const packageFile = join(projectDir, "package.json");
   let npm: z.output<typeof packageDependencies> | undefined;
-  if (Object.keys(config.looms).length > 0) {
+  if (candidate || Object.keys(config.looms).length > 0) {
     try {
       npm = packageDependencies.parse(
         JSON.parse(decodeUtf8(await readFile(packageFile))),
@@ -74,6 +85,113 @@ export async function readLoomProject(directory: string, dataDir: string) {
 }
 
 export type LoomProject = Awaited<ReturnType<typeof readLoomProject>>;
+
+export async function checkProjectPaths(
+  dataDir: string,
+  projectDir: string,
+  manifest: CompiledLoom,
+) {
+  const file = projectPathsFile(dataDir, manifest.package.name, projectDir);
+  const previous =
+    readConfig(file, compiledLoomSchema.shape.fileOperations) ?? [];
+  const operations = manifest.fileOperations ?? [];
+  const added = operations.filter(
+    (op) =>
+      !previous.some(
+        (old) =>
+          old.action === op.action &&
+          old.kind === op.kind &&
+          old.path === op.path,
+      ),
+  );
+  const existingPaths: string[] = [];
+  for (const path of new Set(added.map((op) => op.path))) {
+    try {
+      await lstat(join(projectDir, path));
+      existingPaths.push(path);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT")
+        throw new LoomError("load", `Cannot inspect project path: ${path}`, {
+          cause: error,
+        });
+    }
+  }
+  return {
+    existingPaths,
+    accept() {
+      if (added.length || previous.length !== operations.length)
+        writeConfig(file, operations);
+    },
+  };
+}
+
+export async function manageProject(
+  input: ProjectRequest,
+  dataDir: string,
+  npm: Awaited<ReturnType<typeof openNpmLooms>>,
+  builds: ReturnType<typeof openBuilds>,
+  generations: ReturnType<typeof storeGenerations>,
+  signal: AbortSignal,
+): Promise<ProjectResult> {
+  const request = projectRequestSchema.parse(input);
+  const projectDir = await resolveWorkDirectory(request.projectDir, dataDir);
+  const file = projectConfigFile(projectDir);
+  if (request.action === "init" && !readConfig(file, projectConfigSchema)) {
+    const config = { schemaVersion: "0.6" as const, looms: {} };
+    await writeFile(file, `${JSON.stringify(config, null, 2)}\n`, {
+      flag: "wx",
+    });
+    return { projectDir, config, status: "created" };
+  }
+  const config = requireProject(projectDir);
+  if (request.action === "init" || request.action === "status")
+    return { projectDir, config, status: "ready" };
+  const { name } = request;
+  if (request.action === "remove") {
+    if (!Object.hasOwn(config.looms, name))
+      throw new LoomError(
+        "validation",
+        `${name} is not enabled in intloom.json`,
+      );
+    delete config.looms[name];
+    writeConfig(file, config);
+    await rm(projectPathsFile(dataDir, name, projectDir), { force: true });
+    return { projectDir, config, status: "removed" };
+  }
+  const project = await readLoomProject(projectDir, dataDir, name);
+  const range =
+    request.range ??
+    (Object.hasOwn(config.looms, name) ? config.looms[name] : undefined);
+  project.looms[name] = range ?? "*";
+  const candidate = await npm.projectCandidate(project, name, signal);
+  const { loom, bound, check } = await builds.pin(
+    candidate.loom,
+    candidate.bound,
+  );
+  const { existingPaths, accept } = await checkProjectPaths(
+    dataDir,
+    projectDir,
+    bound.manifest,
+  );
+  const result = {
+    projectDir,
+    config,
+    existingPaths,
+    fileOperations: bound.manifest.fileOperations,
+  };
+  if (existingPaths.length && !request.confirm)
+    return { ...result, status: "confirmation-required" };
+  await generations.inspect(loom, bound, "initialize");
+  check();
+  const selected = range ?? bound.manifest.package.version;
+  const current = requireProject(projectDir);
+  if (selected !== current.looms[name]) {
+    current.looms[name] = selected;
+    writeConfig(file, current);
+  }
+  accept();
+  return { ...result, config: current, status: "added" };
+}
 
 export function projectDependency(project: LoomProject, name: string) {
   const { npm } = project;

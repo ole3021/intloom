@@ -8,7 +8,7 @@ import {
 } from "@intloom/loom-sdk/framework";
 import { gt } from "semver";
 import { LoomError } from "../errors.ts";
-import { packageDirectory, packagesDirectory } from "../paths.ts";
+import { packageDirectory, packagesDirectory, resolvePath } from "../paths.ts";
 import { readCompiledLoom, type BoundLoom } from "./compiled.ts";
 import { capture, unchanged, type Stamp } from "./snapshot.ts";
 import type { openNpmLooms } from "./npm.ts";
@@ -66,6 +66,45 @@ export async function npmGlobalDirectory() {
   if (!isAbsolute(directory))
     throw new Error("npm did not report an absolute global modules directory");
   return directory;
+}
+
+export async function installGlobalProjectLoom(
+  root: string,
+  name: string,
+  range: string,
+  signal: AbortSignal,
+) {
+  if (root !== (await resolvePath(await npmGlobalDirectory(), "/")))
+    throw new LoomError(
+      "load",
+      `The selected global directory differs from npm root -g. Install ${name} manually or use the default npm directory.`,
+    );
+  const spec = `${name}@${range}`;
+  await exec(
+    "npm",
+    [
+      "install",
+      "--global",
+      "--ignore-scripts",
+      "--no-audit",
+      "--no-fund",
+      "--no-update-notifier",
+      "--",
+      spec,
+    ],
+    { signal },
+  ).catch((cause) => {
+    const failure = npmFailure(
+      cause,
+      `npm could not install ${spec} globally`,
+      name,
+      root,
+    );
+    throw new LoomError("load", failure.message, {
+      details: failure.details,
+      info: "Check the npm global prefix and registry, or install the project dependency manually.",
+    });
+  });
 }
 
 // A dangling link at the package slot or one of its parents is not an absent install.

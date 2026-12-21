@@ -72,6 +72,7 @@ export async function npmLoom(modules, options = {}) {
     name: `Fixture ${name}`,
     package: { name, version },
     usage,
+    fileOperations: options.fileOperations,
     requireWorkDir,
     permissions,
     entry: { module: "main.js", export: "default", kind: entryKind },

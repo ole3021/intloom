@@ -35,7 +35,7 @@ import { code, outcome } from "@intloom/loom-sdk";
 export default code({
   async fn(_, context) {
     const path = "receipt.txt";
-    await context.fs.save({ path, content: "Order Q-1042\n" });
+    await context.fs.write({ path, content: "Order Q-1042\n", deliver: true });
     return outcome({
       summary: "Receipt Q-1042 is ready.",
       items: [{ label: "Receipt", text: "Plain text", path }],
@@ -83,9 +83,9 @@ RUN 中的 Code 上下文提供只读的 ISO 时间戳 `startedAt`。它表示�
 
 如需临时文件，请通过 `context.fs` 在 `context.tempDir` 下操作。Kernel 为本次 Run 分配该目录，并在 Run 结束时清理。
 
-要交付 UTF-8 文件，请调用 `await context.fs.save({ path, content, description?, overwrite? })`。相对路径以 `workDir` 为基准。成功时返回 `void`。如果目标已存在，除非显式请求 `overwrite: true`，否则保存会失败并抛出 `LoomError`，其 `details.code` 为 `"EEXIST"`。Loom 自行决定换名、重试或报错。Kernel 记录 `workDir` 下每次成功交付的文件，结果按路径列出最近一次写入。临时文件和普通的 `fs.write` 操作不会登记为交付。
+用 `await context.fs.write({ path, content, overwrite?, deliver? })` 写入 UTF-8 文件。相对路径以 `workDir` 为基准。自动创建父目录，成功时返回 `void`。两个开关均默认 `false`。目标已存在且未指定 `overwrite: true` 时抛出 `LoomError`，且 `details.code === "EEXIST"`。冲突策略由 Loom 决定。设置 `deliver: true` 后，Kernel 记录 `workDir` 下非临时位置的每次成功交付，结果按路径列出最近一次交付。业务说明写入 `outcome()`。
 
-调用 `context.fs`、`context.process.run` 和 `context.user.ask` 时，将顶层可选参数设为 `undefined` 与省略该键含义相同。例如，可以向 `fs.save` 传入 `description: settings.description`，或向 `process.run` 传入 `timeoutMs: settings.timeoutMs`。遇到未知键、缺少必填参数，或 `args`、`env` 内含有 `undefined` 时，校验会失败。业务值和存储数据仍必须是 JSON。
+调用 `context.fs`、`context.process.run` 和 `context.user.ask` 时，将顶层可选参数设为 `undefined` 与省略该键含义相同。例如，可以向 `fs.write` 传入 `deliver: settings.deliver`，或向 `process.run` 传入 `timeoutMs: settings.timeoutMs`。遇到未知键、缺少必填参数，或 `args`、`env` 内含有 `undefined` 时，校验会失败。业务值和存储数据仍必须是 JSON。
 
 调用 `context.user.ask` 时，把问题写在 `question` 中，把作答要求和示例写在 `context` 中。用 `mode` 和选项指定作答方式。可选的 `schema` 接受 Zod 或 JSON Schema，用于校验提交的答案。把使用者需要了解的限制直接写进题目。
 

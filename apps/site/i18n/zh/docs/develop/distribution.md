@@ -7,7 +7,7 @@
 在问候项目根目录执行：
 
 ```sh
-intloom build
+intloom dev build
 npm pack ./dist --json
 ```
 
@@ -40,4 +40,4 @@ node --input-type=module -e "import loom from '@example/my-greeting'; console.lo
 
 一并提供包名、准确版本、适用的 Intloom 版本、安装方式和使用说明。对接收方说明所需模型、外部服务、工作目录和可能写出的文件。分享目录时要保留完整构建和依赖安装说明。
 
-`init` 创建的项目默认 `private: true`，构建会保留它，不能直接发布。Intloom CLI 没有发布命令。公开发布需要另外确认权限、版本和发布范围。有关消费入口和资源限制，见[构建产物](/zh/docs/reference/artifact)。
+`dev init` 创建的包默认 `private: true`，构建会保留它，不能直接发布。Intloom CLI 没有发布命令。公开发布需要另外确认权限、版本和发布范围。有关消费入口和资源限制，见[构建产物](/zh/docs/reference/artifact)。

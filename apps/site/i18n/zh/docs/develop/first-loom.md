@@ -7,7 +7,7 @@
 在[准备好的开发目录](/zh/docs/develop/setup)里执行：
 
 ```sh
-intloom init ./my-greeting --name @example/my-greeting
+intloom dev init ./my-greeting --name @example/my-greeting
 cd my-greeting
 npm install
 ```
@@ -29,8 +29,8 @@ export default code({
 ## 2. 检查、构建并运行 {#build}
 
 ```sh
-intloom check
-intloom build
+intloom dev check
+intloom dev build
 intloom run ./dist --prompt Ada --json
 ```
 
@@ -47,7 +47,7 @@ intloom result RUN_ID --value --json
 把 `main.ts` 中的 `"world"` 改为 `"friend"`，同时更新 `README.md` 对空输入的说明。重新构建，用明确的空对象启动一次，再提供一个两侧有空格的名字：
 
 ```sh
-intloom build
+intloom dev build
 intloom run ./dist --input '{}' --json
 intloom run ./dist --input '{"prompt":" Ada "}' --json
 ```

@@ -1,19 +1,19 @@
 # Checking Source: check {#check}
 
-`intloom check` validates declarations, types, dependencies, component definitions, and resources while preserving `dist/`. Use it after changing the entry or adding steps.
+`intloom dev check` validates declarations, types, dependencies, component definitions, and resources while preserving `dist/`. Use it after changing the entry or adding steps.
 
 ## Where to Run It {#directory}
 
 Run this in the source directory containing `loom.yaml` and `package.json`:
 
 ```sh
-intloom check
+intloom dev check
 ```
 
 You can also supply the path from the parent directory. Add `--json` for diagnostics a script can read:
 
 ```sh
-intloom check ./my-greeting --json
+intloom dev check ./my-greeting --json
 ```
 
 The check loads compiled modules in two separate processes. Top-level code runs in both. Check only trusted code and keep network and file operations inside business functions.

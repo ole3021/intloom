@@ -276,7 +276,7 @@ test("provider connections and individual model overrides work across all three 
   await call(["config", "model", "default", type, instance, model]);
   const project = ["--project", workDir];
   const standalone = ["--loom", directory];
-  await call([
+  const selectProjectModel = [
     "config",
     "model",
     "default",
@@ -284,7 +284,11 @@ test("provider connections and individual model overrides work across all three 
     instance,
     "beta",
     ...project,
-  ]);
+  ];
+  const missing = await call(selectProjectModel, undefined, 1);
+  assert.match(missing.message, /intloom init/);
+  assert.equal((await call(["init", workDir])).status, "created");
+  await call(selectProjectModel);
   const projectFile = JSON.parse(
     await readFile(join(workDir, "intloom.json"), "utf8"),
   );
@@ -964,7 +968,7 @@ test("run explains missing model configuration without invoking a provider", asy
   assert.match(rejected.err, /intloom config show --effective --loom /);
   assert.equal(
     (await probeKernel({ dataDir: f.dataDir }))?.info.protocolVersion,
-    "0.14",
+    "0.15",
   );
   assert.doesNotMatch(rejected.err, /^Run /m);
 });

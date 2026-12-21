@@ -54,6 +54,17 @@ export function projectConfigFile(projectDir: string) {
   return join(projectDir, "intloom.json");
 }
 
+export function projectPathsFile(
+  dataDir: string,
+  name: string,
+  projectDir: string,
+) {
+  return join(
+    loomDirectory(dataDir, projectDataKey(name, projectDir)),
+    "project-paths.json",
+  );
+}
+
 export function dataDirectory(options: DataOptions): string {
   const parsed = z
     .strictObject({ dataDir: z.string().min(1).optional() })
@@ -91,20 +102,26 @@ export function loomDataKey(loom: LoomBinding): string {
   if (loom.source === "installed") return loom.name;
   if (loom.source === "managed")
     return managedDataKey(loom.name, loom.importedFrom);
+  if (loom.source === "local-build")
+    return `local:${createHash("sha256")
+      .update(JSON.stringify([loom.name, loom.directory]))
+      .digest("hex")}`;
   if (loom.source === "npm-global")
-    return globalDataKey(loom.name, loom.globalModulesDir, loom.projectDir);
-  const location =
-    loom.source === "local-build" ? [loom.directory] : [loom.projectDir];
-  // A location-derived directory component keeps long and non-ASCII paths within filesystem limits.
-  const prefix = loom.source === "local-build" ? "local" : loom.source;
-  return `${prefix}:${createHash("sha256")
-    .update(JSON.stringify([loom.name, ...location]))
+    return loom.projectDir === undefined
+      ? globalDataKey(loom.name, loom.globalModulesDir)
+      : projectDataKey(loom.name, loom.projectDir);
+  return projectDataKey(loom.name, loom.projectDir);
+}
+
+function projectDataKey(name: string, projectDir: string) {
+  return `npm-project:${createHash("sha256")
+    .update(JSON.stringify([name, projectDir]))
     .digest("hex")}`;
 }
 
-function globalDataKey(name: string, root: string, project?: string) {
+function globalDataKey(name: string, root: string) {
   return `npm-global:${createHash("sha256")
-    .update(JSON.stringify([name, root, project ?? null]))
+    .update(JSON.stringify([name, root, null]))
     .digest("hex")}`;
 }
 

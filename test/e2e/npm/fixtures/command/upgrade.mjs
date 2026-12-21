@@ -38,7 +38,7 @@ export async function verifyUpgrade(t, installation) {
   );
   assert.deepEqual(idle.call(["runs"]).result.entries, []);
   const upgraded = idle.call(["kernel", "status"]).result;
-  assert.equal(upgraded.protocolVersion, "0.14");
+  assert.equal(upgraded.protocolVersion, "0.15");
   assert.notEqual(upgraded.instanceId, started.instanceId);
   idle.call(["kernel", "stop"]);
   for (const strategy of ["wait", "confirm"]) {
@@ -109,7 +109,7 @@ export async function verifyUpgrade(t, installation) {
       assert.equal(outcome(runId, 1).status.reason, "cancelled");
     }
     assert.notEqual(next.instanceId, initial.instanceId);
-    assert.equal(next.protocolVersion, "0.14");
+    assert.equal(next.protocolVersion, "0.15");
     assert.equal(next.controlVersion, 1);
     assert.equal(
       call(["kernel", "upgrade", "--plan"]).result.status,

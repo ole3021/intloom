@@ -1,19 +1,19 @@
 # 检查源码：check {#check}
 
-`intloom check` 检查声明、类型、依赖、组件定义和资源，保留已有的 `dist/`。修改入口或增加步骤时，可以先用它定位问题。
+`intloom dev check` 检查声明、类型、依赖、组件定义和资源，保留已有的 `dist/`。修改入口或增加步骤时，可以先用它定位问题。
 
 ## 在哪里执行？ {#directory}
 
 在包含 `loom.yaml` 和 `package.json` 的源码目录中执行：
 
 ```sh
-intloom check
+intloom dev check
 ```
 
 也可以从上一级目录指定路径。要让脚本读取诊断，加上 `--json`：
 
 ```sh
-intloom check ./my-greeting --json
+intloom dev check ./my-greeting --json
 ```
 
 检查会加载编译后的模块，模块顶层代码会在两个独立进程中执行。请只检查可信代码，把网络访问和文件操作放在业务函数内。

@@ -122,7 +122,7 @@ test("observation survives a lost snapshot, a broken stream and failed handshake
   assert.equal(paths.filter((p) => p === "/service").length, 7);
   assert.deepEqual(
     paths.filter((p) => p !== "/service"),
-    ["/v0.14/state", "/v0.14/state", "/v0.14/events", "/v0.14/events"],
+    ["/v0.15/state", "/v0.15/state", "/v0.15/events", "/v0.15/events"],
   );
 });
 

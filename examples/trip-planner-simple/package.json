@@ -5,13 +5,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "intloom build",
-    "typecheck": "intloom check"
+    "build": "intloom dev build",
+    "typecheck": "intloom dev check"
   },
   "dependencies": {
-    "@intloom/loom-sdk": "0.7.0"
+    "@intloom/loom-sdk": "0.7.1"
   },
   "devDependencies": {
-    "@intloom/cli": "0.7.0"
+    "@intloom/cli": "0.7.1"
   }
 }

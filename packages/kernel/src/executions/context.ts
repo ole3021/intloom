@@ -67,6 +67,7 @@ export function executionContext(
     return call(operation, request);
   };
   const context: CodeContext & {
+    fs: { save(input: Readonly<Record<string, unknown>>): Promise<void> };
     store: KeyValueStorage;
     storage: CodeContext["storage"] & {
       save(input: unknown): Promise<"saved" | "exists">;

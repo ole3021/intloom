@@ -4,15 +4,15 @@
 
 ## RunFile Receipts {#receipts}
 
-Use `await context.fs.save({ path, content })` to deliver UTF-8 text. For an eligible save inside `workDir` and outside temporary storage, Kernel records:
+Use `await context.fs.write({ path, content, deliver: true })` to deliver UTF-8 text. For an eligible write inside `workDir` and outside temporary storage, Kernel records:
 
 | Field | Meaning |
 | --- | --- |
 | `path` | Absolute path at save time |
 | `change` | `created` or `overwritten` |
-| `description?` | Text supplied by the author |
+| `description?` | Optional text from older Looms |
 
-History retains each write. `files` keeps the latest write per path, including writes before failure or cancellation. `fs.write`, files created by commands, and pre-existing files don't create receipts on their own. Meeting Notes can deliver a different filename on each Run without a static declaration.
+History retains each delivery. `files` keeps the latest delivery per path, including writes before failure or cancellation. Writes without `deliver: true`, files created by commands and pre-existing files produce no receipts. Meeting Notes can deliver a different filename on each Run without a static declaration.
 
 ## Static `output` Declarations {#declared}
 

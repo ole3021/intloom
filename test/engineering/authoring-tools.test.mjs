@@ -25,8 +25,8 @@ test("Loom examples use the CLI for development and ship the SDK for consumers",
     const { scripts, dependencies, devDependencies } = metadata(
       `examples/${name}`,
     );
-    assert.equal(scripts.typecheck, "intloom check", name);
-    assert.equal(scripts.build, "intloom build", name);
+    assert.equal(scripts.typecheck, "intloom dev check", name);
+    assert.equal(scripts.build, "intloom dev build", name);
     assert.ok(devDependencies["@intloom/cli"], name);
     assert.equal(devDependencies["@intloom/loom-sdk"], undefined, name);
     assert.equal(devDependencies["@intloom/compiler"], undefined, name);

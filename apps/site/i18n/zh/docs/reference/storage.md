@@ -33,6 +33,8 @@ export default code({
 
 同一独立 Loom 的受管版本共用一个 Loom Store。导入时保留全局安装的数据标识。需要转换已有值时，声明[共享 Store 迁移](/zh/docs/loom-authoring/references/package#shared-store-migrations)。Kernel 在副本上迁移并保留原版本。历史结果和每次 Run 的独立数据保持不变。
 
-Run 数据在任务结束后保留，续跑时仍可访问。新任务使用独立的 Run 存储。Loom 范围允许同一个来源的多次任务共享数据，项目也是区分来源的依据之一。在相同的实际路径重新构建同一个本地 Loom 会保留数据。另一个本地位置或 npm 安装有各自的存储。
+Run 数据在任务结束后保留，续跑时仍可访问。新任务使用独立的 Run 存储。在相同的实际路径重新构建同一个本地 Loom 会保留共享存储。
 
-两种存储都不适合存放临时文件或密钥。临时文件放在 [tempDir](/zh/docs/reference/context#info)，交付文件使用 [fs.save](/zh/docs/reference/fs#save)。CLI 尚无清空单个 Loom 全部数据的命令。
+项目 Loom 按真实项目根目录和包名区分共享 Store，升级或切换安装来源时保持一致。更换根路径或使用全新 Kernel 数据目录时，以所选版本的迁移声明为初始基线。请把需要长期保留的业务数据写入项目文件，便于克隆或移动后重建内部状态。已有数据仍需显式迁移。
+
+两种存储都不适合存放临时文件或密钥。临时文件放在 [tempDir](/zh/docs/reference/context#info)，交付文件使用 [fs.write 的 deliver 选项](/zh/docs/reference/fs#save)。CLI 尚无清空单个 Loom 全部数据的命令。

@@ -27,6 +27,7 @@ You can also start a run with a command and read its result in the workspace. Fo
 | I want to… | Where to start |
 | --- | --- |
 | Run a Loom for the first time | [Fill out Run Setup](workspace/setup.md) |
+| Use Looms in an existing directory | [Initialize a project and add Looms](../reference/intloom-json.md#init) |
 | Switch models or accounts | [Configure models](workspace/models.md) or [manage connections](workspace/providers.md) |
 | Find a recent run and check progress | [List runs with `runs`](commands/state.md#runs), then [check `state`](commands/state.md#snapshot) |
 | Check whether a submission went through after a disconnect | [Use the request ID to look up the `receipt`](commands/receipt.md) |
@@ -35,4 +36,4 @@ You can also start a run with a command and read its result in the workspace. Fo
 
 ## Develop Your Own Loom {#development}
 
-The last part of this manual covers [creating a project](dev/init.md), [checking it](dev/check.md), [building it](dev/build.md), and [running the local build](dev/run.md). For guidance on design and implementation, see the [Loom Developer Guide](../develop/setup.md).
+Use `intloom dev` for [creating a source package](dev/init.md), [checking it](dev/check.md) and [building it](dev/build.md). Then [run the local build](dev/run.md). For guidance on design and implementation, see the [Loom Developer Guide](../develop/setup.md).

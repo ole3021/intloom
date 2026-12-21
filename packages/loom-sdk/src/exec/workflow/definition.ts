@@ -6,7 +6,7 @@ import {
   type ModelOptions,
 } from "../agent.ts";
 import { codeDefinitionSchema } from "../code.ts";
-import type { Exec } from "../types.ts";
+import type { EntryAgent, EntryCode, Exec } from "../types.ts";
 import {
   askRequestSchema,
   type AskInput,
@@ -50,13 +50,13 @@ interface Boundary {
 }
 
 type AskFactory = (this: void, step: never) => AskInput | Promise<AskInput>;
-export type WorkflowNode = {
+export type WorkflowNode<Component = Exec> = {
   readonly name: string;
   readonly output?: Boundary;
   readonly next?: Readonly<Record<string, string>>;
 } & (
   | {
-      readonly exec: Exec;
+      readonly exec: Component;
       readonly ask?: never;
       readonly modelOptions?: ModelOptions;
       readonly input?: Boundary;
@@ -69,7 +69,7 @@ export type WorkflowNode = {
     }
 );
 
-export interface WorkflowDefinition<
+export interface WorkflowInputBoundary<
   in Input = never,
   in First = never,
   S extends z.ZodType | undefined = z.ZodType | undefined,
@@ -77,10 +77,19 @@ export interface WorkflowDefinition<
 > {
   readonly kind: "workflow";
   readonly inputSchema?: S;
-  readonly steps: readonly WorkflowNode[];
+  readonly steps: readonly WorkflowNode<EntryCode | EntryAgent>[];
   readonly [workflowInput]?: (value: Input) => void;
   readonly [firstInput]?: (value: First) => void;
   readonly [directAgent]?: FirstAgent;
+}
+
+export interface WorkflowDefinition<
+  in Input = never,
+  in First = never,
+  S extends z.ZodType | undefined = z.ZodType | undefined,
+  FirstAgent extends boolean = boolean,
+> extends WorkflowInputBoundary<Input, First, S, FirstAgent> {
+  readonly steps: readonly WorkflowNode[];
 }
 
 const boundarySchema = z.strictObject({

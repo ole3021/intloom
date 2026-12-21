@@ -127,7 +127,7 @@ test("targeted reload updates one package; global refresh discovers the rest wit
   assert.deepEqual((await server.listExes()).entries, []);
 });
 
-test("the actual npm source owns the input preview, Run binding and isolated Store", {
+test("the actual npm source owns the input preview and binding; the project owns the Store", {
   timeout: 20_000,
 }, async (t) => {
   const { root, globalModulesDir, open } = await npmFixture(t);
@@ -211,9 +211,9 @@ test("the actual npm source owns the input preview, Run binding and isolated Sto
   assert.equal(fallback.loom.directory, global);
   assert.equal(fallback.loom.projectDir, project);
   assert.equal(fallback.input.schema.properties.globalText.type, "string");
-  await run(fallback, { globalText: "first" }, project, 1);
+  await run(fallback, { globalText: "first" }, project, 4);
   await run(await select(other), { globalText: "other" }, other, 1);
-  await run(fallback, { globalText: "first again" }, project, 2);
+  await run(fallback, { globalText: "first again" }, project, 5);
 });
 
 test("only absent project packages can fall back and both version requirements apply", async (t) => {
@@ -356,7 +356,7 @@ test("project Runs use their project root for files and commands without authori
       const old = await ctx.fs.read({ path: "existing.md" });
       await ctx.fs.mkdir({ path: "results" });
       await ctx.fs.write({ path: "results/new.md", content: old });
-      await ctx.fs.write({ path: "existing.md", content: "after" });
+      await ctx.fs.write({ path: "existing.md", content: "after", overwrite: true });
       const saved = await ctx.storage.save({ filename: "result.md", content: old });
       const exists = await ctx.storage.save({ filename: "existing.md", content: "overwrite" });
       const supplied = await ctx.fs.read({ path: input.files[0] });

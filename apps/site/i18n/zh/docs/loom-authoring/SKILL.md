@@ -54,7 +54,7 @@ SDK 负责按共用语义读取定义。宿主负责文件解析、导入和执�
 
 ### 5. 检查、构建和验证 {#5-check-build-and-verify}
 
-使用已有的兼容命令 `intloom check` 和 `intloom build`。遇到诊断问题时从负责该行为的源头修复，不要另外规定一套 Compiler 规则。检查会导入模块并执行顶层代码，既不提供安全沙箱，也不构成业务 RUN。
+用 `intloom dev init` 创建源码包，再执行 `intloom dev check` 和 `intloom dev build`。遇到诊断问题时从负责该行为的源头修复。检查会以本机权限导入模块并执行顶层代码。请把业务操作放在 Run 函数内。
 
 获得运行授权后，使用 `intloom run` 明确指定构建目录，或通过 `--package NAME` 选择已安装的包。位置参数优先匹配同名本地路径。独立包名或确切版本可以请求[在数据目录中安装包](/zh/apps/cli/README#run-a-loom)。指定确切版本会保留现有默认值。运行会使用已有的构建，可能调用服务或写入文件。
 

@@ -194,6 +194,13 @@ test("installed command CLI lifecycle", async (t) => {
       const commands = [
         "init",
         "dev init",
+        "dev check",
+        "dev build",
+        "project init",
+        "project add",
+        "project remove",
+        "project list",
+        "project status",
         "check",
         "build",
         "loom list",
@@ -239,7 +246,7 @@ test("installed command CLI lifecycle", async (t) => {
       assert.equal(help.stdout, raw(["help"]).stdout);
       assert.equal(help.stdout, raw([]).stdout);
       assert.doesNotMatch(help.stdout, /intloom dev/);
-      assert.match(help.stdout, /init +check +build/);
+      assert.match(help.stdout, /dev init +dev check +dev build/);
       assert.ok(help.stdout.trim().split("\n").length < 24);
       assert.equal(
         raw(["--version"]).stdout.trim(),
@@ -293,13 +300,13 @@ test("installed command CLI lifecycle", async (t) => {
       for (const args of [
         ["unknown"],
         ["unknown", "--json"],
-        ["dev", "check", "--json"],
+        ["dev", "unknown", "--json"],
         ["history", "bad", "--entry", "bad", "--json"],
         ["run", "--json", "--prompt", "text"],
         ["runs", "--status", "waiting", "--json"],
         ["result", unknown, "--value", "--files", "--json"],
-        ["dev", "check"],
-        ["init"],
+        ["dev", "unknown"],
+        ["dev", "init"],
         ["help", "run", "--", "oops"],
         ["run", "./missing", "--input", "{}", "--input-file", "-", "--json"],
         ["run", "--project", ".", "./missing", "--json"],
@@ -432,11 +439,15 @@ test("installed command CLI lifecycle", async (t) => {
         }
       }
       assert.deepEqual(
-        json(["init", "--json", "--name", starterName, "--", "-greeting"], 0, {
-          cwd: author,
-        }),
+        json(
+          ["dev", "init", "--json", "--name", starterName, "--", "-greeting"],
+          0,
+          {
+            cwd: author,
+          },
+        ),
         {
-          command: "init",
+          command: "dev init",
           projectDir: starter,
           result: { name: starterName },
         },
@@ -450,13 +461,13 @@ test("installed command CLI lifecycle", async (t) => {
         JSON.parse(before).dependencies["@intloom/loom-sdk"],
         sdkVersion,
       );
-      json(["init", "--json", "--name", starterName, starter], 1);
+      json(["dev", "init", "--json", "--name", starterName, starter], 1);
       assert.equal(readFileSync(join(starter, "package.json"), "utf8"), before);
       assert.equal(
         json(["dev", "init", join(author, "other"), "--json"]).command,
         "dev init",
       );
-      const created = raw(["init", join(author, "plain")]);
+      const created = raw(["dev", "init", join(author, "plain")]);
       assert.equal(created.status, 0);
       assert.match(created.stdout, /已创建 +plain/);
       assert.ok(created.stdout.includes(join(author, "plain")));
@@ -476,7 +487,7 @@ test("installed command CLI lifecycle", async (t) => {
       assert.equal(outputDir, join(starter, "dist"));
       const checked = raw(["check"], { cwd: starter });
       assert.match(checked.stdout, /检查通过.*未写入 dist/);
-      assert.match(checked.stdout, /intloom build/);
+      assert.match(checked.stdout, /intloom dev build/);
       const pack = (dir) => {
         const [file] = JSON.parse(
           npm(dir, env, ["pack", "--json", "--pack-destination", scratch]),
@@ -536,7 +547,7 @@ test("installed command CLI lifecycle", async (t) => {
         "--global-modules-dir",
         modules,
       ]).result;
-      assert.equal(first.protocolVersion, "0.14");
+      assert.equal(first.protocolVersion, "0.15");
       assert.equal(
         call(["kernel", "start"]).result.instanceId,
         first.instanceId,
@@ -557,11 +568,37 @@ test("installed command CLI lifecycle", async (t) => {
       assert.equal(info.input.kind, "default");
       assert.ok(info.permissions);
       const missing = "@fixture/not-enabled-locally";
+      assert.match(call(["project", "list"], 1).error.message, /intloom init/);
+      assert.equal(call(["init"]).result.status, "created");
+      assert.equal(call(["project", "init", "."]).result.status, "ready");
+      assert.deepEqual(call(["project", "list"]).result.looms, []);
+      assert.equal(
+        call(["project", "add", `${projectName}@latest`], 1).error.type,
+        "validation",
+      );
+      assert.deepEqual(
+        call(["project", "add", `${projectName}@^1`]).result.config.looms,
+        { [projectName]: "^1" },
+      );
+      assert.equal(call(["project", "status"]).result.looms[0].ready, true);
+      assert.deepEqual(
+        call(["project", "remove", projectName]).result.config.looms,
+        {},
+      );
       jsonFile(join(runtime, "intloom.json"), {
         schemaVersion: "0.6",
         looms: { [projectName]: "1.0.0", [missing]: "*" },
       });
       const enabled = call(["loom", "list", "--project", "."]).result;
+      const status = call(["project", "status"], 1).result.looms;
+      assert.equal(
+        status.find((item) => item.packageName === projectName).ready,
+        true,
+      );
+      assert.equal(
+        status.find((item) => item.packageName === missing).ready,
+        false,
+      );
       assert.ok(
         enabled.some(
           (x) =>
@@ -1022,7 +1059,7 @@ test("installed command CLI lifecycle", async (t) => {
         assert.equal(call(["resume", runId], 1).error.type, "load");
         assert.deepEqual(call(["history", runId]).result.entries, entries);
         const replacement = call(["kernel", "status"]).result;
-        assert.equal(replacement.protocolVersion, "0.14");
+        assert.equal(replacement.protocolVersion, "0.15");
         const oldStop = spawnSync(
           process.execPath,
           [
@@ -1032,7 +1069,7 @@ test("installed command CLI lifecycle", async (t) => {
           { cwd: runtime, env, encoding: "utf8" },
         );
         assert.equal(oldStop.status, 1);
-        assert.match(oldStop.stdout, /protocol 0\.14/);
+        assert.match(oldStop.stdout, /protocol 0\.15/);
         assert.equal(
           call(["kernel", "status"]).result.instanceId,
           replacement.instanceId,

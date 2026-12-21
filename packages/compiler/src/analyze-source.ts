@@ -5,6 +5,7 @@ import type { CompilerIssue } from "./contracts.ts";
 import { inspect, type Inspection } from "./components/inspect.ts";
 import { compile, emittedModules } from "./typescript/program.ts";
 import { checkImports } from "./typescript/imports.ts";
+import { fileOperations } from "./typescript/file-operations.ts";
 import { checkDeclarations } from "./typescript/declarations.ts";
 import { createPackage } from "./output/manifest.ts";
 import { inventory } from "./output/inventory.ts";
@@ -12,6 +13,7 @@ import { packagePath } from "./project/resolve.ts";
 import { collectResources } from "./resources/collect.ts";
 import type { SourcePackage } from "./project/source.ts";
 export interface SourceAnalysis extends Inspection {
+  fileOperations: Awaited<ReturnType<typeof fileOperations>>;
   entryKind: NonNullable<Inspection["entryKind"]>;
   definition: NonNullable<Inspection["definition"]>;
   modules: string[];
@@ -123,6 +125,7 @@ export async function analyzeSource(
   return {
     analysis: {
       ...inspected,
+      fileOperations: await fileOperations(modules),
       entryKind: inspected.entryKind,
       definition: inspected.definition,
       modules,

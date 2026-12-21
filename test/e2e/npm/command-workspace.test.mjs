@@ -287,7 +287,7 @@ require("node:fs").appendFileSync(${JSON.stringify(log)},JSON.stringify(process.
       "code",
       `export default {kind:"code", async fn(input,c){
     const answer=await c.user.ask({mode:"confirm",question:"Proceed?",allowDefer:true});
-    if(answer.value) await c.fs.save({path:"report.txt",content:input.prompt});
+    if(answer.value) await c.fs.write({path:"report.txt",content:input.prompt,deliver:true});
     return {agreed:answer.value,topic:input.prompt};
   }};`,
     );

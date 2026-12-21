@@ -2,6 +2,24 @@
 
 `intloom.json` lives at the root of a project that uses Looms. It enables packages with `usage: project`, constrains versions, and can store project model selections. A standalone Loom source package doesn't need this file.
 
+## Initialize and Enable {#init}
+
+Run these commands in an existing directory. It can be empty, a source repository, or a collection of documents.
+
+```sh
+intloom init
+intloom project add '@example/project-loom@^1.2'
+intloom project list
+intloom project status
+intloom project remove @example/project-loom
+```
+
+`init` and `project init` create an empty `looms` map, preserve a valid configuration byte for byte, and report invalid JSON or fields. Use `--project DIR` to select another root. No command searches parents or children. Initialize each root before changing settings.
+
+`project add` uses the requested range, keeps an existing range when omitted, or pins the selected version for a new entry. Check existing paths before confirming. In scripts, `--json` returns `confirmation-required` and exit code 1; repeat with `--confirm` after review. No business code runs or business directories are created at this step. Acknowledgement does not enable overwrites.
+
+`list` shows each installation. `status` also checks model selections, locally available credentials, pending paths and Store compatibility. It returns 1 if a Loom needs attention. Other Looms can still run. A ready status cannot guarantee that a remote service accepts the key or offers a particular model. `remove` disables the package and clears its path acknowledgement. It leaves business files and installed packages in place.
+
 ## File Structure {#fields}
 
 This assumes `@example/project-loom` is an installed project-only package. Substitute your actual name and acceptable version range.
@@ -20,15 +38,44 @@ This assumes `@example/project-loom` is an installed project-only package. Subst
 | `schemaVersion` | Required string `"0.6"` |
 | `looms` | Required map of package names to npm semantic version ranges. Accepts exact versions, ranges, or `*` |
 | `models?` | Project selections by purpose, overriding the same global purposes. See [model selection](models.md#selection) |
+| `providers?` | Project connections keyed by provider type and instance ID |
 
 `*` doesn't opt into prereleases. `latest`, paths, and URLs can't serve as version ranges here. Only the explicitly selected root is checked. Ancestor configuration and `package.json` can't substitute for its `intloom.json`.
 
 ## Installation Resolution {#resolve}
 
-1. The name must be enabled in `looms`. To prefer a project installation, also declare it in the project's `package.json` under `dependencies` and install it with npm.
-2. Kernel follows Node.js dependency lookup, including hoisted packages. Development-only or peer declarations can't identify a local installation. An optional dependency of the same name is unsupported.
-3. When the project installation is absent, a compatible global project package can be used. Broken or incompatible local installations produce errors. A non-version npm source requires its actual local installation.
-4. The selected version must satisfy `looms` and any applicable npm dependency range. Project selection won't install packages.
+1. Kernel prefers the package in the selected root's `node_modules`, even without `package.json`. Use your chosen package manager. A broken or incompatible installation must be repaired locally.
+2. A declaration under `package.json.dependencies` also allows Node.js lookup of hoisted dependencies. A non-version source requires the actual dependency. Development-only, peer-only and optional declarations are unsupported.
+3. If absent, Kernel checks the npm global installation. Both the project range and any npm version requirement apply. Resolve an incompatible global version manually or install a compatible copy in the project.
+4. When both installations are absent, `project add` runs `npm install -g` with lifecycle scripts disabled, then verifies the installed Loom before enabling it. This changes the npm global prefix and can make the package available to other projects. It leaves the project's dependencies, lockfiles and `node_modules` untouched. A custom global directory must match `npm root -g` for automatic installation. If you decline path confirmation, the global package remains installed.
+
+## Project Providers {#providers}
+
+For example, add these fields to the root configuration, replacing the sample endpoint and model ID with a trusted connection:
+
+```json
+{
+  "schemaVersion": "0.6",
+  "looms": {},
+  "providers": {
+    "openai_compatible": {
+      "team": {
+        "baseUrl": "https://models.example.org/v1",
+        "authMethod": "api_key",
+        "apiKeyEnv": "TEAM_MODEL_KEY",
+        "models": { "team/chat": {} }
+      }
+    }
+  },
+  "models": {
+    "default": { "type": "openai_compatible", "instance": "team", "model": "team/chat" }
+  }
+}
+```
+
+Set `TEAM_MODEL_KEY` in a regular `.env` file at that root and exclude it from version control and build resources. The provider worker reads the named value when needed. Review the endpoint before adding a key. Local Looms run with your file access.
+
+Project model references look up project connections first, then global connections by type and ID. An invalid selection or missing key is an error. Unset purposes inherit the complete global selection and connection. Use global authorization for subscriptions. Check `intloom config show --project . --effective`.
 
 ## Inspect and Run {#run}
 
@@ -39,3 +86,5 @@ intloom run --package @example/project-loom --project ./my-project --input-file 
 ```
 
 The project root is the working directory. You can't override it with `--work-dir`. The project must be outside Kernel's data directory. `config model ... --project DIR` changes shared selections, so check the scope first. See [config](../cli/commands/config.md#scope).
+
+`loom info` shows known `write`, `mkdir` and `remove` paths. The compiler can identify literal relative paths, simple constants and stable directory prefixes in direct `context.fs` calls. Dynamic inputs, indirect calls and external tools may be invisible. Treat this as a review aid. On a clone or move to a different real path, review existing paths again and let the Loom rebuild its internal state from project files.

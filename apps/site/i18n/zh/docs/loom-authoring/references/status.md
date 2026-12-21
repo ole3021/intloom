@@ -12,8 +12,8 @@
 | 编译后的定义 | `0.6` 的 `artifact.formatVersion` 为 `1`，`0.7` 为 `2`。两者都对规范化的清单和交付文件清单计算 SHA-256，作为 `buildId`。预览时直接读取此结构，不导入业务模块。详见[分发](/zh/docs/loom-authoring/references/package#distribution)。 |
 | 框架包 | SDK、Compiler、Kernel 和 CLI 各包独立发布。验证 Loom 时请核对本机实际安装的依赖。 |
 | 示例包 | `@intloom/hello-loom` 和 `@intloom/meeting-notes` 已在 npm 公开发布。两者使用 CLI 开发，运行时仅依赖 SDK。两个 Trip Planner 示例保持私有。 |
-| CLI 编写命令 | `intloom init DIR [--name PACKAGE]`（也可用 `dev init`）在新目录中创建私有的独立 Code 源码包。`intloom check [directory]` 和 `intloom build [directory]` 委托 Compiler 执行。详见 [CLI 指南](/zh/apps/cli/README)。 |
-| CLI 运行 | CLI 要求 Node 26.4.0 或更高版本。`intloom run … --json` 返回 `runId` 和 `requestId`。`intloom` 打开终端工作台。两者都使用业务协议 `0.14` 和控制协议 `1`。后续客户端可用 `state` 读取状态，用 `answer` 回答问题，并通过 `result` 读取同一个结果。详见 [CLI 指南](/zh/apps/cli/README)。 |
+| CLI 编写命令 | `intloom dev init DIR [--name PACKAGE]` 在新目录中创建私有的独立 Code 源码包。`intloom dev check [directory]` 和 `intloom dev build [directory]` 委托 Compiler 执行。详见 [CLI 指南](/zh/apps/cli/README)。 |
+| CLI 运行 | CLI 要求 Node 26.4.0 或更高版本。`intloom run … --json` 返回 `runId` 和 `requestId`。`intloom` 打开终端工作台。两者都使用业务协议 `0.15` 和控制协议 `1`。后续客户端可用 `state` 读取状态，用 `answer` 回答问题，并通过 `result` 读取同一个结果。详见 [CLI 指南](/zh/apps/cli/README)。 |
 | 入口展示与交付 | `entry.inputDescription` 补充静态输入提示。Code 和 Agent 入口可在组件成功后通过 `toEntryOutput(value, input)` 交付业务值。Workflow 交付实际终止步骤的结果。见[公开输入](/zh/docs/loom-authoring/references/package#public-input)。 |
 | 公开输入 | 无论使用带类型的 `entry({exec, inputSchema, fromEntryInput})` 还是直接使用组件，都只需一份[公开输入契约](/zh/docs/loom-authoring/references/package#public-input)。Kernel 在 Run 准备阶段解析输入，并等待可选适配器执行完毕。对于 Code 和 Workflow 入口，Kernel 会单独校验并记录附件。SDK 的执行上下文不提供附件列表。Agent 入口不接受附件。 |
 | Code 调用 | Kernel 启动处于 `preparing` 状态的 RUN，输入准备好后创建 Code EXE，并在受管进程中调用轻量的 Exec，在调用前后分别检查输入和输出。原始输出和最终输出可以是 JSON 数据，也可以没有返回值（void）。 |
@@ -33,12 +33,12 @@
 | Agent 模型与用量 | Kernel 在受理 Run 或执行续跑前，会[逐项检查所需的模型用途](/zh/packages/kernel/README#settings-and-directories)，包括条件 Step 所需的用途。明确显示的兼容性警告不阻止尝试执行。Agent EXE 保留已报告的用量，包括零。缺失的用量视为未知。 |
 | 模型设置 | CLI 和工作台可以为全局、项目、独立 Loom 分别配置模型。`modelPurpose` 决定使用哪条引用。Provider 根据引用选择连接、模型和可选推理强度。Agent 与 Workflow 中的 Agent 步骤可用 `modelOptions.reasoningEffort` 建议 low、medium 或 high。临时的全程与单步调整优先于长期设置和作者建议。受理前检查最终档位、连接授权与订阅模型的可见性。 |
 | Agent 工具记录 | 用 `kernel.call("historyDetail", { runId, exeId })` 查找 Agent 执行记录。如有工具调用，可在 `execution.toolCalls` 中查看。History 和订阅报告工具调用的开始及结果，不保留完整的工具参数或返回值。 |
-| 恢复与交付 | 宿主崩溃后，服务确认工作进程和受管命令停止后再收尾。证据不完整时结果保持 `not-ready`。暂停的 Workflow 仍未结束。Kernel 升级可以自动继续本次升级暂停的 Workflow。手动暂停和失败的步骤需要显式续跑。即使运行失败，`fs.save` 已确认的文件仍保留在结果中。详见[中断与续跑](/zh/packages/kernel/README#interruption-and-continuation)。 |
+| 恢复与交付 | 宿主崩溃后，服务确认工作进程和受管命令停止后再收尾。证据不完整时结果保持 `not-ready`。暂停的 Workflow 仍未结束。Kernel 升级可以自动继续本次升级暂停的 Workflow。手动暂停和失败的步骤需要显式续跑。即使运行失败，`fs.write` 通过 `deliver: true` 交付的文件仍保留在结果中。详见[中断与续跑](/zh/packages/kernel/README#interruption-and-continuation)。 |
 | 上下文与提问 | 本地 Loom 可以操作文件和执行命令，Kernel 不会弹出授权提示。`context.storage` 默认使用 Run 作用域的键值存储，传入 `{ scope: "loom" }` 可选择 Loom 共享的键值存储。`context.user.ask` 的 schema 可以使用异步细化校验和转换。Code 会收到当前 `exeId`，在适用时还会收到 Workflow 的 `stepName`。宿主按 `questionId` 提交答案，也可使用同一个 ID 更正无效答案。 |
 | 持久化问答 | Workflow 的 `ask` 步骤可跨重启等待。静态定义支持 Zod，工厂只接受可序列化的校验。Code 可用 `key` 匹配并重新校验后复用答案。Agent 设置 `ask: true` 后可使用 `askUser` 工具。Kernel 保存校验后的答案再继续。详见[提问步骤](/zh/docs/loom-authoring/references/components#workflow-questions)。 |
 | 安装与发现 | `intloom run NAME` 依次选择本地路径、受管默认版本、全局导入或从 npm 获取。`intloom run NAME@VERSION` 保留默认值。`intloom run --package NAME` 只选择已安装的包。兼容的全局包可替代缺失的项目依赖，本地安装无效时会阻止选择。 |
 | 共享数据 | 作者负责兼容性。`0.7` 支持在暂存副本上执行[共享 Store 迁移](/zh/docs/loom-authoring/references/package#shared-store-migrations)。Kernel 保护仍未结束或可以续跑的旧任务，并保留旧 Store。 |
-| 项目 Run | 项目 Loom 在项目根目录运行。宿主可分别替换为项目或独立 Loom 保存的设置。项目初始化和选择界面、跨 Loom 执行尚未实现。 |
+| 项目 Run | `intloom init` 初始化已有目录。用 `project add`、`list`、`status` 和 `remove` 管理项目 Loom。[项目配置](/zh/docs/reference/intloom-json)介绍 npm 全局安装、路径确认、项目 Provider 和 `.env`。项目 Loom 在指定根目录运行，业务文件在普通 Run 内准备。尚不支持跨 Loom 执行。 |
 | 发布 | 根据已确认的契约，发布从作者项目发起，发布内容为构建产物。发布策略保留在源码中，`private: true` 禁止发布。CLI 发布功能尚未实现，具体设置和选项也尚未确定。实际发布需要单独授权。 |
 
 ## Hello Loom {#hello-loom}

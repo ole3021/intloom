@@ -10,8 +10,14 @@ import { commandNames } from "../../src/route.ts";
 
 const commands = [
   "init",
-  "check",
-  "build",
+  "project init",
+  "project add",
+  "project remove",
+  "project list",
+  "project status",
+  "dev init",
+  "dev check",
+  "dev build",
   "loom list",
   "loom info",
   "loom install",
@@ -57,7 +63,6 @@ test("routing and contextual help cover all commands in the active locale", asyn
   for (const text of [english, chinese]) {
     const overview = text.overview({ name: "intloom-dev" });
     assert.ok(overview.includes("intloom-dev open"));
-    assert.ok(!overview.includes("dev init"));
     assert.match(text.modelPurpose, /default.*reasoning.*coding/);
     assert.doesNotMatch(text.modelPurpose, /reasoning_|thinking/);
     for (const command of commands)
@@ -68,7 +73,7 @@ test("routing and contextual help cover all commands in the active locale", asyn
     output += chunk;
     return true;
   });
-  for (const command of [...commands, "dev init"]) {
+  for (const command of [...commands, "check", "build"]) {
     const args = command.split(" ");
     output = "";
     assert.equal(await runCommand(["help", ...args]), 0);

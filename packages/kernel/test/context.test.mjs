@@ -25,7 +25,7 @@ test("trusted local Code can read external files and run commands with the suppl
         const link = await ctx.fs.stat({path:"link", followSymlinks:undefined});
         const content = await ctx.fs.read({path:"link"});
         await ctx.fs.remove({path:"link", recursive:undefined});
-        await ctx.fs.write({path:input.files[0],content:"updated"});
+        await ctx.fs.write({path:input.files[0],content:"updated",overwrite:true});
         const direct = await readFile(input.files[0],"utf8");
         const network = await (await fetch(process.env.URL)).text();
         const temp = await ctx.fs.mkdtemp({directory:input.folders[0], prefix:undefined});
@@ -105,6 +105,9 @@ test("invalid file and process options fail validation before any request reache
   const file = { path: "draft.md", content: "" };
   const command = { command: "node", args: [], cwd: "." };
   for (const [tool, input, path, code] of [
+    ["fs.write", { ...file, description: "draft" }, [], "unrecognized_keys"],
+    ["fs.write", { ...file, deliver: 1 }, ["deliver"], "invalid_type"],
+    ["fs.write", { ...file, overwrite: "yes" }, ["overwrite"], "invalid_type"],
     ["fs.save", { ...file, descrption: undefined }, [], "unrecognized_keys"],
     ["fs.save", { ...file, content: undefined }, ["content"], "invalid_type"],
     ["process.run", { ...command, cwd: undefined }, ["cwd"], "invalid_type"],
@@ -128,7 +131,8 @@ test("invalid file and process options fail validation before any request reache
       "invalid_type",
     ],
   ]) {
-    const call = tool === "fs.save" ? context.fs.save : context.process.run;
+    const [group, method] = tool.split(".");
+    const call = context[group][method];
     await assert.rejects(call(input), (error) => {
       assert.equal(error.type, "validation");
       assert.equal(error.details.tool, tool);
@@ -140,19 +144,20 @@ test("invalid file and process options fail validation before any request reache
   assert.deepEqual(requests, []);
 });
 
-test("file saves distinguish conflict from overwrite and record only successful deliveries", async (t) => {
+test("write creates parents, preserves conflicts and records only requested deliveries", async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     source: `
     export default {kind:"code", async fn(_,ctx) {
-      const path = "minutes.md";
-      if (await ctx.fs.save({path,content:"first"}) !== undefined) throw new Error("save return");
+      await ctx.fs.write({path:"other/draft.md",content:"private"});
+      const path = "deep/notes/minutes.md";
+      if (await ctx.fs.write({path,content:"first",deliver:true}) !== undefined) throw new Error("write return");
       for (const options of [{},{overwrite:false}]) {
-        try {await ctx.fs.save({path,content:"conflict",...options});throw new Error("no conflict");}
+        try {await ctx.fs.write({path,content:"conflict",...options});throw new Error("no conflict");}
         catch (e) {if(e.name !== "LoomError" || e.type !== "execution" || e.details?.code !== "EEXIST") throw e;}
       }
       if(await ctx.fs.read({path}) !== "first") throw new Error("lost original");
-      if(await ctx.fs.save({path,content:"second",overwrite:true}) !== undefined) throw new Error("overwrite return");
-      await ctx.fs.save({path:ctx.tempDir+"/scratch",content:"temporary"});
+      if(await ctx.fs.write({path,content:"second",overwrite:true,deliver:true}) !== undefined) throw new Error("overwrite return");
+      await ctx.fs.write({path:ctx.tempDir+"/scratch",content:"temporary",deliver:true});
       const temporary = await ctx.fs.mkdtemp({directory:ctx.workDir});
       await ctx.fs.save({path:temporary+"/scratch",content:"also temporary"});
     }}`,
@@ -161,7 +166,11 @@ test("file saves distinguish conflict from overwrite and record only successful 
   const result = await kernel.waitRun(runId);
   assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
   const run = await kernel.getRun(runId);
-  const path = join(run.workDir, "minutes.md");
+  const path = join(run.workDir, "deep/notes/minutes.md");
+  assert.equal(
+    await readFile(join(run.workDir, "other/draft.md"), "utf8"),
+    "private",
+  );
   assert.deepEqual(result.files, [{ path, change: "overwritten" }]);
   assert.equal(await readFile(path, "utf8"), "second");
   assert.deepEqual(
@@ -203,7 +212,7 @@ test("file failures and invalid tool arguments retain their execution or validat
   const { kernel, start } = await runtimeFixture(t, {
     source: `export default { kind: "code", async fn({ prompt }, context) {
       if (prompt === "read") return context.fs.read({ path: "missing.txt" });
-      if (prompt === "write") return context.fs.write({ path: "missing/notes.txt", content: "text" });
+      if (prompt === "legacy-save") return context.fs.save({ path: "missing/notes.txt", content: "text" });
       if (prompt === "invalid-file") return context.fs.write({ path: "notes.txt", content: 42 });
       if (prompt === "invalid-process") return context.process.run({ command: "", args: [], cwd: context.workDir });
       if (prompt === "invalid-path") return context.fs.read({ path: 42 });
@@ -212,7 +221,7 @@ test("file failures and invalid tool arguments retain their execution or validat
       return "working";
     } };`,
   });
-  for (const prompt of ["read", "write"]) {
+  for (const prompt of ["read", "legacy-save"]) {
     const { runId } = await start({ prompt });
     const { execution } = await kernel.waitRun(runId);
     assert.equal(execution.status, "failed");

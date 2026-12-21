@@ -35,7 +35,7 @@ import { code, outcome } from "@intloom/loom-sdk";
 export default code({
   async fn(_, context) {
     const path = "receipt.txt";
-    await context.fs.save({ path, content: "Order Q-1042\n" });
+    await context.fs.write({ path, content: "Order Q-1042\n", deliver: true });
     return outcome({
       summary: "Receipt Q-1042 is ready.",
       items: [{ label: "Receipt", text: "Plain text", path }],
@@ -83,9 +83,9 @@ The execution mode is `"run"`. A Code invocation gets `context.runId` and `conte
 
 For temporary files use `context.fs` under `context.tempDir`. Kernel allocates that directory for the Run and cleans it up when the Run closes.
 
-To deliver a UTF-8 file, `await context.fs.save({ path, content, description?, overwrite? })`. Relative paths resolve against `workDir`. Success returns `void`. If the target exists, saving fails with a `LoomError` whose `details.code` is `"EEXIST"` unless `overwrite: true` was requested. The Loom decides whether to choose another name, retry or fail. Kernel records each successful delivery under `workDir`; the result lists the latest write per path. Scratch files and ordinary `fs.write` operations do not register deliveries.
+Write UTF-8 files with `await context.fs.write({ path, content, overwrite?, deliver? })`. Relative paths resolve against `workDir`. The host creates parents and returns `void`. Both flags default to `false`. Existing targets raise a `LoomError` with `details.code === "EEXIST"` unless you set `overwrite: true`. The Loom decides how to handle conflicts. Set `deliver: true` to record successful writes under `workDir` outside temporary storage. The result lists the last delivery per path. Put business descriptions in `outcome()`.
 
-For `context.fs`, `context.process.run` and `context.user.ask`, a top-level optional argument set to `undefined` has the same meaning as an omitted key. For example, pass `description: settings.description` to `fs.save` or `timeoutMs: settings.timeoutMs` to `process.run`. Unknown keys, missing required arguments, and `undefined` inside `args` or `env` fail validation. Business values and stored data must still be JSON.
+For `context.fs`, `context.process.run` and `context.user.ask`, a top-level optional argument set to `undefined` has the same meaning as an omitted key. For example, pass `deliver: settings.deliver` to `fs.write` or `timeoutMs: settings.timeoutMs` to `process.run`. Unknown keys, missing required arguments, and `undefined` inside `args` or `env` fail validation. Business values and stored data must still be JSON.
 
 For `context.user.ask`, put the question in `question` and any instructions or examples in `context`. Use `mode` and the choice options to specify how to answer. The optional `schema` accepts Zod or JSON Schema and applies to submitted answers. Include any constraints the user needs to know in the question itself.
 

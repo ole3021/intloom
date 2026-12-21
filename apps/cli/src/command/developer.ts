@@ -16,7 +16,8 @@ function displayPath(absolute: string) {
   return local === ".." || local.startsWith("../") ? absolute : `./${local}`;
 }
 
-export function init(command: "init" | "dev init") {
+export function init() {
+  const command = "dev init";
   return buildCommand({
     docs: {
       brief: m.init,
@@ -56,7 +57,9 @@ export function init(command: "init" | "dev init") {
                 `${m.created}  ${name}  ${dir}`,
                 `${m.installNeeded}  @intloom/loom-sdk@${version}`,
               ];
-              lines.push(action(m.afterInstall, cli(flags, "check", dir)));
+              lines.push(
+                action(m.afterInstall, cli(flags, "dev", "check", dir)),
+              );
               return lines;
             },
             0,
@@ -68,7 +71,8 @@ export function init(command: "init" | "dev init") {
   });
 }
 
-export function compile(command: "check" | "build") {
+export function compile(command: "check" | "build", dev = false) {
+  const receipt = dev ? `dev ${command}` : command;
   return buildCommand({
     docs: {
       brief: command === "check" ? m.check : m.build,
@@ -90,14 +94,14 @@ export function compile(command: "check" | "build") {
       const projectDir = directory ?? process.cwd();
       return perform(
         this.process,
-        command,
+        receipt,
         { ...flags, projectDir },
         async () => {
           const compiler = await import("@intloom/compiler");
           const result = await compiler[command](projectDir);
           return report(
             { ...flags, mark: "issues" in result ? "failed" : "done" },
-            command,
+            receipt,
             result,
             () => {
               const dir = displayPath(projectDir);
@@ -146,7 +150,7 @@ export function compile(command: "check" | "build") {
               return [
                 `${m.checked}  ${dir}  ${m.distUnchanged}`,
                 ...warnings,
-                action(m.next, cli(flags, "build", dir)),
+                action(m.next, cli(flags, "dev", "build", dir)),
               ];
             },
             "issues" in result ? 1 : 0,

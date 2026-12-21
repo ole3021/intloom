@@ -27,7 +27,7 @@ export default entry({
 ## 从使用者一侧验证 {#verify}
 
 ```sh
-intloom build
+intloom dev build
 intloom loom info ./dist --inputs
 intloom run ./dist --field nickname=Ada --json
 intloom run ./dist --input '{"nickname":" "}' --json

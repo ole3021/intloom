@@ -64,7 +64,7 @@ export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
       {name:"deliver",exec:{kind:"code",async fn(input,c){
         if (!await c.storage.get("attempted")) {
           await c.storage.set("attempted",true);
-          await c.fs.save({path:"receipt.txt",content:input.data});
+          await c.fs.write({path:"receipt.txt",content:input.data,deliver:true});
           await c.process.run({command:process.execPath,args:["leader.cjs"],cwd:c.workDir});
         }
         return input.data;

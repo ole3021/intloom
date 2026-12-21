@@ -1,14 +1,14 @@
 # Building a Runnable Package: build {#build}
 
-`intloom build` assembles the source and resources into an installable package. A successful build replaces the entire `dist/` directory in your source project. Keep files you need to preserve elsewhere.
+`intloom dev build` assembles the source and resources into an installable package. A successful build replaces the entire `dist/` directory in your source project. Keep files you need to preserve elsewhere.
 
 ## Build the Current Project {#command}
 
 ```sh
-intloom build --json
+intloom dev build --json
 ```
 
-From the parent directory, use `intloom build ./my-greeting`. A build repeats the preparation and verification used by [check](check.md), including loading top-level module code. There's no need to emit JavaScript in advance.
+From the parent directory, use `intloom dev build ./my-greeting`. A build repeats the preparation and verification used by [check](check.md), including loading top-level module code. There's no need to emit JavaScript in advance.
 
 ## Inspect the Output {#output}
 

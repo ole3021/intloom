@@ -1,7 +1,8 @@
 import type { z } from "zod";
 import type { AgentDefinition, AgentInput } from "../exec/agent.ts";
-import type { CodeDefinition } from "../exec/code.ts";
 import type {
+  EntryAgent,
+  EntryCode,
   Exec,
   ExecInput,
   ExecOutput,
@@ -13,7 +14,10 @@ import type {
 } from "../exec/types.ts";
 import type { EffectiveOutput } from "../exec/workflow/connections.ts";
 import type { InputDescription } from "./display.ts";
-import type { WorkflowDefinition } from "../exec/workflow/definition.ts";
+import type {
+  WorkflowDefinition,
+  WorkflowInputBoundary,
+} from "../exec/workflow/definition.ts";
 import type { JsonData, JsonResult } from "../json.ts";
 import type { LoomInput } from "./input.ts";
 
@@ -34,14 +38,14 @@ type CodeResult<E> = E extends { outputSchema: infer S extends z.ZodType }
 // A Workflow declared against another SDK has its own optional symbol keys.
 // Only a known direct Agent should restrict the public fields.
 type AgentTarget<E> =
-  E extends WorkflowDefinition<never, never, Schema, infer Direct>
+  E extends WorkflowInputBoundary<never, never, Schema, infer Direct>
     ? [Direct] extends [true]
       ? AgentDefinition
       : E
     : E;
 
 type AcceptsPublic<E, Public> =
-  E extends WorkflowDefinition<infer I, never, infer S>
+  E extends WorkflowInputBoundary<infer I, never, infer S>
     ? [Public] extends [I]
       ? [S] extends [undefined]
         ? E
@@ -54,19 +58,19 @@ type AcceptsPublic<E, Public> =
 type CheckedTarget<E, Public, Supplied, Standard extends boolean> = [
   Supplied,
 ] extends [JsonData<Supplied>]
-  ? E extends CodeDefinition<never, unknown>
+  ? E extends EntryCode
     ? [Supplied] extends [ExecInput<E>]
       ? ExecOutput<E> extends JsonResult<ExecOutput<E>>
         ? KnownSchemas<E, "outputSchema"> & CodeDefaultInput<E> & CodeResult<E>
         : never
       : never
-    : E extends AgentDefinition
+    : E extends EntryAgent
       ? Standard extends true
         ? E
         : [Supplied] extends [AgentInput]
           ? E & AgentFields<E, Supplied>
           : never
-      : E extends WorkflowDefinition<never, infer First>
+      : E extends WorkflowInputBoundary<never, infer First>
         ? [E, Supplied] extends [AcceptsPublic<E, Public>, First]
           ? E & AgentFields<AgentTarget<E>, Supplied>
           : never
@@ -76,7 +80,7 @@ type CheckedTarget<E, Public, Supplied, Standard extends boolean> = [
 type Schema = z.ZodType | undefined;
 type PublicSchema<E, S> = S extends z.ZodType
   ? S
-  : E extends WorkflowDefinition<never, never, infer W extends z.ZodType>
+  : E extends WorkflowInputBoundary<never, never, infer W extends z.ZodType>
     ? W
     : undefined;
 type Parsed<S> = S extends z.ZodType ? z.output<S> : LoomInput;
@@ -93,7 +97,7 @@ type CheckedComponent<E, Input, Adapter, Standard extends boolean> = [
   : never;
 
 type CheckedWrapper<E, S, A> = S extends z.ZodType
-  ? E extends WorkflowDefinition<never, never, z.ZodType>
+  ? E extends WorkflowInputBoundary<never, never, z.ZodType>
     ? never
     : CheckedComponent<E, z.output<S>, A, false>
   : CheckedComponent<E, PublicInput<E, S>, A, true>;
@@ -174,7 +178,7 @@ export type CheckedEntry<E, Input = never, A = undefined> = E extends {
 }
   ? [Target] extends [CheckedWrapper<Target, InputSchema<E>, Adapter<E>>]
     ? E extends { toEntryOutput: unknown }
-      ? [Target] extends [Exec]
+      ? [Target] extends [EntryCode | EntryAgent]
         ? E
         : never
       : E

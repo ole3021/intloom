@@ -49,8 +49,8 @@ bun run verify
 ```sh
 intloom-dev --help
 intloom-dev --version
-intloom-dev check examples/hello-loom
-intloom-dev build examples/hello-loom
+intloom-dev dev check examples/hello-loom
+intloom-dev dev build examples/hello-loom
 intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 ```
 
