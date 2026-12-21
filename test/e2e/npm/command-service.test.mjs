@@ -13,9 +13,19 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { promisify } from "node:util";
 import { built, consumer, jsonFile } from "./fixtures/command/consumer.mjs";
+import { verifyUpgrade } from "./fixtures/command/upgrade.mjs";
+import { verifyStoreUpgrade } from "./fixtures/command/store.mjs";
 
 test("developer, discovery, settings and Kernel text from the installed CLI", async (t) => {
   const installation = consumer(t);
+  await t.test(
+    "upgrade idle and active published 0.6.1 Kernels and preserve Runs and Store",
+    (t) => verifyUpgrade(t, installation),
+  );
+  await t.test(
+    "a rebuilt Loom migrates shared data after an answered Workflow is resolved",
+    (t) => verifyStoreUpgrade(t, installation),
+  );
   const { raw, scratch, runtime } = installation;
   const env = {
     ...installation.env,

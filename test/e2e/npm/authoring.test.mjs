@@ -28,7 +28,7 @@ import { verifyCliRecovery } from "./fixtures/cli-recovery.mjs";
 import { verifyCliPackages } from "./fixtures/cli-packages.mjs";
 import { npm } from "./fixtures/npm.mjs";
 
-test("the 0.6 framework archives independently run the Loom examples and an installed project Loom", async (t) => {
+test("the framework archives run both artifact formats and an installed project Loom", async (t) => {
   const scratch = mkdtempSync(join(tmpdir(), "intloom-authoring-"));
   t.after(() => rmSync(scratch, { recursive: true, force: true }));
   const framework = archiveDependencies(scratch, {
@@ -165,7 +165,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     [
       "--input-type=module",
       "--eval",
-      `import assert from "node:assert/strict";import * as sdk from "@intloom/loom-sdk";import {readDefinition} from "@intloom/loom-sdk/framework";assert.deepEqual(Object.keys(sdk).sort(),["agent","code","entry","outcome","readLoomOutcome","workflow"]);assert.equal(readDefinition({main:sdk.code({fn(){}})},"main").kind,"code");`,
+      `import assert from "node:assert/strict";import * as sdk from "@intloom/loom-sdk";import {readDefinition} from "@intloom/loom-sdk/framework";assert.deepEqual(Object.keys(sdk).sort(),["agent","code","entry","migration","outcome","readLoomOutcome","workflow"]);assert.equal(readDefinition({main:sdk.code({fn(){}})},"main").kind,"code");`,
     ],
     authorOptions,
   );
@@ -257,6 +257,11 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
   assert.equal(starterMetadata.private, true);
   for (const command of ["check", "build"])
     execFileSync(cli, [command, starter], authorOptions);
+  const starterManifest = JSON.parse(
+    readFileSync(join(starter, "dist/loom.json"), "utf8"),
+  );
+  assert.equal(starterManifest.schemaVersion, "0.7");
+  assert.equal(starterManifest.artifact.formatVersion, 2);
   const starterArchive = packLoomArchive(join(starter, "dist"), scratch, env);
   assert.ok(starterArchive.files.some((file) => file.path === "main.d.ts"));
   builtPackages[starterName] = `file:${join(scratch, starterArchive.filename)}`;
@@ -274,6 +279,15 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
       filter: (path) =>
         !/(?:^|\/)(?:node_modules|dist|\.turbo|\.env(?:\..*)?)$/.test(path),
     });
+    const source = JSON.parse(
+      readFileSync(join(project, "package.json"), "utf8"),
+    );
+    if (source.dependencies["@intloom/loom-sdk"] !== version) {
+      // Resolve the published Loom's runtime dependencies independently of the candidate CLI.
+      const runtime = join(scratch, `dependencies-${name}`);
+      install(runtime, source.dependencies);
+      renameSync(join(runtime, "node_modules"), join(project, "node_modules"));
+    }
     const checked = JSON.parse(
       execFileSync(cli, ["check", project, "--json"], authorOptions),
     );
@@ -294,9 +308,6 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     assert.equal(
       metadata.name,
       `@${exampleOnly ? "intloom-example" : "intloom"}/${name}`,
-    );
-    const source = JSON.parse(
-      readFileSync(join(project, "package.json"), "utf8"),
     );
     assert.equal(metadata.version, source.version);
     assert.equal(metadata.loom, "./loom.json");

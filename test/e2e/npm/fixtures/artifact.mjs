@@ -40,7 +40,11 @@ export function sealFixture(scratch, directory, namespace) {
       path,
       sha256: hash(readFileSync(join(directory, path))),
     }));
-  manifest.artifact = { formatVersion: 1, definition, files };
+  manifest.artifact = {
+    formatVersion: manifest.schemaVersion === "0.7" ? 2 : 1,
+    definition,
+    files,
+  };
   manifest.artifact.buildId = hash(artifactIdentity(manifest));
   writeFileSync(filename, JSON.stringify(manifest));
 }

@@ -31,9 +31,13 @@ type CodeResult<E> = E extends { outputSchema: infer S extends z.ZodType }
     : never
   : E;
 
+// A Workflow declared against another SDK has its own optional symbol keys.
+// Only a known direct Agent should restrict the public fields.
 type AgentTarget<E> =
-  E extends WorkflowDefinition<never, never, Schema, true>
-    ? AgentDefinition
+  E extends WorkflowDefinition<never, never, Schema, infer Direct>
+    ? [Direct] extends [true]
+      ? AgentDefinition
+      : E
     : E;
 
 type AcceptsPublic<E, Public> =
