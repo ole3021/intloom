@@ -14,6 +14,12 @@ export type {
   WorkflowView,
 } from "./exec/workflow/definition.ts";
 export { entry } from "./loom/entry.ts";
+export {
+  migration,
+  type Migration,
+  type MigrationDefinition,
+} from "./loom/migration.ts";
+export type { KeyValueStorage } from "./tools/store.ts";
 export type { InputDescription } from "./loom/display.ts";
 export type {
   AgentContext,

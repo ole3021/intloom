@@ -25,6 +25,7 @@ export function createManifest(
     entry: _entry,
     agent: _agent,
     fromEntryInput: _fromEntryInput,
+    migrations: _migrations,
     ...declaration
   } = project.manifest;
   const manifest: Omit<CompiledLoom, "artifact"> = {
@@ -50,6 +51,16 @@ export function createManifest(
       : {}),
     ...(inputSchema && { inputSchema }),
     ...(fromEntryInput && { fromEntryInput }),
+    ...(Object.keys(project.migrations).length && {
+      migrations: Object.fromEntries(
+        Object.entries(project.migrations).map(
+          ([version, { module, export: name }]) => [
+            version,
+            { module, export: name },
+          ],
+        ),
+      ),
+    }),
     skills,
     ...(tools && { tools }),
   };

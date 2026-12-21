@@ -109,6 +109,7 @@ export async function compile(
     entry,
     agent,
     fromEntryInput,
+    project.migrations,
   );
   await writeFile(assertion, source);
   const config = join(scratch, "tsconfig.json");
@@ -138,7 +139,7 @@ export async function compile(
         diagnostics.push({
           code: issue.code,
           file: "loom.yaml",
-          path: [assertionFields.get(Number(issue.line)) ?? "entry"],
+          path: assertionFields.get(Number(issue.line)) ?? ["entry"],
           message: `Loom declaration contract: ${issue.message}`,
           suggestion:
             "Check the selected export, public input and adapter against the target component.",

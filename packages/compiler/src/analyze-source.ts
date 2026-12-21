@@ -91,6 +91,7 @@ export async function analyzeSource(
     entry,
     agent,
     fromEntryInput,
+    migrations: project.migrations,
   });
   for (const item of inspected.diagnostics)
     diagnostics.push(

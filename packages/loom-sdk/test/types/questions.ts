@@ -23,16 +23,16 @@ workflow().step("review", {
   },
 });
 agent({ instructions: "Ask for missing information.", ask: true });
-// @ts-expect-error A Step has exactly one action.
 workflow().step("both", {
+  // @ts-expect-error A Step has exactly one action.
   ask: { mode: "confirm", question: "OK?" },
   exec: code({ fn: () => true }),
 });
-// @ts-expect-error Dynamic questions must have serializable validation.
 workflow().step("closure", {
+  // @ts-expect-error Dynamic questions must have serializable validation.
   ask: () => ({ mode: "text", question: "Name?", schema: z.string() }),
 });
-// @ts-expect-error A text question cannot take a Boolean validator.
 workflow().step("invalid", {
+  // @ts-expect-error A text question cannot take a Boolean validator.
   ask: { mode: "text", question: "Name?", schema: z.boolean() },
 });

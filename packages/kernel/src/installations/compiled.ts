@@ -66,6 +66,9 @@ export async function readCompiledLoom(
     return { ...reference, module };
   }
   const entry = await resolveExport(manifest.entry);
+  const migrations: Record<string, CompiledExport> = {};
+  for (const [version, reference] of Object.entries(manifest.migrations ?? {}))
+    migrations[version] = await resolveExport(reference);
   if (manifest.agent) await resolveExport(manifest.agent);
   const inputSchema =
     manifest.inputSchema && (await resolveExport(manifest.inputSchema));
@@ -89,6 +92,7 @@ export async function readCompiledLoom(
   );
   return {
     manifest,
+    migrations,
     references: {
       entry,
       ...(inputSchema && { inputSchema }),

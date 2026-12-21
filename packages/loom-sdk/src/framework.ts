@@ -59,6 +59,7 @@ export {
 } from "./loom/describe.ts";
 export { displayIssues, type InputDisplay } from "./loom/display.ts";
 export type { CheckedEntry } from "./loom/entry.ts";
+export { migrationSchema, type MigrationDefinition } from "./loom/migration.ts";
 export {
   absolutePathSchema,
   loomInputSchema,

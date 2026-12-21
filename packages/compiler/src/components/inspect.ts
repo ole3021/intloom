@@ -13,6 +13,7 @@ import {
   compiledLoomSchema,
   type DefinitionKind,
   packageIdentitySchema,
+  migrationSchema,
   readDefinition,
   readEntryTransform,
   readSchema,
@@ -39,6 +40,7 @@ export type InspectionRequest =
       readonly entry: CompiledExport;
       readonly agent: CompiledExport | undefined;
       readonly fromEntryInput: CompiledExport | undefined;
+      readonly migrations: Readonly<Record<string, CompiledExport>>;
     }
   | "final";
 
@@ -93,6 +95,19 @@ export async function inspectModules(
     }
   }
   if (diagnostics.length) return { skillGroups, diagnostics };
+  for (const [version, reference] of Object.entries(
+    references.migrations ?? {},
+  )) {
+    const file = join(stage, reference.module);
+    const selected = exports.get(file)?.[reference.export];
+    if (!migrationSchema.safeParse(selected).success)
+      diagnostics.push({
+        code: "INVALID_MIGRATION",
+        file: "loom.yaml",
+        path: ["migrations", version],
+        message: `Expected '${reference.export}' in ${reference.module} to export a migration definition`,
+      });
+  }
 
   function inspectDefinition(
     file: string,
