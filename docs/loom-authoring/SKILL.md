@@ -1,6 +1,6 @@
 ---
 name: loom-authoring
-description: Develop and review Intloom Loom packages. Use when creating, changing, checking or reviewing Loom package metadata, declarations, Code, Agent, Workflow, schemas, resources or user-facing documentation.
+description: Develop and review Intloom Loom packages. Use when creating, changing, checking or testing standalone or project Looms, public entries, Code, Agent, Workflow, schemas, resources or user-facing documentation.
 license: Apache-2.0
 compatibility: Requires access to these reference files, a supported Node.js runtime, a package manager and compatible Intloom SDK/CLI/Kernel versions. Read references/status.md before executing examples.
 ---
@@ -26,11 +26,15 @@ These references are the canonical contract shared with the human documentation.
 
 Identify the user's input, expected business result/files, external services, permissions and required working directory. Reuse clear requirements; ask only about genuine ambiguity.
 
+List the operations users can start independently. Choose a standalone Loom or `usage: project` according to where its business data belongs. For each operation, define valid and invalid inputs, expected results, existing-file behavior and what a retry may repeat.
+
 Check the installed SDK declarations and CLI/Kernel support against the status reference. If the target contract is unavailable, report the missing framework support. Do not disguise it with copied SDK types, `as any`, `@ts-ignore`, old declarations, compatibility wrappers or stale build output. Write source-only material only when the user explicitly requests that scope.
 
 ### 2. Choose the smallest complete design
 
 Use Code for ordinary business logic, Agent for model work and Workflow for orchestration. Keep helpers inside the owning execution. Do not add an Agent/Skill, extra tools, schemas or demonstration scripts solely to show framework features.
+
+Keep `entry` for one operation. For a toolkit, use [named entries](references/package.md#named-entries) with stable IDs in `entries`. Each Run selects one operation. Use sequential Workflow Steps for dependent work. Check model requirements across the whole package. Keep content selection, conflict handling, data compatibility and idempotency in the Loom.
 
 Use `entry({ exec, inputSchema, fromEntryInput })` to keep the public schema, optional adapter and target together. For a Workflow, put the schema on `workflow(schema)` so the Steps infer the public input. Declare each boundary once. Return Code business values directly and adapt Workflow results at Step boundaries. Leave host model/framework binding and runtime facts to Kernel.
 
@@ -54,7 +58,9 @@ Preserve unrelated work and agreed package identities/versions. A request to doc
 
 ### 5. Check, build and verify
 
-Use `intloom dev init` for a new source package, then `intloom dev check` and `intloom dev build`. Resolve diagnostics at their owner. Checking imports top-level code with local permissions. Keep business operations inside Run functions.
+Use `intloom dev init [DIR]` for a new source package, adding `--project` for a project Loom. Preserve existing repository files. Install the declared dependencies as authorized, then run `intloom dev check` and `intloom dev build`. Checking imports top-level code with local permissions. Keep business operations inside Run functions.
+
+Inspect `intloom loom info ./dist --json` and the intended entry's inputs. For a project Loom, follow the [local project test](references/authoring.md#test-a-project-loom) with an isolated working project. For multiple entries, specify `--entry ID` in every scripted submission. Keep the receipt, use `intloom wait RUN_ID --json` and inspect the reason, history, result and actual file contents before moving on.
 
 For an authorized Run, use `intloom run` with an explicit build directory or `--package NAME` to select an existing installation. Positional targets prefer a matching local path. A standalone name or exact version can request [installation in the data directory](../../apps/cli/README.md#run-a-loom). An exact version keeps the current default. Running uses an existing build and can invoke services or write files.
 

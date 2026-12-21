@@ -23,7 +23,11 @@ On failure the flag is `false` and `issues` is nonempty. Issues have a code and 
 
 `src/project/read.ts` reports declaration issues from `loom.yaml` and `package.json` in that order. `PROJECT_ERROR` covers unreadable files, `INVALID_YAML` and `INVALID_JSON` cover parsing, and `INVALID_DECLARATION` covers schema violations and unusable npm identities. `package-json.ts` detects duplicate keys before materialization, including nested and escaped equivalents.
 
-Declaration `0.6` produces artifact format `1`. Declaration `0.7` produces format `2` and supports Workflow question Steps, Agent `askUser` and `migrations`. Resolve migrations in SemVer order, reject versions above the package version and inspect each selected export. Both inspection passes can execute module initialization. Neither invokes `up` or `validate`.
+`checkPackageForInit` uses the same package reader to check an existing source package and its SDK dependency before the CLI creates files.
+
+Declaration `0.6` produces artifact format `1`. Declaration `0.7` uses format `2` for `entry` and `3` for `entries`. Both support Workflow question Steps, Agent `askUser` and `migrations`. Resolve migrations in SemVer order, reject versions above the package version and inspect each selected export. Both inspection passes can execute module initialization. Neither invokes `up` or `validate`.
+
+For `entries`, check each input and adapter independently. Both inspection passes cover every declared operation, including its Steps and tools. The package shares resources, Skills and a single file inventory. `src/output/manifest.ts` selects `./intloom-entries.js` as the generated root with matching declarations. Only declared IDs are exported. A single `entry` keeps its original module exports.
 
 `src/typescript/file-operations.ts` inspects emitted modules for direct `fs.write`, legacy `fs.save`, `fs.mkdir` and `fs.remove` calls. It records known relative paths and stable directory prefixes as optional `fileOperations` in `loom.json`. `test/artifact.test.ts` checks deterministic ordering and dynamic inputs. Kernel owns path confirmation and write behavior.
 

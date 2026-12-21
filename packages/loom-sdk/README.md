@@ -40,10 +40,12 @@ intloom dev build
 intloom run ./dist --prompt Ada
 ```
 
-Use the Run ID printed by `intloom run` in `intloom result RUN_ID`. The greeting is `Hello, Ada!`.
+Use the Run ID printed by `intloom run` in `intloom wait RUN_ID`. The greeting is `Hello, Ada!`.
+
+To offer several operations, replace `entry` with [named entries](../../docs/loom-authoring/references/package.md#named-entries) in `entries`. Select one with `--entry ID`. Code, Agent tools and dynamic instructions receive `context.entryId`. A traditional `entry` uses `main`. Each operation has its own input and result. The Loom Store and migrations are shared.
 
 ## Compatibility and verification
 
 `src/loom/` defines source and compiled formats, including `migration()`. `src/exec/` owns Code, Agent and Workflow types. `src/tools/user.ts` defines the question and answer shapes. A Workflow Step selects either `exec` or `ask`. Agent `ask: true` enables `askUser`. A Code question can use `key` to identify a decision on retry.
 
-Keep the `0.6` declaration and format `1` readable alongside `0.7` and format `2`. Run `bun run typecheck`, `bun run build` and `bun run test` here. Check installed declarations and earlier SDK consumers with `bun run verify:product` from the workspace root.
+Keep `0.6` format `1` and `0.7` format `2` readable alongside format `3` for named entries. `compiledEntries()` in `@intloom/loom-sdk/framework` gives hosts the same entry map for all three formats. Run `bun run typecheck`, `bun run build` and `bun run test` here. Check installed declarations and earlier SDK consumers with `bun run verify:product` from the workspace root.

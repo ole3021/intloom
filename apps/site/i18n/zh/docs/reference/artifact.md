@@ -13,7 +13,7 @@
 | `*.js.map`、`*.mjs.map` | 内嵌 TypeScript 源码的源映射 |
 | `README.md`、资源、Skills | 根目录已有的 README、显式声明的资源和选中的 Skill 目录 |
 
-软件包只公开两个 npm 路径：根路径 `.` 提供选中的模块和类型，`./loom.json` 提供清单。选中具名导出不会自动生成默认导出。需要共享的类型请从入口模块重新导出。开发脚本、`devDependencies` 和 `publishConfig` 留在源码项目中。构建会保留 `private`。
+软件包只公开两个 npm 路径：根路径 `.` 和清单 `./loom.json`。使用 `entry` 时，根路径保留选中模块的导出和类型。使用 `entries` 时，Compiler 生成根模块和类型声明，只按 ID 导出选中的定义，例如 `import { ingest, query, lint } from "@example/notes"`。两种形式都不会额外生成默认导出。开发脚本、`devDependencies` 和 `publishConfig` 留在源码项目中。构建会保留 `private`。
 
 ## 编译后的引用 {#references}
 
@@ -25,9 +25,11 @@
 
 ## artifact 字段 {#inventory}
 
-| `artifact` 下的字段 | 约定 |
+格式 `1` 和 `2` 把 `definition` 放在 `artifact` 下。格式 `3` 把每项操作的 `definition` 放在 `entries[ID]` 下，与该操作的 `entry`、`output`、可选适配器、输入 schema 和工具并列。整个包共用一份文件清单和一个构建编号。
+
+| 字段 | 约定 |
 | --- | --- |
-| `formatVersion` | `schemaVersion: "0.6"` 对应数字 `1`，`schemaVersion: "0.7"` 对应 `2` |
+| `formatVersion` | `schemaVersion: "0.6"` 对应数字 `1`，`schemaVersion: "0.7"` 对应 `2` 或 `3` |
 | `files` | 排序且不重复的 `{ path, sha256 }` 清单，包括 `package.json`，不含 `loom.json` |
 | `buildId` | 对包含文件清单的规范化声明计算的 SHA-256，计算时排除该编号本身 |
 | `definition.input` | `kind` 为 `default` 或 `custom`，可附带 `schema` 结构提示和 `display` 显示信息 |

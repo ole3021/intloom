@@ -12,6 +12,8 @@ Write user-facing package descriptions and a README. Keep author tooling and fra
 
 Create a new source package with `intloom dev init ./my-loom --name @your-scope/my-loom`. The starter uses the default `LoomInput` and needs no model. The following example replaces `prompt` with a required `nickname`.
 
+Omit the directory or use `.` in an existing repository. The CLI preserves existing files, including README and license. It can reuse a compatible `package.json` with a matching name and an SDK version range in `dependencies` that accepts the CLI's SDK. A conflict there or an existing `main.ts`, `loom.yaml` or `loom.json` stops initialization. Review the files before resolving conflicts. The CLI installs nothing.
+
 Merge these fields into `my-loom/package.json`. Keep the generated name, version, `private`, `type` and `dependencies` fields:
 
 ```json
@@ -90,7 +92,7 @@ The preparation sequence is:
 
 1. Validate source declarations/types/dependencies and compile ESM, public declarations and maps into a temporary package.
 2. Prepare the final consumption `package.json`, default package documents and explicit resources. Check the [packaged entry's declarations](package.md#distribution) before loading definitions.
-3. Load the emitted modules in a fresh process. Validate only the selected entry, optional main Agent and their component graph. Unused exports do not select Skills.
+3. Load the emitted modules in a fresh process. Validate every declared entry, the optional main Agent and their component graphs. Unused exports do not select Skills.
 4. Validate and copy the remaining Skill material. Write the [artifact inventory and build ID](package.md#distribution) to `loom.json` and check files, references and dependencies.
 5. Use a **second fresh inspection process** to compare the declared structure with the actual definitions and schemas in the prepared package. A changing structure fails preparation.
 6. Each load must finish within 30 seconds and leave the prepared files unchanged. On success, check removes the temporary package; build replaces `dist/` with that package. A cleanup warning does not invalidate a successful build. Follow the reported file, field and repair suggestion when correcting a failure.
@@ -105,11 +107,73 @@ Compiler stops at loading and reading the prepared output in the current environ
 intloom run ./my-loom/dist --input '{"nickname":"Ada"}'
 ```
 
-Use the returned Run ID in `intloom result RUN_ID --value`. Once ready, the greeting should read `Hello, Ada! Welcome to Intloom.`
+Use the returned Run ID in `intloom wait RUN_ID --timeout 60 --json`. The greeting in `result.outcome.value` should read `Hello, Ada! Welcome to Intloom.` Use `intloom result RUN_ID --value` for a single read.
 
 For a project-local executable, the `start` script above runs it with `bun run start --input '{"nickname":"Ada"}'` from that project. Run is an explicit business operation; it does not automatically rebuild. Follow the [CLI guide](../../../apps/cli/README.md#run-a-loom) for input files, models, working directories and questions. The [Kernel library](../../../packages/kernel/README.md#code-runs) remains available for hosts. Rebuilding the same Loom at that path reuses its data. Desktop run integration is not implemented; see [status](status.md).
 
 State reset is an explicit user management action, not part of build or reload. A manual per-Loom data-clearing command is planned, but its deletion scope and syntax are not finalized. Do not invent a command or delete Store, run history, generated output, package files or business working directories on the basis of that plan.
+
+### Test a project Loom
+
+This two-operation example needs only the SDK and CLI. In a separate source directory, run `intloom dev init . --project --name @example/notes`, then `npm install`. Replace the starter `loom.yaml` with:
+
+```yaml
+schemaVersion: "0.7"
+name: Notes
+usage: project
+entries:
+  save: ./main.ts#save
+  read: ./main.ts#read
+```
+
+Replace `main.ts` with:
+
+```ts
+import { code, entry } from "@intloom/loom-sdk";
+import { z } from "@intloom/loom-sdk/zod";
+
+export const save = entry({
+  inputSchema: z.strictObject({ note: z.string().trim().min(1) }),
+  inputDescription: { fields: { note: { label: "New note" } } },
+  fromEntryInput: ({ note }) => note,
+  exec: code({
+    async fn(note: string, context) {
+      await context.storage.set("latest", { note }, { scope: "loom" });
+      return context.entryId;
+    },
+  }),
+});
+
+export const read = code({
+  async fn(_, context) {
+    return (await context.storage.get("latest", { scope: "loom" })) ?? null;
+  },
+});
+```
+
+Update the description and README. Use a fresh sibling directory for business data. Run each command after the previous one succeeds, substituting the `runId` from each receipt:
+
+```sh
+intloom dev check
+intloom dev build
+intloom loom info ./dist --json
+intloom loom info ./dist --entry save --inputs
+mkdir ../playground
+intloom init ../playground
+intloom project add ./dist --project ../playground
+intloom project status --project ../playground --json
+intloom run --package @example/notes --project ../playground --entry save --field note=Coffee --json
+intloom wait SAVE_RUN_ID --timeout 60 --json
+intloom run --package @example/notes --project ../playground --entry read --json
+intloom wait READ_RUN_ID --timeout 60 --json
+intloom runs --loom @example/notes --entry read --json
+```
+
+Expect `save` and then `{"note":"Coffee"}` in `result.outcome.value`. The two Runs have different IDs and share one project Store. Repeat the same write and check the value again. Decide explicitly how real operations handle duplicates, conflicts, invalid input and interrupted writes. A missing or unknown entry in a scripted submission fails before a Run is created.
+
+`wait` exits `0` for completion, `1` for failure, cancellation or a missing Run, `2` for invalid arguments and `3` for a question, pause, interruption or timeout. Inspect `result.reason`. Read `intloom state RUN_ID --questions --json` and use `intloom answer QUESTION_ID` or `intloom resume RUN_ID` as appropriate. A timeout or `Ctrl+C` (exit `130`) leaves the Run intact. For a failure inspect `intloom history RUN_ID --failures --json`, `result.outcome.error` and any `failedStep`. Check the actual files as well as `result.outcome.files`.
+
+After editing, rebuild explicitly. A failed build can preserve stale `dist/`; check the command's exit code. Compare `result.loomJson.artifact.buildId` from `intloom dev build --json` with `result.loom.buildId` from the next preview and `result.outcome.buildId` from a new Run. Existing Runs continue with the pinned build. Use a separate `--data-dir DIR` consistently on runtime commands to isolate test history and settings.
 
 ## 5. Verify what will be delivered
 
@@ -121,7 +185,7 @@ Keep evidence separate:
 4. **Independent consumption:** install the packed output away from the author's dependency tree, import it and consume its public declarations using only published dependencies.
 5. **Runtime execution:** run that package through a compatible Kernel, verifying actual input/result handling, directories, cancellation and runtime facts. Raw function tests are not Kernel evidence.
 
-Independent archive consumption and runtime execution are separate engineering/delivery checks, not automatic Compiler steps or default follow-ups to every check/build. Follow the task's authorized verification scope; a Compiler load result does not claim that these checks ran.
+Use `npm pack ./dist --json`. Compare the returned files with `artifact.files` plus `loom.json`. In an empty directory outside the author tree, run `npm init -y` and `npm install /absolute/path/to/package.tgz`. For the example, import `import { save, read } from "@example/notes"` in a consumer module and check its types with strict NodeNext resolution. Run `intloom init` and `intloom project add @example/notes` there, then repeat the submissions with `--project .`. Verify every operation you intend to deliver. No publication is needed for these checks.
 
 When working inside this repository, follow its root package scripts and maintainer documentation for the pinned toolchain and CI matrix. A local build or cached task result is not full platform or release verification.
 

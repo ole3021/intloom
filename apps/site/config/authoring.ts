@@ -5,17 +5,31 @@ import { packTar } from "modern-tar";
 import { repository } from "./docs.ts";
 
 const directory = resolve(repository, "docs/loom-authoring");
-// Package versions in the workspace can change before a release tag exists.
-export const authoringTag = "intloom@0.6.0";
-const release = `https://github.com/ole3021/intloom/blob/${authoringTag}/docs/loom-authoring/`;
+// CI builds before release tags exist. Local builds use a verified published tag.
+const commit = process.env.GITHUB_SHA;
+export const authoringRef =
+  commit && /^[0-9a-f]{40}$/.test(commit) ? commit : "intloom@0.7.1";
+const release = `https://github.com/ole3021/intloom/blob/${authoringRef}/docs/loom-authoring/`;
 
 // Only the Skill and its references travel together. Links outside the folder
 // must still work after extraction or attachment to a conversation.
 function portable(file: string, text: string) {
-  return text.replace(
-    /\]\((\.\.\/[^)]+)\)/g,
-    (_, href) => `](${new URL(href, release + file)})`,
-  );
+  return text.replace(/\]\((\.\.\/[^)]+)\)/g, (_, href: string) => {
+    const target = new URL(href, release + file);
+    if (target.hash) {
+      // GitHub includes Rspress's {#id} in the heading text when making a slug.
+      const document = href.slice(0, href.indexOf("#"));
+      const path = resolve(directory, file, "..", document);
+      const titles = readFileSync(path, "utf8").match(/(?<=^#+ ).+$/gm);
+      const title = titles?.find((name) => name.endsWith(` {${target.hash}}`));
+      if (title)
+        target.hash = title
+          .toLowerCase()
+          .replace(/[^\w -]/g, "")
+          .replaceAll(" ", "-");
+    }
+    return `](${target})`;
+  });
 }
 
 function sources(input: Buffer) {

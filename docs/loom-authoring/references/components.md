@@ -81,6 +81,8 @@ A RUN Code context provides the readonly `startedAt` ISO timestamp. It is the or
 
 The execution mode is `"run"`. A Code invocation gets `context.runId` and `context.exeId`. A Workflow Step also has `context.stepName`. The Run ID and Step name stay the same across continuation, while each new execution gets a fresh EXE ID. For an external write that should happen once per Step, use the Run ID and Step name as part of the external service's idempotency key. Add a business operation identifier when the Step writes more than once. Agent tools share their Agent's EXE. Agent instructions run during preparation, before an EXE exists, and receive the Step name when applicable.
 
+`context.entryId` identifies the operation the caller selected. Single-entry declarations use `main`. The ID stays the same across Workflow Steps, Agent instructions, tool calls and continuation.
+
 For temporary files use `context.fs` under `context.tempDir`. Kernel allocates that directory for the Run and cleans it up when the Run closes.
 
 Write UTF-8 files with `await context.fs.write({ path, content, overwrite?, deliver? })`. Relative paths resolve against `workDir`. The host creates parents and returns `void`. Both flags default to `false`. Existing targets raise a `LoomError` with `details.code === "EEXIST"` unless you set `overwrite: true`. The Loom decides how to handle conflicts. Set `deliver: true` to record successful writes under `workDir` outside temporary storage. The result lists the last delivery per path. Put business descriptions in `outcome()`.
@@ -91,7 +93,7 @@ For `context.user.ask`, put the question in `question` and any instructions or e
 
 Use a stable `key` such as `"approve-draft:42"` when a retried Code Step can reuse an answer. Include the document revision or other business conditions that would change the decision. Kernel matches the Run, Step, key and question details, then revalidates the original submission. Only an identical validated answer can be reused. Without a key, or if the decision changes, expect a new question. A key gives no guarantee that a file write or external request happens only once.
 
-`context.storage` stores JSON values by key. Its `get`, `set`, `delete` and `list` methods default to the current Run. Pass `{ scope: "loom" }` to share values between Runs of this Loom. A missing key returns `undefined` without trying the other scope; stored `null` remains `null`.
+`context.storage` stores JSON values by key. Its `get`, `set`, `delete` and `list` methods default to the current Run. Pass `{ scope: "loom" }` to share values across Runs and entries. For a project Loom, the real project root and package name identify this Store. Validate stored data before using it, especially after changing versions. A missing key returns `undefined` without trying the other scope; stored `null` remains `null`.
 
 ```ts
 await context.storage.set("draft", draft);

@@ -18,7 +18,7 @@ permissions:
 | --- | --- |
 | `schemaVersion` | String `"0.7"` or `"0.6"`. Keep the quotes |
 | `name` | Nonblank display name, trimmed |
-| `entry` | Module reference selecting the public entry |
+| `entry` or `entries` | Exactly one. A module reference for one entry, or a nonempty map of named operations in `"0.7"` |
 | `description?` | User-facing description |
 | `fromEntryInput?` | Input adapter reference for a bare component. With `entry()`, declare it in code |
 | `agent?` | Optional main Agent reference. Conversational execution remains unavailable |
@@ -30,6 +30,25 @@ permissions:
 | `migrations?` | In `"0.7"`, map complete package versions to [shared Store migration modules](../loom-authoring/references/package.md#shared-store-migrations). Append changes in SemVer order |
 
 Omit YAML `input`, `inputSchema`, and legacy `execution.scope`. Declare public input in the [entry module](entry.md).
+
+## Named Entries {#entries}
+
+```yaml
+schemaVersion: "0.7"
+name: Notes
+usage: project
+entries:
+  ingest: ./ingest.ts
+  query: ./main.ts#query
+  lint:
+    name: Check notes
+    description: List broken references.
+    entry: ./checks.ts#lint
+```
+
+Each key is a stable ID and the package's named export. Use an ASCII letter, `_` or `$` first, then letters, digits, `_` or `$`. Avoid the reserved IDs `default` and `__proto__`. If `name` is absent, the interface displays the ID. A single `entry` has ID `main`.
+
+Each value selects a module directly or supplies an object with `entry`, optional `name`, `description`, `fromEntryInput` and `output`. With `entries`, put adapters and outputs on the relevant entry. Each operation can have its own input, tools and Step names. Settings, permissions, resources, migrations and shared data belong to the package. See [a working example](../develop/entry.md#operations).
 
 ## Module References {#modules}
 

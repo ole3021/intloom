@@ -16,7 +16,7 @@ intloom project remove @example/project-loom
 
 `init` 和 `project init` 创建空的 `looms` 映射。已有合法配置原样保留，JSON 或字段损坏时会报错。可用 `--project DIR` 指定根目录。命令不会向上或向下查找。修改设置前需先初始化项目。
 
-`project add` 保存指定的版本范围。省略范围时沿用原配置，首次添加时锁定选中的版本。请核对已有路径再确认。脚本使用 `--json` 时会得到 `confirmation-required` 和退出码 1，核对后加 `--confirm` 重试。这一步不执行业务代码、不创建业务目录，确认后仍须遵守覆盖规则。
+`project add NAME` 沿用并复检已有来源，首次添加时锁定选中的版本。`project add NAME@RANGE` 明确选择 npm。请核对已有路径再确认。脚本使用 `--json` 时会得到 `confirmation-required` 和退出码 1，核对后加 `--confirm` 重试。这一步不执行业务代码、不创建业务目录，确认后仍须遵守覆盖规则。
 
 `list` 列出各包的安装情况。`status` 还会检查模型选择、本机凭据、待确认路径和 Store 兼容性。有 Loom 需要处理时返回 1，其他可用的 Loom 仍可运行。就绪状态无法保证远端服务接受密钥或提供指定模型。`remove` 停用软件包并清除路径确认记录，保留业务文件和已安装的软件包。
 
@@ -36,13 +36,32 @@ intloom project remove @example/project-loom
 | 字段 | 约束 |
 | --- | --- |
 | `schemaVersion` | 必填，字符串 `"0.6"` |
-| `looms` | 必填，包名到 npm 语义版本范围的映射。可用确切版本、范围或 `*` |
+| `looms` | 必填，包名到来源的映射。可用确切版本、npm 语义版本范围、`*` 或相对路径形式的 `file:` 来源 |
 | `models?` | 项目内按用途保存的模型选择，优先于全局同名用途。见[模型参考](/zh/docs/reference/models#selection) |
 | `providers?` | 按 Provider 类型和实例 ID 组织的项目连接 |
 
 `*` 不会自动接受预发布版本。`latest`、文件路径和 URL 不能用作这里的版本范围。只读取明确指定的根目录，不向父目录寻找配置。`package.json` 不能替代 `intloom.json`。
 
+## 使用本地构建 {#file}
+
+在工作项目中执行 `intloom project add ../notes/dist`。如果当前在 Loom 源码目录，则用 `intloom project add ./dist --project ../playground`。请保留 `./` 前缀，单独写 `dist` 会按包名处理，可能触发 npm 全局安装。两种写法都从调用目录解析路径，再保存相对于项目真实根目录的路径：
+
+```json
+{
+  "schemaVersion": "0.6",
+  "looms": {
+    "@example/notes": "file:../notes/dist"
+  }
+}
+```
+
+目录必须包含完整的 `usage: project` 构建，包名一致且能解析依赖。`package.json` 中该包的版本范围仍然有效。`project status --json` 显示来源为 `project-file`。若构建移动、损坏或版本不兼容，请修复构建或重新指定目录。Intloom 不会自动构建、安装或回退到 npm。
+
+在工作项目中用 `intloom run --package @example/notes --project . --entry read` 启动名为 `read` 的操作。新任务检查当前构建，续跑沿用原先的副本。同一真实项目根目录和包名下，切换入口、版本或来源都保留共享 Store。变更后请重新检查已有路径和迁移要求。`project remove` 保留构建和数据。
+
 ## 如何选择安装版本？ {#resolve}
+
+npm 来源按以下顺序解析：
 
 1. 优先读取根目录 `node_modules` 里的实际安装，即使没有 `package.json` 也能识别。可以自行选择包管理器。安装损坏或版本不符时，需先修复本地安装。
 2. 在 `package.json.dependencies` 中声明时，还支持 Node.js 规则下提升到上层的依赖。非版本形式的来源要求真实的本地安装。不支持仅在开发依赖、peer 依赖中声明或同名可选依赖。

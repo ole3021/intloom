@@ -14,6 +14,8 @@
 
 请先看页面上的启动提示。Hello Loom 需要昵称，Meeting Notes 需要会议原文，按 `Enter` 都会进入[启动表单](/zh/docs/cli/workspace/setup)。
 
+一个 Loom 有多项操作时，按 `Enter` 查看各入口的名称、ID 和类型。选中一项即可打开表单。按 `Esc` 返回，换一项操作。本次会话会为每个入口分别保留草稿。
+
 有些 Loom 明确无需填写信息，其他条件也已满足，且没有待编辑的草稿。这时按 `Enter` 可以直接启动。只想阅读使用说明时，请用 `Tab`。
 
 ## 管理版本 {#versions}

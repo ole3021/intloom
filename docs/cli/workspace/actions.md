@@ -28,7 +28,7 @@ Press `b` and review the warning. Confirming with `y` permanently gives up conti
 
 ## Create a Run from an Earlier Record: n {#again}
 
-Press `n` to prepare a draft. The original value appears under **Full JSON input**. If you switch [input modes](setup.md#fields), fill in the new fields. Supported attachments and an explicitly requested working directory can carry over.
+Press `n` to prepare a draft for the recorded entry. The original value appears under **Full JSON input**. If you switch [input modes](setup.md#fields), fill in the new fields. Supported attachments and an explicitly requested working directory can carry over.
 
 The new run uses current model settings. Reapply any temporary reasoning effort choices and reenter any environment variable names you still need. If the Loom asks the same questions, answer them again.
 

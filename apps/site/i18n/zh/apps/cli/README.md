@@ -1,6 +1,6 @@
 # Intloom CLI {#intloom-cli}
 
-在 macOS 或 Linux 上使用 Node.js **26.4.0 或更高版本**。在终端运行 `intloom` 可打开工作台，也可以在脚本中逐条调用命令。两种模式共用本地 Kernel、数据目录和 Run ID。当前 CLI 支持 Loom 声明格式 `0.6` 和 `0.7`、本地业务协议 `0.15` 和控制协议 `1`。选择包版本前，请先查看[实现状态](/zh/docs/loom-authoring/references/status)。
+在 macOS 或 Linux 上使用 Node.js **26.4.0 或更高版本**。在终端运行 `intloom` 可打开工作台，也可以在脚本中逐条调用命令。两种模式共用本地 Kernel、数据目录和 Run ID。当前 CLI 支持 Loom 声明格式 `0.6` 和 `0.7`、本地业务协议 `0.16` 和控制协议 `1`。选择包版本前，请先查看[实现状态](/zh/docs/loom-authoring/references/status)。
 
 **只使用可信的 Loom 及其依赖。** 检查和构建都会加载作者代码。运行中的 Loom 可以用当前账户的权限访问文件和执行命令。权限摘要说明预期用途，Kernel 不提供安全沙箱，也不会逐项请求批准。
 
@@ -57,7 +57,7 @@ intloom RUN_ID
 
 只提供一个目标时，CLI 会打开对应的 Run、构建产物、已安装的包或项目，不会执行安装或启动运行。命令名优先。请使用 `./runs` 表示 `runs` 目录，也可以用 `intloom open TARGET` 明确指定目标。按 Esc 返回。按 Ctrl-C 会关闭工作台，服务和 Run 仍继续运行。未提交的草稿仅保留到本次工作台会话结束。
 
-在 Run 详情中按 `n` 可用原始输入、受支持的附件和当时显式指定的工作目录新建草稿。工作台会先按原记录核对当前构建及安装的依赖。如果其中任何一项有变化，请回到浏览页核对 Loom。确认提交后才会启动新的 Run。
+Loom 有多项操作时，用方向键和 Enter 选择入口。各入口分别保存草稿。在 Run 详情中按 `n` 可用原入口、原始输入、受支持的附件和当时显式指定的工作目录新建草稿。工作台会先按原记录核对当前构建及安装的依赖。如果其中任何一项有变化，请回到浏览页核对 Loom。确认提交后才会启动新的 Run。
 
 在独立 Loom 列表中按 `v` 管理版本。在 Run 详情按 `p` 暂停 Workflow，按 `r` 续跑，按 `b` 永久放弃失败 Workflow 的续跑机会。核对提示后按 `y` 确认。运行列表提示无法读取的记录时，按 `i` 查看详情。
 
@@ -78,7 +78,9 @@ intloom run --package @example/project-loom --project .
 intloom project remove @example/project-loom
 ```
 
-本地和全局都缺包时，`add` 通过 `npm install -g` 全局安装。项目本地依赖请自行安装。请核对已有路径后再使用 `--confirm`。`remove` 会保留文件和已安装的软件包。安装优先级、项目 Provider、`.env` 和模型继承见[项目配置](/zh/docs/reference/intloom-json)。
+npm 来源在本地和全局都缺包时，`add` 通过 `npm install -g --ignore-scripts` 全局安装。项目本地依赖请自行安装。请核对已有路径后再使用 `--confirm`。`remove` 会保留文件和已安装的软件包。安装优先级、项目 Provider、`.env` 和模型继承见[项目配置](/zh/docs/reference/intloom-json)。
+
+在 Loom 源码目录用 `intloom loom info ./dist` 预览项目构建。初始化工作项目后，用 `intloom project add ./dist --project ../playground` 绑定。CLI 在 `intloom.json` 保存相对的 `file:` 路径。新 Run 使用当前构建，构建缺失或损坏时阻止启动。`project add NAME` 复检已有来源，`project add NAME@RANGE` 切换到 npm。不同入口和来源按真实项目根目录和包名共享 Store。
 
 ## 检查与构建 {#check-and-build}
 
@@ -93,7 +95,7 @@ intloom dev build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
 
-`dev init` 会创建私有源码包，其中包括面向用户的 README、`loom.yaml`、Code 入口和对匹配版本 SDK 的依赖。省略 `--name` 时使用目录名。目标已存在时，命令会拒绝创建。该命令不会安装依赖或启动 Kernel。使用 `--json` 时，成功结果包含 `projectDir` 和 `result.name`。旧脚本里的 `init DIR` 请改成 `dev init DIR`。顶层 `check` 和 `build` 仍作为兼容别名保留。要测试打包后的构建产物，请参阅[独立验证包](/zh/docs/loom-authoring/references/authoring#5-verify-what-will-be-delivered)。
+`dev init [DIR]` 默认使用当前目录。加 `--project` 创建项目 Loom。新包默认为私有包，包名取自 `--name` 或目录名。已有的兼容 `package.json` 提供包名，且须已声明适用的 SDK 依赖。CLI 会保留 README 等已有文件。包配置不兼容或已存在 `loom.yaml`、`loom.json`、`main.ts` 时会停止初始化。该命令不会安装依赖或启动 Kernel。使用 `--json` 时，成功结果包含 `projectDir` 和 `result.name`。要测试打包后的构建产物，请参阅[独立验证包](/zh/docs/loom-authoring/references/authoring#5-verify-what-will-be-delivered)。
 
 ```sh
 intloom dev check ./my-loom
@@ -103,7 +105,7 @@ intloom dev check ./my-loom --json
 
 默认使用当前工作目录。相对路径从执行命令的位置解析。路径含空格时要加引号。请在目录前加 `--` 来处理以 `-` 开头的目录名，例如 `intloom dev check --json -- '-my-loom'`。
 
-检查不会改动 `dist/`。构建成功后，该目录的内容会替换为一个独立的 npm 包。有关检查行为和产物布局，请参阅 [Compiler 契约](/zh/packages/compiler/README)。如果 CLI 是项目本地依赖，请使用包内脚本，例如 `bun run typecheck` 和 `bun run build`。要直接运行 `intloom` 命令，可执行文件必须在 `PATH` 中。
+检查不会改动 `dist/`。构建成功后，该目录的内容会替换为一个可安装的 npm 包。有关检查行为和产物布局，请参阅 [Compiler 契约](/zh/packages/compiler/README)。如果 CLI 是项目本地依赖，请使用包内脚本，例如 `bun run typecheck` 和 `bun run build`。要直接运行 `intloom` 命令，可执行文件必须在 `PATH` 中。
 
 模板使用包根目录的 `main.ts`，无须提供编译选项或 `tsconfig.json`。使用 `--json` 可查看 `result.passed`、`result.built`、`result.outputDir` 和按顺序排列的 `result.issues`。成功时如有清理警告，`result.warnings` 会列出详情，退出码仍为 0。旧产物恢复失败时，`OUTPUT_RESTORE_FAILED` 会指出备份位置。失败后请勿运行遗留的旧产物。
 
@@ -115,7 +117,7 @@ Kernel 受理请求后，`run` 即退出。**原来截取整行文本的脚本�
 receipt=$(intloom run ./my-greeting/dist --prompt Ada --json) || exit $?
 run_id=$(printf '%s\n' "$receipt" | jq -er '.runId') || exit $?
 intloom state "$run_id" --json
-intloom result "$run_id" --json
+intloom wait "$run_id" --timeout 60 --json
 ```
 
 直接在 `run` 后写目标时，CLI 会先检查当前目录下是否有同名路径，再尝试按包名或 `NAME@VERSION` 解析。用 `./name` 可以明确选择本地构建。即使有同名路径，也可以用 `--package NAME` 明确选择已安装的包。
@@ -152,24 +154,27 @@ intloom run --package @example/project-loom --project ./my-project --input-file 
 | --- | --- |
 | `--package NAME` | 选择已安装的包。用 `--package NAME@VERSION` 指定独立 Loom 的确切版本 |
 | `--project DIR` | 为 `--package` 选择项目 |
+| `--entry ID` | 从 Loom 中选择一项操作。只有一个入口时自动选择 |
 | `--global-modules-dir DIR` | 只适用于 npm 包。服务已在运行时，必须与服务使用的全局目录一致 |
 | `--input JSON` | 提供 JSON 值，保留原始类型 |
 | `--input-file FILE` | 从 UTF-8 文件读取 JSON。用 `-` 从标准输入读取 |
 | `--work-dir DIR` | 选择独立 Loom 的业务工作目录。不能与 `--project` 同用 |
 | `--data-dir DIR` | 选择 Kernel 数据目录。默认为 `~/.intloom` |
 | `--effort LEVEL` | 为本次运行的所有 Agent 选择推理强度 |
-| `--step-effort STEP=LEVEL` | 按确切名称调整一个 Agent 步骤。可以重复指定不同步骤 |
+| `--step-effort STEP=LEVEL` | 在选中的 Workflow 中按确切名称调整一个 Agent 步骤。可以重复指定不同步骤 |
 | `--env NAME` | 将宿主中指定名称的环境变量传给 Code。多个变量可重复使用此选项 |
 | `--request-id UUID` | 提供唯一的提交 ID。默认由 CLI 生成 |
-| `--json` | 受理后输出 `{"command":"run","runId":"…","requestId":"…"}` |
+| `--json` | 受理后输出 `{"command":"run","runId":"…","requestId":"…"}`。声明了 `entries` 的包还会返回 `entryId` |
 
-使用 `loom list` 和 `loom info TARGET --inputs` 查找 Loom 并了解所需输入。在 `--input`、`--input-file` 或简写字段（`--prompt TEXT`、`--field KEY=VALUE`、`--file PATH`、`--folder PATH`）中选择一种输入方式。只有 `run` 和 `answer` 会在终端中询问缺少的简单值。非交互运行未提供输入时会提交 `{}`，Loom 可能拒绝该输入。
+使用 `loom list` 和 `loom info TARGET` 查找 Loom。有多个入口时，用 `loom info TARGET --entry ID --inputs` 查看其中一项。终端中 `run` 可以提示选择；脚本、管道和 `--json` 模式需要指定 `--entry ID`。漏选或指定未知入口时会列出可用 ID，不创建 Run。
+
+在 `--input`、`--input-file` 或简写字段（`--prompt TEXT`、`--field KEY=VALUE`、`--file PATH`、`--folder PATH`）中选择一种输入方式。只有 `run` 和 `answer` 会在终端中询问缺少的简单值。非交互运行未提供输入时会提交 `{}`，Loom 可能拒绝该输入。
 
 复杂输入请使用完整 JSON。JSON 字符串、数字、数组及其他 JSON 值会直接传入，不会包在 `prompt` 对象中。文件和标准输入必须是有效的 UTF-8。CLI 在打开 Kernel 数据目录之前就会拒绝编码错误或格式不正确的 JSON。有效的 JSON 仍可能无法通过 Loom 的输入 schema 校验。CLI 中的相对路径以调用方的工作目录为基准。JSON 业务输入中的路径遵循该 Loom 的契约，CLI 不会改写。
 
 对于 Code 和 Workflow 入口，Kernel 会单独检查并记录 `--attach-file PATH` 和 `--attach-dir PATH` 指定的路径。SDK 的执行上下文不提供附件列表。要把路径传给 Loom，请用 `--file` 填写 `files`，用 `--folder` 填写 `folders`，或按要求填写 Loom 自己定义的输入字段。Agent 入口不接受附件。
 
-Kernel 在受理 Run 前会检查整个 Loom 所需的模型用途。某项用途未配置时，Kernel 会返回错误，不生成 Run ID。只执行 Code 的 Run 无需模型。
+Kernel 在受理 Run 前会检查所有入口和条件分支所需的模型用途，即使选中的入口只执行 Code。缺少配置时会一起列出，不生成 Run ID。仅包含 Code 的 Loom 无需模型。
 
 如果独立 Loom 保存的工作目录已移动，可用 `--work-dir DIR` 为本次 Run 指定新目录。要修复保存的路径，先用 `config show --loom TARGET --json` 读取设置，修改 `result` 对象里的 `workDir`，再将该对象完整写入文件，交给 `config set --loom TARGET --input-file FILE`。未指定新目录时，保存的目录不可用会阻止 Run 启动。
 
@@ -295,7 +300,9 @@ intloom receipt "$request_id" --json
 
 ## 查找 Run 并回答问题 {#find-a-run-and-answer-a-question}
 
-`intloom runs` 按时间从新到旧列出 Run。文本默认显示 10 条，JSON 默认返回 100 条。分页时使用 `--limit N` 和 `--cursor CURSOR` 并保持筛选条件一致。`--active` 选择由当前服务调度的 Run。使用 `--loom`、`--phase` 或 `--status` 可进一步筛选。
+`intloom runs` 按时间从新到旧列出 Run。文本默认显示 10 条，JSON 默认返回 100 条。分页时使用 `--limit N` 和 `--cursor CURSOR` 并保持筛选条件一致。`--active` 选择由当前服务调度的 Run。使用 `--loom`、`--entry ID`、`--phase` 或 `--status` 可进一步筛选。`--entry main` 包括旧的单入口记录。`history --entry HISTORY_ID` 选择一条历史事件。
+
+`intloom wait RUN_ID [--timeout SECONDS] --json` 在结果就绪时返回与 `result` 相同的 Outcome，另附 `result.reason`。检查 `completed`、`failed`、`cancelled` 或 `not-found`。遇到 `question`、`paused`、`interrupted` 或 `timeout` 也会返回。超时设为 1–2147483 整秒，也可省略。超时或按 `Ctrl+C` 均保留任务。新结果用 `entryId`、`entryKind` 和 `buildId` 标识操作与构建。失败时检查可能存在的 `failedStep`。
 
 `intloom state RUN_ID --questions --json` 在 `result.snapshot.state.questions` 中列出待回答和已暂缓的问题。要回答指定问题，可以在终端运行 `intloom answer QUESTION_ID`，或根据问题允许的方式提供 `--yes`、`--no`、`--text TEXT`、`--text-file FILE`、`--choice VALUE`、`--custom TEXT`、`--skip` 或 `--defer`。多选时重复提供选项。标志参数和位置参数两种形式只能选一种。
 
@@ -350,7 +357,7 @@ intloom receipt "$request_id" --json
 | `0` | 请求成功。对 `run` 表示已受理，对 `result` 表示 Run 在技术上正常完成 |
 | `1` | 命令失败，回执、Run 或问题不存在，停止操作未经确认，或 Outcome 表明运行失败或已取消 |
 | `2` | 不支持的命令、参数错误、输入编码或 JSON 无效、环境变量选择无效，或答案需要修正 |
-| `3` | 成功读取 `result`，但 Outcome 尚未就绪 |
+| `3` | `result` 尚未就绪，或 `wait` 因问题、暂停、中断或超时返回 |
 | `130` / `143` | CLI 被 SIGINT / SIGTERM 中断 |
 
 使用 `intloom --help`、`intloom help run`、`intloom dev check --help` 或 `intloom --version`。帮助和版本命令不会加载 Compiler 或 Kernel。

@@ -23,7 +23,11 @@
 
 `src/project/read.ts` 依次报告 `loom.yaml` 和 `package.json` 的问题。文件不可读时报告 `PROJECT_ERROR`，解析失败时报告 `INVALID_YAML` 或 `INVALID_JSON`，结构或 npm 包身份无效时报告 `INVALID_DECLARATION`。`package-json.ts` 在生成对象前检查重复键，包括嵌套或转义后相同的键。
 
-声明 `0.6` 生成格式 `1` 的构建产物。声明 `0.7` 生成格式 `2`，支持 Workflow 提问步骤、Agent `askUser` 和 `migrations`。按 SemVer 顺序解析迁移，拒绝高于包版本的节点，检查所选导出。两次检查都可能执行模块初始化，均不调用 `up` 或 `validate`。
+`checkPackageForInit` 使用同一个包读取器，在 CLI 创建文件前检查已有源码包和 SDK 依赖。
+
+声明 `0.6` 生成格式 `1` 的构建产物。声明 `0.7` 使用 `entry` 时生成格式 `2`，使用 `entries` 时生成格式 `3`。两者都支持 Workflow 提问步骤、Agent `askUser` 和 `migrations`。按 SemVer 顺序解析迁移，拒绝高于包版本的节点，检查所选导出。两次检查都可能执行模块初始化，均不调用 `up` 或 `validate`。
+
+使用 `entries` 时分别检查每项操作的输入和适配器。两次检查都覆盖所有声明的操作，包括步骤及工具。整个包共用资源、Skill 和一份文件清单。`src/output/manifest.ts` 选择生成的 `./intloom-entries.js` 及配套声明作为根入口，仅导出声明的 ID。单独声明 `entry` 时保留原模块的导出。
 
 `src/typescript/file-operations.ts` 检查生成模块中直接调用的 `fs.write`、旧版 `fs.save`、`fs.mkdir` 和 `fs.remove`，将已知相对路径及固定目录前缀写入 `loom.json` 的可选 `fileOperations`。`test/artifact.test.ts` 检查排序和动态输入。Kernel 负责路径确认和实际写入。
 

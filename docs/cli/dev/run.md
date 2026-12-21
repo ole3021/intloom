@@ -14,10 +14,10 @@ intloom run ./dist --prompt Ada --json
 The first line shows the public input. The second submits a task. Substitute the `runId` from its receipt below:
 
 ```sh
-intloom result RUN_ID --value --json
+intloom wait RUN_ID --timeout 30 --json
 ```
 
-When ready, `result.outcome.value` should be `"Hello, Ada!"`. If you see `not-ready`, check `intloom state RUN_ID`. The starter reads `prompt`. The published Hello Loom uses a different input, `nickname`.
+When ready, `result.outcome.value` should be `"Hello, Ada!"`. If you see `not-ready`, check `result.reason` and `intloom state RUN_ID`. The starter reads `prompt`. The published Hello Loom uses a different input, `nickname`.
 
 ## Check the Environment {#environment}
 
@@ -25,4 +25,20 @@ Use `intloom ./dist` to inspect the build in the workspace first. If the Loom ne
 
 Rebuilding in place may reuse data saved by this Loom. To test with a fresh environment, select a separate `--data-dir DIR` and use it for every subsequent query.
 
-A Loom declaring `usage: project` must first be installed and enabled in a project. Use `run --package NAME --project DIR`. For additional checks, see [Testing a Loom](../../develop/testing.md).
+## Try a Project Build {#project}
+
+From the source directory of a starter created with `intloom dev init . --project --name @example/notes`, install dependencies and build it. Use a separate working directory for the test:
+
+```sh
+intloom loom info ./dist --json
+mkdir ../playground
+intloom init ../playground
+intloom project add ./dist --project ../playground
+intloom project status --project ../playground
+intloom run --package @example/notes --project ../playground --prompt Ada --json
+intloom wait RUN_ID --json
+```
+
+The first command previews the build without enabling it. The starter has one entry. For a [multi-entry Loom](../../develop/entry.md#operations), add `--entry ID` to the submission and use its inputs. Review any existing paths before confirming.
+
+After a successful rebuild at the same location, start a new Run and compare `result.outcome.buildId` with the build receipt. A failed build can leave the previous `dist/` in place. Stop on errors, even if the directory exists. For additional checks, see [Testing a Loom](../../develop/testing.md).

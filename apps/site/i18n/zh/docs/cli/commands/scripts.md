@@ -4,7 +4,7 @@
 
 ## 保存编号，再读取结果 {#read}
 
-以下 shell 脚本需要已经安装 Hello Loom 和 `jq`。它提交一次任务，显示两个编号，再读一次结果。如果刚提交就查询，得到 `not-ready` 很正常。
+以下 shell 脚本需要已经安装 Hello Loom 和 `jq`。它提交一次任务，显示两个编号，再[等待](/zh/docs/cli/commands/result#wait)最多一分钟。包里有多个入口时，提交命令要加上 `--entry ID`。
 
 ```sh
 request_id=$(node -p 'crypto.randomUUID()') || exit $?
@@ -17,10 +17,10 @@ receipt=$(intloom run --package @intloom/hello-loom --field nickname=Ada \
 }
 run_id=$(printf '%s\n' "$receipt" | jq -er '.runId') || exit $?
 printf 'runId: %s\n' "$run_id" >&2
-intloom result "$run_id" --json
+intloom wait "$run_id" --timeout 60 --json
 ```
 
-提交响应中，`runId` 和 `requestId` 在顶层。查询响应中，先读 `result.status`。只在 `ready` 时查看 `result.outcome.status.reason`、`value` 和 `files`。返回值可能是 `false` 或 `0`，请按字段是否存在来判断。
+提交响应中，`runId` 和 `requestId` 在顶层。声明了 `entries` 的包还会返回 `entryId`。查询响应中，先读 `result.status`。只在 `ready` 时查看 `result.outcome.status.reason`、`value` 和 `files`。返回值可能是 `false` 或 `0`，请按字段是否存在来判断。
 
 ## 处理退出码 {#codes}
 
@@ -29,7 +29,7 @@ intloom result "$run_id" --json
 | `0` | 当前命令成功。收到结果后，还应核对业务要求 |
 | `1` | 检查 `error` 或 `result`。可能找不到记录、需要确认停止，或任务失败、被取消 |
 | `2` | 检查命令、参数、输入编码、JSON、环境变量或待更正的回答 |
-| `3` | `result` 尚未就绪。保留编号，查询进度 |
+| `3` | `result` 尚未就绪或 `wait` 提前返回。保留编号，查看 `result.reason`（如有） |
 | `130`、`143` | CLI 收到 `SIGINT` 或 `SIGTERM`。检查任务是否已经受理 |
 
 ## 让失败也能被程序识别 {#errors}

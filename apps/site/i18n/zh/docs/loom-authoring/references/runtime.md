@@ -5,7 +5,7 @@
 ## 边界与职责归属 {#boundaries-and-ownership}
 
 - Kernel 协调 RUN 的生命周期、实际包绑定、能力、资源、取消和执行事实。
-- 每次受理 Loom 调用时都会创建一个 RUN。扁平 Workflow 的所有步骤共用这个 RUN。
+- 每次受理 Loom 调用时都会为选中的一个入口创建一个 RUN。扁平 Workflow 的所有步骤共用这个 RUN，按顺序执行。不同 Run 的执行时间可以重叠。
 - 入口或 Workflow 步骤每执行一次 Code 或 Agent，就会创建一条 EXE。Agent 调用的 Code 工具共用该 Agent 的 EXE。Workflow 的编排和步骤之间的数据转换不会单独创建 EXE。
 - 跨 Loom 调用尚未实现。按照目前的设计，调用另一个 Loom 的公开入口时，将创建子 RUN。子 RUN 负责自己的进度、结束状态和文件产物，父 RUN 保存依赖引用。
 - Code 的辅助函数在已有执行中按普通函数调用，不会动态调度子 EXE。提供给作者的上下文中没有 `context.exec`。
@@ -25,9 +25,11 @@
 }
 ```
 
-映射值使用确切版本、npm 语义化版本范围或 `*`（默认不含预发布版本）。这里不接受标签、文件路径或 URL。即使没有 `package.json`，Kernel 也会优先使用根目录 `node_modules` 中的实际安装。在 `dependencies` 中声明后还可以按 Node 的规则查找提升到上级的包。项目本地安装由用户自行管理。本地和全局都缺包时，`intloom project add` 可以通过 `npm install -g` 全局安装。详见[安装解析](/zh/docs/reference/intloom-json#resolve)。
+npm 来源使用确切版本、语义化版本范围或 `*`（默认不含预发布版本）。即使没有 `package.json`，Kernel 也会优先使用根目录 `node_modules` 中的实际安装。在 `dependencies` 中声明后还可以按 Node 的规则查找提升到上级的包。项目本地安装由用户自行管理。本地和全局都缺包时，`intloom project add` 可以通过 `npm install -g --ignore-scripts` 全局安装。详见[安装解析](/zh/docs/reference/intloom-json#resolve)。
 
-从根入口调用时，优先使用项目中已安装的依赖。只有确定该依赖不存在时，Kernel 才可以使用配置的全局目录中的同一个项目 Loom。实际版本必须满足 `looms` 以及所有可比较的 npm 版本要求。本地安装损坏或不兼容时会报错，不会改用全局版本。如果 npm 指定的来源无法用版本描述，必须使用实际安装的本地依赖。选择项目是只读操作。
+npm 来源的实际版本必须满足 `looms` 以及所有可比较的 npm 版本要求。本地安装损坏或不兼容时会报错，不会改用全局版本。如果 npm 指定的来源无法用版本描述，必须使用实际安装的本地依赖。
+
+要测试项目构建，使用 `intloom project add ../notes/dist`。CLI 从调用目录解析路径，再相对真实项目根目录保存为 `file:../notes/dist` 等值。`project-file` 来源必须是完整的项目 Loom，包名和依赖版本范围须匹配。构建无效时直接报错，不回退 npm，也不会自动构建。`project add NAME` 复检已有来源，`project add NAME@RANGE` 切换到 npm，`project remove NAME` 停用该包并保留构建和数据。
 
 在普通 Run 中准备业务目录和文件。启用时可针对 Compiler 识别的已有路径提示用户，不会执行 Loom 或授予覆盖权限。真实根目录和包名标识共享 Store，切换版本或安装来源时保持一致。项目文件应保留足够的业务信息，支持克隆或移动后从全新 Store 开始使用。
 
@@ -55,11 +57,11 @@ readEntryTransform(namespace, exportName);
 
 除了检查声明、类型和资源，Compiler 的产物验收还能证明准备好的输出在**当前环境**下可以加载和解析。它不会独立安装该包、启动 Kernel 或调用业务函数及模型。准备阶段先在一个新进程中发现定义，再补全清单和资源，随后用生成的引用在另一个新进程中加载准备完毕的包。完整的检查和构建流程见[编写与验证](/zh/docs/loom-authoring/references/authoring#4-check-and-build)。
 
-`openKernel()` 创建的嵌入式宿主和本地服务客户端使用相同的操作。`kernel.call("loadLoom", { directory })` 选择已构建的独立包。选择受管默认版本或全局包时传入 `{ name }`，选择确切版本时传入 `{ name, version }`，选择项目 Loom 时传入 `{ name, projectDir }`。响应中的 `loom` 给出绑定信息，响应还包括展示信息和输入类型（默认或自定义），并在可以表达时提供 JSON Schema 提示。预览只读取清单，不导入业务模块。调用方负责收集输入。Run 进程在准备阶段将加载的结构与清单比对，并执行输入校验。详见 [Kernel API](/zh/packages/kernel/README#code-runs)。
+`openKernel()` 创建的嵌入式宿主和本地服务客户端使用相同的操作。`kernel.call("loadLoom", { directory })` 选择已构建的独立包。选择受管默认版本或全局包时传入 `{ name }`，选择确切版本时传入 `{ name, version }`，选择项目 Loom 时传入 `{ name, projectDir }`。响应中的 `loom` 给出绑定信息，响应还包括展示信息和所选入口的输入提示。预览只读取清单，不导入业务模块。调用方负责收集输入。Run 进程在准备阶段将加载的结构与清单比对，并执行输入校验。详见 [Kernel API](/zh/packages/kernel/README#code-runs)。
 
-构建和本地使用是两个需要分别发起的操作。本地加载以所选产物为目标，不会读取作者源码或 Compiler 的临时目录。本地 Loom 与已安装的 Loom 共用相同的数据根目录、工作目录规则、History 和清理机制。
+有多个入口时，初次响应列出 `entries`。传入 `entryId` 选中一项，获取对应的 `input` 和 `entryKind`。调用 `startRun` 时传入同一个 ID。未选择或指定未知入口时在受理前失败。还可向 `loadLoom` 传入 `{ directory, inspectOnly: true }` 预览项目包，无须启用、打开 Store 或检查项目设置。启动时使用项目绑定。
 
-对于给定的 Loom，以构建目录规范化后的真实路径作为稳定的本地来源标识。客户端应明确区分本地来源与已发布的包，显示实际包名、版本及本地位置。同一 Loom 在同一路径重新构建后，会沿用已有的本地条目、Store 和历史分组。即使包名和版本相同，不同的本地路径仍会分开处理。仅仅因为 npm 包名相同，本地版本和已发布版本不会自动共享归属于 Loom 的数据。重新构建会改变执行绑定，同时保留同一本地来源的数据。
+独立 Loom 的本地构建通过构建目录的真实路径和 Loom 包名标识来源。在同一路径重新构建时保留 Store。不同目录或受管 npm 安装各自保存数据，即使包版本相同。
 
 源码、构建元数据和 `context.loom` 中都应保留原始包名和版本。由宿主在来源标识中注明本地来源，不要改写 npm 包。RUN 会记录本次调用实际使用的包、版本、位置和来源。即使版本未变，重新构建后构建 ID 也可能变化。续跑时，Kernel 会核验为原 RUN 保留的副本。如果副本缺失或已被修改，Kernel 会拒绝续跑。
 
@@ -168,7 +170,7 @@ Kernel 分别报告 Run 的技术 `status`、可能出现的技术 `error`、已
 
 提交时可以携带客户端生成的请求 UUID。如果提交响应丢失，可通过 [CLI 回执查询命令](/zh/apps/cli/README#recover-a-submission-receipt)找到已受理的 Run。暂时查不到的回执稍后仍可能出现。请求 ID 用于防止重复受理，但重新执行尚未提交的 Workflow Step 仍可能再次产生外部影响。
 
-创建 RUN 前，Kernel 校验请求，解析来源及所需目录，并检查 Agent 入口或所有 Agent Step 的模型设置，包括条件分支。如果缺少某些用途的模型设置，系统会一次返回所有缺失项，不提供 RUN ID。选择 Loom 时即可查看这些要求，无需执行 Step。已受理的 RUN 从 `preparing` 开始，在校验公开输入 schema 期间也能被观测和取消。
+创建 RUN 前，Kernel 校验请求，解析来源及所需目录，并检查所有可执行入口及条件分支中 Agent 步骤所需的模型用途。如果缺少配置，系统会一次返回所有缺失项，不提供 RUN ID。推理强度计划和实际执行只针对选中的入口。已受理的 RUN 从 `preparing` 开始，在校验公开输入 schema 期间也能被观测和取消。
 
 实际调用 Code 前，Kernel 会校验公开输入。输入校验失败时，准备失败信息保留在 RUN 上，不会调用 `fn` 或虚构 Code EXE。准备成功后创建 Code EXE 并调用 Exec。Kernel 先校验返回的输出，再执行转换或继续后续流程。EXE 和 RUN 的结论及收尾由 Kernel 负责。Exec 不决定业务 schema 策略，也不会因为 `fn` 返回了结果就认定任务成功。
 

@@ -7,9 +7,12 @@
 ```sh
 intloom runs
 intloom runs --loom @intloom/meeting-notes --limit 5
+intloom runs --loom @example/notes --entry save
 intloom runs --status open --phase running --json
 intloom runs --active
 ```
+
+`runs --entry ID` 按操作筛选。`main` 也包含没有记录入口 ID 的旧单入口任务。在 `history RUN_ID --entry HISTORY_ID` 中，该选项仍按数字编号读取一条历史记录。
 
 列表按创建时间从新到旧排列。`--loom` 使用不带版本号的包名。`--status` 区分尚未结束的 `open` 和已结束的 `ended`。`--active` 只列出当前服务正在调度的任务。已经中断、仍需确认停止情况的任务可能是 `open`，却不在活动列表里。
 

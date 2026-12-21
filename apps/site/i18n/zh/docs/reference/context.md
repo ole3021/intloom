@@ -8,6 +8,7 @@ Kernel 将 `CodeContext` 作为 `fn` 的第二个参数，将 `AgentContext` 传
 | --- | --- | --- |
 | `mode` | `"run"` | 当前执行模式 |
 | `runId` | `string` | 任务编号，续跑时保留 |
+| `entryId` | `string` | 本次选择的操作，步骤和工具也能读取。单独声明 `entry` 时为 `main` |
 | `stepName?` | `string` | 位于 Workflow 中时对应的步骤名 |
 | `startedAt` | `string` | ISO 格式的任务最初开始时间，续跑时不变 |
 | `workDir` | `string` | 业务工作目录的绝对路径 |

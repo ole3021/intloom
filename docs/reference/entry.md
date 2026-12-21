@@ -1,6 +1,6 @@
 # entry() and the Public Entry {#entry}
 
-`entry(options)` associates a Code, Agent, or built Workflow definition with public input and adapters. It returns a definition with `kind: "entry"`. The `entry` field in `loom.yaml` selects that export. Each Loom has one public entry.
+`entry(options)` associates a Code, Agent, or built Workflow definition with public input and adapters. It returns a definition with `kind: "entry"`. Select that export with `entry` or an item in [entries](loom-yaml.md#entries) in `loom.yaml`. Each Run uses one entry.
 
 ## options {#options}
 

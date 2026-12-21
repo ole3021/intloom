@@ -1,10 +1,12 @@
 # IntLoom
 
-IntLoom lets you package a method as a Loom and run it locally. Define Code, an Agent or a flat Workflow with the SDK, check and build the package with Compiler, then run the result with Kernel. Looms can include Agent Skills, same-Loom Code tools and persistent Stores. A Workflow can wait for an answer, pause and continue under the same Run ID.
+IntLoom lets you package related operations as a Loom and run them locally. Define each operation as Code, an Agent or a flat Workflow with the SDK, then check and build the package with Compiler. Kernel executes one selected operation per Run. Operations can share resources, settings and a persistent Store. Workflow Steps run in sequence. A Workflow can wait for an answer, pause and continue under the same Run ID.
 
-The [Loom authoring contract](docs/loom-authoring/README.md) and [implementation status](docs/loom-authoring/references/status.md) describe the paths demonstrated by Hello Loom, Trip Planner Simple, Trip Planner and Meeting Notes. The [CLI](apps/cli/README.md) requires Node.js 26.4.0 or later. Run `intloom` for the interactive workspace and use `--json` for scripts. Both modes share Run IDs through local Kernel protocol `0.15`. Hosts can also use the Kernel library directly. Desktop run integration is not implemented.
+The [Loom authoring contract](docs/loom-authoring/README.md) and [implementation status](docs/loom-authoring/references/status.md) describe the paths demonstrated by Hello Loom, Trip Planner Simple, Trip Planner and Meeting Notes. The [CLI](apps/cli/README.md) requires Node.js 26.4.0 or later. Run `intloom` for the interactive workspace and use `--json` for scripts. Both modes share Run IDs through local Kernel protocol `0.16`. Hosts can also use the Kernel library directly. Desktop run integration is not implemented.
 
-In 0.7.1, run `intloom init` in an existing directory to [use project Looms](docs/reference/intloom-json.md). To create a Loom source package use `intloom dev init DIR`. Review [Kernel upgrades](docs/cli/commands/kernel.md#upgrade), [file writes](docs/reference/fs.md) and [shared data](docs/reference/storage.md). Existing 0.6 builds remain usable. New Looms use declaration `0.7` for Workflow questions, opt-in Agent questions and shared Store migrations.
+In 0.7.2, use `intloom dev init [DIR]` to create a Loom in a new or existing directory. Add `--project` to create a project Loom. Run `intloom init` in a working directory to [enable project Looms](docs/reference/intloom-json.md), including [local builds](docs/cli/dev/run.md#project). For [multiple entries](docs/develop/entry.md#operations), pass `--entry ID` to `intloom run` in scripts. Use `intloom wait RUN_ID --json` to wait for a result or a request for attention.
+
+Review [Kernel upgrades](docs/cli/commands/kernel.md#upgrade), [file writes](docs/reference/fs.md) and [shared data](docs/reference/storage.md). Existing 0.6 builds remain usable. New Looms use declaration `0.7` for named entries, Workflow questions, opt-in Agent questions and shared Store migrations.
 
 ## Develop
 

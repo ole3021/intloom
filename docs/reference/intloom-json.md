@@ -16,7 +16,7 @@ intloom project remove @example/project-loom
 
 `init` and `project init` create an empty `looms` map, preserve a valid configuration byte for byte, and report invalid JSON or fields. Use `--project DIR` to select another root. No command searches parents or children. Initialize each root before changing settings.
 
-`project add` uses the requested range, keeps an existing range when omitted, or pins the selected version for a new entry. Check existing paths before confirming. In scripts, `--json` returns `confirmation-required` and exit code 1; repeat with `--confirm` after review. No business code runs or business directories are created at this step. Acknowledgement does not enable overwrites.
+`project add NAME` rechecks the existing source or pins the selected version for a new entry. `project add NAME@RANGE` selects npm explicitly. Check existing paths before confirming. In scripts, `--json` returns `confirmation-required` and exit code 1; repeat with `--confirm` after review. No business code runs or business directories are created at this step. Acknowledgement does not enable overwrites.
 
 `list` shows each installation. `status` also checks model selections, locally available credentials, pending paths and Store compatibility. It returns 1 if a Loom needs attention. Other Looms can still run. A ready status cannot guarantee that a remote service accepts the key or offers a particular model. `remove` disables the package and clears its path acknowledgement. It leaves business files and installed packages in place.
 
@@ -36,13 +36,32 @@ This assumes `@example/project-loom` is an installed project-only package. Subst
 | Field | Constraints |
 | --- | --- |
 | `schemaVersion` | Required string `"0.6"` |
-| `looms` | Required map of package names to npm semantic version ranges. Accepts exact versions, ranges, or `*` |
+| `looms` | Required map of package names to exact versions, npm semantic version ranges, `*` or relative `file:` sources |
 | `models?` | Project selections by purpose, overriding the same global purposes. See [model selection](models.md#selection) |
 | `providers?` | Project connections keyed by provider type and instance ID |
 
 `*` doesn't opt into prereleases. `latest`, paths, and URLs can't serve as version ranges here. Only the explicitly selected root is checked. Ancestor configuration and `package.json` can't substitute for its `intloom.json`.
 
+## Use a Local Build {#file}
+
+From the working project, run `intloom project add ../notes/dist`. From the Loom source directory, use `intloom project add ./dist --project ../playground`. Keep the `./` prefix: a bare `dist` is a package name and may trigger a global npm install. Both commands resolve the directory from the caller and save its path relative to the real project root:
+
+```json
+{
+  "schemaVersion": "0.6",
+  "looms": {
+    "@example/notes": "file:../notes/dist"
+  }
+}
+```
+
+The directory must contain a complete build with `usage: project`, a matching package name and resolvable dependencies. A version range for that name in `package.json` still applies. `project status --json` reports `project-file` as the source. Fix a moved, damaged or incompatible build at its source or bind a new directory. Intloom never builds it, installs it or falls back to npm.
+
+Use `intloom run --package @example/notes --project . --entry read` from the working project for an operation named `read`. Each new Run checks the current build; continuations keep their original copy. Changing entries, versions or sources preserves the Store for the same real project root and package name. Check existing paths and migrations again after a change. `project remove` leaves the build and its data intact.
+
 ## Installation Resolution {#resolve}
+
+For npm sources, resolution proceeds in this order:
 
 1. Kernel prefers the package in the selected root's `node_modules`, even without `package.json`. Use your chosen package manager. A broken or incompatible installation must be repaired locally.
 2. A declaration under `package.json.dependencies` also allows Node.js lookup of hoisted dependencies. A non-version source requires the actual dependency. Development-only, peer-only and optional declarations are unsupported.

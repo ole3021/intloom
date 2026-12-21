@@ -7,9 +7,12 @@ Use `runs` to find a Run ID and `state` to inspect one run. Each command reads t
 ```sh
 intloom runs
 intloom runs --loom @intloom/meeting-notes --limit 5
+intloom runs --loom @example/notes --entry save
 intloom runs --status open --phase running --json
 intloom runs --active
 ```
+
+`runs --entry ID` filters by operation. `main` includes older single-entry Runs without a recorded ID. In `history RUN_ID --entry HISTORY_ID`, the option still selects one numeric history record.
 
 The list starts with the most recently created run. Supply a package name without its version to `--loom`. `--status` accepts `open` or `ended`. `--active` limits the list to work scheduled by the current service. An interrupted run can still be `open` while the service verifies that execution stopped, even if it isn't active.
 

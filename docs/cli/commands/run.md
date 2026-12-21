@@ -23,6 +23,17 @@ When you put the target directly after `run`, the CLI checks for a matching path
 
 Choose either a positional target or `--package`. If the diagnostic recommends [loom upgrade](loom.md#upgrade), update the installed Loom before retrying. A version that needs a shared data migration cannot start until you select it with `loom use NAME@VERSION`. Check the [source](../../guide/security.md) before running a Loom or migrating its data.
 
+## Choose an Operation {#entry}
+
+If the Loom has one entry, the CLI selects it automatically. For multiple entries, choose one in an interactive terminal or pass `--entry ID`. For example, to check a nickname in the [two-entry example](../../develop/entry.md#operations):
+
+```sh
+intloom loom info ./dist --entry check --inputs
+intloom run ./dist --entry check --field nickname=Ada --json
+```
+
+Scripts, pipes and `--json` require an explicit selection for a multi-entry package. A missing or unknown selection lists the available IDs and exits with code `2` before creating a Run. Only the selected entry executes. Use [wait](result.md#wait) with the returned ID.
+
 ## Supply Input {#input}
 
 Inspect the fields with [loom info](loom.md#inputs). Choose one of these forms:
@@ -50,4 +61,4 @@ In a terminal, the CLI can prompt for missing simple fields. A noninteractive ru
 
 `--effort LEVEL` applies to all Agents in this run. `--step-effort STEP=LEVEL` takes priority for one named step. Repeat it for different steps. `@author` uses supported author suggestions. `@service` omits the effort parameter. `none` is a literal level supported by some models.
 
-Code-only runs need no model and reject effort options. All potentially required models are checked before acceptance. For automation, specify a request ID in advance with `--request-id UUID`. See [Scripts and Exit Codes](scripts.md).
+Kernel checks the model purposes of every entry and conditional branch before acceptance, even for a Code entry in a package with Agents. An entirely Code-based package needs no model. Effort options apply only to the selected entry. Two Workflows can use the same step name. For automation, specify a request ID in advance with `--request-id UUID`. See [Scripts and Exit Codes](scripts.md).

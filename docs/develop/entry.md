@@ -40,3 +40,38 @@ Check [result](../cli/commands/result.md) for both runs. The first should return
 Meeting Notes accepts `{ prompt }` or `{ files }`. It uses a union of strict objects, with exactly one absolute path in the file branch. This rules out both missing and simultaneous sources, avoiding silent loss of material.
 
 Leave file reading to Code. Give the workspace [input descriptions](../reference/input-description.md) for a multiline editor or file picker. For the timing of validation and adaptation, see the [Entry reference](../reference/entry.md).
+
+## Offer Independent Operations {#operations}
+
+Suppose a caller wants to check a nickname without producing a greeting. Keep the greeting above and append this export to `main.ts`:
+
+```ts
+export const check = entry({
+  inputSchema,
+  exec: code({
+    fn({ nickname }: z.output<typeof inputSchema>, context) {
+      return { operation: context.entryId, nickname };
+    },
+  }),
+});
+```
+
+In `loom.yaml`, keep `schemaVersion: "0.7"` and replace `entry: ./main.ts` with:
+
+```yaml
+entries:
+  greet: ./main.ts
+  check:
+    name: Check nickname
+    entry: ./main.ts#check
+```
+
+```sh
+intloom dev check
+intloom dev build
+intloom loom info ./dist
+intloom run ./dist --entry check --field nickname=Ada --json
+intloom wait RUN_ID --json
+```
+
+Use the returned ID in the last command. Expect `{"operation":"check","nickname":"Ada"}` in `result.outcome.value`. Test `--entry greet` separately. Here both entries reuse the same schema; each can define its own. See [named entries](../reference/loom-yaml.md#entries) and [testing a project build](../cli/dev/run.md#project).
