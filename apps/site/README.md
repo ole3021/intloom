@@ -62,7 +62,7 @@ Set `INTLOOM_BROWSER_DIAGNOSTICS` to an absolute directory to capture failed pag
 When website inputs change, `CI · Verify` runs the static and browser tests against one build and uploads `dist/` as `site-dist` for same-repository PRs and `main` pushes. `Deploy · Website` uses the artifact ID from that successful run. The deployment scripts and `wrangler.jsonc` come from `main`. Configure `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the `preview` and `production` GitHub environments.
 
 - An open PR targeting `main` gets a Cloudflare Worker preview and a `Site preview` commit status after verification. Fork PRs run the tests without deploying.
-- A merged PR on the current `main` deploys to production. When the same CI run includes an npm candidate, deployment waits up to 30 minutes for the planned packages to have published GitHub Releases at that commit. Documentation-only builds can deploy independently. No website version bump is required.
+- A merged PR on the current `main` deploys to production. When the same CI run includes an npm candidate, deployment [waits for its planned releases](../../releases/README.md#ci-and-first-time-setup) at that commit. Documentation-only builds can deploy independently. No website version bump is required.
 
 After deployment, `.github/scripts/verify-site.sh` compares the served homepages, documentation, quick starts, Loom catalogs, search indexes and authoring downloads to `dist/`. Run `bash .github/scripts/verify-site.sh http://127.0.0.1:8787` from the repository root to check a local Wrangler server.
 

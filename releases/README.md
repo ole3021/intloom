@@ -38,6 +38,8 @@ On `main`, CI checks that the successful PR tested the same source tree and npm 
 
 After a merged PR passes CI on `main`, the publishers use its `npm-candidate` artifact. Only planned packages are eligible. Each package waits for its selected dependencies to finish. The OIDC upload job ends when npm accepts the archive. A separate read-only job waits for the exact version, `latest` and provenance to become visible and then installs the published package. These checks share a ten-minute retry budget for propagation delays and transient registry failures. Conflicting content, provenance or access errors fail immediately. Finally, a write-enabled job creates `<full package name>@<version>` as the Git tag and GitHub Release title and attaches the archive and manifest. [Website deployment](../apps/site/README.md#deployment) waits for these releases when the same change includes a website build. Studio publishing remains paused.
 
+When both CLI packages are scheduled, the launcher starts after the CLI's GitHub Release is complete. Each dependency check tracks the planned direct and transitive dependencies of that package. Website deployment tracks the entire plan. Each wait stops after 20 minutes without another required release or 60 minutes total. Drafts do not count. A required release pointing at a different commit fails the check immediately.
+
 ## Recover a failed release
 
 Use the original publishing run's **Re-run failed jobs** first. For one package, dispatch its publishing workflow on `main` with the successful **CI** `run_id` and the package name without a version. Restore failed dependencies first. CI retains candidates for 30 days.

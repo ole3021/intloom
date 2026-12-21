@@ -13,6 +13,7 @@ env:
 jobs:
   select:
     name: Choose deployment target
+    timeout-minutes: 65
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
@@ -43,21 +44,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ steps.target.outputs.sha }}
-        run: |
-          set -euo pipefail
-          plan="$RUNNER_TEMP/candidate/candidate.json"
-          jq -e --arg sha "$SHA" '.commit == $sha' "$plan" >/dev/null
-          planned=$(jq -c '[.packages[] | select(.publish) | "\(.name)@\(.version)"]' "$plan")
-          [[ "$planned" != '[]' ]] || exit 0
-          while true; do
-            missing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
-              jq -sr --arg sha "$SHA" --argjson planned "$planned" '
-                ($planned - [.[][] | select(.draft == false and .target_commitish == $sha) | .tag_name])[]')
-            [[ -n "$missing" ]] || break
-            echo "Waiting for: $missing"
-            if (( SECONDS >= 1800 )); then echo "Timed out waiting for the releases above." >&2; exit 1; fi
-            sleep 30
-          done
+        run: node .github/scripts/wait-for-releases.mjs "$RUNNER_TEMP/candidate" "$SHA"
   deploy:
     name: Deploy site
     needs: select
