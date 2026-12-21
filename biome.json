@@ -15,7 +15,6 @@
       "!!**/coverage",
       "!!.design-notes",
       "!!backup",
-      "!!experiments",
       "!!.agents/skills/intloom-design/assets/homepage-reference",
       "!!apps/intloom-homepage/{hero-motion.js,index.html,preview.html,site.js,styles.css}"
     ]

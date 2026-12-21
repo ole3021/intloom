@@ -1,3 +1,0 @@
-Implemented `src/engine.mjs` and `src/cli.mjs`, added engine and CLI regression tests under `tests/`, and set `feature-registry.json` to `{"modules":["runtime"]}`.
-
-All 12 tests passed on Node.js 26.13.0 using a temporary parser stub, which was removed. Integration with the independently developed parser remains unverified.

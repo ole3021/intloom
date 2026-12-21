@@ -4,10 +4,16 @@ import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { readCandidate } from "./npm-candidate.mjs";
-import { lookupRegistry } from "./npm-registry.mjs";
-import { verifyInstall } from "./verify-npm-install.mjs";
+import {
+  lookupRegistry,
+  readRegistryJson,
+  registryWaitMs,
+  waitForRegistry,
+} from "./npm-registry.mjs";
+import { pendingInstall, verifyInstall } from "./verify-npm-install.mjs";
 
 const registry = "https://registry.npmjs.org";
+const provenanceType = "https://slsa.dev/provenance/v1";
 const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" }).trim();
 
 export function assertPublished(pkg, metadata) {
@@ -47,7 +53,6 @@ export async function publishPackage(pkg, lookup, upload) {
     return;
   }
   await upload();
-  assertPublished(pkg, await lookup(name, version, version));
 }
 
 export async function checkDependencies(
@@ -87,9 +92,7 @@ export async function checkDependencies(
 }
 
 export function checkProvenance(pkg, sha, attestations) {
-  const entry = attestations.find(
-    (a) => a.predicateType === "https://slsa.dev/provenance/v1",
-  );
+  const entry = attestations.find((a) => a.predicateType === provenanceType);
   assert.ok(entry, `Missing npm provenance for ${pkg.name}`);
   const statement = JSON.parse(
     Buffer.from(entry.bundle.dsseEnvelope.payload, "base64"),
@@ -115,6 +118,75 @@ export function checkProvenance(pkg, sha, attestations) {
   assert.ok(
     statement.subject.some((s) => s.digest.sha512 === digest),
     "Provenance digest mismatch",
+  );
+}
+
+export async function verifyPublished(pkg, sha, install = verifyInstall) {
+  const { name, version } = pkg;
+  const label = `${name}@${version}`;
+  const deadline = Date.now() + registryWaitMs;
+  const published = await lookupRegistry(registry, name, version, version, {
+    deadline,
+    pending(metadata) {
+      assertPublished(pkg, metadata);
+      if (!metadata.dist.attestations?.url)
+        return "provenance URL is not visible";
+    },
+  });
+  const url = published.dist.attestations.url;
+  assert.ok(
+    typeof url === "string" &&
+      url.startsWith(`${registry}/-/npm/v1/attestations/`),
+    `Unexpected npm provenance URL for ${label}`,
+  );
+  console.log(`Registry metadata available: ${label}`);
+
+  await lookupRegistry(registry, name, "latest", undefined, {
+    deadline,
+    waitForMissing: true,
+    pending(metadata) {
+      assert.match(metadata.version, /^\d+\.\d+\.\d+$/);
+      const order = metadata.version.localeCompare(version, "en", {
+        numeric: true,
+      });
+      if (order < 0)
+        return `latest is still ${metadata.version}, expected ${version}`;
+      if (order === 0) assertPublished(pkg, metadata);
+    },
+  });
+
+  const attestations = await readRegistryJson(
+    url,
+    `${label} provenance`,
+    (metadata) => {
+      assert.ok(
+        Array.isArray(metadata?.attestations),
+        `Invalid npm provenance for ${label}`,
+      );
+      return metadata.attestations.some(
+        (entry) => entry.predicateType === provenanceType,
+      )
+        ? { value: metadata.attestations }
+        : { reason: "provenance statement is not visible" };
+    },
+    { deadline },
+  );
+  checkProvenance(pkg, sha, attestations);
+  console.log(`Verified npm provenance: ${label}`);
+
+  await waitForRegistry(
+    `${label} installation`,
+    async () => {
+      try {
+        await install(pkg, registry, { deadline });
+        return { value: undefined };
+      } catch (error) {
+        const reason = pendingInstall(error);
+        if (!reason) throw error;
+        return { reason };
+      }
+    },
+    deadline,
   );
 }
 
@@ -190,33 +262,12 @@ if (import.meta.main) {
           ],
           { stdio: "inherit" },
         );
+        console.log(`npm accepted ${name}@${version}`);
       });
       break;
-    case "verify": {
-      const published = await lookup(name, version, version);
-      assertPublished(pkg, published);
-      const latest = await lookup(name, "latest");
-      if (
-        !latest ||
-        latest.version.localeCompare(version, "en", { numeric: true }) <= 0
-      )
-        assertPublished(pkg, await lookup(name, "latest", version));
-      const url = published.dist.attestations?.url;
-      assert.ok(
-        url?.startsWith(`${registry}/-/npm/v1/attestations/`),
-        `Missing npm provenance for ${name}`,
-      );
-      const response = await fetch(url, {
-        signal: AbortSignal.timeout(30_000),
-      });
-      assert.ok(
-        response.ok,
-        `Cannot read npm provenance: HTTP ${response.status}`,
-      );
-      checkProvenance(pkg, sha, (await response.json()).attestations);
-      await verifyInstall(pkg, registry);
+    case "verify":
+      await verifyPublished(pkg, sha);
       break;
-    }
     default:
       throw new Error(`Unknown release step: ${action}`);
   }

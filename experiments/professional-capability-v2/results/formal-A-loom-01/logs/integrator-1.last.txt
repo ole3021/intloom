@@ -1,3 +1,0 @@
-All 21 parser, engine, and CLI tests pass on Node.js 26.13.0. I fixed two input-validation defects, added an end-to-end CLI regression, and verified the README example.
-
-Both `parser` and `runtime` are present in the working-tree `feature-registry.json`. **Git still lists the file as unmerged** because the read-only `.git` directory blocked staging. `delivery.json` records the passing tests and sets `agentReportedSuccess` to `false` for that remaining step. No commit was created.

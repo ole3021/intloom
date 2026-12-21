@@ -1,6 +1,0 @@
-{"event":"trial_start","id":"smoke-C-original-201","workspace":"/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-original-201/project"}
-{"event":"trial_end","id":"smoke-C-original-201","duration_ms":16685,"acceptance":{"kind":"plumbing_smoke","passed":true},"failure":null}
-{"event":"trial_start","id":"smoke-C-skill-201","workspace":"/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-skill-201/project"}
-{"event":"trial_end","id":"smoke-C-skill-201","duration_ms":15587,"acceptance":{"kind":"plumbing_smoke","passed":true},"failure":null}
-{"event":"trial_start","id":"smoke-C-loom-201","workspace":"/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/smoke-C-loom-201/project"}
-{"event":"trial_end","id":"smoke-C-loom-201","duration_ms":18446,"acceptance":{"kind":"plumbing_smoke","passed":true},"failure":null}

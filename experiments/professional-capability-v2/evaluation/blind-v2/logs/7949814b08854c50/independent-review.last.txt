@@ -1,1 +1,0 @@
-[assessment.json](./assessment.json) was written and validated. All 24 supplied functional checks passed. The review found one minor README issue: a write can return `STORE_ERROR` after the new issue is already saved, so retrying an `add` can create a duplicate. Product files were inspected read-only.

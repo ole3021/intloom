@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import timers from "node:timers/promises";
 import { lookupRegistry } from "../../.github/scripts/npm-registry.mjs";
+import { verifyPublished } from "../../.github/scripts/publish-npm.mjs";
 
 const registry = "https://registry.example";
 const name = "@intloom/loom-sdk";
@@ -85,4 +86,119 @@ test("npm visibility timeout identifies the package and permanent errors fail im
     /Timed out reading @intloom\/loom-sdk@0\.4\.0.*404/,
   );
   assert.equal(elapsed(), 600_000);
+});
+
+test("publish verification waits for metadata, provenance and a fresh install", async (t) => {
+  const elapsed = registryClock(t);
+  const origin = "https://registry.npmjs.org";
+  const sha = "a".repeat(40);
+  const digest = Buffer.from("archive");
+  const integrity = `sha512-${digest.toString("base64")}`;
+  const pkg = { name, version, group: "libraries", integrity };
+  const url = `${origin}/-/npm/v1/attestations/${encodeURIComponent(name)}@${version}`;
+  const ready = { name, version, dist: { integrity, attestations: { url } } };
+  const statement = {
+    predicate: {
+      buildDefinition: {
+        externalParameters: {
+          workflow: {
+            repository: "https://github.com/ole3021/intloom",
+            ref: "refs/heads/main",
+            path: ".github/workflows/release.yml",
+          },
+        },
+        resolvedDependencies: [{ digest: { gitCommit: sha } }],
+      },
+    },
+    subject: [{ digest: { sha512: digest.toString("hex") } }],
+  };
+  const routes = new Map([
+    [
+      `${origin}/${encodeURIComponent(name)}/${version}`,
+      [
+        new Response(null, { status: 404 }),
+        Response.json({ name, version, dist: { integrity } }),
+        Response.json(ready),
+      ],
+    ],
+    [
+      `${origin}/${encodeURIComponent(name)}/latest`,
+      [Response.json({ name, version: "0.3.0" }), Response.json(ready)],
+    ],
+    [
+      url,
+      [
+        new Response(null, { status: 404 }),
+        new DOMException("request timed out", "TimeoutError"),
+        Response.json({ attestations: [] }),
+        Response.json({
+          attestations: [
+            {
+              predicateType: "https://slsa.dev/provenance/v1",
+              bundle: {
+                dsseEnvelope: {
+                  payload: Buffer.from(JSON.stringify(statement)).toString(
+                    "base64",
+                  ),
+                },
+              },
+            },
+          ],
+        }),
+      ],
+    ],
+  ]);
+  t.mock.method(globalThis, "fetch", async (request) => {
+    const response = routes.get(request)?.shift();
+    assert.ok(response, `Unexpected request: ${request}`);
+    if (response instanceof Error) throw response;
+    return response;
+  });
+  const install = t.mock.fn(async (received, registry, { deadline }) => {
+    assert.deepEqual(received, pkg);
+    assert.equal(registry, origin);
+    assert.equal(deadline, 600_000);
+    if (install.mock.callCount() === 0)
+      throw Object.assign(new Error("Tarball is not visible"), {
+        cmd: `npm install ${name}@${version}`,
+        stderr: "npm error code E404\n",
+      });
+  });
+
+  await verifyPublished(pkg, sha, install);
+  assert.equal(install.mock.callCount(), 2);
+  assert.ok([...routes.values()].every((responses) => responses.length === 0));
+  assert.equal(elapsed(), 24_000);
+});
+
+test("post-publish verification shares a deadline and rejects content conflicts immediately", async (t) => {
+  const elapsed = registryClock(t);
+  const pkg = { name, version, integrity: "sha512-tested" };
+  const url = `https://registry.npmjs.org/-/npm/v1/attestations/${name}@${version}`;
+  const ready = {
+    name,
+    version,
+    dist: { integrity: pkg.integrity, attestations: { url } },
+  };
+  const install = t.mock.fn();
+  const request = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ name, version, dist: { integrity: "different" } }),
+  );
+  await assert.rejects(
+    verifyPublished(pkg, "a".repeat(40), install),
+    /Registry content differs/,
+  );
+  assert.equal(elapsed(), 0);
+
+  request.mock.mockImplementation(async (requestUrl) => {
+    if (requestUrl === url || elapsed() < 570_000)
+      return new Response(null, { status: 404 });
+    return Response.json(ready);
+  });
+  await assert.rejects(
+    verifyPublished(pkg, "a".repeat(40), install),
+    /provenance.*HTTP 404/,
+  );
+  assert.equal(elapsed(), 600_000);
+  assert.equal(install.mock.callCount(), 0);
 });

@@ -1,3 +1,0 @@
-The integrated StreamQL parser, engine, and CLI passed all **22 tests** on Node.js 26.13.0. I added an English README and regression tests for malformed UTF-8 input and records created in another JavaScript context.
-
-**One Git step remains.** `feature-registry.json` contains both `parser` and `runtime`, and the working tree has no conflict markers. The read-only `.git` directory blocked `git add -- feature-registry.json`, so Git still marks the file as unmerged. `delivery.json` records the passing tests and sets `agentReportedSuccess` to `false` for that reason.

@@ -7,10 +7,23 @@ import { promisify } from "node:util";
 
 const exec = promisify(execFile);
 
+export function pendingInstall(error) {
+  if (!error.cmd?.startsWith("npm install ")) return;
+  if (error.killed && error.signal === "SIGTERM")
+    return "npm install timed out";
+  const code = error.stderr?.match(/^npm (?:error|ERR!) code (\w+)/m)?.[1];
+  if (
+    /^(?:E404|ETARGET|E408|E429|E5\d\d|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN)$/.test(
+      code,
+    )
+  )
+    return `npm install ${code}`;
+}
+
 export async function verifyInstall(
   pkg,
   registry,
-  { upgradeFrom, cache } = {},
+  { upgradeFrom, cache, deadline } = {},
 ) {
   const { name, version, integrity, group } = pkg;
   const cwd = mkdtempSync(join(tmpdir(), "intloom-install-"));
@@ -42,15 +55,23 @@ export async function verifyInstall(
       "--no-fund",
       "--replace-registry-host=never",
     ];
-    const install = (ref) => exec("npm", [...flags, `${name}@${ref}`], options);
+    const install = (directory, ...packages) =>
+      exec("npm", [...flags, ...packages], {
+        ...options,
+        cwd: directory,
+        timeout:
+          deadline === undefined
+            ? options.timeout
+            : Math.max(1, Math.min(options.timeout, deadline - Date.now())),
+      });
     if (upgradeFrom) {
-      await install(upgradeFrom);
+      await install(cwd, `${name}@${upgradeFrom}`);
       assert.equal(
         read(`node_modules/${name}/package.json`).version,
         upgradeFrom,
       );
     }
-    await install(version);
+    await install(cwd, `${name}@${version}`);
     const installed =
       read("package-lock.json").packages[`node_modules/${name}`];
     assert.equal(installed.version, version);
@@ -72,7 +93,7 @@ export async function verifyInstall(
         read("greeting/package.json").dependencies[sdk],
         read("node_modules/@intloom/cli/package.json").dependencies[sdk],
       );
-      await exec("npm", flags, { ...options, cwd: join(cwd, "greeting") });
+      await install(join(cwd, "greeting"));
       assert.equal(
         read(`greeting/node_modules/${sdk}/package.json`).version,
         read("greeting/package.json").dependencies[sdk],

@@ -1,4 +1,0 @@
-2026-12-10T15:25:05.568212Z  WARN codex_skills_extension::loader::metadata: ignoring file:///Users/ole3021/.agents/skills/hallmark/agents/openai.yaml: invalid openai.yaml: dependencies: invalid type: sequence, expected struct Dependencies at line 13 column 15
-2026-12-10T15:25:07.426717Z  WARN codex_skills_extension::loader::metadata: ignoring file:///Users/ole3021/.agents/skills/hallmark/agents/openai.yaml: invalid openai.yaml: dependencies: invalid type: sequence, expected struct Dependencies at line 13 column 15
-2026-12-10T15:25:26.751171Z  WARN codex_sandboxing::violation: recorded sandbox violation: resource=filesystem backend=seatbelt reason=operation_not_permitted path=unknown
-2026-12-10T15:25:38.132807Z  WARN codex_sandboxing::violation: recorded sandbox violation: resource=filesystem backend=seatbelt reason=operation_not_permitted path=unknown

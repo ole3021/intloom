@@ -1,6 +1,0 @@
-{
-  "code": null,
-  "signal": "SIGKILL",
-  "stdout": "{\"event\":\"accepted\",\"mode\":\"start\",\"runId\":\"a8f468b8-e996-43ed-a344-a6030978b4b6\",\"driverPid\":90337,\"snapshotPath\":\"/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-B-loom-01/project/.v2-kernel.json\"}\n",
-  "stderr": ""
-}

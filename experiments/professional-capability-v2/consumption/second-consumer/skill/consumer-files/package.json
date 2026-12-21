@@ -1,7 +1,0 @@
-{
-  "name": "v2-second-consumer-skill",
-  "private": true,
-  "type": "module",
-  "dependencies": {},
-  "overrides": {}
-}

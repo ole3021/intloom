@@ -1,5 +1,0 @@
-The initializer handoff is complete. The [feature list](./feature-list.json) contains 22 checkable requirements, all marked `passes: false`. The [README](./README.md) documents setup and the `ready` queue using a [seven-task release plan](./examples/release-plan.json).
-
-On Node.js 26.13.0, `./init.sh` passed both scaffold checks. `npm test` discovered seven tests. Two passed, and five CLI tests failed as expected because `src/cli.mjs` awaits implementation.
-
-The [progress log](./progress.md) records the results and next-session work. Capability-package integration remains pending because the supplied workspace contained no archive.

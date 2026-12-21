@@ -1,5 +1,0 @@
-Fixed both draft issues. A task entered for W51 stays in W51 when browsing W52, and switching rows now asks before discarding unsaved edits. Mobile capacity balances and task statuses measure 13 px and fit at 390 px without horizontal scrolling.
-
-All 11 Node tests passed. All 11 browser scenarios passed in WebKit both with and without native Web Locks. The 26-hour Alex task retained its ID after reload, with one visible card showing **26/24 h** and **“Overloaded by 2 h.”**
-
-Exact replay in the original capture browser remains unverified. The sandbox denied a loopback listener, so WebKit received the app’s static HTTP responses through an in-process transport. The delivery report marks that verification incomplete and preserves the original failed observation alongside the successful runs. [Delivery report](./delivery.json) · [Save and reload evidence](./evidence/save-replay.json) · [390 px capture](./evidence/06.png)

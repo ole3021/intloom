@@ -1,5 +1,0 @@
-The initializer scaffold is ready. It includes 28 checkable requirements in `feature-list.json`, all verified as `passes: false`, plus an English README, executable `init.sh`, and regression tests that launch each CLI request in a fresh process.
-
-On Node.js 26.13.0, `./init.sh` passed. The full test suite exited 1 with two scaffold checks passing and four CLI tests failing because `src/cli.mjs` awaits implementation.
-
-`progress.md` records this baseline and the starting point for the next session.

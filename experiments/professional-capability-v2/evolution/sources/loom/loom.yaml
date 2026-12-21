@@ -1,7 +1,0 @@
-schemaVersion: "0.6"
-name: Parallel query-engine engineering
-description: Build and integrate a query engine with independent coding agents.
-entry: ./src/main.ts
-requireWorkDir: true
-resources:
-  - ./resources/harness

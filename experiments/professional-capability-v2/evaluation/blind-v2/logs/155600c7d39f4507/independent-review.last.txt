@@ -1,1 +1,0 @@
-Wrote and validated [assessment.json](./assessment.json). All 23 supplied functional checks passed. The assessment scores API diagnostics 4/5 and the other three dimensions 5/5. It records two minor diagnostic issues and no critical defects. Product code was neither executed nor modified.

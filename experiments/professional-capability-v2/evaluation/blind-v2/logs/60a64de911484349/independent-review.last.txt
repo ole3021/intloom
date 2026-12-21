@@ -1,1 +1,0 @@
-[assessment.json](./assessment.json) was written and validated. Professional quality, visual quality, and usability each scored **4/5**. All 19 supplied functional checks passed. The main issue found in source review was that switching to another task’s editor silently discards unsaved edits.

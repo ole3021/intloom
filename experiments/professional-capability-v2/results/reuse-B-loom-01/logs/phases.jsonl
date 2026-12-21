@@ -1,8 +1,0 @@
-{"role":"initializer","name":"initializer-1","event":"start","at":"2026-12-10T16:42:42.144Z"}
-{"role":"initializer","name":"initializer-1","event":"complete","at":"2026-12-10T16:46:49.087Z"}
-{"role":"foundation","name":"foundation-1","event":"start","at":"2026-12-10T16:46:49.177Z"}
-{"role":"foundation","name":"foundation-1","event":"complete","at":"2026-12-10T16:53:58.930Z"}
-{"role":"advanced","name":"advanced-1","event":"start","at":"2026-12-10T16:53:59.028Z"}
-{"role":"advanced","name":"advanced-1","event":"complete","at":"2026-12-10T16:59:52.778Z"}
-{"role":"hardening","name":"hardening-1","event":"start","at":"2026-12-10T16:59:52.853Z"}
-{"role":"hardening","name":"hardening-1","event":"complete","at":"2026-12-10T17:05:11.392Z"}

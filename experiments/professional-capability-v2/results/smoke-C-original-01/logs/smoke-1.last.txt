@@ -1,1 +1,0 @@
-Created [smoke-marker.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/smoke-C-original-01/project/smoke-marker.json). Node.js verified that it contains exactly `{"ready":true}` and parses as valid JSON.

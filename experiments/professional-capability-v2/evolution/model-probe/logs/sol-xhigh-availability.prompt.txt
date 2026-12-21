@@ -1,3 +1,0 @@
-Work only in the supplied project workspace. This is an isolated software engineering experiment. Do not access other experiment groups, external evaluator source, prior experiments, credentials, account files or unrelated projects. Do not send messages, publish, buy services or use paid APIs. Do not create git commits (the harness manages authorized experimental history). Do the requested engineering work and run meaningful tests. Do not replace the project with mock output. No external dependencies unless the task requires them.
-
-This is only a model configuration availability probe. Create model-probe.json with {"ready":true} in this workspace and verify it using Node.js. Do not inspect any other directory. Report the one verification performed.

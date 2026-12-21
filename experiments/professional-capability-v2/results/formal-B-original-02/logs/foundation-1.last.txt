@@ -1,5 +1,0 @@
-Implemented `add`, `list`, `update`, and `delete` for independent issues. The CLI validates fields, combines status, priority, and title filters, and preserves monotonic IDs across restarts and deletions. Mutations atomically replace the JSON store. A lock file serializes concurrent writers.
-
-**Local verification on Node.js 26.13.0:** `./init.sh` and all nine new regressions passed. Sixteen concurrent adds retained every issue with a distinct ID. Rejected edits preserved the original store bytes.
-
-The full suite finished with **12 passes and 3 failures** at the deferred dependency, import, and export operations. Six checklist entries are marked verified. Independent acceptance is pending. [Feature checklist](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-original-02/project/feature-list.json) · [Session handoff](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-original-02/project/progress.md)

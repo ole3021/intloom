@@ -1,1 +1,0 @@
-Smoke test passed. Node.js verified that [smoke-marker.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/smoke-A-skill-01/project/smoke-marker.json) contains `{"ready":true}`.

@@ -1,5 +1,0 @@
-**Acceptance withheld.** The supplied browser run showed zero tasks after creation and reload. An independent WebKit run passed creation, persistence, editing, filtering, capacity, and CSV checks. All 13 Node tests passed. The first-save discrepancy remains unresolved.
-
-The review also documents a broken header mark in both supplied layouts and a reproducible loss of unsaved edits when switching tasks.
-
-[review-0.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-C-skill-01/project/review-0.json)

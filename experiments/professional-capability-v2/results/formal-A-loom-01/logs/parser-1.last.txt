@@ -1,5 +1,0 @@
-Implemented `parse(query)` with the specified AST, grammar validation, and error codes. Updated the feature registry to `{"modules":["parser"]}`.
-
-All 7 regression tests passed on Node.js 26.13.0, along with 432 additional checks for clause combinations and trailing input.
-
-The parser treats `data` as case-sensitive and accepts only digits in `LIMIT`. Engine and CLI integration remain unverified in this parser-only workspace.

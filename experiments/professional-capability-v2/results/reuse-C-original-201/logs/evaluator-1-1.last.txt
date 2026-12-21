@@ -1,5 +1,0 @@
-Wrote [review-1.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-C-original-201/project/review-1.json). **Acceptance remains pending** because the required browser evidence for editing, filtering, CSV download and week duplication is incomplete.
-
-All 18 regression tests passed. Independent Node checks also verified filtered CSV contents and duplication into an occupied week across the ISO-year boundary.
-
-Visual quality scored **4.75/5**. The review records two minor issues. Changing an unrelated field clears an active validation error, and the mobile layout places the assignment list a full form below the overload summary. Professional and usability scores remain unassigned pending browser evidence.

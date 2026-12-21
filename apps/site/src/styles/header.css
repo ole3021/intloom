@@ -1,7 +1,6 @@
 .site-header {
   display: flex;
   height: var(--site-header-height);
-  margin-inline: var(--site-rail-width);
   border: 1px solid var(--site-color-border);
   background: var(--site-color-background);
   font: var(--site-type-control);

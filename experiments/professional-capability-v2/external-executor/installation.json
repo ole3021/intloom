@@ -1,9 +1,0 @@
-{
-  "command": "npm install --ignore-scripts --no-audit --no-fund --prefer-offline",
-  "consumer": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-external-executor-22nJmq",
-  "durationMs": 378,
-  "exitCode": 0,
-  "stdout": "\nadded 4 packages in 317ms\n",
-  "kernelDependencyRequested": false,
-  "modelCalls": 0
-}

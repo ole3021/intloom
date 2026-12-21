@@ -1,9 +1,0 @@
-{
-  "caseId": "A",
-  "workspace": "/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/reuse-A-skill-01/project",
-  "logs": "/Users/ole3021/ole3021/intloom/experiments/professional-capability-v2/results/reuse-A-skill-01/logs",
-  "model": "gpt-6.2-astra",
-  "effort": "xhigh",
-  "gitCommits": true,
-  "taskText": "Apply the StreamQL engineering capability to a new inventory-analysis project. Preserve every baseline parser, engine and CLI contract. Extend only the product CLI to accept --format csv, which selects CSV INPUT for the file supplied to --input; the query result remains a JSON array on stdout. Omitting --format must retain existing JSON input behavior and JSON value types. CSV has one header row of unique nonempty baseline-compatible identifier names and data records of the same width. Parse RFC4180-style comma-separated records: quoted cells may contain commas, doubled double-quotes, and embedded LF or CRLF newlines; accept LF or CRLF record endings and an optional final newline. Preserve cell text exactly, including leading zeros and quoted whitespace; every nonempty cell is a string, and every empty cell is null, including a quoted empty cell. Do not infer numbers or booleans. These rows use the existing query engine, so compare CSV stock/value fields against single-quoted string SQL literals and keep existing lexical ordering semantics. Malformed CSV (including unclosed quotes and mismatched row width) must exit 1 with the existing stderr error envelope and code QUERY_TYPE_ERROR. Include examples/inventory.csv with warehouse, sku, stock and note columns, meaningful CSV query examples in the English README, and regression tests covering the new input mode and unchanged JSON mode. Keep all package-consumer and capability input/output interfaces unchanged; use this task as new input to the same capability package, not as a reason to modify that package."
-}

@@ -129,7 +129,14 @@ test("publishing resumes after upload, refuses conflicting content, and preserve
   let uploads = 0;
   let stored;
   let latest = { version: "0.6.9" };
-  const lookup = (_, ref) => (ref === "latest" ? latest : stored);
+  const lookup = (_, ref, waitForVersion) => {
+    assert.equal(
+      waitForVersion,
+      undefined,
+      "The upload job must not wait for npm visibility",
+    );
+    return ref === "latest" ? latest : stored;
+  };
   const upload = () => {
     uploads++;
     stored = accepted;

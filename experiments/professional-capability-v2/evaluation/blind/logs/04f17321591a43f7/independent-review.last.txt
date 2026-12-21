@@ -1,1 +1,0 @@
-[assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-04f17321591a43f7-fFpFBZ/assessment.json) was written and validated. All 23 supplied functional checks passed. The review found one minor issue: batch validation errors omit the offending row index or field name. The product was reviewed read-only.

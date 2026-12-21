@@ -16,6 +16,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { packLoomArchive } from "../../../scripts/npm-archives.mjs";
 import { packageSources } from "../../../scripts/npm-packages.mjs";
 import {
   archiveDependencies,
@@ -218,17 +219,6 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     }
   }
 
-  function packLoom(dist) {
-    const [packed] = JSON.parse(
-      execFileSync(
-        "npm",
-        ["pack", "--json", "--ignore-scripts", "--pack-destination", scratch],
-        { ...authorOptions, cwd: dist },
-      ),
-    );
-    return packed;
-  }
-
   const builtPackages = {};
   const official = [];
   for (const name of ["events", "path", "node_modules", "favicon.ico"]) {
@@ -267,7 +257,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
   assert.equal(starterMetadata.private, true);
   for (const command of ["check", "build"])
     execFileSync(cli, [command, starter], authorOptions);
-  const starterArchive = packLoom(join(starter, "dist"));
+  const starterArchive = packLoomArchive(join(starter, "dist"), scratch, env);
   assert.ok(starterArchive.files.some((file) => file.path === "main.d.ts"));
   builtPackages[starterName] = `file:${join(scratch, starterArchive.filename)}`;
   renameSync(starter, join(author, "moved-starter"));
@@ -347,7 +337,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     assert.equal(manifest.schemaVersion, "0.6");
     assert.equal(manifest.usage, "standalone");
     if (name === "hello-loom") assert.equal(manifest.entry.kind, "code");
-    const packed = packLoom(dist);
+    const packed = packLoomArchive(dist, scratch, env);
     const files = packed.files.map(({ path }) => path);
     assert.equal(manifest.artifact.formatVersion, 1);
     assert.match(manifest.artifact.buildId, /^[a-f0-9]{64}$/);
@@ -543,7 +533,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     "project",
   );
   builtPackages[projectLoom] =
-    `file:${join(scratch, packLoom(projectDist).filename)}`;
+    `file:${join(scratch, packLoomArchive(projectDist, scratch, env).filename)}`;
 
   const runtime = join(scratch, "runtime");
   install(runtime, {

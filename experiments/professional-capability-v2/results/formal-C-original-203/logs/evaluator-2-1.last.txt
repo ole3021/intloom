@@ -1,5 +1,0 @@
-**Acceptance is pending browser evidence for editing, combined filtering, and CSV download.** All 24 regression tests passed. Independent Node checks also verified that filtering preserved weekly capacity and that CSV export included every task in the selected week.
-
-Visual quality scored **4.75/5**. I found two minor issues: faint filter outlines and an “Add the first task” action that can retain a draft from a different week without explaining its destination until after saving. Professional and usability scores remain `null` under the evidence rule.
-
-[Review report](./review-2.json)

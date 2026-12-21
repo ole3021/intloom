@@ -1,5 +1,0 @@
-LedgerIssue passed all 23 regression tests on Node.js 26.13.0, and all 26 feature requirements were verified locally. Independent acceptance remains pending.
-
-The final review found and fixed a Unicode title-search defect. Separate CLI processes verified all six actions, including malformed requests, corrupt-store preservation, dependency cycles, blocked reopening, import rollback, export/import round trips, and allocation after deletion.
-
-The [delivery report](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-B-skill-01/project/delivery.json) records the results and two limits: imports must fit in one OS argument, and the ID counter must stay within JavaScript’s safe integer range.

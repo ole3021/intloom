@@ -1,3 +1,0 @@
-Created [plan.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-skill-202/project/plan.json) for the Generator. The plan places each person’s weekly load above the filtered task list, so an overload stays visible while the user searches for work to reassign.
-
-Node.js 26 checks passed for the requested JSON structure and all 31 automation identifiers and attribute names. The acceptance checklist includes concrete capacity calculations, CSV edge cases, and edit and cancellation flows. Browser interaction evidence and screenshots remain pending until generation and evaluation.

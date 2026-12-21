@@ -1,5 +1,0 @@
-All 28 regression tests passed on Node.js 26.13.0. A separate 79-process check verified all six CLI actions, including malformed JSON, corrupt-store preservation, dependency cycles, blocked reopening, atomic rejection of invalid imports, export/import round-trips, and ID allocation after deletion.
-
-Fixed snapshot integer precision, Unicode title matching, and handling of dash-prefixed and long store filenames. All seven README examples passed.
-
-All 28 features are locally verified. Independent harness acceptance is pending. The [delivery record](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-original-02/project/delivery.json) records the test results and two operating limits. The store must fit in memory, and each request must fit in one OS command-line argument.

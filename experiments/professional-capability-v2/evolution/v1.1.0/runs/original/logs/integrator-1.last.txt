@@ -1,5 +1,0 @@
-Integrated the StreamQL parser, engine, and CLI. The README includes runnable API and CLI examples and documents how missing fields and nulls behave.
-
-All 23 tests passed under both Bun 1.4.4 and Node.js 26.13.0. A separate Node query check also passed.
-
-**One merge step remains.** `feature-registry.json` contains both `parser` and `runtime`, but the read-only `.git` directory prevented Git from staging the resolution. Git still reports the file as unmerged, so `delivery.json` records `agentReportedSuccess` as `false`.

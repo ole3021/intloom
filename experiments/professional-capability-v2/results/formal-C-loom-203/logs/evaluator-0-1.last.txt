@@ -1,9 +1,0 @@
-**Decision: corrections requested.** [review-0.json](/private/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-loom-203/project/review-0.json)
-
-All 20 project tests passed on Node 26. Independent checks identified three defects:
-
-- Opening a saved task and cancelling the edit loses an unfinished add draft.
-- Adding `1e-15` hours to Alex’s full 24-hour load leaves the overload flag false.
-- Both filter labels are clipped at 390px.
-
-Visual quality scored **4.5/5**. Professional quality and usability remain unscored because browser evidence for editing, combined filtering, and CSV download is missing. Those handlers passed the Node checks.

@@ -1,7 +1,0 @@
-LedgerIssue now rejects dependency cycles, computes `blocked` from current prerequisite statuses, and prevents reopening or deleting prerequisites when doing so would violate dependency rules.
-
-Export and import preserve the future ID counter. Import validates the entire snapshot before atomic replacement. Rejected requests preserve the previous store byte for byte.
-
-`npm test` passed all **27 tests** on Node.js 26.13.0. All nine README examples passed offline, and a 20,000-issue chain passed cycle and rollback checks.
-
-Updated `README.md`, `feature-list.json`, and `progress.md`. All **35 public checklist items** passed local verification. Independent acceptance remains unverified.

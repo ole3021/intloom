@@ -1,1 +1,0 @@
-[assessment.json](./assessment.json) is written and validated. All 23 supplied functional checks passed. The review found no critical defects. API diagnostics scored 4/5 because file-decoding errors omit the input filename. Module cohesion, README usability, and regression tests each scored 5/5. The product was inspected read-only.

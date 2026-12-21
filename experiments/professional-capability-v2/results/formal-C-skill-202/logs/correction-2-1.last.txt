@@ -1,5 +1,0 @@
-Fixed all three reported issues. Selecting the active task’s pencil now refocuses the title and preserves all five draft fields. The estimate field shows `2.5` as a valid example. Mobile capacity rows now reserve the same width for hour totals so the tracks share a right edge.
-
-All **20 regression tests passed on Node.js 26.13.0**, including the new test that reproduced the draft loss before the fix.
-
-[delivery.json](./delivery.json) records the results and pending browser evidence. Acceptance still requires parent-harness verification of the 390px layout, edit and cancel, a saved edit, combined filters with unchanged capacity, and a downloaded CSV containing a filtered-out task.

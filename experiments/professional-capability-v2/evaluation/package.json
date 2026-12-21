@@ -1,9 +1,0 @@
-{
-  "name": "professional-capability-v2-independent-evaluation",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "playwright-core": "1.65.2"
-  }
-}

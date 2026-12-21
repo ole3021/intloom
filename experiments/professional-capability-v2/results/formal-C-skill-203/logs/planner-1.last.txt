@@ -1,3 +1,0 @@
-Created [plan.json](./plan.json) as the Generator handoff. It specifies the desktop and mobile layouts, task workflows, public selectors, and acceptance scenarios that distinguish filtered task lists from whole-week capacity and CSV exports.
-
-Node.js 26 checks passed for the plan schema, all 33 public interface identifiers, capacity calculations, and text contrast against the page background. Browser interaction and screenshot evidence remain pending until generation.

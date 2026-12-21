@@ -1,5 +1,0 @@
-**Acceptance is pending browser evidence** for editing, combined filters, and CSV download. All 23 regression tests passed. Independent Node checks verified the edit and filter handlers, capacity updates, and CSV contents.
-
-Visual quality scored **4.75/5**. The review records two minor issues: faint field outlines and an estimate control that declares zero as its minimum but rejects it. Professional quality and usability remain unscored.
-
-[review-1.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-C-original-203/project/review-1.json)

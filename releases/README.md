@@ -25,14 +25,16 @@ Preparation runs `bun run verify` with fresh Turbo tasks. The rehearsal serves c
 
 ## CI and first-time setup
 
-`CI · Verify` checks branch pushes and verifies the merge result of PRs to `main`. Product changes run Linux and macOS builds, compare archive checksums, and test the Linux candidate on both platforms. Node 22.22, 24.0 and 26.0 cover libraries and CLI engine rejection. Node 26.4 and 26.13 cover complete CLI and Loom installations. Website changes also run browser tests. Experiments are outside product verification.
+`CI · Verify` checks branch pushes and fully verifies product changes in the test merge of PRs to `main`. The PR runs Linux and macOS builds, compares archive checksums, and tests the Linux candidate on both platforms. Node 22.22, 24.0 and 26.0 cover libraries and CLI engine rejection. Node 26.4 and 26.13 cover complete CLI and Loom installations. Website changes also run browser tests.
+
+On `main`, CI checks that the successful PR tested the same source tree and npm release plan. If no version is scheduled, that check is enough for the product path. For a release, CI builds fresh Linux archives from the actual `main` commit, compares their digests with the PR candidate, and rehearses installation and upgrades of the rebuilt archives. If PR evidence is missing or differs, CI runs the full product checks on `main`. Website checks still run whenever website inputs change.
 
 1. Require a PR, an up-to-date branch and **Merge checks** on `main`. Restrict the `npm` environment to `main`.
 2. For a new package, have a maintainer publish an initial placeholder under a tag such as `bootstrap`, leaving `latest` for the first release.
 3. Configure each package's [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for `ole3021/intloom`, the calling filename in the table and environment `npm`. These workflows require direct `npm publish` permission (`--allow-publish` in the npm CLI). Each new configuration must complete its first successful publish within two days or it expires.
 4. Keep the repository variable `NPM_PUBLISH_ENABLED` unset until the release has been authorized and every package is ready. Setting it to `true` enables automatic publishing and manual recovery.
 
-After a merged PR passes CI on `main`, the publishers use its `npm-candidate` artifact. Only planned packages are eligible. Each package waits for its selected dependencies to finish. The upload job requests an OIDC token. A separate job checks npm integrity, provenance metadata and installation. Finally, a write-enabled job creates `<full package name>@<version>` as the Git tag and GitHub Release title and attaches the archive and manifest. [Website deployment](../apps/site/README.md#deployment) waits for these releases when the same change includes a website build. Studio publishing remains paused.
+After a merged PR passes CI on `main`, the publishers use its `npm-candidate` artifact. Only planned packages are eligible. Each package waits for its selected dependencies to finish. The OIDC upload job ends when npm accepts the archive. A separate read-only job waits for the exact version, `latest` and provenance to become visible and then installs the published package. These checks share a ten-minute retry budget for propagation delays and transient registry failures. Conflicting content, provenance or access errors fail immediately. Finally, a write-enabled job creates `<full package name>@<version>` as the Git tag and GitHub Release title and attaches the archive and manifest. [Website deployment](../apps/site/README.md#deployment) waits for these releases when the same change includes a website build. Studio publishing remains paused.
 
 ## Recover a failed release
 

@@ -1,1 +1,0 @@
-[assessment.json](./assessment.json) was written and validated. All 23 supplied functional checks passed. API diagnostics scored 4/5 because some parser errors name only a token type. Module cohesion, README usability, and regression tests each scored 5/5. The product was reviewed without modification or execution.

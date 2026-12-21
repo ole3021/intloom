@@ -46,10 +46,84 @@ jobs:
         run: bun run release:prepare --base "$(git merge-base origin/main HEAD)" --plan-only
       - run: bun run check
       - run: bun run test
+  main-candidate:
+    name: Verify the main release candidate
+    needs: scope
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      contains(fromJSON(needs.scope.outputs.jobs), 'verify')
+    runs-on: ubuntu-24.04
+    permissions: {contents: read, actions: read, pull-requests: read}
+    env:
+      INTLOOM_ARCHIVES_DIR: .release/npm-candidate
+    outputs:
+      verified: ${{ steps.result.outputs.verified }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version-file: .node-version, package-manager-cache: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version-file: package.json}
+      - run: bun install --frozen-lockfile
+      - id: find
+        name: Find the merged PR's successful CI candidate
+        continue-on-error: true
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: node .github/scripts/pr-npm-candidate.mjs find >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        id: download
+        if: steps.find.outputs.artifact != ''
+        continue-on-error: true
+        with:
+          artifact-ids: ${{ steps.find.outputs.artifact }}
+          run-id: ${{ steps.find.outputs.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pr-candidate
+      - name: Check the tested source tree and npm release plan
+        id: plan
+        if: steps.download.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD: ${{ steps.find.outputs.head }}
+        run: node .github/scripts/pr-npm-candidate.mjs plan "$RUNNER_TEMP/pr-candidate/candidate.json" >> "$GITHUB_OUTPUT"
+      - name: Rebuild npm archives from the main commit
+        id: pack
+        if: steps.plan.outputs.publish == 'true'
+        continue-on-error: true
+        run: bun run release:prepare --base "$BASE" --pack-only
+      - name: Compare main and PR tarballs
+        id: compare
+        if: steps.pack.outcome == 'success'
+        continue-on-error: true
+        run: node .github/scripts/pr-npm-candidate.mjs compare "$RUNNER_TEMP/pr-candidate/candidate.json" "$INTLOOM_ARCHIVES_DIR/candidate.json"
+      - name: Rehearse installs from the rebuilt main archives
+        if: steps.compare.outcome == 'success'
+        run: node test/e2e/npm/rehearse-release.mjs "$INTLOOM_ARCHIVES_DIR" "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v7
+        if: steps.compare.outcome == 'success'
+        with:
+          name: npm-candidate
+          path: .release/npm-candidate
+          retention-days: 30
+          if-no-files-found: error
+      - id: result
+        if: steps.plan.outputs.publish == 'false' || steps.compare.outcome == 'success'
+        env:
+          PR_RUN: ${{ steps.find.outputs.run }}
+          RELEASE_PLANNED: ${{ steps.plan.outputs.publish }}
+        run: |
+          echo "verified=true" >> "$GITHUB_OUTPUT"
+          echo "Verified against PR CI $PR_RUN · npm release planned: $RELEASE_PLANNED" >> "$GITHUB_STEP_SUMMARY"
   verify:
     name: Verify product · ${{ matrix.os }}
-    needs: scope
-    if: contains(fromJSON(needs.scope.outputs.jobs), 'verify')
+    needs: [scope, main-candidate]
+    if: >-
+      !cancelled() && needs.scope.result == 'success' &&
+      contains(fromJSON(needs.scope.outputs.jobs), 'verify') &&
+      (needs.main-candidate.result == 'skipped' ||
+      (needs.main-candidate.result == 'success' && needs.main-candidate.outputs.verified != 'true'))
     strategy:
       fail-fast: false
       matrix:
@@ -83,6 +157,7 @@ jobs:
   rehearse:
     name: Rehearse npm installs
     needs: verify
+    if: ${{ !cancelled() && needs.verify.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -102,6 +177,7 @@ jobs:
   npm-consumers:
     name: Install CLI and Looms · ${{ matrix.os }} · Node ${{ matrix.node }}
     needs: verify
+    if: ${{ !cancelled() && needs.verify.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -122,6 +198,7 @@ jobs:
   library-consumers:
     name: Install libraries · ${{ matrix.os }}
     needs: verify
+    if: ${{ !cancelled() && needs.verify.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -177,12 +254,19 @@ jobs:
   checks:
     name: ${{ github.event_name == 'push' && github.ref != 'refs/heads/main' && 'Branch checks' || 'Merge checks' }}
     if: always()
-    needs: [scope, branch, verify, library-consumers, npm-consumers, rehearse, site]
+    needs: [scope, branch, main-candidate, verify, library-consumers, npm-consumers, rehearse, site]
     runs-on: ubuntu-24.04
     steps:
       - name: Require every selected check
         env:
+          MAIN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           RESULTS: ${{ toJSON(needs) }}
         run: |
-          jq -e '. as $jobs | .scope.result == "success" and
-            all(.scope.outputs.jobs | fromjson | .[]; $jobs[.].result == "success")' <<< "$RESULTS"
+          jq -e --arg main "$MAIN" '. as $jobs | .scope.result == "success" and (
+            (.scope.outputs.jobs | fromjson) as $selected |
+            (if $main == "true" and ($selected | index("verify")) != null then
+              ["main-candidate"] + (if $jobs["main-candidate"].outputs.verified == "true" then
+                $selected - ["verify", "library-consumers", "npm-consumers", "rehearse"]
+              else $selected end)
+            else $selected end) as $required |
+            all($required[]; $jobs[.].result == "success"))' <<< "$RESULTS"

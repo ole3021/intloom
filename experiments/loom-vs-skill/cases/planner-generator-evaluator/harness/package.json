@@ -1,7 +1,0 @@
-{
-  "type": "module",
-  "private": true,
-  "dependencies": {
-    "zod": "4.6.7"
-  }
-}

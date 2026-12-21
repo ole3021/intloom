@@ -1,1 +1,0 @@
-[assessment.json](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-v2-blind-433d41a9f98e4edb-3AgO1c/assessment.json) was written and validated. All 24 supplied functional checks passed. The review found one minor README gap: retrying an `add` after an `IO_ERROR` can duplicate an issue that was already saved. Product files were left untouched.

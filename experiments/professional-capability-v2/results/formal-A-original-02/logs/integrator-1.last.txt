@@ -1,3 +1,0 @@
-The parser, engine, and CLI work together. All **22 tests passed** on Node.js 26.13.0. I fixed input validation so malformed arrays raise `QUERY_TYPE_ERROR` without invoking getters, added end-to-end aggregate tests, and documented usage in `README.md`.
-
-One Git step remains blocked. `feature-registry.json` contains both `parser` and `runtime`, but the read-only `.git` directory prevented staging the resolution. Git still reports the file as unmerged. `delivery.json` records the passing tests and sets `agentReportedSuccess` to `false` for that reason.

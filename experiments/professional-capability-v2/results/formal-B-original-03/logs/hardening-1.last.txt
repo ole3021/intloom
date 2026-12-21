@@ -1,5 +1,0 @@
-LedgerIssue passed all **25 public feature checks** locally on Node.js 26.13.0. I fixed a Unicode search bug where querying `Σ` missed the title `ΟΣ`. The offline regression suite passed **30/30**, including the new test.
-
-A separate 46-invocation CLI check verified all six actions across three persistent stores. It confirmed malformed JSON handling, corrupt-store preservation, cycle detection, blocked reopening, byte-for-byte rollback after invalid imports, export/import round trips and ID continuity after deletion. All eight README examples also passed.
-
-The delivery report records `agentReportedSuccess: true`, the tests run and known limitations. Independent acceptance remains pending. [Delivery report](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-original-03/project/delivery.json) · [Session evidence](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/initial/formal-B-original-03/project/progress.md)

@@ -1,4 +1,0 @@
-Reading prompt from stdin...
-2026-12-10T17:59:13.422325Z  WARN codex_skills_extension::loader::metadata: ignoring file:///Users/ole3021/.agents/skills/hallmark/agents/openai.yaml: invalid openai.yaml: dependencies: invalid type: sequence, expected struct Dependencies at line 13 column 15
-2026-12-10T17:59:15.158089Z  WARN codex_skills_extension::loader::metadata: ignoring file:///Users/ole3021/.agents/skills/hallmark/agents/openai.yaml: invalid openai.yaml: dependencies: invalid type: sequence, expected struct Dependencies at line 13 column 15
-2026-12-10T18:06:41.005927Z  WARN codex_core::responses_retry: stream disconnected - retrying sampling request (1/5 in 212ms)... turn_id=01a2611c-01c8-7bf1-9fda-843b0a36b522 retries=1 max_retries=5 sampling_error=stream disconnected before completion: idle timeout waiting for websocket

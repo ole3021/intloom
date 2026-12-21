@@ -1,5 +1,0 @@
-LedgerIssue now enforces dependency cycles, blocked status, and referenced-deletion rules. Export and import preserve the next ID counter. Imports validate the entire snapshot before atomic replacement, and rejected requests leave the stored bytes unchanged.
-
-**All 22 regression tests passed offline on Node.js 26.13.0.** A separate check rejected a cycle through 16,000 issues and confirmed the next add still received `I16001`.
-
-All 26 features are marked locally verified. Independent acceptance remains pending. [Feature inventory](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-B-skill-01/project/feature-list.json) · [Session results](/var/folders/nt/kk63ngjx0ln4tkzxybbbtj100000gn/T/intloom-professional-v2/2919f13e/formal-B-skill-01/project/progress.md)

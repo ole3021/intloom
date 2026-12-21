@@ -1,5 +1,0 @@
-Created the initializer scaffold with 35 checkable requirements in [feature-list.json](./feature-list.json), all set to `passes: false`. The [README](./README.md) covers setup and all six CLI actions. The [session log](./progress.md) records the baseline and handoff.
-
-Verified on Node.js 26.13.0. `./init.sh` exited 0. `npm test` exited 1 with one checklist test passing and six CLI tests failing because `src/cli.mjs` is intentionally unimplemented.
-
-No dependencies were installed or Git commits created. Independent functional acceptance is pending.

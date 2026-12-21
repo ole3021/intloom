@@ -1,5 +1,0 @@
-Field outlines now exceed the 3:1 target, measuring **3.43:1 against the page** and **3.61:1 against the editor panel**. I also fixed the write-lock stall and verified that a rejected estimate of 0 hours can be corrected to 3.5 hours and saved on the same desk.
-
-**All 17 regression tests passed on Node.js 26.13.0.** A separate Node check confirmed that filtering to one assignment kept the team load at 34 / 60 h, included both assignments in the CSV, and copied both into an occupied `2027-W01`.
-
-Browser acceptance remains pending. [delivery.json](./delivery.json) records the remaining parent-browser checks for edit and cancel, validation recovery, filter clearing, CSV download, and year-boundary duplication.

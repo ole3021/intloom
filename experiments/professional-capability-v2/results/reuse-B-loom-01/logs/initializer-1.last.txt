@@ -1,5 +1,0 @@
-Initialized the LedgerIssue workspace with 26 checkable requirements in `feature-list.json`, all set to `passes: false`. Added the session handoff in `progress.md`, an English README, executable `init.sh`, a seven-task release fixture, and regression tests that invoke each CLI operation in a separate process.
-
-On Node.js 26.13.0, `./init.sh` passed. `npm test` ran six tests. The fixture check passed, and all five CLI tests failed because `src/cli.mjs` is pending, as intended for this initializer session.
-
-Capability-package reuse remains unverified because the tracked starter files contain no archive or consumer entry point.

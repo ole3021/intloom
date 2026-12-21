@@ -1,3 +1,0 @@
-Implemented the StreamQL engine and CLI, added 13 regression tests under `tests/`, and set `feature-registry.json` to `{"modules":["runtime"]}`.
-
-All 13 tests passed on Node.js 26.13.0 using a temporary in-memory parser fixture. Full SQL-to-CLI integration remains unverified until the independently developed parser is merged.

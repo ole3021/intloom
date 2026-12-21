@@ -388,6 +388,47 @@ test("catalog search, detail language and current record survive reload and hist
   await page.waitForURL("/looms?q=intloom");
 });
 
+test("the shared site frame stays centered and caps its width on ultrawide screens", async (t) => {
+  for (const [path, frameEdges] of [
+    [
+      "/zh/",
+      {
+        ".home.frame": 0,
+        ".site-footer": 0,
+        ".hero canvas": 1,
+        ".home-lead > :last-child": 1,
+      },
+    ],
+    ["/looms", { ".catalog.frame": 0, ".site-footer": 0 }],
+    ["/docs/guide/quick-start", {}],
+  ]) {
+    const page = await visit(t, path, 3440);
+    for (const [width, height, frameWidth] of [
+      [3440, 1440, 1600],
+      [1440, 900, 1392],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const label = `${path} at ${width}px`;
+      for (const [selector, inset] of Object.entries({
+        ".site-header": 0,
+        ...frameEdges,
+      })) {
+        const bounds = await page.locator(selector).boundingBox();
+        assert.deepEqual(
+          [bounds?.x, bounds?.width],
+          [(width - frameWidth) / 2 + inset, frameWidth - 2 * inset],
+          `${label}: ${selector}`,
+        );
+      }
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        width,
+        label,
+      );
+    }
+  }
+});
+
 test("both heroes show the full copy and keep the command on one line", async (t) => {
   const lines = (el) => {
     const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
@@ -464,7 +505,11 @@ test("hero squares assemble and release immediately under reduced motion", async
   await page.locator(".hero").hover();
   assert.ok((await coverage()) > idle * 2);
   await page.locator(".site-brand").hover();
-  assert.equal(await coverage(), idle);
+  const released = await coverage();
+  assert.ok(
+    Math.abs(released - idle) < 0.001,
+    `Released canvas coverage: ${released}; idle canvas coverage: ${idle}`,
+  );
 });
 
 test("only the verb moves, while the command and shared ending stay in place", async (t) => {

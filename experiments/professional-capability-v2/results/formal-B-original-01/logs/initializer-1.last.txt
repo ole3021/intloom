@@ -1,3 +1,0 @@
-The LedgerIssue initializer handoff is complete. [feature-list.json](./feature-list.json) contains 26 checkable requirements, all marked `passes: false`. The workspace also includes an English README, executable `init.sh`, four process-level regression tests, and a [progress log](./progress.md) for the next session.
-
-`./init.sh` passed on Node.js 26.13.0. `npm test` ran all four tests and exited 1 because `src/cli.mjs` is still pending, as intended for the initializer stage. Independent functional acceptance is pending.
