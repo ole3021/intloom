@@ -116,7 +116,10 @@ test("developer, discovery, settings and Kernel text from the installed CLI", as
       const started = call(["kernel", "start"]).result;
       assert.equal(started.status, "ready");
       assert.ok(started.instanceId);
-      const db = new DatabaseSync(join(dataDir, "system.sqlite"));
+      // Only the fixture acquiring the lock can wait for an active writer.
+      const db = new DatabaseSync(join(dataDir, "system.sqlite"), {
+        timeout: 5000,
+      });
       try {
         db.exec("BEGIN EXCLUSIVE");
         assert.deepEqual(call(["kernel", "status"]).result, started);

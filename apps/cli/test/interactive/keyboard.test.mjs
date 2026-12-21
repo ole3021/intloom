@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { setTimeout as delay } from "node:timers/promises";
 import { act, createElement } from "react";
 import { testRender } from "@opentui/react/test-utils";
 import { outcome } from "@intloom/loom-sdk";
@@ -110,8 +109,7 @@ async function render(
   async function press(...keys) {
     for (const key of keys) {
       await act(async () => {
-        if (typeof key === "number") await delay(key);
-        else if (typeof key === "object") {
+        if (typeof key === "object") {
           if (key.paste) await screen.mockInput.pasteBracketedText(key.paste);
           else screen.resize(key.width, key.height);
         } else screen.mockInput.pressKey(key);
@@ -125,6 +123,10 @@ async function render(
   return {
     press,
     frame,
+    async waitFor(condition) {
+      await act(async () => context.waitFor(condition));
+      await screen.flush();
+    },
     renderer: screen.renderer,
     async resolve(promise, data) {
       await act(async () => {
@@ -984,7 +986,7 @@ test("New Run checks both the build and its installed dependencies before prefil
 test("the workspace cancels obsolete requests and preserves live search while opening a receipt", async (context) => {
   const searches = [];
   const details = [];
-  const { press, frame } = await render(context, {
+  const { press, frame, waitFor } = await render(context, {
     listRuns: async (text, signal) => {
       searches.push({ text, signal });
       return text
@@ -1011,9 +1013,12 @@ test("the workspace cancels obsolete requests and preserves live search while op
       };
     },
   });
-  await press("/", "a", 220, "b", 220);
-  assert.equal(searches[1].signal.aborted, true);
-  assert.equal(searches[2].text, "ab");
+  await press("/", "a");
+  await waitFor(() => assert.equal(searches.at(-1)?.text, "a"));
+  const first = searches.at(-1);
+  await press("b");
+  await waitFor(() => assert.equal(searches.at(-1)?.text, "ab"));
+  assert.equal(first.signal.aborted, true);
   assert.match(frame(), /Recorded/);
   await press("RETURN", "RETURN");
   assert.deepEqual(details, [{ runId, historyId: 3 }], frame());

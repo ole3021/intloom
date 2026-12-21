@@ -15,6 +15,7 @@ import { basename, dirname, join } from "node:path";
 
 import { sealFixture } from "../artifact.mjs";
 import { archiveDependencies, root } from "../framework-archives.mjs";
+import { pollTimeouts } from "../poll.mjs";
 
 export const jsonFile = (path, value) =>
   writeFileSync(path, JSON.stringify(value));
@@ -77,13 +78,16 @@ export function consumer(t) {
     `zod@${readJson(join(tools, "node_modules/@intloom/loom-sdk/package.json")).dependencies.zod}`,
     `@types/node@${example.devDependencies["@types/node"]}`,
   ]);
-  function raw(args, { cwd = runtime, input, env: extra = {} } = {}) {
+  function raw(
+    args,
+    { cwd = runtime, input, env: extra = {}, timeout = 30_000 } = {},
+  ) {
     const proc = spawnSync(cli, args, {
       cwd,
       env: { ...env, ...extra },
       encoding: "utf8",
       input,
-      timeout: 30_000,
+      timeout,
     });
     assert.ifError(proc.error);
     assert.equal(proc.signal, null, proc.stderr);
@@ -113,9 +117,8 @@ export function consumer(t) {
       return receipt.runId;
     };
     function outcome(id, code = 0) {
-      const deadline = Date.now() + 25_000;
-      do {
-        const p = raw(args(["result", id]), { env: extra });
+      for (const timeout of pollTimeouts(25_000)) {
+        const p = raw(args(["result", id]), { env: extra, timeout });
         const read = JSON.parse(p.stdout);
         // A failed Run and a CLI failure both exit 1. Keep the diagnostic
         // without dumping the business result, its input or arbitrary details.
@@ -147,16 +150,15 @@ export function consumer(t) {
           `result ${id} · ${read.result.outcome.status.reason}`,
         );
         return read.result.outcome;
-      } while (Date.now() < deadline);
+      }
       assert.fail(`No final outcome for ${id}`);
     }
     function question(id) {
-      const deadline = Date.now() + 15_000;
-      do {
-        const { state } = call(["state", id]).result.snapshot;
+      for (const timeout of pollTimeouts(15_000)) {
+        const { state } = call(["state", id], 0, { timeout }).result.snapshot;
         if (state.questions.length) return state.questions[0].questionId;
         assert.notEqual(state.status.kind, "ended", JSON.stringify(state));
-      } while (Date.now() < deadline);
+      }
       assert.fail(`No pending question for ${id}`);
     }
     return { args, dataDir, call, submit, outcome, question };

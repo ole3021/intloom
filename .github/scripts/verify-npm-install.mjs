@@ -7,6 +7,13 @@ import { promisify } from "node:util";
 
 const exec = promisify(execFile);
 
+export function verificationTimeout(deadline) {
+  if (deadline === undefined) return 180_000;
+  const remaining = deadline - Date.now();
+  assert.ok(remaining > 0, "npm installation verification deadline expired");
+  return Math.min(180_000, remaining);
+}
+
 export function pendingInstall(error) {
   if (!error.cmd?.startsWith("npm install ")) return;
   if (error.killed && error.signal === "SIGTERM")
@@ -39,7 +46,6 @@ export async function verifyInstall(
         npm_config_prefer_offline: "true",
       }),
     },
-    timeout: 180_000,
   };
   const read = (path) => JSON.parse(readFileSync(join(cwd, path), "utf8"));
   try {
@@ -59,10 +65,7 @@ export async function verifyInstall(
       exec("npm", [...flags, ...packages], {
         ...options,
         cwd: directory,
-        timeout:
-          deadline === undefined
-            ? options.timeout
-            : Math.max(1, Math.min(options.timeout, deadline - Date.now())),
+        timeout: verificationTimeout(deadline),
       });
     if (upgradeFrom) {
       await install(cwd, `${name}@${upgradeFrom}`);
@@ -78,9 +81,13 @@ export async function verifyInstall(
     assert.equal(installed.integrity, integrity);
     assert.equal(read(`node_modules/${name}/package.json`).version, version);
     if (group === "cli") {
+      const binary = join(cwd, "node_modules/.bin/intloom");
       const cli = async (...args) =>
         (
-          await exec(join(cwd, "node_modules/.bin/intloom"), args, options)
+          await exec(binary, args, {
+            ...options,
+            timeout: verificationTimeout(deadline),
+          })
         ).stdout.trim();
       assert.equal(
         await cli("--version"),
@@ -114,13 +121,17 @@ export async function verifyInstall(
         );
         assert.equal(await cli(receipt.runId, ...data), "Hello, Ada!");
       } finally {
-        await cli("kernel", "stop", "--force", ...data);
+        // Always stop a started host, even after the verification deadline.
+        await exec(binary, ["kernel", "stop", "--force", ...data], {
+          ...options,
+          timeout: 15_000,
+        });
       }
     } else {
       await exec(
         process.execPath,
         ["--input-type=module", "-e", `await import(${JSON.stringify(name)})`],
-        options,
+        { ...options, timeout: verificationTimeout(deadline) },
       );
       if (group === "looms") {
         const manifest = read(`node_modules/${name}/loom.json`);

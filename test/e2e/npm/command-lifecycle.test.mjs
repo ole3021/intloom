@@ -897,16 +897,24 @@ test("installed command CLI lifecycle", async (t) => {
           },
         );
         const closed = once(child, "close");
-        const timeout = setTimeout(() => child.kill("SIGKILL"), 8000);
+        let reading = false;
+        let stderr = "";
+        const timeout = setTimeout(() => child.kill("SIGKILL"), 15_000);
         let output = "";
         child.stdout.setEncoding("utf8").on("data", (s) => {
           output += s;
         });
-        child.stderr.on("data", (text) => {
-          if (text.includes("reading")) child.kill(signal);
+        child.stderr.setEncoding("utf8").on("data", (text) => {
+          stderr += text;
+          if (!reading && stderr.includes("reading\n")) {
+            reading = true;
+            child.kill(signal);
+          }
         });
         try {
-          assert.deepEqual(await closed, [code, null]);
+          const exit = await closed;
+          assert.ok(reading, `stdin never resumed before ${signal}: ${stderr}`);
+          assert.deepEqual(exit, [code, null], `after ${signal}: ${stderr}`);
           assert.equal(
             JSON.parse(output).error.message,
             `Interrupted (${signal})`,

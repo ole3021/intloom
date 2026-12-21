@@ -40,8 +40,11 @@ test("a published endpoint is verified over HTTP without reading a locked databa
   const client = await acquireKernel({ dataDir });
   const lookup = { runId: randomUUID() };
   try {
-    const db = new DatabaseSync(join(dataDir, "system.sqlite"));
+    const db = new DatabaseSync(join(dataDir, "system.sqlite"), {
+      timeout: 5000,
+    });
     try {
+      db.exec("BEGIN EXCLUSIVE");
       const { record } = db.prepare("SELECT record FROM runtime_owner").get();
       const { instanceId, port } = client.info;
       assert.deepEqual(JSON.parse(await readFile(hint, "utf8")), {
@@ -50,7 +53,6 @@ test("a published endpoint is verified over HTTP without reading a locked databa
         port,
       });
       assert.equal((await stat(hint)).mode & 0o077, 0);
-      db.exec("BEGIN EXCLUSIVE");
       const prepare = t.mock.method(DatabaseSync.prototype, "prepare");
       const fetch = t.mock.method(globalThis, "fetch");
       assert.deepEqual((await probeKernel({ dataDir })).info, client.info);

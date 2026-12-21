@@ -16,6 +16,7 @@ env:
 jobs:
   scope:
     name: Detect changes
+    timeout-minutes: 5
     runs-on: ubuntu-24.04
     outputs:
       jobs: ${{ steps.scope.outputs.jobs }}
@@ -35,6 +36,7 @@ jobs:
           echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
   branch:
     name: Check branch
+    timeout-minutes: 15
     needs: scope
     if: contains(fromJSON(needs.scope.outputs.jobs), 'branch')
     runs-on: ubuntu-24.04
@@ -48,6 +50,7 @@ jobs:
       - run: bun run test
   main-candidate:
     name: Verify the main release candidate
+    timeout-minutes: 20
     needs: scope
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
@@ -118,6 +121,7 @@ jobs:
           echo "Verified against PR CI $PR_RUN · npm release planned: $RELEASE_PLANNED" >> "$GITHUB_STEP_SUMMARY"
   verify:
     name: Verify product · ${{ matrix.os }}
+    timeout-minutes: 25
     needs: [scope, main-candidate]
     if: >-
       !cancelled() && needs.scope.result == 'success' &&
@@ -156,6 +160,7 @@ jobs:
           if-no-files-found: error
   rehearse:
     name: Rehearse npm installs
+    timeout-minutes: 20
     needs: verify
     if: ${{ !cancelled() && needs.verify.result == 'success' }}
     runs-on: ubuntu-24.04
@@ -176,6 +181,7 @@ jobs:
       - run: node test/e2e/npm/rehearse-release.mjs "$RUNNER_TEMP/candidate" "$GITHUB_SHA"
   npm-consumers:
     name: Install CLI and Looms · ${{ matrix.os }} · Node ${{ matrix.node }}
+    timeout-minutes: 20
     needs: verify
     if: ${{ !cancelled() && needs.verify.result == 'success' }}
     strategy:
@@ -197,6 +203,7 @@ jobs:
           INTLOOM_REQUIRE_ARCHIVES: "1"
   library-consumers:
     name: Install libraries · ${{ matrix.os }}
+    timeout-minutes: 15
     needs: verify
     if: ${{ !cancelled() && needs.verify.result == 'success' }}
     strategy:
@@ -226,6 +233,7 @@ jobs:
         run: node test/e2e/npm/library-consumers.mjs
   site:
     name: Verify website and browser
+    timeout-minutes: 12
     needs: scope
     if: contains(fromJSON(needs.scope.outputs.jobs), 'site')
     runs-on: ubuntu-24.04
@@ -240,11 +248,12 @@ jobs:
       - run: node --test test/engineering/authoring-docs.test.mjs
       - run: bun run --cwd apps/site typecheck
       - run: bun run --cwd apps/site test
+      - run: bun run --cwd apps/site playwright-core install --only-shell chromium
       - name: Run browser tests against the same build
         working-directory: apps/site
         env:
           INTLOOM_BROWSER_DIAGNOSTICS: ${{ runner.temp }}/browser-diagnostics
-        run: CHROMIUM_EXECUTABLE_PATH="$(command -v google-chrome)" node --test test/browser/*.test.mjs
+        run: node --test test/browser/*.test.mjs
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -262,21 +271,18 @@ jobs:
           overwrite: true
           retention-days: 30
   checks:
+    timeout-minutes: 5
     name: ${{ github.event_name == 'push' && github.ref != 'refs/heads/main' && 'Branch checks' || 'Merge checks' }}
     if: always()
     needs: [scope, branch, main-candidate, verify, library-consumers, npm-consumers, rehearse, site]
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version-file: .node-version, package-manager-cache: false}
       - name: Require every selected check
         env:
           MAIN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           RESULTS: ${{ toJSON(needs) }}
-        run: |
-          jq -e --arg main "$MAIN" '. as $jobs | .scope.result == "success" and (
-            (.scope.outputs.jobs | fromjson) as $selected |
-            (if $main == "true" and ($selected | index("verify")) != null then
-              ["main-candidate"] + (if $jobs["main-candidate"].outputs.verified == "true" then
-                $selected - ["verify", "library-consumers", "npm-consumers", "rehearse"]
-              else $selected end)
-            else $selected end) as $required |
-            all($required[]; $jobs[.].result == "success"))' <<< "$RESULTS"
+        run: node .github/scripts/ci-scope.mjs --check
