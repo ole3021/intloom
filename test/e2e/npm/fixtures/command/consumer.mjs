@@ -1,6 +1,6 @@
 // biome-ignore-all lint/suspicious/noUndeclaredEnvVars: Runs independently against packaged CLI archives.
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -15,19 +15,12 @@ import { basename, dirname, join } from "node:path";
 
 import { sealFixture } from "../artifact.mjs";
 import { archiveDependencies, root } from "../framework-archives.mjs";
+import { npm } from "../npm.mjs";
 import { pollTimeouts } from "../poll.mjs";
 
 export const jsonFile = (path, value) =>
   writeFileSync(path, JSON.stringify(value));
 export const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
-export function npm(cwd, env, args) {
-  return execFileSync("npm", [...args, "--ignore-scripts"], {
-    cwd,
-    env,
-    encoding: "utf8",
-    timeout: 120_000,
-  });
-}
 export function consumer(t) {
   const scratch = realpathSync(
     mkdtempSync(join(tmpdir(), "intloom-consumer-")),

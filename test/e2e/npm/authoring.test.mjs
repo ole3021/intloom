@@ -26,6 +26,7 @@ import {
 import { verifyCliRuns } from "./fixtures/cli-runs.mjs";
 import { verifyCliRecovery } from "./fixtures/cli-recovery.mjs";
 import { verifyCliPackages } from "./fixtures/cli-packages.mjs";
+import { npm } from "./fixtures/npm.mjs";
 
 test("the 0.6 framework archives independently run the Loom examples and an installed project Loom", async (t) => {
   const scratch = mkdtempSync(join(tmpdir(), "intloom-authoring-"));
@@ -55,17 +56,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
         overrides,
       }),
     );
-    execFileSync(
-      "npm",
-      [
-        "install",
-        "--ignore-scripts",
-        "--no-audit",
-        "--no-fund",
-        "--engine-strict",
-      ],
-      { cwd, env },
-    );
+    npm(cwd, env, ["install", "--no-audit", "--no-fund", "--engine-strict"]);
   }
 
   const tools = join(scratch, "tools");
@@ -80,6 +71,15 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
       "@intloom/loom-sdk": dependencies["@intloom/loom-sdk"],
     },
   );
+  const require = createRequire(
+    join(tools, "node_modules/@intloom/compiler/dist/index.js"),
+  );
+  const tsc = join(
+    dirname(require.resolve("typescript/package.json")),
+    "bin/tsc",
+  );
+  // TypeScript ships the native compiler as an optional platform package.
+  execFileSync(process.execPath, [tsc, "--version"], { cwd: tools, env });
   const lock = JSON.parse(
     readFileSync(join(tools, "package-lock.json"), "utf8"),
   );
@@ -574,13 +574,6 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
       },
       files: typeFixtures,
     }),
-  );
-  const require = createRequire(
-    join(tools, "node_modules/@intloom/compiler/dist/index.js"),
-  );
-  const tsc = join(
-    dirname(require.resolve("typescript/package.json")),
-    "bin/tsc",
   );
   const runtimeOptions = { cwd: runtime, env, encoding: "utf8" };
   execFileSync(process.execPath, [tsc, "-p", "tsconfig.json"], runtimeOptions);
