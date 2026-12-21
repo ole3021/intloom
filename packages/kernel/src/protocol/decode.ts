@@ -87,6 +87,7 @@ const schemas = {
   startRun: receipt,
   receipt: z.union([missing, receipt.extend({ status: found })]),
   retryFinalization: runId,
+  pause: runId,
   previewResume: resumePreviewSchema,
   resume: runId,
   state: z.union([missing, z.strictObject({ status: found, snapshot })]),

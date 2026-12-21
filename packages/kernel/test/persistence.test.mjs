@@ -1,4 +1,4 @@
-import { downgradeToV13 } from "./fixtures/legacy-data.mjs";
+import { downgradeToV13, downgradeToV14 } from "./fixtures/legacy-data.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, rename } from "node:fs/promises";
 import { join } from "node:path";
@@ -10,6 +10,34 @@ import { mergeRunStateUpdate } from "../dist/index.js";
 import { fixture } from "./fixtures/data.mjs";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
+
+test("upgrading schema 14 preserves Run, answers, history, receipts and EXEs", async (t) => {
+  const { kernel, dataDir, start } = await runtimeFixture(t, {
+    source: `export default {kind:"code",async fn(_,ctx){return (await ctx.user.ask({mode:"text",question:"Name?"})).value}}`,
+  });
+  const { runId, requestId } = await start();
+  const { data } = await interaction(kernel, runId);
+  await kernel.submitAnswer(data.questionId, {
+    status: "answered",
+    value: "Ada",
+  });
+  await kernel.waitRun(runId);
+  const run = await kernel.getRun(runId);
+  const history = await kernel.listHistory(runId);
+  await kernel.stop();
+  const db = new DatabaseSync(join(dataDir, "system.sqlite"));
+  downgradeToV14(db);
+  db.close();
+  const next = await startServer({ dataDir });
+  try {
+    assert.equal(await next.receipt(requestId), runId);
+    assert.deepEqual(await next.getRun(runId), run);
+    assert.deepEqual(await next.listHistory(runId), history);
+    await assertHistoryRebuild(next, runId);
+  } finally {
+    await next.stop();
+  }
+});
 
 test("Run phase and event roll back together if an event write fails", {
   timeout: 20_000,

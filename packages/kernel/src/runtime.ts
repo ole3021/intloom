@@ -38,6 +38,7 @@ import type { AgentAdapter } from "./executions/contracts.ts";
 import type { RunResult } from "./runs/result.ts";
 import {
   RunInterruptedError,
+  type PauseReason,
   type RunRecord,
   type StartRunInput,
 } from "./runs/contracts.ts";
@@ -77,6 +78,7 @@ export interface KernelServer
     },
   ): Promise<void>;
   submitAnswer(questionId: string, answer: unknown): Promise<SubmissionResult>;
+  pauseRun(runId: string): Promise<void>;
   cancelRun(runId: string, reason?: string): Promise<void>;
   /**
    * Test helper for awaiting the finalized Run result.
@@ -191,6 +193,28 @@ export async function openRuntime(
     return promise;
   }
 
+  async function requestPause(runId: string, pause: PauseReason) {
+    ensureOpen();
+    const run = runs.require(runId);
+    if (run.phase === "paused") {
+      if (pause.type === "user" && run.pause?.type === "upgrade")
+        runs.update(runId, { type: "phase", data: { phase: "paused", pause } });
+      return;
+    }
+    const lifecycle = active.get(runId);
+    if (
+      !lifecycle ||
+      run.phase === "cancelling" ||
+      run.phase === "finalizing" ||
+      run.workflow?.next === null
+    )
+      throw new LoomError("validation", "This Run cannot be paused");
+    lifecycle.pause(pause);
+    await lifecycle.done;
+    if (runs.require(runId).phase !== "paused")
+      throw new LoomError("validation", "This Run was not paused");
+  }
+
   function requestCancellation(runId: string, reason?: string) {
     ensureOpen();
     if (reason !== undefined) z.string().trim().min(1).parse(reason);
@@ -200,6 +224,16 @@ export async function openRuntime(
     if (run.interruption) throw new RunInterruptedError(run);
     if (run.phase === "finalizing") return "finalizing";
     if (run.phase === "cancelling") return "already-requested";
+    if (run.phase === "paused") {
+      runs.update(
+        runId,
+        { type: "phase", data: { phase: "cancelling" } },
+        undefined,
+        { cancellationReason: reason ?? "Run cancelled" },
+      );
+      void recovery.settleInterruptedRun(runs.require(runId)).catch(() => {});
+      return "requested";
+    }
     const lifecycle = active.get(runId);
     if (!lifecycle) throw new Error("Run has no active scheduling operation");
     lifecycle.cancel(reason);
@@ -273,6 +307,7 @@ export async function openRuntime(
       return runs.receipt(z.uuid().parse(requestId));
     },
     resumeRun: recovery.resumeRun,
+    pauseRun: (runId) => requestPause(runId, { type: "user" }),
     async submitAnswer(questionId, answer) {
       ensureOpen();
       const found = runs.findQuestion(z.uuid().parse(questionId));
@@ -291,10 +326,14 @@ export async function openRuntime(
       ensureOpen();
       const run = runs.require(runId);
       if (run.result) return run.result;
+      const pending = finalizing.get(runId);
+      if (pending) return pending;
       if (run.interruption) throw new RunInterruptedError(run);
       const lifecycle = active.get(runId);
       if (!lifecycle) throw new Error("Run has no active scheduling operation");
-      return lifecycle.done;
+      const result = await lifecycle.done;
+      if (!result) throw new LoomError("validation", "Workflow is suspended");
+      return result;
     },
     finalizeInterruptedRun: recovery.finalizeInterruptedRun,
     retryFinalization: recovery.retryFinalization,
@@ -303,8 +342,9 @@ export async function openRuntime(
         recovery.stop();
         shutdown.abort();
         builds.close();
-        for (const lifecycle of active.values())
-          lifecycle.cancel("Kernel runtime closed");
+        for (const [id, lifecycle] of active)
+          if (runs.require(id).phase !== "pausing")
+            lifecycle.cancel("Kernel runtime closed");
         await Promise.allSettled(starting);
         const results = await Promise.allSettled(
           [...active.values()]
@@ -362,6 +402,7 @@ export async function openRuntime(
     hasRun: runs.exists,
     findQuestion: runs.findQuestion,
     requestCancellation,
+    requestPause,
     listActiveRuns(options?: Parameters<KernelServer["listRuns"]>[0]) {
       const scan = runs.scan(options, {
         instanceId: owner.id,

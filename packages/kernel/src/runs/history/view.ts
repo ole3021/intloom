@@ -145,7 +145,11 @@ type HistoryFact =
       status: ToolCallEntry["data"]["call"]["status"];
     }
   | { type: "created"; entryKind: RunRecord["entryKind"] }
-  | { type: "phase" | "interrupted"; phase: RunRecord["phase"] }
+  | {
+      type: "phase" | "interrupted";
+      phase: RunRecord["phase"];
+      pause?: RunRecord["pause"];
+    }
   | { type: "exe"; exeId: string; action: "created" | "completed" }
   | {
       type: "question";
@@ -241,7 +245,7 @@ function fact(detail: HistoryEntry): HistoryFact {
     case "created":
       return { type, entryKind: data.entryKind } as const;
     case "phase":
-      return { type, phase: data.phase } as const;
+      return { type, ...data } as const;
     case "exe":
       return {
         type,

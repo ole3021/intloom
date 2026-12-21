@@ -258,6 +258,7 @@ export function runRecords(
           name === undefined ? undefined : stepAttempt(runId, name);
         const material: HistoryMaterial = {
           createdExe: exe,
+          ...(name && { retainStepInput: true }),
           ...(run.entryKind !== "workflow" && { entryExeId: exe.exeId }),
           ...(paths && { inputResources: paths }),
         };
@@ -336,36 +337,55 @@ export function runRecords(
       runId: string,
       owner: RuntimeOwner,
       reasoningEffort?: RunRecord["reasoningEffort"],
+      executionSettings?: RunRecord["executionSettings"],
     ) {
       const record = transaction(database, () => {
         const run = queries.require(runId);
         const { result, workflow } = run;
+        const paused = run.phase === "paused";
         if (
           run.entryKind !== "workflow" ||
-          run.phase !== "finished" ||
-          result?.execution.status !== "failed" ||
-          !workflow?.next
+          workflow?.next === null ||
+          (!paused &&
+            (run.phase !== "finished" ||
+              result?.execution.status !== "failed" ||
+              !workflow))
         )
           throw new Error("This Run has no failed Workflow Step to continue");
-        const from = workflow.current ?? workflow.previous;
+        const from = paused
+          ? workflow?.next
+          : (workflow?.current ?? workflow?.previous);
         const attempt =
           from === undefined ? undefined : stepAttempt(runId, from);
         const at = new Date().toISOString();
-        const material = { owner, ...(reasoningEffort && { reasoningEffort }) };
+        const material = {
+          owner,
+          ...(reasoningEffort && { reasoningEffort }),
+          ...(executionSettings && { executionSettings }),
+        };
         const event = { type: "phase", data: { phase: "preparing" } } as const;
         const historyId = append(
           runId,
           event,
           at,
-          {
-            continuation: {
-              reason: run.interruption ? "interruption" : "failure",
-              ...(from !== undefined && {
-                from: { name: from, ...(attempt !== undefined && { attempt }) },
-              }),
-              target: workflow.next,
-            },
-          },
+          workflow?.next
+            ? {
+                continuation: {
+                  reason: paused
+                    ? "pause"
+                    : run.interruption
+                      ? "interruption"
+                      : "failure",
+                  ...(from !== undefined && {
+                    from: {
+                      name: from,
+                      ...(attempt !== undefined && { attempt }),
+                    },
+                  }),
+                  target: workflow.next,
+                },
+              }
+            : undefined,
           material,
         );
         database
@@ -507,11 +527,13 @@ export function runRecords(
     },
     ...runtimeOwnership(database, () => {
       const rows = database
-        .prepare("SELECT record FROM runs WHERE phase != 'finished'")
+        .prepare(
+          "SELECT record FROM runs WHERE phase NOT IN ('finished','paused')",
+        )
         .all();
       return rows.map((row) => {
         const run = JSON.parse(row.record as string) as RunRecord;
-        if (run.interruption) return run.runId;
+        if (run.interruption || run.phase === "pausing") return run.runId;
         const interruption = {
           detectedAt: new Date().toISOString(),
           phase: run.phase,

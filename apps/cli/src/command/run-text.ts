@@ -26,6 +26,8 @@ const reasons = {
 export const phaseLabels: Record<RunPhase, string> = {
   preparing: m.preparing,
   running: m.running,
+  pausing: m.pausing,
+  paused: m.paused,
   cancelling: m.cancelling,
   finalizing: m.finalizing,
   finished: m.finished,

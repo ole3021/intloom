@@ -517,7 +517,7 @@ function RunDetail({
               "  " +
               timeline.length +
               "  ·  " +
-              (historyId === undefined ? t.follow : t.paused) +
+              (historyId === undefined ? t.follow : t.followPaused) +
               "  " +
               filter +
               (query ? `  / ${query}` : "")}

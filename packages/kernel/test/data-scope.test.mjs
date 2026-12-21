@@ -24,7 +24,7 @@ test("Kernel owns its Store handles and rejects newer system schemas", async (t)
   await assert.rejects(getStore(loom), /closed/);
   assert.equal(await independent.get("shared"), true);
   const database = new DatabaseSync(join(dataDir, "system.sqlite"));
-  database.exec("PRAGMA user_version = 15");
+  database.exec("PRAGMA user_version = 16");
   database.close();
-  await assert.rejects(openKernelData({ dataDir }), /schema version: 15/);
+  await assert.rejects(openKernelData({ dataDir }), /schema version: 16/);
 });

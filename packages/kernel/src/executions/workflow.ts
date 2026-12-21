@@ -1,4 +1,7 @@
-import { workflowStepResultSchema } from "@intloom/loom-sdk/framework";
+import {
+  workflowStepResultSchema,
+  type JsonValue,
+} from "@intloom/loom-sdk/framework";
 import { fromErrorData, LoomError } from "../errors.ts";
 import { workflowProgressSchema } from "../runs/contracts.ts";
 import { execAgent, type WorkerBindings } from "./agent/call.ts";
@@ -48,14 +51,16 @@ export async function callWorkflow(
     const input = await observeBoundary(peer, "entry.input.schema", () =>
       parseBoundary(prepared.inputSchema, binding.input, "input"),
     );
-    const validated = await validateBoundaryData(peer, input, "input");
+    const validated = await peer.request<JsonValue>(
+      "workflow.input",
+      await validateBoundaryData(peer, input, "input"),
+    );
     const firstInput = binding.fromEntryInput
       ? await transformEntryInput(binding.fromEntryInput, validated, peer)
       : undefined;
     signal.throwIfAborted();
     progress = workflowProgressSchema.parse(
       await peer.request("workflow.prepare", {
-        input,
         first: nodes[0]?.name,
         ...(firstInput === undefined ? {} : { firstInput }),
       }),
@@ -91,31 +96,35 @@ export async function callWorkflow(
     const transform = node.input?.transform as
       | ((value: unknown, step: typeof view) => unknown)
       | undefined;
-    const supplied = transform
-      ? await observeBoundary(peer, "step.input.transform", async () => {
-          try {
-            return await transform(before, view);
-          } catch (cause) {
-            throw new LoomError(
-              "execution",
-              `Step '${name}' input.transform failed`,
-              {
-                cause,
-                details: { step: name, stage: "step.input.transform" },
-              },
-            );
-          }
-        })
-      : before;
+    const supplied =
+      progress.stepInput !== undefined
+        ? progress.stepInput
+        : transform
+          ? await observeBoundary(peer, "step.input.transform", async () => {
+              try {
+                return await transform(before, view);
+              } catch (cause) {
+                throw new LoomError(
+                  "execution",
+                  `Step '${name}' input.transform failed`,
+                  {
+                    cause,
+                    details: { step: name, stage: "step.input.transform" },
+                  },
+                );
+              }
+            })
+          : before;
     const definition = node.exec;
     const inputSchema =
       node.input?.schema ??
       (definition.kind === "code" ? definition.inputSchema : undefined);
-    const parsed = inputSchema
-      ? await observeBoundary(peer, "step.input.schema", () =>
-          parseBoundary(inputSchema, supplied, "input"),
-        )
-      : supplied;
+    const parsed =
+      inputSchema && progress.stepInput === undefined
+        ? await observeBoundary(peer, "step.input.schema", () =>
+            parseBoundary(inputSchema, supplied, "input"),
+          )
+        : supplied;
     await validateBoundaryData(peer, parsed, "input");
     signal.throwIfAborted();
     let completion: ExecResult;

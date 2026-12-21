@@ -100,6 +100,13 @@ export const runIndexSchema = `
     WHERE json_extract(record, '$.type')='agent-receipt';
 `;
 
+export const continuationSchema = `
+  CREATE INDEX open_runs ON runs(phase) WHERE phase <> 'finished';
+  CREATE INDEX accepted_answers
+    ON run_events(run_id, json_extract(record,'$.data.questionId'), sequence)
+    WHERE json_extract(record,'$.type')='answer' AND json_extract(record,'$.data.result.status')='accepted';
+`;
+
 export const systemSchema = `
   ${executionSchema}
   ${runSchema}
@@ -108,4 +115,5 @@ export const systemSchema = `
   ${serverSchema}
   ${processTrackingSchema}
   ${runIndexSchema}
+  ${continuationSchema}
 `;

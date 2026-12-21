@@ -77,6 +77,7 @@ const operationSchema = z.enum([
   "history.boundary",
   "exe.complete",
   "workflow.prepare",
+  "workflow.input",
   "step.start",
   "step.commit",
   "agent.generate",

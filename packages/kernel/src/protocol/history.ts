@@ -16,6 +16,7 @@ import {
 import {
   authorizationAnswerSchema,
   boundaryFactSchema,
+  pauseReasonSchema,
   runPhaseSchema,
   startRunSchema,
 } from "../runs/contracts.ts";
@@ -70,7 +71,7 @@ const link = {
   exeId: id.optional(),
   continuation: z
     .strictObject({
-      reason: z.enum(["failure", "interruption"]),
+      reason: z.enum(["failure", "interruption", "pause"]),
       target: text,
       from: z
         .strictObject({ name: text, attempt: position.optional() })
@@ -78,7 +79,7 @@ const link = {
     })
     .optional(),
 };
-const phase = { phase: runPhaseSchema };
+const phase = { phase: runPhaseSchema, pause: pauseReasonSchema.optional() };
 const exe = { exeId: id, action: z.enum(["created", "completed"]) };
 const processFact = {
   process: z.strictObject({

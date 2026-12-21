@@ -102,6 +102,7 @@ export interface KernelOperations {
     Missing | ({ status: "found"; requestId: string } & RunId)
   >;
   retryFinalization: Call<RunId, RunId>;
+  pause: Call<RunId, RunId>;
   state: Call<RunId, Missing | { status: "found"; snapshot: RunStateSnapshot }>;
   result: Call<RunId, RunOutcomeRead>;
   locateRunFile: Call<RunId & { readonly path: string }, RunFileLocation>;

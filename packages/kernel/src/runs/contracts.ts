@@ -27,7 +27,7 @@ import {
 } from "../installations/contracts.ts";
 import type { RunFile, RunResult } from "./result.ts";
 import type { RunStatus } from "../protocol/status.ts";
-import type { WorkDirectoryChoice } from "../settings.ts";
+import type { EffectiveModels, WorkDirectoryChoice } from "../settings.ts";
 import type { AgentFacts, ExeResult } from "../executions/contracts.ts";
 import { loomErrorDataSchema } from "../errors.ts";
 
@@ -35,11 +35,18 @@ export const runIdSchema = z.uuid();
 export const runPhaseSchema = z.enum([
   "preparing",
   "running",
+  "pausing",
+  "paused",
   "cancelling",
   "finalizing",
   "finished",
 ]);
 export type RunPhase = z.infer<typeof runPhaseSchema>;
+export const pauseReasonSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("user") }),
+  z.strictObject({ type: z.literal("upgrade"), upgradeId: z.uuid() }),
+]);
+export type PauseReason = z.infer<typeof pauseReasonSchema>;
 export const environmentSchema = z.record(
   z
     .string()
@@ -67,6 +74,10 @@ export type StartRunInput = Omit<z.infer<typeof startRunSchema>, "input"> & {
 };
 
 export const workflowProgressSchema = z.strictObject({
+  stepInput: z
+    .json()
+    .transform((value): JsonValue => value)
+    .optional(),
   firstInput: z.json().optional(),
   input: z.json().transform((value): JsonValue => value),
   next: z.string().nullable(),
@@ -143,12 +154,18 @@ export interface RunProcess {
 }
 export interface RunRecord {
   readonly reasoningEffort?: RunEffort;
+  readonly executionSettings?: {
+    readonly models: EffectiveModels;
+    readonly environmentNames: readonly string[];
+  };
+  readonly pause?: PauseReason;
   readonly runId: string;
   readonly loom: LoomBinding;
   readonly displayName?: string;
   readonly workDirSource?: Exclude<WorkDirectoryChoice["source"], "required">;
   readonly input: JsonValue;
   readonly inputResources?: InputResources;
+  readonly boundInput?: JsonValue;
   readonly entryKind: DefinitionKind;
   readonly declaredOutputs?: NonNullable<CompiledLoom["output"]>;
   readonly workDir: string;
@@ -198,6 +215,7 @@ export interface RunSummary
     | "displayName"
     | "entryKind"
     | "phase"
+    | "pause"
     | "createdAt"
     | "updatedAt"
   > {
@@ -214,7 +232,10 @@ export const runQuerySchema = pageOptionsSchema.extend({
 });
 export type RunEventInput =
   | { readonly type: "created"; readonly data: RunRecord }
-  | { readonly type: "phase"; readonly data: { readonly phase: RunPhase } }
+  | {
+      readonly type: "phase";
+      readonly data: { readonly phase: RunPhase; readonly pause?: PauseReason };
+    }
   | {
       readonly type: "exe";
       readonly data: {
@@ -280,7 +301,7 @@ export interface HistoryLinks<Attempt = number> {
   readonly attempt?: Attempt;
   readonly cancellationReason?: string;
   readonly continuation?: {
-    readonly reason: "failure" | "interruption";
+    readonly reason: "failure" | "interruption" | "pause";
     readonly from?: { readonly name: string; readonly attempt?: number };
     readonly target: string;
   };

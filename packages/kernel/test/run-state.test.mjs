@@ -341,7 +341,7 @@ test("file deliveries replay from format 12 cursors with full lists or individua
       (await host.call("result", { runId })).outcome.files,
       lists[3],
     );
-    assert.equal(db.prepare("PRAGMA user_version").get().user_version, 14);
+    assert.equal(db.prepare("PRAGMA user_version").get().user_version, 15);
     const compact = db
       .prepare(`SELECT change FROM run_state_updates
       WHERE run_id=? AND json_type(change,'$.file') IS NOT NULL ORDER BY revision`)

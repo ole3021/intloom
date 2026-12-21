@@ -23,6 +23,8 @@ export const interactive = {
   finalizing: "收尾中",
   cancelling: "取消中",
   preparing: "准备中",
+  pausing: "暂停中",
+  paused: "已暂停",
   finished: "已结束",
   failed: "失败",
   ended: "已结束",
@@ -337,7 +339,7 @@ export const interactive = {
   envKey: "e 环境变量名",
   tab: "Tab 下一块",
   follow: "跟随最新",
-  paused: "已暂停跟随",
+  followPaused: "已暂停跟随",
   detailHelp:
     "Tab 或 ] 向前轮转，[ 返回上一块。Esc 逐层返回，离开页面不终止执行。",
   filterHistory: "t 筛选事件",

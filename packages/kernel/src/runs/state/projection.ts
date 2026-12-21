@@ -53,6 +53,7 @@ function stateFields(run: RunRecord): Omit<RunStateFields, "status"> {
   const { workflow, result } = run;
   return {
     phase: run.phase,
+    ...(run.pause && { pause: run.pause }),
     updatedAt: run.updatedAt,
     ...(result && {
       elapsedMs: Date.parse(run.updatedAt) - Date.parse(run.createdAt),
@@ -131,6 +132,7 @@ export function recordStateChange(
       "conclusion",
       "outputStatus",
       "interruption",
+      "pause",
     ] as const)
       if (key in previous && !(key in current)) removed.push(key);
   }

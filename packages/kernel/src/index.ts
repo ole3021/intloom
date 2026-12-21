@@ -49,6 +49,7 @@ export type {
   RunSummary,
   RunHit,
   RunPhase,
+  PauseReason,
   RunQuery,
   Question,
   AuthorizationRequest,

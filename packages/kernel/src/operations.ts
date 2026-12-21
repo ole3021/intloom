@@ -136,6 +136,11 @@ export function applicationOperations(
       if (!kernel.hasRun(runId)) return { status: "not-found" };
       return { status: kernel.requestCancellation(runId) };
     },
+    async pause(input) {
+      const { runId } = z.strictObject({ runId: z.uuid() }).parse(input);
+      await kernel.pauseRun(runId);
+      return { runId };
+    },
     previewResume: (input) =>
       kernel.previewResume(resumeSelection.parse(input)),
     async resume(input) {

@@ -123,6 +123,7 @@ export function runQueries(database: DatabaseSync, dataDir: string) {
       const candidates = (after: number | undefined, size: number) =>
         database
           .prepare(`SELECT position, run_id, phase, json_extract(record,'$.loom') AS loom,
+          json_extract(record,'$.pause') AS pause,
           ${text ? `${fullRecord} AS record,` : ""} json_extract(record,'$.displayName') AS displayName,
           json_extract(record,'$.entryKind') AS entryKind,json_extract(record,'$.createdAt') AS createdAt,
           json_extract(record,'$.updatedAt') AS updatedAt,json_extract(record,'$.result.execution.status') AS conclusion
@@ -165,6 +166,7 @@ export function runQueries(database: DatabaseSync, dataDir: string) {
           ...(hits && { hits }),
           entryKind: row.entryKind as RunRecord["entryKind"],
           phase: row.phase as RunRecord["phase"],
+          ...(row.pause && { pause: JSON.parse(String(row.pause)) }),
           createdAt: row.createdAt as string,
           updatedAt: row.updatedAt as string,
           status: runStatus(

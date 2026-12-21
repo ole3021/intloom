@@ -72,6 +72,7 @@ export function createAdmissions({
     definition: LoomArtifact["definition"],
     effort?: RunEffort,
     execute = false,
+    recorded?: RunRecord["executionSettings"],
   ) {
     const { requiredModels } = definition;
     const resolved = await resolveSettings(
@@ -81,6 +82,7 @@ export function createAdmissions({
       modelOverrides,
       execute ? requiredModels : undefined,
       true,
+      recorded?.models,
     );
     return {
       ...resolved,
@@ -163,6 +165,7 @@ export function createAdmissions({
     installation: ReturnType<typeof npmPackages.watchBinding>,
     effort?: RunEffort,
     nextStep?: string,
+    recorded?: RunRecord["executionSettings"],
   ) {
     installation.check();
     const definition = bound.manifest.artifact.definition;
@@ -177,7 +180,13 @@ export function createAdmissions({
           details: { step: nextStep },
         },
       );
-    const settings = await settingsFor(loom, definition, effort, true);
+    const settings = await settingsFor(
+      loom,
+      definition,
+      effort,
+      true,
+      recorded,
+    );
     if (settings.missingModels.length)
       throw missingModelsError(settings.missingModels);
     const invalid = settings.effortPlan.filter((row) => row.issue);
@@ -278,6 +287,12 @@ export function createAdmissions({
       input,
       ...(inputResources === undefined ? {} : { inputResources }),
       entryKind,
+      ...(entryKind === "workflow" && {
+        executionSettings: {
+          models: settings.effectiveModels,
+          environmentNames: Object.keys(env ?? {}),
+        },
+      }),
       ...(bound.manifest.artifact.definition.toEntryOutput && {
         entryOutput: "pending" as const,
       }),
@@ -378,10 +393,10 @@ export function createAdmissions({
     const run = runs.require(runId);
     if (
       run.entryKind !== "workflow" ||
-      !run.workflow?.next ||
+      (run.phase !== "paused" && !run.workflow?.next) ||
       (run.phase === "finished"
         ? run.result?.execution.status !== "failed"
-        : !run.interruption) ||
+        : run.phase !== "paused" && !run.interruption) ||
       (run.interruption && runs.cancellationReason(run) !== undefined)
     )
       throw new LoomError(
@@ -395,6 +410,8 @@ export function createAdmissions({
       run.loom,
       bound.manifest.artifact.definition,
       effort ?? undefined,
+      false,
+      run.phase === "paused" ? run.executionSettings : undefined,
     );
     return {
       ...(effort && { reasoningEffort: effort }),

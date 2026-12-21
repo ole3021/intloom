@@ -1,7 +1,7 @@
 import type { AgentFacts, ExeResult } from "../executions/contracts.ts";
 import type { DefinitionKind } from "@intloom/loom-sdk/framework";
 import type { LoomBinding } from "../installations/contracts.ts";
-import type { Question, RunPhase } from "../runs/contracts.ts";
+import type { PauseReason, Question, RunPhase } from "../runs/contracts.ts";
 import type { HistorySummary } from "../runs/history/view.ts";
 import { withRunFile, type RunFile, type RunOutcome } from "./outcome.ts";
 import type { RunStatus } from "./status.ts";
@@ -17,6 +17,7 @@ export interface ExeState {
 
 export interface RunStateFields {
   readonly phase: RunPhase;
+  readonly pause?: PauseReason;
   readonly updatedAt: string;
   readonly questions: readonly Question[];
   readonly files: readonly RunFile[];
@@ -80,6 +81,7 @@ export interface RunStateChange {
     | "conclusion"
     | "outputStatus"
     | "interruption"
+    | "pause"
   )[];
   readonly exe?: ExeState;
   readonly file?: RunFile;

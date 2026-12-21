@@ -8,7 +8,11 @@ import {
   localLoomBindingSchema,
   npmLoomBindingSchema,
 } from "../installations/contracts.ts";
-import { pendingQuestionSchema, runPhaseSchema } from "../runs/contracts.ts";
+import {
+  pauseReasonSchema,
+  pendingQuestionSchema,
+  runPhaseSchema,
+} from "../runs/contracts.ts";
 import { runFileSchema } from "./outcome.ts";
 import { runStatusSchema } from "./status.ts";
 
@@ -81,6 +85,7 @@ export const summary = z.strictObject({
   ...runIdentity,
   updatedAt: text,
   phase: runPhaseSchema,
+  pause: pauseReasonSchema.optional(),
   status: runStatusSchema,
   conclusion: conclusion.optional(),
   hits: hit.array().optional(),
@@ -97,6 +102,7 @@ const exeState = z.strictObject({
 const tokens = z.strictObject({ known: count, reportedBy: count }).optional();
 const stateFields = z.strictObject({
   phase: runPhaseSchema,
+  pause: pauseReasonSchema.optional(),
   updatedAt: text,
   status: runStatusSchema,
   workflow: z
@@ -146,6 +152,7 @@ export const update = z.strictObject({
         "conclusion",
         "outputStatus",
         "interruption",
+        "pause",
       ]),
     ),
     exe: exeState.optional(),

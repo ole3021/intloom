@@ -13,11 +13,14 @@ export interface HistoryMaterial {
   readonly stepValue?: WorkflowProgress["steps"][string];
   readonly owner?: RunRecord["owner"];
   readonly reasoningEffort?: RunRecord["reasoningEffort"];
+  readonly executionSettings?: RunRecord["executionSettings"];
   readonly entryExeId?: string;
   readonly entryOutput?: RunRecord["entryOutput"];
   readonly inputResources?: RunRecord["inputResources"];
+  readonly boundInput?: RunRecord["boundInput"];
   readonly cleanupFailures?: RunRecord["cleanupFailures"];
   readonly createdExe?: ExeRecord;
+  readonly retainStepInput?: boolean;
   readonly completion?: ExeCompletion;
 }
 
@@ -48,24 +51,45 @@ export function projectRun(
     case "created":
       return data;
     case "phase": {
-      if (material.owner && before.workflow) {
-        const { current: _current, ...workflow } = before.workflow;
+      if (material.owner) {
         delete record.reasoningEffort;
         delete record.result;
         delete record.interruption;
+        delete record.pause;
+        if (record.workflow) {
+          record.workflow = { ...record.workflow };
+          delete record.workflow.current;
+        }
         return {
           ...record,
           owner: material.owner,
+          ...(material.executionSettings && {
+            executionSettings: material.executionSettings,
+          }),
           ...(material.reasoningEffort && {
             reasoningEffort: material.reasoningEffort,
           }),
           phase: data.phase,
-          workflow,
         };
       }
+      if (data.phase === "paused") {
+        record.processes = [];
+        if (material.cleanupFailures)
+          record.cleanupFailures = material.cleanupFailures;
+        if (record.workflow) {
+          record.workflow = { ...record.workflow };
+          delete record.workflow.current;
+        }
+      }
+      if (data.phase === "cancelling") delete record.pause;
+      if (material.prepared) delete record.boundInput;
       return {
         ...record,
         phase: data.phase,
+        ...(data.pause && { pause: data.pause }),
+        ...(material.boundInput !== undefined && {
+          boundInput: material.boundInput,
+        }),
         ...(material.entryOutput && { entryOutput: material.entryOutput }),
         ...(material.prepared && {
           workflow: { ...material.prepared, steps: {} },
@@ -134,6 +158,14 @@ export function projectRun(
     case "exe":
       return {
         ...record,
+        ...(material.retainStepInput &&
+          before.workflow &&
+          material.createdExe?.input !== undefined && {
+            workflow: {
+              ...before.workflow,
+              stepInput: material.createdExe.input,
+            },
+          }),
         ...(material.entryExeId && {
           entryExeId: material.entryExeId,
         }),

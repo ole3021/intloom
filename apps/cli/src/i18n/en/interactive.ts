@@ -23,6 +23,8 @@ export const interactive = {
   finalizing: "Finishing",
   cancelling: "Cancelling",
   preparing: "Preparing",
+  pausing: "Pausing",
+  paused: "Paused",
   finished: "Finished",
   failed: "Failed",
   ended: "Ended",
@@ -344,7 +346,7 @@ export const interactive = {
   envKey: "e Variable names",
   tab: "Tab Next area",
   follow: "Following latest",
-  paused: "Paused",
+  followPaused: "Follow paused",
   detailHelp:
     "Tab or ] moves forward, [ moves back. Esc leaves a view without stopping the Run.",
   filterHistory: "t Filter events",
