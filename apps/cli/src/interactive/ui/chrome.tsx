@@ -152,6 +152,40 @@ export function useSingleKey(handle: (key: KeyEvent) => void) {
 
 export const OpenPalette = createContext<(() => void) | null>(null);
 
+export function KeyHints({
+  hints,
+  gap = 2,
+}: {
+  hints: readonly string[];
+  gap?: number;
+}) {
+  return (
+    <box
+      height={1}
+      flexBasis={0}
+      flexGrow={1}
+      minWidth={0}
+      flexDirection="row"
+      flexWrap="wrap"
+      columnGap={gap}
+      overflow="hidden"
+      alignContent="flex-start"
+    >
+      {hints.map((hint, index) => (
+        <text
+          key={hint}
+          height={1}
+          flexShrink={0}
+          wrapMode="none"
+          fg={index === 0 ? color.ink : color.muted}
+        >
+          {hint}
+        </text>
+      ))}
+    </box>
+  );
+}
+
 export function Footer({
   hints,
   navigationEnabled = true,
@@ -180,32 +214,7 @@ export function Footer({
       flexDirection="row"
       columnGap={gap}
     >
-      <box
-        height={1}
-        width={0}
-        flexGrow={1}
-        flexShrink={1}
-        minWidth={0}
-        flexDirection="row"
-        flexWrap="wrap"
-        columnGap={gap}
-        overflow="hidden"
-        alignContent="flex-start"
-      >
-        {hints
-          .filter((hint) => hint !== t.more)
-          .map((hint, index) => (
-            <text
-              key={hint}
-              height={1}
-              flexShrink={0}
-              wrapMode="none"
-              fg={index === 0 ? color.ink : color.muted}
-            >
-              {hint}
-            </text>
-          ))}
-      </box>
+      <KeyHints hints={hints.filter((hint) => hint !== t.more)} gap={gap} />
       {hints.includes(t.more) && <Line fg={color.muted}>{t.more}</Line>}
       <text height={1} flexShrink={0} wrapMode="none" fg={color.muted}>
         <span fg={color.rule}>│ </span>

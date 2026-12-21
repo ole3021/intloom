@@ -11,6 +11,7 @@ import {
   color,
   Field,
   Footer,
+  KeyHints,
   Line,
   Menu,
   useSingleKey,
@@ -825,7 +826,7 @@ function RunDetail({
                           status(state)),
                   )}
                 </Line>
-                <Line fg={color.muted}>{controls.join(" · ")}</Line>
+                <KeyHints hints={controls} />
               </>
             )}
           </box>

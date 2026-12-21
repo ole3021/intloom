@@ -1038,7 +1038,12 @@ test("Workflow controls keep paused Runs open and require confirmation to give u
     frame(),
   );
   assert.ok(frame().includes(t.userPause), frame());
-  await press("r", "y");
+  await press({ width: 46, height: 24 });
+  for (const hint of [t.resumeKey, t.cancelKey, t.more])
+    assert.ok(frame().includes(hint), frame());
+  assert.ok(!frame().includes(t.rerunKey), frame());
+  assert.ok((await press(".")).includes(t.rerunKey), frame());
+  await press("ESCAPE", "r", "y");
   assert.ok(frame().includes(t.abandonKey), frame());
   await press("b", "n");
   assert.deepEqual(calls, [
