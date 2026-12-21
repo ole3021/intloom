@@ -14,8 +14,6 @@ import { collectResources } from "./resources/collect.ts";
 import type { SourcePackage } from "./project/source.ts";
 export interface SourceAnalysis extends Inspection {
   fileOperations: Awaited<ReturnType<typeof fileOperations>>;
-  entryKind: NonNullable<Inspection["entryKind"]>;
-  definition: NonNullable<Inspection["definition"]>;
   modules: string[];
   sourceFiles: Map<string, string>;
   resources: string[];
@@ -26,7 +24,7 @@ export async function analyzeSource(
   project: SourcePackage,
   scratch: string,
 ): Promise<{ analysis: SourceAnalysis } | { issues: CompilerIssue[] }> {
-  const { entry, agent, fromEntryInput, root } = project;
+  const { entries, agent, root } = project;
   const diagnostics: CompilerIssue[] = [];
   const stage = join(scratch, "package");
   await mkdir(stage);
@@ -68,7 +66,20 @@ export async function analyzeSource(
     copied,
   );
   if (diagnostics.length) return { issues: diagnostics };
-  const metadata = createPackage(project, entry);
+  const metadata = createPackage(project);
+  if (project.manifest.entries) {
+    const facade = Object.entries(entries)
+      .map(
+        ([id, { entry }]) =>
+          `export { ${entry.export} as ${id} } from ${JSON.stringify(entry.module)};\n`,
+      )
+      .join("");
+    const target = metadata.exports["."];
+    for (const path of [target.import, target.types])
+      await writeFile(join(stage, path), facade, { flag: "wx" });
+    modules.push(join(stage, target.import));
+    sourceFiles.set(join(stage, target.import), join(root, "loom.yaml"));
+  }
   await writeFile(
     join(stage, "package.json"),
     `${JSON.stringify(metadata, null, 2)}\n`,
@@ -90,9 +101,9 @@ export async function analyzeSource(
   if (!publicTypes) return { issues: diagnostics };
   const initialFiles = await inventory(stage);
   const inspected = await inspect(stage, scratch, modules, {
-    entry,
+    entries,
+    named: !!project.manifest.entries,
     agent,
-    fromEntryInput,
     migrations: project.migrations,
   });
   for (const item of inspected.diagnostics)
@@ -101,33 +112,38 @@ export async function analyzeSource(
         ? { ...item, file: sourceFiles.get(item.file) ?? item.file }
         : item,
     );
-  if (!inspected.entryKind || !inspected.definition || diagnostics.length)
-    return { issues: diagnostics };
-  if (
-    project.manifest.schemaVersion === "0.6" &&
-    requiresFormat2(inspected.definition)
-  )
-    return {
-      issues: [
-        {
-          code: "UNSUPPORTED_SCHEMA_FEATURE",
-          file: "loom.yaml",
-          path: ["schemaVersion"],
-          message:
-            "Workflow ask Steps and the Agent askUser tool require schemaVersion 0.7",
-        },
-      ],
-    };
-  if (inspected.inputSchemaOwner) {
-    await publicTypes.checkInputSchema(inspected.inputSchemaOwner);
-    if (diagnostics.length) return { issues: diagnostics };
+  if (diagnostics.length) return { issues: diagnostics };
+  for (const [id, info] of Object.entries(inspected.entries)) {
+    if (
+      project.manifest.schemaVersion === "0.6" &&
+      requiresFormat2(info.definition)
+    )
+      diagnostics.push({
+        code: "UNSUPPORTED_SCHEMA_FEATURE",
+        file: "loom.yaml",
+        path: ["schemaVersion"],
+        message:
+          "Workflow ask Steps and the Agent askUser tool require schemaVersion 0.7",
+      });
+    if (
+      project.manifest.entries &&
+      info.entryKind !== "code" &&
+      Object.keys(entries[id]?.output ?? {}).length
+    )
+      diagnostics.push({
+        code: "INVALID_DECLARATION",
+        file: "loom.yaml",
+        path: ["entries", id, "output"],
+        message: "Static output declarations require a Code entry",
+      });
   }
+  if (diagnostics.length) return { issues: diagnostics };
+  await publicTypes.checkInputSchemas(inspected.entries);
+  if (diagnostics.length) return { issues: diagnostics };
   return {
     analysis: {
       ...inspected,
       fileOperations: await fileOperations(modules),
-      entryKind: inspected.entryKind,
-      definition: inspected.definition,
       modules,
       sourceFiles,
       copied,

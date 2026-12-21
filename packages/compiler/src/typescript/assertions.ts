@@ -1,13 +1,11 @@
 import { relative } from "node:path";
 import type { ResolvedReference } from "../project/resolve.ts";
+import type { SourcePackage } from "../project/source.ts";
 
 export function entryAssertions(
   sdk: string,
   scratch: string,
-  entry: ResolvedReference,
-  agent: ResolvedReference | undefined,
-  fromEntryInput: ResolvedReference | undefined,
-  migrations: Readonly<Record<string, ResolvedReference>>,
+  { entries, manifest, agent, migrations }: SourcePackage,
 ) {
   const sourceImport = (ref: ResolvedReference) =>
     JSON.stringify(relative(scratch, ref.source).replaceAll("\\", "/"));
@@ -22,24 +20,30 @@ export function entryAssertions(
       );
     }
   }
-  addAssertion(
-    "entry",
-    `import * as entryModule from ${sourceImport(entry)};`,
-    `const entry = entryModule[${JSON.stringify(entry.export)}];`,
-    "type PublicInput = typeof entryModule extends { inputSchema: infer S extends SDK.LoomSchema } ? SDK.LoomSchemaOutput<S> : never;",
-  );
-  if (fromEntryInput)
+  for (const [i, [id, { entry, fromEntryInput }]] of Object.entries(
+    entries,
+  ).entries()) {
+    const field = manifest.entries ? ["entries", id] : ["entry"];
     addAssertion(
-      "fromEntryInput",
-      `import * as adapter from ${sourceImport(fromEntryInput)};`,
-      `const transform = adapter[${JSON.stringify(fromEntryInput.export)}] satisfies (this: void, ...args: never[]) => unknown;`,
-      "const checked: SDK.CheckedEntry<typeof entry, PublicInput, typeof transform> = entry; void checked;",
+      field,
+      `import * as mod${i} from ${sourceImport(entry)};`,
+      `const entry${i} = mod${i}[${JSON.stringify(entry.export)}];`,
+      `type Input${i} = typeof mod${i} extends { inputSchema: infer S extends SDK.LoomSchema } ? SDK.LoomSchemaOutput<S> : never;`,
     );
-  else
+    const adapterField = manifest.entries
+      ? [...field, "fromEntryInput"]
+      : ["fromEntryInput"];
+    if (fromEntryInput)
+      addAssertion(
+        adapterField,
+        `import * as adapter${i} from ${sourceImport(fromEntryInput)};`,
+        `const transform${i} = adapter${i}[${JSON.stringify(fromEntryInput.export)}] satisfies (this: void, ...args: never[]) => unknown;`,
+      );
     addAssertion(
-      "entry",
-      "const checked: SDK.CheckedEntry<typeof entry, PublicInput> = entry; void checked;",
+      fromEntryInput ? adapterField : field,
+      `const checked${i}: SDK.CheckedEntry<typeof entry${i}, Input${i}${fromEntryInput ? `, typeof transform${i}` : ""}> = entry${i}; void checked${i};`,
     );
+  }
   if (agent)
     addAssertion(
       "agent",

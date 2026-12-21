@@ -11,6 +11,7 @@ import { enableNodeTypes, fixture } from "./fixtures/project.ts";
 async function compiled(root: string) {
   const result = await build(root);
   assert.equal(result.built, true, JSON.stringify(result));
+  assert.ok("entry" in result.loomJson);
   return result.loomJson;
 }
 

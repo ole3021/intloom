@@ -10,10 +10,10 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@intloom/loom-sdk": "0.7.1"
+    "@intloom/loom-sdk": "0.7.2"
   },
   "devDependencies": {
-    "@intloom/cli": "0.7.1",
+    "@intloom/cli": "0.7.2",
     "@types/node": "26.6.6"
   }
 }

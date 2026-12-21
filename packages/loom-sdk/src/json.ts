@@ -6,11 +6,13 @@ export type JsonValue =
   | readonly JsonValue[]
   | { readonly [key: string]: JsonValue };
 
-export type ReadonlyData<T> = T extends (...args: never[]) => unknown
+export type ReadonlyData<T> = [T, JsonValue] extends [JsonValue, T]
   ? T
-  : T extends object
-    ? { readonly [K in keyof T]: ReadonlyData<T[K]> }
-    : T;
+  : T extends (...args: never[]) => unknown
+    ? T
+    : T extends object
+      ? { readonly [K in keyof T]: ReadonlyData<T[K]> }
+      : T;
 
 export type JsonData<T> = T extends JsonValue
   ? T

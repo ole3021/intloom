@@ -233,6 +233,33 @@ test("source references select local TypeScript implementations", () => {
   }
 });
 
+test("named entries require a nonempty 0.7 map and own their adapters and outputs", () => {
+  const base = { name: "Notes", schemaVersion: "0.7" };
+  const entries = {
+    add: "./main.ts#add",
+    inspect: { name: "Inspect notes", entry: "./inspect.ts" },
+  };
+  const parsed = loomManifestSchema.parse({ ...base, entries });
+  assert.equal(parsed.entries.add, entries.add);
+  assert.deepEqual(parsed.entries.inspect.output, {});
+  for (const fields of [
+    {},
+    { entries: {} },
+    { entries, schemaVersion: "0.6" },
+    { entries, entry: "./main.ts" },
+    { entries, fromEntryInput: "./transform.ts" },
+    { entries, output: { file: { type: "file", path: "test.txt" } } },
+    { entries: { "bad-name": "./main.ts" } },
+    { entries: { default: "./main.ts" } },
+    { entries: { bad: { entry: "./main.ts", name: " " } } },
+  ])
+    assert.equal(
+      loomManifestSchema.safeParse({ ...base, ...fields }).success,
+      false,
+      JSON.stringify(fields),
+    );
+});
+
 test("author declarations normalize defaults while preserving missing and empty inputs", () => {
   assert.deepEqual(loomManifestSchema.parse(manifest).output, {});
   assert.equal(loomManifestSchema.parse(manifest).usage, "standalone");

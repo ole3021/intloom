@@ -28,6 +28,7 @@ test("Workflow questions and the Agent ask tool belong to Format 2; checking nev
   );
   const result = await build(root);
   assert.ok(result.built, JSON.stringify(result));
+  assert.ok("entry" in result.loomJson);
   assert.equal(result.loomJson.artifact.formatVersion, 2);
   assert.equal(result.loomJson.artifact.definition.steps?.[0]?.kind, "ask");
   assert.equal(result.loomJson.tools?.steps?.plan?.[0]?.name, "askUser");

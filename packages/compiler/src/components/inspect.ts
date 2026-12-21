@@ -5,12 +5,13 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   type CompiledExport,
-  type CompiledLoom,
+  type CompiledEntry,
   type LoomArtifact,
   type LoomSchema,
   describeDefinition,
   displayIssues,
   compiledLoomSchema,
+  compiledEntries,
   type DefinitionKind,
   packageIdentitySchema,
   migrationSchema,
@@ -21,13 +22,17 @@ import {
 
 export type InputSchemaOwner = "module" | "entry" | "exec";
 
-export interface Inspection {
-  readonly definition?: LoomArtifact["definition"];
+export interface EntryInspection {
+  readonly definition: LoomArtifact["definition"];
   readonly fromEntryInput?: CompiledExport;
-  readonly entryKind?: DefinitionKind;
-  readonly inputSchema?: NonNullable<CompiledLoom["inputSchema"]>;
+  readonly entryKind: DefinitionKind;
+  readonly inputSchema?: NonNullable<CompiledEntry["inputSchema"]>;
   readonly inputSchemaOwner?: InputSchemaOwner;
-  readonly tools?: NonNullable<CompiledLoom["tools"]>;
+  readonly tools?: NonNullable<CompiledEntry["tools"]>;
+}
+
+export interface Inspection {
+  readonly entries: Record<string, EntryInspection>;
   readonly skillGroups: readonly {
     readonly file: string;
     readonly paths: readonly string[];
@@ -37,9 +42,14 @@ export interface Inspection {
 
 export type InspectionRequest =
   | {
-      readonly entry: CompiledExport;
+      readonly named: boolean;
+      readonly entries: Readonly<
+        Record<
+          string,
+          { entry: CompiledExport; fromEntryInput?: CompiledExport | undefined }
+        >
+      >;
       readonly agent: CompiledExport | undefined;
-      readonly fromEntryInput: CompiledExport | undefined;
       readonly migrations: Readonly<Record<string, CompiledExport>>;
     }
   | "final";
@@ -50,6 +60,7 @@ export async function inspectModules(
   request: InspectionRequest,
 ): Promise<Inspection> {
   const diagnostics: CompilerIssue[] = [];
+  const entries: Record<string, EntryInspection> = Object.create(null);
   const skillGroups: { file: string; paths: readonly string[] }[] = [];
   const seen = new Set<unknown>();
   const exports = new Map<string, Record<string, unknown>>();
@@ -77,9 +88,12 @@ export async function inspectModules(
     ])
       await access(join(stage, resource));
   }
-  const references = compiled ?? request;
+  const expected = compiled && compiledEntries(compiled);
+  const references =
+    compiled && expected
+      ? { ...compiled, entries: expected, named: "entries" in compiled }
+      : request;
   if (references === "final") throw new Error("Missing compiled manifest");
-  const { entry } = references;
 
   for (const file of modules) {
     try {
@@ -94,7 +108,7 @@ export async function inspectModules(
       });
     }
   }
-  if (diagnostics.length) return { skillGroups, diagnostics };
+  if (diagnostics.length) return { entries, skillGroups, diagnostics };
   for (const [version, reference] of Object.entries(
     references.migrations ?? {},
   )) {
@@ -140,12 +154,6 @@ export async function inspectModules(
     return result;
   }
 
-  const entryFile = join(stage, entry.module);
-  const loaded = inspectDefinition(
-    entryFile,
-    entry.export,
-    compiled?.entry.kind,
-  );
   if (references.agent) {
     const file = join(stage, references.agent.module);
     const answer = inspectDefinition(file, references.agent.export, "agent");
@@ -160,70 +168,98 @@ export async function inspectModules(
           });
     }
   }
-  const entryNamespace = exports.get(entryFile) ?? {};
-  const target = { module: entry.module, export: entry.export };
-  let inputSchema: Inspection["inputSchema"];
-  let inputSchemaOwner: InputSchemaOwner | undefined;
-  let schema: LoomSchema | undefined;
-  if (loaded?.entry?.inputSchema) {
-    schema = loaded.entry.inputSchema;
-    inputSchema = target;
-    // The SDK reader lifts a wrapped Workflow's schema onto the normalized entry.
-    inputSchemaOwner =
-      loaded.kind === "workflow" && loaded.value.inputSchema ? "exec" : "entry";
-  } else if (loaded?.kind === "workflow" && loaded.value.inputSchema) {
-    schema = loaded.value.inputSchema;
-    inputSchema = { ...target, property: "inputSchema" };
-    inputSchemaOwner = "entry";
+  for (const [id, { entry, fromEntryInput }] of Object.entries(
+    references.entries,
+  )) {
+    const start = diagnostics.length;
+    const inspected = inspectEntry(
+      entry,
+      fromEntryInput,
+      expected?.[id]?.entry.kind,
+    );
+    if (inspected) entries[id] = inspected;
+    if (references.named)
+      for (const item of diagnostics.splice(start))
+        diagnostics.push({
+          ...item,
+          path: ["entries", id, ...(item.path ?? [])],
+        });
   }
-  const workflowSchemaAlias =
-    loaded?.kind === "workflow" &&
-    !loaded.entry &&
-    schema &&
-    entryNamespace.inputSchema === schema;
-  if (
-    Object.hasOwn(entryNamespace, "inputSchema") &&
-    entry.export !== "inputSchema" &&
-    !workflowSchemaAlias
-  ) {
-    if (loaded?.entry || loaded?.kind === "workflow")
-      diagnostics.push({
-        code: "CONFLICTING_ENTRY",
-        file: entryFile,
-        path: ["inputSchema"],
-        message: "Declare the public input schema once on the entry",
-      });
-    else {
-      inputSchema = { module: entry.module, export: "inputSchema" };
-      inputSchemaOwner = "module";
-      const result = readSchema(entryNamespace, inputSchema.export);
-      if (result.ok) schema = result.value;
-      else
-        diagnostics.push(
-          ...result.issues.map((item) => ({ ...item, file: entryFile })),
-        );
+  return { entries, skillGroups, diagnostics };
+
+  function inspectEntry(
+    entry: CompiledExport,
+    adapter: CompiledExport | undefined,
+    kind: DefinitionKind | undefined,
+  ): EntryInspection | undefined {
+    const entryFile = join(stage, entry.module);
+    const loaded = inspectDefinition(entryFile, entry.export, kind);
+    if (!loaded) return;
+    const entryNamespace = exports.get(entryFile) ?? {};
+    const target = { module: entry.module, export: entry.export };
+    let inputSchema: EntryInspection["inputSchema"];
+    let inputSchemaOwner: InputSchemaOwner | undefined;
+    let schema: LoomSchema | undefined;
+    if (loaded.entry?.inputSchema) {
+      schema = loaded.entry.inputSchema;
+      inputSchema = target;
+      // The SDK reader lifts a wrapped Workflow's schema onto the normalized entry.
+      inputSchemaOwner =
+        loaded.kind === "workflow" && loaded.value.inputSchema
+          ? "exec"
+          : "entry";
+    } else if (loaded.kind === "workflow" && loaded.value.inputSchema) {
+      schema = loaded.value.inputSchema;
+      inputSchema = { ...target, property: "inputSchema" };
+      inputSchemaOwner = "entry";
     }
-  }
-  let fromEntryInput: CompiledExport | undefined;
-  if (loaded?.entry) {
-    if (!compiled && references.fromEntryInput)
-      diagnostics.push({
-        code: "CONFLICTING_ENTRY",
-        file: "loom.yaml",
-        path: ["fromEntryInput"],
-        message: "Declare the adapter on the entry",
-      });
-    if (loaded.entry.fromEntryInput) fromEntryInput = target;
-  } else if (references.fromEntryInput) {
-    const { module, export: name } = references.fromEntryInput;
-    const file = join(stage, module);
-    const result = readEntryTransform(exports.get(file) ?? {}, name);
-    if (result.ok) fromEntryInput = { module, export: name };
-    else diagnostics.push(...result.issues.map((item) => ({ ...item, file })));
-  }
-  const description =
-    loaded &&
-    describeDefinition(loaded, schema, (path) =>
+    const workflowSchemaAlias =
+      loaded.kind === "workflow" &&
+      !loaded.entry &&
+      schema &&
+      entryNamespace.inputSchema === schema;
+    if (
+      Object.hasOwn(entryNamespace, "inputSchema") &&
+      entry.export !== "inputSchema" &&
+      !workflowSchemaAlias
+    ) {
+      if (loaded.entry || loaded.kind === "workflow")
+        diagnostics.push({
+          code: "CONFLICTING_ENTRY",
+          file: entryFile,
+          path: ["inputSchema"],
+          message: "Declare the public input schema once on the entry",
+        });
+      else {
+        inputSchema = { module: entry.module, export: "inputSchema" };
+        inputSchemaOwner = "module";
+        const result = readSchema(entryNamespace, inputSchema.export);
+        if (result.ok) schema = result.value;
+        else
+          diagnostics.push(
+            ...result.issues.map((item) => ({ ...item, file: entryFile })),
+          );
+      }
+    }
+    let fromEntryInput: CompiledExport | undefined;
+    if (loaded.entry) {
+      if (!compiled && adapter)
+        diagnostics.push({
+          code: "CONFLICTING_ENTRY",
+          file: "loom.yaml",
+          path: ["fromEntryInput"],
+          message: "Declare the adapter on the entry",
+        });
+      if (loaded.entry.fromEntryInput) fromEntryInput = target;
+    } else if (adapter) {
+      const { module, export: name } = adapter;
+      const file = join(stage, module);
+      const result = readEntryTransform(exports.get(file) ?? {}, name);
+      if (result.ok) fromEntryInput = { module, export: name };
+      else
+        diagnostics.push(...result.issues.map((item) => ({ ...item, file })));
+    }
+    const description = describeDefinition(loaded, schema, (path) =>
       diagnostics.push({
         code: "INVALID_TOOL_INPUT",
         file: entryFile,
@@ -231,24 +267,23 @@ export async function inspectModules(
         message: "Tool input must project to a JSON Schema object",
       }),
     );
-  const input = description?.definition.input;
-  if (input?.display)
-    for (const issue of displayIssues(input.display, input.schema))
-      diagnostics.push({
-        ...issue,
-        file: entryFile,
-        path: [entry.export, ...issue.path],
-        suggestion:
-          "Match inputDescription to the public schema before parsing or transformation.",
-      });
-  return {
-    ...(loaded && { entryKind: loaded.kind }),
-    ...(inputSchema && inputSchemaOwner && { inputSchema, inputSchemaOwner }),
-    ...(fromEntryInput && { fromEntryInput }),
-    ...description,
-    skillGroups,
-    diagnostics,
-  };
+    const input = description.definition.input;
+    if (input.display)
+      for (const issue of displayIssues(input.display, input.schema))
+        diagnostics.push({
+          ...issue,
+          file: entryFile,
+          path: [entry.export, ...issue.path],
+          suggestion:
+            "Match inputDescription to the public schema before parsing or transformation.",
+        });
+    return {
+      entryKind: loaded.kind,
+      ...(inputSchema && inputSchemaOwner && { inputSchema, inputSchemaOwner }),
+      ...(fromEntryInput && { fromEntryInput }),
+      ...description,
+    };
+  }
 }
 
 export async function inspect(
@@ -294,6 +329,7 @@ export async function inspect(
   function failure(reason: string): Inspection {
     const stderr = tail.toString().trim();
     return {
+      entries: {},
       skillGroups: [],
       diagnostics: [
         {
@@ -316,7 +352,12 @@ export async function inspect(
     if (
       Array.isArray(result?.diagnostics) &&
       Array.isArray(result.skillGroups) &&
-      (result.diagnostics.length || (result.entryKind && result.definition))
+      (result.diagnostics.length ||
+        (result.entries &&
+          Object.keys(result.entries).length &&
+          Object.values(result.entries).every(
+            (item) => item.entryKind && item.definition,
+          )))
     )
       return result;
   } catch {

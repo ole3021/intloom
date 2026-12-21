@@ -6,6 +6,7 @@ import type { StorageTools } from "../tools/storage.ts";
 export interface ExecutionInfo {
   readonly mode: "run";
   readonly runId: string;
+  readonly entryId: string;
   readonly stepName?: string;
   readonly startedAt: string;
   readonly workDir: string;

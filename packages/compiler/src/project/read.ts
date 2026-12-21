@@ -81,7 +81,9 @@ export function schemaDiagnostics(
             "Declare the public schema in the entry module using entry({ inputSchema, exec }).",
         }
       : file === "loom.yaml" &&
-          ["entry", "agent", "fromEntryInput"].includes(String(issue.path[0]))
+          ["entry", "entries", "agent", "fromEntryInput"].includes(
+            String(issue.path[0]),
+          )
         ? {
             suggestion:
               "Select a local TypeScript implementation such as ./main.ts or ./agents/planner.mts#planner.",

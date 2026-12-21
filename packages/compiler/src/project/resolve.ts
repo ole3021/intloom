@@ -82,7 +82,13 @@ export interface ResolvedReference {
 export async function resolveReference(
   root: string,
   reference: string,
-  field: "entry" | "agent" | "fromEntryInput" | ["migrations", string],
+  field:
+    | "entry"
+    | "agent"
+    | "fromEntryInput"
+    | ["migrations", string]
+    | ["entries", string]
+    | ["entries", string, "fromEntryInput"],
   diagnostics: CompilerIssue[],
 ): Promise<ResolvedReference | undefined> {
   const [local = "", name = "default"] = reference.split("#");

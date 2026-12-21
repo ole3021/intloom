@@ -2,10 +2,16 @@ import { readProject, type Project } from "./read.ts";
 import { resolveReference, type ResolvedReference } from "./resolve.ts";
 import type { CompilerIssue } from "../contracts.ts";
 import { gt, compare } from "semver";
-export interface SourcePackage extends Project {
+import { singleEntryId, type CompiledEntry } from "@intloom/loom-sdk/framework";
+
+export interface SourceEntry
+  extends Pick<CompiledEntry, "name" | "description" | "output"> {
   entry: ResolvedReference;
+  fromEntryInput?: ResolvedReference;
+}
+export interface SourcePackage extends Project {
+  entries: Record<string, SourceEntry>;
   agent: ResolvedReference | undefined;
-  fromEntryInput: ResolvedReference | undefined;
   migrations: Record<string, ResolvedReference>;
 }
 export async function resolveSource(
@@ -14,22 +20,47 @@ export async function resolveSource(
   const diagnostics: CompilerIssue[] = [];
   const project = await readProject(root, diagnostics);
   if (!project || diagnostics.length) return { issues: diagnostics };
-  const entry = await resolveReference(
-    root,
-    project.manifest.entry,
-    "entry",
-    diagnostics,
-  );
+  const entries: Record<string, SourceEntry> = Object.create(null);
+  const { manifest } = project;
+  const declared = manifest.entries ?? {
+    [singleEntryId]: {
+      entry: manifest.entry,
+      fromEntryInput: manifest.fromEntryInput,
+      output: manifest.output,
+    },
+  };
+  for (const [id, raw] of Object.entries(declared)) {
+    const {
+      entry: path,
+      fromEntryInput: adapter,
+      ...fields
+    } = typeof raw === "string" ? { entry: raw, output: {} } : raw;
+    if (!path) continue;
+    const entry = await resolveReference(
+      root,
+      path,
+      manifest.entries ? ["entries", id] : "entry",
+      diagnostics,
+    );
+    const fromEntryInput = adapter
+      ? await resolveReference(
+          root,
+          adapter,
+          manifest.entries
+            ? ["entries", id, "fromEntryInput"]
+            : "fromEntryInput",
+          diagnostics,
+        )
+      : undefined;
+    if (entry)
+      entries[id] = {
+        ...fields,
+        entry,
+        ...(fromEntryInput && { fromEntryInput }),
+      };
+  }
   const agent = project.manifest.agent
     ? await resolveReference(root, project.manifest.agent, "agent", diagnostics)
-    : undefined;
-  const fromEntryInput = project.manifest.fromEntryInput
-    ? await resolveReference(
-        root,
-        project.manifest.fromEntryInput,
-        "fromEntryInput",
-        diagnostics,
-      )
     : undefined;
   const migrations: Record<string, ResolvedReference> = {};
   const declarations = project.manifest.migrations ?? {};
@@ -53,6 +84,6 @@ export async function resolveSource(
     );
     if (reference) migrations[version] = reference;
   }
-  if (!entry || diagnostics.length) return { issues: diagnostics };
-  return { project: { ...project, entry, agent, fromEntryInput, migrations } };
+  if (diagnostics.length) return { issues: diagnostics };
+  return { project: { ...project, entries, agent, migrations } };
 }
