@@ -15,18 +15,24 @@
 | `bun run check` | 检查开发工具链，运行 Biome 和类型检查 |
 | `bun run test` | 测试 SDK 契约、Compiler、Kernel 执行和持久化、CLI 命令和运行、网站输出及 Loom 示例 |
 | `bun run test:e2e` | 安装框架归档，构建 Loom 示例和项目 Loom 测试夹具，再独立安装和运行其归档并检查公开类型声明。需要当前构建产物及第三方 npm 依赖 |
-| `bun run verify` | 执行检查、构建、测试及包消费验证 |
+| `bun run verify:workspace` | 检查源码，完成产品构建和类型检查，再运行包测试、工程测试和集成测试 |
+| `bun run verify:product` | 执行 `verify:workspace`，再验证已安装的 npm 归档 |
+| `bun run verify:site` | 检查网站源码、类型和编写文档，再对同一份构建产物运行静态测试和 Chromium 测试 |
+| `bun run verify` | 执行 `verify:product` 和 `verify:site` |
 | `bun run build:dev` | 构建 CLI 并安装开发命令 `intloom-dev` |
 
 Biome 会检查 `apps/site` 中的网站代码。引入的独立首页参考、打包的预览及设计技能中的副本作为设计快照保留，不按应用源码格式化。
 
 `bun run release:prepare --plan-only` 列出受影响的 npm 包。`bun run release:prepare` 还会重新运行验证并在本机生成归档，不会发布。对于产品 PR，`CI · Verify` 在 Linux 和 macOS 上运行验证，随后在两个平台上使用 Node 26.4.0 和 26.13.0 验证同一批[七份归档](#test-scope)。仅验证库的作业在 Node 22.22.0、24.0.0 和 26.0.0 上以严格模式安装 SDK、Compiler 和 Kernel，构建并运行一个 Code Loom，还会检查安装 CLI 时是否因不满足 Node 版本要求而失败。在 `main` 上，CI 核对 PR 已验证的源码树和发布计划。有计划的发布会从最终提交重新打包，与 PR 候选比较，再做安装演练。若证据缺失或不一致，则在 `main` 上执行完整检查。
 
-首次检出仓库并按锁文件完成第一次安装后，请准备工作区中编写 Loom 所需的可执行文件。
+分支推送会检查发布计划、源码和类型，并运行工作流及注册表测试。同一分支或 PR 的新推送会取消旧检查。每次向 `main` 推送都会独立验证。Linux 和 macOS 产品作业分别构建和测试工作区并打包。Linux 归档准备好后即可启动消费者作业。安装演练等待两个平台的校验和一致。所有选中的作业都必须通过。
+
+首次检出仓库并按锁文件完成第一次安装后，请准备工作区中编写 Loom 所需的可执行文件和 Chromium。
 
 ```sh
 bun run build --filter=@intloom/cli
 bun install --frozen-lockfile
+bun run --cwd apps/site playwright-core install --only-shell chromium
 bun run verify
 ```
 
@@ -80,6 +86,6 @@ node --test test/e2e/npm/authoring.test.mjs
 
 `bun run --cwd packages/kernel test` 会构建 Kernel 并测试加载、Run 与 EXE 的边界、模型和目录设置、KV 隔离、文件冲突与覆盖、提问、取消和清理。故障注入测试在运行中断且原包已被修改或移除后重启服务。持久化测试覆盖回滚、历史问题和授权记录的迁移，以及 History 重建。状态测试使用 `test/fixtures/run-state-merge.json`，涵盖修订号连续、重复和缺失的情况。依赖权限限制来模拟清理失败的测试需要使用非 root 用户。
 
-设置 `INTLOOM_ARCHIVES_DIR` 可保留五份框架和 CLI 归档（`packages.json`），以及 Hello 和 Meeting Notes 的构建包（`looms.json`）。指定该目录并设置 `INTLOOM_REQUIRE_ARCHIVES=1` 后，可直接使用同一批归档，无需 Bun 或工作区构建。npm 套件在安装前核对 SHA-256 和 npm integrity，并将两份正式 Loom 的清单及 `buildId` 与新构建比对。两个 Trip Planner 保留为私有示例。`TURBO_FORCE=true` 会重新执行构建和类型检查任务。
+`bun run test:e2e` 只对五个框架和 CLI 包打包一次，各测试文件在独立目录中安装。设置 `INTLOOM_ARCHIVES_DIR` 可保留这些归档（`packages.json`），以及 Hello 和 Meeting Notes 的构建包（`looms.json`）。指定该目录并设置 `INTLOOM_REQUIRE_ARCHIVES=1` 后，可直接使用同一批归档，无需 Bun 或工作区构建。npm 套件在安装前核对 SHA-256 和 npm integrity，并将两份正式 Loom 的清单及 `buildId` 与新构建比对。两个 Trip Planner 保留为私有示例。`TURBO_FORCE=true` 会重新执行构建和类型检查任务。
 
 Meeting Notes 专项集成测试会构建示例，再通过配置好的适配器运行 Workflow，检查分支、文件交付、命名冲突和续跑。Agent 检查会区分文本、格式错误的 JSON 和未通过作者 schema 校验的 JSON。最终的结构化候选结果不包含先前工具调用轮次的文本。`test/live/agent-examples.mjs` 独立于 `verify`，使用已配置的供应商和合成输入。请将其中的业务断言和 HTTP 响应与离线检查分开报告，也要区分本地 macOS 结果、Linux 结果和远程 CI 结果。

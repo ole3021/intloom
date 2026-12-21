@@ -6,7 +6,8 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { built, npm } from "./consumer.mjs";
+import { npm } from "../npm.mjs";
+import { built } from "./consumer.mjs";
 
 export async function verifySelection(t, installation) {
   const name = "@fixture/command-selection";

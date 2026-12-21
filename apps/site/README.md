@@ -46,11 +46,11 @@ For a new diagram, register its article and drawing in `diagrams/generate.ts` an
 
 `test` rebuilds the site and checks generated routes, reading order, links, search targets, catalog content, homepage commands, translation parity and both downloads. The archive check uses `tar`. To build only, run `bun run --cwd apps/site build`. Static assets go to `dist/`. For changes to the authoring material, also run `node --test test/engineering/authoring-docs.test.mjs` from the repository root.
 
-Run the browser suite separately. It rebuilds the site and starts a local preview for the tests. Install Playwright’s Chromium once, or set `CHROMIUM_EXECUTABLE_PATH` to a compatible browser executable and skip the first command.
+Run `verify:site` from the repository root for the same checks as CI. It checks formatting, the authoring docs and site types, then builds once and runs the static and browser tests on that build. The browser tests start a local preview. Install Playwright’s Chromium once, or set `CHROMIUM_EXECUTABLE_PATH` to a compatible browser executable and skip the first command. For just the browser suite and a fresh build, run `bun run --cwd apps/site test:browser`.
 
 ```sh
 bun run --cwd apps/site playwright-core install --only-shell chromium
-bun run --cwd apps/site test:browser
+bun run verify:site
 ```
 
 The browser suite covers search, keyboard focus, language changes, chapter toggles and article navigation, catalog history, mobile navigation, motion preferences and clipboard behavior. It checks the downloaded files against `dist/` in both languages. It simulates clipboard responses and never runs the commands shown on the site.

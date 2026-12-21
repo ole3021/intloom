@@ -12,6 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { archiveDependencies } from "./fixtures/framework-archives.mjs";
+import { npm } from "./fixtures/npm.mjs";
 
 assert.equal(process.env.INTLOOM_REQUIRE_ARCHIVES, "1");
 assert.ok(
@@ -27,13 +28,7 @@ try {
   const libraryArchives = Object.fromEntries(
     names.map((name) => [name, dependencies[name]]),
   );
-  const install = [
-    "install",
-    "--engine-strict",
-    "--ignore-scripts",
-    "--no-audit",
-    "--no-fund",
-  ];
+  const install = ["install", "--engine-strict", "--no-audit", "--no-fund"];
   mkdirSync(libraries);
   writeFileSync(
     join(libraries, "package.json"),
@@ -43,7 +38,7 @@ try {
       dependencies: libraryArchives,
     }),
   );
-  execFileSync("npm", install, { cwd: libraries, stdio: "inherit" });
+  npm(libraries, process.env, install);
   for (const name of names) {
     const metadata = JSON.parse(
       readFileSync(
@@ -202,11 +197,15 @@ try {
       },
     }),
   );
-  const result = spawnSync("npm", install, { cwd: cli, encoding: "utf8" });
-  assert.ifError(result.error);
-  assert.notEqual(result.status, 0, "The CLI requires Node 26.4.0 or later");
-  assert.match(result.stderr, /\bEBADENGINE\b/);
-  assert.match(result.stderr, /intloom(?:\/cli)?@\d/);
+  assert.throws(
+    () => npm(cli, process.env, install),
+    (error) => {
+      assert.match(error.stderr, /\bEBADENGINE\b/);
+      assert.match(error.stderr, /intloom(?:\/cli)?@\d/);
+      return true;
+    },
+    "The CLI requires Node 26.4.0 or later",
+  );
   console.log(
     process.version,
     "verified npm --engine-strict rejects the CLI (EBADENGINE)",

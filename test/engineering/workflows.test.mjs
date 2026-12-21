@@ -58,6 +58,40 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
         workflow.jobs.verify.if,
         /needs\.main-candidate\.outputs\.verified != 'true'/,
       );
+      const { verify, "verify-macos": mac, rehearse, branch } = workflow.jobs;
+      assert.equal(verify["runs-on"], "ubuntu-24.04");
+      assert.equal(mac["runs-on"], "macos-15");
+      assert.equal(mac.if, verify.if);
+      assert.deepEqual(mac.steps, verify.steps);
+      assert.ok(
+        verify.steps.some((step) => step.run?.includes("--defer-consumers")),
+      );
+      assert.deepEqual(rehearse.needs, ["verify", "verify-macos"]);
+      for (const id of ["npm-consumers", "library-consumers"]) {
+        const job = workflow.jobs[id];
+        assert.equal(job.needs, "verify");
+        assert.deepEqual(job.strategy.matrix.os, ["ubuntu-24.04", "macos-15"]);
+        assert.ok(
+          job.env?.INTLOOM_REQUIRE_ARCHIVES === "1" ||
+            job.steps.some(
+              (step) => step.env?.INTLOOM_REQUIRE_ARCHIVES === "1",
+            ),
+        );
+      }
+      assert.deepEqual(workflow.jobs["npm-consumers"].strategy.matrix.node, [
+        "26.4.0",
+        "26.13.0",
+      ]);
+      assert.ok(
+        workflow.jobs.site.steps.some(
+          (step) => step.run === "bun run verify:site",
+        ),
+      );
+      assert.ok(branch.steps.some((step) => step.run === "bun run check"));
+      assert.match(
+        workflow.concurrency["cancel-in-progress"],
+        /github.ref != 'refs\/heads\/main'/,
+      );
       const site = workflow.jobs.site.steps.at(-1);
       assert.equal(site.uses, "actions/upload-artifact@v7");
       assert.equal(site.with.name, "site-dist");
@@ -324,7 +358,13 @@ test("check scope isolates website changes and runs regression on product and sh
     checksFor(["docs/README.md", "apps/site/i18n/zh/page.md"], false),
     ["site"],
   );
-  const product = ["verify", "library-consumers", "npm-consumers", "rehearse"];
+  const product = [
+    "verify",
+    "verify-macos",
+    "library-consumers",
+    "npm-consumers",
+    "rehearse",
+  ];
   assert.deepEqual(checksFor(["packages/kernel/src/index.ts"], false), product);
   assert.deepEqual(checksFor(["unknown"], false), product);
   assert.deepEqual(checksFor(["bun.lock"], false), [...product, "site"]);
@@ -335,7 +375,13 @@ test("check scope isolates website changes and runs regression on product and sh
 });
 
 test("a failed, skipped, cancelled or missing required job blocks the merge", () => {
-  const product = ["verify", "library-consumers", "npm-consumers", "rehearse"];
+  const product = [
+    "verify",
+    "verify-macos",
+    "library-consumers",
+    "npm-consumers",
+    "rehearse",
+  ];
   for (const [files, mode, required] of [
     [[], "pr", []],
     [["docs/README.md"], "branch", ["branch"]],

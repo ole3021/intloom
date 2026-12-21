@@ -7,6 +7,10 @@
 
 Package-owned tests live next to their implementation. See [development and verification](../docs/maintainers/development.md) for commands and coverage boundaries.
 
+For Linux container runs of `test:e2e`, use an init process such as `docker run --init`. Recovery tests terminate a detached Kernel and wait for its PID to disappear. A container that leaves orphaned processes as zombies cannot satisfy that check.
+
+The npm fixtures run installs with lifecycle scripts disabled. If npm reports a connection reset, network timeout or temporary DNS failure, they retry the install once within the original two-minute budget. They log the reason and remaining time. Other errors and test failures propagate immediately.
+
 ## Compare live Agent results
 
 After `bun run build`, select one model and optionally the cases to run:

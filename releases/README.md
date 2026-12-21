@@ -21,11 +21,13 @@ INTLOOM_ARCHIVES_DIR=.release/local-check bun run release:prepare --base origin/
 bun run release:rehearse .release/local-check
 ```
 
-Preparation runs `bun run verify` with fresh Turbo tasks. The rehearsal serves candidate archives over a read-only loopback registry. It reads npm for existing versions and dependencies and checks clean installs and upgrades. Neither command uploads packages. A candidate prepared from a dirty checkout has a null commit and cannot be published by Actions.
+Local preparation runs `bun run verify:product` with fresh Turbo tasks, including installed archive tests. Run `bun run verify:site` for website changes. The rehearsal serves candidate archives over a read-only loopback registry. It reads npm for existing versions and dependencies and checks clean installs and upgrades. Neither command uploads packages. A candidate prepared from a dirty checkout has a null commit and cannot be published by Actions.
 
 ## CI and first-time setup
 
 `CI · Verify` checks branch pushes and fully verifies product changes in the test merge of PRs to `main`. The PR runs Linux and macOS builds, compares archive checksums, and tests the Linux candidate on both platforms. Node 22.22, 24.0 and 26.0 cover libraries and CLI engine rejection. Node 26.4 and 26.13 cover complete CLI and Loom installations. Website changes also run browser tests.
+
+CI uses `release:prepare --defer-consumers` to run `verify:workspace` and pack the resulting builds on each platform. The separate consumer jobs install the Linux candidate as soon as it is available. The rehearsal waits for both platforms and compares their checksums. All these jobs are required for full product verification. `--pack-only` rebuilds the public packages for comparison on `main` and skips the workspace tests.
 
 On `main`, CI checks that the successful PR tested the same source tree and npm release plan. If no version is scheduled, that check is enough for the product path. For a release, CI builds fresh Linux archives from the actual `main` commit, compares their digests with the PR candidate, and rehearses installation and upgrades of the rebuilt archives. If PR evidence is missing or differs, CI runs the full product checks on `main`. Website checks still run whenever website inputs change.
 

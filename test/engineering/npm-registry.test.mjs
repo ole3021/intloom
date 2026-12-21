@@ -1,13 +1,62 @@
 import assert from "node:assert/strict";
+import childProcess from "node:child_process";
 import { test } from "node:test";
 import timers from "node:timers/promises";
 import { lookupRegistry } from "../../.github/scripts/npm-registry.mjs";
 import { verifyPublished } from "../../.github/scripts/publish-npm.mjs";
 import { verificationTimeout } from "../../.github/scripts/verify-npm-install.mjs";
+import { npm } from "../e2e/npm/fixtures/npm.mjs";
 
 const registry = "https://registry.example";
 const name = "@intloom/loom-sdk";
 const version = "0.4.0";
+
+test("archive consumers retry only an interrupted install within its original budget", (t) => {
+  let elapsed = 0;
+  t.mock.method(Date, "now", () => elapsed);
+  const warn = t.mock.method(console, "warn", () => {});
+  let error;
+  let duration = 30_000;
+  const run = t.mock.method(childProcess, "execFileSync", (_bin, args) => {
+    assert.ok(args.includes("--ignore-scripts"));
+    elapsed += duration;
+    throw error;
+  });
+  for (const [command, code, attempts] of [
+    ["install", "ECONNRESET", 2],
+    ["install", "ETIMEDOUT", 2],
+    ["install", "EAI_AGAIN", 2],
+    ["install", "EINTEGRITY", 1],
+    ["install", "E404", 1],
+    ["install", "EBADENGINE", 1],
+    ["install", "E401", 1],
+    ["pack", "ECONNRESET", 1],
+  ]) {
+    run.mock.resetCalls();
+    error = Object.assign(new Error(code), {
+      stderr: `npm error code ${code}\n`,
+    });
+    assert.throws(
+      () => npm(".", {}, [command]),
+      (reason) => reason === error,
+    );
+    assert.deepEqual(
+      run.mock.calls.map((call) => call.arguments[2].timeout),
+      [120_000, 90_000].slice(0, attempts),
+    );
+  }
+  run.mock.resetCalls();
+  duration = 120_000;
+  error = Object.assign(new Error("timeout"), {
+    stderr: "npm ERR! code ETIMEDOUT\n",
+  });
+  assert.throws(
+    () => npm(".", {}, ["install"]),
+    (reason) => reason === error,
+  );
+  assert.equal(run.mock.callCount(), 1);
+  assert.equal(warn.mock.callCount(), 3);
+});
 
 test("each installation and smoke check uses only its remaining time", (t) => {
   let now = 0;

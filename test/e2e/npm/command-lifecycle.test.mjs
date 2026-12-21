@@ -19,9 +19,9 @@ import {
   built,
   consumer,
   jsonFile,
-  npm,
   readJson,
 } from "./fixtures/command/consumer.mjs";
+import { npm } from "./fixtures/npm.mjs";
 import { verifyAttachments } from "./fixtures/command/attachments.mjs";
 import { verifyHistory } from "./fixtures/command/history.mjs";
 import { verifyProvider } from "./fixtures/command/provider.mjs";
