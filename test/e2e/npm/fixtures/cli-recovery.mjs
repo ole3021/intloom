@@ -114,12 +114,22 @@ export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
     const pid = recoveryHostPid(dataDir, call(["kernel", "status"]).result);
     process.kill(pid, "SIGKILL");
     await t.waitFor(
-      () => assert.throws(() => process.kill(pid, 0), { code: "ESRCH" }),
+      () =>
+        assert.throws(
+          () => process.kill(pid, 0),
+          { code: "ESRCH" },
+          `Killed Kernel PID ${pid} has not been reaped`,
+        ),
       wait,
     );
     writeFileSync(join(workDir, "release-leader"), "");
     await t.waitFor(
-      () => assert.throws(() => process.kill(leader, 0), { code: "ESRCH" }),
+      () =>
+        assert.throws(
+          () => process.kill(leader, 0),
+          { code: "ESRCH" },
+          `Leader PID ${leader} has not been reaped`,
+        ),
       wait,
     );
     process.kill(-leader, 0);

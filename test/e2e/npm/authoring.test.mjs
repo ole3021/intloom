@@ -584,8 +584,15 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
   );
   const runtimeOptions = { cwd: runtime, env, encoding: "utf8" };
   execFileSync(process.execPath, [tsc, "-p", "tsconfig.json"], runtimeOptions);
-  const starterData = join(scratch, "starter-data");
-  try {
+  await t.test("run the freshly packed starter", (t) => {
+    const starterData = join(scratch, "starter-data");
+    t.after(() => {
+      execFileSync(
+        cli,
+        ["kernel", "stop", "--force", "--data-dir", starterData],
+        { ...runtimeOptions, timeout: 20_000 },
+      );
+    });
     const { runId } = JSON.parse(
       execFileSync(
         cli,
@@ -613,13 +620,7 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     t.diagnostic(
       "Installed dev init: fresh Code source checked, built, packed and consumed with strict declarations and a Run from the independent installation.",
     );
-  } finally {
-    execFileSync(
-      cli,
-      ["kernel", "stop", "--force", "--data-dir", starterData],
-      runtimeOptions,
-    );
-  }
+  });
   for (const args of [
     ["data-consumer.mjs"],
     ["run-consumer.mjs", join(author, "trip-planner-simple", "dist")],
@@ -631,8 +632,15 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
         timeout: 30_000,
       }).trim(),
     );
-  const dataDir = join(scratch, "cli-data");
-  try {
+  await t.test("installed CLI runs, host recovery and packages", async (t) => {
+    const dataDir = join(scratch, "cli-data");
+    // A failed stop must not replace the original recovery assertion.
+    t.after(() => {
+      execFileSync(cli, ["kernel", "stop", "--force", "--data-dir", dataDir], {
+        ...authorOptions,
+        timeout: 20_000,
+      });
+    });
     t.diagnostic(
       await verifyCliRuns({
         cli,
@@ -646,11 +654,5 @@ test("the 0.6 framework archives independently run the Loom examples and an inst
     );
     t.diagnostic(await verifyCliRecovery(t, { cli, scratch, dataDir, env }));
     t.diagnostic(await verifyCliPackages(t, { cli, scratch, env }));
-  } finally {
-    execFileSync(
-      cli,
-      ["kernel", "stop", "--force", "--data-dir", dataDir],
-      authorOptions,
-    );
-  }
+  });
 });
