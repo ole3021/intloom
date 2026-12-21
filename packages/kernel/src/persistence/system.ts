@@ -14,12 +14,14 @@ import {
   serverSchema,
   stateUpdatesSchema,
   systemSchema,
+  systemVersion,
+  minimumSystemVersion,
 } from "./schema.ts";
 
-export const systemVersion = 15;
+export { systemVersion };
 
 function upgrade(db: DatabaseSync, version: number) {
-  if (version < 6)
+  if (version < minimumSystemVersion)
     throw new Error(`Unsupported database schema version: ${version}`);
   requireUnowned(db);
   if (version === 6) db.exec(stateUpdatesSchema);

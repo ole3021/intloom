@@ -1,13 +1,37 @@
-import { fork } from "node:child_process";
 import { realpath } from "node:fs/promises";
 import { resolve } from "node:path";
-import { fromErrorData, type LoomErrorData } from "../errors.ts";
-import { dataDirectory, resolvePath, type DataOptions } from "../paths.ts";
+import { setTimeout as delay } from "node:timers/promises";
+import { gt } from "semver";
+import { LoomError } from "../errors.ts";
+import {
+  dataDirectory,
+  dataRoot,
+  resolvePath,
+  type DataOptions,
+} from "../paths.ts";
 import { readEndpoint } from "../persistence/endpoint.ts";
-import { discoverOwner, isRunning } from "../persistence/discovery.ts";
-import { connectKernel } from "./http.ts";
+import {
+  discoverOwner,
+  installedRelease,
+  isRunning,
+} from "../persistence/discovery.ts";
+import { preventDowngrade } from "../persistence/release.ts";
+import { kernelBuild } from "../service/release.ts";
+import {
+  kernelProtocolVersion,
+  type KernelEndpoint,
+} from "../protocol/service.ts";
+import type { KernelUpgradePlan } from "../protocol/control.ts";
+import { businessClient, inspectEndpoint } from "./http.ts";
+import {
+  handoff,
+  kernelImpact,
+  KernelUpgradeRequiredError,
+  planKernelUpgrade,
+} from "./control.ts";
+import { launchRuntime, prepareRuntime, verifyRuntime } from "./runtime.ts";
 
-export async function probeKernel(
+export async function discoverKernel(
   options: DataOptions = {},
   signal?: AbortSignal,
 ) {
@@ -21,15 +45,12 @@ export async function probeKernel(
   }
 
   async function connect(owner: { port: number; instanceId: string }) {
-    const client = await connectKernel(owner.port, signal);
-    if (
-      client.info.instanceId !== owner.instanceId ||
-      client.info.dataDir !== dataDir
-    )
+    const info = await inspectEndpoint(owner.port, signal);
+    if (info.instanceId !== owner.instanceId || info.dataDir !== dataDir)
       throw new Error(
         "The HTTP service does not match the Kernel owner of this data directory",
       );
-    return client;
+    return info;
   }
 
   for (let attempt = 1; ; attempt++) {
@@ -57,62 +78,140 @@ export async function probeKernel(
   if (owner) return connect(owner);
 }
 
+export async function probeKernel(
+  options: DataOptions = {},
+  signal?: AbortSignal,
+) {
+  const info = await discoverKernel(options, signal);
+  return info && businessClient(info);
+}
+
+export interface AcquireKernelOptions extends DataOptions {
+  globalModulesDir?: string;
+  /** Names reserved for one Run, excluded from a newly started host. */
+  omitStartupEnv?: readonly string[];
+  /** Use an already compatible host without replacing it on a read. */
+  readOnly?: boolean;
+  confirmUpgrade?: (
+    plan: KernelUpgradePlan,
+  ) => boolean | "wait" | Promise<boolean | "wait">;
+}
+
 export async function acquireKernel(
-  options: DataOptions & {
-    globalModulesDir?: string;
-    /** Names reserved for one Run, excluded from a newly started host. */
-    omitStartupEnv?: readonly string[];
-  } = {},
+  options: AcquireKernelOptions = {},
   signal?: AbortSignal,
 ) {
   const location =
     options.dataDir === undefined ? {} : { dataDir: options.dataDir };
-  let client = await probeKernel(location, signal);
+  const previous = await discoverKernel(location, signal);
   const directory =
     options.globalModulesDir && resolve(options.globalModulesDir);
-  if (!client) {
-    signal?.throwIfAborted();
-    const env = { ...process.env };
-    for (const name of options.omitStartupEnv ?? []) delete env[name];
-    const child = fork(
-      new URL("../service/daemon.js", import.meta.url),
-      [dataDirectory(location), ...(directory ? [directory] : [])],
-      {
-        detached: true,
-        stdio: ["ignore", "ignore", "ignore", "ipc"],
-        execArgv: [],
-        execPath: process.versions.bun ? "node" : process.execPath,
-        env,
+  async function connect(info: KernelEndpoint) {
+    const client = businessClient(info);
+    if (
+      directory &&
+      (await resolvePath(directory, "/")) !== info.globalModulesDir
+    )
+      throw new Error(
+        `Requested ${directory}, but this Kernel uses a different global modules directory: ${info.globalModulesDir ?? "(none)"}`,
+      );
+    return client;
+  }
+  const build = kernelBuild();
+  if (
+    previous &&
+    (previous.accepting === false ||
+      previous.buildId === build.buildId ||
+      gt(previous.kernelVersion, build.kernelVersion) ||
+      (options.readOnly && previous.protocolVersion === kernelProtocolVersion))
+  ) {
+    return connect(previous);
+  }
+  const dataDir = previous?.dataDir ?? (await dataRoot(location));
+  const saved = await installedRelease(dataDir);
+  const selected = saved?.handoff?.target ?? saved?.release;
+  if (selected) preventDowngrade(selected.kernelVersion, build.kernelVersion);
+  let plan = previous && (await planKernelUpgrade(previous, signal));
+  if (
+    previous &&
+    plan &&
+    (plan.busy || plan.runs.some((run) => run.action !== "wait"))
+  ) {
+    const decision = await options.confirmUpgrade?.(plan);
+    if (decision === "wait") {
+      while (plan.busy || plan.runs.length) {
+        await delay(500, undefined, { signal });
+        plan = { ...plan, ...(await kernelImpact(previous, signal)) };
+      }
+    } else if (!decision || plan.busy)
+      throw new KernelUpgradeRequiredError(plan);
+  }
+  signal?.throwIfAborted();
+  const release =
+    selected?.buildId === build.buildId
+      ? selected
+      : await prepareRuntime(dataDir, build, signal);
+  if (release === selected) await verifyRuntime(dataDir, release, signal);
+  let stopped = false;
+  try {
+    await launchRuntime(
+      dataDir,
+      release,
+      directory ?? previous?.globalModulesDir,
+      options.omitStartupEnv,
+      async () => {
+        signal?.throwIfAborted();
+        if (previous && plan) {
+          await handoff(previous, release, plan);
+          stopped = true;
+        }
       },
     );
-    const startup = await new Promise<Error | undefined>((resolve, reject) => {
-      child.once("error", reject);
-      child.once("exit", (code) =>
-        resolve(new Error(`Kernel exited during startup (${code})`)),
+  } catch (error) {
+    // Simultaneous starters may have raced for the same scheduling claim.
+    const current = await discoverKernel({ dataDir });
+    if (current?.runtimeId === release.runtimeId) return connect(current);
+    if (
+      !stopped ||
+      current ||
+      !saved ||
+      saved.release.runtimeId !== previous?.runtimeId
+    )
+      throw error;
+    try {
+      await verifyRuntime(dataDir, saved.release);
+      await launchRuntime(
+        dataDir,
+        saved.release,
+        previous.globalModulesDir,
+        options.omitStartupEnv,
       );
-      child.once("message", (message) => {
-        const result = message as {
-          ready?: boolean;
-          error?: string;
-          failure?: LoomErrorData;
-        };
-        if (result.ready) resolve(undefined);
-        else if (result.failure) resolve(fromErrorData(result.failure));
-        else resolve(new Error(result.error ?? "Kernel failed to start"));
-      });
-    });
-    child.unref();
-    // Another simultaneous starter may have won the same scheduling claim.
-    client = await probeKernel(location, signal);
-    if (!client)
-      throw startup ?? new Error("Kernel exited before it became ready");
-  }
-  if (
-    directory &&
-    (await resolvePath(directory, "/")) !== client.info.globalModulesDir
-  )
-    throw new Error(
-      `Requested ${directory}, but this Kernel uses a different global modules directory: ${client.info.globalModulesDir ?? "(none)"}`,
+    } catch (recovery) {
+      throw new LoomError(
+        "internal",
+        "Kernel upgrade failed. Retry startup with the target client.",
+        {
+          cause: error,
+          details: {
+            reason: "upgrade-failed",
+            recovery:
+              recovery instanceof Error
+                ? recovery.message
+                : "Failed to restore the previous Kernel",
+          },
+        },
+      );
+    }
+    throw new LoomError(
+      "execution",
+      "Kernel upgrade failed. The previous Kernel has been restarted.",
+      {
+        cause: error,
+        details: { reason: "upgrade-rolled-back" },
+      },
     );
-  return client;
+  }
+  const endpoint = await discoverKernel({ dataDir }, signal);
+  if (!endpoint) throw new Error("Kernel exited before it became ready");
+  return connect(endpoint);
 }

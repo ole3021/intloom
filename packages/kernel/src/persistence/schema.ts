@@ -100,7 +100,14 @@ export const runIndexSchema = `
     WHERE json_extract(record, '$.type')='agent-receipt';
 `;
 
+export const systemVersion = 15;
+export const minimumSystemVersion = 6;
 export const continuationSchema = `
+  CREATE TABLE runtime_release (
+    singleton INTEGER PRIMARY KEY CHECK (singleton=1),
+    release TEXT NOT NULL,
+    handoff TEXT
+  ) STRICT;
   CREATE TABLE loom_catalog (
     name TEXT PRIMARY KEY,
     default_version TEXT,

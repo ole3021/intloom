@@ -574,6 +574,14 @@ export function runRecords(
           { type: "answer" }
         >["data"]["answer"];
     },
+    upgradePauses(upgradeId: string) {
+      return database
+        .prepare(`SELECT run_id FROM runs WHERE phase IN ('pausing','paused')
+        AND json_extract(record,'$.pause.type')='upgrade'
+        AND json_extract(record,'$.pause.upgradeId')=? ORDER BY position`)
+        .all(upgradeId)
+        .map((row) => String(row.run_id));
+    },
     answeredWaits() {
       return database
         .prepare(`SELECT r.run_id FROM runs r JOIN run_questions q

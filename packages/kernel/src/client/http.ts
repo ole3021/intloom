@@ -11,6 +11,7 @@ import {
   KernelEndpointUnavailableError,
   kernelProtocolVersion,
   kernelServiceInfoSchema,
+  type KernelEndpoint,
   type KernelOperations,
   type KernelServiceInfo,
 } from "../protocol/service.ts";
@@ -60,10 +61,10 @@ function throwRemote(error: unknown, status?: number): never {
   throw failure;
 }
 
-export async function connectKernel(
+export async function inspectEndpoint(
   port: number,
   signal?: AbortSignal,
-): Promise<KernelClient> {
+): Promise<KernelEndpoint> {
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error("Invalid Kernel port");
   const base = `http://127.0.0.1:${port}`;
@@ -82,22 +83,51 @@ export async function connectKernel(
   if (!ready.ok)
     throw new Error(`Kernel readiness check returned HTTP ${ready.status}`);
   const info = kernelServiceInfoSchema.parse(await ready.json());
+  if (info.port !== port) throw new Error("Unexpected Kernel service port");
+  return info;
+}
+
+export async function connectKernel(port: number, signal?: AbortSignal) {
+  return businessClient(await inspectEndpoint(port, signal));
+}
+
+async function check(response: Response) {
+  if (!response.ok) {
+    const body = (await response.json()) as { error: unknown };
+    throwRemote(body.error, response.status);
+  }
+  return response;
+}
+export async function post(
+  info: KernelEndpoint,
+  path: string,
+  body: string,
+  signal?: AbortSignal,
+) {
+  const response = await check(
+    await fetch(`http://127.0.0.1:${info.port}${path}`, {
+      method: "POST",
+      headers: {
+        "if-match": `"${info.instanceId}"`,
+        "content-type": "application/json",
+      },
+      redirect: "error",
+      body,
+      ...(signal && { signal }),
+    }),
+  );
+  return response.json();
+}
+
+export function businessClient(info: KernelEndpoint): KernelClient {
   if (info.accepting === false)
     throw new KernelEndpointUnavailableError("execution", "Kernel is stopping");
-  if (info.port !== port) throw new Error("Unexpected Kernel service port");
   if (info.protocolVersion !== kernelProtocolVersion)
     throw new Error(
       `Kernel ${info.kernelVersion} uses protocol ${info.protocolVersion}; this client supports ${kernelProtocolVersion}`,
     );
-  const path = `${base}/v${kernelProtocolVersion}`;
+  const path = `/v${kernelProtocolVersion}`;
   const headers = { "if-match": `"${info.instanceId}"` };
-  async function check(response: Response) {
-    if (!response.ok) {
-      const body = (await response.json()) as { error: unknown };
-      throwRemote(body.error, response.status);
-    }
-    return response;
-  }
   return {
     info: { ...info, protocolVersion: kernelProtocolVersion },
     async call<K extends keyof KernelOperations>(
@@ -119,16 +149,8 @@ export async function connectKernel(
         payload = { ...input, answer: snapshotJsonValue(input.answer) };
       const body = JSON.stringify(payload);
       try {
-        const response = await check(
-          await fetch(`${path}/${operation}`, {
-            method: "POST",
-            headers: { ...headers, "content-type": "application/json" },
-            redirect: "error",
-            body,
-            ...(signal && { signal }),
-          }),
-        );
-        return decodeResult(operation, await response.json(), payload);
+        const result = await post(info, `${path}/${operation}`, body, signal);
+        return decodeResult(operation, result, payload);
       } catch (cause) {
         if (requestId && !(cause instanceof LoomError))
           throw new SubmissionUnknownError(requestId, cause);
@@ -136,7 +158,7 @@ export async function connectKernel(
       }
     },
     async *subscribeRunState(runId, { cursor, signal, fileDeltas }) {
-      const url = new URL(`${path}/events`);
+      const url = new URL(`${path}/events`, `http://127.0.0.1:${info.port}`);
       url.searchParams.set("runId", runId);
       url.searchParams.set("cursor", cursor);
       if (fileDeltas) url.searchParams.set("fileDeltas", "1");

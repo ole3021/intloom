@@ -11,6 +11,8 @@ import { openBuilds } from "./installations/artifacts.ts";
 import { bindSelected } from "./installations/binding.ts";
 import { createAdmissions } from "./runs/admission.ts";
 import { createRecovery } from "./runs/recovery.ts";
+import { workflowHandoff } from "./runs/upgrade.ts";
+import type { KernelHandoff, KernelRelease } from "./protocol/control.ts";
 import {
   modelSettingsSchema,
   resolveSettings,
@@ -107,6 +109,7 @@ export async function openRuntime(
   options: ServerOptions,
   adapter?: AgentAdapter,
   port?: number,
+  release?: KernelRelease,
 ) {
   const config = z
     .strictObject({
@@ -146,13 +149,14 @@ export async function openRuntime(
   const owner = { id: randomUUID(), pid: process.pid };
   let npmLooms: Awaited<ReturnType<typeof openNpmLooms>>;
   let interrupted: string[];
+  let handoff: KernelHandoff | undefined;
   try {
     npmLooms = await openNpmLooms(
       config.globalModulesDir,
       port !== undefined,
       catalog,
     );
-    interrupted = runs.claim(owner, port);
+    ({ interrupted, handoff } = runs.claim(owner, port, release));
   } catch (error) {
     await data.close();
     throw error;
@@ -330,6 +334,12 @@ export async function openRuntime(
     settingsForExecution: admission.settingsForExecution,
   });
   const { finalizing, recoverInterruptedRuns } = recovery;
+  const upgrades = workflowHandoff(
+    runs,
+    active,
+    () => starting.size > 0,
+    recovery.resumeRun,
+  );
   const server: KernelServer = {
     ...queries,
     ...settings,
@@ -463,6 +473,7 @@ export async function openRuntime(
   await Promise.allSettled(
     runs.answeredWaits().map((id) => recovery.resumeRun(id)),
   );
+  const upgrade = handoff && (await upgrades.restore(handoff.upgradeId));
   const unpublish =
     port === undefined
       ? undefined
@@ -473,6 +484,8 @@ export async function openRuntime(
         });
   return Object.assign(server, {
     providers,
+    upgrades,
+    upgrade,
     previewResume: (input: Parameters<typeof admission.previewResume>[0]) =>
       trackStarting(admission.previewResume(input)),
     instanceId: owner.id,

@@ -12,6 +12,7 @@ import type {
   removeInput,
 } from "../providers/contracts.ts";
 import { z } from "zod";
+import { digest, upgradeReportSchema } from "./control.ts";
 import { LoomError } from "../errors.ts";
 import type { AskSubmission } from "@intloom/loom-sdk/framework";
 import type {
@@ -59,16 +60,20 @@ export const kernelServiceInfoSchema = z.object({
   dataDir: z.string().min(1),
   port: z.int().min(1).max(65535),
   kernelVersion: z.string().min(1),
+  controlVersion: z.int().positive().optional(),
+  runtimeId: digest.optional(),
+  buildId: digest.optional(),
+  upgrade: upgradeReportSchema.optional(),
   // Earlier development hosts advertised an integer. Identify them before dispatch.
   protocolVersion: z.union([z.string().min(1), z.int()]),
   globalModulesDir: z.string().optional(),
   supportsLoomUpgrade: z.boolean().optional(),
   accepting: z.boolean().optional(),
 });
-export type KernelServiceInfo = Omit<
-  z.infer<typeof kernelServiceInfoSchema>,
-  "protocolVersion"
-> & { protocolVersion: typeof kernelProtocolVersion };
+export type KernelEndpoint = z.infer<typeof kernelServiceInfoSchema>;
+export type KernelServiceInfo = Omit<KernelEndpoint, "protocolVersion"> & {
+  protocolVersion: typeof kernelProtocolVersion;
+};
 export type LoomSelection = LoadLoomInput | LocalLoomSelection;
 export type { SettingsScope };
 

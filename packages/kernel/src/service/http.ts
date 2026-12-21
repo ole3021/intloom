@@ -17,6 +17,12 @@ import {
 } from "../protocol/service.ts";
 import { openRuntime, type ServerOptions } from "../runtime.ts";
 import { applicationOperations } from "../operations.ts";
+import { kernelBuild } from "./release.ts";
+import {
+  controlPrefix,
+  kernelControlVersion,
+  type KernelRelease,
+} from "../protocol/control.ts";
 
 function json(response: ServerResponse, status: number, value: unknown) {
   response.writeHead(status, {
@@ -54,7 +60,10 @@ function failure(error: unknown) {
   };
 }
 
-export async function listenKernel(options: ServerOptions) {
+export async function listenKernel(
+  options: ServerOptions,
+  release?: KernelRelease,
+) {
   const http = createServer((request, response) => {
     const started = performance.now();
     void serve(request, response).catch((error: unknown) => {
@@ -80,7 +89,7 @@ export async function listenKernel(options: ServerOptions) {
   const address = http.address();
   if (!address || typeof address === "string")
     throw new Error("No loopback port");
-  const opening = openRuntime(options, undefined, address.port).catch(
+  const opening = openRuntime(options, undefined, address.port, release).catch(
     (error: unknown) => {
       http.close();
       throw error;
@@ -91,7 +100,9 @@ export async function listenKernel(options: ServerOptions) {
     dataDir: kernel.dataDir,
     instanceId: kernel.instanceId,
     port: address.port,
-    kernelVersion: kernel.kernelVersion,
+    ...(release ?? kernelBuild()),
+    controlVersion: kernelControlVersion,
+    ...(kernel.upgrade && { upgrade: kernel.upgrade }),
     protocolVersion: kernelProtocolVersion,
     supportsLoomUpgrade: true,
     ...(kernel.globalModulesDir && {
@@ -103,7 +114,10 @@ export async function listenKernel(options: ServerOptions) {
     closing.abort();
     http.close();
   }
-  const { dispatch, accepting } = applicationOperations(kernel, closeListener);
+  const { dispatch, control, accepting } = applicationOperations(
+    kernel,
+    closeListener,
+  );
 
   async function serve(request: IncomingMessage, response: ServerResponse) {
     await opening;
@@ -116,17 +130,21 @@ export async function listenKernel(options: ServerOptions) {
     if (request.method === "GET" && url.pathname === "/service")
       return json(response, 200, { ...info, accepting: accepting() });
     const expected = request.headers["if-match"];
-    if (expected !== undefined && expected !== `"${info.instanceId}"`)
+    const lifecycle = url.pathname.startsWith(controlPrefix);
+    if (
+      (lifecycle || expected !== undefined) &&
+      expected !== `"${info.instanceId}"`
+    )
       return json(response, 412, {
         error: { type: "validation", message: "Kernel instance has changed" },
       });
-    const prefix = `/v${kernelProtocolVersion}/`;
+    const prefix = lifecycle ? controlPrefix : `/v${kernelProtocolVersion}/`;
     if (!url.pathname.startsWith(prefix))
       return json(response, 404, {
         error: { type: "validation", message: "Unknown Kernel protocol route" },
       });
     const method = url.pathname.slice(prefix.length);
-    if (method === "events" && request.method === "GET") {
+    if (!lifecycle && method === "events" && request.method === "GET") {
       const runId = z.uuid().parse(url.searchParams.get("runId"));
       const cursor = z.string().min(1).parse(url.searchParams.get("cursor"));
       const controller = new AbortController();
@@ -165,7 +183,7 @@ export async function listenKernel(options: ServerOptions) {
     } catch {
       throw new LoomError("validation", "Invalid JSON request");
     }
-    const result = await dispatch(method, input);
+    const result = await (lifecycle ? control : dispatch)(method, input);
     json(response, 200, result);
   }
   return {

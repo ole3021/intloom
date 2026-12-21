@@ -8,6 +8,7 @@ import {
 } from "@intloom/loom-sdk/framework";
 import { catalogSchema, providerInfoSchema } from "../providers/contracts.ts";
 import { effortPlanEntrySchema } from "./effort.ts";
+import { stopResultSchema } from "./control.ts";
 import { z } from "zod";
 import { loomErrorDataSchema } from "../errors.ts";
 import {
@@ -155,9 +156,7 @@ const schemas = {
   getSettings: loomSettingsSchema,
   effectiveSettings: effectiveModelsSchema,
   setSettings: z.strictObject({ status: z.literal("saved") }),
-  stop: z.strictObject({
-    status: z.enum(["stopped", "confirmation-required"]),
-  }),
+  stop: stopResultSchema,
 } satisfies Record<keyof KernelOperations, z.ZodType>;
 
 function match(expected: unknown, actual: unknown, key: string) {

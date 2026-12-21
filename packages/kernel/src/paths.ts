@@ -75,6 +75,14 @@ export function runtimeEndpoint(dataDir: string): string {
   return join(dataDir, "runtime.json");
 }
 
+export function runtimesDirectory(dataDir: string) {
+  return join(dataDir, "runtimes");
+}
+
+export function runtimeDirectory(dataDir: string, runtimeId: string) {
+  return join(runtimesDirectory(dataDir), runtimeId);
+}
+
 export function loomDirectory(dataDir: string, loomId: string): string {
   return join(dataDir, "looms", encodeURIComponent(loomId));
 }
