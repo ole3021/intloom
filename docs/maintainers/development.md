@@ -42,6 +42,8 @@ Bun creates the `intloom` workspace link once the declared binary exists. The fi
 
 The workspace and single-command modes share one binary. The CLI requires Node 26.4.0 or later. Run `intloom-dev` in a terminal to open the workspace. Use `--json` and read `runId` in scripts. Set `INTLOOM_CLI_LANG=en` or `zh-CN` to check translations.
 
+`intloom-dev` uses `~/.intloom-dev` for its Kernel, Run history, settings, provider credentials and Loom data. `intloom` uses `~/.intloom`. An explicit `--data-dir` overrides either default. Use a temporary directory for upgrade and recovery tests.
+
 `build:dev` places `intloom-dev` in the directory reported by `bun pm bin -g`. It points to this checkout and the Node executable used during installation. The executable works from any directory; relative Loom paths resolve from your current directory. From the repository root:
 
 ```sh

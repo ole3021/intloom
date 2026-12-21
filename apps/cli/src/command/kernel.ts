@@ -44,7 +44,7 @@ function control(
         () =>
           previous
             ? readyText(previous.info)
-            : `${m.notStarted}  ${flags.dataDir ?? "~/.intloom"}`,
+            : `${m.notStarted}  ${location(flags).dataDir ?? "~/.intloom"}`,
       );
     }
     if (operation === "restart" || operation === "stop") {
@@ -74,7 +74,7 @@ function control(
           "kernel",
           receipt,
           () =>
-            `${m.stopped}  ${previous?.info.dataDir ?? flags.dataDir ?? "~/.intloom"}`,
+            `${m.stopped}  ${previous?.info.dataDir ?? location(flags).dataDir ?? "~/.intloom"}`,
         );
       }
     }

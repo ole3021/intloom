@@ -1,7 +1,6 @@
 import type { Common } from "./options.ts";
-export function location(flags: Common) {
-  return flags.dataDir ? { dataDir: flags.dataDir } : {};
-}
+import { location } from "../operations/location.ts";
+export { location };
 export async function clientFor(
   flags: Common & { env?: readonly string[]; globalModulesDir?: string },
   signal: AbortSignal,

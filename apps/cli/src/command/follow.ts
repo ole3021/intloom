@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { acquireKernel, observeRun, probeKernel } from "@intloom/kernel/client";
 import { readLoomOutcome } from "@intloom/loom-sdk";
 import { busyMessage, common, ServiceError } from "../i18n/common.ts";
+import { location } from "../operations/location.ts";
 
 export async function follow(runId: string, dataDir?: string) {
   const controller = new AbortController();
@@ -18,7 +19,7 @@ export async function follow(runId: string, dataDir?: string) {
   process.on("SIGINT", interrupt);
   process.on("SIGTERM", terminate);
   try {
-    let client = await acquireKernel(dataDir ? { dataDir } : {}, signal);
+    let client = await acquireKernel(location({ dataDir }), signal);
     let previous = "";
     for await (const { state } of observeRun(client, runId, {
       signal,

@@ -1,4 +1,5 @@
 import { commandLine } from "./quote.ts";
+import { location } from "./location.ts";
 import { execFile } from "node:child_process";
 import { resolve, join } from "node:path";
 import { stat } from "node:fs/promises";
@@ -420,7 +421,7 @@ export async function prepareWorkspace(options: {
     : undefined;
   if (selection && "version" in selection && selection.version)
     throw new Error(common.installed);
-  const api = workspaceApi(await acquireKernel(dataDir ? { dataDir } : {}));
+  const api = workspaceApi(await acquireKernel(location({ dataDir })));
   if (runId) return { api, initialRunId: runId };
   if (!selection) return { api };
   if ("directory" in selection) {
