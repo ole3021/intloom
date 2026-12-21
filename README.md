@@ -12,6 +12,7 @@ Use Node 26.13.0 and Bun 1.4.4.
 bun install --frozen-lockfile
 bun run build --filter=@intloom/cli
 bun install --frozen-lockfile
+bun run --cwd apps/site playwright-core install --only-shell chromium
 bun run verify
 bun run build:dev
 intloom-dev --help

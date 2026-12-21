@@ -1,7 +1,13 @@
 // biome-ignore-all lint/suspicious/noUndeclaredEnvVars: This script consumes GitHub Actions job outputs outside Turbo.
 import { execFileSync } from "node:child_process";
 
-const product = ["verify", "library-consumers", "npm-consumers", "rehearse"];
+const product = [
+  "verify",
+  "verify-macos",
+  "library-consumers",
+  "npm-consumers",
+  "rehearse",
+];
 
 export function checksFor(files, branch) {
   if (!files.length) return [];

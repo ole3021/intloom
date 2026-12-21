@@ -13,11 +13,12 @@ export { root } from "../../../../scripts/npm-packages.mjs";
 
 export function archiveDependencies(scratch, { retain = false } = {}) {
   const reuse = process.env.INTLOOM_REQUIRE_ARCHIVES === "1";
+  const shared = process.env.INTLOOM_FRAMEWORK_ARCHIVES;
+  const target = (reuse || retain) && process.env.INTLOOM_ARCHIVES_DIR;
   const archives =
-    (reuse || retain) && process.env.INTLOOM_ARCHIVES_DIR
-      ? resolve(process.env.INTLOOM_ARCHIVES_DIR)
-      : join(scratch, "archives");
-  if (!reuse) packFrameworkArchives(archives, scratch);
+    shared ?? (target ? resolve(target) : join(scratch, "archives"));
+  // A focused node --test run can still build its own archives.
+  if (!shared && !reuse) packFrameworkArchives(archives, scratch);
   const inventory = JSON.parse(
     readFileSync(join(archives, "packages.json"), "utf8"),
   );

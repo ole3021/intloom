@@ -144,16 +144,17 @@ export function prepareCandidate(directory, { commit, base, selected }) {
   return candidate;
 }
 
-function packCandidate(directory, sources) {
-  execFileSync(
-    "bun",
-    ["--no-env-file", "run", "build", "--filter=@intloom/cli"],
-    {
-      cwd: root,
-      stdio: "inherit",
-      env: { ...process.env, TURBO_FORCE: "true" },
-    },
-  );
+function packCandidate(directory, sources, built) {
+  if (!built)
+    execFileSync(
+      "bun",
+      ["--no-env-file", "run", "build", "--filter=@intloom/cli"],
+      {
+        cwd: root,
+        stdio: "inherit",
+        env: { ...process.env, TURBO_FORCE: "true" },
+      },
+    );
   const scratch = mkdtempSync(join(tmpdir(), "intloom-release-pack-"));
   try {
     packFrameworkArchives(directory, scratch);
@@ -161,11 +162,12 @@ function packCandidate(directory, sources) {
       .filter((pkg) => pkg.group === "looms")
       .map((pkg) => {
         const project = join(root, pkg.directory);
-        execFileSync(
-          process.execPath,
-          [join(root, "apps/cli/dist/bin.js"), "build", project],
-          { cwd: root, stdio: "inherit" },
-        );
+        if (!built)
+          execFileSync(
+            process.execPath,
+            [join(root, "apps/cli/dist/bin.js"), "build", project],
+            { cwd: root, stdio: "inherit" },
+          );
         const dist = join(project, "dist");
         const manifest = json(join(dist, "loom.json"));
         const packed = packLoomArchive(dist, directory);
@@ -191,8 +193,17 @@ if (import.meta.main) {
       base: { type: "string" },
       "plan-only": { type: "boolean" },
       "pack-only": { type: "boolean" },
+      "defer-consumers": { type: "boolean" },
     },
   });
+  assert.ok(
+    [
+      values["plan-only"],
+      values["pack-only"],
+      values["defer-consumers"],
+    ].filter(Boolean).length <= 1,
+    "Choose one candidate preparation mode",
+  );
   const base = git(
     "rev-parse",
     "--verify",
@@ -220,18 +231,23 @@ if (import.meta.main) {
     "Use an empty candidate directory",
   );
   console.log("Preparing candidate:", directory);
-  if (values["pack-only"]) packCandidate(directory, sources);
-  else
-    execFileSync("bun", ["--no-env-file", "run", "verify"], {
-      cwd: root,
-      stdio: "inherit",
-      env: {
-        ...process.env,
-        TURBO_FORCE: "true",
-        INTLOOM_REQUIRE_ARCHIVES: "0",
-        INTLOOM_ARCHIVES_DIR: directory,
+  const defer = values["defer-consumers"] === true;
+  if (!values["pack-only"])
+    execFileSync(
+      "bun",
+      ["--no-env-file", "run", defer ? "verify:workspace" : "verify:product"],
+      {
+        cwd: root,
+        stdio: "inherit",
+        env: {
+          ...process.env,
+          TURBO_FORCE: "true",
+          INTLOOM_REQUIRE_ARCHIVES: "0",
+          INTLOOM_ARCHIVES_DIR: directory,
+        },
       },
-    });
+    );
+  if (defer || values["pack-only"]) packCandidate(directory, sources, defer);
   if (commit)
     assert.ok(
       clean() && git("rev-parse", "HEAD") === commit,
