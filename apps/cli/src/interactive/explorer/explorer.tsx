@@ -3,6 +3,7 @@ import { useTerminalDimensions } from "@opentui/react";
 import type { LoomListEntry } from "@intloom/kernel";
 import { common, describeError, loomUpgradeHint } from "../../i18n/common.ts";
 import { visibleFields } from "../../operations/fields.ts";
+import { hasEntry, entryLabel, loomTitle } from "../../operations/entries.ts";
 import {
   SubmissionUnknownError,
   type Loaded,
@@ -28,7 +29,7 @@ export function loomDescription(entry: LoomListEntry, dataDir?: string) {
   );
 }
 function Description({ loaded }: { loaded: Loaded }) {
-  const groups = visibleFields(loaded);
+  const groups = hasEntry(loaded) ? visibleFields(loaded) : [];
   return (
     <scrollbox
       focused
@@ -38,7 +39,7 @@ function Description({ loaded }: { loaded: Loaded }) {
       contentOptions={{ gap: 1 }}
     >
       <Line fg={color.focus}>
-        {`${loaded.name}  v${loaded.loom.version}  ·  ${loaded.entryKind}`}
+        {`${plain(loomTitle(loaded))}  v${loaded.loom.version}  ·  ${loaded.entryKind ?? t.entries}`}
       </Line>
       <text fg={color.ink} wrapMode="char">
         {loaded.description ?? loaded.loom.name}
@@ -50,6 +51,12 @@ function Description({ loaded }: { loaded: Loaded }) {
           "\n" +
           loaded.loom.directory}
       </text>
+      {loaded.loom.buildId && (
+        <text
+          fg={color.muted}
+          wrapMode="char"
+        >{`${t.buildId}  ${loaded.loom.buildId}`}</text>
+      )}
       {loaded.store && (
         <text
           fg={loaded.store.status === "ready" ? color.muted : color.pending}
@@ -59,26 +66,34 @@ function Description({ loaded }: { loaded: Loaded }) {
         </text>
       )}
       <text fg={color.ink} wrapMode="char">
-        {t.inputs +
-          "\n" +
-          (groups.length
-            ? groups
-                .map(
-                  (fields) =>
-                    fields
-                      .map(
-                        (field) =>
-                          (field.label ?? field.key) +
-                          (field.required ? " *" : "") +
-                          "  " +
-                          field.kind +
-                          "  " +
-                          field.description,
-                      )
-                      .join("\n") || t.noInput,
-                )
-                .join(`\n${t.or}\n`)
-            : t.json)}
+        {!hasEntry(loaded)
+          ? loaded.entries
+              ?.map((item) =>
+                plain(
+                  `${entryLabel(item)}  ·  ${item.entryKind}  ${item.description ?? ""}`,
+                ),
+              )
+              .join("\n")
+          : t.inputs +
+            "\n" +
+            (groups.length
+              ? groups
+                  .map(
+                    (fields) =>
+                      fields
+                        .map(
+                          (field) =>
+                            (field.label ?? field.key) +
+                            (field.required ? " *" : "") +
+                            "  " +
+                            field.kind +
+                            "  " +
+                            field.description,
+                        )
+                        .join("\n") || t.noInput,
+                  )
+                  .join(`\n${t.or}\n`)
+              : t.json)}
       </text>
       <text fg={color.ink} wrapMode="char">
         {t.workDir +
@@ -113,7 +128,13 @@ function Description({ loaded }: { loaded: Loaded }) {
             : t.packages.migrateKey}
         </text>
       ) : (
-        <Line>{canStart(loaded) ? t.direct : t.startSetup}</Line>
+        <Line>
+          {!hasEntry(loaded)
+            ? t.chooseEntry
+            : canStart(loaded)
+              ? t.direct
+              : t.startSetup}
+        </Line>
       )}
     </scrollbox>
   );
@@ -208,7 +229,11 @@ export function Explorer({
         );
         return;
       }
-      if (!canStart(target) || nav.drafts.has(createDraft(target).id))
+      if (
+        !hasEntry(target) ||
+        !canStart(target) ||
+        nav.drafts.has(createDraft(target).id)
+      )
         return nav.setup(target);
       const { runId } = await api.startRun(target, { input: {}, envNames: [] });
       nav.started(runId);
@@ -275,7 +300,7 @@ export function Explorer({
       return;
     }
     if (name === "m" && modelKey) {
-      if (loaded) nav.models({ loom: loaded.loom });
+      if (loaded) nav.models({ loom: loaded.loom, entryId: loaded.entryId });
       else if (item)
         nav.models({
           name: item.packageName,
@@ -445,7 +470,9 @@ export function Explorer({
                     ? [
                         loaded?.store?.status === "migration-required"
                           ? t.packages.migrateKey
-                          : t.startKey,
+                          : loaded && !hasEntry(loaded)
+                            ? t.chooseEntry
+                            : t.startKey,
                         ...packageKeys,
                         ...(modelKey ? [t.modelsKey] : []),
                         t.back,

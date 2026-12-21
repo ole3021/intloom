@@ -8,7 +8,6 @@ import {
   pathInput,
   visibleFields,
 } from "../operations/fields.ts";
-import type { Loaded } from "../operations/workspace.ts";
 import { quote } from "../operations/quote.ts";
 import { CommandInputError, UsageError } from "./errors.ts";
 import { messages as m } from "./messages.ts";
@@ -34,7 +33,7 @@ function example({ key, kind, choices, paths, enumLabels }: Field, text = m) {
     : example;
 }
 
-export function describeInputs(loaded: Pick<Loaded, "input" | "entryKind">) {
+export function describeInputs(loaded: Parameters<typeof visibleFields>[0]) {
   const { input } = loaded;
   const options = visibleFields(loaded);
   const title = [input.display?.label, input.display?.description]
@@ -108,7 +107,7 @@ function scalar(field: Field, raw: string) {
 export async function completeFields(
   input: Input,
   values: Fields,
-  prompt: boolean,
+  prompt: boolean | Awaited<ReturnType<typeof loadPrompts>>,
   signal: AbortSignal,
 ) {
   const available = fieldGroups(input);
@@ -176,7 +175,7 @@ export async function completeFields(
   if (!prompt || missing.some((fields) => !fields.length)) return values;
   if (missing.some((fields) => fields.some((f) => f.kind === "json")))
     throw new CommandInputError((t) => t.complexInput);
-  const ask = await loadPrompts("run", signal);
+  const ask = prompt === true ? await loadPrompts("run", signal) : prompt;
   const branch =
     missing.length === 1
       ? missing[0]

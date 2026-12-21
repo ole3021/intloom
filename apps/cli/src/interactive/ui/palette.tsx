@@ -2,6 +2,7 @@ import { isUuid } from "../../route.ts";
 import { useState } from "react";
 import { useTerminalDimensions } from "@opentui/react";
 import { describeError } from "../../i18n/common.ts";
+import { loomTitle } from "../../operations/entries.ts";
 import { color, Field, Footer, Line, useSingleKey } from "./chrome.tsx";
 import { loomLabel, loomDescription } from "../explorer/explorer.tsx";
 import { t } from "./messages.ts";
@@ -95,7 +96,7 @@ export function Palette({
   for (const draft of nav.drafts.values())
     add({
       id: `draft ${draft.id}`,
-      label: `${t.draft}  ${draft.loaded.name}`,
+      label: `${t.draft}  ${loomTitle(draft.loaded)}`,
       hint: draft.source ?? draft.loaded.loom.name,
       run: () => nav.resumeDraft(draft),
     });

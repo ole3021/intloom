@@ -7,6 +7,7 @@ import type { CommandContext } from "@stricli/core";
 import { buildCommand, buildRouteMap } from "@stricli/core";
 import { loomUpgradeHint } from "../i18n/common.ts";
 import { command as english } from "../i18n/en/command.ts";
+import { entryLabel, hasEntry } from "../operations/entries.ts";
 import { loomTarget, packageTarget } from "../selection.ts";
 import { clientFor } from "./client.ts";
 import {
@@ -22,6 +23,7 @@ import {
   type Common,
   cli,
   common,
+  entry,
   flag,
   globalModulesDir,
   project,
@@ -66,7 +68,10 @@ export function operationLines(
 export async function requirements(
   info: KernelOperations["loadLoom"]["result"],
 ) {
-  const lines = [];
+  const lines = [
+    info.loom.directory,
+    ...(info.loom.buildId ? [`${m.buildId}  ${info.loom.buildId}`] : []),
+  ];
   if (info.fileOperations?.length)
     lines.push(m.projectPaths, ...operationLines(info.fileOperations));
   if (info.existingPaths?.length)
@@ -95,7 +100,11 @@ export async function requirements(
         );
     }
   }
-  lines.push(directoryText(info.workDir));
+  lines.push(
+    info.loom.source === "local-build" && info.usage === "project"
+      ? m.projectPreview
+      : directoryText(info.workDir),
+  );
   return lines;
 }
 
@@ -380,15 +389,16 @@ export const loom = buildRouteMap({
       docs: {
         brief: m.loomInfo,
         customUsage: [
-          "<TARGET> [--inputs] [--json]",
-          "<TARGET> --effort low --step-effort review=high",
-          "<PACKAGE> --project DIR [--json]",
+          "<TARGET> [--entry ID] [--inputs] [--json]",
+          "<TARGET> [--entry ID] --effort low --step-effort review=high",
+          "<PACKAGE> --project DIR [--entry ID] [--json]",
         ],
       },
       parameters: {
         flags: {
           ...common,
           project,
+          entry,
           inputs: flag(m.onlyInputs),
           ...effortOptions,
         },
@@ -399,15 +409,19 @@ export const loom = buildRouteMap({
       },
       func(
         this: CommandContext,
-        flags: Common & EffortFlags & { project?: string; inputs: boolean },
+        flags: Common &
+          EffortFlags & { project?: string; inputs: boolean; entry?: string },
         target: string,
       ) {
         return perform(this.process, "loom info", flags, async (signal) => {
           const effort = await runEffort(flags);
           if (effort.reasoningEffort && flags.inputs)
             throw new UsageError((t) => t.effortInputsConflict);
+          const requested = await readSelection(target, flags);
           const selection = {
-            ...(await readSelection(target, flags)),
+            ...requested,
+            ...("directory" in requested && { inspectOnly: true as const }),
+            ...(flags.entry && { entryId: flags.entry }),
             ...effort,
           };
           const client = await clientFor(flags, signal, "read");
@@ -418,10 +432,50 @@ export const loom = buildRouteMap({
           return report(
             flags,
             "loom info",
-            flags.inputs ? { loom, input } : info,
+            flags.inputs
+              ? input
+                ? {
+                    loom,
+                    input,
+                    ...(info.entries && { entryId: info.entryId }),
+                  }
+                : {
+                    loom,
+                    entries: info.entries?.map(
+                      ({ entryId, entryKind, input }) => ({
+                        entryId,
+                        entryKind,
+                        input,
+                      }),
+                    ),
+                  }
+              : info,
             () => {
               const heading = `${loom.name}@${loom.version}  ${loom.source}`;
-              const inputs = `${m.input}\n  ${describeInputs(info).replaceAll("\n", "\n  ")}`;
+              const inputs = info.entries
+                ? [
+                    m.entries,
+                    ...info.entries
+                      .filter(
+                        (item) =>
+                          !info.entryId || info.entryId === item.entryId,
+                      )
+                      .flatMap((item) => [
+                        `  ${entryLabel(item)}  ${item.entryKind}`,
+                        ...(item.description
+                          ? [`    ${item.description}`]
+                          : []),
+                        ...(!flags.inputs && item.requiredModels.length
+                          ? [
+                              `    ${m.requiredModels}  ${item.requiredModels.join(m.listSep)}`,
+                            ]
+                          : []),
+                        `    ${m.input}\n      ${describeInputs(item).replaceAll("\n", "\n      ")}`,
+                      ]),
+                  ].join("\n")
+                : hasEntry(info)
+                  ? `${m.input}\n  ${describeInputs(info).replaceAll("\n", "\n  ")}`
+                  : "";
               if (flags.inputs) return `${heading}\n${inputs}`;
               const lines: Line[] = [heading, info.name];
               if (info.description) lines.push(info.description);
@@ -431,6 +485,22 @@ export const loom = buildRouteMap({
               );
               lines.push(...details);
               const selected = target.startsWith("-") ? loom.directory : target;
+              if (loom.source === "local-build" && info.usage === "project") {
+                lines.push(
+                  action(
+                    m.next,
+                    cli(
+                      flags,
+                      "project",
+                      "add",
+                      loom.directory,
+                      "--project",
+                      "PROJECT_DIR",
+                    ),
+                  ),
+                );
+                return lines;
+              }
               if (info.store?.status === "migration-required") {
                 lines.push(
                   action(
@@ -473,6 +543,7 @@ export const loom = buildRouteMap({
                           : loom.name,
                       ];
               if (next[0] === "run") {
+                if (flags.entry) next.push("--entry", flags.entry);
                 if (flags.effort) next.push("--effort", flags.effort);
                 for (const step of flags.stepEffort ?? [])
                   next.push("--step-effort", step);

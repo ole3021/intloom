@@ -624,6 +624,7 @@ function RunDetail({
             "  " +
             state.loom.version +
             "  ·  " +
+            (state.entryId ? `${state.entryId}  ` : "") +
             state.entryKind +
             "   " +
             runId}

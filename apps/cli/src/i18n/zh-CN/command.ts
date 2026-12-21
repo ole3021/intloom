@@ -11,7 +11,7 @@ ${name} <命令> [参数]
 选用 Loom    loom list   loom info   run   receipt
 管理版本     loom install   loom versions   loom use   loom remove
              loom upgrade   loom migrate
-管理任务     runs   state   answer   result   history
+管理任务     runs   state   answer   wait   result   history
              pause   resume   cancel   abandon
 配置         config show   config model   config inherit   config set
 模型连接     provider catalog   provider list   provider show
@@ -43,7 +43,7 @@ help <命令>  查看用法，例如 ${name} help run`,
   projectInit:
     "初始化已有目录，默认当前目录。创建 Loom 包请使用 intloom dev init DIR。",
   projectAdd:
-    "按包名和可选版本范围启用项目 Loom，缺包时用 npm install -g 全局安装。项目本地依赖请自行安装。",
+    "按 NAME[@RANGE] 或成品目录（如 ./dist）启用项目 Loom。npm 来源缺包时用 npm install -g 全局安装。",
   projectRemove: "停用项目 Loom，保留文件。",
   projectList: "列出已启用的 Loom 和安装来源。",
   projectStatus: "逐个检查已启用的 Loom、模型和已有路径。",
@@ -81,7 +81,7 @@ help <命令>  查看用法，例如 ${name} help run`,
   missingEnv: "未设置环境变量",
   invalidTarget: "请指定 npm 包名或包名@精确版本。使用 ./ 选择本地路径。",
   invalidPackage: "请用 --name 指定有效的 Loom 包名。",
-  destinationExists: "目标目录已存在",
+  destinationExists: "无法初始化目录，请先处理以下冲突：",
   showJson: "输出一份 JSON 回执，不提问。",
   dataDir:
     "本机服务数据目录，默认 ~/.intloom，intloom-dev 使用 ~/.intloom-dev。",
@@ -104,8 +104,9 @@ help <命令>  查看用法，例如 ${name} help run`,
   duplicateRequest: "该请求 ID 已受理，未创建新的 Run。",
   runId: "受理时返回的 Run ID。",
   sourceDir: "Loom 源码目录。",
-  init: "在新目录创建私有 Code Loom，依赖需另行安装。",
-  nameFlag: "npm 包名，默认使用目录名。",
+  init: "在指定目录创建 Code Loom，默认当前目录。保留已有文件，依赖需另行安装。",
+  initProject: "创建在已启用的项目根目录中运行的 Project Loom。",
+  nameFlag: "npm 包名，默认使用已有包名或目录名。",
   created: "已创建",
   installNeeded: "依赖未安装",
   afterInstall: "安装后",
@@ -115,7 +116,17 @@ help <命令>  查看用法，例如 ${name} help run`,
   checkLabel: "检查",
   buildLabel: "构建",
   hint: "提示",
-  enableProject: "将成品安装到项目，执行 intloom project add NAME 启用。",
+  previousBuild: "dist 中仍然是上次的构建。请先成功构建，再测试本次修改。",
+  projectPreview: "静态预览。运行前请先在项目中启用此构建。",
+  buildId: "构建 ID",
+  entryId: "入口",
+  entries: "可用入口",
+  chooseEntry: "选择入口",
+  entryFlag: "按 ID 选择入口。多入口时，脚本、管道和 JSON 模式必须指定。",
+  requireEntry: "请用 --entry ID 指定入口，可用入口：",
+  invalidEntry: "--entry 需要有效的命名导出标识。",
+  filterEntry: "按 Loom 入口 ID 筛选。",
+  failedStep: "失败步骤",
   built: "已构建",
   checked: "检查通过",
   distUnchanged: "未写入 dist",
@@ -472,6 +483,10 @@ help <命令>  查看用法，例如 ${name} help run`,
   fileOutside: "文件位于工作目录之外",
   fileUnavailable: "文件当前不可读",
   result: "读取一次最终结果。退出 3 表示结果尚未就绪。",
+  wait: "等待最终结果。待回答、已暂停、需处理的中断或超时时退出 3。",
+  timeout: "等待的最长秒数。超时后保留 Run。",
+  timeoutRange: "等待秒数应为 1 到 2147483 之间的整数。",
+  timedOut: "等待超时。Run 保持原状态。",
   resultOverview:
     "读取一次最终结果，退出 3 表示结果尚未就绪。\n--value、--files、--outputs、--locate 只能选择一个。\n回执记录写入时的事实，--locate 单独检查当前可读性。",
   value: "查看完整业务值。",

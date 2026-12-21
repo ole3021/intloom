@@ -3,6 +3,7 @@ import { selectPurpose } from "@intloom/kernel/protocol";
 import type { TextareaRenderable } from "@opentui/core";
 import { useTerminalDimensions } from "@opentui/react";
 import { visibleFields } from "../../operations/fields.ts";
+import { hasEntry, loomTitle } from "../../operations/entries.ts";
 import { SubmissionUnknownError } from "../../operations/workspace.ts";
 import { color, Footer, Line, Menu, useSingleKey } from "../ui/chrome.tsx";
 import { inputError, requestFor, type Draft } from "./inputs.ts";
@@ -36,7 +37,8 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
   const models = useModelStatus(draft.loaded, nav.api, {
     reasoningEffort: effort,
   });
-  const loaded = models.loaded ?? draft.loaded;
+  const loaded =
+    models.loaded && hasEntry(models.loaded) ? models.loaded : draft.loaded;
   const [branch, setBranch] = useState(draft.branch);
   const [values, setValues] = useState(draft.values);
   const [error, setError] = useState(draft.error);
@@ -232,6 +234,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
     models.invalidate();
     nav.models({
       loom: loaded.loom,
+      entryId: loaded.entryId,
       reasoningEffort: effort,
       ...(needsSetup && { guide: true }),
     });
@@ -390,7 +393,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
           overflow="hidden"
         >
           <Line fg={color.focus}>
-            {`${t.setup}  ·  ${loaded.name}  ${loaded.loom.version}`}
+            {`${t.setup}  ·  ${plain(loomTitle(loaded))}  ${loaded.loom.version}`}
           </Line>
           {source && <Line fg={color.muted}>{`${t.rerun}  ${source}`}</Line>}
           {notices.map((notice, index) => (

@@ -12,6 +12,7 @@ export const commandNames = [
   "runs",
   "state",
   "answer",
+  "wait",
   "history",
   "result",
   "cancel",

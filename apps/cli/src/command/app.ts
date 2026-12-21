@@ -74,7 +74,7 @@ function argumentError(error: unknown): UsageError {
             "REQUEST_ID",
           ].includes(key)
             ? t.uuid
-            : key === "entry"
+            : key === "timeout"
               ? t.positiveInteger
               : t.checkValue,
         }),

@@ -31,6 +31,7 @@ const commands = [
   "runs",
   "state",
   "answer",
+  "wait",
   "result",
   "history",
   "cancel",
@@ -107,6 +108,10 @@ test("human diagnostics are localized, JSON receipts stay in English and exclude
   for (const args of [
     ["answer", id, "--choice", "private-input", "--skip"],
     ["history", id, "--entry", "private-input"],
+    ["wait", id, "--timeout", "private-input"],
+    ["wait", id, "--timeout", "2147484"],
+    ["wait", id, "--timeout", "0"],
+    ["runs", "--entry", "private-input"],
     ["run", "./dist", "--input", "private-input"],
     ["run", "./dist", "--request-id", "private-input"],
     ["run", "./dist", "--effort", "@private-input"],

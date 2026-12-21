@@ -1,7 +1,8 @@
 import { isAbsolute } from "node:path";
-import type { RunPhase } from "@intloom/kernel";
+import type { RunPhase, RunState, RunOutcome } from "@intloom/kernel";
 import type { CommandContext } from "@stricli/core";
 import { buildCommand } from "@stricli/core";
+import { runAttention } from "../operations/attention.ts";
 import { environment, resumeRun } from "../operations/submit.ts";
 import { type EffortFlags, effortOptions, runEffort } from "./effort.ts";
 import { answer } from "./answer.ts";
@@ -40,7 +41,7 @@ const runs = buildCommand({
   docs: {
     brief: m.runs,
     customUsage: [
-      "[--active] [--loom NAME] [--limit N] [--json]",
+      "[--active] [--loom NAME] [--entry ID] [--limit N] [--json]",
       "--status open --phase running [--cursor CURSOR]",
     ],
     fullDescription: m.runsOverview,
@@ -50,6 +51,7 @@ const runs = buildCommand({
       ...common,
       active: flag(m.active),
       loom: option("NAME", m.filterLoom),
+      entry: option("ID", m.filterEntry),
       phase: {
         kind: "enum",
         optional: true,
@@ -82,6 +84,7 @@ const runs = buildCommand({
     flags: Common & {
       active: boolean;
       loom?: string;
+      entry?: string;
       phase?: RunPhase;
       status?: "open" | "ended";
       limit?: number;
@@ -91,6 +94,14 @@ const runs = buildCommand({
     return perform(this.process, "runs", flags, async (signal) => {
       const { active, loom, cursor, status, phase } = flags;
       const loomId = loom && (await installedName(loom));
+      const entryId = flags.entry;
+      if (
+        entryId &&
+        !(await import("@intloom/loom-sdk/framework")).entryIdSchema.safeParse(
+          entryId,
+        ).success
+      )
+        throw new UsageError((t) => t.invalidEntry);
       const limit = flags.limit ?? (flags.json ? 100 : 10);
       const client = await clientFor(flags, signal, "read");
       const page = await client.call(
@@ -100,6 +111,7 @@ const runs = buildCommand({
           active,
           limit,
           ...(loomId && { loomId }),
+          ...(entryId && { entryId }),
           ...(phase && { phase }),
           ...(status && { status }),
           ...(cursor && { cursor }),
@@ -110,6 +122,7 @@ const runs = buildCommand({
         const filters = [
           ...(active ? ["--active"] : []),
           ...(loomId ? ["--loom", loomId] : []),
+          ...(entryId ? ["--entry", entryId] : []),
           ...(phase ? ["--phase", phase] : []),
           ...(status ? ["--status", status] : []),
         ];
@@ -145,6 +158,15 @@ const runs = buildCommand({
   },
 });
 
+function questionsOf(current: RunState) {
+  return current.questions.map(({ questionId, question, status, issues }) => ({
+    questionId,
+    question,
+    status,
+    issues,
+  }));
+}
+
 const state = buildCommand({
   docs: {
     brief: m.state,
@@ -177,20 +199,15 @@ const state = buildCommand({
             snapshot: {
               state: {
                 runId: current.runId,
+                entryId: current.entryId,
+                entryKind: current.entryKind,
                 status: current.status,
                 phase: current.phase,
                 pause: current.pause,
                 workflow: current.workflow,
                 resultReady: current.resultReady,
                 interruption: current.interruption,
-                questions: current.questions.map(
-                  ({ questionId, question, status, issues }) => ({
-                    questionId,
-                    question,
-                    status,
-                    issues,
-                  }),
-                ),
+                questions: questionsOf(current),
               },
             },
           }
@@ -361,8 +378,6 @@ const result = buildCommand({
           () => [m.notReady, action(m.next, cli(flags, "state", runId))],
           3,
         );
-      const { outcome } = read;
-      const { readLoomOutcome } = await import("@intloom/loom-sdk");
       const field = value
         ? "value"
         : files
@@ -370,30 +385,140 @@ const result = buildCommand({
           : outputs
             ? "outputs"
             : undefined;
-      const projected = field
-        ? {
-            status: read.status,
-            outcome: {
-              runId: outcome.runId,
-              status: outcome.status,
-              error: outcome.error,
-              [field]: outcome[field],
-            },
-          }
-        : read;
-      return report(
-        {
-          ...flags,
-          mark:
-            outcome.status.reason === "completed"
-              ? "done"
-              : outcome.status.reason,
+      return reportOutcome(flags, "result", read.outcome, field);
+    });
+  },
+});
+
+async function reportOutcome(
+  flags: Common,
+  command: "result" | "wait",
+  outcome: RunOutcome,
+  field?: "value" | "files" | "outputs",
+) {
+  const { readLoomOutcome } = await import("@intloom/loom-sdk");
+  const { reason } = outcome.status;
+  const projected = field
+    ? {
+        status: "ready",
+        outcome: {
+          runId: outcome.runId,
+          status: outcome.status,
+          error: outcome.error,
+          [field]: outcome[field],
         },
-        "result",
-        projected,
-        () => outcomeText(outcome, flags, readLoomOutcome, field),
-        outcome.status.reason === "completed" ? 0 : 1,
-      );
+      }
+    : { status: "ready", outcome, ...(command === "wait" && { reason }) };
+  return report(
+    {
+      ...flags,
+      mark: reason === "completed" ? "done" : reason,
+    },
+    command,
+    projected,
+    () => outcomeText(outcome, flags, readLoomOutcome, field),
+    reason === "completed" ? 0 : 1,
+  );
+}
+
+const wait = buildCommand({
+  docs: {
+    brief: m.wait,
+    customUsage: ["<RUN_ID> [--timeout SECONDS] [--json]"],
+  },
+  parameters: {
+    flags: {
+      ...common,
+      timeout: {
+        ...option("SECONDS", m.timeout),
+        parse(value: string) {
+          const seconds = positiveInteger(value);
+          if (seconds * 1000 > 2_147_483_647)
+            throw new UsageError((t) => t.timeoutRange);
+          return seconds;
+        },
+      },
+    },
+    positional: oneRun,
+  },
+  func(
+    this: CommandContext,
+    flags: Common & { timeout?: number },
+    runId: string,
+  ) {
+    return perform(this.process, "wait", flags, async (interrupt) => {
+      const signal = flags.timeout
+        ? AbortSignal.any([
+            interrupt,
+            AbortSignal.timeout(flags.timeout * 1000),
+          ])
+        : interrupt;
+      try {
+        const { observeRun, probeKernel } = await import(
+          "@intloom/kernel/client"
+        );
+        let client = await clientFor(flags, signal, "read");
+        let read = await client.call("result", { runId }, signal);
+        while (read.status === "not-ready") {
+          for await (const { state } of observeRun(client, runId, {
+            signal,
+            async reconnect() {
+              const next = await probeKernel(
+                { dataDir: client.info.dataDir },
+                signal,
+              );
+              if (next) client = next;
+              return next;
+            },
+          })) {
+            if (state.status.kind === "ended") break;
+            const reason = runAttention(state);
+            if (reason)
+              return report(
+                flags,
+                "wait",
+                {
+                  status: "not-ready",
+                  reason,
+                  runId,
+                  entryId: state.entryId,
+                  entryKind: state.entryKind,
+                  phase: state.phase,
+                  pause: state.pause,
+                  interruption: state.interruption,
+                  workflow: state.workflow,
+                  questions: questionsOf(state),
+                },
+                () =>
+                  stateText(state, {
+                    ...flags,
+                    questions: reason === "question",
+                  }),
+                3,
+              );
+          }
+          signal.throwIfAborted();
+          read = await client.call("result", { runId }, signal);
+        }
+        if (read.status === "not-found")
+          return report(
+            flags,
+            "wait",
+            { ...read, reason: read.status, runId },
+            () => `${m.runNotFound}  ${runId}`,
+            1,
+          );
+        return reportOutcome(flags, "wait", read.outcome);
+      } catch (error) {
+        if (interrupt.aborted || !signal.aborted) throw error;
+        return report(
+          flags,
+          "wait",
+          { status: "not-ready", reason: "timeout", runId },
+          () => [m.timedOut, action(m.next, cli(flags, "state", runId))],
+          3,
+        );
+      }
     });
   },
 });
@@ -576,6 +701,7 @@ export const runCommands = {
   runs,
   state,
   answer,
+  wait,
   history,
   result,
   cancel,

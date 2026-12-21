@@ -57,6 +57,7 @@ export const common = {
   dataDir: option("DIR", m.dataDir, path),
 };
 export const project = option("DIR", m.projectDir, path);
+export const entry = option("ID", m.entryFlag);
 export const providerType = argument("TYPE", m.providerType);
 export const providerInstance = argument("INSTANCE", m.providerInstance);
 export const workDir = option("DIR", m.workDirFlag, path);

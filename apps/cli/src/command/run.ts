@@ -3,6 +3,7 @@ import type { CommandContext } from "@stricli/core";
 import { buildCommand } from "@stricli/core";
 import { readJsonInput } from "../input.ts";
 import { environment, submitRun } from "../operations/submit.ts";
+import { entryLabel, hasEntry } from "../operations/entries.ts";
 import { loomTarget, packageTarget } from "../selection.ts";
 import { type EffortFlags, effortOptions, runEffort } from "./effort.ts";
 import { clientFor } from "./client.ts";
@@ -14,6 +15,7 @@ import {
   type Common,
   cli,
   common,
+  entry,
   env,
   globalModulesDir,
   inputFile,
@@ -23,7 +25,7 @@ import {
   requestId,
   workDir,
 } from "./options.ts";
-import { canPrompt } from "./prompts.ts";
+import { canPrompt, loadPrompts } from "./prompts.ts";
 import { type Format, perform, report, UsageError } from "./receipt.ts";
 import { action } from "./terminal.ts";
 
@@ -31,6 +33,7 @@ type RunFlags = Common &
   EffortFlags &
   ShortInput & {
     package?: string;
+    entry?: string;
     requestId?: string;
     project?: string;
     input?: string;
@@ -46,10 +49,10 @@ export const run = buildCommand({
   docs: {
     brief: m.run,
     customUsage: [
-      "TARGET [options]",
+      "TARGET [--entry ID] [options]",
       "./dist --field nickname=Ada",
       "./dist --input-file input.json --json",
-      "--package NAME [--project DIR] --prompt TEXT",
+      "--package NAME [--project DIR] [--entry ID] --prompt TEXT",
     ],
     fullDescription: [m.targetOverview, m.inputOverview, m.runOverview].join(
       "\n",
@@ -59,6 +62,7 @@ export const run = buildCommand({
     flags: {
       ...common,
       ...effortOptions,
+      entry,
       package: option("NAME", m.packageFlag),
       requestId: option("UUID", m.requestIdFlag, requestId),
       project,
@@ -132,22 +136,45 @@ export const run = buildCommand({
           )
         : undefined;
       const client = await clientFor(flags, signal);
-      const selected =
+      const load = (entryId?: string) =>
         target && "name" in selection
-          ? await client.call(
+          ? client.call(
               "acquireLoom",
-              { ...selection, ...effort },
+              { ...selection, ...(entryId && { entryId, ...effort }) },
               signal,
             )
-          : await client.call(
+          : client.call(
               "loadLoom",
               {
                 ...selection,
-                ...effort,
+                ...(entryId && { entryId, ...effort }),
                 ...(flags.project && { projectDir: flags.project }),
               },
               signal,
             );
+      let selected = await load(flags.entry);
+      let prompt: Awaited<ReturnType<typeof loadPrompts>> | undefined;
+      if (!hasEntry(selected) && selected.entries) {
+        const entries = selected.entries.map((item) => item.entryId);
+        if (!canPrompt(flags) || process.env.TERM === "dumb")
+          throw new UsageError(
+            (t) => `${t.requireEntry} ${entries.join(t.listSep)}`,
+            { reason: "entry-required", entries },
+          );
+        prompt = await loadPrompts("run", signal);
+        const choice = await prompt.one(
+          m.chooseEntry,
+          selected.entries.map((item) => ({
+            label: [entryLabel(item), item.entryKind, item.description]
+              .filter(Boolean)
+              .join("  "),
+            value: item.entryId,
+          })),
+        );
+        selected = await load(choice);
+      } else if (!flags.entry && effort.reasoningEffort)
+        selected = await load(selected.entryId);
+      if (!hasEntry(selected)) throw new Error(m.requireEntry);
       const { loom } = selected;
       // Admission refreshes account visibility even when the local list is stale.
       const missingModels = selected.missingModels.filter(
@@ -198,7 +225,7 @@ export const run = buildCommand({
           : await completeFields(
               selected.input,
               fields,
-              canPrompt(flags),
+              prompt ?? canPrompt(flags),
               signal,
             );
       const resources = {
@@ -210,6 +237,7 @@ export const run = buildCommand({
         client,
         {
           loom,
+          entryId: selected.entryId,
           requestId: format.submissionId,
           input,
           ...runEnv,
@@ -224,7 +252,7 @@ export const run = buildCommand({
         "run",
         undefined,
         () => [
-          `${m.accepted}  ${loom.name}@${loom.version}  ${runId}`,
+          `${m.accepted}  ${loom.name}@${loom.version}${selected.entries ? `  ${selected.entryId}` : ""}  ${runId}`,
           `${m.requestIdLabel}  ${requestId}`,
           ...(selected.effortPlan ?? []).flatMap((entry) =>
             entry.warning && !entry.catalogStatus
@@ -236,7 +264,11 @@ export const run = buildCommand({
           action(m.next, cli(flags, "state", runId)),
         ],
         0,
-        { runId, requestId },
+        {
+          runId,
+          requestId,
+          ...(selected.entries && { entryId: selected.entryId }),
+        },
       );
     });
   },

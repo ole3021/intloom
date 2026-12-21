@@ -3,7 +3,8 @@ import { Activity, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Renderable } from "@opentui/core";
 import { useRenderer, useTerminalDimensions } from "@opentui/react";
 import type { RunHit } from "@intloom/kernel/protocol";
-import type { WorkspaceOptions } from "../operations/workspace.ts";
+import type { Loaded, WorkspaceOptions } from "../operations/workspace.ts";
+import { hasEntry } from "../operations/entries.ts";
 import type { Navigation, Page, ModelTarget } from "./navigation.ts";
 import type { QuestionDraft } from "./detail/question.tsx";
 import { color, OpenPalette } from "./ui/chrome.tsx";
@@ -12,6 +13,7 @@ import { useRead } from "./read.ts";
 import { Session } from "./session/session.tsx";
 import { Detail } from "./detail/detail.tsx";
 import { Explorer } from "./explorer/explorer.tsx";
+import { Entries } from "./explorer/entries.tsx";
 import { Versions } from "./explorer/versions.tsx";
 import { Palette } from "./ui/palette.tsx";
 import { Setup } from "./setup/setup.tsx";
@@ -22,6 +24,7 @@ type Route =
   | { name: Exclude<Page, "settings">; targeted?: boolean }
   | { name: "settings"; target?: ModelTarget }
   | { name: "detail"; runId: string; hit: RunHit | undefined }
+  | { name: "entries"; loaded: Loaded }
   | { name: "setup"; draft: Draft };
 export function Workspace({
   api,
@@ -72,7 +75,7 @@ export function Workspace({
           (route.name !== "detail" ||
             (page.name === "detail" && page.runId === route.runId)) &&
           (route.name !== "setup" ||
-            (page.name === "setup" && page.draft === route.draft)),
+            (page.name === "setup" && page.draft.id === route.draft.id)),
       );
       return [...(at >= 0 ? previous.slice(0, at) : previous), route];
     });
@@ -100,6 +103,7 @@ export function Workspace({
     },
     detail: (runId, hit) => push({ name: "detail", runId, hit }),
     setup(loaded, previous, error) {
+      if (!hasEntry(loaded)) return push({ name: "entries", loaded });
       const fresh = createDraft(loaded, previous);
       const draft = drafts.get(fresh.id) ?? fresh;
       if (error) {
@@ -151,6 +155,14 @@ export function Workspace({
         );
       case "setup":
         return <Setup nav={nav} draft={route.draft} />;
+      case "entries":
+        return (
+          <Entries
+            key={JSON.stringify(route.loaded.loom)}
+            nav={nav}
+            loaded={route.loaded}
+          />
+        );
     }
   }
   const pageInfo = palette ? t.workspace : current ? t[current.name] : "";

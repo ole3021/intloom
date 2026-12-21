@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
-import { basename, relative } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import type { CommandContext } from "@stricli/core";
 import { buildCommand } from "@stricli/core";
 import { messages as m } from "./messages.ts";
-import { argument, cli, json, option, path } from "./options.ts";
+import { argument, cli, flag, json, option, path } from "./options.ts";
 import { perform, report } from "./receipt.ts";
 import { action, type Line } from "./terminal.ts";
 
@@ -26,14 +26,19 @@ export function init() {
       flags: {
         json,
         name: option("PACKAGE", m.nameFlag),
+        project: flag(m.initProject),
       },
-      positional: { kind: "tuple", parameters: [directory] },
+      positional: {
+        kind: "tuple",
+        parameters: [{ ...directory, brief: m.sourceDefault, optional: true }],
+      },
     },
     func(
       this: CommandContext,
-      flags: Format & { name?: string },
-      projectDir: string,
+      flags: Format & { name?: string; project: boolean },
+      dir?: string,
     ) {
+      const projectDir = dir ?? process.cwd();
       return perform(
         this.process,
         command,
@@ -44,18 +49,22 @@ export function init() {
             "../package.json",
             import.meta.resolve("@intloom/loom-sdk"),
           );
-          const name = flags.name ?? basename(projectDir);
           const version = JSON.parse(readFileSync(sdk, "utf8")).version;
-          await initLoom(projectDir, name, version);
+          const { name, sdk: dependency } = await initLoom(
+            projectDir,
+            flags.name,
+            version,
+            flags.project,
+          );
           return report(
             { ...flags, mark: "done" },
             command,
-            { name },
+            { name, ...(flags.project && { usage: "project" }) },
             () => {
               const dir = displayPath(projectDir);
               const lines: Line[] = [
                 `${m.created}  ${name}  ${dir}`,
-                `${m.installNeeded}  @intloom/loom-sdk@${version}`,
+                `${m.installNeeded}  @intloom/loom-sdk@${dependency}`,
               ];
               lines.push(
                 action(m.afterInstall, cli(flags, "dev", "check", dir)),
@@ -99,6 +108,10 @@ export function compile(command: "check" | "build", dev = false) {
         async () => {
           const compiler = await import("@intloom/compiler");
           const result = await compiler[command](projectDir);
+          const previousBuild =
+            command === "build" &&
+            "issues" in result &&
+            existsSync(join(projectDir, "dist", "loom.json"));
           return report(
             { ...flags, mark: "issues" in result ? "failed" : "done" },
             receipt,
@@ -115,6 +128,7 @@ export function compile(command: "check" | "build", dev = false) {
                     dir,
                   }),
                 ];
+                if (previousBuild) lines.push(m.previousBuild);
                 for (const [index, issue] of result.issues.entries()) {
                   const location = [issue.file, issue.line, issue.column]
                     .filter((v) => v !== undefined)
@@ -139,10 +153,17 @@ export function compile(command: "check" | "build", dev = false) {
                 const output = displayPath(result.outputDir);
                 const next =
                   result.loomJson.usage === "project"
-                    ? m.enableProject
+                    ? cli(
+                        flags,
+                        "project",
+                        "add",
+                        output,
+                        "--project",
+                        "PROJECT_DIR",
+                      )
                     : cli(flags, "run", output);
                 return [
-                  `${m.built}  ${output}`,
+                  `${m.built}  ${output}  ${result.loomJson.artifact.buildId}`,
                   ...warnings,
                   action(m.next, next),
                 ];
@@ -154,7 +175,7 @@ export function compile(command: "check" | "build", dev = false) {
               ];
             },
             "issues" in result ? 1 : 0,
-            { projectDir },
+            { projectDir, ...(previousBuild && { previousBuild: true }) },
           );
         },
       );

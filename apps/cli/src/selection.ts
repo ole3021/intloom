@@ -2,14 +2,16 @@ import { lstat } from "node:fs/promises";
 import { isAbsolute, resolve } from "node:path";
 import { InputError } from "./input.ts";
 
-export async function loomTarget(target: string, cwd: string) {
-  const directory = resolve(cwd, target);
-  if (
+export function isPathTarget(target: string) {
+  return (
     isAbsolute(target) ||
     target.startsWith(".") ||
     (target.includes("/") && !target.startsWith("@"))
-  )
-    return { directory };
+  );
+}
+export async function loomTarget(target: string, cwd: string) {
+  const directory = resolve(cwd, target);
+  if (isPathTarget(target)) return { directory };
   const existing = await lstat(directory).catch(
     (error: NodeJS.ErrnoException) => {
       if (error.code !== "ENOENT") throw error;

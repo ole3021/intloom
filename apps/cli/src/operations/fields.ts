@@ -1,5 +1,4 @@
-import type { LoomInputDescription } from "@intloom/kernel";
-import type { Loaded } from "./workspace.ts";
+import type { LoomEntryPreview, LoomInputDescription } from "@intloom/kernel";
 
 type Schema = Readonly<Record<string, unknown>>;
 export type Field = {
@@ -131,7 +130,7 @@ export function fieldGroups({
 export function visibleFields({
   input,
   entryKind,
-}: Pick<Loaded, "input" | "entryKind">) {
+}: Pick<LoomEntryPreview, "input" | "entryKind">) {
   const groups = fieldGroups(input);
   if (entryKind !== "agent" || input.kind !== "default") return groups;
   return groups.map((fields) => fields.filter((f) => f.key === "prompt"));
