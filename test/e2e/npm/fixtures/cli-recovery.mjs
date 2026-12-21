@@ -9,8 +9,32 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { sealFixture } from "./artifact.mjs";
 import { DatabaseSync } from "node:sqlite";
+import { sealFixture } from "./artifact.mjs";
+
+const wait = { timeout: 15_000 };
+
+export function recoveryHostPid(dataDir, service) {
+  const { instanceId, port, pid } = JSON.parse(
+    readFileSync(join(dataDir, "runtime.json"), "utf8"),
+  );
+  assert.equal(service.status, "ready");
+  assert.equal(instanceId, service.instanceId);
+  assert.equal(port, service.port);
+  assert.ok(Number.isInteger(pid) && pid > 1);
+  return pid;
+}
+
+export function waitForRunFinished(t, dataDir, runId) {
+  // Preparing the first statement can itself need a read lock on the schema.
+  return t.waitFor(() => {
+    using db = new DatabaseSync(join(dataDir, "system.sqlite"), {
+      readOnly: true,
+    });
+    const phase = db.prepare("SELECT phase FROM runs WHERE run_id=?");
+    assert.equal(phase.get(runId).phase, "finished");
+  }, wait);
+}
 
 export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
   const directory = join(scratch, "recovery-workflow");
@@ -79,11 +103,7 @@ export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
     assert.equal(result.status, status, result.stdout + result.stderr);
     return JSON.parse(result.stdout);
   }
-  const wait = { timeout: 15_000 };
   const { runId } = call(["run", directory, "--work-dir", workDir]);
-  const db = new DatabaseSync(join(dataDir, "system.sqlite"), {
-    readOnly: true,
-  });
   try {
     await t.waitFor(
       () => readFileSync(join(workDir, "member.pid"), "utf8"),
@@ -91,13 +111,10 @@ export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
     );
     const leader = Number(readFileSync(join(workDir, "leader.pid"), "utf8"));
     const member = Number(readFileSync(join(workDir, "member.pid"), "utf8"));
-    const owner = JSON.parse(
-      db.prepare("SELECT record FROM runtime_owner").get().record,
-    );
-    assert.equal(owner.id, call(["kernel", "status"]).result.instanceId);
-    process.kill(owner.pid, "SIGKILL");
+    const pid = recoveryHostPid(dataDir, call(["kernel", "status"]).result);
+    process.kill(pid, "SIGKILL");
     await t.waitFor(
-      () => assert.throws(() => process.kill(owner.pid, 0), { code: "ESRCH" }),
+      () => assert.throws(() => process.kill(pid, 0), { code: "ESRCH" }),
       wait,
     );
     writeFileSync(join(workDir, "release-leader"), "");
@@ -122,12 +139,8 @@ export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
 
     renameSync(directory, `${directory}-moved`);
     writeFileSync(join(workDir, "release-member"), "");
-    const phase = db.prepare("SELECT phase FROM runs WHERE run_id=?");
     // No client request prompts the host to settle after the group goes away.
-    await t.waitFor(
-      () => assert.equal(phase.get(runId).phase, "finished"),
-      wait,
-    );
+    await waitForRunFinished(t, dataDir, runId);
     assert.equal(readFileSync(join(workDir, "member-finished"), "utf8"), "yes");
     const failed = call(["result", runId], 1).result.outcome;
     assert.equal(failed.status.reason, "failed");
@@ -169,10 +182,7 @@ export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
     }
 
     assert.deepEqual(call(["resume", runId]).result, { runId });
-    await t.waitFor(
-      () => assert.equal(phase.get(runId).phase, "finished"),
-      wait,
-    );
+    await waitForRunFinished(t, dataDir, runId);
     const outcome = call(["result", runId]).result.outcome;
     assert.equal(outcome.value, "committed input");
     assert.deepEqual(outcome.files, failed.files);
@@ -186,7 +196,6 @@ export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
   } finally {
     writeFileSync(join(workDir, "release-leader"), "");
     writeFileSync(join(workDir, "release-member"), "");
-    db.close();
   }
   return "Installed CLI recovery: a surviving command group blocked recovery after host and leader exit; the service settled without the package, and only explicit resume retried the unfinished Step.";
 }
