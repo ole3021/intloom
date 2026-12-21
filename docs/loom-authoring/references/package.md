@@ -1,6 +1,6 @@
 # Package and declaration
 
-This page defines the `0.6` author contract. Check [implementation status](status.md) before treating it as an available toolchain.
+This page describes `0.7` declarations and the supported `0.6` subset. Check [implementation status](status.md) against your installed toolchain.
 
 ## Source package
 
@@ -63,7 +63,7 @@ Do not add Kernel, a model framework or a Compiler to a Loom's runtime dependenc
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `schemaVersion` | Yes | Declaration format, currently `"0.6"` for this contract |
+| `schemaVersion` | Yes | Use `"0.7"` for new packages. `"0.6"` continues to build in the original format |
 | `name` | Yes | User-facing display name, not the npm identity |
 | `entry` | Yes | Package-local module reference selecting the public Code, Agent or Workflow definition |
 | `description` | No | User-facing capability summary |
@@ -74,15 +74,16 @@ Do not add Kernel, a model framework or a Compiler to a Loom's runtime dependenc
 | `permissions` | No | Capability summary; currently `input.read` and `storage.create`. Declared needs are not runtime grants. |
 | `output` | No | Static output declarations for Code, saved with the Run when accepted. Files delivered via `context.fs.save` do not need a path declaration here. |
 | `resources` | No | Additional package-local files or directories needed at runtime |
+| `migrations` | No | In `"0.7"`, map package versions to shared Store migration modules |
 
-The new declaration has no old `execution.scope` or YAML `input` block. The new implementation targets this contract without `0.5` compatibility, migration or old-output recognition. Do not silently ignore or translate old fields. The repository's existing implementation and generated files are not compatibility requirements or templates for this format.
+Neither declaration supports the `0.5` fields `execution.scope` and YAML `input`. The project file `intloom.json` has its own version.
 
 ### Module references
 
-In `loom.yaml`, `entry`, `agent` and `fromEntryInput` must start with `./` and point to a `.ts` or `.mts` implementation relative to the package root. Append `#exportName` to select a named export, as in `./main.ts#run`. The example below selects the default export.
+In `loom.yaml`, `entry`, `agent`, `fromEntryInput` and each value in `migrations` must start with `./` and point to a `.ts` or `.mts` implementation relative to the package root. Append `#exportName` to select a named export, as in `./main.ts#run`. The example below selects the default export.
 
 ```yaml
-schemaVersion: "0.6"
+schemaVersion: "0.7"
 name: Personal welcome
 description: Enter a nickname to receive a personal welcome to Intloom.
 entry: ./main.ts
@@ -91,6 +92,45 @@ entry: ./main.ts
 References must resolve to actual files and exports inside the package. They are not URLs or third-party package references. A schema imported from a library may be re-exported by a package-local module. Modules referenced only by YAML must still be included in the Compiler's module graph.
 
 The compiled `loom.json` includes the permission summary for inspection before execution. Default `LoomInput` includes input-file selection, so its compiled summary includes `input.read`. With a custom schema, declare `input.read` when the caller will supply input files or folders for the Loom. Compiler rejects direct native filesystem and child-process imports in Loom code before loading its definitions. This check is not a security sandbox; use Kernel capabilities for I/O.
+
+### Shared Store migrations
+
+Versions of the same installation share the Loom Store. Keep new releases compatible with existing data whenever possible. For example, a new optional preference can have a default when the key is missing. Declare a migration when you need to convert existing values before the new code runs.
+
+Suppose package version `2.0.0` renames a preference. Add this section to a `0.7` declaration:
+
+```yaml
+migrations:
+  "2.0.0": "./migrations/v2.ts"
+```
+
+In `migrations/v2.ts`:
+
+```ts
+import { migration } from "@intloom/loom-sdk";
+
+export default migration({
+  async up(store) {
+    const old = await store.get("nickname");
+    if (old === undefined) return;
+    if (typeof old !== "string") throw new Error("Expected a nickname");
+    await store.set("displayName", old);
+    await store.delete("nickname");
+  },
+  async validate(store) {
+    const name = await store.get("displayName");
+    return name === undefined || typeof name === "string";
+  },
+});
+```
+
+Keep the original entry in future releases. If `3.1.0` needs another conversion, append `"3.1.0": "./migrations/v3.ts"`. Use complete semantic versions no higher than the package version. Compiler checks and packages the referenced exports in SemVer order. Module initialization runs during inspection, so put all migration work in the callbacks.
+
+Kernel compares the applied versions with the beginning of the declared list. It rejects missing, reordered or inserted earlier versions. Treat released migrations as immutable. It runs each pending `up` on a staged copy and calls its optional `validate` with only `get` and `list`. Return `true` to accept the result. Throwing or returning `false` from validation keeps the original Store active. A fresh Store starts empty at the current version baseline and skips all callbacks. Initialize new data in normal Loom code.
+
+Only the shared Store participates. Keep Run-scoped values, history, results, files and external services out of migrations. The execution process is unsandboxed and rollback cannot undo external effects. Test a fresh installation, upgrades from each supported layout, invalid data and failure recovery in a separate data directory.
+
+Finish or cancel open Runs using that Store before migration. Resume eligible failed Workflows or explicitly give up continuation. Select the default with `intloom loom use NAME@VERSION` or migrate a local build with `intloom loom migrate ./dist`. Earlier versions without the applied migrations can no longer run against the new data. Their history remains readable.
 
 ## Public input
 
@@ -188,9 +228,9 @@ Compiler emits separate JavaScript source maps with the corresponding TypeScript
 
 ### Compiled references and defaults
 
-The compiled Loom manifest uses declaration format `0.6` and the package's actual name/version. Its public entry has an explicit package-relative `module`, `export` and `kind` (`code`, `agent` or `workflow`). A custom public `inputSchema` and optional `fromEntryInput` use module/export references. For a wrapped entry, both references point at the entry export. An unwrapped Workflow schema reference additionally selects the entry's `inputSchema` property. Kernel consumes these compiled references directly.
+The compiled Loom manifest preserves the declaration version and the package's actual name/version. Its public entry has an explicit package-relative `module`, `export` and `kind` (`code`, `agent` or `workflow`). A custom public `inputSchema` and optional `fromEntryInput` use module/export references. For a wrapped entry, both references point at the entry export. An unwrapped Workflow schema reference additionally selects the entry's `inputSchema` property. Kernel consumes these compiled references directly.
 
-Compiler writes `artifact.formatVersion` 1 independently of the author declaration version. `artifact.definition` records the public input kind, a JSON Schema hint when available, required model purposes across all branches, and Workflow steps with their routes. Preview reads this description without importing the Loom. Treat the input hint as guidance. A schema without a hint still runs through the executable Zod parser. To avoid running author callbacks, projection omits default and catch values and skips hints for lazy schemas. Tool inputs require an object projection, so keep them free of lazy schemas.
+Compiler writes `artifact.formatVersion` `1` for `0.6` and `2` for `0.7`. Only the latter supports Workflow question Steps, opt-in Agent questions and `migrations`. `artifact.definition` records the public input kind, a JSON Schema hint when available, required model purposes across all branches, and Workflow steps with their routes. Preview reads this description without importing the Loom. Treat the input hint as guidance. A schema without a hint still runs through the executable Zod parser. To avoid running author callbacks, projection omits default and catch values and skips hints for lazy schemas. Tool inputs require an object projection, so keep them free of lazy schemas.
 
 `artifact.definition.requiredModels` lists each required purpose once. New builds also record the purpose at each Agent position in `entryAgent` or `steps[].agent`. The optional `suggestion` records the [reasoning effort](components.md#reasoning-effort) and whether the Agent or Step supplied it. Older builds without these fields retain their original model requirements. Rebuild a Workflow to enable per-Step effort selection.
 

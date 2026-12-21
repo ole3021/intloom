@@ -1,11 +1,11 @@
 # Interruption, Finalization, and Workflow Continuation {#recovery}
 
-After a service interruption, Kernel first determines whether the earlier processes have stopped and what the existing records establish. This can settle a Run without executing Loom code. Retrying an unfinished Workflow step requires an explicit request.
+After a crash, Kernel checks whether the earlier processes have stopped and what the existing records establish. It can settle the Run without executing Loom code. A requested pause follows a separate path.
 
 <figure class="docs-diagram">
   <picture>
     <source media="(max-width: 679px), (min-width: 769px) and (max-width: 979px)" srcset="../diagrams/internals-recovery-compact.svg" width="336" height="562" />
-    <img src="../diagrams/internals-recovery.svg" width="720" height="412" alt="The result remains not-ready until the service confirms the old processes have stopped. Kernel checks for cancellation, recorded completion or unfinished work. Only an explicit resume of an eligible Workflow retries a step." />
+    <img src="../diagrams/internals-recovery.svg" width="720" height="412" alt="After a crash, the result remains not-ready until the service confirms the old processes have stopped. Kernel checks for cancellation, recorded completion or unfinished work. An explicit resume can retry a failed Workflow step." />
   </picture>
 </figure>
 
@@ -20,6 +20,12 @@ The service probes for remaining processes without terminating them. Insufficien
 An accepted cancellation takes priority. Otherwise a recorded entry delivery or a committed terminal step can supply the result. For an entry with an output adapter, a successful EXE alone doesn't establish delivery. An unfinished invocation can be finalized as failed. If required finalization information is missing, the result can remain pending.
 
 No additional model reply is needed to settle a committed review decision. Cleanup and declared output checks can still affect the reported outcome. See [delivery](delivery.md).
+
+## Pauses and Upgrades {#pause}
+
+`pausing` stops the current attempt and any managed commands. Once stopped, a Workflow can remain `paused` without final cleanup. Both phases are `open`. Cancellation takes priority. A user pause stays in effect through a service restart or upgrade.
+
+When you confirm an upgrade, the old service stops accepting work, pauses eligible Workflows and cancels active standalone Code and Agent Runs. The new service tries to continue only Workflows paused for that `upgradeId`. Missing inputs or environment variables can leave a Workflow paused. A `0.6.x` service cannot pause. Wait for its active work or explicitly confirm termination.
 
 ## Retrying an Uncommitted Step {#resume}
 

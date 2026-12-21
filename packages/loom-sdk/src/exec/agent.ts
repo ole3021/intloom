@@ -8,6 +8,7 @@ import {
 import { relativePathSchema } from "../loom/output.ts";
 import type { AgentContext } from "./context.ts";
 import type { DefinitionIssue } from "./types.ts";
+import { askInputSchema } from "../tools/user.ts";
 
 export const agentCallSchema = z.strictObject({
   prompt: z.string(),
@@ -43,6 +44,7 @@ export interface AgentDefinition<Result = unknown> {
   /** @deprecated Use modelPurpose. */
   readonly thinking?: z.infer<typeof thinkingSchema>;
   readonly tools?: readonly ToolDefinition[];
+  readonly ask?: boolean;
   readonly skills?: readonly string[];
   readonly resultSchema?: z.ZodType<Result>;
 }
@@ -60,6 +62,7 @@ export const agentDefinitionSchema = z
     modelPurpose: agentPurposeSchema.optional(),
     modelOptions: modelOptionsSchema.optional(),
     thinking: thinkingSchema.optional(),
+    ask: z.boolean().optional(),
     tools: z
       .array(toolDefinitionSchema)
       .superRefine((tools, context) => {
@@ -81,7 +84,43 @@ export const agentDefinitionSchema = z
   .refine(
     (agent) => agent.modelPurpose === undefined || agent.thinking === undefined,
     "Use only modelPurpose or legacy thinking",
+  )
+  .refine(
+    (agent) =>
+      !agent.ask || !agent.tools?.some((tool) => tool.name === "askUser"),
+    "The tool name 'askUser' is reserved when ask is enabled",
   );
+
+const askUser: ToolDefinition = {
+  kind: "code",
+  name: "askUser",
+  description:
+    "Ask the user for a decision or missing information. For single or multiple choice, provide options with distinct values and labels. Wait for the user's response.",
+  inputSchema: z
+    .strictObject({
+      mode: z.enum(["text", "confirm", "single", "multiple"]),
+      question: z.string(),
+      context: z.string().optional(),
+      options: z
+        .array(z.strictObject({ value: z.string(), label: z.string() }))
+        .optional(),
+      allowCustom: z.boolean().optional(),
+      allowSkip: z.boolean().optional(),
+      allowDefer: z.boolean().optional(),
+    })
+    .refine(
+      (input) => askInputSchema.safeParse(input).success,
+      "Invalid question or choices",
+    ),
+  fn(input, context) {
+    return context.user.ask(input);
+  },
+};
+
+export function agentTools(agent: AgentDefinition): readonly ToolDefinition[] {
+  const tools = agent.tools ?? [];
+  return agent.ask ? [...tools, askUser] : tools;
+}
 
 export function agent<
   Result = string,

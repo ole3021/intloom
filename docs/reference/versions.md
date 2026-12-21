@@ -1,15 +1,17 @@
 # Version Compatibility and Limits {#versions}
 
-The examples use the `0.6` declaration format. Install commands without a version use npm's `latest` tag by default. Framework packages and individual Looms are released independently, so check the installed versions before relying on an optional command or result field.
+Intloom `0.7.0` reads builds from both supported declaration formats. The existing example Looms use `0.6`. New projects use `0.7` for Workflow questions, Agent questions and shared Store migrations. A Loom's npm version is independent of its declaration format.
 
 ## Environment and Format Requirements {#matrix}
 
 | Component | Requirement |
 | --- | --- |
 | CLI environment | macOS or Linux, Node.js 26.4.0 or later |
-| `loom.yaml`, compiled `schemaVersion`, project `intloom.json` | String `"0.6"` |
-| `loom.json` → `artifact.formatVersion` | Number `1` |
-| Local CLI–Kernel protocol | `0.13` |
+| `loom.yaml` and compiled `schemaVersion` | `"0.6"` or `"0.7"` |
+| `loom.json` → `artifact.formatVersion` | `1` for `"0.6"`, `2` for `"0.7"` |
+| Project `intloom.json` | `"0.6"` |
+| CLI–Kernel operations / lifecycle control | `0.14` / `1` |
+| System SQLite schema | `15` |
 | `@intloom/hello-loom` | No model required |
 | `@intloom/meeting-notes` | Configure `default` and `reasoning` |
 
@@ -26,7 +28,7 @@ To update an installed standalone Loom, use [loom upgrade](../cli/commands/loom.
 
 In a source project, check `npm ls @intloom/loom-sdk` and the declarations in `loom.yaml`. Compiler doesn't implicitly upgrade older declarations. Review the [current fields](loom-yaml.md) and [entry contracts](entry.md) before rebuilding. Changing the version string alone can't migrate old components.
 
-If the running service uses an incompatible protocol, let active tasks finish and [stop the service safely](../guide/install.md#update) before switching versions. For older artifacts lacking Agent position metadata, rebuild to enable Step effort overrides. A fresh build doesn't replace the pinned build of an existing Run.
+Use `intloom kernel upgrade --plan` to [check the service before upgrading](../guide/install.md#update). A `0.6.x` service on protocol `0.13` can finish or terminate its active tasks. It cannot pause them. For older artifacts lacking Agent position metadata, rebuild to enable Step effort overrides. Existing Runs keep their pinned builds.
 
 ## Implemented Scope {#scope}
 

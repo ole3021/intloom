@@ -72,6 +72,7 @@ export function Palette({
     "inbox",
     "settings",
     "service",
+    "versions",
   ] as const) {
     add({
       id: page === "looms" ? `looms new ${t.newAlias}` : page,
@@ -81,11 +82,13 @@ export function Palette({
           ? t.settingsHint
           : page === "looms"
             ? t.loomPrompt
-            : page === "service"
-              ? "Kernel"
-              : page === "inbox"
-                ? t.pending
-                : "Run",
+            : page === "versions"
+              ? t.packages.hint
+              : page === "service"
+                ? "Kernel"
+                : page === "inbox"
+                  ? t.pending
+                  : "Run",
       run: () => nav.go(page),
     });
   }
@@ -119,7 +122,7 @@ export function Palette({
       },
     });
   }
-  for (const row of runs.data ?? []) {
+  for (const row of runs.data?.entries ?? []) {
     const hit = row.hits?.[0];
     const action = {
       id: row.runId,

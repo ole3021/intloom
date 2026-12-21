@@ -14,6 +14,9 @@ export { runOutcomeSchema, type RunOutcome } from "./outcome.ts";
 export type { RunFileLocation, RunOutcomeRead } from "./response.ts";
 export type {
   AcquireLoomInput,
+  InstallLoomInput,
+  LoomInstallation,
+  StoreStatus,
   UpgradeLoomInput,
   LoomUpgrade,
 } from "../installations/contracts.ts";
@@ -48,6 +51,7 @@ export type {
 export { LoomError, type LoomErrorData } from "../errors.ts";
 export {
   kernelProtocolVersion,
+  type KernelEndpoint,
   KernelEndpointUnavailableError,
   type KernelOperations,
   type HistoryDetailInput,
@@ -56,6 +60,13 @@ export {
   type LoomSelection,
   type SettingsScope,
 } from "./service.ts";
+export {
+  kernelControlVersion,
+  type AffectedRun,
+  type KernelUpgradePlan,
+  type UpgradeReport,
+  type KernelRelease,
+} from "./control.ts";
 export {
   mergeRunStateUpdate,
   RunStateGapError,

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { lstatSync } from "node:fs";
+import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import {
   lstat,
   mkdir,
@@ -39,18 +39,34 @@ type PackageTree = {
   files: [string, string, number][];
   links: [string, number][];
 };
-const slot = (index: number) => (index === 0 ? "loom" : `deps/${index}`);
-
-// Resolve the installed graph by real directory, including hoisting, cycles and distinct versions.
-export async function capture(
+export function capture(
   root: string,
   bound: BoundLoom,
   stamps: Stamp,
   stage?: string,
   signal?: AbortSignal,
 ) {
-  const { artifact } = bound.manifest;
+  return packageTree(root, stamps, stage, signal, bound);
+}
 
+export function captureRuntime(
+  root: string,
+  stage?: string,
+  signal?: AbortSignal,
+) {
+  return packageTree(root, new Map(), stage, signal);
+}
+
+// Resolve the installed graph by real directory, including hoisting, cycles and distinct versions.
+async function packageTree(
+  root: string,
+  stamps: Stamp,
+  stage?: string,
+  signal?: AbortSignal,
+  bound?: BoundLoom,
+) {
+  const slot = (index: number) =>
+    index === 0 ? (bound ? "loom" : "kernel") : `deps/${index}`;
   const paths = [root];
   const graph: PackageTree[] = [];
   for (const [i, source] of paths.entries()) {
@@ -126,6 +142,8 @@ export async function capture(
       const base = join(source, dir);
       stamps.set(base, stamp(base));
       const entries = await readdir(base, { withFileTypes: true });
+      if (!bound && destination)
+        mkdirSync(join(destination, dir), { recursive: true });
       for (const entry of entries) {
         if (
           ["node_modules", ".git", ".turbo", ".npmrc", ".env"].includes(
@@ -136,11 +154,23 @@ export async function capture(
           continue;
         const path = join(dir, entry.name);
         if (entry.isDirectory()) await walk(path);
-        else if (entry.isFile()) await copy(path);
-        else throw new Error(`Unsupported dependency link or device: ${path}`);
+        else if (entry.isFile()) {
+          if (bound) await copy(path);
+          else copyRuntimeFile(path);
+        } else
+          throw new Error(`Unsupported dependency link or device: ${path}`);
       }
     }
-    if (i === 0) {
+    function copyRuntimeFile(file: string) {
+      const path = join(source, file);
+      const mode = lstatSync(path).mode & 0o111 ? 0o555 : 0o444;
+      const content = readFileSync(path);
+      tree.files.push([file, sha(content), mode]);
+      if (destination)
+        writeFileSync(join(destination, file), content, { flag: "wx", mode });
+    }
+    if (i === 0 && bound) {
+      const { artifact } = bound.manifest;
       const file = join(source, "loom.json");
       stamps.set(file, stamp(file));
       for (const item of artifact.files) await copy(item.path, item.sha256);
@@ -150,8 +180,13 @@ export async function capture(
           JSON.stringify(bound.manifest),
           { mode: 0o444 },
         );
+    } else if (i === 0) {
+      await walk("dist");
+      copyRuntimeFile("package.json");
     } else await walk("");
     tree.files.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   }
-  return sha(JSON.stringify({ buildId: artifact.buildId, graph }));
+  return sha(
+    JSON.stringify({ buildId: bound?.manifest.artifact.buildId, graph }),
+  );
 }

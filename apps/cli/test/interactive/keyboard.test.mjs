@@ -67,13 +67,13 @@ const history = [
 const info = {
   instanceId: "live-instance",
   kernelVersion: "1",
-  protocolVersion: "0.13",
+  protocolVersion: "0.14",
   dataDir: "/tmp/data",
 };
 const base = {
   service: async () => ({ info, active: [] }),
   listProviders: async () => [],
-  listRuns: async () => [],
+  listRuns: async () => ({ entries: [], issues: [] }),
   listLooms: async () => [
     {
       packageName: loom.name,
@@ -181,6 +181,114 @@ test("Explorer offers an upgrade in the same data directory for an incompatible 
     frame().includes(`intloom loom upgrade ${name} --data-dir '/tmp/old data'`),
     frame(),
   );
+});
+test("version management confirms installs, imports, default changes and removal, and opens an exact version", async (context) => {
+  const writes = [];
+  const identity = { name: loom.name, version: loom.version };
+  const selection = {
+    ...identity,
+    default: true,
+    directory: loom.directory,
+    store: { status: "ready", applied: [], declared: [] },
+  };
+  const { press, frame } = await render(context, {
+    listInstallations: async () => [selection],
+    installLoom: async (input) => {
+      writes.push(["install", input]);
+      return selection;
+    },
+    setDefaultVersion: async (input) => writes.push(["use", input]),
+    removeLoom: async (input) => writes.push(["remove", input]),
+    upgradeLoom: async (name) => {
+      writes.push(["upgrade", name]);
+      return { ...identity, status: "current" };
+    },
+    loadLoom: async (input) => {
+      assert.deepEqual(input, identity);
+      return { ...loaded, loom: { ...loom, source: "managed" } };
+    },
+  });
+  const exact = `${loom.name}@${loom.version}`;
+  assert.ok((await press("n", "ESCAPE", "v")).includes(exact), frame());
+  await press("i", { paste: "not@latest" }, "RETURN");
+  assert.ok(frame().includes(t.packages.target.slice(0, 10)), frame());
+  await press(
+    "ESCAPE",
+    "i",
+    { paste: exact },
+    "RETURN",
+    "RETURN",
+    "x",
+    "n",
+    "d",
+    "ESCAPE",
+  );
+  assert.deepEqual(writes, []);
+  await press(
+    "i",
+    { paste: exact },
+    "RETURN",
+    "y",
+    "g",
+    { paste: loom.name },
+    "RETURN",
+    "y",
+    "u",
+    "y",
+    "d",
+    "y",
+    "x",
+    "y",
+  );
+  assert.deepEqual(
+    writes,
+    [
+      ["install", identity],
+      ["install", { name: loom.name, fromGlobal: true }],
+      ["upgrade", loom.name],
+      ["use", identity],
+      ["remove", identity],
+    ],
+    frame(),
+  );
+  assert.match(await press("RETURN"), /topic/);
+});
+test("Explorer reviews pending shared Store migration before setup and refreshes the selected build", async (context) => {
+  const writes = [];
+  const selection = {
+    ...loaded,
+    store: { status: "migration-required", applied: [], declared: ["1.0.0"] },
+  };
+  const { press, frame } = await render(
+    context,
+    {
+      loadLoom: async () => selection,
+      migrateLoom: async (input) => {
+        writes.push(input);
+        selection.store = {
+          ...selection.store,
+          status: "ready",
+          applied: ["1.0.0"],
+        };
+        return selection.store;
+      },
+    },
+    { initialLoom: selection },
+  );
+  assert.ok((await press("RETURN")).includes(t.packages.migrate), frame());
+  await press("RETURN");
+  assert.deepEqual(writes, []);
+  await press("RETURN", "y");
+  assert.deepEqual(writes, [loom]);
+  assert.match(await press("RETURN"), /topic/);
+});
+test("unsupported Run records have local diagnostics and leave other Runs accessible", async (context) => {
+  const { press, frame } = await render(context, {
+    listRuns: async () => ({ entries: [state], issues: [questionId] }),
+  });
+  assert.ok(frame().includes(t.issuesKey), frame());
+  assert.ok((await press("i")).includes(questionId), frame());
+  assert.ok((await press("ESCAPE", "RETURN")).includes(runId), frame());
 });
 test("draft survives Escape and Space palette without sending to Kernel", async (context) => {
   const { press, frame } = await render(context, {}, { initialLoom: loaded });
@@ -363,7 +471,7 @@ test("Inbox requires an explicit choice, submits the stable value, then waits", 
   const submitted = [];
   const row = { ...state, state: { ...state, questions: [waiting] } };
   const { press, frame } = await render(context, {
-    listRuns: async () => [row],
+    listRuns: async () => ({ entries: [row], issues: [] }),
     question: async () => ({ status: "found", runId, question: waiting }),
     answer: async (...args) => {
       submitted.push(args);
@@ -625,7 +733,10 @@ test("project Run model shortcut restores inherited settings without editing a s
   const writes = [];
   const { press, frame } = await render(context, {
     ...settings,
-    listRuns: async () => [{ ...state, loom: binding }],
+    listRuns: async () => ({
+      entries: [{ ...state, loom: binding }],
+      issues: [],
+    }),
     loadLoom: async () => ({
       ...loaded,
       loom: binding,
@@ -882,6 +993,68 @@ test("a failed Workflow can request explicit resume of the same ID with names on
   await press("r", "e", ..."token", "RETURN", "y");
   assert.deepEqual(calls, [[runId, ["token"], undefined]], frame());
 });
+test("Workflow controls keep paused Runs open and require confirmation to give up continuation", async (context) => {
+  const calls = [];
+  let current = {
+    ...state,
+    entryKind: "workflow",
+    workflow: { next: "review" },
+  };
+  const { press, frame } = await render(
+    context,
+    {
+      async *watch() {
+        yield { state: current, history };
+      },
+      async pause(id) {
+        calls.push(["pause", id]);
+        current = { ...current, phase: "paused", pause: { type: "user" } };
+      },
+      async previewResume() {
+        return { effortPlan: [] };
+      },
+      async resume(id) {
+        calls.push(["resume", id]);
+        current = {
+          ...ended,
+          entryKind: "workflow",
+          workflow: { next: "review" },
+          status: { kind: "ended", reason: "failed" },
+        };
+      },
+      async abandon(id) {
+        calls.push(["abandon", id]);
+        current = { ...current, resumeAbandonedAt: at };
+      },
+    },
+    { initialRunId: runId },
+  );
+  assert.ok((await press("p")).includes(t.confirmPause), frame());
+  await press("RETURN");
+  assert.deepEqual(calls, []);
+  await press("p", "y");
+  assert.ok(
+    frame().includes(t.resumeKey) && frame().includes(t.cancelKey),
+    frame(),
+  );
+  assert.ok(frame().includes(t.userPause), frame());
+  await press({ width: 46, height: 24 });
+  for (const hint of [t.resumeKey, t.cancelKey, t.more])
+    assert.ok(frame().includes(hint), frame());
+  assert.ok(!frame().includes(t.rerunKey), frame());
+  assert.ok((await press(".")).includes(t.rerunKey), frame());
+  await press("ESCAPE", "r", "y");
+  assert.ok(frame().includes(t.abandonKey), frame());
+  await press("b", "n");
+  assert.deepEqual(calls, [
+    ["pause", runId],
+    ["resume", runId],
+  ]);
+  await press("b", "y", "r");
+  assert.deepEqual(calls.at(-1), ["abandon", runId]);
+  assert.ok(frame().includes(t.resumeAbandoned), frame());
+  assert.ok(!frame().includes(t.resumeKey), frame());
+});
 test("multi-choice answers submit stable IDs and only on explicit confirmation", async (context) => {
   const item = {
     ...waiting,
@@ -989,21 +1162,24 @@ test("the workspace cancels obsolete requests and preserves live search while op
   const { press, frame, waitFor } = await render(context, {
     listRuns: async (text, signal) => {
       searches.push({ text, signal });
-      return text
-        ? [
-            {
-              ...state,
-              hits: [
-                {
-                  source: "receipt",
-                  questionId,
-                  historyId: 3,
-                  excerpt: "Recorded",
-                },
-              ],
-            },
-          ]
-        : [];
+      return {
+        entries: text
+          ? [
+              {
+                ...state,
+                hits: [
+                  {
+                    source: "receipt",
+                    questionId,
+                    historyId: 3,
+                    excerpt: "Recorded",
+                  },
+                ],
+              },
+            ]
+          : [],
+        issues: [],
+      };
     },
     historyDetail: async (input) => {
       details.push(input);
@@ -1041,7 +1217,7 @@ test("partial pages report progress without counts and refresh keeps the last co
   const { press, frame, resolve } = await render(context, {
     listRuns: async (_text, _signal, progress) => {
       count++;
-      progress([earlier]);
+      progress({ entries: [earlier], issues: [] });
       return count === 1 ? first.promise : second.promise;
     },
   });
@@ -1052,12 +1228,12 @@ test("partial pages report progress without counts and refresh keeps the last co
   await press("ARROW_RIGHT");
   assert.ok(!frame().includes(t.noResults), frame());
   await press("ARROW_LEFT");
-  await resolve(first, [earlier, later]);
+  await resolve(first, { entries: [earlier, later], issues: [] });
   assert.ok(frame().includes(`${t.all} 2`), frame());
   await press("ARROW_DOWN", "u");
   assert.match(frame(), /› Later/);
   assert.ok(!frame().includes(t.loadedCount), frame());
-  await resolve(second, [later, earlier]);
+  await resolve(second, { entries: [later, earlier], issues: [] });
   assert.match(frame(), /› Later/);
 });
 test("exact question IDs bypass list search and open the intended question", async (context) => {
@@ -1073,7 +1249,7 @@ test("exact question IDs bypass list search and open the intended question", asy
     },
     listRuns: async (text) => {
       assert.equal(text, undefined);
-      return [];
+      return { entries: [], issues: [] };
     },
   });
   await press(" ", { paste: questionId }, "RETURN");

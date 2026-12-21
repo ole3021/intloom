@@ -4,6 +4,31 @@ import { z } from "zod";
 import { busyError, isSqliteBusy } from "./busy.ts";
 import { systemDatabase } from "../paths.ts";
 import { transaction } from "./database.ts";
+import { readRelease } from "./release.ts";
+import { systemVersion, minimumSystemVersion } from "./schema.ts";
+
+export async function installedRelease(dataDir: string) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const path = systemDatabase(dataDir);
+  try {
+    await stat(path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+    throw error;
+  }
+  const db = new DatabaseSync(path, { readOnly: true, timeout: 1000 });
+  try {
+    const version = Number(
+      db.prepare("PRAGMA user_version").get()?.user_version,
+    );
+    if (version === 0) return;
+    if (version < minimumSystemVersion || version > systemVersion)
+      throw new Error(`Unsupported database schema version: ${version}`);
+    if (version >= 15) return readRelease(db);
+  } finally {
+    db.close();
+  }
+}
 
 const ownerSchema = z.object({
   id: z.uuid(),

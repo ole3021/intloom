@@ -15,6 +15,7 @@ import type {
   AuthorizationRequest,
 } from "../contracts.ts";
 import type { AskSubmission } from "@intloom/loom-sdk/framework";
+import { history } from "../../protocol/history.ts";
 
 export interface HistoryPageOptions extends PageOptions {
   /** Limit the first page to facts included in this Run state snapshot. */
@@ -117,6 +118,7 @@ export function runHistoryEntry(entry: HistoryEntry): RunHistoryEntry {
         },
       };
     }
+    case "resume-abandoned":
     case "phase":
     case "exe":
     case "question":
@@ -137,6 +139,8 @@ export function runHistoryEntry(entry: HistoryEntry): RunHistoryEntry {
 }
 
 type HistoryFact =
+  | { type: "unavailable" }
+  | { type: "resume-abandoned"; step: string }
   | {
       type: "tool-call";
       exeId: string;
@@ -145,12 +149,16 @@ type HistoryFact =
       status: ToolCallEntry["data"]["call"]["status"];
     }
   | { type: "created"; entryKind: RunRecord["entryKind"] }
-  | { type: "phase" | "interrupted"; phase: RunRecord["phase"] }
+  | {
+      type: "phase" | "interrupted";
+      phase: RunRecord["phase"];
+      pause?: RunRecord["pause"];
+    }
   | { type: "exe"; exeId: string; action: "created" | "completed" }
   | {
       type: "question";
       questionId: string;
-      exeId: string;
+      exeId?: string;
       status: Question["status"];
     }
   | {
@@ -230,6 +238,8 @@ function outcome<T extends ExeResult | BoundaryFact["outcome"]>(
 function fact(detail: HistoryEntry): HistoryFact {
   const { type, data } = detail;
   switch (type) {
+    case "resume-abandoned":
+      return { type, step: data.step };
     case "tool-call":
       return {
         type,
@@ -241,7 +251,7 @@ function fact(detail: HistoryEntry): HistoryFact {
     case "created":
       return { type, entryKind: data.entryKind } as const;
     case "phase":
-      return { type, phase: data.phase } as const;
+      return { type, ...data } as const;
     case "exe":
       return {
         type,
@@ -263,7 +273,7 @@ function fact(detail: HistoryEntry): HistoryFact {
       return {
         type,
         questionId: data.questionId,
-        exeId: data.exeId,
+        ...(data.exeId && { exeId: data.exeId }),
         status: data.status,
       } as const;
     case "storage":
@@ -312,13 +322,19 @@ function fact(detail: HistoryEntry): HistoryFact {
 
 export function historySummary(detail: HistoryEntry): HistorySummary {
   const { historyId, runId, at, attempt, continuation, exeId } = detail;
-  return {
-    historyId,
-    ...(exeId && { exeId }),
-    runId,
-    at,
-    ...(attempt !== undefined && { attempt }),
-    ...(continuation && { continuation }),
-    ...fact(detail),
-  };
+  try {
+    const entry = {
+      historyId,
+      ...(exeId && { exeId }),
+      runId,
+      at,
+      ...(attempt !== undefined && { attempt }),
+      ...(continuation && { continuation }),
+      ...fact(detail),
+    };
+    if (history.safeParse(entry).success) return entry;
+  } catch {
+    // A legacy fact may be missing a field used by the current projection.
+  }
+  return { historyId, runId, at, type: "unavailable" };
 }

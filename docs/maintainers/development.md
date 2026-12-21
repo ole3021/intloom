@@ -42,6 +42,8 @@ Bun creates the `intloom` workspace link once the declared binary exists. The fi
 
 The workspace and single-command modes share one binary. The CLI requires Node 26.4.0 or later. Run `intloom-dev` in a terminal to open the workspace. Use `--json` and read `runId` in scripts. Set `INTLOOM_CLI_LANG=en` or `zh-CN` to check translations.
 
+`intloom-dev` uses `~/.intloom-dev` for its Kernel, Run history, settings, provider credentials and Loom data. `intloom` uses `~/.intloom`. An explicit `--data-dir` overrides either default. Use a temporary directory for upgrade and recovery tests.
+
 `build:dev` places `intloom-dev` in the directory reported by `bun pm bin -g`. It points to this checkout and the Node executable used during installation. The executable works from any directory; relative Loom paths resolve from your current directory. From the repository root:
 
 ```sh
@@ -74,7 +76,9 @@ The archive check executes independent installed CLI processes against the local
 
 The recovery fixture kills that installation's scheduling host while a Workflow is waiting on a managed command. The command leader exits while a member remains in its group. The new host must refuse continuation, then settle without the package once the member exits on its own. Restoring the package and explicitly resuming retries only the unfinished Step.
 
-An isolated loopback npm registry verifies bare-name installation, exact version switches, refusal of broken installations, and the model and working-directory sources shown by the installed CLI. The authoring check also initializes a Code Loom, packs its build, and consumes its declarations and executable entry outside the source tree. File lookup checks that moved and redirected deliveries remain in the recorded result and that a symlink outside the working directory cannot be used to locate the file. Pseudo-terminal tests cover command prompts and handoffs between commands and the interactive workspace.
+An isolated loopback npm registry verifies bare-name installation, exact selection without changing the default, refusal of broken installations, and the model and working-directory sources shown by the installed CLI. The authoring check also initializes a Code Loom, packs its build, and consumes its declarations and executable entry outside the source tree. File lookup checks that moved and redirected deliveries remain in the recorded result and that a symlink outside the working directory cannot be used to locate the file. Pseudo-terminal tests cover command prompts and handoffs between commands and the interactive workspace.
+
+`test/e2e/npm/fixtures/command/upgrade.mjs` installs the published `@intloom/cli@0.6.1` from npm, switches idle hosts, waits for work or confirms termination, then checks history and shared data after restart. `store.mjs` uses a format `2` build to test dedicated questions, pauses, saved answers, restoring the environment, migration blockers and giving up continuation. Keep built packages and dependencies intact during upgrade and recovery tests. Kernel verifies the pinned runtime.
 
 The data consumer starts and stops the archived server twice against one data directory. A project Loom writes keys in both storage scopes on its first Run and reads them on its second. The consumer checks the old Run, EXE and History after reopening and verifies that removed host methods are absent. Third-party dependencies come from npm; the fixture does not publish or alter the user's global npm prefix.
 

@@ -72,7 +72,9 @@ export function useModelStatus(
   const [revision, setRevision] = useState(0);
   const preview = useRead(
     JSON.stringify([loaded?.loom, draft, revision]),
-    loaded?.requiredModels.length
+    loaded &&
+      (loaded.requiredModels.length ||
+        loaded.store?.status === "migration-required")
       ? async () => {
           const current = await loadTarget(api, {
             loom: loaded.loom,

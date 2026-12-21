@@ -16,6 +16,8 @@ type RunStatus =
 | --- | --- |
 | `preparing` | Prepare resources, load definitions, and parse input |
 | `running` | Execute components, including waits for business answers |
+| `pausing` | Stop a Workflow attempt and its managed commands |
+| `paused` | Keep the Workflow open with its inputs, progress and temporary material |
 | `cancelling` | Stop work after a cancellation request |
 | `finalizing` | Finish cleanup and collect results |
 | `finished` | Finalization committed |
@@ -30,7 +32,9 @@ type RunStatus =
 | `createdAt`, `updatedAt`, `elapsedMs?` | Creation and last update times. Once a result exists, their difference in milliseconds includes waits and interruptions |
 | `status`, `phase`, `resultReady` | Whether the Run has ended, its processing stage, and whether the result is available |
 | `conclusion?` | Execution result at finalization. On normal completion, `conclusion.status` is `succeeded` and `status.reason` is `completed` |
-| `workflow?` | `previous`, `current`, and `next` positions when available. `next: null` marks the end of routing |
+| `workflow?` | `previous`, `current`, and `next` positions when available. `next: null` marks the end of routing. `waitingFor` identifies a question Step's question until continuation |
+| `pause?` | `{ type: "user" }` or `{ type: "upgrade", upgradeId }`. Only the matching upgrade can automatically resume a paused Run |
+| `resumeAbandonedAt?` | When the user gave up the option to resume a failed Workflow |
 | `questions`, `recordedQuestions?` | Pending or deferred questions; the latter also includes closed questions |
 | `exes` | Actual Code and Agent invocations, including their IDs and available conclusions |
 | `interruption?` | Detection time, phase, and reason |

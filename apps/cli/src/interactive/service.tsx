@@ -10,7 +10,7 @@ import {
   useSingleKey,
 } from "./ui/chrome.tsx";
 import { t } from "./ui/messages.ts";
-import { title } from "./session/model.ts";
+import { plain, title } from "./session/model.ts";
 import type { Navigation } from "./navigation.ts";
 import type { useRead } from "./read.ts";
 
@@ -97,6 +97,23 @@ export function Service({
         <Line>{view ? t.stopped : t.loading}</Line>
       )}
       <scrollbox flexGrow={1} minHeight={1} focused={!!confirm} scrollX={false}>
+        {!confirm && info?.upgrade && (
+          <>
+            <Line
+              fg={color.muted}
+            >{`${t.upgradeReport}  ${info.upgrade.upgradeId}`}</Line>
+            {info.upgrade.resumed.map((id) => (
+              <Line key={id}>{`${t.resumed}  ${id}`}</Line>
+            ))}
+            {info.upgrade.paused.map(({ runId, message }) => (
+              <text
+                key={runId}
+                fg={color.pending}
+                wrapMode="char"
+              >{`${t.paused}  ${runId}  ${plain(message)}`}</text>
+            ))}
+          </>
+        )}
         {view?.active.map((row) => (
           <Line key={row.runId}>{`${row.runId}   ${title(row)}`}</Line>
         ))}

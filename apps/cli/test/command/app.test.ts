@@ -14,6 +14,11 @@ const commands = [
   "build",
   "loom list",
   "loom info",
+  "loom install",
+  "loom versions",
+  "loom use",
+  "loom remove",
+  "loom migrate",
   "loom upgrade",
   "run",
   "receipt",
@@ -23,6 +28,8 @@ const commands = [
   "result",
   "history",
   "cancel",
+  "pause",
+  "abandon",
   "resume",
   "config show",
   "config model",
@@ -41,6 +48,7 @@ const commands = [
   "kernel start",
   "kernel stop",
   "kernel restart",
+  "kernel upgrade",
 ];
 
 test("routing and contextual help cover all commands in the active locale", async (t) => {
@@ -107,6 +115,9 @@ test("human diagnostics are localized, JSON receipts stay in English and exclude
       "private-input=high",
     ],
     ["resume", id, "--clear-effort", "--step-effort", "private-input=low"],
+    ["abandon", id],
+    ["kernel", "upgrade", "--plan", "--confirm"],
+    ["kernel", "upgrade", "--wait", "--confirm"],
     [
       "config",
       "model",

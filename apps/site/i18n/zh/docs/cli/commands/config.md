@@ -10,7 +10,7 @@
 intloom config show --effective --loom @intloom/meeting-notes --json
 ```
 
-为独立 Loom 设置模型时，`--loom TARGET` 会优先选择当前目录下的同名路径。要配置全局安装的包，请确认 `result.loom.source` 为 `npm-global`。如果看到 `local-build`，请先换到没有同名路径的目录，再查一次。
+为独立 Loom 设置模型时，`--loom TARGET` 会优先选择当前目录下的同名路径。核对 `result.loom.source`：`managed` 表示由 Intloom 安装，`npm-global` 表示全局安装，`local-build` 表示本地目录。由 Intloom 管理的各版本共用设置。导入全局安装后仍沿用原设置。
 
 下面假设 `work` 账号可以使用 `gpt-5.4`。请按自己的账号替换：
 

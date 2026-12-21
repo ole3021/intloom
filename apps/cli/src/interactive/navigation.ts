@@ -10,7 +10,13 @@ import type { Draft } from "./setup/inputs.ts";
 import { t } from "./ui/messages.ts";
 
 export type Creation = Extract<RunHistoryEntry, { type: "created" }>["data"];
-export type Page = "runs" | "looms" | "service" | "inbox" | "settings";
+export type Page =
+  | "runs"
+  | "looms"
+  | "versions"
+  | "service"
+  | "inbox"
+  | "settings";
 export type ModelTarget =
   | {
       loom: Row["loom"];
@@ -28,7 +34,9 @@ export async function loadTarget(api: WorkspaceApi, target: ModelTarget) {
       ? { directory: loom.directory }
       : {
           name: loom.name,
-          ...(loom.projectDir && { projectDir: loom.projectDir }),
+          ...(loom.source === "managed" && { version: loom.version }),
+          ...("projectDir" in loom &&
+            loom.projectDir && { projectDir: loom.projectDir }),
         }),
     ...(reasoningEffort && { reasoningEffort }),
   });

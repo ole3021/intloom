@@ -15,7 +15,6 @@ export const common = {
     name +
     " --help for commands.",
   target: "Expected one Run ID, built directory, installed package or project.",
-  installed: "Select an installed Loom by name without a version.",
   stopped: "The Kernel is stopped. Start it in the service panel.",
   discoveryBusy:
     "The Kernel database is busy during service discovery. Try again shortly.",
@@ -37,5 +36,15 @@ export const common = {
     "The stop was not confirmed. The original Kernel is still running.",
   disconnected: "Disconnected. Reconnecting to the same data directory…",
   pending: "Waiting for an answer",
+  paused: "Workflow paused",
+  migrationBlocked:
+    "Finish or cancel open Runs. Resume failed Workflows or explicitly give up continuation before migrating the shared Store.",
+  migrationFailed:
+    "Shared Store migration failed. The previous data and default version are unchanged.",
+  migrationRequired:
+    "Shared Store migration required. Use loom use NAME@VERSION for a managed package or loom migrate TARGET for a local or project Loom.",
+  migrating: "Shared Store migration in progress. Try again when it finishes.",
+  storeIncompatible:
+    "This version cannot use the current shared Store. Select a version that includes all applied migrations.",
   interrupted: "Run interrupted",
 };

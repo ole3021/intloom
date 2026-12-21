@@ -170,9 +170,28 @@ test("the document requires a versioned artifact and a canonical package invento
     artifactIdentity({ ...parsed, requireWorkDir: true }),
   );
   assert.equal(
-    artifactSchema.safeParse({ ...artifact, formatVersion: 2 }).success,
+    artifactSchema.safeParse({ ...artifact, formatVersion: 3 }).success,
     false,
   );
+  for (const [schemaVersion, formatVersion] of [
+    ["0.6", 1],
+    ["0.7", 2],
+  ]) {
+    assert.ok(
+      compiledLoomSchema.safeParse({
+        ...manifest,
+        schemaVersion,
+        artifact: { ...artifact, formatVersion },
+      }).success,
+    );
+    assert.ok(
+      !compiledLoomSchema.safeParse({
+        ...manifest,
+        schemaVersion,
+        artifact: { ...artifact, formatVersion: 3 - formatVersion },
+      }).success,
+    );
+  }
   for (const path of [
     "../x",
     "./main.js",

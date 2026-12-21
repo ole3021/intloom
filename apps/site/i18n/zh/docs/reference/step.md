@@ -1,12 +1,13 @@
 # Step 参数与数据流 {#step}
 
-`.step(name, options)` 把收到的数据传给组件，再将组件返回值转换为 [Workflow 步骤结果](/zh/docs/reference/routing)。输入转换在输入校验前执行，输出转换在组件输出校验后执行。
+`.step(name, options)` 将组件返回值或已接受的回答转换为 [Workflow 步骤结果](/zh/docs/reference/routing)。`exec` 和 `ask` 二选一。调用组件时，输入转换在输入校验前执行，输出转换在输出校验后执行。
 
 ## 参数 {#options}
 
 | 字段 | 行为 |
 | --- | --- |
-| `exec` | 必填，Code 或 Agent 定义 |
+| `exec` | Code 或 Agent 定义 |
+| `ask` | 在 `0.7` 中可提供静态[问题](/zh/docs/reference/ask)，或提供工厂函数，接收步骤视图并同步或异步返回可序列化的问题 |
 | `input.transform?` | `(value, step) => supplied`，选出要校验的输入值 |
 | `input.schema?` | Zod Schema，解析后得到 `exec` 能接收的输入 |
 | `output.schema?` | Zod Schema，接受组件返回值或已经解析的 Agent 结果 |
@@ -15,6 +16,8 @@
 | `modelOptions?` | 仅限 Agent 步骤，覆盖该 Agent 在此处的[强度建议](/zh/docs/reference/models#effort) |
 
 两个转换函数都可以返回 Promise，都不会收到 `CodeContext`。对外部资源的操作放在组件中完成。
+
+`ask` 步骤除问题外只允许设置 `output.transform` 和 `next`。省略转换时结果是 `{ data: answer }`。静态问题可以使用 Zod，工厂可以使用 JSON Schema。完整示例见 [Workflow 提问步骤](/zh/docs/loom-authoring/references/components#workflow-questions)。
 
 ## WorkflowView {#view}
 

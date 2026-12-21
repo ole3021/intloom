@@ -2,7 +2,7 @@
 
 A **Loom** is a reusable, distributable capability package for Intloom. It defines a public entry, the input it accepts, its business behavior, and any resources or file artifacts it needs. A Loom is not a project directory, an AI model, or a task execution.
 
-This is the current agreed contract for declaration format **`0.6`**. It supersedes the old Loom authoring tutorials. **Contract agreement does not mean framework support is available:** read [implementation status](references/status.md) before using an example or choosing dependencies.
+New packages use declaration **`0.7`**. Packages using **`0.6`** remain supported. Read [implementation status](references/status.md) before choosing dependencies or using Workflow questions, Agent questions or shared Store migrations.
 
 ## Reference
 
@@ -20,19 +20,19 @@ The reference files own the contract. The [Agent authoring skill](SKILL.md) uses
 
 | Owner | Responsibility |
 | --- | --- |
-| Loom author | Business input, behavior, user-facing descriptions, resources and dependencies |
+| Loom author | Business input, behavior, user-facing descriptions, resources, dependencies and shared data compatibility |
 | SDK | Shared author definitions/types/contracts and the common definition-reading/validation core |
 | Compiler | Project preparation, type/definition checks, build output and current-environment artifact loading; not independent installation or Kernel execution |
 | CLI | Author commands/diagnostics and explicit Kernel runs of built or installed Looms; npm publishing remains future work |
 | npm | Dependency installation, registry authentication and package distribution |
-| Kernel | Package discovery/binding, execution, capabilities, resource lifetimes and runtime facts |
+| Kernel | Installed versions, package selection, execution, resource lifetimes, history and compatibility with supported build formats |
 
 ## Terms
 
 - **Code:** a definition object whose `fn` performs business work.
 - **Agent:** an author definition assembled into an executable agent by the Kernel using host configuration.
 - **Workflow:** an ordered, branching process coordinated by the Kernel Runtime.
-- **Step:** a named position in a Workflow. The current implementation accepts a Code or Agent in the same package. Nested Workflows and calls to another Loom are planned.
+- **Step:** a named position in a Workflow. A Step can invoke Code or an Agent in the same package, or ask a question. Nested Workflows and cross-Loom calls are unavailable.
 - **RUN:** one accepted invocation of a Loom. All Steps in a Workflow share its RUN.
 - **EXE:** one invocation of a Code or Agent entry or Step. An Agent's Code tools share its EXE. Workflow coordination and Step transforms have no EXEs of their own.
 

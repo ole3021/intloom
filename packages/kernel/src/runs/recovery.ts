@@ -1,16 +1,18 @@
 import { runEffortSchema, type RunEffort } from "../protocol/effort.ts";
 import { z } from "zod";
 import { LoomError } from "../errors.ts";
-import { resolveDirectory } from "../paths.ts";
+import { resolveDirectory, resolveInputPaths } from "../paths.ts";
+import { isDeepStrictEqual } from "node:util";
 import type { KernelData } from "../data.ts";
-import type { npmAcquisition } from "../installations/acquire.ts";
+import type { storeGenerations } from "../store/migrations.ts";
 import type { openBuilds } from "../installations/artifacts.ts";
-import { finalizeInterrupted } from "./finalize.ts";
+import { finalizeInterrupted, finishPause } from "./finalize.ts";
 import type { RunRecords } from "./records.ts";
 import type { RunResult } from "./result.ts";
 import type { createAdmissions, Scheduling } from "./admission.ts";
 import {
   environmentSchema,
+  waitingQuestion,
   RunInterruptedError,
   type RunRecord,
 } from "./contracts.ts";
@@ -24,7 +26,7 @@ export function createRecovery({
   active,
   interrupted,
   port,
-  npmPackages,
+  generations,
   builds,
   settingsForExecution,
   trackAdmission,
@@ -34,7 +36,7 @@ export function createRecovery({
   active: { has(id: string): boolean };
   interrupted: string[];
   port: number | undefined;
-  npmPackages: ReturnType<typeof npmAcquisition>;
+  generations: ReturnType<typeof storeGenerations>;
   builds: ReturnType<typeof openBuilds>;
   settingsForExecution: ReturnType<
     typeof createAdmissions
@@ -43,15 +45,26 @@ export function createRecovery({
 }) {
   const finalizing = new Map<string, Promise<RunResult>>();
   const resuming = new Set<string>();
-  const awaitingRecovery = new Set(port === undefined ? [] : interrupted);
+  const awaitingRecovery = new Set(
+    interrupted.filter(
+      (id) => port !== undefined || runs.require(id).phase === "pausing",
+    ),
+  );
   let recoveryTimer: NodeJS.Timeout | undefined;
-  function settleInterruptedRun(run: RunRecord): Promise<RunResult> {
+  function settleInterruptedRun(
+    run: RunRecord,
+    stopping?: Promise<unknown>,
+  ): Promise<RunResult> {
     const { runId } = run;
     const pending = finalizing.get(runId);
     if (pending) return pending;
-    const promise = finalizeInterrupted(data, runs, run).finally(() =>
-      finalizing.delete(runId),
-    );
+    const promise = (
+      stopping
+        ? stopping
+            .catch(() => {})
+            .then(() => finalizeInterrupted(data, runs, runs.require(runId)))
+        : finalizeInterrupted(data, runs, run)
+    ).finally(() => finalizing.delete(runId));
     finalizing.set(runId, promise);
     return promise;
   }
@@ -62,8 +75,12 @@ export function createRecovery({
       const status = runs.processStatus(runId);
       if (status === "present") continue;
       awaitingRecovery.delete(runId);
-      if (status === "stopped")
-        settling.push(settleInterruptedRun(runs.require(runId)));
+      if (status === "stopped") {
+        const run = runs.require(runId);
+        if (run.phase === "pausing")
+          settling.push(finishPause(data, runs, runId));
+        else settling.push(settleInterruptedRun(run));
+      }
     }
     if (awaitingRecovery.size)
       recoveryTimer = setTimeout(recoverInterruptedRuns, 1000).unref();
@@ -73,6 +90,7 @@ export function createRecovery({
   return {
     resuming,
     finalizing,
+    settleInterruptedRun,
     recoverInterruptedRuns,
     stop() {
       clearTimeout(recoveryTimer);
@@ -106,37 +124,54 @@ export function createRecovery({
           if (port !== undefined && finalizing.has(runId))
             await finalizing.get(runId);
           const run = runs.require(runId);
+          const paused = run.phase === "paused";
+          const waiting =
+            run.phase === "running" && waitingQuestion(run)?.answer;
           if (
             run.entryKind !== "workflow" ||
-            !run.workflow ||
+            run.resumeAbandonedAt ||
+            (!paused && !run.workflow) ||
             active.has(runId) ||
             finalizing.has(runId) ||
             (run.interruption && runs.cancellationReason(run) !== undefined) ||
             (run.phase === "finished"
               ? run.result?.execution.status !== "failed" ||
-                run.workflow.next === null
-              : !run.interruption)
+                run.workflow?.next === null
+              : !paused && !waiting && !run.interruption)
           )
             throw new LoomError(
               "validation",
               "This Run has no failed Workflow Step to continue",
             );
-          if (!processesStopped) {
+          if (paused || waiting || !processesStopped) {
             const stopped = runs.processStatus(runId);
             if (
               run.phase === "finished"
                 ? stopped !== "untracked" && stopped !== "stopped"
-                : port === undefined || stopped !== "stopped"
+                : (!paused && !waiting && port === undefined) ||
+                  stopped !== "stopped"
             )
               throw new RunInterruptedError(run);
           }
-          if (run.workflow.next === null) {
+          if (run.workflow?.next === null) {
             awaitingRecovery.delete(runId);
             await settleInterruptedRun(run);
             return;
           }
-          const installation = npmPackages.watchBinding(run.loom.directory);
           const bound = await builds.restore(run.loom);
+          const recorded =
+            paused || waiting ? run.executionSettings : undefined;
+          const missing = recorded?.environmentNames.filter(
+            (name) => !Object.hasOwn(env ?? {}, name),
+          );
+          if (missing?.length)
+            throw new LoomError(
+              "validation",
+              "Supply the original Run environment variables to resume",
+              {
+                details: { runId, missing },
+              },
+            );
           const effort =
             reasoningEffort === undefined
               ? run.reasoningEffort
@@ -144,9 +179,9 @@ export function createRecovery({
           const plan = await settingsForExecution(
             run.loom,
             bound,
-            installation,
             effort,
-            run.workflow.next,
+            run.workflow?.next,
+            recorded,
           );
           try {
             if ((await resolveDirectory(run.workDir)) !== run.workDir)
@@ -163,10 +198,28 @@ export function createRecovery({
               },
             );
           }
+          if (
+            (run.workflow || run.boundInput !== undefined) &&
+            run.inputResources
+          ) {
+            try {
+              const paths = await resolveInputPaths(run.inputResources);
+              if (!isDeepStrictEqual(paths, run.inputResources))
+                throw new Error(
+                  "The original inputs resolve to different paths",
+                );
+            } catch (cause) {
+              throw new LoomError(
+                "validation",
+                "The original Workflow inputs are unavailable",
+                { cause, details: { runId } },
+              );
+            }
+          }
           ensureOpen();
-          installation.check();
+          generations.check(run.loom, bound);
           awaitingRecovery.delete(runId);
-          if (run.phase !== "finished") {
+          if (run.phase !== "finished" && !paused && !waiting) {
             if (
               finalizing.has(runId) ||
               runs.require(runId).phase !== run.phase
@@ -177,9 +230,18 @@ export function createRecovery({
               );
             await settleInterruptedRun(run);
             ensureOpen();
-            installation.check();
+            generations.check(run.loom, bound);
           }
-          launch(runs.restart(runId, owner, effort), bound, plan, env);
+          if ((waiting || paused) && runs.require(runId).phase !== run.phase)
+            throw new LoomError(
+              "validation",
+              "Workflow changed during continuation",
+            );
+          const restarted = runs.restart(runId, owner, effort, {
+            models: plan.effectiveModels,
+            environmentNames: Object.keys(env ?? {}),
+          });
+          launch(restarted, bound, plan, env);
         })().finally(() => resuming.delete(runId)),
       );
     },

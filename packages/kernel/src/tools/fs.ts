@@ -228,10 +228,12 @@ export function createFileTools(
   return {
     tools,
     cleanupFailures,
-    async close(): Promise<void> {
+    async close(retainUnder?: string): Promise<void> {
       await Promise.allSettled(operations);
-      for (const path of directories)
+      for (const path of directories) {
+        if (retainUnder && isWithin(retainUnder, path)) continue;
         await removeTemporary(path).catch(() => {});
+      }
     },
   };
 }

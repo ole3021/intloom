@@ -60,7 +60,7 @@ export async function seal(directory, description, omitTools = false) {
   }
   if (description.tools && !omitTools) manifest.tools = description.tools;
   manifest.artifact = {
-    formatVersion: 1,
+    formatVersion: manifest.schemaVersion === "0.7" ? 2 : 1,
     files,
     definition: description.definition,
   };

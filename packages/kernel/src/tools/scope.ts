@@ -24,7 +24,7 @@ export interface ToolScope
   readonly interactions: Interactions;
   readonly cleanupFailures: readonly CleanupFailure[];
   cancel(reason?: string): void;
-  close(): Promise<readonly CleanupFailure[]>;
+  close(retainTemp?: boolean): Promise<readonly CleanupFailure[]>;
 }
 
 export function createBoundToolScope(options: ToolScopeOptions): ToolScope {
@@ -61,12 +61,12 @@ export function createBoundToolScope(options: ToolScopeOptions): ToolScope {
     get cleanupFailures(): readonly CleanupFailure[] {
       return [...files.cleanupFailures];
     },
-    close(): Promise<readonly CleanupFailure[]> {
+    close(retainTemp = false): Promise<readonly CleanupFailure[]> {
       closing ??= (async () => {
         cancel("Tool scope closed");
         options.signal?.removeEventListener("abort", abort);
         await processes.stop();
-        await files.close();
+        await files.close(retainTemp ? tempDir : undefined);
         return [...files.cleanupFailures];
       })();
       return closing;

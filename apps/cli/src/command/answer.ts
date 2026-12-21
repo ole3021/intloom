@@ -214,7 +214,7 @@ export const answer = buildCommand({
       if (count > 1) throw new UsageError((t) => t.answerConflict);
       if (!count && !canPrompt(flags))
         throw new UsageError((t) => t.provideAnswer);
-      const client = await clientFor(flags, signal);
+      const client = await clientFor(flags, signal, "read");
       const found = await client.call("question", { questionId }, signal);
       if (found.status === "not-found")
         return report(
@@ -263,7 +263,7 @@ export const answer = buildCommand({
           ...flags,
           mark: invalid
             ? "invalid"
-            : receipt.status === "accepted"
+            : receipt.status === "accepted" && !receipt.resumeRequired
               ? "done"
               : "waiting",
         },
@@ -273,7 +273,12 @@ export const answer = buildCommand({
           if (receipt.status === "accepted")
             return [
               submitted.status === "skipped" ? m.skipped : m.acceptedAnswer,
-              next,
+              ...(receipt.resumeRequired
+                ? [
+                    m.resumeRequired,
+                    action(m.next, cli(flags, "resume", runId)),
+                  ]
+                : [next]),
             ];
           if (receipt.question.status === "deferred")
             return [`${m.deferred}  ${questionId}`, next];

@@ -13,16 +13,18 @@ When Code calls `context.user.ask`, the execution process creates a question and
 
 Consider the optional human check in the [developer guide](../develop/interaction.md): should Friday stay in the minutes as a proposed date? The question includes the wording, supporting context, mode, and permitted actions. A choice question also includes its options. The executable answer schema stays in the execution process.
 
-Kernel associates the `questionId` with the Run and EXE. A workspace can show pending questions from a state snapshot. A command-line client can use the same ID to [answer](../cli/commands/answer.md). The Run can remain in the `running` phase throughout the wait.
+Kernel associates each `questionId` with a Run. Code and Agent questions also belong to an EXE. A dedicated Workflow question belongs to a Step attempt and needs no EXE. The workspace reads pending questions from state. A command-line client can use the same ID to [answer](../cli/commands/answer.md). The Run can remain in the `running` phase throughout the wait.
+
+For a dedicated question, Kernel saves `workflow.waitingFor` and releases the worker. A static Zod validator can be loaded again from the retained build. A dynamic factory must supply a serializable question. Closing the service leaves this wait intact.
 
 ## What Makes an Answer Final {#answer}
 
-The execution process checks that the answer matches the mode, applies any author schema, and checks the mode again. Kernel records the submission and its outcome before the waiting function continues. A confirmation of `false` counts as a valid answer.
+Validation checks the mode, applies any author schema and checks the mode again. A confirmation of `false` counts as a valid answer. Kernel commits the submission, final validated answer, question status and history together before acknowledging it. If a Workflow cannot continue immediately, `resumeRequired: true` tells the client to resume with the saved answer.
 
 An invalid answer leaves the question `pending` with a draft and issues. A permitted deferral leaves it `deferred`. In both cases, the same ID works for a later submission. An accepted answer or allowed skip closes it. The current view drops old validation issues while history preserves the earlier attempt.
 
 ## Closing a Client or Stopping the Run {#stop}
 
-Closing the workspace leaves the service and the waiting function active. Cancelling the Run interrupts the wait. Finalization closes unresolved questions as cancelled. A later retry of a Workflow step can execute `ask` again and create a new ID.
+Closing the workspace leaves the service running. Cancellation closes unresolved questions. A paused question Step keeps its question. When Code retries with the same `key` and question details, it can reuse a matching revalidated answer. An Agent sees earlier accepted answers from its current Step as context and may ask again.
 
 The published Meeting Notes uses automated review. Its final issue list is a [business outcome](delivery.md), with no waiting function or question ID. For supported question types, see [user.ask](../reference/ask.md).

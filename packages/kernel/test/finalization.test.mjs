@@ -46,6 +46,8 @@ for (const scenario of [
       const binding = { ...original.loom };
       if (scenario === "registered") {
         binding.source = "installed";
+        binding.schemaVersion = manifest.schemaVersion = "0.5";
+        delete manifest.artifact;
         db.exec(
           "CREATE TABLE installations (name TEXT, version TEXT, record TEXT, PRIMARY KEY(name,version)) STRICT",
         );

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   agentCallSchema,
+  agentTools,
   projectInputSchema,
   decodeUtf8,
   type AgentDefinition,
@@ -113,7 +114,7 @@ export async function execAgent(
   },
 ) {
   signal.throwIfAborted();
-  const declared = agent.tools ?? [];
+  const declared = agentTools(agent);
   if (
     declared.length !== tools.length ||
     tools.some((tool, i) => tool.name !== declared[i]?.name)

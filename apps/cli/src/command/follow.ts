@@ -2,6 +2,9 @@ import { resolve } from "node:path";
 import { acquireKernel, observeRun, probeKernel } from "@intloom/kernel/client";
 import { readLoomOutcome } from "@intloom/loom-sdk";
 import { busyMessage, common, ServiceError } from "../i18n/common.ts";
+import { location } from "../operations/location.ts";
+import { commandLine } from "../operations/quote.ts";
+import { messages } from "./messages.ts";
 
 export async function follow(runId: string, dataDir?: string) {
   const controller = new AbortController();
@@ -18,7 +21,10 @@ export async function follow(runId: string, dataDir?: string) {
   process.on("SIGINT", interrupt);
   process.on("SIGTERM", terminate);
   try {
-    let client = await acquireKernel(dataDir ? { dataDir } : {}, signal);
+    let client = await acquireKernel(
+      { ...location({ dataDir }), readOnly: true },
+      signal,
+    );
     let previous = "";
     for await (const { state } of observeRun(client, runId, {
       signal,
@@ -38,6 +44,11 @@ export async function follow(runId: string, dataDir?: string) {
       if (previous !== status) console.error(`${common.status} ${status}`);
       previous = status;
       if (state.status.kind === "ended") break;
+      if (state.phase === "paused") {
+        console.error(`${common.paused} · ${runId}`);
+        console.error(commandLine(dataDir, "resume", runId));
+        return 0;
+      }
       if (state.interruption) {
         console.error(`${common.interrupted} · ${state.interruption.reason}`);
         return 0;
@@ -47,6 +58,11 @@ export async function follow(runId: string, dataDir?: string) {
           console.error(
             `${common.pending} · ${q.questionId} · ${q.question.question}`,
           );
+        return 0;
+      }
+      if (state.phase === "running" && state.workflow?.waitingFor) {
+        console.error(messages.resumeRequired);
+        console.error(commandLine(dataDir, "resume", runId));
         return 0;
       }
     }

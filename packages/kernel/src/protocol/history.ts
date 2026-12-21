@@ -3,8 +3,8 @@ import {
   askSubmissionSchema,
   definitionKindSchema,
   loomManifestSchema,
-  packageIdentitySchema,
 } from "@intloom/loom-sdk/framework";
+import { recordedPackageSchema } from "../installations/contracts.ts";
 import { z } from "zod";
 import { errorType } from "../errors.ts";
 import {
@@ -16,6 +16,7 @@ import {
 import {
   authorizationAnswerSchema,
   boundaryFactSchema,
+  pauseReasonSchema,
   runPhaseSchema,
   startRunSchema,
 } from "../runs/contracts.ts";
@@ -48,7 +49,7 @@ export const execution = z.strictObject({
   ...exeFields,
   mode: z.literal("run"),
   runId: id,
-  package: packageIdentitySchema,
+  package: recordedPackageSchema,
   input: z.json().optional(),
   parentId: id.optional(),
   metadata: exeMetadataSchema.optional(),
@@ -70,7 +71,7 @@ const link = {
   exeId: id.optional(),
   continuation: z
     .strictObject({
-      reason: z.enum(["failure", "interruption"]),
+      reason: z.enum(["failure", "interruption", "pause"]),
       target: text,
       from: z
         .strictObject({ name: text, attempt: position.optional() })
@@ -78,7 +79,7 @@ const link = {
     })
     .optional(),
 };
-const phase = { phase: runPhaseSchema };
+const phase = { phase: runPhaseSchema, pause: pauseReasonSchema.optional() };
 const exe = { exeId: id, action: z.enum(["created", "completed"]) };
 const processFact = {
   process: z.strictObject({
@@ -94,6 +95,8 @@ const warning = {
 };
 const outcome = { status: conclusion, errorType: errorType.optional() };
 export const history = z.discriminatedUnion("type", [
+  z.strictObject({ ...link, type: z.literal("unavailable") }),
+  z.strictObject({ ...link, type: z.literal("resume-abandoned"), step: text }),
   z.strictObject({
     ...link,
     type: z.literal("created"),
@@ -118,7 +121,7 @@ export const history = z.discriminatedUnion("type", [
   z.strictObject({
     ...link,
     type: z.literal("question"),
-    exeId: id,
+    exeId: id.optional(),
     questionId: id,
     status: questionStatus,
   }),
@@ -203,6 +206,7 @@ export const historyDetail = z.discriminatedUnion("type", [
     }),
   ),
   detail("phase", z.strictObject(phase)),
+  detail("resume-abandoned", z.strictObject({ step: text })),
   detail("exe", z.strictObject(exe)),
   detail(
     "agent-receipt",
@@ -221,6 +225,7 @@ export const historyDetail = z.discriminatedUnion("type", [
     z.strictObject({
       questionId: id,
       answer: askSubmissionSchema,
+      accepted: question.shape.answer,
       result: submission,
     }),
   ),

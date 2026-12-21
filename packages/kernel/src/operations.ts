@@ -11,7 +11,10 @@ import {
 import type { openRuntime } from "./runtime.ts";
 import { locateRunFile } from "./runs/outputs.ts";
 import { runHistoryEntry } from "./runs/history/view.ts";
+import { historyDetail } from "./protocol/history.ts";
 import { environmentSchema } from "./runs/contracts.ts";
+import { stopRequestSchema, upgradeRequestSchema } from "./protocol/control.ts";
+import { preventDowngrade } from "./persistence/release.ts";
 
 const resumeSelection = z.strictObject({
   runId: z.uuid(),
@@ -27,6 +30,7 @@ export function applicationOperations(
   closeListener: () => void,
 ) {
   let stopping = false;
+  let draining = false;
   async function questionRejection(questionId: string) {
     const found = kernel.findQuestion(questionId);
     if (!found)
@@ -72,9 +76,15 @@ export function applicationOperations(
     },
     loadLoom: (selection) => kernel.loadLoom(selection),
     acquireLoom: (input) => kernel.acquireLoom(input),
+    installLoom: kernel.installLoom,
+    useLoom: kernel.useLoom,
+    removeLoom: kernel.removeLoom,
+    migrateLoom: kernel.migrateLoom,
+    listInstallations: kernel.listInstallations,
     upgradeLoom: (input) => kernel.upgradeLoom(input),
     async listLooms(options) {
-      if (!options.projectDir) await kernel.refreshLooms();
+      if (!options.projectDir && Object.keys(options).length === 0)
+        return kernel.refreshLooms();
       return kernel.listLooms(options);
     },
     startRun: (input) => kernel.startRun(input),
@@ -108,9 +118,17 @@ export function applicationOperations(
       const selector = historyDetailSchema.parse(input);
       if ("historyId" in selector) {
         const entry = await kernel.getHistoryEntry(selector.historyId);
-        return entry?.runId === selector.runId
-          ? { status: "found", entry: runHistoryEntry(entry) }
-          : { status: "not-found" };
+        if (entry?.runId !== selector.runId) return { status: "not-found" };
+        const detail = runHistoryEntry(entry);
+        if (!historyDetail.safeParse(detail).success)
+          throw new LoomError(
+            "load",
+            "This History entry has an unsupported format",
+            {
+              details: { ...selector, reason: "unsupported-record" },
+            },
+          );
+        return { status: "found", entry: detail };
       }
       const execution = await kernel.getExe(selector.exeId);
       return execution?.mode === "run" && execution.runId === selector.runId
@@ -135,6 +153,18 @@ export function applicationOperations(
     async cancel({ runId }) {
       if (!kernel.hasRun(runId)) return { status: "not-found" };
       return { status: kernel.requestCancellation(runId) };
+    },
+    async pause(input) {
+      const { runId } = z.strictObject({ runId: z.uuid() }).parse(input);
+      await kernel.pauseRun(runId);
+      return { runId };
+    },
+    async abandonResume(input) {
+      const { runId } = z
+        .strictObject({ runId: z.uuid(), confirmed: z.literal(true) })
+        .parse(input);
+      kernel.abandonResume(runId);
+      return { runId };
     },
     previewResume: (input) =>
       kernel.previewResume(resumeSelection.parse(input)),
@@ -177,7 +207,8 @@ export function applicationOperations(
       return { status: "saved" };
     },
     async stop(input) {
-      const { force } = z.strictObject({ force: z.boolean() }).parse(input);
+      if (draining) ensureReady();
+      const { force } = stopRequestSchema.parse(input);
       if (!stopping && !force && kernel.hasWork())
         return { status: "confirmation-required" };
       stopping = true;
@@ -190,7 +221,7 @@ export function applicationOperations(
     },
   };
   function ensureReady() {
-    if (stopping)
+    if (stopping || draining)
       throw new KernelEndpointUnavailableError(
         "execution",
         "Kernel is stopping",
@@ -198,6 +229,7 @@ export function applicationOperations(
   }
   async function dispatch(operation: string, input: unknown) {
     if (
+      !(draining && (operation === "pause" || operation === "cancel")) &&
       ![
         "state",
         "receipt",
@@ -229,5 +261,30 @@ export function applicationOperations(
   ): Promise<KernelOperations[K]["result"]> {
     return dispatch(operation, input) as Promise<KernelOperations[K]["result"]>;
   }
-  return { dispatch, call, accepting: () => !stopping };
+  async function control(operation: string, input: unknown) {
+    ensureReady();
+    if (operation === "stop") return dispatch(operation, input);
+    if (operation === "impact") {
+      z.strictObject({}).parse(input);
+      return kernel.upgrades.impact();
+    }
+    if (operation !== "upgrade")
+      throw new LoomError("validation", "Unknown Kernel control operation");
+    const request = upgradeRequestSchema.parse(input);
+    preventDowngrade(kernel.kernelVersion, request.target.kernelVersion);
+    draining = true;
+    try {
+      await kernel.upgrades.drain(request);
+      stopping = true;
+    } finally {
+      draining = false;
+    }
+    try {
+      await kernel.stop();
+    } finally {
+      closeListener();
+    }
+    return { status: "stopped", upgradeId: request.upgradeId };
+  }
+  return { dispatch, control, call, accepting: () => !stopping && !draining };
 }

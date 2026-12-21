@@ -26,6 +26,8 @@ const reasons = {
 export const phaseLabels: Record<RunPhase, string> = {
   preparing: m.preparing,
   running: m.running,
+  pausing: m.pausing,
+  paused: m.paused,
   cancelling: m.cancelling,
   finalizing: m.finalizing,
   finished: m.finished,
@@ -41,7 +43,9 @@ export function runMark({
 }: Pick<RunState, "status" | "phase">): Mark {
   if (status.kind === "ended")
     return status.reason === "completed" ? "done" : status.reason;
-  return phase === "cancelling" ? "waiting" : "info";
+  return phase === "cancelling" || phase === "paused" || phase === "pausing"
+    ? "waiting"
+    : "info";
 }
 
 export function runListText(entries: readonly RunSummary[]): Line[] {
@@ -69,11 +73,19 @@ export function stateText(
     interrupted ? m.interrupted : label(state),
     `${loom.name}@${loom.version}`,
   ];
-  if (!flags.questions && workflow?.current)
-    header.push(`${m.step} ${workflow.current}`);
+  const step = workflow?.current ?? (state.pause && workflow?.next);
+  if (!flags.questions && step) header.push(`${m.step} ${step}`);
   if (questions.length && !interrupted)
     header.push(m.pendingQuestions({ count: questions.length }));
   const lines: Line[] = [header.join("  ")];
+  if (state.pause)
+    lines.push(
+      state.pause.type === "upgrade"
+        ? `${m.upgradePause}  ${state.pause.upgradeId}`
+        : m.userPause,
+    );
+  if (state.resumeAbandonedAt)
+    lines.push(`${m.resumeAbandoned}  ${state.resumeAbandonedAt}`);
   const tokens = state.usage.reasoningTokens;
   if (!flags.questions && tokens)
     lines.push(
@@ -81,7 +93,14 @@ export function stateText(
     );
   if (flags.questions && !questions.length) lines.push(m.noQuestions);
   if (interrupted) lines.push(`${interruption.reason}  ${m.cannotAnswer}`);
-  else if (resultReady)
+  else if (
+    state.phase === "paused" ||
+    (state.phase === "running" && workflow?.waitingFor && !questions.length)
+  ) {
+    if (state.phase !== "paused") lines.push(m.resumeRequired);
+    lines.push(action(m.next, cli(flags, "resume", runId)));
+    return lines;
+  } else if (resultReady)
     lines.push(action(m.viewResult, cli(flags, "result", runId)));
   else {
     for (const { questionId, question, status, issues } of questions) {
@@ -115,7 +134,17 @@ export function stateText(
       lines.push(action(m.reply, cli(flags, "answer", questionId)));
     }
   }
-  if ((!resultReady && !questions.length) || interrupted)
+  if (
+    state.entryKind === "workflow" &&
+    !state.resumeAbandonedAt &&
+    state.workflow?.next &&
+    (interrupted ||
+      (state.status.kind === "ended" && state.status.reason === "failed"))
+  ) {
+    lines.push(action(m.next, cli(flags, "resume", runId)));
+    if (resultReady)
+      lines.push(action(m.abandon, cli(flags, "abandon", runId)));
+  } else if ((!resultReady && !questions.length) || interrupted)
     lines.push(action(m.later, cli(flags, "state", runId)));
   return lines;
 }
@@ -241,6 +270,10 @@ function summary(entry: HistorySummary) {
   switch (entry.type) {
     case "created":
       return `${m.runCreated}  ${entry.entryKind}`;
+    case "phase":
+      if (entry.pause)
+        return `${phaseLabels[entry.phase]}  ${entry.pause.type === "user" ? m.userPause : `${m.upgradePause}  ${entry.pause.upgradeId}`}`;
+      return entry.continuation && `${m.resumed}  ${entry.continuation.target}`;
     case "question":
       return `${m.question}  ${historyStatus[entry.status]}  ${entry.questionId}`;
     case "answer":
@@ -259,6 +292,10 @@ function summary(entry: HistorySummary) {
       return `Run  ${historyStatus[entry.status]}`;
     case "interrupted":
       return `${m.interruption}  ${phaseLabels[entry.phase]}`;
+    case "unavailable":
+      return m.unsupportedRecord;
+    case "resume-abandoned":
+      return `${m.resumeAbandoned}  ${entry.step}`;
     case "agent-receipt":
       return receiptText(entry);
     case "model-warning":

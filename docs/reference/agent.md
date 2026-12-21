@@ -11,6 +11,7 @@
 | `modelOptions?` | `{ reasoningEffort: "low" \| "medium" \| "high" }`. See [model selection](models.md) |
 | `skills?` | Readonly array of [Skill directory paths](skills.md) relative to the package root |
 | `tools?` | Readonly array of [Code tools](tools.md) |
+| `ask?` | Set `true` to enable [Agent questions](../loom-authoring/references/components.md#agent-questions) in `0.7`. This reserves `askUser` in the Agent's tools |
 | `resultSchema?` | Zod schema for a [structured result](structured-output.md). Omit for a string reply |
 | `thinking?` | Deprecated purpose selection. Mutually exclusive with `modelPurpose` |
 

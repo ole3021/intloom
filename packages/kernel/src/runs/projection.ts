@@ -12,12 +12,16 @@ export interface HistoryMaterial {
   readonly prepared?: Pick<WorkflowProgress, "input" | "next" | "firstInput">;
   readonly stepValue?: WorkflowProgress["steps"][string];
   readonly owner?: RunRecord["owner"];
+  readonly continuedQuestion?: boolean;
   readonly reasoningEffort?: RunRecord["reasoningEffort"];
+  readonly executionSettings?: RunRecord["executionSettings"];
   readonly entryExeId?: string;
   readonly entryOutput?: RunRecord["entryOutput"];
   readonly inputResources?: RunRecord["inputResources"];
+  readonly boundInput?: RunRecord["boundInput"];
   readonly cleanupFailures?: RunRecord["cleanupFailures"];
   readonly createdExe?: ExeRecord;
+  readonly retainStepInput?: boolean;
   readonly completion?: ExeCompletion;
 }
 
@@ -47,25 +51,56 @@ export function projectRun(
   switch (type) {
     case "created":
       return data;
+    case "resume-abandoned":
+      // The decision is later than the result. Preserve the Run's elapsed time.
+      return { ...before, resumeAbandonedAt: at };
     case "phase": {
-      if (material.owner && before.workflow) {
-        const { current: _current, ...workflow } = before.workflow;
+      if (material.owner) {
         delete record.reasoningEffort;
         delete record.result;
         delete record.interruption;
+        delete record.pause;
+        if (record.workflow) {
+          record.workflow = { ...record.workflow };
+          if (!record.workflow.waitingFor) delete record.workflow.current;
+          if (material.continuedQuestion) delete record.workflow.waitingFor;
+        }
         return {
           ...record,
           owner: material.owner,
+          ...(material.executionSettings && {
+            executionSettings: material.executionSettings,
+          }),
           ...(material.reasoningEffort && {
             reasoningEffort: material.reasoningEffort,
           }),
           phase: data.phase,
-          workflow,
         };
       }
+      if (data.phase === "paused") {
+        record.processes = [];
+        if (material.cleanupFailures)
+          record.cleanupFailures = material.cleanupFailures;
+        if (record.workflow && !record.workflow.waitingFor) {
+          record.workflow = { ...record.workflow };
+          delete record.workflow.current;
+        }
+      }
+      if (data.phase === "cancelling") {
+        delete record.pause;
+        if (record.workflow?.waitingFor) {
+          record.workflow = { ...record.workflow };
+          delete record.workflow.waitingFor;
+        }
+      }
+      if (material.prepared) delete record.boundInput;
       return {
         ...record,
         phase: data.phase,
+        ...(data.pause && { pause: data.pause }),
+        ...(material.boundInput !== undefined && {
+          boundInput: material.boundInput,
+        }),
         ...(material.entryOutput && { entryOutput: material.entryOutput }),
         ...(material.prepared && {
           workflow: { ...material.prepared, steps: {} },
@@ -100,6 +135,11 @@ export function projectRun(
     case "question":
       return {
         ...record,
+        ...(data.origin === "workflow" &&
+          data.status === "pending" &&
+          before.workflow && {
+            workflow: { ...before.workflow, waitingFor: data.questionId },
+          }),
         questions: [
           ...before.questions.filter(
             (item) => item.questionId !== data.questionId,
@@ -134,6 +174,14 @@ export function projectRun(
     case "exe":
       return {
         ...record,
+        ...(material.retainStepInput &&
+          before.workflow &&
+          material.createdExe?.input !== undefined && {
+            workflow: {
+              ...before.workflow,
+              stepInput: material.createdExe.input,
+            },
+          }),
         ...(material.entryExeId && {
           entryExeId: material.entryExeId,
         }),

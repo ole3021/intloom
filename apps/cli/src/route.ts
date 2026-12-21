@@ -14,6 +14,8 @@ export const commandNames = [
   "history",
   "result",
   "cancel",
+  "pause",
+  "abandon",
   "resume",
   "provider",
   "config",

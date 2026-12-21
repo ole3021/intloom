@@ -1,6 +1,6 @@
 # Intloom CLI
 
-Use Node.js **26.4.0 or later** on macOS or Linux. Run `intloom` in a terminal for the workspace or use individual commands in a script. Both use the same local Kernel, data directory and Run IDs. This checkout uses Loom format `0.6` and local service protocol `0.13`. Check [implementation status](../../docs/loom-authoring/references/status.md) before choosing a package version.
+Use Node.js **26.4.0 or later** on macOS or Linux. Run `intloom` in a terminal for the workspace or use individual commands in a script. Both use the same local Kernel, data directory and Run IDs. This CLI supports Loom declarations `0.6` and `0.7`, service protocol `0.14` and control protocol `1`. Check [implementation status](../../docs/loom-authoring/references/status.md) before choosing a package version.
 
 **Use trusted Looms and dependencies.** Checking and building load author code. A running Loom can access files and run commands with your account's permissions. The permission summary describes intended use. Kernel provides no sandbox or per-operation approval prompt.
 
@@ -59,7 +59,9 @@ A single target opens a Run, build, installed package or project without install
 
 From a Run's details, press `n` to prepare a new Run with the original input, supported attachments and any explicitly requested working directory. The workspace checks the current build and installed dependencies against the recorded binding before prefilling the draft. If either changed, review the Loom in Explorer. Starting a new Run requires confirmation.
 
-The full workspace runs in a separate Node process with experimental FFI for OpenTUI. It needs a usable terminal on all three standard streams. Without a terminal, a bare invocation prints help. A Run ID follows that Run until a question needs attention, the Run is interrupted or a result is available. Use `state` and `result` for one-shot reads. The command path does not initialize the renderer. If a workspace launch reports a missing platform library, reinstall with optional dependencies enabled.
+From the standalone list press `v` for version management. From Run details press `p` to pause a Workflow, `r` to resume or `b` to permanently give up continuation of a failed Workflow. Review the prompt and confirm with `y`. In Run Session press `i` to inspect any unreadable records.
+
+The full workspace runs in a separate Node process with experimental FFI for OpenTUI. It needs a usable terminal on all three standard streams. Without a terminal, a bare invocation prints help. A Run ID follows that Run until it needs an answer or continuation, is interrupted or has a result. Use `state` and `result` for one-shot reads. The command path does not initialize the renderer. If a workspace launch reports a missing platform library, reinstall with optional dependencies enabled.
 
 English is the default. The CLI selects Simplified Chinese for the system time zones `Asia/Shanghai` and `Asia/Urumqi`. Set `INTLOOM_CLI_LANG=en`, `zh-CN` or `auto` for one invocation. This affects interface text. Command names, option values, JSON keys, timestamps in receipts and content from Looms retain their original meaning.
 
@@ -109,9 +111,18 @@ For example, if there is no `./@intloom/hello-loom` path, this command runs the 
 intloom run @intloom/hello-loom --input '{"nickname":"Ada"}'
 ```
 
-A bare package name uses the installed version without checking the registry. If the package is absent, Kernel asks npm to install it using npm's configured tag. An exact version authorizes a global install, upgrade or downgrade in the service's selected prefix. The version stays installed after the Run. A broken installation, a load error, or a prefix Kernel cannot match is reported without starting a Run.
+A bare package name uses the managed default. Without one, Kernel imports a complete global installation if present, otherwise it installs from npm using npm's configured tag. It verifies the package and dependencies under `packages/` in the data directory. An exact version can install alongside other versions and leaves the default unchanged. A broken installation or a load error stops the request before a Run starts.
 
-If `intloom help loom` lists `upgrade`, use `intloom loom upgrade @intloom/hello-loom` to update an existing global standalone installation without starting a Run. It checks npm's `latest` tag and only installs a newer version. Installation can run package scripts. Check the source first, then review `intloom loom info @intloom/hello-loom` before running. With `--json`, `result` includes `name`, `previousVersion`, `version` and `status` (`upgraded` or `current`). The CLI suggests this command for recognized incompatible installations. If the service lacks upgrade support, wait for active Runs to finish and restart it with the updated CLI.
+```sh
+intloom loom install @intloom/hello-loom
+intloom loom versions @intloom/hello-loom
+intloom loom use @intloom/hello-loom@0.6.1
+intloom loom upgrade @intloom/hello-loom --json
+```
+
+The first explicit `loom install NAME[@VERSION]` sets a default. Add `--from-global` to copy an existing npm installation with its dependencies and preserve its data and settings. `loom use NAME@VERSION` selects an installed version. `loom upgrade NAME` checks npm's `latest` tag and selects a newer release or replaces an incompatible legacy selection. Read `result.previousVersion`, `result.version` and `result.status` (`upgraded` or `current`). `loom remove NAME@VERSION` leaves data and pinned builds available to existing Runs.
+
+Managed versions share settings and a Store. Review the source before changing defaults: npm installation scripts are disabled, but selection can run the author's data migrations. Check `result.store` in `loom info TARGET --json`. For `migration-required`, use `loom use NAME@VERSION` for a managed version or `loom migrate TARGET` for other sources. Failed migrations leave the previous data and default active. An `incompatible` version cannot use the migrated data. Check the [migration requirements](../../docs/cli/commands/loom.md#migrate) before switching.
 
 To select **only an existing installation**, including a project Loom:
 
@@ -124,7 +135,7 @@ The package form uses Kernel's [discovery and project dependency rules](../../do
 
 | Option | Meaning |
 | --- | --- |
-| `--package NAME` | Select an installed package instead of a build directory |
+| `--package NAME` | Select an installed package. Use `--package NAME@VERSION` for an exact standalone version |
 | `--project DIR` | Select a project for `--package` |
 | `--global-modules-dir DIR` | For npm packages only. Must match the global directory if the service is running |
 | `--input JSON` | Supply a JSON value, preserving its type |
@@ -236,7 +247,7 @@ Kernel checks every possible Agent position, including conditional steps. A step
 
 For a local preview use `loom info TARGET --json` and inspect `result.effortPlan`. Each entry includes the model purpose, effective value and source, and any warning or issue. A missing effective value without an issue means the parameter will be omitted. Kernel rechecks account visibility on submission. The `--inputs` view excludes model information and cannot be combined with effort flags. Code-only Looms do not accept these options.
 
-Temporary choices leave saved settings unchanged. Changing settings while an Agent is running does not change the current attempt. On an eligible Workflow, `resume RUN_ID` keeps its temporary choices and rechecks current settings. Pass `--clear-effort` to drop all temporary choices or supply new effort flags to replace the entire set. Previous committed steps retain their recorded requests. Use `history RUN_ID --json` to inspect `effort` on each new `agent-receipt`. The requested level does not measure actual compute or cost.
+Temporary choices leave saved settings unchanged. Changing settings while an Agent is running does not change the current attempt. `resume RUN_ID` keeps temporary choices and checks model access. A paused Workflow retains its original model references. Pass `--clear-effort` to drop all temporary choices or supply new effort flags to replace the entire set. Previous committed steps retain their recorded requests. Use `history RUN_ID --json` to inspect `effort` on each new `agent-receipt`. The requested level does not measure actual compute or cost.
 
 Older settings, builds and receipts retain their original purpose names. A build requesting `reasoning_low`, `reasoning_medium` or `reasoning_high` first uses the corresponding saved selection, including its older `thinkingLow`, `thinkingMedium` or `thinkingHigh` spelling. If that selection is absent, it can use `reasoning`. The suffix never sets effort. The three older selections remain independent. Use the current purpose names with `config model` and `config inherit`.
 
@@ -251,7 +262,7 @@ printf '%s\n' '{"default":{"type":"openai_api_key","instance":"work","model":"gp
 
 Use `config show --effective` for model selections, their sources and any unresolved references. Add `--project DIR` for that project's view. To inspect a particular build or installed package, use `--loom TARGET`. For an enabled project package add `--project DIR`. The selected Loom's report also includes its actual binding, required and missing model purposes, and the working-directory choice (`project`, `request`, saved `loom`, per-`run`, or `required`). `--work-dir DIR` previews a one-time standalone directory. These reads do not install a package or create a Run.
 
-Without `--project DIR`, both `loom info` and `config` with `--loom TARGET` check for a local path before looking up a package name. Before changing settings for a global installation, run `config show --effective --loom TARGET --json` and confirm `result.loom.source` is `npm-global`. If it says `local-build`, switch to a directory without a matching path and check again.
+Without `--project DIR`, both `loom info` and `config` with `--loom TARGET` check for a local path first. Use `config show --effective --loom TARGET --json` to check `result.loom.source`: `managed`, `npm-global` or `local-build`.
 
 ## Recover a submission receipt
 
@@ -275,7 +286,11 @@ If the connection breaks during submission, `run --json` includes the request ID
 
 `intloom answer QUESTION_ID ANSWER` needs only the question ID from `state`. For confirmation use `/true` or `/false`. For a single choice use its stable value, and for multiple choices a JSON array such as `'["rail","walk"]'`. A leading `//` escapes a literal slash. Use `/skip`, `/defer` or `/custom 'your text'` where the question allows it. A deferred or invalid submission keeps the same question ID. Once an answer has been accepted it cannot be replaced. A question in a finished Loom's business output has no such ID.
 
-`intloom cancel RUN_ID` requests cancellation. The final technical conclusion comes from Kernel. After a host crash the new service checks the old worker and its managed command groups. While a group still exists, `result` stays `not-ready`. Once Kernel verifies they all stopped, it settles the Run from its records without executing the Loom. Older Runs or incomplete launch records can remain `not-ready`. Only `intloom resume RUN_ID` retries an eligible Workflow Step. It uses the original Run ID, verified installation and work directory. A missing or changed pinned build prevents continuation.
+An `accepted` response means the validated answer is saved. If `result.resumeRequired` is true, use `intloom resume RUN_ID`, without answering again. A dedicated Workflow question can wait across Kernel restarts without a worker. Questions inside Code or Agent calls use the live invocation.
+
+`intloom pause RUN_ID` stops a Workflow attempt. The `pausing` and `paused` phases remain `open`. Use `intloom runs --status open` to include paused and waiting Workflows. Check `result.issues` for unreadable records. Resuming keeps the Run ID, pinned build, actual input, committed results and accepted answers. Uncommitted Code and Agent Steps start new attempts. Verify any file writes, Store changes, model charges or external requests before retrying.
+
+`intloom cancel RUN_ID` requests cancellation, which takes priority over a pause. After a crash the new service checks the old worker and managed command groups. Until it can confirm that they stopped, `result` stays `not-ready`. A failed Workflow can require explicit continuation. `intloom abandon RUN_ID --confirm` permanently gives up that option and keeps the recorded result.
 
 `history RUN_ID` shows key events. Add `--json` for the ordered summaries. Choose one of `--failures`, `--entry HISTORY_ID` or `--exe EXE_ID`. The latter two read `result.entry.data` or `result.execution`. A component can succeed even if its enclosing step fails later. Explicit details may contain inputs and answers. `resume RUN_ID --env NAME` supplies fresh values to an eligible continuation, which returns `result.runId`. An uncommitted step can repeat external effects.
 
@@ -293,13 +308,13 @@ Run, query and settings commands acquire the same persistent service for their `
 
 Restarting a running service keeps its global npm modules directory. Use `kernel restart --global-modules-dir DIR` to switch directories. With no running service, `kernel restart` follows the same discovery rules as `kernel start`.
 
-For npm permission errors, run `intloom kernel status --json`. When the service is running, compare `result.globalModulesDir` with `npm root -g` and check write access to the directory and npm cache. The field is absent when the service is stopped or has no global directory. If you need a new prefix, check `intloom runs --active`, wait for Runs to finish, then run `intloom kernel stop`. After a successful stop, set `export npm_config_prefix="$HOME/.local"` in your shell and run `intloom kernel start`. A different root has separate installations, standalone settings and Loom storage.
+For installation permission errors, check write access to the data directory and npm cache. For missing global imports, compare `result.globalModulesDir` in `intloom kernel status --json` with `npm root -g`. Changing the global root leaves managed installations and their data in place.
 
 The workspace reuses its current connection for status refreshes and discovers the service again after disconnection. A new command checks the local service endpoint. If the endpoint is unavailable, the client checks the directory's scheduling record. A busy lookup can be interrupted with Ctrl-C. If it times out, `--json` reports `error.details.stage` as `discovery` and `error.details.sqliteCode` as `SQLITE_BUSY`, with `waitedMs` and `attempts`. Other SQLite busy errors identify `startup`, `operation` or `store` in the error details. Check `kernel status` and the relevant Run before trying again. The CLI never automatically resends a submission with a lost receipt.
 
-The CLI and Kernel must agree on local protocol `0.13`. Their package versions can differ. The CLI also checks whether the running service supports `loom upgrade` before requesting an upgrade.
+Use `intloom kernel upgrade --plan` to inspect the impact of switching to the Kernel shipped with this CLI. An idle service can switch automatically. With active work use `intloom kernel upgrade --wait` or review the plan before `intloom kernel upgrade --confirm`. A running `0.6.x` service cannot pause. Confirmation cancels all active tasks in that case.
 
-If an older service uses an incompatible protocol, use a compatible CLI to check ongoing Runs, wait for them to finish and stop that service before starting this version. Back up the stopped data directory before switching versions. To roll back, start the matching older packages with a separate copy of that backup. Keep the newer data directory intact. A restart does not resume failed steps.
+On a service that supports pausing, confirmation stops standalone Code and Agent runs and pauses eligible Workflows. Only Workflows paused by this upgrade are candidates for automatic continuation. Check `result.upgrade` for any still paused. Older clients cannot automatically downgrade a newer Kernel. For a backup, stop the service before copying the entire data directory.
 
 ## JSON, help and exit codes
 
@@ -337,7 +352,7 @@ intloom-dev build examples/hello-loom
 intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 ```
 
-The global development launcher preserves the caller's working directory and points to this checkout. The `intloom` npm launcher delegates to the matching `@intloom/cli` version. See [development and verification](../../docs/maintainers/development.md).
+The development launcher preserves the caller's working directory and uses `~/.intloom-dev` for its service and data. The `intloom` npm launcher delegates to the matching `@intloom/cli` version and uses `~/.intloom`. An explicit `--data-dir` overrides either default. See [development and verification](../../docs/maintainers/development.md).
 
 `src/bin.ts` and `src/route.ts` dispatch into `command/` or `interactive/`. Keep argument parsing, receipts and Clack prompts in `command/`. Keep OpenTUI, navigation and session drafts in `interactive/`. Share field projection, submission, service control and client operations in `operations/`. Add translations under `i18n/<locale>/` and check their keys and message parameters against English. Compiler owns preparation. Kernel owns persistent Run facts and execution.
 

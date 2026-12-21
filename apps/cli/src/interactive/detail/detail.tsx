@@ -11,6 +11,7 @@ import {
   color,
   Field,
   Footer,
+  KeyHints,
   Line,
   Menu,
   useSingleKey,
@@ -58,7 +59,7 @@ export function Detail({ nav, runId, hit }: DetailProps) {
 }
 type Panel = "history" | "logs" | "result" | "files" | "context";
 type Region = "content" | "context" | "interaction";
-type Modal = "help" | "stop" | "resume";
+type Modal = "help" | "stop" | "resume" | "pause" | "abandon";
 function RunDetail({
   nav,
   runId,
@@ -116,7 +117,7 @@ function RunDetail({
   const [adjusting, setAdjusting] = useState(false);
   const preview = useRead(
     JSON.stringify({ runId, resumeEffort }),
-    modal === "resume" && state.workflow?.next
+    modal === "resume" && (state.workflow?.next || state.phase === "paused")
       ? () =>
           nav.api.previewResume({
             runId,
@@ -190,22 +191,42 @@ function RunDetail({
   const canCancel =
     !disconnected &&
     state.status.kind === "open" &&
-    ["preparing", "running"].includes(state.phase) &&
+    ["preparing", "running", "pausing", "paused"].includes(state.phase) &&
     !state.interruption;
+  const canPause =
+    canCancel &&
+    state.entryKind === "workflow" &&
+    state.workflow?.next !== null &&
+    (state.phase === "preparing" || state.phase === "running");
+  const canAbandon =
+    !disconnected &&
+    state.entryKind === "workflow" &&
+    state.status.kind === "ended" &&
+    state.status.reason === "failed" &&
+    !!state.workflow?.next &&
+    !state.resumeAbandonedAt;
+  const answered =
+    state.phase === "running" &&
+    !!state.workflow?.waitingFor &&
+    !questions.length;
   const tryResume =
     !disconnected &&
     state.entryKind === "workflow" &&
-    state.workflow &&
-    (state.status.kind === "ended"
-      ? state.status.reason === "failed" && state.workflow.next !== null
-      : state.interruption &&
+    (canAbandon ||
+      state.phase === "paused" ||
+      answered ||
+      (state.status.kind === "open" &&
+        state.workflow &&
+        state.interruption &&
         state.phase !== "cancelling" &&
-        state.phase !== "finalizing");
+        state.phase !== "finalizing"));
   const created = history.find((item) => item.type === "created");
   const controls = [
     ...(questions.length && !disconnected ? [t.answerKey] : []),
-    ...(canCancel ? [t.cancelKey] : []),
+    ...(canPause ? [t.pauseKey] : []),
     ...(tryResume ? [t.resumeKey] : []),
+    ...(canAbandon ? [t.abandonKey] : []),
+    ...(canCancel ? [t.cancelKey] : []),
     ...(files.length ? [t.filesKey] : []),
     ...(outcome ? [t.resultKey] : []),
     t.historyKey,
@@ -230,7 +251,7 @@ function RunDetail({
   }
 
   async function perform(
-    action: "stop" | "resume" | "locate" | "open" | "rerun",
+    action: Exclude<Modal, "help"> | "locate" | "open" | "rerun",
   ) {
     if (lock.current || disconnected) return;
     lock.current = true;
@@ -240,6 +261,10 @@ function RunDetail({
       if (action === "stop") {
         const result = await nav.api.cancel(runId);
         setNotice(t[result.status]);
+        refresh();
+      } else if (action === "pause" || action === "abandon") {
+        await nav.api[action](runId);
+        setNotice(action === "pause" ? t.paused : t.resumeAbandoned);
         refresh();
       } else if (action === "resume") {
         await nav.api.resume(runId, envNames(env), resumeEffort);
@@ -262,7 +287,13 @@ function RunDetail({
       }
     } catch (cause) {
       setNotice(inputError(cause));
-      if (action === "resume" || action === "stop") refresh();
+      if (
+        action === "resume" ||
+        action === "stop" ||
+        action === "pause" ||
+        action === "abandon"
+      )
+        refresh();
     } finally {
       lock.current = false;
       setBusy(false);
@@ -298,7 +329,13 @@ function RunDetail({
       if (name === "f" && modal === "resume" && plan?.length)
         setAdjusting(true);
       if (name === "y" && modal !== "help") {
-        if (modal === "resume" ? tryResume : canCancel) void perform(modal);
+        const allowed = {
+          resume: tryResume,
+          stop: canCancel,
+          pause: canPause,
+          abandon: canAbandon,
+        };
+        if (allowed[modal]) void perform(modal);
         else setModal(undefined);
       }
       return;
@@ -380,6 +417,8 @@ function RunDetail({
       return;
     }
     if (name === "x" && canCancel) setModal("stop");
+    if (name === "p" && canPause) setModal("pause");
+    if (name === "b" && canAbandon) setModal("abandon");
     if (name === "r" && tryResume) {
       setResumeEffort(undefined);
       setModal("resume");
@@ -517,7 +556,7 @@ function RunDetail({
               "  " +
               timeline.length +
               "  ·  " +
-              (historyId === undefined ? t.follow : t.paused) +
+              (historyId === undefined ? t.follow : t.followPaused) +
               "  " +
               filter +
               (query ? `  / ${query}` : "")}
@@ -617,21 +656,31 @@ function RunDetail({
               <Line fg={color.pending}>
                 {modal === "stop"
                   ? t.confirmCancel
-                  : state.workflow?.next
-                    ? `${t.confirmResume}  ${state.workflow.next}`
-                    : t.checkInterruption}
+                  : modal === "pause"
+                    ? t.confirmPause
+                    : modal === "abandon"
+                      ? t.confirmAbandon
+                      : state.workflow?.next
+                        ? `${t.confirmResume}  ${state.workflow.next}`
+                        : state.phase === "paused"
+                          ? t.resumeWorkflow
+                          : t.checkInterruption}
               </Line>
               <text fg={color.ink} wrapMode="char">
                 {runId +
                   "\n" +
                   (modal === "stop"
                     ? t.cancelNote
-                    : state.workflow?.next === null
-                      ? t.waitRecovery
-                      : t.resumeNote)}
+                    : modal === "pause"
+                      ? t.pauseNote
+                      : modal === "abandon"
+                        ? t.abandonNote
+                        : state.workflow?.next === null
+                          ? t.waitRecovery
+                          : t.resumeNote)}
               </text>
               {modal === "resume" &&
-                state.workflow?.next &&
+                (state.workflow?.next || state.phase === "paused") &&
                 (!preview.data ? (
                   <Line fg={preview.error ? color.pending : color.muted}>
                     {preview.error ?? t.loading}
@@ -762,13 +811,22 @@ function RunDetail({
                     disconnected
                       ? t.stale
                       : (questions[0]?.question.question ??
+                          (state.pause?.type === "upgrade"
+                            ? t.upgradePause
+                            : state.pause
+                              ? t.userPause
+                              : undefined) ??
+                          (answered ? t.resumeRequired : undefined) ??
+                          (state.resumeAbandonedAt
+                            ? t.resumeAbandoned
+                            : undefined) ??
                           (state.interruption ? t.waitRecovery : undefined) ??
                           outcome?.error?.message ??
                           state.workflow?.current ??
                           status(state)),
                   )}
                 </Line>
-                <Line fg={color.muted}>{controls.join(" · ")}</Line>
+                <KeyHints hints={controls} />
               </>
             )}
           </box>

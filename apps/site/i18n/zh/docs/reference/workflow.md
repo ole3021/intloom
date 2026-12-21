@@ -37,6 +37,6 @@ export default prepare
 
 ## 支持的执行目标 {#targets}
 
-每个 [Step](/zh/docs/reference/step) 有一个 `exec`，指向同包的 Code 或 Agent 定义。所有步骤属于同一次 Run。只有实际调用组件时才创建 EXE。暂不支持嵌套 Workflow、跨 Loom 调用和循环结构。
+每个 [Step](/zh/docs/reference/step) 用 `exec` 调用同包的 Code 或 Agent，或用 `ask` 征求决定。所有步骤属于同一次 Run。只有实际调用组件时才创建 EXE。暂不支持嵌套 Workflow、跨 Loom 调用和循环结构。
 
 构建器会跟踪各条可达路径的结果类型。Compiler 根据公开 Schema 和适配器检查第一个连接。Kernel 在运行时检查实际数据和[路由](/zh/docs/reference/routing)。复核后分支交付的写法见[用 Workflow 安排步骤和分支](/zh/docs/develop/workflow)。

@@ -8,7 +8,8 @@ import { workflowStepNameSchema } from "../exec/workflow/definition.ts";
 import { toolNameSchema } from "../tools/definition.ts";
 import { exportNameSchema, loomManifestSchema } from "./manifest.ts";
 import { relativePathSchema } from "./output.ts";
-import { packageIdentitySchema } from "./package.ts";
+import { packageIdentitySchema, packageVersionSchema } from "./package.ts";
+import { gt } from "semver";
 import { skillMetadataSchema } from "./skills.ts";
 import { inputDisplaySchema } from "./display.ts";
 
@@ -49,6 +50,7 @@ export type RecordedModelPurpose = z.infer<typeof recordedPurposeSchema>;
 export type ModelPurpose = z.infer<typeof modelPurposeSchema>;
 
 export const compiledAgentSchema = z.strictObject({
+  ask: z.literal(true).optional(),
   modelPurpose: recordedPurposeSchema,
   suggestion: z
     .strictObject({
@@ -78,7 +80,7 @@ export const compiledInputSchema = z.strictObject({
   display: inputDisplaySchema.optional(),
 });
 export const artifactSchema = z.strictObject({
-  formatVersion: z.literal(1),
+  formatVersion: z.union([z.literal(1), z.literal(2)]),
   buildId: digest,
   files: z
     .array(artifactFileSchema)
@@ -98,7 +100,7 @@ export const artifactSchema = z.strictObject({
         .array(
           z.strictObject({
             name: workflowStepNameSchema,
-            kind: z.enum(["code", "agent"]),
+            kind: z.enum(["code", "agent", "ask"]),
             agent: compiledAgentSchema.optional(),
             next: z.record(z.string().min(1), z.string().min(1)).optional(),
           }),
@@ -149,6 +151,7 @@ export const unsealedLoomSchema = z.strictObject({
     .extend({ property: z.literal("inputSchema").optional() })
     .optional(),
   fromEntryInput: compiledExportSchema.optional(),
+  migrations: z.record(packageVersionSchema, compiledExportSchema).optional(),
   tools: compiledToolsSchema.optional(),
   skills: z
     .array(
@@ -160,9 +163,51 @@ export const unsealedLoomSchema = z.strictObject({
     .default([]),
 });
 
-export const compiledLoomSchema = unsealedLoomSchema.extend({
-  artifact: artifactSchema,
-});
+export function requiresFormat2(definition: LoomArtifact["definition"]) {
+  return (
+    definition.entryAgent?.ask ||
+    definition.steps?.some((step) => step.kind === "ask" || step.agent?.ask)
+  );
+}
+
+export const compiledLoomSchema = unsealedLoomSchema
+  .extend({
+    artifact: artifactSchema,
+  })
+  .refine(
+    ({ schemaVersion, artifact, migrations }) =>
+      schemaVersion === "0.7"
+        ? artifact.formatVersion === 2
+        : artifact.formatVersion === 1 &&
+          !migrations &&
+          !requiresFormat2(artifact.definition),
+    "Expected Artifact Format 1 for schema 0.6 or Format 2 for schema 0.7",
+  )
+  .superRefine((manifest, context) => {
+    if (!packageVersionSchema.safeParse(manifest.package.version).success)
+      return;
+    for (const [version, reference] of Object.entries(
+      manifest.migrations ?? {},
+    )) {
+      if (!packageVersionSchema.safeParse(version).success) continue;
+      if (gt(version, manifest.package.version))
+        context.addIssue({
+          code: "custom",
+          path: ["migrations", version],
+          message: "Migration version exceeds package version",
+        });
+      if (
+        !manifest.artifact.files.some(
+          (file) => file.path === reference.module.replace(/^\.\//, ""),
+        )
+      )
+        context.addIssue({
+          code: "custom",
+          path: ["migrations", version],
+          message: "Missing migration module in artifact inventory",
+        });
+    }
+  });
 
 export type CompiledReference = z.infer<typeof compiledReferenceSchema>;
 export type CompiledExport = z.infer<typeof compiledExportSchema>;

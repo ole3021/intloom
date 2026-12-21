@@ -152,7 +152,7 @@ test("command submits, workspace defers and answers, command verifies the receip
     opened.push(path);
   });
   const id = await pending(api, runId);
-  const rows = await api.listRuns("Proceed");
+  const { entries: rows } = await api.listRuns("Proceed");
   assert.equal(rows[0]?.hits?.[0]?.source, "question");
   assert.equal(rows[0]?.state?.questions[0]?.questionId, id);
   assert.equal(
@@ -216,7 +216,7 @@ test("workspace starts a selected build, script answers, history includes the or
     dataDir,
   });
   assert.ok(initialLoom);
-  assert.deepEqual(await api.listRuns(), []);
+  assert.deepEqual(await api.listRuns(), { entries: [], issues: [] });
   const { runId } = await api.startRun(initialLoom, {
     input: { prompt: "Task" },
     envNames: [],
@@ -245,11 +245,85 @@ test("workspace starts a selected build, script answers, history includes the or
     found = true;
   }
   assert.ok(found);
-  const rows = await api.listRuns(id);
+  const { entries: rows } = await api.listRuns(id);
   assert.equal(rows[0]?.hits?.[0]?.source, "receipt");
   const old = (await api.service("status")).info;
   const restarted = (await api.service("restart", false, old?.instanceId)).info;
   assert.notEqual(old?.instanceId, restarted?.instanceId);
+  assert.equal((await api.result(runId)).status, "ready");
+});
+
+test("pause, uninstall, restart and resume the original question Step across both clients", async (t) => {
+  const { command, directory, dataDir, root } = await setup(t);
+  const pkg = { name: "@fixture/bridge", version: "1.0.0" };
+  const modules = join(root, "modules");
+  await writeFile(
+    join(directory, "loom.json"),
+    JSON.stringify({
+      schemaVersion: "0.7",
+      package: pkg,
+      name: "Handoff",
+      entry: { kind: "workflow", module: "main.js", export: "default" },
+    }),
+  );
+  await writeFile(
+    join(directory, "main.js"),
+    `export default {kind:"workflow",steps:[
+    {name:"approval",ask:{mode:"confirm",question:"Proceed?"}},
+    {name:"finish",exec:{kind:"code",fn:()=>{throw new Error("business failure")}}}
+  ]};`,
+  );
+  await seal(directory);
+  await mkdir(join(modules, "@fixture"), { recursive: true });
+  await rename(directory, join(modules, pkg.name));
+  const api = workspaceApi(
+    await acquireKernel({ dataDir, globalModulesDir: modules }),
+  );
+  const imported = await api.installLoom({ name: pkg.name, fromGlobal: true });
+  assert.ok(imported.default);
+  const exact = `${pkg.name}@${pkg.version}`;
+  const { initialLoom } = await prepareWorkspace({ target: exact, dataDir });
+  assert.equal(initialLoom?.loom.source, "managed");
+  const { runId } = await command("run", "--package", exact);
+  const id = await pending(api, runId);
+  assert.deepEqual((await command("pause", runId)).result, { runId });
+  const { snapshot } = (await command("state", runId)).result;
+  assert.equal(snapshot.state.phase, "paused");
+  assert.equal(snapshot.state.status.kind, "open");
+  assert.equal(snapshot.state.pause.type, "user");
+  assert.equal(
+    (await command("runs", "--phase", "paused")).result.entries[0].runId,
+    runId,
+  );
+  assert.deepEqual((await command("runs", "--active")).result.entries, []);
+  await api.removeLoom(pkg);
+  await rm(join(modules, pkg.name), { recursive: true });
+  assert.deepEqual(await api.listInstallations(), []);
+  await api.service("stop");
+  await api.service("start");
+  assert.deepEqual(await api.resume(runId, []), { runId });
+  assert.equal(await pending(api, runId), id);
+  await api.pause(runId);
+  assert.deepEqual((await command("resume", runId)).result, { runId });
+  assert.equal(
+    (await command("answer", id, "--yes")).result.status,
+    "accepted",
+  );
+  let failed = false;
+  for await (const view of api.watch(runId, AbortSignal.timeout(15000))) {
+    if (!view.outcome) continue;
+    assert.equal(view.outcome.status.reason, "failed");
+    failed = true;
+  }
+  assert.ok(failed);
+  assert.deepEqual((await command("abandon", runId, "--confirm")).result, {
+    runId,
+  });
+  assert.ok(
+    (await command("state", runId)).result.snapshot.state.resumeAbandonedAt,
+  );
+  assert.deepEqual(await api.abandon(runId), { runId });
+  await assert.rejects(api.resume(runId, []));
   assert.equal((await api.result(runId)).status, "ready");
 });
 
@@ -270,7 +344,7 @@ test("a lost submission receipt never replays a write", async (t) => {
     SubmissionUnknownError,
   );
   assert.equal(writes, 1);
-  assert.deepEqual(await api.listRuns(), []);
+  assert.deepEqual(await api.listRuns(), { entries: [], issues: [] });
   assert.equal(writes, 1);
 });
 
@@ -387,9 +461,13 @@ test("list reports the first page, finds a later question and discards unrelated
       );
     },
   });
-  const rows = await api.listRuns(undefined, undefined, (partial) => {
-    progress.push(partial.map((row) => row.runId));
-  });
+  const { entries: rows } = await api.listRuns(
+    undefined,
+    undefined,
+    (partial) => {
+      progress.push(partial.entries.map((row) => row.runId));
+    },
+  );
   assert.deepEqual(progress, [[newer.runId]]);
   assert.deepEqual(
     rows.map((row) => row.runId),

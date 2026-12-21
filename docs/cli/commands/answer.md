@@ -42,6 +42,8 @@ With `--json`, read `result.status` first. When the question allows it, use `--d
 | `pending` with `result.question.status` set to `deferred` | `0` | Deferral succeeded. Use the same question ID to answer later |
 | `pending` with `result.question.status` set to `pending` | `2` | Read `result.question.issues` and correct the answer using the same ID |
 
+An `accepted` receipt means the validated answer is saved. If `result.resumeRequired` is `true`, [resume the Workflow](cancel-resume.md#resume) with its Run ID. Do not submit the answer again. A paused Workflow must resume before it can accept a pending answer.
+
 With exit code `1`, `not-found` means you should check the question ID and data directory. `answered`, `skipped`, and `cancelled` mean the question is closed. Accepted answers are final. To check what was submitted, inspect [history](history.md).
 
 A suggestion in the Loom's final result has no question ID to answer.

@@ -32,7 +32,7 @@ export async function initLoom(
     );
     await writeFile(
       join(staged, "loom.yaml"),
-      `schemaVersion: "0.6"
+      `schemaVersion: "0.7"
 name: Personal greeting
 description: Receive a greeting using the name you supply.
 entry: ./main.ts

@@ -1,11 +1,15 @@
-import { definitionKindSchema } from "@intloom/loom-sdk/framework";
+import {
+  acceptedAnswerSchema,
+  definitionKindSchema,
+} from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import { agentFactsSchema, exeResultSchema } from "../executions/contracts.ts";
+import { recordedLoomSchema } from "../installations/contracts.ts";
 import {
-  localLoomBindingSchema,
-  npmLoomBindingSchema,
-} from "../installations/contracts.ts";
-import { pendingQuestionSchema, runPhaseSchema } from "../runs/contracts.ts";
+  pauseReasonSchema,
+  pendingQuestionSchema,
+  runPhaseSchema,
+} from "../runs/contracts.ts";
 import { runFileSchema } from "./outcome.ts";
 import { runStatusSchema } from "./status.ts";
 
@@ -28,10 +32,18 @@ export const questionRecord = {
 };
 export const question = pendingQuestionSchema.extend({
   ...questionRecord,
+  exeId: id.optional(),
+  validation: z.literal("definition").optional(),
   kind: z.literal("question"),
+  step: text.optional(),
+  origin: z.enum(["code", "agent", "workflow"]).optional(),
+  answer: acceptedAnswerSchema.optional(),
 });
 export const submission = z.discriminatedUnion("status", [
-  z.strictObject({ status: z.literal("accepted") }),
+  z.strictObject({
+    status: z.literal("accepted"),
+    resumeRequired: z.literal(true).optional(),
+  }),
   z.strictObject({
     status: z.literal("pending"),
     question: pendingQuestionSchema,
@@ -47,11 +59,7 @@ export const runIdentity = {
   createdAt: text,
   displayName: z.string().optional(),
   entryKind: definitionKindSchema,
-  loom: z.union([
-    localLoomBindingSchema,
-    npmLoomBindingSchema,
-    localLoomBindingSchema.extend({ source: z.literal("installed") }),
-  ]),
+  loom: recordedLoomSchema,
 };
 const hit = z.discriminatedUnion("source", [
   z.strictObject({
@@ -75,6 +83,7 @@ export const summary = z.strictObject({
   ...runIdentity,
   updatedAt: text,
   phase: runPhaseSchema,
+  pause: pauseReasonSchema.optional(),
   status: runStatusSchema,
   conclusion: conclusion.optional(),
   hits: hit.array().optional(),
@@ -90,13 +99,16 @@ const exeState = z.strictObject({
 });
 const tokens = z.strictObject({ known: count, reportedBy: count }).optional();
 const stateFields = z.strictObject({
+  resumeAbandonedAt: z.iso.datetime().optional(),
   phase: runPhaseSchema,
+  pause: pauseReasonSchema.optional(),
   updatedAt: text,
   status: runStatusSchema,
   workflow: z
     .strictObject({
       previous: text.optional(),
       current: text.optional(),
+      waitingFor: id.optional(),
       next: text.nullable(),
     })
     .optional(),
@@ -140,6 +152,7 @@ export const update = z.strictObject({
         "conclusion",
         "outputStatus",
         "interruption",
+        "pause",
       ]),
     ),
     exe: exeState.optional(),

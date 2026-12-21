@@ -5,6 +5,22 @@ import { common as english } from "./en/common.ts";
 export const common =
   locale === "zh-CN" ? (await import("./zh-CN/common.ts")).common : english;
 
+export function storeIssue(details: unknown) {
+  if (!details || typeof details !== "object" || !("reason" in details)) return;
+  switch (details.reason) {
+    case "migration-blocked":
+      return common.migrationBlocked;
+    case "migration-failed":
+      return `${common.migrationFailed}${"version" in details ? `  ${details.version}` : ""}`;
+    case "migration-required":
+      return common.migrationRequired;
+    case "migration-in-progress":
+      return common.migrating;
+    case "incompatible":
+      return common.storeIncompatible;
+  }
+}
+
 export function loomUpgradeHint(details: unknown, dataDir?: string) {
   if (
     details &&
@@ -48,6 +64,8 @@ export function describeError(error: unknown, dataDir?: string): string {
   if ("details" in error) {
     const busy = busyMessage(error.details);
     if (busy) return busy;
+    const store = storeIssue(error.details);
+    if (store) return store;
     const upgrade = loomUpgradeHint(error.details, dataDir);
     if (upgrade) return `${upgrade.message}\n${upgrade.command}`;
   }

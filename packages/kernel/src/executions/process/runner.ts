@@ -1,10 +1,24 @@
 import { z } from "zod";
+import { pathToFileURL } from "node:url";
 import { fromErrorData, LoomError, toErrorData } from "../../errors.ts";
 
 import { callAgent, type WorkerBindings } from "../agent/call.ts";
-import { callCode } from "../call.ts";
+import { callCode, prepareCall } from "../call.ts";
+import {
+  createAnswerSchema,
+  describeQuestion,
+  migrationSchema,
+  type KeyValueStorage,
+} from "@intloom/loom-sdk/framework";
+import { isDeepStrictEqual } from "node:util";
+import { validateSubmission } from "../../tools/interactions.ts";
 import { executionContext } from "../context.ts";
-import { beginResultSchema, bindingSchema, Peer } from "./protocol.ts";
+import {
+  beginResultSchema,
+  bindingSchema,
+  migrationBindingSchema,
+  Peer,
+} from "./protocol.ts";
 import { callWorkflow } from "../workflow.ts";
 import { getRuntimeInfo } from "../runtime-info.ts";
 import type { ExeMetadata } from "../contracts.ts";
@@ -43,11 +57,15 @@ const peer = new Peer(
     if (operation !== "answer" || !execution)
       throw new Error(`Unexpected host request: ${operation}`);
     const { questionId, submissionId, answer } = answerSchema.parse(data);
-    const { result, apply } = await execution.questions.prepare(
+    const { result, accepted, apply } = await execution.questions.prepare(
       questionId,
       answer,
     );
-    await peer.request("answer.confirm", { submissionId, result });
+    await peer.request("answer.confirm", {
+      submissionId,
+      result,
+      ...(accepted && { accepted }),
+    });
     apply();
   },
   () => process.exit(1),
@@ -73,9 +91,55 @@ process.on("unhandledRejection", unhandled);
 process.on("uncaughtException", unhandled);
 
 try {
-  const binding = bindingSchema.parse(await peer.request("ready", {}));
+  const binding = z
+    .discriminatedUnion("mode", [bindingSchema, migrationBindingSchema])
+    .parse(await peer.request("ready", {}));
   try {
     signal.throwIfAborted();
+    if (binding.mode === "migration") {
+      const { reference } = binding;
+      const exports = await import(pathToFileURL(reference.module).href);
+      const { up, validate } = migrationSchema.parse(exports[reference.export]);
+      const store: KeyValueStorage = {
+        get: (key) => peer.request("store.get", { key }),
+        set: (key, value) => peer.request("store.set", { key, value }),
+        delete: (key) => peer.request("store.delete", { key }),
+        list: (options = {}) => peer.request("store.list", options),
+      };
+      await up(store);
+      await peer.request("store.validate", {});
+      if (
+        validate &&
+        (await validate({ get: store.get, list: store.list })) !== true
+      )
+        throw new LoomError("validation", "Shared Store validation failed");
+      await peer.request("done", { validated: true });
+      process.exit(0);
+    }
+    if (binding.validation) {
+      const { step, pending, submission } = binding.validation;
+      const { entry } = await prepareCall(binding);
+      const request =
+        entry.kind === "workflow" &&
+        entry.value.steps.find((node) => node.name === step)?.ask;
+      if (
+        !request ||
+        typeof request === "function" ||
+        !(request.schema instanceof z.ZodType) ||
+        !isDeepStrictEqual(describeQuestion(request), pending.question)
+      )
+        throw new LoomError(
+          "load",
+          "Workflow question no longer matches its definition",
+        );
+      const checked = await validateSubmission(
+        pending,
+        submission,
+        createAnswerSchema(request),
+      );
+      await peer.request("question.validated", checked);
+      process.exit(0);
+    }
     const completion =
       binding.entry.kind === "workflow"
         ? await callWorkflow(binding, peer, signal, worker)
@@ -109,6 +173,7 @@ try {
                 };
               },
             );
+    if (!completion) process.exit(0);
     if (completion.result.status !== "succeeded")
       controller.abort(fromErrorData(completion.result.error));
     await peer.request("done", completion);

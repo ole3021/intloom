@@ -12,6 +12,7 @@ import { useRead } from "./read.ts";
 import { Session } from "./session/session.tsx";
 import { Detail } from "./detail/detail.tsx";
 import { Explorer } from "./explorer/explorer.tsx";
+import { Versions } from "./explorer/versions.tsx";
 import { Palette } from "./ui/palette.tsx";
 import { Setup } from "./setup/setup.tsx";
 import { createDraft, type Draft } from "./setup/inputs.ts";
@@ -119,6 +120,8 @@ export function Workspace({
       case "runs":
       case "inbox":
         return <Session nav={nav} inbox={route.name === "inbox"} />;
+      case "versions":
+        return <Versions nav={nav} />;
       case "looms":
         return (
           <Explorer

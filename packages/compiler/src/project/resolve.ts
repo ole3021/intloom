@@ -82,7 +82,7 @@ export interface ResolvedReference {
 export async function resolveReference(
   root: string,
   reference: string,
-  field: "entry" | "agent" | "fromEntryInput",
+  field: "entry" | "agent" | "fromEntryInput" | ["migrations", string],
   diagnostics: CompilerIssue[],
 ): Promise<ResolvedReference | undefined> {
   const [local = "", name = "default"] = reference.split("#");
@@ -96,7 +96,7 @@ export async function resolveReference(
       diagnostics.push({
         code: "INVALID_REFERENCE",
         file: resolve(root, "loom.yaml"),
-        path: [field],
+        path: Array.isArray(field) ? field : [field],
         message: `Module '${local}' must be a file inside this Loom package`,
         suggestion:
           "Use the exact path to a regular TypeScript file without symbolic links.",
@@ -108,7 +108,7 @@ export async function resolveReference(
       code: "MISSING_MODULE",
       suggestion: "Check the module path in loom.yaml.",
       file: resolve(root, "loom.yaml"),
-      path: [field],
+      path: Array.isArray(field) ? field : [field],
       message: `Cannot resolve module '${local}' (${(error as NodeJS.ErrnoException).code}).`,
     });
     return;

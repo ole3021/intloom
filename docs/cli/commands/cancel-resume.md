@@ -1,6 +1,15 @@
-# Cancelling and Resuming: cancel and resume {#actions}
+# Pausing, Cancelling and Resuming {#actions}
 
-`cancel` requests a stop. `resume` continues an eligible Workflow from an unfinished step. Both use the original Run ID.
+`pause` suspends a Workflow. `cancel` requests a permanent stop. `resume` continues an eligible Workflow under its original Run ID.
+
+## Pause a Workflow {#pause}
+
+```sh
+intloom pause RUN_ID --json
+intloom runs --status open --phase paused
+```
+
+The current attempt stops. The phase changes from `pausing` to `paused` once the execution process and managed commands have stopped. Both phases are `open`. There is no final result yet. A paused Workflow keeps its working material through a restart. Resume before answering a suspended question. Cancellation takes priority over pausing.
 
 ## Confirm Cancellation {#cancel}
 
@@ -23,7 +32,7 @@ For example, the step saving minutes might write a file before an interruption p
 intloom resume RUN_ID --json
 ```
 
-The local service verifies that previous execution stopped. It checks the retained build and dependencies, working directory, step, and current model settings. On acceptance, use `result.runId` to follow progress. When existing records are sufficient to finish the run, the service handles that without re-executing a step.
+The service checks that previous execution stopped and verifies the retained build, dependencies, working directory, inputs, shared data and model access. A paused Workflow keeps its model references. An uncommitted Code or Agent step gets a new attempt. A dedicated question step keeps its question and any accepted answer. Use `result.runId` to follow progress.
 
 ## Change Settings for This Attempt {#options}
 
@@ -32,3 +41,7 @@ The local service verifies that previous execution stopped. It checks the retain
 - Supplying `--effort` or `--step-effort` **replaces the entire set** of temporary choices. These options can't be combined with `--clear-effort`.
 
 To change the source material, switch builds, or start over, create a new task with [run](run.md).
+
+## Give Up Continuation {#abandon}
+
+`intloom abandon RUN_ID --confirm` permanently gives up the option to resume a failed Workflow. Use it only after reviewing the failure and deciding to keep the result as it stands. History records this decision. It can unblock a shared data migration. To end a paused Workflow, use `cancel` instead.

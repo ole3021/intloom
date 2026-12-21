@@ -21,6 +21,7 @@ import {
 import { transaction } from "../persistence/database.ts";
 import {
   runIdSchema,
+  waitingQuestion,
   type InputResources,
   type HistoryLinks,
   type BoundaryEntry,
@@ -119,6 +120,13 @@ export function runRecords(
       ...(typeof created?.attempt === "number" && { attempt: created.attempt }),
     };
   }
+  function questionLink(runId: string, question: Question) {
+    if (question.exeId) return exeLink(runId, question.exeId);
+    if (!question.step || question.origin !== "workflow")
+      throw new Error("Missing question origin");
+    const attempt = stepAttempt(runId, question.step);
+    return attempt === undefined ? undefined : { attempt };
+  }
   function writeUpdate(
     existing: RunRecord,
     event: RunEventInput,
@@ -174,6 +182,45 @@ export function runRecords(
     ...queries,
     checkRequest,
     update,
+    abandonResume(runId: string) {
+      transaction(database, () => {
+        const run = forUpdate(runId);
+        if (run.resumeAbandonedAt) return;
+        if (
+          run.phase !== "finished" ||
+          run.entryKind !== "workflow" ||
+          run.result?.execution.status !== "failed" ||
+          !run.workflow?.next
+        )
+          throw new LoomError(
+            "validation",
+            "Only a failed Workflow with a remaining Step can give up continuation",
+          );
+        const event = {
+          type: "resume-abandoned",
+          data: { step: run.workflow.next },
+        } as const;
+        const at = new Date().toISOString();
+        saveProjection(run, event, at, append(runId, event, at));
+      });
+      changes.emit(runId);
+    },
+    migrationBlockers(name: string, scope: string) {
+      const open: string[] = [];
+      const resumable: string[] = [];
+      for (const row of database
+        .prepare(`SELECT run_id, phase, json_extract(record, '$.loom') AS loom FROM runs
+        WHERE loom_id=? AND (phase <> 'finished' OR (
+          json_extract(record,'$.entryKind')='workflow' AND json_extract(record,'$.result.execution.status')='failed'
+          AND json_extract(record,'$.workflow.next') IS NOT NULL AND json_extract(record,'$.resumeAbandonedAt') IS NULL
+          AND json_extract(record,'$.loom.installationId') IS NOT NULL
+        )) ORDER BY position`)
+        .iterate(name)) {
+        if (loomDataKey(JSON.parse(String(row.loom))) !== scope) continue;
+        (row.phase === "finished" ? resumable : open).push(String(row.run_id));
+      }
+      return { open, resumable };
+    },
     processStatus: tracking.status,
     registerProcess(runId: string, kind: RunProcess["kind"]) {
       const launch = tracking.reserve(runId, kind);
@@ -258,6 +305,7 @@ export function runRecords(
           name === undefined ? undefined : stepAttempt(runId, name);
         const material: HistoryMaterial = {
           createdExe: exe,
+          ...(name && { retainStepInput: true }),
           ...(run.entryKind !== "workflow" && { entryExeId: exe.exeId }),
           ...(paths && { inputResources: paths }),
         };
@@ -336,36 +384,63 @@ export function runRecords(
       runId: string,
       owner: RuntimeOwner,
       reasoningEffort?: RunRecord["reasoningEffort"],
+      executionSettings?: RunRecord["executionSettings"],
     ) {
       const record = transaction(database, () => {
         const run = queries.require(runId);
         const { result, workflow } = run;
+        const paused = run.phase === "paused";
+        const waiting = waitingQuestion(run);
+        const answered = waiting?.answer && run.phase === "running";
         if (
           run.entryKind !== "workflow" ||
-          run.phase !== "finished" ||
-          result?.execution.status !== "failed" ||
-          !workflow?.next
+          run.resumeAbandonedAt ||
+          workflow?.next === null ||
+          (!paused &&
+            !answered &&
+            (run.phase !== "finished" ||
+              result?.execution.status !== "failed" ||
+              !workflow))
         )
           throw new Error("This Run has no failed Workflow Step to continue");
-        const from = workflow.current ?? workflow.previous;
+        const from = paused
+          ? workflow?.next
+          : (workflow?.current ?? workflow?.previous);
         const attempt =
           from === undefined ? undefined : stepAttempt(runId, from);
         const at = new Date().toISOString();
-        const material = { owner, ...(reasoningEffort && { reasoningEffort }) };
-        const event = { type: "phase", data: { phase: "preparing" } } as const;
+        const material = {
+          owner,
+          ...(waiting?.answer && { continuedQuestion: true }),
+          ...(reasoningEffort && { reasoningEffort }),
+          ...(executionSettings && { executionSettings }),
+        };
+        const event = {
+          type: "phase",
+          data: { phase: waiting ? "running" : "preparing" },
+        } as const;
         const historyId = append(
           runId,
           event,
           at,
-          {
-            continuation: {
-              reason: run.interruption ? "interruption" : "failure",
-              ...(from !== undefined && {
-                from: { name: from, ...(attempt !== undefined && { attempt }) },
-              }),
-              target: workflow.next,
-            },
-          },
+          workflow?.next && !answered
+            ? {
+                continuation: {
+                  reason: paused
+                    ? "pause"
+                    : run.interruption
+                      ? "interruption"
+                      : "failure",
+                  ...(from !== undefined && {
+                    from: {
+                      name: from,
+                      ...(attempt !== undefined && { attempt }),
+                    },
+                  }),
+                  target: workflow.next,
+                },
+              }
+            : undefined,
           material,
         );
         database
@@ -425,7 +500,7 @@ export function runRecords(
         runId,
         { type: "question", data: question },
         undefined,
-        exeLink(runId, question.exeId),
+        questionLink(runId, question),
       );
     },
     storage(runId: string, exeId: string, file: RunRecord["files"][number]) {
@@ -458,6 +533,13 @@ export function runRecords(
           throw new Error(
             "Submission result does not match the pending question",
           );
+        if (
+          (result.status === "accepted") !== (data.accepted !== undefined) ||
+          (data.accepted && data.accepted.status !== answer.status)
+        )
+          throw new Error(
+            "Submission result does not match the accepted answer",
+          );
         const at = new Date().toISOString();
         const question: Question =
           result.status === "pending"
@@ -465,18 +547,48 @@ export function runRecords(
             : projectQuestion({
                 ...current,
                 updatedAt: at,
+                ...(data.accepted && { answer: data.accepted }),
                 status:
                   typeof answer === "object" && answer.status === "skipped"
                     ? "skipped"
                     : "answered",
               });
-        const link = exeLink(runId, current.exeId);
+        const link = questionLink(runId, current);
         const event = { type: "question", data: question } as const;
         const historyId = append(runId, event, at, link);
         saveProjection(run, event, at, historyId);
         append(runId, { type: "answer", data }, at, link);
       });
       changes.emit(runId);
+    },
+    acceptedSubmission(runId: string, questionId: string) {
+      const row = database
+        .prepare(`SELECT json_extract(record, '$.data.answer') AS answer
+        FROM run_events WHERE run_id=? AND json_extract(record,'$.type')='answer'
+          AND json_extract(record,'$.data.questionId')=? AND json_extract(record,'$.data.result.status')='accepted'
+        ORDER BY sequence DESC LIMIT 1`)
+        .get(runId, questionId);
+      if (row)
+        return JSON.parse(String(row.answer)) as Extract<
+          RunEventInput,
+          { type: "answer" }
+        >["data"]["answer"];
+    },
+    upgradePauses(upgradeId: string) {
+      return database
+        .prepare(`SELECT run_id FROM runs WHERE phase IN ('pausing','paused')
+        AND json_extract(record,'$.pause.type')='upgrade'
+        AND json_extract(record,'$.pause.upgradeId')=? ORDER BY position`)
+        .all(upgradeId)
+        .map((row) => String(row.run_id));
+    },
+    answeredWaits() {
+      return database
+        .prepare(`SELECT r.run_id FROM runs r JOIN run_questions q
+        ON q.question_id=json_extract(r.record,'$.workflow.waitingFor')
+        WHERE r.phase='running' AND json_type(q.record,'$.answer')='object'`)
+        .all()
+        .map((row) => String(row.run_id));
     },
     subscribe(runId: string, listener: () => void) {
       changes.on(runId, listener);
@@ -486,11 +598,14 @@ export function runRecords(
     },
     ...runtimeOwnership(database, () => {
       const rows = database
-        .prepare("SELECT record FROM runs WHERE phase != 'finished'")
+        .prepare(
+          `SELECT record FROM runs WHERE phase NOT IN ('finished','paused')
+           AND (phase <> 'running' OR json_extract(record,'$.workflow.waitingFor') IS NULL)`,
+        )
         .all();
       return rows.map((row) => {
         const run = JSON.parse(row.record as string) as RunRecord;
-        if (run.interruption) return run.runId;
+        if (run.interruption || run.phase === "pausing") return run.runId;
         const interruption = {
           detectedAt: new Date().toISOString(),
           phase: run.phase,

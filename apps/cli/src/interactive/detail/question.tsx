@@ -30,7 +30,8 @@ export async function submitAnswer(
   )
     return t.closed;
   const result = await api.answer(item.questionId, answer);
-  if (result.status === "accepted") return t.accepted;
+  if (result.status === "accepted")
+    return result.resumeRequired ? t.resumeRequired : t.accepted;
   if (result.question.status === "deferred" && answer.status === "deferred")
     return t.deferred;
   throw new Error(

@@ -15,7 +15,8 @@ If you see `v26.4.0` or later, you're ready. If the command isn't available or t
 Check the package names, then run:
 
 ```sh
-npm install -g intloom @intloom/hello-loom
+npm install -g intloom
+intloom loom install @intloom/hello-loom
 ```
 
 When installation finishes, open the workspace:

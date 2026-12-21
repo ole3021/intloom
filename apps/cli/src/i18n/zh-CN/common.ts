@@ -14,7 +14,6 @@ export const common: typeof english = {
     name +
     " --help 查看命令。",
   target: "请指定一个 Run ID、成品目录、已安装包名或项目目录。",
-  installed: "请选择已安装的 Loom 包名，不附版本号。",
   stopped: "Kernel 已停止，请在服务面板启动。",
   discoveryBusy: "查找 Kernel 服务时数据库繁忙，请稍后重试。",
   startupBusy: "启动 Kernel 服务时数据库繁忙。",
@@ -31,5 +30,14 @@ export const common: typeof english = {
   stopActive: "未能确认停服结果。原 Kernel 仍在运行。",
   disconnected: "连接中断，正在重新连接同一数据目录…",
   pending: "等待回答",
+  paused: "Workflow 已暂停",
+  migrationBlocked:
+    "请先完成或取消未结束的 Run。对于可续跑的失败任务，请续跑或明确放弃续跑，再迁移共享 Store。",
+  migrationFailed: "共享 Store 迁移失败。原数据和默认版本保持不变。",
+  migrationRequired:
+    "需要迁移共享 Store。已安装的独立包请用 loom use NAME@VERSION，本地成品或项目 Loom 请用 loom migrate TARGET。",
+  migrating: "共享 Store 正在迁移，请等迁移完成后重试。",
+  storeIncompatible:
+    "此版本与当前共享 Store 不兼容，请选择包含全部已应用迁移的版本。",
   interrupted: "Run 已中断",
 };

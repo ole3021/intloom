@@ -31,7 +31,7 @@ intloom state RUN_ID
 intloom result RUN_ID
 ```
 
-If the result isn't ready, check whether the task is still running. In a terminal, enter `intloom RUN_ID` to open the workspace on that run. With redirected streams, this form follows the run until a question needs attention, execution is interrupted, or a result is ready.
+If the result isn't ready, check whether the task is still running. In a terminal, enter `intloom RUN_ID` to open the workspace on that run. With redirected streams, this follows the run until you need to answer or resume, execution is interrupted, or a result is ready.
 
 ## Options Shared by Several Commands {#options}
 

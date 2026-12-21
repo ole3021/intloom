@@ -1,6 +1,7 @@
 import type { StricliProcess } from "@stricli/core";
 import { command as english } from "../i18n/en/command.ts";
-import { loomUpgradeHint } from "../i18n/common.ts";
+import { loomUpgradeHint, storeIssue } from "../i18n/common.ts";
+import { upgradeText } from "./client.ts";
 import { InputError } from "../input.ts";
 import {
   CommandInputError,
@@ -125,6 +126,13 @@ export async function perform(
         ? cause.details.runId
         : undefined;
     const upgrade = loomUpgradeHint(cause?.details, format.dataDir);
+    const kernelUpgrade =
+      cause?.details?.reason === "kernel-upgrade-required" &&
+      cause instanceof
+        (await import("@intloom/kernel/client")).KernelUpgradeRequiredError
+        ? cause.plan
+        : undefined;
+    const store = storeIssue(cause?.details);
     if (!format.json) {
       let detail = cause ? errorText(cause) : message;
       let hint: Line | undefined;
@@ -143,21 +151,40 @@ export async function perform(
       } else if (upgrade) {
         detail = upgrade.message;
         hint = next(m.next, upgrade.command);
+      } else if (kernelUpgrade) {
+        detail = m.upgradeChoice;
+        recovery.push(
+          ...upgradeText(kernelUpgrade),
+          next(m.waitForRuns, cli(format, "kernel", "upgrade", "--wait")),
+        );
+        if (!kernelUpgrade.busy)
+          hint = next(
+            m.proceedUpgrade,
+            cli(format, "kernel", "upgrade", "--confirm"),
+          );
+      } else if (store) {
+        detail = store;
+        if (cause?.details?.reason === "migration-blocked") {
+          const { open, resumable } = cause.details;
+          if (Array.isArray(open))
+            for (const runId of open)
+              recovery.push(next(m.view, cli(format, "state", runId)));
+          if (Array.isArray(resumable))
+            for (const runId of resumable)
+              recovery.push(
+                next(m.next, cli(format, "resume", runId)),
+                next(m.abandon, cli(format, "abandon", runId)),
+              );
+        }
       } else if (cause?.details?.reason === "upgrade-unsupported") {
         detail = m.restartToUpgrade;
         hint = next(m.next, cli(format, "kernel", "restart"));
       } else if (cause?.details?.reason === "npm-permission") {
-        const { name, code, globalModulesDir } = cause.details;
+        const { name, code, packagesDir } = cause.details;
         detail = `${name}  (${code})  ${m.npmPermission}`;
         recovery.push(
-          `${m.npmDirectory}  ${globalModulesDir}`,
-          "  npm root -g",
-          m.npmRecovery,
-          next(m.viewRuns, cli(format, "runs", "--active")),
-          next(m.next, cli(format, "kernel", "stop")),
-          `${m.afterStop}  export npm_config_prefix="$HOME/.local"`,
-          next(m.next, cli(format, "kernel", "start")),
-          m.retry,
+          `${m.installDirectory}  ${packagesDir}`,
+          "  npm config get cache",
         );
       } else if (cause?.details?.missingModels) {
         hint = next(
@@ -189,7 +216,9 @@ export async function perform(
           details: cause?.details,
           info: uncertain
             ? cli(format, "receipt", requestId, "--json")
-            : (upgrade?.command ?? cause?.info),
+            : kernelUpgrade
+              ? cli(format, "kernel", "upgrade", "--plan", "--json")
+              : (upgrade?.command ?? cause?.info),
         },
       }),
     );

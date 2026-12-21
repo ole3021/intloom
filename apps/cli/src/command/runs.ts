@@ -22,6 +22,7 @@ import {
   requestId,
 } from "./options.ts";
 import { perform, report, UsageError } from "./receipt.ts";
+import { canPrompt, loadPrompts, PromptCancelled } from "./prompts.ts";
 import { run } from "./run.ts";
 import {
   historyMark,
@@ -91,7 +92,7 @@ const runs = buildCommand({
       const { active, loom, cursor, status, phase } = flags;
       const loomId = loom && (await installedName(loom));
       const limit = flags.limit ?? (flags.json ? 100 : 10);
-      const client = await clientFor(flags, signal);
+      const client = await clientFor(flags, signal, "read");
       const page = await client.call(
         "runs",
         {
@@ -112,11 +113,14 @@ const runs = buildCommand({
           ...(phase ? ["--phase", phase] : []),
           ...(status ? ["--status", status] : []),
         ];
-        if (!page.entries.length)
+        if (!page.entries.length && !page.issues?.length)
           return `${m.emptyRuns}  ${filters.join(" ") || m.all}${cursor ? `  ${m.lastPage}` : ""}`;
         const rows: Line[] = [
           `${m.runCount({ count: page.entries.length })}${filters.length ? `  ${filters.join(" ")}` : ""}`,
           ...runListText(page.entries),
+          ...(page.issues ?? []).map(
+            (issue) => `${issue.runId}  ${m.unsupportedRecord}`,
+          ),
         ];
         if (page.nextCursor)
           rows.push(
@@ -156,7 +160,7 @@ const state = buildCommand({
     runId: string,
   ) {
     return perform(this.process, "state", flags, async (signal) => {
-      const client = await clientFor(flags, signal);
+      const client = await clientFor(flags, signal, "read");
       const read = await client.call("state", { runId }, signal);
       if (read.status === "not-found")
         return report(
@@ -175,6 +179,8 @@ const state = buildCommand({
                 runId: current.runId,
                 status: current.status,
                 phase: current.phase,
+                pause: current.pause,
+                workflow: current.workflow,
                 resultReady: current.resultReady,
                 interruption: current.interruption,
                 questions: current.questions.map(
@@ -232,7 +238,7 @@ const history = buildCommand({
       const { failures, entry, exe } = flags;
       if ([failures, entry, exe].filter(Boolean).length > 1)
         throw new UsageError((t) => t.historyConflict);
-      const client = await clientFor(flags, signal);
+      const client = await clientFor(flags, signal, "read");
       const read = entry
         ? await client.call(
             "historyDetail",
@@ -317,7 +323,7 @@ const result = buildCommand({
         throw new UsageError((t) => t.locateAbsolute, {
           option: "--locate",
         });
-      const client = await clientFor(flags, signal);
+      const client = await clientFor(flags, signal, "read");
       if (locate) {
         const location = await client.call(
           "locateRunFile",
@@ -403,7 +409,7 @@ const cancel = buildCommand({
   parameters: { flags: common, positional: oneRun },
   func(this: CommandContext, flags: Common, runId: string) {
     return perform(this.process, "cancel", flags, async (signal) => {
-      const client = await clientFor(flags, signal);
+      const client = await clientFor(flags, signal, "read");
       const read = await client.call("cancel", { runId }, signal);
       if (read.status === "not-found")
         return report(
@@ -423,6 +429,63 @@ const cancel = buildCommand({
           action(m.next, cli(flags, "result", runId)),
         ],
       );
+    });
+  },
+});
+
+const pause = buildCommand({
+  docs: { brief: m.pause, fullDescription: m.retryRisk },
+  parameters: { flags: common, positional: oneRun },
+  func(this: CommandContext, flags: Common, runId: string) {
+    return perform(this.process, "pause", flags, async (signal) => {
+      const client = await clientFor(flags, signal, "read");
+      const receipt = await client.call("pause", { runId }, signal);
+      return report({ ...flags, mark: "waiting" }, "pause", receipt, () => [
+        `${m.paused}  ${runId}`,
+        m.retryRisk,
+        action(m.next, cli(flags, "resume", runId)),
+      ]);
+    });
+  },
+});
+
+const abandon = buildCommand({
+  docs: {
+    brief: m.abandon,
+    customUsage: ["<RUN_ID> --confirm [--json]"],
+    fullDescription: m.abandonWarning,
+  },
+  parameters: {
+    flags: { ...common, confirm: flag(m.abandonWarning) },
+    positional: oneRun,
+  },
+  func(
+    this: CommandContext,
+    flags: Common & { confirm: boolean },
+    runId: string,
+  ) {
+    return perform(this.process, "abandon", flags, async (signal) => {
+      if (!flags.confirm) {
+        if (!canPrompt(flags)) throw new UsageError((t) => t.confirmAbandon);
+        const prompt = await loadPrompts("abandon", signal);
+        if (
+          !(await prompt.one(`${runId}\n${m.abandonWarning}`, [
+            { value: false, label: m.no },
+            { value: true, label: m.yes },
+          ]))
+        )
+          throw new PromptCancelled();
+      }
+      const client = await clientFor(flags, signal, "read");
+      const receipt = await client.call(
+        "abandonResume",
+        { runId, confirmed: true },
+        signal,
+      );
+      return report({ ...flags, mark: "done" }, "abandon", receipt, () => [
+        `${m.resumeAbandoned}  ${runId}`,
+        action(m.next, cli(flags, "result", runId)),
+      ]);
     });
   },
 });
@@ -485,7 +548,7 @@ const receipt = buildCommand({
   },
   func(this: CommandContext, flags: Common, requestId: string) {
     return perform(this.process, "receipt", flags, async (signal) => {
-      const client = await clientFor(flags, signal);
+      const client = await clientFor(flags, signal, "read");
       const read = await client.call("receipt", { requestId }, signal);
       if (read.status === "not-found")
         return report(
@@ -516,5 +579,7 @@ export const runCommands = {
   history,
   result,
   cancel,
+  pause,
+  abandon,
   resume,
 };

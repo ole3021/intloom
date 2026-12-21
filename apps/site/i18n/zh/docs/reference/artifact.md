@@ -17,6 +17,8 @@
 
 ## 编译后的引用 {#references}
 
+使用 `schemaVersion: "0.7"` 时，`migrations` 按包版本记录编译后的模块和导出引用。定义中会标明 Workflow 提问和显式启用的 Agent 提问。Compiler 检查模块，不执行迁移。
+
 `package.name` 和 `package.version` 标识 npm 软件包，`name` 是显示名称。`entry` 给出 `module`、`export` 和 `kind`（`code`、`agent` 或 `workflow`）。`inputSchema` 和 `fromEntryInput` 存在时指向相应导出。直接导出的 Workflow 还可以通过 `inputSchema` 属性定位 Schema。
 
 `skills` 记录路径和元数据。可选的 `tools.entry` 和 `tools.steps` 提供参数结构。清单中没有实际模型连接、凭据、任务记录或运行时动态保存的文件路径。
@@ -25,7 +27,7 @@
 
 | `artifact` 下的字段 | 约定 |
 | --- | --- |
-| `formatVersion` | 数字 `1`，与 `schemaVersion: "0.6"` 独立 |
+| `formatVersion` | `schemaVersion: "0.6"` 对应数字 `1`，`schemaVersion: "0.7"` 对应 `2` |
 | `files` | 排序且不重复的 `{ path, sha256 }` 清单，包括 `package.json`，不含 `loom.json` |
 | `buildId` | 对包含文件清单的规范化声明计算的 SHA-256，计算时排除该编号本身 |
 | `definition.input` | `kind` 为 `default` 或 `custom`，可附带 `schema` 结构提示和 `display` 显示信息 |

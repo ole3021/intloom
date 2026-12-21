@@ -1,12 +1,13 @@
 # Step Options and Data Flow {#step}
 
-`.step(name, options)` connects incoming data to a component and turns its return into a [Workflow result](routing.md). The input transform runs before input validation. The output transform runs after component output validation.
+`.step(name, options)` turns a component return or an accepted answer into a [Workflow result](routing.md). Choose exactly one of `exec` and `ask`. For a component, the input transform runs before input validation and the output transform runs after output validation.
 
 ## Options {#options}
 
 | Field | Behavior |
 | --- | --- |
-| `exec` | Required Code or Agent definition |
+| `exec` | Code or Agent definition |
+| `ask` | In `0.7`, a static [question](ask.md) or a factory that takes the Step view and returns a serializable question, synchronously or asynchronously |
 | `input.transform?` | `(value, step) => supplied` selects the value for input validation |
 | `input.schema?` | Zod schema producing input accepted by `exec` |
 | `output.schema?` | Zod schema accepting the component return or the parsed Agent result |
@@ -15,6 +16,8 @@
 | `modelOptions?` | Agent positions only. Overrides the Agent's [effort suggestion](models.md#effort) here |
 
 Both transforms may return promises. Neither receives `CodeContext`. Put external operations in the component.
+
+An `ask` Step allows only `output.transform` and `next` alongside the question. Without a transform the result is `{ data: answer }`. A static question may use Zod. A factory can use JSON Schema. See [Workflow questions](../loom-authoring/references/components.md#workflow-questions) for a complete example.
 
 ## WorkflowView {#view}
 

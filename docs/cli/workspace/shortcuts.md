@@ -17,8 +17,9 @@ Keys depend on the current view and focus. While searching or editing, letters g
 
 | View | Common keys |
 | --- | --- |
-| Run Session | `n` browse Looms; `s` service; `f` filters; `l` by Loom; `p` by project; `[`, `]` change groups |
-| Loom Explorer | `↓` enter list; `Tab` details; `Enter` prepare or start |
+| Run Session | `n` browse Looms; `s` service; `f` filters; `l` by Loom; `p` by project; `i` unreadable records; `[`, `]` change groups |
+| Loom Explorer | `↓` enter list; `Tab` details; `Enter` prepare or start; `v` standalone versions |
+| Versions | `i` install; `g` import; `d` set default; `u` upgrade default; `x` remove; `r` refresh; `Enter` open or review a migration |
 | Run Setup | `←`, `→` input method; `p` path picker; `m` models; `f` effort; `x` discard draft |
 | Model purposes | `v` change scope; `g` apply to several; `e` effort; `r` inherit or clear |
 | Providers | `n` new; `a` authorize; `m` enabled models; `g` assign purposes; `x` remove |
@@ -28,7 +29,7 @@ Keys depend on the current view and focus. While searching or editing, letters g
 | View | Common keys |
 | --- | --- |
 | Run details | `h` history; `l` events; `c` context; `o` result; `f` files; `a` answer |
-| Run actions | `x` request cancellation; `r` attempt to resume; `n` prepare a new run |
+| Run actions | `p` pause; `x` request cancellation; `r` attempt to resume; `b` give up continuation; `n` prepare a new run |
 | History | `t` cycle event types; `g` follow latest; `Enter` record details; `e` execution details |
 | Files | `Enter` check location; `o` open file |
 | Waiting group | `a` quick answer; `b` Inbox |

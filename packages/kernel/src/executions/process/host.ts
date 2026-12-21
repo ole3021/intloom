@@ -7,6 +7,40 @@ import {
 import type { ToolScope } from "../../tools/scope.ts";
 import { LoomError } from "../../errors.ts";
 import type { Operation } from "./protocol.ts";
+import type { RunRecord } from "../../runs/contracts.ts";
+import type { BoundLoom } from "../../installations/compiled.ts";
+import type { ExeContextInfo } from "../contracts.ts";
+
+export function processBinding(
+  run: RunRecord,
+  bound: BoundLoom,
+  context: ExeContextInfo,
+) {
+  const { workDir, tempDir, input, runId, workflow } = run;
+  const stepAnswer =
+    workflow &&
+    run.questions.find(
+      (item) =>
+        item.origin === "workflow" &&
+        item.step === workflow.next &&
+        item.answer,
+    )?.answer;
+  return {
+    mode: "run",
+    runId,
+    ...bound.references,
+    definition: bound.manifest.artifact.definition,
+    startedAt: run.createdAt,
+    skills: bound.skills,
+    ...(bound.manifest.tools && { tools: bound.manifest.tools }),
+    ...(workflow && { workflow }),
+    ...(stepAnswer && { stepAnswer }),
+    workDir,
+    tempDir,
+    input,
+    ...context,
+  };
+}
 export const callSchema = z.strictObject({
   exeId: z.uuid(),
   input: z.unknown(),
@@ -49,7 +83,16 @@ export async function handleToolRequest(
     .looseObject({ scope: z.enum(["run", "loom"]).default("run") })
     .parse(input);
   const store = await getStore(selected);
-  if (operation === "store.list") return store.list(args);
+  return handleStoreRequest(operation, args, store);
+}
+
+export function handleStoreRequest(
+  operation: Operation,
+  args: unknown,
+  store: KeyValueStorage,
+) {
+  if (operation === "store.list")
+    return store.list(z.looseObject({}).parse(args));
   const item = z
     .strictObject({ key: z.string(), value: z.unknown().optional() })
     .parse(args);

@@ -87,7 +87,9 @@ RUN 中的 Code 上下文提供只读的 ISO 时间戳 `startedAt`。它表示�
 
 调用 `context.fs`、`context.process.run` 和 `context.user.ask` 时，将顶层可选参数设为 `undefined` 与省略该键含义相同。例如，可以向 `fs.save` 传入 `description: settings.description`，或向 `process.run` 传入 `timeoutMs: settings.timeoutMs`。遇到未知键、缺少必填参数，或 `args`、`env` 内含有 `undefined` 时，校验会失败。业务值和存储数据仍必须是 JSON。
 
-调用 `context.user.ask` 时，把问题写在 `question` 中，把作答要求和示例写在 `context` 中。用 `mode` 和选项指定作答方式。可选的 `schema` 接受 Zod 或 JSON Schema，用于校验提交的答案。使用者看不到 `schema`，也看不到其中的说明。
+调用 `context.user.ask` 时，把问题写在 `question` 中，把作答要求和示例写在 `context` 中。用 `mode` 和选项指定作答方式。可选的 `schema` 接受 Zod 或 JSON Schema，用于校验提交的答案。把使用者需要了解的限制直接写进题目。
+
+重试 Code 步骤时，如果可以沿用原答案，提供稳定的 `key`，例如 `"approve-draft:42"`。键中应包含文档修订号等会影响决定的业务条件。Kernel 匹配任务、步骤、键和问题详情，再重新校验当初提交的值。只有校验结果相同才能复用。省略键或决定条件改变时会重新提问。键无法保证写文件或外部请求只发生一次。
 
 `context.storage` 按键存储 JSON 值。`get`、`set`、`delete` 和 `list` 方法默认作用于当前 Run。传入 `{ scope: "loom" }` 即可在此 Loom 的多次 Run 之间共享值。键不存在时返回 `undefined`，不会转去另一个作用域查找。已存入的 `null` 仍返回 `null`。
 
@@ -206,6 +208,21 @@ export default workflow(z.string())
 
 用户可以在设置中覆盖建议，也可以只调整本次 Run 或某个 Step。自动模式下，Kernel 优先采用 Step 建议，省略时采用 Agent 建议。若模型不支持该档位或支持情况未知，Kernel 会省略强度参数并提示原因。必要的检查应写在 Workflow 和结果 schema 中，让它们在每种强度下都生效。
 
+### Agent 提问 {#agent-questions}
+
+声明格式为 `0.7` 时，用 `ask: true` 允许模型调用 `askUser`。该 Agent 会保留这个工具名。请选择支持工具的模型，并说明在什么条件下提问：
+
+```ts
+import { agent } from "@intloom/loom-sdk";
+
+export const reviewer = agent({
+  instructions: "Check the brief. Ask the user if the intended audience is unclear.",
+  ask: true,
+});
+```
+
+模型可请求文字、确认、单选或多选。该工具和 Code 使用相同的问题与答案记录。重试 Agent 步骤时，服务会将该步骤之前已确认的问答作为用户数据提供给模型。新的调用仍可能再次提问。若必须取得用户决定，请使用 [Workflow 提问步骤](#workflow-questions)。
+
 ### Skill 和工具 {#skills-and-tools}
 
 `skills` 显式列出相对于 Loom 的目录。这些目录须符合 [Agent Skills 格式](https://agentskills.io/specification)，目录名与技能名一致，`SKILL.md` 中包含 YAML 元数据和任务指令。Compiler 打包选定的目录，包括其中的 `references/` 或 `assets/`。Kernel 只提供选定的 `SKILL.md` 正文，不会把每个资源文件都传给模型。已声明的 Code 工具可以按需读取随包附带的参考资料。Skill 指令和 `allowed-tools` 不授予额外能力，随包附带的脚本也不会自动执行。
@@ -228,15 +245,16 @@ export default workflow()
   .build();
 ```
 
-自定义公开输入时使用 `workflow(schema)`。已实现的扁平执行方式使用 `exec`。其他目标描述的是规划中的契约，目前还不能运行。
+自定义公开输入时使用 `workflow(schema)`。每个扁平步骤选择一个动作：`exec` 或 `ask`。其他目标仍在规划中。
 
 | 目标 | 含义 | 执行边界 |
 | --- | --- | --- |
 | `exec` | 同一个包中的 Code 或 Agent 定义 | Code 或 Agent 的 EXE |
+| `ask` | Workflow 必须取得的决定 | 步骤尝试和持久化的问题，无 EXE |
 | `workflow`（规划中） | 同一个包中的 Workflow 定义 | 沿用同一个 RUN，不创建 Workflow EXE |
 | `loom`（规划中） | 已声明的 npm 依赖提供的公开 Loom 入口 | 子 RUN |
 
-Step 中的数据按以下顺序流转。
+`exec` 步骤中的数据按以下顺序流转。
 
 ```text
 first Workflow input / previous actual Step result
@@ -254,6 +272,39 @@ first Workflow input / previous actual Step result
 直接连接两个 Step 时，目标必须接受所有可能到达它的前序结果。例如，如果 Code 返回数字，下一步应接受 `{ data: number }`。如果只想传递数字，请添加 `input: { transform: result => result.data }`。多个分支汇合时，转换函数收到的是所有可能传入结果的联合类型。也可以用 Step 的 schema 校验动态输入。解析后的值必须适合目标，输出 schema 也必须接受目标的返回值。Compiler 会根据选定的入口和适配器检查第一处连接。JavaScript 和动态计算出的路由仍需在运行时校验。
 
 可选回调 `input.transform(value, step)` 和 `output.transform(value, step)` 会收到只读视图，其中包括 `step.name`、`step.previous?.name`、`step.input` 和 `step.steps`。未执行的位置没有结果。回调可以是异步的，只负责适配数据，不会获得 Kernel 工具。各边界的可选 schema 与对应的转换函数一起声明。
+
+### Workflow 提问步骤 {#workflow-questions}
+
+如果 Workflow 必须等到用户决定后再继续，且服务重启后仍要保留等待状态，请使用独立提问步骤。下面的 `0.7` 示例先询问姓名，再用校验后的姓名生成确认问题：
+
+```ts
+import { workflow } from "@intloom/loom-sdk";
+import { z } from "@intloom/loom-sdk/zod";
+
+export default workflow()
+  .step("name", {
+    ask: {
+      mode: "text",
+      question: "Which name should appear on the report?",
+      schema: z.string().trim().min(1),
+      allowDefer: true,
+    },
+  })
+  .step("approve", {
+    ask: (step) => ({
+      mode: "confirm",
+      question: `Use ${step.steps.name?.data.value} on the report?`,
+    }),
+    output: { transform: (answer) => ({ data: answer.value }) },
+  })
+  .build();
+```
+
+静态 `ask` 定义可用 Zod 或 JSON Schema。Kernel 可以从固定构建中重新加载原静态校验器。同步或异步的问题工厂接收步骤视图，必须返回可序列化的问题。此处可以使用 JSON Schema 或省略校验规则，不能返回依赖运行时闭包的 Zod 校验器。
+
+默认步骤结果为 `{ data: answer }`。已接受的答案为 `{ status: "answered", value }`；设置 `allowSkip: true` 后，也可能是 `{ status: "skipped" }`。暂缓后仍等待同一道题。可用 `output.transform(answer, step)` 和 `next` 转换结果或选择分支。`ask` 步骤没有组件输入、模型设置或单独的输出 schema。
+
+Kernel 先保存问题再释放执行进程。校验未通过时问题保持待答；接受时先保存答案，再确认并继续。如果继续时失败，续跑会使用已保存的答案。只有当步骤结果和下一位置一起提交后，进度才会推进。
 
 ### 结果和流程控制 {#result-and-control}
 

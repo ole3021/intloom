@@ -5,7 +5,7 @@ Kernel creates a Run when it accepts a request. Each invocation of Code or an Ag
 <figure class="docs-diagram">
   <picture>
     <source media="(max-width: 679px), (min-width: 769px) and (max-width: 979px)" srcset="../diagrams/internals-execution-compact.svg" width="336" height="556" />
-    <img src="../diagrams/internals-execution.svg" width="720" height="440" alt="Kernel checks the installation, models and directory before issuing a receipt and Run ID. Invalid input can end the Run with zero EXEs. Each Workflow step invocation gets one EXE. The step must finish output processing and routing before it can commit." />
+    <img src="../diagrams/internals-execution.svg" width="720" height="440" alt="Kernel checks the installation, models and directory before issuing a receipt and Run ID. Invalid input can end the Run with zero EXEs. Each Code or Agent invocation gets one EXE. The step must finish output processing and routing before it can commit." />
   </picture>
 </figure>
 
@@ -17,7 +17,7 @@ Kernel writes the request receipt and initial Run state together. A client that 
 
 ## A Workflow Attempt {#workflow}
 
-After parsing the public input and applying any adapter, Kernel records the prepared input and first position. For each reached step, it prepares the value, invokes a component, and records the component's conclusion. A successful return then goes through any output transform and route selection. Only the step commit advances the Workflow.
+After parsing the public input and applying any adapter, Kernel records the prepared input and first position. It records each Step attempt before invoking a component or [asking a question](interaction.md). When a component runs, Kernel retains the actual input and records the component's conclusion. A successful return or accepted answer goes through output processing and route selection. Only `step.commit` advances the Workflow.
 
 In Meeting Notes a passing first draft follows `prepare → analyze → draft → review → save`. That path creates five EXEs. A revision adds `revise` and `recheck`, each with a fresh EXE even though both reuse existing definitions.
 

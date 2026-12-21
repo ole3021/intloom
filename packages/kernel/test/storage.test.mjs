@@ -75,6 +75,7 @@ test("question updates grow linearly, replay in order and match complete snapsho
       runs.answer(runId, {
         questionId,
         answer: { status: "answered", value: true },
+        accepted: { status: "answered", value: true },
         result: { status: "accepted" },
       });
     }

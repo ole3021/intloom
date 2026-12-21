@@ -1,5 +1,9 @@
 import { z } from "zod";
-import type { AgentDefinition, ModelOptions } from "../exec/agent.ts";
+import {
+  agentTools,
+  type AgentDefinition,
+  type ModelOptions,
+} from "../exec/agent.ts";
 import {
   type CompiledLoom,
   type CompiledAgent,
@@ -108,9 +112,10 @@ export function describeDefinition(
   const models = new Set<RecordedModelPurpose>();
   const tools: NonNullable<CompiledLoom["tools"]> = {};
   function describeTools(agent: AgentDefinition, step?: string) {
-    if (!agent.tools?.length) return;
+    const declared = agentTools(agent);
+    if (!declared.length) return;
     const parameters: CompiledTool[] = [];
-    for (const tool of agent.tools) {
+    for (const tool of declared) {
       try {
         parameters.push(
           compiledToolSchema.parse({
@@ -148,6 +153,7 @@ export function describeDefinition(
       options?.reasoningEffort ?? agent.modelOptions?.reasoningEffort;
     return {
       modelPurpose: purpose,
+      ...(agent.ask && { ask: true }),
       ...(value && {
         suggestion: { source: options ? "step" : "agent", value },
       }),
@@ -160,8 +166,8 @@ export function describeDefinition(
       ? entry.value.steps.map(({ name, exec, next, modelOptions }) => {
           return {
             name,
-            kind: exec.kind,
-            ...(exec.kind === "agent" && {
+            kind: exec?.kind ?? ("ask" as const),
+            ...(exec?.kind === "agent" && {
               agent: describeAgent(exec, name, modelOptions),
             }),
             ...(next && { next }),

@@ -32,6 +32,20 @@ test("installed workspace exchanges real Runs with commands on a terminal", asyn
   const { cli, tools, author, runtime, env, scratch, instance, raw } =
     consumer(t);
   await t.test("two-way handoff", async (t) => {
+    // Supply the disposable keyring dependency before the service pins its runtime.
+    const keyring = join(
+      tools,
+      "node_modules/@intloom/kernel/node_modules/@napi-rs/keyring",
+    );
+    mkdirSync(keyring, { recursive: true });
+    jsonFile(join(keyring, "package.json"), {
+      type: "module",
+      exports: "./index.js",
+    });
+    writeFileSync(
+      join(keyring, "index.js"),
+      "export class Entry {getPassword(){return null}}",
+    );
     const { call, dataDir, submit, question, outcome } = instance(
       t,
       "workspace with spaces",
@@ -456,20 +470,6 @@ require("node:fs").appendFileSync(${JSON.stringify(log)},JSON.stringify(process.
     await t.test(
       "cancelling the Provider prompt returns raw keyboard control to the workspace",
       () => {
-        // Only this disposable installation uses the fake system keyring.
-        const keyring = join(
-          tools,
-          "node_modules/@intloom/kernel/dist/providers/node_modules/@napi-rs/keyring",
-        );
-        mkdirSync(keyring, { recursive: true });
-        writeFileSync(
-          join(keyring, "package.json"),
-          JSON.stringify({ type: "module", exports: "./index.js" }),
-        );
-        writeFileSync(
-          join(keyring, "index.js"),
-          "export class Entry {getPassword(){return null}}",
-        );
         writeFileSync(
           join(dataDir, "providers.json"),
           JSON.stringify({

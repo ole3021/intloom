@@ -10,7 +10,7 @@ Set up a [provider](provider.md) and check that the model is enabled. Before cha
 intloom config show --effective --loom @intloom/meeting-notes --json
 ```
 
-For a standalone Loom, `--loom TARGET` checks for an existing local path first. To configure the global installation, check that `result.loom.source` is `npm-global`. If it says `local-build`, switch to a directory without a matching path and check again.
+For a standalone Loom, `--loom TARGET` checks for an existing local path first. Check `result.loom.source`: `managed` identifies an Intloom installation, `npm-global` a global one and `local-build` a directory. Managed versions share settings. Importing a global installation preserves its settings.
 
 This example assumes the `work` account can use `gpt-5.4`. Substitute your own connection and model:
 

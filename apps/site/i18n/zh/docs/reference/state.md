@@ -16,6 +16,8 @@ type RunStatus =
 | --- | --- |
 | `preparing` | 准备资源、加载定义、解析输入 |
 | `running` | 执行组件，包括等待业务问题的回答 |
+| `pausing` | 正在停止 Workflow 的当前尝试和受管命令 |
+| `paused` | Workflow 仍未结束，保留输入、进度和临时材料 |
 | `cancelling` | 收到取消请求后停止工作 |
 | `finalizing` | 完成清理，汇总结果 |
 | `finished` | 收尾结果已提交 |
@@ -30,7 +32,9 @@ type RunStatus =
 | `createdAt`、`updatedAt`、`elapsedMs?` | 创建和最近更新的时间。已有结果时提供两者相差的毫秒数，包括等待和中断的时间 |
 | `status`、`phase`、`resultReady` | 是否结束、当前阶段、能否读取结果 |
 | `conclusion?` | 收尾后记录的执行结论。正常完成时 `conclusion.status` 为 `succeeded`，`status.reason` 为 `completed` |
-| `workflow?` | 可用的 `previous`、`current` 和 `next` 位置。`next: null` 表示路由结束 |
+| `workflow?` | 可用的 `previous`、`current` 和 `next` 位置。`next: null` 表示路由结束。`waitingFor` 标识提问步骤关联的问题，直至继续执行 |
+| `pause?` | `{ type: "user" }` 或 `{ type: "upgrade", upgradeId }`。只有对应的升级流程能自动继续暂停的任务 |
+| `resumeAbandonedAt?` | 用户放弃续跑失败 Workflow 的时间 |
 | `questions`、`recordedQuestions?` | 待处理或暂缓的问题；后者还包含已经关闭的问题 |
 | `exes` | 实际调用的 Code 和 Agent，包括编号和已有结论 |
 | `interruption?` | 检测时间、阶段和原因 |

@@ -1,5 +1,6 @@
 export {
   agentCallSchema,
+  agentTools,
   thinkingSchema,
   purposeSchema,
   agentPurposeSchema,
@@ -30,6 +31,7 @@ export {
 export type { JsonValue } from "./json.ts";
 export {
   artifactIdentity,
+  requiresFormat2,
   artifactSchema,
   compiledInputSchema,
   type LoomArtifact,
@@ -57,6 +59,7 @@ export {
 } from "./loom/describe.ts";
 export { displayIssues, type InputDisplay } from "./loom/display.ts";
 export type { CheckedEntry } from "./loom/entry.ts";
+export { migrationSchema, type MigrationDefinition } from "./loom/migration.ts";
 export {
   absolutePathSchema,
   loomInputSchema,
@@ -104,6 +107,7 @@ export {
   type AskResult,
   type UserTools,
   askSubmissionSchema,
+  acceptedAnswerSchema,
   type AskSubmission,
   createAnswerSchema,
   describeQuestion,

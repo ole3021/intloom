@@ -20,6 +20,8 @@ Text highlights key events. JSON lists ordered summaries under `result.entries`.
 
 A step can fail while transforming data or choosing the next step after the component has returned. Check the surrounding events, especially after a continuation. A successful retry leaves the earlier failure in history.
 
+A dedicated question step records the step attempt and question without an `exeId`. Code and Agent questions belong to their invocation. A record of type `unavailable` marks an entry this version cannot read. The other entries remain accessible even if the original Loom has been removed.
+
 ## Check Model Usage {#usage}
 
 Find an entry in `result.entries` with `type` set to `agent-receipt`. For the first Meeting Notes review, look for `review` in `effort.step`. If you read that record with `--entry`, these fields are under `result.entry.data.facts`:

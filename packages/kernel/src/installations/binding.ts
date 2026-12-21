@@ -29,7 +29,12 @@ export async function bindSelected(
     const { loom, bound } =
       selected.source === "local-build"
         ? await resolveLocal(selected.directory)
-        : await npmLooms.bind(selected.name, selected.projectDir, dataDir);
+        : await npmLooms.bind(
+            selected.name,
+            "projectDir" in selected ? selected.projectDir : undefined,
+            dataDir,
+            selected.source === "managed" ? selected.version : undefined,
+          );
     const pinned = await builds.pin(loom, bound);
     if (!isDeepStrictEqual(pinned.loom, selected))
       throw new LoomError("load", "The selected Loom has changed", {

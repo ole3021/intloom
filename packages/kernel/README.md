@@ -1,6 +1,6 @@
 # @intloom/kernel
 
-Kernel runs compiled `0.6` Looms on macOS and Linux. The host selects a package and submits a Run; Kernel supplies its Context, executes its entry and records what happened. The Loom decides what its business result means.
+Kernel runs compiled `0.6` and `0.7` Looms on macOS and Linux. The host selects a package and submits a Run. Kernel supplies its Context, executes its entry and records what happened. The Loom owns its business result and shared data compatibility.
 
 <a id="where-to-make-a-change"></a>
 
@@ -30,15 +30,25 @@ If a live endpoint times out, discovery refreshes the hint and tries the readine
 
 The SQLite fallback retries only a busy read, closing the connection between attempts. The wait budget is 2.5 seconds. Exhaustion raises a `LoomError` with `details.stage` set to `discovery` and `details.sqliteCode` set to `SQLITE_BUSY`. Clients never treat a busy database as permission to start a host or replay an operation. The diagnostic records `waitedMs` and `attempts`. Busy failures during HTTP host startup, service requests and Loom KV access use `startup`, `operation` and `store` respectively. These record total phase time in `elapsedMs` and a single attempt. The retry policy applies only to discovery. `probeKernel`, `acquireKernel` and `connectKernel` accept an optional `AbortSignal` as their second argument for discovery and readiness checks. See `test/discovery.test.mjs` for lock, cancellation and stale endpoint coverage.
 
-`GET /service` returns the canonical directory, instance ID, port, Kernel package version and `protocolVersion: "0.13"`. Clients check the protocol before sending any operation. Stop an incompatible host with its matching client before switching versions. Direct callers can POST a JSON object to `/v0.13/<operation>` with no credentials. The optional `If-Match: "<instanceId>"` precondition targets one lifetime of the service. All operations, including stop, use `127.0.0.1`.
+`GET /service` returns the canonical directory, instance ID, port, Kernel package version, `protocolVersion: "0.14"` and `controlVersion: 1`. `discoverKernel` reads the endpoint across versions. `probeKernel` and `connectKernel` require matching business protocols. Direct callers POST JSON objects to `/v0.14/<operation>` on `127.0.0.1` without credentials. The optional `If-Match: "<instanceId>"` precondition targets one lifetime of the service.
 
 `KernelOperations` in `@intloom/kernel/protocol` defines request and reply types. `src/operations.ts` implements them once for both entry points. `src/service/http.ts` binds HTTP and SSE to the host. `src/client/` handles discovery, instance checks, calls and reconnection. `src/protocol/` validates incoming replies and events without opening a database or importing the scheduler.
 
 An ordinary `stop` returns `confirmation-required` immediately if a Run is being admitted, executed or finalized. A forced stop closes admission and cancels active work. During shutdown `GET /service` reports `accepting: false`. Already connected clients can check state and request shutdown again until the listener closes. A stale instance precondition fails with HTTP 412. Disconnecting never cancels a Run.
 
+### Switching the local service
+
+Use `planKernelUpgrade` on the discovered endpoint to inspect version changes and affected Runs. `src/client/control.ts` uses `/control/v1/` for `impact`, `upgrade` and `stop`. The bridge to `0.6.x` on `0.13` uses only `runs` and `stop`. That host cannot pause. Wait for active Runs to finish or explicitly approve their termination.
+
+`acquireKernel` reuses the current build, a compatible newer host or, with `readOnly: true`, a compatible active service. A risky change requires `confirmUpgrade(plan)` to return `true` or `"wait"`. Declining or omitting confirmation raises `KernelUpgradeRequiredError`. Review `plan.busy` and every affected Run's `action`, `step` and `needsEnvironment`. New work outside the approval can cause `upgrade-plan-changed`. Wait for busy operations to finish.
+
+`src/client/runtime.ts` verifies the Kernel package (`buildId`) and its resolved graph (`runtimeId`). The candidate loads from a private copy and reports readiness over IPC. The current host stops admission, records the handoff, pauses eligible Workflows and terminates standalone invocations before releasing ownership. Only then does the candidate open SQLite. `src/runs/upgrade.ts` continues eligible Runs paused for that `upgradeId`. Check `info.upgrade.resumed` and `info.upgrade.paused`. User pauses and dedicated question waits survive the switch.
+
+If activation fails, the client can restart a verified previous runtime when the database still permits it. `upgrade-rolled-back` reports a successful restart. For an incomplete handoff retry with the target client. A stored newer release blocks automatic downgrade. A previous runtime cannot undo an incompatible database migration. Back up the data directory before a version change.
+
 ### Verified builds
 
-Each Loom must have a Compiler-generated `loom.json` with `artifact.formatVersion: 1`. Rebuild older packages. The package version, authoring schema, artifact format, service protocol and database version have independent lifetimes.
+Each Loom needs a Compiler-generated `loom.json`. Declaration `0.6` uses `artifact.formatVersion: 1`; `0.7` uses `artifact.formatVersion: 2`. Historical reads do not require a loadable package.
 
 - `src/installations/compiled.ts` checks the manifest identity. `buildId` covers the canonical manifest and the ordered hashes of delivered files. A preview reads the stored input hint, permissions, required model purposes and Step routes. A custom schema can have no JSON Schema hint.
 - `src/installations/snapshot.ts` resolves the installed dependency graph, including optional and peer dependencies, and verifies the inventory. `installationId` additionally covers dependency contents, graph edges and executable modes. `artifacts.ts` stages a private copy under `builds/<installationId>` and switches only after verification. Subsequent selections reuse that copy while the source and dependency file metadata match. Unsupported links inside a dependency are rejected. This is a local execution boundary, not a sandbox or an authenticity signature.
@@ -47,21 +57,22 @@ Each Loom must have a Compiler-generated `loom.json` with `artifact.formatVersio
 
 ### npm Loom discovery
 
-To include global installations, set `globalModulesDir` to the path reported by `npm root -g`. `server.listLooms()` lists known global candidates; `server.refreshLooms()` in diagnostics rescans that directory without importing entry modules. `listLooms({ projectDir })` lists the project's candidates. To inspect one package:
+`server.listLooms()` lists managed defaults and global candidates. Set `globalModulesDir` to the path reported by `npm root -g` to select a global source. The diagnostic `server.refreshLooms()` rescans it without importing entry modules. `listLooms({ projectDir })` lists project candidates.
 
 | Selection | Source |
 | --- | --- |
-| `loadLoom({ name })` | A globally installed standalone Loom |
+| `loadLoom({ name })` | A managed default, falling back to a global standalone package |
+| `loadLoom({ name, version })` | An existing installation at that exact version |
 | `loadLoom({ name, projectDir })` | An enabled project Loom, following the [project dependency rules](../../docs/loom-authoring/references/runtime.md#package-discovery-and-dependencies) |
 | `loadLoom({ directory })` | A standalone local build |
 
 Each selection returns a binding and the current settings, model availability and work directory choice. Missing model configuration is reported in `missingModels` and does not prevent selection.
 
-`acquireLoom({name, version?})` reuses a valid standalone global package for a matching version or bare name. For a replacement, `src/installations/acquire.ts` checks the npm prefix, installs into a temporary prefix, verifies the contents, then switches the requested package slot. A failed validation leaves the old package in place. Runs already using the previous version continue from their own pinned build.
+`src/installations/acquire.ts` serializes managed installations and migrations. `acquireLoom({name, version?})` reuses an installed version. A bare name without a default first tries to import an existing global package. Otherwise npm installs into a staging directory with `--ignore-scripts`. An exact request keeps the current default, even if there is none. `installLoom` sets the first default and accepts `fromGlobal: true`. Kernel verifies the package and its dependencies before registration. Global files stay in place.
 
-`upgradeLoom({ name })` checks npm's `latest` tag for an installed global standalone Loom. It uses the same queue and verified replacement path only for a newer version, without starting a Run. The result contains `name`, `previousVersion`, the installed `version` and `status` (`upgraded` or `current`). HTTP clients should check `supportsLoomUpgrade` on the service before calling this operation. An older service can use the same protocol without offering upgrades.
+Use `listInstallations({ name? })` for managed versions and `useLoom({ name, version })` to change the default. `removeLoom` preserves shared data and retained Run builds. `upgradeLoom({ name })` checks npm's `latest` tag, activates a newer or compatible replacement and returns `name`, `previousVersion`, `version` and `status` (`upgraded` or `current`). None of these operations submits a Run.
 
-`src/installations/npm.ts` recognizes specific versions of Hello Loom and Meeting Notes that predate the `loom` field in `package.json`. Reads report `details.reason: "incompatible-loom"`; only an explicit upgrade may replace them. Unknown damaged installations, symlinks and project dependencies are excluded. Installation permission errors are `load` errors (HTTP 400) with `details.reason: "npm-permission"`, `code` and `globalModulesDir`. Kernel keeps the selected directory because changing it changes the installation, standalone settings and Loom KV scope.
+`src/installations/npm.ts` recognizes older global packages by a root `loom.yaml` when `package.json` lacks the `loom` field. An explicit lookup can also diagnose a matching package without either marker. Both report `details.reason: "incompatible-loom"`. Managed installation permission errors carry `details.reason: "npm-permission"`. `src/installations/catalog.ts` records the default and the imported origin. `source: "managed"` retains that origin's settings and Store identity across npm prefix changes. Historical `installed` bindings keep their own identity.
 
 ### Settings and directories
 
@@ -69,7 +80,7 @@ Each selection returns a binding and the current settings, model availability an
 
 An Agent's `modelPurpose` selects `default` (also used when omitted), `reasoning` or `coding`. Each purpose needs its own choice. A `ModelRef` contains a template `type`, stable `instance`, exact `model` ID and optional `options.reasoningEffort`. Omit effort to accept a supported author suggestion, use a string to request a fixed level, or set the effort field to `null` to leave it up to the service. A literal `"none"` requests a model level. Legacy `{ id, capabilities? }` choices retain their host adapter and environment contract.
 
-`getSettings` and `setSettings` use a flat purpose map. Global and standalone files use `schemaVersion: 1` with the map under `models`. Standalone files may also save `workDir`. An in-place npm upgrade keeps its settings. A local build with the same name has separate settings. Project settings live under `models` alongside `schemaVersion: "0.6"` and `looms` in the project's `intloom.json`. An absent settings file or missing project model map falls back to that owner's legacy SQLite row until an explicit save retires it.
+`getSettings` and `setSettings` use a flat purpose map. Global and standalone files use `schemaVersion: 1` with the map under `models`. Standalone files may also save `workDir`. Managed versions share settings. A local build with the same name has separate settings. Project settings live under `models` alongside `schemaVersion: "0.6"` and `looms` in the project's `intloom.json`. An absent settings file or missing project model map falls back to that owner's legacy SQLite row until an explicit save retires it.
 
 The SDK and `setModel` offer these three purposes. The reader also accepts older builds and settings. For a recorded `reasoning_low`, `reasoning_medium` or `reasoning_high`, `selectPurpose` checks its original binding, including the corresponding `thinkingLow`, `thinkingMedium` or `thinkingHigh` alias. Only an absent binding falls back to `reasoning`. An invalid binding stays visible. New Agents never infer their choice or effort from old bindings.
 
@@ -151,13 +162,15 @@ A client that needs recovery should save a UUID before submission. The HTTP clie
 
 Use `observeRun(client, runId, {signal})` for state alone or `observeRunHistory` for state, ordered history and the terminal outcome. The latter reads pages through the initial snapshot's cursor. Both functions handle gaps and reconnect to the same data directory.
 
-`GET /v0.13/events?runId=…&cursor=…` streams `RunStateEvent`. For a custom reader, retain `event.cursor` even when an event has no state change. Apply `mergeRunStateUpdate` only to `event.updateState`. On reconnect set the starting snapshot cursor to the last consumed event cursor. A gap requires a fresh snapshot and history cut. `change.question` upserts one recorded question and removes a closed question from the pending list.
+`GET /v0.14/events?runId=…&cursor=…` streams `RunStateEvent`. For a custom reader, retain `event.cursor` even when an event has no state change. Apply `mergeRunStateUpdate` only to `event.updateState`. On reconnect set the starting snapshot cursor to the last consumed event cursor. A gap requires a fresh snapshot and history cut. `change.question` upserts one recorded question and removes a closed question from the pending list.
 
 With `fileDeltas: true` (`fileDeltas=1` on the events URL), a delivery can arrive as `change.file`. Remove any earlier receipt for that path and append the new one. Older revisions can still supply the complete list in `change.set.files`. `mergeRunStateUpdate` handles both forms and `observeRun` requests individual receipts automatically. Subscribers that omit the option receive the full list on each file change, including when reconnecting between deliveries.
 
 `observeRun` retries a lost initial read and resumes a broken stream from its last applied cursor. By default it checks the known port and can rediscover a restarted host in the same data directory without starting one. A stopping endpoint (HTTP 503) or a changed instance (HTTP 412) raises `KernelEndpointUnavailableError` from `@intloom/kernel/protocol` and can also trigger reconnection. A caller may supply its own `reconnect` callback; further transport failures are retried until observation reconnects or its signal is aborted. The observer never resends a write.
 
 ### Reading history and results
+
+Persisted RunState includes the original binding, actual inputs, committed results, retry position, execution settings and accepted answers. Clients read a smaller view. A `phase` filter can select paused Runs. Inspect `RunPage.issues` for incompatible records and `unavailable` history items for unreadable facts. Preserve the remaining entries. Earlier results remain readable without reopening the original build.
 
 | Question | Read |
 | --- | --- |
@@ -183,6 +196,8 @@ The client entry `@intloom/kernel/protocol` exports the status and Outcome schem
 
 ### Interruption and continuation
 
+`pause({ runId })` stops a Workflow attempt. `pausing` and `paused` are open phases. Kernel waits for the worker and managed commands to stop, retains temporary material and skips finalization. Cancellation takes priority. Standalone Code and Agent Runs cannot pause. `abandonResume({ runId, confirmed: true })` permanently relinquishes continuation of an eligible failed Workflow and preserves history.
+
 For Code and Agent entries with `toEntryOutput`, `executions/call.ts` records the successful component EXE before the `entry.output.transform` History boundary. `runs/finalize.ts` saves the delivery result when the Run enters finalization. Recovery uses that recorded result. If delivery was interrupted before this write, the Run fails or retains its cancellation and exposes no business value. The completed EXE remains available for diagnostics. `test/entry-output.test.mjs` covers cancellation, both interruption points and History replay.
 
 `cancelRun(runId, reason?)` requests cancellation; the result becomes ready after cleanup. When a scheduling host dies, the next host records the interruption. The local HTTP service automatically checks the previous Run worker and each managed command group. It settles from durable facts once all are confirmed stopped: an accepted cancellation takes priority, a completed entry EXE or committed terminal Step can supply its recorded result, and an unfinished invocation fails without a value. Recovery does not execute Loom code.
@@ -191,9 +206,9 @@ Kernel reserves each launch before spawning and then records its PID. On macOS a
 
 New Code Runs save their output declaration at acceptance, including an explicitly empty declaration. Later changes to the package cannot change that check. If a legacy Code Run has neither a declaration snapshot nor a verifiable original registration, finalization leaves it interrupted and `not-ready`. Settling an independent Agent does not require its package or a new model response.
 
-The service accepts `resume({ runId, env? })` and returns `{ runId }` on admission. Supply any per-attempt environment again. The explicit mapping is passed to the worker without being stored in History. Loom code can still include values in business outputs.
+The service accepts `resume({ runId, env? })` and returns `{ runId }` on admission. Paused and waiting Workflows retain their model references and environment variable names. Supply the values again after restart. Kernel keeps credentials outside RunState. Loom code can still include values in business outputs.
 
-Explicit `resume` retries an eligible Workflow Step under the same Run ID. For an open interruption the service rechecks stop evidence itself. Before accepting a retry, Kernel verifies the original binding, the recorded Step in the pinned build, the entire Workflow's model requirements and the original canonical working directory. A missing or redirected directory, missing Step or missing prerequisite leaves the state, History and Outcome untouched. Reading records or settling an already committed terminal Step needs no model. Only `committed` advances a Step. For example, if the host dies after Meeting Notes saves its Markdown but before the Step commits, the file receipt survives. Resuming retries that Step; Meeting Notes chooses another name if the file already exists. Earlier KV writes also remain in effect.
+Explicit `resume` continues the same Run. Kernel verifies stop evidence, the pinned build, remaining inputs, shared Store compatibility, model access and the original canonical working directory. An uncommitted component Step starts a new attempt and EXE, using the retained Step input when available. Only `step.commit` advances the Workflow. A retry can repeat file writes, KV changes, charges and external calls. Reading records or settling a committed terminal Step needs no model.
 
 `retryFinalization({runId})` retries a failed terminal write after the worker has stopped. It cannot run business code. An embedded host can call `confirmStopped(runId, {processesStopped:true})` after independently confirming that interrupted processes are gone. No remote operation accepts such confirmation. A retry after an external effect but before a Step commit can repeat that effect. Use `runId` and `stepName` for a stable business key and `exeId` for the individual Code attempt.
 
@@ -235,6 +250,12 @@ Relative `path`, `directory` and `cwd` strings resolve against the Run's working
 - **Business KV:** `context.storage` defaults to the current Run. `{ scope: "loom" }` shares keys across Runs of the same Loom installation; for project Runs the project is part of that identity. A missing key does not fall back to the other scope.
 - **Business questions:** `context.user.ask` creates a Question. `state.questions` is the pending/deferred list; fresh snapshots also carry `recordedQuestions` including answered, skipped and cancelled entries. The host answers by `questionId`. A value that fails the question's schema returns `pending` with the draft and issues; the user can correct it under the same ID. Once accepted, the Run record, question lookup, snapshot and replayed state updates omit the old draft and its issues, including for previously stored Runs. History retains the earlier attempt; rebuilding the Run from it yields the same current question. An unavailable skip or defer returns a validation error and leaves the question unchanged.
 
+Workflow preparation retains references to standard files under the working directory or an explicitly selected folder and copies other selected files into the Run. Standalone Code keeps its original file paths. Arbitrary path strings in business JSON do not declare resources.
+
+Kernel commits the original submission, validated answer, question, Run state and History together before continuing. A Code Step can reuse a matching `key` after revalidation. Agent `ask: true` exposes `askUser` and supplies earlier accepted answers for that Step on retry. An `ask` Step stores `workflow.waitingFor` and releases the worker. Its question belongs to the Step attempt without an EXE. `src/runs/questions.ts` can reload a static Zod validator from the pinned build. If the answer is accepted but continuation fails, `resumeRequired: true` tells clients to resume using the saved answer.
+
+`src/store/migrations.ts` checks the applied SemVer list against the declared prefix. A selection reports `ready`, `migration-required` or `incompatible`. Use `migrateLoom({ loom })` for unmanaged sources. Activating a managed default performs required migrations. Open and resumable Runs sharing the Store block conversion. A fresh Store starts at the declared baseline. For an existing Store, Kernel backs it up to a new generation, runs each pending `up` with optional read-only `validate`, then commits the generation and managed selection together. Failure leaves the previous generation active. Run-specific stores and external effects are outside this transaction.
+
 **Source:** `src/executions/context.ts` binds Context calls to the current EXE, `src/tools/` implements file, process and question handling, and `src/store/sqlite.ts` implements KV.
 
 **Tests:** `test/context.test.mjs` checks conflicts, overwrites and file receipts; `test/runs.test.mjs` exercises correcting an answer in a running Loom.
@@ -249,13 +270,15 @@ The host owns the system database and upgrades it during startup. Read-only acce
 | --- | --- |
 | `providers.json` | Named connections and model preferences |
 | `settings.json`, `looms/<encoded-owner>/settings.json` | Global and standalone settings |
-| `system.sqlite` | Host ownership, legacy settings, submission receipts, Run and EXE projections, History, state revisions and lookup indexes |
+| `system.sqlite` | Host ownership, release and handoff, package catalog, active Store generations, legacy settings, receipts, Run and EXE projections, History, revisions and indexes |
+| `runtimes/<runtimeId>/` | Verified service `kernel/` and `deps/` |
+| `packages/<encoded-name>/<version>/` | Managed standalone installation and dependencies |
 | `builds/<installationId>/` | The managed build and dependencies used for execution and continuation |
-| `looms/<encoded-owner>/store.sqlite` | Loom-scoped key-value storage |
+| `looms/<encoded-owner>/store.sqlite`, `store-<generation>.sqlite` | Initial shared Store and migrated generations |
 | `looms/<encoded-owner>/storage/<runId>.sqlite` | Run-scoped key-value storage |
 | `looms/<encoded-owner>/runs/<runId>/temp/` | Scratch files removed at finalization |
 
-Finalization keeps the working directory and persistent key-value storage. System format 14 upgrades formats 6–13 transactionally. It indexes existing work directories and questions, preserves earlier state revisions and retains prior execution logs. Current EXE queries return Run executions only. Older records remain readable for diagnosis. Continuation requires the original verified build and evidence that earlier processes stopped. Before format 12 an empty process list could also mean that launch tracking was unavailable.
+Finalization keeps the working directory and persistent key-value storage. System format 15 upgrades formats 6–14 transactionally. It preserves earlier revisions and logs. Continuation requires the original verified build and evidence that earlier processes stopped. Before format 12 an empty process list could also mean that launch tracking was unavailable.
 
 ### Transactions and replay
 
@@ -265,6 +288,8 @@ Finalization keeps the working directory and persistent key-value storage. Syste
 - `src/runs/state/` reads a snapshot and its History position in one transaction. `src/runs/history/query.ts` keeps the original upper bound across pages. Pass the snapshot cursor as `through` on the first `history` request to read exactly the facts available at that position. Each event has its own resume cursor, including facts that leave the state revision unchanged.
 
 ### Verification
+
+Use `test/kernel-upgrade.test.mjs` for cross-process handoff and rollback, `test/pause.test.mjs` for stopping attempts, `test/workflow-ask.test.mjs` for durable waits, `test/recorded-history.test.mjs` for historical reads and `test/store-migration.test.mjs` for installation and data changes.
 
 `bun run --cwd packages/kernel test` builds Kernel and runs its package tests. Use `test/storage.test.mjs` for indexed lookups, question deltas, bounded pages and replay. Use `test/persistence.test.mjs`, `test/recovery.test.mjs` and `test/questions-migration.test.mjs` for rollback, host interruption and upgrades. `test/protocol.test.mjs` exercises HTTP response and event decoding. State merge tests also consume `test/fixtures/run-state-merge.json` at the repository root.
 

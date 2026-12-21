@@ -16,8 +16,14 @@ Read the launch hint first. Hello Loom needs a nickname, and Meeting Notes needs
 
 If a Loom explicitly needs no input, all other conditions are met, and there's no draft waiting, `Enter` can start it immediately. Use `Tab` if you only want to read the instructions.
 
+## Manage Versions {#versions}
+
+From the standalone list, press `v` or choose version management from the Space menu. Press `i` to install a package by name or exact version, or `g` to import an existing global installation with its settings and data. Press `r` to refresh the list.
+
+Select a version and press `Enter` to open it. Press `d` to make it the default, `u` on the default to upgrade it or `x` to remove the selected version. Review each change and press `y` to confirm. If a [shared data migration](../commands/loom.md#migrate) is required, selecting the new default can prevent older versions from running. Use `Esc` to leave the confirmation without changing anything.
+
 ## Why Is a Loom Missing or Unavailable? {#scope}
 
-If you opened the workspace on a project folder, the list may differ from what you see with `intloom` alone. Opening a local build by path doesn't install it globally.
+If you opened the workspace on a project folder, the list may differ from what you see with `intloom` alone. Opening a local build by path leaves installed versions unchanged.
 
 For an unavailable item, check its installation with [loom list and loom info](../commands/loom.md). If the workspace suggests [loom upgrade](../commands/loom.md#upgrade), verify the source and run the displayed command in a terminal. Reopen the list to inspect the updated Loom.

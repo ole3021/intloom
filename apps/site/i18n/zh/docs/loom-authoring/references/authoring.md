@@ -1,6 +1,6 @@
 # 编写与验证 {#authoring-and-verification}
 
-先阅读[实现状态](/zh/docs/loom-authoring/references/status)。下方的 Code 示例采用当前工作区 SDK 和 Compiler 已支持的 `0.6` 编写契约。使用已安装的工具链前，请核实兼容性。
+先阅读[实现状态](/zh/docs/loom-authoring/references/status)。下方示例采用当前 CLI 生成的 `0.7` 声明。构建前请核实已安装工具链的兼容性。
 
 ## 1. 定义面向用户的契约 {#1-define-the-user-contract}
 
@@ -54,7 +54,7 @@ export default entry({ inputSchema, exec: greet });
 更新 `my-loom/loom.yaml`：
 
 ```yaml
-schemaVersion: "0.6"
+schemaVersion: "0.7"
 name: Personal welcome
 description: Enter a nickname to receive a personal welcome to Intloom.
 entry: ./main.ts

@@ -1,5 +1,8 @@
 import { resolve } from "node:path";
-import { compiledLoomSchema } from "@intloom/loom-sdk/framework";
+import { loomManifestSchema } from "@intloom/loom-sdk/framework";
+import { z } from "zod";
+import { summary } from "../protocol/state.ts";
+import { recordedPackageSchema } from "../installations/contracts.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { LoomError } from "../errors.ts";
 import type { LoomBinding } from "../installations/contracts.ts";
@@ -8,7 +11,6 @@ import {
   cursorPosition,
   cursorScope,
   page,
-  type Page,
 } from "../persistence/pagination.ts";
 import { runStatus } from "./outcome.ts";
 import { matchingRuns } from "./search.ts";
@@ -19,8 +21,21 @@ import {
   type Question,
   type RunQuery,
   type RunRecord,
+  type RunPage,
+  type runReadIssueSchema,
   type RunSummary,
 } from "./contracts.ts";
+
+const registeredCode = z.object({
+  directory: z.string(),
+  packagePath: z.string(),
+  manifest: z.object({
+    schemaVersion: z.string(),
+    package: recordedPackageSchema,
+    entry: z.object({ kind: z.literal("code") }),
+    output: loomManifestSchema.shape.output,
+  }),
+});
 
 // Only full reads and text search need the ordered question collection.
 const fullRecord = `json_set(record, '$.questions', (
@@ -85,26 +100,21 @@ export function runQueries(database: DatabaseSync, dataDir: string) {
         .prepare("SELECT record FROM installations WHERE name=? AND version=?")
         .get(run.loom.name, run.loom.version);
       if (!row) return;
-      const { directory, packagePath, manifest } = JSON.parse(
-        String(row.record),
-      );
-      const parsed = compiledLoomSchema.safeParse(manifest);
+      const parsed = registeredCode.safeParse(JSON.parse(String(row.record)));
+      if (!parsed.success) return;
+      const { directory, packagePath, manifest } = parsed.data;
       if (
-        parsed.success &&
-        typeof directory === "string" &&
-        typeof packagePath === "string" &&
         resolve(directory, packagePath) === run.loom.directory &&
-        parsed.data.entry.kind === "code" &&
-        parsed.data.package.name === run.loom.name &&
-        parsed.data.package.version === run.loom.version &&
-        parsed.data.schemaVersion === run.loom.schemaVersion
+        manifest.package.name === run.loom.name &&
+        manifest.package.version === run.loom.version &&
+        manifest.schemaVersion === run.loom.schemaVersion
       )
-        return parsed.data.output ?? {};
+        return manifest.output;
     },
     *scan(
       raw: RunQuery = {},
       active?: { instanceId: string; ids: readonly string[] },
-    ): Generator<void, Page<RunSummary>> {
+    ): Generator<void, RunPage> {
       const { cursor, limit, loomId, phase, status, order, text } =
         runQuerySchema.parse(raw);
       const scope = cursorScope([
@@ -122,7 +132,8 @@ export function runQueries(database: DatabaseSync, dataDir: string) {
         throw new LoomError("validation", "Invalid Run cursor position");
       const candidates = (after: number | undefined, size: number) =>
         database
-          .prepare(`SELECT position, run_id, phase, json_extract(record,'$.loom') AS loom,
+          .prepare(`SELECT position, run_id, phase, json_quote(json_extract(record,'$.loom')) AS loom,
+          CASE WHEN json_type(record,'$.pause') IS NOT NULL THEN json_quote(json_extract(record,'$.pause')) END AS pause,
           ${text ? `${fullRecord} AS record,` : ""} json_extract(record,'$.displayName') AS displayName,
           json_extract(record,'$.entryKind') AS entryKind,json_extract(record,'$.createdAt') AS createdAt,
           json_extract(record,'$.updatedAt') AS updatedAt,json_extract(record,'$.result.execution.status') AS conclusion
@@ -154,9 +165,10 @@ export function runQueries(database: DatabaseSync, dataDir: string) {
         scope,
         ({ row }) => row.position as number,
       );
-      return {
-        ...result,
-        entries: result.entries.map(({ row, hits }) => ({
+      const entries: RunSummary[] = [];
+      const issues: z.infer<typeof runReadIssueSchema>[] = [];
+      for (const { row, hits } of result.entries) {
+        const item: RunSummary = {
           runId: row.run_id as string,
           loom: JSON.parse(row.loom as string) as LoomBinding,
           ...(row.displayName !== null && {
@@ -165,6 +177,7 @@ export function runQueries(database: DatabaseSync, dataDir: string) {
           ...(hits && { hits }),
           entryKind: row.entryKind as RunRecord["entryKind"],
           phase: row.phase as RunRecord["phase"],
+          ...(row.pause && { pause: JSON.parse(String(row.pause)) }),
           createdAt: row.createdAt as string,
           updatedAt: row.updatedAt as string,
           status: runStatus(
@@ -173,8 +186,11 @@ export function runQueries(database: DatabaseSync, dataDir: string) {
           ...(row.conclusion !== null && {
             conclusion: row.conclusion as ExeResult["status"],
           }),
-        })),
-      };
+        };
+        if (summary.safeParse(item).success) entries.push(item);
+        else issues.push({ runId: item.runId, reason: "unsupported-record" });
+      }
+      return { ...result, entries, ...(issues.length && { issues }) };
     },
   };
 }

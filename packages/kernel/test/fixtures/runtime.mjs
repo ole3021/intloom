@@ -18,6 +18,14 @@ export async function runtimeFixture(t, options = {}) {
   const root = await realpath(
     await mkdtemp(join(tmpdir(), "intloom-runtime-")),
   );
+  let kernel;
+  t.after(async () => {
+    try {
+      await kernel?.stop();
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
   const dataDir = join(root, "data");
   const directory = await prepared(root);
   const manifest = JSON.parse(
@@ -25,6 +33,7 @@ export async function runtimeFixture(t, options = {}) {
   );
   if (options.requireWorkDir) manifest.requireWorkDir = true;
   if (options.entryKind) manifest.entry.kind = options.entryKind;
+  if (options.schemaVersion) manifest.schemaVersion = options.schemaVersion;
   if (options.permissions) manifest.permissions = options.permissions;
   if (options.tools) manifest.tools = options.tools;
   manifest.output = options.output ?? {};
@@ -41,7 +50,7 @@ export async function runtimeFixture(t, options = {}) {
   `,
   );
   await seal(directory, undefined, options.omitTools);
-  const kernel = await openRuntime(
+  kernel = await openRuntime(
     {
       dataDir,
       ...(options.agent && {
@@ -51,13 +60,6 @@ export async function runtimeFixture(t, options = {}) {
     },
     options.agent,
   );
-  t.after(async () => {
-    try {
-      await kernel.stop();
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
-  });
   const workspace = join(root, "workspace");
   await mkdir(workspace);
   const { loom } = await kernel.loadLoom({ directory });

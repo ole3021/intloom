@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { once } from "node:events";
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -45,7 +45,11 @@ export async function verifySelection(t, installation) {
     npm_config_fetch_retries: "0",
     npm_config_cache: join(installation.scratch, "registry-cache"),
   };
-  const { args, call, outcome } = installation.instance(t, "registry", env);
+  const { args, call, outcome, dataDir } = installation.instance(
+    t,
+    "registry",
+    env,
+  );
   for (const version of ["1.0.0", "2.0.0"]) {
     const parent = join(installation.scratch, `registry-${version}`);
     mkdirSync(parent);
@@ -95,7 +99,37 @@ export async function verifySelection(t, installation) {
   assert.deepEqual(requests, []);
   assert.equal(await run(`${name}@2.0.0`), "2.0.0");
   assert.ok(requests.includes("/tar/2.0.0.tgz"));
-  assert.equal(call(["loom", "info", name]).result.loom.version, "2.0.0");
+  assert.equal(existsSync(join(prefix, "lib/node_modules", name)), false);
+  const installations = () => call(["loom", "versions", name]).result;
+  const installed = installations();
+  assert.deepEqual(
+    installed.map((row) => [row.version, row.default, row.store.status]),
+    [
+      ["2.0.0", false, "ready"],
+      ["1.0.0", true, "ready"],
+    ],
+  );
+  for (const row of installed)
+    assert.ok(row.directory.startsWith(`${join(dataDir, "packages")}/`));
+  const info = (target) => call(["loom", "info", target]).result.loom;
+  assert.equal(info(name).version, "1.0.0");
+  assert.equal(info(`${name}@2.0.0`).source, "managed");
+  requests.length = 0;
+  assert.equal(
+    call(["loom", "install", `${name}@2.0.0`]).result.default,
+    false,
+  );
+  assert.equal(call(["loom", "use", `${name}@2.0.0`]).result.default, true);
+  assert.equal(await run(name), "2.0.0");
   assert.equal(await run(`${name}@1.0.0`), "1.0.0");
-  assert.equal(call(["loom", "info", name]).result.loom.version, "1.0.0");
+  assert.equal(info(name).version, "2.0.0");
+  call(["loom", "remove", `${name}@2.0.0`], 1);
+  assert.deepEqual(call(["loom", "remove", `${name}@1.0.0`]).result, {
+    name,
+    version: "1.0.0",
+  });
+  assert.equal(installations().length, 1);
+  assert.equal(existsSync(installed[1].directory), false);
+  call(["run", "--package", `${name}@1.0.0`], 1);
+  assert.deepEqual(requests, []);
 }

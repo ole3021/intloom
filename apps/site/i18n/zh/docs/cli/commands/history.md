@@ -20,6 +20,8 @@ intloom history RUN_ID --exe EXE_ID --json
 
 组件返回之后，步骤还可能在整理数据或选择下一步时失败。核对前后记录，尤其是续跑过的任务。一次续跑成功后，之前的失败仍然留在历史中。
 
+独立提问步骤记录步骤尝试和问题，没有 `exeId`。Code 和 Agent 的提问归属相应的组件执行。`unavailable` 表示当前版本无法读取该条记录。其他记录仍可访问，即使原来的 Loom 已经移除。
+
 ## 核对模型用量 {#usage}
 
 在 `result.entries` 中找到 `type` 为 `agent-receipt` 的记录。要核对 Meeting Notes 的第一次复核，找 `effort.step` 为 `review` 的那一条。用 `--entry` 单独查询时，以下字段在 `result.entry.data.facts` 中：

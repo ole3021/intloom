@@ -4,6 +4,8 @@
 
 ## AskRequest {#request}
 
+Supply `key?: string` in a Code Step to identify the same decision on retry. Include relevant business conditions such as a document revision. Kernel compares the question in the same Run and Step, revalidates the previous submission and reuses it only if the validated value still matches. Without a key the new attempt asks again.
+
 Every request needs a `mode` and a nonblank `question`. Use `context?: string` for supporting material. `allowSkip?` and `allowDefer?` are independent booleans, disabled by default. `schema?` accepts a Zod schema or a supported JSON Schema object.
 
 | `mode` | Answer before custom validation | Extra fields |
@@ -45,4 +47,4 @@ An accepted answer returns `{ status: "answered", value }`. `AskAnswer<Q>` uses 
 
 The mode validates the submitted value before and after the optional schema. Async refinements and transforms are supported, but the final shape must still fit the mode. Use `z.string().trim().min(1)` to require nonblank text. An obviously incompatible input schema can fail before the question is shown.
 
-The visible question omits the schema and its descriptions. Put instructions in `question` or `context`. A [rejected answer](../internals/interaction.md#answer) leaves the same `questionId` open with the draft and issues. History retains earlier attempts. See [Asking Users for Decisions](../develop/interaction.md) and [answer](../cli/commands/answer.md#forms).
+Put instructions in `question` or `context`. A [rejected answer](../internals/interaction.md#answer) leaves the same `questionId` open with the submitted draft and issues. History retains earlier attempts. Kernel saves the accepted result before returning it to Code. See [Asking Users for Decisions](../develop/interaction.md) and [answer](../cli/commands/answer.md#forms).

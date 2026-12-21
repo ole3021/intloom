@@ -15,7 +15,8 @@ node --version
 确认要安装的包名后，运行：
 
 ```sh
-npm install -g intloom @intloom/hello-loom
+npm install -g intloom
+intloom loom install @intloom/hello-loom
 ```
 
 安装完成后，输入以下命令打开工作台：

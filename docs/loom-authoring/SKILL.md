@@ -34,7 +34,9 @@ Use Code for ordinary business logic, Agent for model work and Workflow for orch
 
 Use `entry({ exec, inputSchema, fromEntryInput })` to keep the public schema, optional adapter and target together. For a Workflow, put the schema on `workflow(schema)` so the Steps infer the public input. Declare each boundary once. Return Code business values directly and adapt Workflow results at Step boundaries. Leave host model/framework binding and runtime facts to Kernel.
 
-Before Agent or Workflow work, read their agreed semantics and unresolved interface boundaries. Do not invent construction functions, callback signatures, error envelopes or compiled-manifest fields that are not finalized.
+Use `0.7` for dedicated Workflow questions, opt-in Agent questions and shared Store migrations. Use an `ask` Step for a decision that must survive a restart. Give a Code question a stable `key` only when it identifies the same business decision across retries. Plan for an unfinished Step to run again. Use idempotent writes where required.
+
+Keep shared data readable by default. If the new release requires a data conversion, append to [shared Store migrations](references/package.md#shared-store-migrations), preserve earlier versions and verify upgrades on isolated data. Never migrate live user data as a build check.
 
 SDK owns shared semantic definition reading; hosts own file resolution/import and execution environments. Compiler acceptance is a current-environment load check, not independent installation or Kernel business execution. Use the runtime reference for ordinary CLI use of local builds and the status reference for unavailable APIs. Do not implement a second loader, Runtime or test framework while authoring a Loom.
 
@@ -54,7 +56,7 @@ Preserve unrelated work and agreed package identities/versions. A request to doc
 
 Use existing compatible `intloom check` and `intloom build` commands. Resolve real diagnostics at their owner rather than teaching a second Compiler rule. Checking imports top-level code and is not a security sandbox or business RUN.
 
-For an authorized Run, use `intloom run` with an explicit build directory or `--package NAME` to select an existing installation. The CLI checks positional targets for a matching local path first. If the target resolves to a standalone npm package name or exact version, it authorizes [acquisition in the Kernel's global prefix](../../apps/cli/README.md#run-a-loom). No form builds the source before running. Running executes business functions and can invoke services or write files.
+For an authorized Run, use `intloom run` with an explicit build directory or `--package NAME` to select an existing installation. Positional targets prefer a matching local path. A standalone name or exact version can request [installation in the data directory](../../apps/cli/README.md#run-a-loom). An exact version keeps the current default. Running uses an existing build and can invoke services or write files.
 
 Follow the verification reference: types/definitions, deterministic business tests, fresh output, independent archive/declaration consumption and actual compatible Kernel execution are separate evidence. Live model/service and platform verification must be reported separately. Check the package's user README and included files as part of the actual output.
 

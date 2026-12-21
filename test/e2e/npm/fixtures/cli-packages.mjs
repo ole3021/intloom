@@ -22,7 +22,6 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
   const modules = join(prefix, "lib/node_modules");
   const dataDir = join(root, "data");
   const name = "@intloom-fixture/selection";
-  const slot = join(modules, name);
   const work = join(root, "work");
   mkdirSync(work, { recursive: true });
   const versions = {};
@@ -223,7 +222,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     const service = (await call(["kernel", "status"])).result;
     assert.equal(service.globalModulesDir, modules);
     assert.equal(service.supportsLoomUpgrade, true);
-    assert.equal(service.protocolVersion, "0.13");
+    assert.equal(service.protocolVersion, "0.14");
     function post(operation, input) {
       return fetch(
         `http://127.0.0.1:${service.port}/v${service.protocolVersion}/${operation}`,
@@ -254,6 +253,13 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       "thinkingHigh",
     ]);
     assert.equal(first.runId, undefined);
+    const installations = async () =>
+      (await call(["loom", "versions", name])).result;
+    const [initial] = await installations();
+    assert.equal(initial.default, true);
+    const slot = initial.directory;
+    assert.ok(slot.startsWith(`${dataDir}/packages/`));
+    assert.equal(existsSync(join(modules, name)), false);
     assert.equal(
       JSON.parse(readFileSync(join(slot, "package.json"))).version,
       "1.0.0",
@@ -318,7 +324,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       ),
       ["first", "second", null],
     );
-    // Hold the first worker import while another client replaces its source package.
+    // Hold the first worker import while a second version is installed and selected.
     pauseImport = true;
     const pinned = await post("startRun", {
       loom: firstSelection.loom,
@@ -334,20 +340,43 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       secondRun = await call(["run", `${name}@2.0.0`], 0, {
         npm_config_prefix: otherPrefix,
       });
+      assert.equal((await inspect()).loom.version, "1.0.0");
+      assert.equal(
+        (await call(["loom", "use", `${name}@2.0.0`])).result.default,
+        true,
+      );
     } finally {
       heldImport?.end();
     }
     assert.equal((await outcome(accepted.runId)).value, "1.0.0");
     assert.equal((await outcome(secondRun.runId)).value, "2.0.0");
     assert.equal(existsSync(otherPrefix), false);
-    assert.match((await submit(firstSelection)).message, /has changed/);
+    assert.deepEqual(
+      (await installations()).map(({ version, default: isDefault }) => [
+        version,
+        isDefault,
+      ]),
+      [
+        ["2.0.0", true],
+        ["1.0.0", false],
+      ],
+    );
     assert.equal((await inspect()).loom.version, "2.0.0");
+    const original = await post("startRun", {
+      loom: firstSelection.loom,
+      input: {},
+    });
+    assert.equal(original.status, 200);
+    const originalRun = await original.json();
+    assert.equal((await outcome(originalRun.runId)).value, "1.0.0");
     await save({ thinkingHigh: local.thinkingHigh }, "--loom", name);
     assert.deepEqual((await inspect()).workDir, { source: "required" });
     await call(["run", name], 1);
     assert.equal((await call(["run", `${name}@9.0.0`], 1)).runId, undefined);
     const back = await call(["run", `${name}@1.0.0`]);
     assert.equal((await outcome(back.runId)).value, "1.0.0");
+    assert.equal((await inspect()).loom.version, "2.0.0");
+    await call(["loom", "use", `${name}@1.0.0`]);
     assert.equal(
       JSON.parse(readFileSync(join(slot, "package.json"))).version,
       "1.0.0",
@@ -385,6 +414,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     const replacement = await post("acquireLoom", { name, version: "2.0.0" });
     assert.equal(replacement.status, 200);
     assert.equal((await replacement.json()).loom.version, "2.0.0");
+    await call(["loom", "remove", `${name}@1.1.0`]);
     await call(["answer", waiting.questionId, "/true"]);
     assert.deepEqual((await outcome(code.runId)).value, {
       actual: "1.1.0",
@@ -445,7 +475,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     );
 
     const beforeFailure = (await inspect()).loom;
-    assert.equal(beforeFailure.version, "1.0.0");
+    assert.equal(beforeFailure.version, "2.0.0");
     for (latest of ["4.0.0", "5.0.0"]) {
       assert.equal((await call(upgrade, 1)).error.type, "load");
       assert.deepEqual((await inspect()).loom, beforeFailure);
@@ -469,10 +499,9 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       (await outcome(unresolvable.runId, 1)).status.reason,
       "failed",
     );
-    assert.equal(
-      JSON.parse(readFileSync(join(slot, "package.json"))).version,
-      "3.0.0",
-    );
+    assert.deepEqual((await inspect()).loom, beforeFailure);
+    const selected = (await call(["loom", "use", `${name}@3.0.0`])).result;
+    assert.equal(selected.version, "3.0.0");
     assert.deepEqual((await call(upgrade)).result, {
       name,
       status: "current",
@@ -480,13 +509,13 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       version: "3.0.0",
     });
     requests.length = 0;
-    renameSync(slot, `${slot}-broken`);
-    symlinkSync(`${slot}-absent`, slot);
+    renameSync(selected.directory, `${selected.directory}-broken`);
+    symlinkSync(`${selected.directory}-absent`, selected.directory);
     await call(["run", name], 1);
     assert.deepEqual(requests, []);
     for (const [oldName, previousVersion] of [
-      ["@intloom/hello-loom", "0.0.0"],
-      ["@intloom/meeting-notes", "1.0.1"],
+      ["@fixture/legacy-greeting", "3.0.0"],
+      ["legacy-agenda", "1.0.1"],
     ]) {
       const old = join(modules, oldName);
       mkdirSync(old, { recursive: true });
@@ -561,12 +590,21 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
         (await call(["loom", "info", oldName])).result.loom.version,
         pkg.version,
       );
+      assert.deepEqual(
+        JSON.parse(readFileSync(join(old, "package.json"))),
+        oldMeta,
+      );
+      assert.equal(
+        (await call(["loom", "versions", oldName])).result[0].importedFrom,
+        modules,
+      );
       requests.length = 0;
     }
     assert.deepEqual(
       (await call(["runs"])).result.entries.map((r) => r.runId).sort(),
       [
         firstRun.runId,
+        originalRun.runId,
         accepted.runId,
         unresolvable.runId,
         reused.runId,
@@ -587,5 +625,5 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       registry.close();
     }
   }
-  return "Installed CLI package acquisition: actual npm prefix, bare-name reuse, exact upgrades/downgrades, stale and broken bindings, effective model and work directory sources passed.";
+  return "Installed CLI package acquisition: independent versions, default changes, pinned execution after removal, legacy npm imports, broken bindings, effective model and work directory sources passed.";
 }

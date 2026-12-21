@@ -7,15 +7,19 @@ export function entryAssertions(
   entry: ResolvedReference,
   agent: ResolvedReference | undefined,
   fromEntryInput: ResolvedReference | undefined,
+  migrations: Readonly<Record<string, ResolvedReference>>,
 ) {
   const sourceImport = (ref: ResolvedReference) =>
     JSON.stringify(relative(scratch, ref.source).replaceAll("\\", "/"));
   const lines = [`import type * as SDK from ${JSON.stringify(sdk)};`];
-  const assertionFields = new Map<number, string>();
-  function addAssertion(field: string, ...statements: string[]) {
+  const assertionFields = new Map<number, string[]>();
+  function addAssertion(field: string | string[], ...statements: string[]) {
     for (const statement of statements) {
       lines.push(statement);
-      assertionFields.set(lines.length, field);
+      assertionFields.set(
+        lines.length,
+        typeof field === "string" ? [field] : field,
+      );
     }
   }
   addAssertion(
@@ -41,6 +45,14 @@ export function entryAssertions(
       "agent",
       `import * as agentModule from ${sourceImport(agent)};`,
       `const mainAgent: SDK.AgentDefinition | {kind: "entry"; exec: SDK.AgentDefinition} = agentModule[${JSON.stringify(agent.export)}]; void mainAgent;`,
+    );
+  for (const [index, [version, reference]] of Object.entries(
+    migrations,
+  ).entries())
+    addAssertion(
+      ["migrations", version],
+      `import * as m${index} from ${sourceImport(reference)};`,
+      `const step${index}: SDK.MigrationDefinition = m${index}[${JSON.stringify(reference.export)}]; void step${index};`,
     );
   return { source: lines.join("\n"), assertionFields };
 }

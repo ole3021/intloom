@@ -1,4 +1,5 @@
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { requiresFormat2 } from "@intloom/loom-sdk/framework";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import type { CompilerIssue } from "./contracts.ts";
 import { inspect, type Inspection } from "./components/inspect.ts";
@@ -90,6 +91,7 @@ export async function analyzeSource(
     entry,
     agent,
     fromEntryInput,
+    migrations: project.migrations,
   });
   for (const item of inspected.diagnostics)
     diagnostics.push(
@@ -99,6 +101,21 @@ export async function analyzeSource(
     );
   if (!inspected.entryKind || !inspected.definition || diagnostics.length)
     return { issues: diagnostics };
+  if (
+    project.manifest.schemaVersion === "0.6" &&
+    requiresFormat2(inspected.definition)
+  )
+    return {
+      issues: [
+        {
+          code: "UNSUPPORTED_SCHEMA_FEATURE",
+          file: "loom.yaml",
+          path: ["schemaVersion"],
+          message:
+            "Workflow ask Steps and the Agent askUser tool require schemaVersion 0.7",
+        },
+      ],
+    };
   if (inspected.inputSchemaOwner) {
     await publicTypes.checkInputSchema(inspected.inputSchemaOwner);
     if (diagnostics.length) return { issues: diagnostics };

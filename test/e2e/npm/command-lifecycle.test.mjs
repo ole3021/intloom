@@ -120,41 +120,31 @@ test("installed command CLI lifecycle", async (t) => {
   );
 
   await t.test(
-    "npm directory permission errors identify the active root and safe recovery",
+    "installation permission errors identify the managed package directory and cache",
     {
       skip: process.getuid() === 0,
     },
     (t) => {
-      const prefix = join(scratch, "read-only-prefix");
-      const modules = join(prefix, "lib/node_modules");
-      const extra = { npm_config_prefix: prefix, npm_config_offline: "true" };
+      const extra = { npm_config_offline: "true" };
       const { dataDir, call } = instance(t, "npm 权限", extra);
-      mkdirSync(modules, { recursive: true });
-      chmodSync(modules, 0o555);
+      const packages = join(dataDir, "packages");
+      mkdirSync(packages, { recursive: true });
+      chmodSync(packages, 0o555);
       try {
         const args = ["run", "@fixture/absent"];
         const { error } = call(args, 1);
         assert.equal(error.type, "load");
         assert.equal(error.details.reason, "npm-permission");
         assert.equal(error.details.code, "EACCES");
-        assert.equal(error.details.globalModulesDir, modules);
+        assert.equal(error.details.packagesDir, packages);
         const terminal = raw([...args, "--data-dir", dataDir], { env: extra });
         assert.equal(terminal.status, 1);
-        assert.ok(terminal.stderr.includes(modules));
-        assert.ok(
-          terminal.stderr.includes(
-            `intloom kernel stop --data-dir '${dataDir}'`,
-          ),
-        );
-        assert.match(terminal.stderr, /npm_config_prefix/);
-        assert.ok(
-          raw(["kernel", "status", "--data-dir", dataDir]).stdout.includes(
-            modules,
-          ),
-        );
+        assert.ok(terminal.stderr.includes(packages));
+        assert.match(terminal.stderr, /npm config get cache/);
+        assert.doesNotMatch(terminal.stderr, /npm_config_prefix|kernel stop/);
         assert.deepEqual(call(["runs"]).result.entries, []);
       } finally {
-        chmodSync(modules, 0o755);
+        chmodSync(packages, 0o755);
       }
     },
   );
@@ -208,6 +198,11 @@ test("installed command CLI lifecycle", async (t) => {
         "build",
         "loom list",
         "loom info",
+        "loom install",
+        "loom versions",
+        "loom use",
+        "loom migrate",
+        "loom remove",
         "loom upgrade",
         "run",
         "receipt",
@@ -217,6 +212,8 @@ test("installed command CLI lifecycle", async (t) => {
         "history",
         "result",
         "cancel",
+        "pause",
+        "abandon",
         "resume",
         "config show",
         "config set",
@@ -235,6 +232,7 @@ test("installed command CLI lifecycle", async (t) => {
         "kernel start",
         "kernel stop",
         "kernel restart",
+        "kernel upgrade",
       ];
       const help = raw(["--help"]);
       assert.equal(help.status, 0);
@@ -321,6 +319,10 @@ test("installed command CLI lifecycle", async (t) => {
         ["loom", "upgrade", "./missing", "--json"],
         ["loom", "upgrade", "example@latest", "--json"],
         ["loom", "upgrade", "example", "--project", ".", "--json"],
+        ["loom", "use", "example", "--json"],
+        ["loom", "remove", "example", "--json"],
+        ["kernel", "upgrade", "--confirm", "--wait", "--json"],
+        ["abandon", unknown, "--json"],
         ["resume", unknown, "--clear-effort", "--effort", "low", "--json"],
         ["history", unknown, "--entry", "1", "--exe", unknown, "--json"],
         ["kernel", "status", "--force", "--json"],
@@ -360,6 +362,13 @@ test("installed command CLI lifecycle", async (t) => {
           assert.ok(result.stderr);
         }
       }
+      assert.equal(
+        json(
+          ["loom", "install", "example@latest", "--data-dir", noData, "--json"],
+          2,
+        ).error.code,
+        "INPUT_ERROR",
+      );
       for (const [extra, input] of [
         [["--input-file", "-"], Buffer.from([0xff])],
         [["--input", "{"], undefined],
@@ -527,7 +536,7 @@ test("installed command CLI lifecycle", async (t) => {
         "--global-modules-dir",
         modules,
       ]).result;
-      assert.equal(first.protocolVersion, "0.13");
+      assert.equal(first.protocolVersion, "0.14");
       assert.equal(
         call(["kernel", "start"]).result.instanceId,
         first.instanceId,
@@ -1013,7 +1022,7 @@ test("installed command CLI lifecycle", async (t) => {
         assert.equal(call(["resume", runId], 1).error.type, "load");
         assert.deepEqual(call(["history", runId]).result.entries, entries);
         const replacement = call(["kernel", "status"]).result;
-        assert.equal(replacement.protocolVersion, "0.13");
+        assert.equal(replacement.protocolVersion, "0.14");
         const oldStop = spawnSync(
           process.execPath,
           [
@@ -1023,7 +1032,7 @@ test("installed command CLI lifecycle", async (t) => {
           { cwd: runtime, env, encoding: "utf8" },
         );
         assert.equal(oldStop.status, 1);
-        assert.match(oldStop.stdout, /protocol 0\.10/);
+        assert.match(oldStop.stdout, /protocol 0\.14/);
         assert.equal(
           call(["kernel", "status"]).result.instanceId,
           replacement.instanceId,

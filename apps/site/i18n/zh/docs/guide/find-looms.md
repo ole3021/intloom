@@ -15,11 +15,11 @@
 确认已[安装 Intloom](/zh/docs/guide/install) 后，在终端运行：
 
 ```sh
-npm install -g @intloom/meeting-notes
+intloom loom install @intloom/meeting-notes
 intloom loom list
 ```
 
-找到 `@intloom/meeting-notes`，确认它可以使用。若列表中没有这个包，请在本地服务运行时执行 `intloom kernel status --json`，对照 `result.globalModulesDir` 和 `npm root -g` 显示的目录。如果没看到这项设置，或两处路径不同，请[检查服务在哪个目录查找 Loom](/zh/docs/cli/commands/kernel#modules)。
+找到 `@intloom/meeting-notes`，确认它可以使用。如果之前已经通过 npm 全局安装，请用 `intloom loom install @intloom/meeting-notes --from-global` 导入，沿用原数据和设置。若导入时找不到这个包，请[检查全局目录](/zh/docs/cli/commands/kernel#modules)。
 
 打开工作台，按 `n`，输入 `Meeting Notes` 搜索。按 `↓` 进入列表，选中 Meeting Notes，按 `Tab` 查看详情。准备使用时，按 `Enter` 打开启动表单，再[配置模型](/zh/docs/guide/models)。
 
@@ -35,13 +35,13 @@ intloom ./meeting-notes
 
 ## 什么时候会更换版本？ {#updates}
 
-工作台会使用你已安装的版本。如果 `intloom help loom` 列出了 `upgrade`，可以用下面的命令更新全局安装的 Meeting Notes 并检查使用要求，无需启动任务：
+工作台通常使用默认版本。可以用下面的命令更新 Meeting Notes 并检查使用要求，无需启动任务：
 
 ```sh
 intloom loom upgrade @intloom/meeting-notes
 intloom loom info @intloom/meeting-notes
 ```
 
-[升级命令](/zh/docs/cli/commands/loom#upgrade)只在 npm 的 `latest` 指向更高版本时安装。再次运行前，请检查更新后的使用要求。如果帮助中只列出 `list` 和 `info`，请[更新 CLI](/zh/docs/guide/install#update) 或按作者的安装说明更新。
+[升级命令](/zh/docs/cli/commands/loom#upgrade)会检查 npm 的 `latest` 版本。请先阅读作者的说明，更新可能迁移共享数据，导致旧版本无法再运行。如果缺少这条命令，请[更新 CLI](/zh/docs/guide/install#update)。
 
-用 [run](/zh/docs/cli/commands/run#target) 指定确切版本也可能更换已安装的版本，包括换回旧版。
+用 [run](/zh/docs/cli/commands/run#target) 指定确切版本不会改变默认值。用 `intloom loom versions` 查看已安装的版本，用 `intloom loom use NAME@VERSION` 选择默认版本。

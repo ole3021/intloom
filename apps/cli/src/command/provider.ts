@@ -146,7 +146,11 @@ function inspect(modelsOnly: boolean) {
       instance: string,
     ) {
       return perform(this.process, "provider", flags, async (signal) => {
-        const client = await clientFor(flags, signal);
+        const client = await clientFor(
+          flags,
+          signal,
+          flags.refresh ? "auto" : "read",
+        );
         const info = await lookup(
           client,
           type,
@@ -430,7 +434,7 @@ export const provider = buildRouteMap({
       parameters: { flags: common, positional: template },
       func(this: CommandContext, flags: Common, type?: string) {
         return perform(this.process, "provider", flags, async (signal) => {
-          const client = await clientFor(flags, signal);
+          const client = await clientFor(flags, signal, "read");
           const catalog = await client.call("providerCatalog", {}, signal);
           if (type) {
             const entry = catalog.providers[type];
@@ -449,7 +453,7 @@ export const provider = buildRouteMap({
       parameters: { flags: common, positional: template },
       func(this: CommandContext, flags: Common, type?: string) {
         return perform(this.process, "provider", flags, async (signal) => {
-          const client = await clientFor(flags, signal);
+          const client = await clientFor(flags, signal, "read");
           const entries = await client.call("listProviders", { type }, signal);
           return report(flags, "provider", entries, () =>
             entries.length ? entries.map(summary) : m.providerEmpty,

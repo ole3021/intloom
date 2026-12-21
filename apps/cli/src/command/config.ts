@@ -102,7 +102,11 @@ function settings(io: StricliProcess, flags: Config) {
     }
     const effort = flags.effort ? await savedEffort(flags.effort) : undefined;
     const target = flags.loom && (await readSelection(flags.loom, flags));
-    const client = await clientFor(flags, signal);
+    const client = await clientFor(
+      flags,
+      signal,
+      flags.change || replacement ? "auto" : "read",
+    );
     const selected = target
       ? await client.call("loadLoom", target, signal)
       : undefined;

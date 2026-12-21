@@ -62,7 +62,7 @@ export function scopeForLoom(loom: LoomBinding): SettingsScope {
     return { scope: "project", projectDir: loom.projectDir };
   return loom.source === "installed"
     ? { scope: "global" }
-    : { scope: "loom", loom };
+    : settingsScopeSchema.parse({ scope: "loom", loom });
 }
 
 export type ResolvedModel =
@@ -83,15 +83,16 @@ export async function resolveSettings(
   host: ModelSettings = {},
   execute?: readonly RecordedModelPurpose[],
   deferEffort = false,
+  recorded?: EffectiveModels,
 ) {
-  const global = await settings.getGlobalSettings();
+  const global = recorded ? {} : await settings.getGlobalSettings();
   let local: LoomSettings = {};
-  if (scope.scope === "project")
+  if (!recorded && scope.scope === "project")
     local = await settings.getProjectSettings(scope.projectDir);
-  if (scope.scope === "loom")
+  if (!recorded && scope.scope === "loom")
     local = await settings.getLoomSettings(scope.loom);
   const models: ExecutionModels = {};
-  const effectiveModels: EffectiveModels = {};
+  const effectiveModels: EffectiveModels = { ...recorded };
   const resolveModel = providers.createModelResolver(execute !== undefined);
   const winning = new Map<
     ReturnType<typeof canonicalPurpose>,
@@ -104,7 +105,7 @@ export async function resolveSettings(
   for (const [source, layer] of [
     ["global", global],
     [scope.scope, local],
-    ["host", host],
+    ["host", recorded ? {} : host],
   ] as const) {
     for (const purpose of modelSettingsSchema.keyof().options) {
       const model = layer[purpose];

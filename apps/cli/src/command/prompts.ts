@@ -8,7 +8,7 @@ export function canPrompt({ json }: { json: boolean }) {
 export class PromptCancelled extends Error {}
 
 export async function loadPrompts(
-  command: "run" | "answer",
+  command: "run" | "answer" | "kernel upgrade" | "abandon",
   signal: AbortSignal,
 ) {
   if (process.env.TERM === "dumb")

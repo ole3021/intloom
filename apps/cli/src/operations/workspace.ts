@@ -1,4 +1,5 @@
 import { commandLine } from "./quote.ts";
+import { location } from "./location.ts";
 import { execFile } from "node:child_process";
 import { resolve, join } from "node:path";
 import { stat } from "node:fs/promises";
@@ -16,6 +17,7 @@ import {
   authorizeProvider,
   observeRunHistory,
   probeKernel,
+  type AcquireKernelOptions,
   type KernelClient,
 } from "@intloom/kernel/client";
 import {
@@ -40,6 +42,10 @@ export type Row = RunSummary & {
     "interruption" | "workflow" | "questions" | "phase" | "status"
   >;
 };
+export interface RunList {
+  entries: readonly Row[];
+  issues: readonly string[];
+}
 export interface RunView {
   state: RunState;
   history: readonly HistorySummary[];
@@ -87,15 +93,29 @@ export interface WorkspaceApi {
   listRuns(
     text?: string,
     signal?: AbortSignal,
-    progress?: (rows: readonly Row[]) => void,
-  ): Promise<readonly Row[]>;
+    progress?: (rows: RunList) => void,
+  ): Promise<RunList>;
   listLooms(projectDir?: string): Reply<"listLooms">;
+  listInstallations(): Reply<"listInstallations">;
+  installLoom(
+    input: KernelOperations["installLoom"]["input"],
+  ): Reply<"installLoom">;
+  setDefaultVersion(
+    input: KernelOperations["useLoom"]["input"],
+  ): Reply<"useLoom">;
+  removeLoom(
+    input: KernelOperations["removeLoom"]["input"],
+  ): Reply<"removeLoom">;
+  upgradeLoom(name: string): Reply<"upgradeLoom">;
+  migrateLoom(loom: Loaded["loom"]): Reply<"migrateLoom">;
   loadLoom(selection: LoomSelection): Promise<Loaded>;
   startRun(loaded: Loaded, request: RunRequest): Reply<"startRun">;
   watch(runId: string, signal: AbortSignal): AsyncIterable<RunView>;
   question(questionId: string): Reply<"question">;
   answer(questionId: string, answer: AskSubmission): Reply<"answer">;
   cancel(runId: string): Reply<"cancel">;
+  pause(runId: string): Reply<"pause">;
+  abandon(runId: string): Reply<"abandonResume">;
   previewResume(
     input: KernelOperations["previewResume"]["input"],
   ): Reply<"previewResume">;
@@ -150,9 +170,14 @@ async function pages(
   client: KernelClient,
   filter: KernelOperations["runs"]["input"],
   signal?: AbortSignal,
-  progress?: (rows: readonly Row[]) => void,
+  progress?: (rows: RunList) => void,
 ) {
   const rows = new Map<string, Row>();
+  const issues = new Set<string>();
+  const snapshot = (): RunList => ({
+    entries: [...rows.values()],
+    issues: [...issues],
+  });
   let lastProgress = -Infinity;
   let cursor: string | undefined;
   do {
@@ -166,6 +191,7 @@ async function pages(
       signal,
     );
     const open = page.entries.filter((row) => row.status.kind === "open");
+    for (const issue of page.issues ?? []) issues.add(issue.runId);
     for (const row of page.entries) rows.set(row.runId, row);
     if (!filter.active && open.length) {
       const entries = open.values();
@@ -208,11 +234,11 @@ async function pages(
     }
     cursor = page.nextCursor;
     if (cursor && progress && performance.now() - lastProgress >= 150) {
-      progress([...rows.values()]);
+      progress(snapshot());
       lastProgress = performance.now();
     }
   } while (cursor);
-  return [...rows.values()];
+  return snapshot();
 }
 
 export function workspaceApi(
@@ -287,7 +313,7 @@ export function workspaceApi(
     if (!client) return { active: [] };
     return {
       info: client.info,
-      active: await pages(client, { active: true }, signal),
+      active: (await pages(client, { active: true }, signal)).entries,
       ...(confirmationRequired && { confirmationRequired }),
     };
   }
@@ -315,6 +341,12 @@ export function workspaceApi(
     },
     listLooms: (projectDir) =>
       read((c) => c.call("listLooms", projectDir ? { projectDir } : {})),
+    listInstallations: () => read((c) => c.call("listInstallations", {})),
+    installLoom: (input) => write((c) => c.call("installLoom", input)),
+    setDefaultVersion: (input) => write((c) => c.call("useLoom", input)),
+    removeLoom: (input) => write((c) => c.call("removeLoom", input)),
+    upgradeLoom: (name) => write((c) => c.call("upgradeLoom", { name })),
+    migrateLoom: (loom) => write((c) => c.call("migrateLoom", { loom })),
     loadLoom: (selection) => read((c) => c.call("loadLoom", selection)),
     async startRun(
       { loom },
@@ -343,6 +375,9 @@ export function workspaceApi(
     async cancel(runId) {
       return write((c) => c.call("cancel", { runId }));
     },
+    pause: (runId) => write((c) => c.call("pause", { runId })),
+    abandon: (runId) =>
+      write((c) => c.call("abandonResume", { runId, confirmed: true })),
     async answer(questionId, answer) {
       return write((c) => c.call("answer", { questionId, answer }));
     },
@@ -369,7 +404,7 @@ export function workspaceApi(
           throw new ServiceError("changed");
         if (previous) {
           if (force && !instanceId) throw new ServiceError("changed");
-          const result = await stopKernel(previous, force, signal);
+          const result = await stopKernel(previous.info, force, signal);
           if (result.status === "confirmation-required")
             return status(previous, true, signal);
           current = undefined;
@@ -410,17 +445,21 @@ export async function prepareWorkspace(options: {
   dataDir?: string;
   target?: string;
   runId?: string;
+  confirmUpgrade?: AcquireKernelOptions["confirmUpgrade"];
 }): Promise<WorkspaceOptions> {
-  const { target, runId, dataDir } = options;
+  const { target, runId, dataDir, confirmUpgrade } = options;
   const selection = target
     ? await loomTarget(target, process.cwd()).catch((error) => {
         if (error instanceof InputError) throw new Error(common.target);
         throw error;
       })
     : undefined;
-  if (selection && "version" in selection && selection.version)
-    throw new Error(common.installed);
-  const api = workspaceApi(await acquireKernel(dataDir ? { dataDir } : {}));
+  const api = workspaceApi(
+    await acquireKernel({
+      ...location({ dataDir }),
+      ...(confirmUpgrade && { confirmUpgrade }),
+    }),
+  );
   if (runId) return { api, initialRunId: runId };
   if (!selection) return { api };
   if ("directory" in selection) {

@@ -11,8 +11,8 @@ import {
 export function recovery({ compact, t, svg }: Drawing) {
   const title = t("Settling an interrupted Run", "中断后的任务收尾与续跑");
   const description = t(
-    "The result remains not-ready until the service confirms the old processes have stopped. Kernel checks for cancellation, recorded completion or unfinished work. Only an explicit resume of an eligible Workflow retries a step.",
-    "如果无法确认旧进程已停止，结果仍为 not-ready。确认后，Kernel 核对取消请求、已记录的交付和未完成的工作。只有明确请求续跑且 Workflow 符合条件时，才会重试步骤。",
+    "After a crash, the result remains not-ready until the service confirms the old processes have stopped. Kernel checks for cancellation, recorded completion or unfinished work. An explicit resume can retry a failed Workflow step.",
+    "服务崩溃后，如果无法确认旧进程已停止，结果仍为 not-ready。确认后，Kernel 核对取消请求、已记录的交付和未完成的工作。明确请求续跑可重试符合条件的失败步骤。",
   );
   const interrupted = t("Interrupted Run", "任务中断");
   const stopped = t("Processes stopped?", "旧进程已停止？");
@@ -33,7 +33,7 @@ export function recovery({ compact, t, svg }: Drawing) {
   const resume = t("Explicit resume", "明确请求续跑");
   const eligible = t("Eligible Workflow only", "仅限符合条件的 Workflow");
   const retry = t("Retry the step", "重新尝试该步骤");
-  const attempt = t("Same Run, new EXE", "原 Run，新的 EXE");
+  const attempt = t("Same Run, new attempt", "原 Run，新的尝试");
 
   if (compact) {
     return svg(

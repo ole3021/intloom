@@ -19,6 +19,10 @@ Compiler and Kernel use the same SDK readers to interpret selected exports. They
 
 The terminal workspace and command-line scripts are clients of a local Kernel service. One scheduling host owns a data directory at a time. The service can keep a Run active when a terminal closes. A later client using the same directory can open the Run by ID.
 
+`runtime.json` helps clients discover the service. The SQLite ownership record decides which host can schedule work. A local service runs from a verified copy of Kernel and its dependencies. Updating the CLI leaves that copy intact.
+
+The [upgrade plan](../cli/commands/kernel.md#upgrade) uses a separate control protocol. A candidate loads its code before the old host gives up ownership. Only then can the candidate open the database, apply system migrations and start scheduling. Clients cannot automatically switch to an older Kernel.
+
 Applications can also use `openKernel()` to host Kernel directly. The application then owns the host's lifetime and must close it. Closing an embedded host cancels active work. Both paths share the operation contracts. Studio doesn't yet provide a Run interface.
 
 ## Process Boundaries {#processes}

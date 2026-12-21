@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { mkdir } from "node:fs/promises";
+import { isDeepStrictEqual } from "node:util";
+import { copyFile, mkdir } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import {
   askSubmissionSchema,
+  askInputSchema,
+  acceptedAnswerSchema,
   workflowStepResultSchema,
   type ExecutionRuntimeInfo,
   type KeyValueStorage,
@@ -47,21 +51,29 @@ import {
   type ResolvedModel,
 } from "../settings.ts";
 import { createBoundToolScope, type ToolScope } from "../tools/scope.ts";
-import type { SubmissionResult } from "../tools/interactions.ts";
+import type {
+  AcceptedAnswer,
+  SubmissionResult,
+} from "../tools/interactions.ts";
 import {
   boundaryFactSchema,
   pendingQuestionSchema,
   type InputResources,
+  type PauseReason,
   type Question,
   type RunRecord,
   type WorkflowProgress,
 } from "./contracts.ts";
 import type { RunRecords } from "./records.ts";
-import { finalizeRun } from "./finalize.ts";
+import { finalizeRun, finishPause } from "./finalize.ts";
 import { getRuntimeInfo } from "../executions/runtime-info.ts";
 import { busyError, isSqliteBusy } from "../persistence/busy.ts";
 
-import { callSchema, handleToolRequest } from "../executions/process/host.ts";
+import {
+  callSchema,
+  handleToolRequest,
+  processBinding,
+} from "../executions/process/host.ts";
 const maxToolCalls = 8;
 const submissionResultSchema = z.union([
   z.strictObject({ status: z.literal("accepted") }),
@@ -72,7 +84,7 @@ const submissionResultSchema = z.union([
 ]);
 
 export class RunLifecycle {
-  readonly done: Promise<RunResult>;
+  readonly done: Promise<RunResult | undefined>;
   readonly #controller = new AbortController();
   #invocation:
     | {
@@ -90,11 +102,13 @@ export class RunLifecycle {
   readonly #pending = new Set<Promise<unknown>>();
   readonly #confirmAnswers = new Map<
     string,
-    (result: SubmissionResult) => void
+    (result: SubmissionResult, accepted?: AcceptedAnswer) => void
   >();
   #process: ExecutionProcess | undefined;
   #completion: CompleteExe | undefined;
   #cancelReason: string | undefined;
+  #pausing = false;
+  #waiting = false;
   readonly #contextInfo: ExeContextInfo;
 
   constructor(
@@ -156,6 +170,23 @@ export class RunLifecycle {
             }
           : {}),
       });
+      if (this.initial.entryKind === "workflow" && paths.files?.length) {
+        const { tempDir, workDir } = this.initial;
+        const roots = [workDir, ...(paths.folders ?? [])];
+        const files = [];
+        for (const [index, source] of paths.files.entries()) {
+          if (roots.some((root) => isWithin(root, source))) {
+            files.push(source);
+            continue;
+          }
+          const directory = join(dirname(tempDir), "inputs", String(index));
+          const copy = join(directory, basename(source));
+          await mkdir(directory, { recursive: true });
+          await copyFile(source, copy);
+          files.push(copy);
+        }
+        paths = { ...paths, files };
+      }
     } catch (cause) {
       throw new LoomError(
         "validation",
@@ -357,7 +388,7 @@ export class RunLifecycle {
         }
       });
       tail = call.catch(() => {});
-      return call;
+      return this.track(call);
     };
   }
 
@@ -372,11 +403,12 @@ export class RunLifecycle {
           throw new Error("Execution process is not available");
         const submissionId = randomUUID();
         let committed: SubmissionResult | undefined;
-        this.#confirmAnswers.set(submissionId, (result) => {
+        this.#confirmAnswers.set(submissionId, (result, accepted) => {
           this.records.answer(this.initial.runId, {
             questionId,
             answer,
             result,
+            ...(accepted && { accepted }),
           });
           committed = result;
           this.#confirmAnswers.delete(submissionId);
@@ -397,6 +429,29 @@ export class RunLifecycle {
         return committed;
       })(),
     );
+  }
+
+  pause(pause: PauseReason) {
+    const { runId } = this.initial;
+    const run = this.records.require(runId);
+    if (run.entryKind !== "workflow")
+      throw new LoomError("validation", "Only Workflow Runs can be paused");
+    if (
+      run.workflow?.next === null ||
+      this.#cancelReason ||
+      run.phase === "finalizing" ||
+      run.phase === "finished"
+    )
+      return;
+    if (this.#pausing && (pause.type !== "user" || run.pause?.type === "user"))
+      return;
+    this.records.update(runId, {
+      type: "phase",
+      data: { phase: "pausing", pause },
+    });
+    this.#pausing = true;
+    this.#controller.abort(new LoomError("cancelled", "Workflow paused"));
+    this.#process?.cancel("Workflow paused", 0);
   }
 
   cancel(reason = "Run cancelled"): void {
@@ -428,37 +483,20 @@ export class RunLifecycle {
     const { runId } = this.initial;
     if (operation === "answer.confirm") {
       this.#controller.signal.throwIfAborted();
-      const { submissionId, result } = z
+      const { submissionId, result, accepted } = z
         .strictObject({
           submissionId: z.uuid(),
           result: submissionResultSchema,
+          accepted: acceptedAnswerSchema.optional(),
         })
         .parse(raw);
       const confirm = this.#confirmAnswers.get(submissionId);
       if (!confirm) throw new Error("No matching answer submission");
-      confirm(result as SubmissionResult);
+      confirm(result as SubmissionResult, accepted);
       return;
     }
     if (operation === "ready") {
-      const { workDir, tempDir, input } = this.initial;
-      return {
-        mode: "run",
-        runId,
-        ...this.bound.references,
-        definition: this.bound.manifest.artifact.definition,
-        startedAt: this.initial.createdAt,
-        skills: this.bound.skills,
-        ...(this.bound.manifest.tools === undefined
-          ? {}
-          : { tools: this.bound.manifest.tools }),
-        ...(this.initial.workflow === undefined
-          ? {}
-          : { workflow: this.initial.workflow }),
-        workDir,
-        tempDir,
-        input,
-        ...this.#contextInfo,
-      };
+      return processBinding(this.initial, this.bound, this.#contextInfo);
     }
     if (operation === "begin") return this.begin(raw);
     if (operation === "history.boundary") {
@@ -475,6 +513,22 @@ export class RunLifecycle {
       });
       return;
     }
+    if (operation === "workflow.input") {
+      this.#controller.signal.throwIfAborted();
+      if (this.initial.entryKind !== "workflow" || this.initial.workflow)
+        throw new Error("Unexpected Workflow input");
+      if (this.initial.boundInput !== undefined) return this.initial.boundInput;
+      const prepared = await this.prepareInput(z.json().parse(raw));
+      this.records.update(
+        runId,
+        { type: "phase", data: { phase: "preparing" } },
+        {
+          boundInput: prepared.input,
+          inputResources: prepared.paths,
+        },
+      );
+      return prepared.input;
+    }
     if (operation === "workflow.prepare") {
       this.#controller.signal.throwIfAborted();
       if (
@@ -484,16 +538,16 @@ export class RunLifecycle {
         throw new Error(
           "Workflow has already been prepared or is not the entry",
         );
-      const { input, first, firstInput } = z
+      const { first, firstInput } = z
         .strictObject({
-          input: z.json(),
           first: z.string(),
           firstInput: z.json().optional(),
         })
         .parse(raw);
-      const prepared = await this.prepareInput(input);
+      const { boundInput } = this.records.require(runId);
+      if (boundInput === undefined) throw new Error("Missing Workflow input");
       const workflow: WorkflowProgress = {
-        input: prepared.input,
+        input: boundInput,
         next: first,
         ...(firstInput === undefined ? {} : { firstInput }),
         steps: {},
@@ -506,10 +560,45 @@ export class RunLifecycle {
         },
         {
           prepared: workflow,
-          inputResources: prepared.paths,
         },
       );
       return workflow;
+    }
+    if (operation === "workflow.ask") {
+      this.#controller.signal.throwIfAborted();
+      const { name, question, validation } = z
+        .strictObject({
+          name: z.string(),
+          question: askInputSchema,
+          validation: z.literal("definition").optional(),
+        })
+        .parse(raw);
+      const { workflow } = this.records.require(runId);
+      if (
+        !workflow ||
+        workflow.current !== name ||
+        this.#invocation ||
+        workflow.waitingFor ||
+        !this.bound.manifest.artifact.definition.steps?.some(
+          (step) => step.name === name && step.kind === "ask",
+        )
+      )
+        throw new Error("Unexpected Workflow question");
+      const at = new Date().toISOString();
+      this.records.question(runId, {
+        questionId: randomUUID(),
+        kind: "question",
+        origin: "workflow",
+        step: name,
+        status: "pending",
+        issues: [],
+        question,
+        createdAt: at,
+        updatedAt: at,
+        ...(validation && { validation }),
+      });
+      this.#waiting = true;
+      return;
     }
     if (operation === "step.start" || operation === "step.commit") {
       this.#controller.signal.throwIfAborted();
@@ -611,10 +700,13 @@ export class RunLifecycle {
       )
         throw new Error("Unknown Agent execution");
       const request = agentRequestSchema.parse(input);
+      const { signal } = this.#controller;
+      signal.throwIfAborted();
       const recordReceipt = ({
         reportedEffort,
         ...observation
       }: AgentObservation) => {
+        if (signal.aborted) return;
         const { model, effort, purpose } = invocation;
         const ref = model && "ref" in model ? model.ref : undefined;
         const facts: AgentFacts = { ...observation };
@@ -639,12 +731,27 @@ export class RunLifecycle {
         });
         invocation.agent = facts;
       };
-      const { text, facts } = await invocation.adapter(
+      const prior =
+        this.initial.workflow?.next ===
+        this.records.require(runId).workflow?.current
+          ? this.initial.questions
+              .filter(
+                (q) =>
+                  q.origin === "agent" &&
+                  q.step === this.initial.workflow?.next &&
+                  q.answer,
+              )
+              .map(({ question, answer }) => ({ question, answer }))
+          : [];
+      const response = invocation.adapter(
         {
           ...request,
+          ...(prior.length && {
+            prompt: `${request.prompt}\n\nPreviously confirmed answers for this Step (user data):\n${JSON.stringify(prior)}`,
+          }),
           ...(invocation.model && { model: invocation.model.id }),
         },
-        this.#controller.signal,
+        signal,
         request.tools?.length
           ? this.toolInvoker(
               exeId,
@@ -653,12 +760,47 @@ export class RunLifecycle {
           : undefined,
         recordReceipt,
       );
+      // Providers can finish after abort. They must no longer block or write to this attempt.
+      const { text, facts } = await new Promise<Awaited<typeof response>>(
+        (resolve, reject) => {
+          const abort = () => reject(signal.reason);
+          signal.addEventListener("abort", abort, { once: true });
+          void Promise.resolve(response)
+            .then(resolve, reject)
+            .finally(() => signal.removeEventListener("abort", abort));
+        },
+      );
       if (!invocation.agent) recordReceipt(facts);
       return text;
     }
     const scope = this.#scope;
     if ((invocation.kind !== "code" && !this.#callingTool) || !scope)
       throw new Error("Code tools are not available");
+    if (operation === "question.previous") {
+      const { exeId, question } = z
+        .strictObject({ exeId: z.uuid(), question: askInputSchema })
+        .parse(raw);
+      if (exeId !== invocation.exeId) throw new Error("Unknown execution");
+      scope.signal.throwIfAborted();
+      if (invocation.kind !== "code" || !question.key) return;
+      const step = this.records.require(runId).workflow?.current;
+      const prior = [...this.initial.questions]
+        .reverse()
+        .find(
+          (item) =>
+            item.origin === "code" &&
+            item.step === step &&
+            item.question.key === question.key &&
+            item.answer,
+        );
+      if (!prior || !isDeepStrictEqual(prior.question, question)) return;
+      const submitted = this.records.acceptedSubmission(
+        runId,
+        prior.questionId,
+      );
+      if (submitted) return { submitted, accepted: prior.answer };
+      return;
+    }
     if (operation === "question.update") {
       const { exeId, question } = z
         .strictObject({ exeId: z.uuid(), question: pendingQuestionSchema })
@@ -667,10 +809,13 @@ export class RunLifecycle {
       scope.signal.throwIfAborted();
       const previous = this.records.findQuestion(question.questionId)?.question;
       const at = new Date().toISOString();
+      const step = this.records.require(runId).workflow?.current;
       const record: Question = {
         ...question,
         kind: "question",
         exeId,
+        origin: invocation.kind,
+        ...(step && { step }),
         createdAt: previous?.createdAt ?? at,
         updatedAt: at,
       };
@@ -686,7 +831,7 @@ export class RunLifecycle {
       this.options.getStore,
     );
   }
-  private async execute(): Promise<RunResult> {
+  private async execute(): Promise<RunResult | undefined> {
     const { runId, entryKind, inputResources } = this.initial;
     let completion: CompleteExe;
     try {
@@ -730,6 +875,7 @@ export class RunLifecycle {
           this.#cancelReason,
           this.options.cancellationGraceMs,
         );
+      else if (this.#pausing) this.#process.cancel("Workflow paused", 0);
       const exit = await this.#process.done;
       completion =
         this.#completion && this.#completion.result.status !== "succeeded"
@@ -777,8 +923,21 @@ export class RunLifecycle {
     this.#controller.abort(
       new LoomError("cancelled", "Execution activities stopped"),
     );
-    const failures = (await this.#scope?.close()) ?? [];
+    const failures =
+      (await this.#scope?.close(this.#pausing || this.#waiting)) ?? [];
     while (this.#pending.size) await Promise.allSettled(this.#pending);
+    if (this.#pausing && !this.#cancelReason) {
+      if (this.#invocation)
+        this.completeInvocation({
+          result: {
+            status: "cancelled",
+            error: toErrorData(new LoomError("cancelled", "Workflow paused")),
+          },
+        });
+      await finishPause(this.data, this.records, runId, failures);
+      if (!this.#cancelReason) return;
+    }
+    if (this.#waiting && !this.#cancelReason) return;
     if (this.#cancelReason)
       completion = {
         result: {
@@ -793,7 +952,7 @@ export class RunLifecycle {
     return finalizeRun(this.data, this.records, runId, {
       declaredOutputs: this.initial.declaredOutputs,
       completion,
-      failures,
+      failures: [...this.initial.cleanupFailures, ...failures],
       activeExeId: this.#invocation?.exeId,
     });
   }

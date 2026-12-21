@@ -31,6 +31,8 @@ export default code({
 
 ## Data Lifetime {#scope}
 
+Managed versions of a standalone Loom share one Loom Store. An import preserves the global installation's data identity. When existing values need conversion, declare [shared Store migrations](../loom-authoring/references/package.md#shared-store-migrations). Kernel applies them to a copy and retains the previous version. Historical results and per-Run data stay unchanged.
+
 Run data survives finalization and is available on continuation. A fresh Run starts with a separate Run store. Loom scope shares data across Runs of the same source; a project is part of that identity. Rebuilding the same local Loom at the same canonical path retains its store. A different local location or an npm installation has separate data.
 
 Neither store is a temporary directory or a credential vault. Keep transient files in [tempDir](context.md#info) and use [fs.save](fs.md#save) for deliverables. The CLI has no command to clear all data for a single Loom.

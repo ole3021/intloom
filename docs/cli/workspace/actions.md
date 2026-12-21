@@ -2,6 +2,10 @@
 
 Open run details and check the ID and status. The bottom line shows available actions. If you're editing an answer, leave the editor and return to the main content first.
 
+## Pause a Workflow: p {#pause}
+
+Press `p` and confirm with `y` to stop the current attempt while keeping the Workflow open. The service waits for the worker and managed commands to stop. A paused Workflow keeps its Run ID and working material across restarts. Resume it before answering a dedicated question step.
+
 ## Stop This Run: x {#cancel}
 
 During preparation or execution, press `x` to request cancellation. Check the prompt and press `y` to confirm, or use `Enter` or `Esc` to dismiss it. Wait for cleanup, then press `o` and `f` to check the outcome and files already written.
@@ -10,13 +14,17 @@ To step away temporarily, press `Esc` to return to the list. Use the individual 
 
 ## Continue the Original Run: r {#resume}
 
-Some failed or interrupted multi-step runs offer `r`. Review the step to retry and the notices. As needed:
+Paused Workflows, saved answers awaiting continuation and some failed or interrupted tasks offer `r`. Review the step and notices. As needed:
 
 - Press `e` to name environment variables you need to supply again.
 - If an effort preview is available, press `f` to review, adjust, or clear retained temporary choices.
 - Confirm with `y`, then check progress in History.
 
-The local service checks that the earlier work has stopped and verifies the copy of the Loom saved for this run, the original working directory, and the current model settings. If the records already establish the outcome, the service can finish the run without repeating a step. Before retrying, check for files or charges the unfinished step may already have produced.
+The service verifies the original build, work directory, inputs and model access. A paused Workflow retains its model references. A retry may repeat file writes, shared data changes, charges or external requests. Check what the unfinished step already did.
+
+## Give Up a Failed Workflow: b {#abandon}
+
+Press `b` and review the warning. Confirming with `y` permanently gives up continuation and keeps the recorded result and history. This can allow a shared Store migration to proceed.
 
 ## Create a Run from an Earlier Record: n {#again}
 

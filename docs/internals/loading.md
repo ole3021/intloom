@@ -21,6 +21,12 @@ The package name and version identify the release. Rebuilding modified source at
 
 Kernel verifies and retains the selected build with its runtime dependencies. A later continuation needs that retained installation. A new build at the same real local path can still share the Loom's [business storage](../reference/storage.md#scope) without changing the code of an earlier Run.
 
+## Which Data Does a Version Use? {#versions}
+
+Managed versions share settings and a Loom Store. Importing a global npm installation preserves its original data identity. Running an exact version leaves the default unchanged. A project's dependency and data choices stay separate.
+
+Kernel compares the Store's applied migrations with the release's ordered list. An earlier Run that can still resume blocks conversion. Once those Runs are resolved, Kernel converts and validates a copy, then commits the new Store and default together. If validation fails, the original data remains active. See [migration requirements](../reference/storage.md#scope).
+
 ## What the Preview Can Tell You {#preview}
 
 Meeting Notes advertises text or a single file, plus `default` and `reasoning` model purposes. The workspace can prepare controls from those hints without running a business callback. An executable refinement, such as consistency between a review verdict and its issue list, is evaluated during execution.

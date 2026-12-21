@@ -17,6 +17,8 @@ The package exposes exactly two npm paths: the root `.` for the selected module 
 
 ## Compiled References {#references}
 
+With `schemaVersion: "0.7"`, `migrations` maps package versions to compiled module and export references. Workflow questions and opt-in Agent questions appear in the definition. Compiler checks the modules without running a migration.
+
 `package.name` and `package.version` identify the npm package. `name` is the display name. `entry` gives `module`, `export`, and `kind` (`code`, `agent`, or `workflow`). `inputSchema` and `fromEntryInput` refer to exports when present. A bare Workflow schema can select the `inputSchema` property.
 
 `skills` records paths and metadata. Optional `tools.entry` and `tools.steps` supply parameter projections. The manifest carries no live model connection, credentials, Run records, or dynamically saved file paths.
@@ -25,7 +27,7 @@ The package exposes exactly two npm paths: the root `.` for the selected module 
 
 | Field under `artifact` | Contract |
 | --- | --- |
-| `formatVersion` | Number `1`, independent of `schemaVersion: "0.6"` |
+| `formatVersion` | Number `1` for `schemaVersion: "0.6"`, `2` for `schemaVersion: "0.7"` |
 | `files` | Sorted, unique `{ path, sha256 }` entries, including `package.json` and excluding `loom.json` |
 | `buildId` | SHA-256 of the normalized manifest including the inventory, excluding the ID itself |
 | `definition.input` | `kind` of `default` or `custom`, optional `schema` hint and `display` information |

@@ -62,6 +62,42 @@ export async function finalizeInterrupted(
   });
 }
 
+export async function finishPause(
+  data: KernelData,
+  records: RunRecords,
+  runId: string,
+  failures: readonly CleanupFailure[] = [],
+) {
+  if (records.processStatus(runId) !== "stopped")
+    throw new LoomError(
+      "execution",
+      "Cannot verify that the previous Workflow processes have stopped",
+      {
+        details: { runId },
+      },
+    );
+  await closeAttempt(
+    data,
+    records,
+    runId,
+    {
+      status: "cancelled",
+      error: toErrorData(new LoomError("cancelled", "Workflow paused")),
+    },
+    true,
+  );
+  const run = records.require(runId);
+  if (run.phase !== "pausing" || !run.pause) return;
+  records.update(
+    runId,
+    {
+      type: "phase",
+      data: { phase: "paused", pause: run.pause },
+    },
+    { cleanupFailures: [...run.cleanupFailures, ...failures] },
+  );
+}
+
 export async function finalizeRun(
   data: KernelData,
   records: RunRecords,
@@ -78,8 +114,8 @@ export async function finalizeRun(
     activeExeId?: string | undefined;
   },
 ): Promise<RunResult> {
-  const cleanupFailures = [...failures];
   const run = records.require(runId);
+  const cleanupFailures = [...failures];
   const { result: conclusion, value: rawValue } = completion;
   records.update(
     runId,
@@ -110,6 +146,43 @@ export async function finalizeRun(
           ),
         }
       : conclusion;
+  await closeAttempt(data, records, runId, execution, false);
+  const workflow = run.workflow;
+  const terminal =
+    workflow?.next === null && workflow.previous !== undefined
+      ? workflow.steps[workflow.previous]
+      : undefined;
+  const value =
+    run.entryKind === "code"
+      ? rawValue
+      : run.entryKind === "agent"
+        ? conclusion.status === "succeeded" && rawValue !== undefined
+          ? { data: rawValue }
+          : undefined
+        : terminal?.data !== undefined
+          ? { data: terminal.data }
+          : terminal?.error !== undefined
+            ? { error: terminal.error }
+            : undefined;
+  const result = {
+    ...(await collectOutputs(run, declaredOutputs, execution, data.dataDir)),
+    ...(value === undefined ? {} : { value }),
+  };
+  records.update(
+    runId,
+    { type: "finished", data: result },
+    { cleanupFailures },
+  );
+  return result;
+}
+
+async function closeAttempt(
+  data: KernelData,
+  records: RunRecords,
+  runId: string,
+  execution: ExeResult,
+  pausing: boolean,
+) {
   let cursor: string | undefined;
   do {
     const page = await data.listExes({
@@ -138,7 +211,9 @@ export async function finalizeRun(
     }
     cursor = page.nextCursor;
   } while (cursor);
-  for (const question of records.require(runId).questions) {
+  const run = records.require(runId);
+  for (const question of run.questions) {
+    if (pausing && question.origin === "workflow") continue;
     if (question.status === "pending" || question.status === "deferred")
       records.question(runId, {
         ...question,
@@ -147,32 +222,10 @@ export async function finalizeRun(
       });
   }
   const workflow = run.workflow;
-  if (workflow?.current && execution.status !== "succeeded")
+  if (
+    workflow?.current &&
+    execution.status !== "succeeded" &&
+    !(pausing && workflow.waitingFor)
+  )
     records.stopCurrentStep(runId, execution);
-  const terminal =
-    workflow?.next === null && workflow.previous !== undefined
-      ? workflow.steps[workflow.previous]
-      : undefined;
-  const value =
-    run.entryKind === "code"
-      ? rawValue
-      : run.entryKind === "agent"
-        ? conclusion.status === "succeeded" && rawValue !== undefined
-          ? { data: rawValue }
-          : undefined
-        : terminal?.data !== undefined
-          ? { data: terminal.data }
-          : terminal?.error !== undefined
-            ? { error: terminal.error }
-            : undefined;
-  const result = {
-    ...(await collectOutputs(run, declaredOutputs, execution, data.dataDir)),
-    ...(value === undefined ? {} : { value }),
-  };
-  records.update(
-    runId,
-    { type: "finished", data: result },
-    { cleanupFailures },
-  );
-  return result;
 }

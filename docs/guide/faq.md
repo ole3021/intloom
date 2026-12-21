@@ -30,7 +30,7 @@ Press `o` to read the Loom's response. Hello Loom returns text. Meeting Notes ca
 
 ## What If an Update Causes a Version Mismatch? {#version}
 
-If the local service version is incompatible, check ongoing tasks with the CLI that matches the older service. Let them finish, stop that service, and back up your data before using the new version. Keep older versions away from upgraded data directories.
+Check `intloom kernel status` and `intloom kernel upgrade --plan` with the new CLI. Use `intloom kernel upgrade --wait` to let active tasks finish. If your client is older than the service, update the client. Keep older versions away from upgraded data directories.
 
 If the message suggests `intloom loom upgrade`, verify the package name and source, then run the suggested command. For example, `intloom loom upgrade @intloom/hello-loom` updates a recognized older installation without starting a task. Check it with `intloom loom info @intloom/hello-loom`. For other errors, check the author's compatibility notes and share a redacted diagnostic if needed.
 
