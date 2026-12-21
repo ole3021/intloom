@@ -40,6 +40,14 @@ type AgentStepInput<Options, In> = In extends z.ZodType
     ? Awaited<R>
     : never;
 
+// Check keys after inference: an `exec?: never` here also removes contextual
+// typing from inline code({ fn }) calls in the component overload.
+type ExtraAskKeys<Options> =
+  | Exclude<keyof Options, "ask" | "output" | "next">
+  | (Options extends { output: infer Out }
+      ? Exclude<keyof Out, "transform">
+      : never);
+
 export class WorkflowBuilder<
   Input,
   S extends Schema,
@@ -56,6 +64,7 @@ export class WorkflowBuilder<
 
   step<
     const Name extends string,
+    const Options extends object,
     const Q extends AskRequest,
     const Next extends Routes = Record<never, never>,
     const Result = never,
@@ -68,7 +77,6 @@ export class WorkflowBuilder<
             this: void,
             step: WorkflowView<Input, Steps>,
           ) => (Q & AskInput) | Promise<Q & AskInput>);
-      readonly exec?: never;
       readonly output?: {
         readonly transform: ((
           this: void,
@@ -79,7 +87,8 @@ export class WorkflowBuilder<
           ValidRoutes<NoInfer<Result>, Next>;
       };
       readonly next?: Next;
-    },
+    } & Options &
+      (ExtraAskKeys<Options> extends never ? unknown : never),
   ): WorkflowBuilder<
     Input,
     S,
