@@ -47,6 +47,7 @@ export type {
 export type {
   StartRunInput,
   RunSummary,
+  RunPage,
   RunHit,
   RunPhase,
   PauseReason,

@@ -11,6 +11,7 @@ import {
 import type { openRuntime } from "./runtime.ts";
 import { locateRunFile } from "./runs/outputs.ts";
 import { runHistoryEntry } from "./runs/history/view.ts";
+import { historyDetail } from "./protocol/history.ts";
 import { environmentSchema } from "./runs/contracts.ts";
 
 const resumeSelection = z.strictObject({
@@ -108,9 +109,17 @@ export function applicationOperations(
       const selector = historyDetailSchema.parse(input);
       if ("historyId" in selector) {
         const entry = await kernel.getHistoryEntry(selector.historyId);
-        return entry?.runId === selector.runId
-          ? { status: "found", entry: runHistoryEntry(entry) }
-          : { status: "not-found" };
+        if (entry?.runId !== selector.runId) return { status: "not-found" };
+        const detail = runHistoryEntry(entry);
+        if (!historyDetail.safeParse(detail).success)
+          throw new LoomError(
+            "load",
+            "This History entry has an unsupported format",
+            {
+              details: { ...selector, reason: "unsupported-record" },
+            },
+          );
+        return { status: "found", entry: detail };
       }
       const execution = await kernel.getExe(selector.exeId);
       return execution?.mode === "run" && execution.runId === selector.runId

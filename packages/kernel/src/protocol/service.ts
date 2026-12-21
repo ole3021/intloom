@@ -26,7 +26,7 @@ import type { Page } from "../persistence/pagination.ts";
 import type {
   Question,
   RunQuery,
-  RunSummary,
+  RunPage,
   StartRunInput,
 } from "../runs/contracts.ts";
 import type {
@@ -111,7 +111,7 @@ export interface KernelOperations {
     Missing | ({ status: "found" } & Page<HistorySummary>)
   >;
   historyDetail: Call<HistoryDetailInput, HistoryDetailRead>;
-  runs: Call<RunQuery & { active?: boolean }, Page<RunSummary>>;
+  runs: Call<RunQuery & { active?: boolean }, RunPage>;
   question: Call<
     { questionId: string },
     Missing | ({ status: "found"; question: Question } & RunId)

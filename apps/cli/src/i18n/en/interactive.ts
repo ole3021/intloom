@@ -25,6 +25,7 @@ export const interactive = {
   preparing: "Preparing",
   pausing: "Pausing",
   paused: "Paused",
+  unsupportedRecord: "This record has an unsupported format.",
   finished: "Finished",
   failed: "Failed",
   ended: "Ended",

@@ -3,8 +3,8 @@ import {
   askSubmissionSchema,
   definitionKindSchema,
   loomManifestSchema,
-  packageIdentitySchema,
 } from "@intloom/loom-sdk/framework";
+import { recordedPackageSchema } from "../installations/contracts.ts";
 import { z } from "zod";
 import { errorType } from "../errors.ts";
 import {
@@ -49,7 +49,7 @@ export const execution = z.strictObject({
   ...exeFields,
   mode: z.literal("run"),
   runId: id,
-  package: packageIdentitySchema,
+  package: recordedPackageSchema,
   input: z.json().optional(),
   parentId: id.optional(),
   metadata: exeMetadataSchema.optional(),
@@ -95,6 +95,7 @@ const warning = {
 };
 const outcome = { status: conclusion, errorType: errorType.optional() };
 export const history = z.discriminatedUnion("type", [
+  z.strictObject({ ...link, type: z.literal("unavailable") }),
   z.strictObject({
     ...link,
     type: z.literal("created"),

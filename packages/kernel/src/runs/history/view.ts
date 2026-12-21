@@ -15,6 +15,7 @@ import type {
   AuthorizationRequest,
 } from "../contracts.ts";
 import type { AskSubmission } from "@intloom/loom-sdk/framework";
+import { history } from "../../protocol/history.ts";
 
 export interface HistoryPageOptions extends PageOptions {
   /** Limit the first page to facts included in this Run state snapshot. */
@@ -137,6 +138,7 @@ export function runHistoryEntry(entry: HistoryEntry): RunHistoryEntry {
 }
 
 type HistoryFact =
+  | { type: "unavailable" }
   | {
       type: "tool-call";
       exeId: string;
@@ -316,13 +318,19 @@ function fact(detail: HistoryEntry): HistoryFact {
 
 export function historySummary(detail: HistoryEntry): HistorySummary {
   const { historyId, runId, at, attempt, continuation, exeId } = detail;
-  return {
-    historyId,
-    ...(exeId && { exeId }),
-    runId,
-    at,
-    ...(attempt !== undefined && { attempt }),
-    ...(continuation && { continuation }),
-    ...fact(detail),
-  };
+  try {
+    const entry = {
+      historyId,
+      ...(exeId && { exeId }),
+      runId,
+      at,
+      ...(attempt !== undefined && { attempt }),
+      ...(continuation && { continuation }),
+      ...fact(detail),
+    };
+    if (history.safeParse(entry).success) return entry;
+  } catch {
+    // A legacy fact may be missing a field used by the current projection.
+  }
+  return { historyId, runId, at, type: "unavailable" };
 }

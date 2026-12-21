@@ -62,7 +62,7 @@ export function scopeForLoom(loom: LoomBinding): SettingsScope {
     return { scope: "project", projectDir: loom.projectDir };
   return loom.source === "installed"
     ? { scope: "global" }
-    : { scope: "loom", loom };
+    : settingsScopeSchema.parse({ scope: "loom", loom });
 }
 
 export type ResolvedModel =

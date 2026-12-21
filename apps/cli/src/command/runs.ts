@@ -112,11 +112,14 @@ const runs = buildCommand({
           ...(phase ? ["--phase", phase] : []),
           ...(status ? ["--status", status] : []),
         ];
-        if (!page.entries.length)
+        if (!page.entries.length && !page.issues?.length)
           return `${m.emptyRuns}  ${filters.join(" ") || m.all}${cursor ? `  ${m.lastPage}` : ""}`;
         const rows: Line[] = [
           `${m.runCount({ count: page.entries.length })}${filters.length ? `  ${filters.join(" ")}` : ""}`,
           ...runListText(page.entries),
+          ...(page.issues ?? []).map(
+            (issue) => `${issue.runId}  ${m.unsupportedRecord}`,
+          ),
         ];
         if (page.nextCursor)
           rows.push(

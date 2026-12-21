@@ -21,7 +21,7 @@ import type { LoomBinding } from "./installations/contracts.ts";
 import { records } from "./executions/records.ts";
 import { openBoundStore } from "./store/sqlite.ts";
 import { runRecords, type RunRecords } from "./runs/records.ts";
-import type { RunRecord, RunSummary, RunQuery } from "./runs/contracts.ts";
+import type { RunRecord, RunPage, RunQuery } from "./runs/contracts.ts";
 import { runStateStream } from "./runs/state/stream.ts";
 import {
   getHistoryEntry,
@@ -62,7 +62,7 @@ export interface KernelData {
     runId: string,
     options: SubscribeRunStateOptions,
   ): AsyncIterableIterator<RunStateEvent>;
-  listRuns(options?: RunQuery): Promise<Page<RunSummary>>;
+  listRuns(options?: RunQuery): Promise<RunPage>;
   close(): Promise<void>;
 }
 

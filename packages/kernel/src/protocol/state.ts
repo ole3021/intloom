@@ -4,10 +4,7 @@ import {
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import { agentFactsSchema, exeResultSchema } from "../executions/contracts.ts";
-import {
-  localLoomBindingSchema,
-  npmLoomBindingSchema,
-} from "../installations/contracts.ts";
+import { recordedLoomSchema } from "../installations/contracts.ts";
 import {
   pauseReasonSchema,
   pendingQuestionSchema,
@@ -62,11 +59,7 @@ export const runIdentity = {
   createdAt: text,
   displayName: z.string().optional(),
   entryKind: definitionKindSchema,
-  loom: z.union([
-    localLoomBindingSchema,
-    npmLoomBindingSchema,
-    localLoomBindingSchema.extend({ source: z.literal("installed") }),
-  ]),
+  loom: recordedLoomSchema,
 };
 const hit = z.discriminatedUnion("source", [
   z.strictObject({

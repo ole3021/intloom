@@ -8,7 +8,6 @@ import {
   type LoomArtifact,
   type LoomPermission,
   type LoomUsage,
-  type PackageIdentity,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import type { LoomErrorData } from "../errors.ts";
@@ -53,15 +52,31 @@ export const npmLoomBindingSchema = z.discriminatedUnion("source", [
 ]);
 export type NpmLoomBinding = z.infer<typeof npmLoomBindingSchema>;
 
-export type LoomBinding =
-  | LocalLoomBinding
-  | NpmLoomBinding
-  // Historical Runs retain the source and directory recorded when they started.
-  | (PackageIdentity & {
-      readonly source: "installed";
-      readonly directory: string;
-      readonly schemaVersion: LocalLoomBinding["schemaVersion"];
-    });
+// History describes the package that ran, including versions no longer executable.
+export const recordedPackageSchema = z.strictObject({
+  name: z.string().min(1),
+  version: z.string().min(1),
+});
+const recordedBinding = recordedPackageSchema.extend({
+  schemaVersion: z.string().min(1),
+  directory: absolutePathSchema,
+  installationId: z.string().min(1).optional(),
+  buildId: z.string().min(1).optional(),
+});
+export const recordedLoomSchema = z.discriminatedUnion("source", [
+  recordedBinding.extend({ source: z.literal("installed") }),
+  recordedBinding.extend({ source: z.literal("local-build") }),
+  recordedBinding.extend({
+    source: z.literal("npm-project"),
+    projectDir: absolutePathSchema,
+  }),
+  recordedBinding.extend({
+    source: z.literal("npm-global"),
+    globalModulesDir: absolutePathSchema,
+    projectDir: absolutePathSchema.optional(),
+  }),
+]);
+export type LoomBinding = z.infer<typeof recordedLoomSchema>;
 
 export const listLoomsSchema = z.strictObject({
   projectDir: z.string().min(1).optional(),

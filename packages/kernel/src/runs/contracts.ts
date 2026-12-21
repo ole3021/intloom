@@ -12,6 +12,7 @@ import {
 import { z } from "zod";
 import {
   pageOptionsSchema,
+  type Page,
   type PageOptions,
 } from "../persistence/pagination.ts";
 import type { CleanupFailure } from "../tools/fs.ts";
@@ -230,6 +231,13 @@ export interface RunSummary
   readonly status: RunStatus;
   readonly conclusion?: ExeResult["status"];
   readonly hits?: readonly RunHit[];
+}
+export const runReadIssueSchema = z.strictObject({
+  runId: runIdSchema,
+  reason: z.literal("unsupported-record"),
+});
+export interface RunPage extends Page<RunSummary> {
+  readonly issues?: readonly z.infer<typeof runReadIssueSchema>[];
 }
 export const runQuerySchema = pageOptionsSchema.extend({
   order: z.enum(["asc", "desc"]).default("asc"),

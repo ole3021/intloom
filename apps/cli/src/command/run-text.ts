@@ -261,6 +261,8 @@ function summary(entry: HistorySummary) {
       return `Run  ${historyStatus[entry.status]}`;
     case "interrupted":
       return `${m.interruption}  ${phaseLabels[entry.phase]}`;
+    case "unavailable":
+      return m.unsupportedRecord;
     case "agent-receipt":
       return receiptText(entry);
     case "model-warning":

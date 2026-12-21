@@ -26,6 +26,7 @@ import {
   workDirectoryChoiceSchema,
 } from "./settings.ts";
 import { question, submission, summary, snapshot, update } from "./state.ts";
+import { runReadIssueSchema } from "../runs/contracts.ts";
 
 const id = z.uuid();
 const text = z.string().min(1);
@@ -125,6 +126,7 @@ const schemas = {
   ]),
   runs: z.strictObject({
     entries: summary.array(),
+    issues: runReadIssueSchema.array().optional(),
     nextCursor: text.optional(),
   }),
   question: z.union([

@@ -93,6 +93,8 @@ export function fact(item: HistorySummary) {
     case "phase":
     case "interrupted":
       return [t[item.phase]];
+    case "unavailable":
+      return [t.unsupportedRecord];
     case "finished":
       return [item.status, item.errorType];
     case "created":
