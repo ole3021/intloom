@@ -49,7 +49,7 @@ For a new diagram, register its article and drawing in `diagrams/generate.ts` an
 Run the browser suite separately. It rebuilds the site and starts a local preview for the tests. Install Playwright’s Chromium once, or set `CHROMIUM_EXECUTABLE_PATH` to a compatible browser executable and skip the first command.
 
 ```sh
-bun run --cwd apps/site playwright-core install chromium
+bun run --cwd apps/site playwright-core install --only-shell chromium
 bun run --cwd apps/site test:browser
 ```
 

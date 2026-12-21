@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parseDocument } from "yaml";
-import { checksFor } from "../../.github/scripts/ci-scope.mjs";
+import { checksFor, failedChecks } from "../../.github/scripts/ci-scope.mjs";
 import {
   assertMatchingCandidate,
   assertPrPlan,
@@ -68,6 +68,17 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
         /'Branch checks' \|\| 'Merge checks'/,
       );
       assert.equal(workflow.jobs.checks.if, "always()");
+      assert.equal(
+        workflow.jobs.checks.steps.at(-1).run,
+        "node .github/scripts/ci-scope.mjs --check",
+      );
+      for (const job of Object.values(workflow.jobs))
+        assert.ok(job["timeout-minutes"] > 0, job.name);
+      const diagnostics = workflow.jobs.site.steps.find(
+        (step) => step.with?.name === "browser-diagnostics",
+      );
+      assert.equal(diagnostics.if, "failure()");
+      assert.notEqual(diagnostics.with.path, site.with.path);
       assert.deepEqual(
         workflow.jobs.checks.needs.sort(),
         Object.keys(workflow.jobs)
@@ -321,4 +332,38 @@ test("check scope isolates website changes and runs regression on product and sh
     ...product,
     "site",
   ]);
+});
+
+test("a failed, skipped, cancelled or missing required job blocks the merge", () => {
+  const product = ["verify", "library-consumers", "npm-consumers", "rehearse"];
+  for (const [files, mode, required] of [
+    [[], "pr", []],
+    [["docs/README.md"], "branch", ["branch"]],
+    [["apps/site/package.json"], "main", ["site"]],
+    [["scripts/build.mjs"], "pr", product],
+    [["bun.lock"], "pr", [...product, "site"]],
+    [["bun.lock"], "main", ["main-candidate", ...product, "site"]],
+    [["bun.lock"], "reuse", ["main-candidate", "site"]],
+    [["scripts/build.mjs"], "reuse", ["main-candidate"]],
+  ]) {
+    const main = mode === "main" || mode === "reuse";
+    const jobs = Object.fromEntries(
+      required.map((job) => [job, { result: "success" }]),
+    );
+    jobs.scope = {
+      result: "success",
+      outputs: { jobs: JSON.stringify(checksFor(files, mode === "branch")) },
+    };
+    if (mode === "reuse") jobs["main-candidate"].outputs = { verified: "true" };
+    assert.deepEqual(failedChecks(jobs, main), [], `${mode} ${files}`);
+    for (const job of ["scope", ...required]) {
+      for (const result of ["skipped", "failure", "cancelled", undefined]) {
+        const changed = { ...jobs, [job]: result && { ...jobs[job], result } };
+        assert.ok(
+          failedChecks(changed, main).includes(job),
+          `${mode} ${files}: ${job} ${result}`,
+        );
+      }
+    }
+  }
 });

@@ -10,6 +10,7 @@ import {
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { verifyCliExamples } from "./cli-examples.mjs";
+import { pollTimeouts } from "./poll.mjs";
 
 export async function verifyCliRuns({
   cli,
@@ -32,7 +33,7 @@ export async function verifyCliRuns({
     NODE_OPTIONS: `--import=${new URL("./offline-fetch.mjs", import.meta.url).href}`,
   };
   const records = [];
-  function invoke(args, { input } = {}) {
+  function invoke(args, { input, timeout = 30_000 } = {}) {
     const completed = spawnSync(
       cli,
       [...args, "--data-dir", dataDir, "--json"],
@@ -40,7 +41,7 @@ export async function verifyCliRuns({
         cwd: runtime,
         env: baseEnv,
         encoding: "utf8",
-        timeout: 30_000,
+        timeout,
         ...(input === undefined ? {} : { input }),
       },
     );
@@ -55,14 +56,16 @@ export async function verifyCliRuns({
     return response.output;
   }
   function resultFor(runId, status = 0) {
-    const deadline = Date.now() + 30_000;
-    do {
-      const read = invoke(["result", runId]);
-      if (read.status === 3) continue;
+    for (const timeout of pollTimeouts(30_000)) {
+      const read = invoke(["result", runId], { timeout });
+      if (read.status === 3) {
+        assert.equal(read.output.result?.status, "not-ready");
+        continue;
+      }
       assert.equal(read.status, status, JSON.stringify(read.output));
       assert.equal(read.output.result.outcome.runId, runId);
       return read.output.result.outcome;
-    } while (Date.now() < deadline);
+    }
     assert.fail(`No Outcome for ${runId}`);
   }
   function configure(settings) {
@@ -329,10 +332,17 @@ export async function verifyCliRuns({
   );
   writeFileSync(join(directory, "permit-question"), "");
   let question;
-  const deadline = Date.now() + 15_000;
-  while (!question && Date.now() < deadline)
-    [question] = checked(["state", runId]).result.snapshot.state.questions;
-  assert.ok(question);
+  for (const timeout of pollTimeouts(15_000)) {
+    const { state } = checked(["state", runId], 0, { timeout }).result.snapshot;
+    [question] = state.questions;
+    if (question) break;
+    assert.notEqual(
+      state.status.kind,
+      "ended",
+      `Run ${runId} ended before asking`,
+    );
+  }
+  assert.ok(question, `No pending question for ${runId}`);
   const { questionId } = question;
   const invalidAnswer = checked(["answer", questionId, "true"], 2);
   assert.equal(invalidAnswer.error.code, "INPUT_ERROR");
@@ -418,6 +428,13 @@ export async function verifyCliRuns({
         await delay(20);
       assert.ok(existsSync(marker), stdout + stderr);
       commandPid = Number(readFileSync(marker, "utf8"));
+      assert.match(
+        stderr,
+        /Status: open/,
+        `Run ${runId} did not report open: ${stderr}`,
+      );
+      assert.equal(child.exitCode, null, stderr);
+      assert.equal(child.signalCode, null, stderr);
       child.kill("SIGINT");
       const exit = await closed;
       assert.deepEqual(exit, { code: 130, signal: null }, stdout + stderr);

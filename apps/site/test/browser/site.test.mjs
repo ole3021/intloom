@@ -39,6 +39,8 @@ async function newPage(t, options = {}) {
     baseURL: `http://127.0.0.1:${preview.port}`,
     ...options,
   });
+  page.setDefaultTimeout(5000);
+  page.setDefaultNavigationTimeout(15_000);
   const diagnostics = process.env.INTLOOM_BROWSER_DIAGNOSTICS;
   const start = performance.now();
   const network = [];
@@ -123,19 +125,27 @@ async function newPage(t, options = {}) {
   return { page, errors };
 }
 
-async function visit(t, route, width = 1280, reducedMotion = "reduce") {
+async function openSite(page, route) {
+  await page.goto(route);
+  // The shortcut appears when the header attaches its keyboard handlers.
+  await page
+    .locator(".rp-search-button__hotkey span:first-child:not(:empty)")
+    .waitFor({ state: "attached" });
+  await page.evaluate(() => document.fonts.ready);
+}
+
+async function visit(t, route, width = 1280, motion = "reduce") {
   const { page } = await newPage(t, {
     viewport: { width, height: 844 },
     hasTouch: width < 640,
     isMobile: width < 640,
-    reducedMotion,
+    reducedMotion: motion === "clock" ? "no-preference" : motion,
   });
-  page.setDefaultTimeout(5000);
-  await page.goto(route);
-  // The static markup is visible before keyboard handlers are attached.
-  await page.waitForFunction(
-    () => document.querySelector(".rp-search-button__hotkey span")?.textContent,
-  );
+  if (motion === "clock") {
+    await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+    await page.clock.pauseAt(new Date("2026-01-01T00:01:00Z"));
+  }
+  await openSite(page, route);
   return page;
 }
 
@@ -188,8 +198,15 @@ test("Chinese search opens translated documents with keyboard navigation", async
   assert.equal(await input.inputValue(), "runId");
   const options = page.getByRole("option");
   await options.nth(1).waitFor();
+  const selected = page.getByRole("option", { selected: true });
+  const first = await selected.getAttribute("id");
   await input.press("ArrowDown");
-  const href = await options.nth(1).getAttribute("href");
+  assert.notEqual(await selected.getAttribute("id"), first);
+  assert.equal(
+    await input.getAttribute("aria-activedescendant"),
+    await selected.getAttribute("id"),
+  );
+  const href = await selected.getAttribute("href");
   assert.match(href, /^\/zh\/(docs|packages|apps|examples)\//);
   await input.press("Enter");
   await page.waitForURL(href);
@@ -255,10 +272,7 @@ test("an unavailable index offers a retry without losing the query", async (t) =
     (route) => route.fulfill({ status: 404 }),
     { times: 1 },
   );
-  await page.goto("/zh/docs/");
-  await page.waitForFunction(
-    () => document.querySelector(".rp-search-button__hotkey span")?.textContent,
-  );
+  await openSite(page, "/zh/docs/");
   await page.locator(".rp-search-button").click();
   await page.getByRole("combobox").fill("输入昵称，启动任务");
   await page.getByText("无法加载搜索索引").waitFor();
@@ -556,7 +570,7 @@ test("the shared site frame stays centered and caps its width on ultrawide scree
       })) {
         const bounds = await page.locator(selector).boundingBox();
         assert.deepEqual(
-          [bounds?.x, bounds?.width],
+          [Math.round(bounds.x), Math.round(bounds.width)],
           [(width - frameWidth) / 2 + inset, frameWidth - 2 * inset],
           `${label}: ${selector}`,
         );
@@ -641,16 +655,21 @@ test("hero squares assemble and release immediately under reduced motion", async
       }
       return painted / (width * height);
     });
-  const idle = await coverage();
-  assert.ok(idle > 0.1 && idle < 0.13, `Idle canvas coverage: ${idle}`);
+  let idle;
+  await t.waitFor(async () => {
+    idle = await coverage();
+    assert.ok(idle > 0.1 && idle < 0.13, `Idle canvas coverage: ${idle}`);
+  });
   await page.locator(".hero").hover();
-  assert.ok((await coverage()) > idle * 2);
+  await t.waitFor(async () => assert.ok((await coverage()) > idle * 2));
   await page.locator(".site-brand").hover();
-  const released = await coverage();
-  assert.ok(
-    Math.abs(released - idle) < 0.001,
-    `Released canvas coverage: ${released}; idle canvas coverage: ${idle}`,
-  );
+  await t.waitFor(async () => {
+    const released = await coverage();
+    assert.ok(
+      Math.abs(released - idle) < 0.001,
+      `Released canvas coverage: ${released}; idle canvas coverage: ${idle}`,
+    );
+  });
 });
 
 test("only the verb moves, while the command and shared ending stay in place", async (t) => {
@@ -658,7 +677,7 @@ test("only the verb moves, while the command and shared ending stay in place", a
     ["en", "/"],
     ["zh", "/zh/"],
   ]) {
-    const page = await visit(t, path, 1022, "no-preference");
+    const page = await visit(t, path, 1022, "clock");
     const { verbs, firstLineRest, secondLine } = homeCopy[lang].subtitle;
     assert.deepEqual(await page.locator(".phrase").allTextContents(), verbs);
     assert.equal(
@@ -679,11 +698,10 @@ test("only the verb moves, while the command and shared ending stay in place", a
           }),
         );
     const before = await positions();
-    await page.waitForFunction(
-      (first) =>
-        document.querySelector(".phrase.active")?.textContent !== first,
-      verbs[0],
-    );
+    const active = page.locator(".phrase.active");
+    assert.equal(await active.textContent(), verbs[0]);
+    await page.clock.runFor(3100);
+    assert.equal(await active.textContent(), verbs[1]);
     assert.deepEqual(await positions(), before);
     assert.equal(await page.locator(".phrase-common").count(), 1);
     assert.doesNotMatch(await page.locator(".notice").innerText(), /\d+\.\d+/);
@@ -839,6 +857,10 @@ test("switching languages keeps the reading position even after scrolling away f
         });
       }, offset);
       const before = await anchor.boundingBox();
+      assert.ok(
+        Math.abs(before.y - offset) < 2,
+        `${selector} cannot reach ${offset}: ${before.y}`,
+      );
       // A locator click can scroll the sticky header's normal-flow box into view.
       const button = await page.locator(".language-switch").boundingBox();
       await page.mouse.click(
@@ -848,6 +870,7 @@ test("switching languages keeps the reading position even after scrolling away f
       await page.waitForURL(target);
       const lang = target.startsWith("/zh/") ? "zh" : "en";
       await page.locator(`html[lang=${lang}] #top[lang=${lang}]`).waitFor();
+      await stableScroll(page);
       const after = await anchor.boundingBox();
       assert.ok(
         Math.abs(before.y - after.y) < 2,
@@ -926,6 +949,7 @@ test("Studio presents an in-development splash without simulated app controls", 
       .waitFor();
     assert.equal(await panel.locator("button, a, dialog").count(), 0);
     assert.equal(await scene.getAttribute("aria-hidden"), "true");
+    await scene.locator("img").evaluate((img) => img.decode());
     assert.ok(
       await scene.locator("img").evaluate((img) => img.naturalWidth > 0),
     );
@@ -1066,6 +1090,15 @@ for (const width of [390, 1440]) {
   });
 }
 
+async function stableScroll(page) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(async () => {
+    const y = scrollY;
+    await new Promise(requestAnimationFrame);
+    return y === scrollY;
+  });
+}
+
 test("collapsing a long chapter keeps its title in view and the article in place", async (t) => {
   const page = await visit(t, "/docs/cli/dev/run#environment", 1440);
   const nav = page.locator(".rp-doc-layout__sidebar");
@@ -1074,6 +1107,7 @@ test("collapsing a long chapter keeps its title in view and the article in place
     name: "Loom Technical Reference",
   });
   await page.waitForFunction(() => scrollY > 0);
+  await stableScroll(page);
   const position = await page.evaluate(() => scrollY);
   await reference.click();
   await manual.click();
@@ -1087,6 +1121,7 @@ test("collapsing a long chapter keeps its title in view and the article in place
   await manual.click();
   const article = await nav.locator("[aria-current=page]").boundingBox();
   assert.ok(article.y + article.height <= pane.y + pane.height);
+  await stableScroll(page);
   assert.equal(await page.evaluate(() => scrollY), position);
 });
 
@@ -1243,13 +1278,17 @@ test("the whole CLI description switches modes by hover, click or keyboard", asy
 });
 
 test("the terminal can pause, continue and replay a meeting", async (t) => {
-  const page = await visit(t, "/zh/#cli", 1025, "no-preference");
+  const page = await visit(t, "/zh/#cli", 1025, "clock");
   const preview = homeCopy.zh.cliPreview;
   const cli = page.locator("#cli");
   const button = (name) =>
     cli.locator("figure").getByRole("button", { name, exact: true });
   const active = cli.locator("#cli-demo > div:not([inert])");
   const marker = active.locator('[data-current="true"] > [aria-hidden]');
+  await cli.locator("figure").scrollIntoViewIfNeeded();
+  await page.clock.fastForward(900);
+  await active.locator('[data-current="true"]').waitFor();
+  await page.clock.fastForward(900);
   await marker.waitFor();
   await button(preview.pause).click();
   assert.equal(await marker.textContent(), "▱");
@@ -1265,12 +1304,14 @@ test("the terminal can pause, continue and replay a meeting", async (t) => {
   });
   assert.deepEqual(motion, { paused: true, fades: true, transform: "none" });
   const before = await active.innerText();
-  await page.waitForTimeout(1100);
+  await page.clock.fastForward(1100);
   assert.equal(await active.innerText(), before);
   await button(preview.play).click();
-  await active
-    .getByText(preview.completed, { exact: true })
-    .waitFor({ timeout: 9000 });
+  for (let i = 0; i < preview.tasks.length; i++) {
+    await page.clock.fastForward(900);
+    await active.locator('[data-current][data-done="true"]').nth(i).waitFor();
+  }
+  await active.getByText(preview.completed, { exact: true }).waitFor();
   assert.deepEqual(
     await active
       .locator('[data-current][data-done="true"] > [aria-hidden]')

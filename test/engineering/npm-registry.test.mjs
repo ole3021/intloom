@@ -3,10 +3,22 @@ import { test } from "node:test";
 import timers from "node:timers/promises";
 import { lookupRegistry } from "../../.github/scripts/npm-registry.mjs";
 import { verifyPublished } from "../../.github/scripts/publish-npm.mjs";
+import { verificationTimeout } from "../../.github/scripts/verify-npm-install.mjs";
 
 const registry = "https://registry.example";
 const name = "@intloom/loom-sdk";
 const version = "0.4.0";
+
+test("each installation and smoke check uses only its remaining time", (t) => {
+  let now = 0;
+  t.mock.method(Date, "now", () => now);
+  assert.equal(verificationTimeout(), 180_000);
+  assert.equal(verificationTimeout(600_000), 180_000);
+  now = 599_970;
+  assert.equal(verificationTimeout(600_000), 30);
+  now = 600_000;
+  assert.throws(() => verificationTimeout(600_000), /deadline expired/);
+});
 
 function registryClock(t) {
   let elapsed = 0;
