@@ -3,7 +3,7 @@ import type { CommandContext } from "@stricli/core";
 import { buildCommand } from "@stricli/core";
 import { readJsonInput } from "../input.ts";
 import { environment, submitRun } from "../operations/submit.ts";
-import { loomTarget } from "../selection.ts";
+import { loomTarget, packageTarget } from "../selection.ts";
 import { type EffortFlags, effortOptions, runEffort } from "./effort.ts";
 import { clientFor } from "./client.ts";
 import { collectFields, completeFields, type ShortInput } from "./fields.ts";
@@ -117,7 +117,9 @@ export const run = buildCommand({
       const effort = await runEffort(flags);
       const selection = target
         ? await loomTarget(target, process.cwd())
-        : { name: await installedName(flags.package ?? "") };
+        : flags.project
+          ? { name: await installedName(flags.package ?? "") }
+          : await packageTarget(flags.package ?? "");
       if ("directory" in selection && flags.globalModulesDir)
         throw new UsageError((t) => t.npmOnly);
       const runEnv = environment(flags.env);
@@ -157,7 +159,11 @@ export const run = buildCommand({
       if (!flags.json && missingModels.length) {
         const scope = flags.project ? ["--project", flags.project] : [];
         const target =
-          loom.source === "local-build" ? loom.directory : loom.name;
+          loom.source === "local-build"
+            ? loom.directory
+            : "version" in selection && selection.version
+              ? `${loom.name}@${loom.version}`
+              : loom.name;
         return report(
           flags,
           "run",

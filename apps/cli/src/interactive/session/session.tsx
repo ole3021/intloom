@@ -2,7 +2,7 @@ import { common } from "../../i18n/common.ts";
 import { useEffect, useState } from "react";
 import { useTerminalDimensions } from "@opentui/react";
 import { readLoomOutcome } from "@intloom/loom-sdk";
-import type { Row } from "../../operations/workspace.ts";
+import type { Row, RunList } from "../../operations/workspace.ts";
 import {
   color,
   Field,
@@ -32,7 +32,7 @@ import { useRead } from "../read.ts";
 function rowColor(row: Row) {
   return inScope(row, "failed")
     ? color.failed
-    : matchingQuestions(row).length || row.state?.interruption
+    : matchingQuestions(row).length || row.state?.interruption || row.pause
       ? color.pending
       : color.muted;
 }
@@ -64,6 +64,7 @@ function Preview({
     matchingQuestions(selected)[0]?.question.question ??
     state?.interruption?.reason ??
     state?.workflow?.current ??
+    (selected.pause && state?.workflow?.next) ??
     summary ??
     error ??
     status(selected);
@@ -151,7 +152,11 @@ function Table({
             )}
             {width >= 86 && (
               <text width={14} fg={color.muted} wrapMode="none" truncate>
-                {row ? (row.state?.workflow?.current ?? row.entryKind) : t.step}
+                {row
+                  ? (row.state?.workflow?.current ??
+                    (row.pause && row.state?.workflow?.next) ??
+                    row.entryKind)
+                  : t.step}
               </text>
             )}
             {width >= 100 && (
@@ -197,6 +202,7 @@ export function Session({ nav, inbox }: { nav: Navigation; inbox: boolean }) {
   const [panel, setPanel] = useState<
     | "search"
     | "help"
+    | "issues"
     | "filters"
     | "loom"
     | "project"
@@ -210,7 +216,7 @@ export function Session({ nav, inbox }: { nav: Navigation; inbox: boolean }) {
     error: readError,
     refresh,
     partial,
-  } = useRead<readonly Row[]>(
+  } = useRead<RunList>(
     text,
     nav.stopped
       ? undefined
@@ -221,7 +227,8 @@ export function Session({ nav, inbox }: { nav: Navigation; inbox: boolean }) {
   );
   const error = nav.stopped ? common.stopped : readError;
   const complete = !!data && !partial;
-  const rows = data ?? [];
+  const rows = data?.entries ?? [];
+  const issues = data?.issues ?? [];
   const matches = rows.filter(
     (row) =>
       (!loom || row.loom.name === loom) &&
@@ -259,7 +266,7 @@ export function Session({ nav, inbox }: { nav: Navigation; inbox: boolean }) {
   useSingleKey((key) => {
     if (processing) return;
     const name = key.name;
-    if (help) {
+    if (help || panel === "issues") {
       if (name === "escape" || key.sequence === ".") setPanel("list");
       return;
     }
@@ -299,6 +306,7 @@ export function Session({ nav, inbox }: { nav: Navigation; inbox: boolean }) {
     if (name === "n") nav.go("looms");
     if (name === "s") nav.go("service");
     if (name === "u") refresh();
+    if (name === "i" && issues.length) setPanel("issues");
     if (name === "escape") clearSearch();
     if (name === "f") setPanel("filters");
     if (name === "l") setPanel("loom");
@@ -338,6 +346,7 @@ export function Session({ nav, inbox }: { nav: Navigation; inbox: boolean }) {
       />
     );
   const hints = [
+    ...(issues.length ? [t.issuesKey] : []),
     t.modelsKey,
     t.quick,
     t.batch,
@@ -350,6 +359,18 @@ export function Session({ nav, inbox }: { nav: Navigation; inbox: boolean }) {
     t.refresh,
     t.back,
   ];
+  if (panel === "issues")
+    return (
+      <>
+        <Heading title={t.unsupportedRecord} />
+        <scrollbox focused flexGrow={1} scrollX={false}>
+          {issues.map((id) => (
+            <Line key={id}>{id}</Line>
+          ))}
+        </scrollbox>
+        <Footer hints={[t.back, t.scroll]} navigationEnabled={false} />
+      </>
+    );
   if (help)
     return (
       <>
@@ -465,6 +486,11 @@ export function Session({ nav, inbox }: { nav: Navigation; inbox: boolean }) {
       )}
       {error && (
         <Line fg={color.failed}>{(data ? `${t.stale} · ` : "") + error}</Line>
+      )}
+      {!!issues.length && (
+        <Line
+          fg={color.pending}
+        >{`${t.issuesKey}  ${issues.length}  ·  ${t.unsupportedRecord}`}</Line>
       )}
       <box flexGrow={1} minHeight={0} flexDirection="row" overflow="hidden">
         {selected ? (

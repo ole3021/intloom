@@ -10,7 +10,13 @@ import type { Draft } from "./setup/inputs.ts";
 import { t } from "./ui/messages.ts";
 
 export type Creation = Extract<RunHistoryEntry, { type: "created" }>["data"];
-export type Page = "runs" | "looms" | "service" | "inbox" | "settings";
+export type Page =
+  | "runs"
+  | "looms"
+  | "versions"
+  | "service"
+  | "inbox"
+  | "settings";
 export type ModelTarget =
   | {
       loom: Row["loom"];

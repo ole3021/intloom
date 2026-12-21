@@ -6,13 +6,17 @@ ${name} open [目标] [--data-dir DIR]
 ${name} <命令> [参数]
 
 开发 Loom    init   check   build
-选用 Loom    loom list   loom info   loom upgrade   run   receipt
-管理任务     runs   state   answer   result   history   cancel   resume
+选用 Loom    loom list   loom info   run   receipt
+管理版本     loom install   loom versions   loom use   loom remove
+             loom upgrade   loom migrate
+管理任务     runs   state   answer   result   history
+             pause   resume   cancel   abandon
 配置         config show   config model   config inherit   config set
 模型连接     provider catalog   provider list   provider show
              provider add   provider update   provider remove
              provider login   provider logout   provider models
 本机服务     kernel status   kernel start   kernel stop   kernel restart
+             kernel upgrade
 
 查看成品     ${name} loom info ./dist
 找回任务     ${name} runs --limit 5
@@ -98,7 +102,8 @@ help <命令>  查看用法，例如 ${name} help run`,
   distUnchanged: "未写入 dist",
   compilerWarning: "警告",
   invalidInstalled: "请使用已安装的包名，无需附加版本号。",
-  lookupVersion: "查询时请指定成品目录或已安装包名，省略版本号。",
+  packageTarget: "独立 Loom 的 npm 包名，可带 @精确版本。",
+  exactVersion: "请用 NAME@VERSION 指定已安装的包和精确版本。",
   perRun: "工作目录  每次运行单独创建",
   workDirRequired: "缺少工作目录  请在 run 时指定 --work-dir DIR",
   workDir: "工作目录",
@@ -109,30 +114,44 @@ help <命令>  查看用法，例如 ${name} help run`,
   host: "宿主",
   requiredModels: "所需模型",
   missingModels: "缺少模型",
-  loom: "查找、查看和升级 Loom。",
-  loomList: "列出全局已安装或项目启用的 Loom，不安装新包。",
+  loom: "查找、查看和管理 Loom。",
+  loomInstall: "将独立 Loom 安装到本机 Kernel 数据目录。",
+  installOverview:
+    "首次显式安装会设为默认版本，之后安装其他版本保留现有默认版本。禁用 npm 安装脚本。请在使用前检查安装包。",
+  fromGlobal: "导入 npm 全局安装，沿用原设置和共享 Store。",
+  loomVersions: "列出受管安装的版本、默认选择及共享 Store 兼容状态。",
+  loomUse: "选择默认版本并应用待执行的共享 Store 迁移。",
+  loomRemove: "移除已安装的指定版本，保留任务历史、设置和数据。",
+  removedLoom: "已移除",
+  loomMigrate: "迁移本地成品或项目 Loom 的共享 Store。",
+  migrationOverview:
+    "在副本上执行当前构建尚未应用的迁移，原 Store 留作备份。迁移前需完成或取消未结束的任务。",
+  migrateManaged: "请用 loom use NAME@VERSION 选择已安装的版本并迁移数据。",
+  storeStatus: {
+    ready: "就绪",
+    "migration-required": "需要迁移",
+    incompatible: "不兼容",
+  },
+  loomList: "列出已安装或项目启用的 Loom，不安装新包。",
   noneEnabled: "暂无已启用的 Loom",
   noneInstalled: "未发现兼容的 Loom",
-  loomUpgrade: "将全局安装的独立 Loom 升级到 npm 的最新发布版。",
-  upgradeTarget: "全局已安装的独立 Loom 包名，省略版本号。",
+  loomUpgrade: "将独立 Loom 的默认版本升级到 npm 的最新发布版。",
+  upgradeTarget: "已安装的独立 Loom 包名，省略版本号。",
   upgradeOverview:
-    "查询 latest 标签，仅安装更高版本。升级可能执行 npm 安装脚本，不会创建 Run。请在运行前检查更新后的 Loom。",
+    "查询 latest 标签，必要的共享 Store 迁移成功后切换默认版本。保留原 npm 全局目录，不创建 Run。",
   upgraded: "已升级",
   currentLoom: "没有更新的版本",
   restartToUpgrade:
     "当前 Kernel 不支持升级 Loom。请等待活动任务结束，再用更新后的 CLI 重启服务。",
   npmDirectory: "npm 全局目录",
   npmPermission:
-    "npm 访问被拒绝。请检查 Kernel 使用的全局目录和 npm 缓存的写入权限。",
-  npmRecovery:
-    "如需在当前终端切换到可写目录，请等待活动任务结束后停服。不同目录的 Loom 安装、Loom 设置和存储相互独立。",
-  afterStop: "停服成功后",
-  retry: "请核对新目录后再试。如需升级原安装，请先恢复原目录的访问权限。",
+    "npm 访问被拒绝。请检查 Kernel 数据目录和 npm 缓存的写入权限。",
+  installDirectory: "安装目录",
   unavailable: "不可用",
   example: "运行示例",
   loomInfo: "查看实际来源、版本、输入、权限和运行要求。",
   onlyInputs: "只查看输入说明和参数写法。",
-  lookupTarget: "已安装包名或成品目录。",
+  lookupTarget: "已安装包名、包名@精确版本或成品目录。",
   input: "输入",
   permissions: "权限",
   none: "无",
@@ -266,7 +285,26 @@ help <命令>  查看用法，例如 ${name} help run`,
   kernelStatus: "仅查询服务状态，不启动服务。",
   kernelStart: "启动或复用本机服务。",
   kernelStop: "停止空闲服务，有活动 Run 时需明确授权取消。",
-  kernelRestart: "按停服规则停止旧实例并启动新实例，不续跑旧任务。",
+  kernelRestart: "重启本机服务。客户端携带更新的 Kernel 时按升级流程切换。",
+  kernelUpgrade: "切换到当前客户端自带的 Kernel。",
+  kernelUpgradeOverview:
+    "--plan 仅查看受影响的任务。--wait 等待服务空闲。--confirm 暂停正在执行的 Workflow，终止独立 Code 和 Agent 任务。0.6 的 Kernel 只能等待或终止全部活动任务。未提交的步骤可能重复执行外部操作。",
+  kernelDraining: "Kernel 正在停止",
+  upgradePlan: "仅查看升级影响，不切换服务。",
+  upgradeFlagConflict: "--plan、--wait 和 --confirm 只能选一项。",
+  upgradeBusy: "Kernel 正在处理请求，请等待服务空闲。",
+  legacyKernel:
+    "Kernel 0.6 无法暂停任务。请等待任务结束，或明确确认终止全部活动任务。",
+  upgradeAction: { pause: "暂停后重试", terminate: "终止", wait: "等待" },
+  upgradeChoice: "请核对 Kernel 升级影响",
+  waitForRuns: "等待任务结束",
+  proceedUpgrade: "接受以上影响并升级",
+  confirmUpgrade: "确认升级，包括列出的任务终止和步骤重试。",
+  keepKernel: "保留当前 Kernel",
+  supplyEnv: "需重新提供环境变量后续跑",
+  upgradeReport: "启动时的升级结果",
+  retryRisk:
+    "重试未提交的步骤可能重复写入文件或 Store、调用模型及执行外部操作。",
   skip: "跳过",
   defer: "推迟",
   typeText: "输入文字",
@@ -313,6 +351,13 @@ help <命令>  查看用法，例如 ${name} help run`,
   paused: "已暂停",
   unsupportedRecord: "暂不支持此记录的格式。",
   resumeAbandoned: "已放弃续跑",
+  pause: "暂停 Workflow，停止当前尝试。",
+  abandon: "放弃失败 Workflow 的续跑资格。",
+  abandonWarning: "永久放弃此失败 Workflow 的续跑资格，保留原结果和历史记录。",
+  confirmAbandon: "请用 --confirm 确认永久放弃失败 Workflow 的续跑资格。",
+  resumeRequired: "回答已保存。请恢复所需的资源或环境变量，再续跑 Workflow。",
+  userPause: "用户主动暂停",
+  upgradePause: "因 Kernel 升级暂停",
   running: "运行中",
   cancelling: "正在取消",
   finalizing: "收尾中",
@@ -429,12 +474,12 @@ help <命令>  查看用法，例如 ${name} help run`,
   resumed: "已受理续跑",
   run: "提交任务，受理后返回 Run ID。",
   targetOverview:
-    "选择成品目录或 npm 包。裸包名缺失时会安装，精确版本可能替换已安装版本。",
+    "选择成品目录或 npm 包。裸包名缺失时会安装，运行精确版本保留原默认版本。",
   inputOverview:
     "完整 JSON 输入与字段简写互斥。终端可补问简单必填项，--json 不提问。",
   runOverview:
     "没有输入时默认提交 {}。受理后用 state 和 result 查询同一 Run。未收到回复时，请先用 receipt REQUEST_ID 查询受理情况。",
-  packageFlag: "仅选择已安装的包，不触发安装。",
+  packageFlag: "选择已安装的包，可带 @精确版本。项目只能指定包名。",
   prompt: "填入 prompt 字段。",
   field: "填入一个顶层字段，可重复。",
   fileFlag: "填入 files 数组，可重复。",

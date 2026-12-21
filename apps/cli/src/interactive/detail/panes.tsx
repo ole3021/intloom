@@ -40,6 +40,13 @@ export function Context({
     project(state),
     "",
     status(state),
+    state.pause?.type === "upgrade"
+      ? `${t.upgradePause}  ${state.pause.upgradeId}`
+      : state.pause
+        ? t.userPause
+        : undefined,
+    state.resumeAbandonedAt &&
+      `${t.resumeAbandoned}  ${date(state.resumeAbandonedAt)}`,
     ...usage,
     `${t.created}  ${date(state.createdAt)}`,
     `${t.updated}  ${date(state.updatedAt)}`,

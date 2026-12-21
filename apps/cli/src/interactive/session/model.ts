@@ -41,17 +41,32 @@ export function status(row: Row | RunState) {
   if (state?.interruption) return t.interrupted;
   const questions = pending(state);
   if (questions.length) return `${t.pending} ${questions.length}`;
+  if (state?.phase === "running" && state.workflow?.waitingFor)
+    return t.needsResume;
   return t[row.phase];
 }
 
-export const scopes = ["all", "pending", "active", "failed", "ended"] as const;
+export const scopes = [
+  "all",
+  "pending",
+  "active",
+  "paused",
+  "failed",
+  "ended",
+] as const;
 export type Scope = (typeof scopes)[number];
 export function inScope(row: Row, scope: Scope) {
   switch (scope) {
     case "pending":
       return matchingQuestions(row).length > 0;
     case "active":
-      return row.status.kind === "open" && !pending(row.state).length;
+      return (
+        row.status.kind === "open" &&
+        row.phase !== "paused" &&
+        !pending(row.state).length
+      );
+    case "paused":
+      return row.phase === "paused";
     case "failed":
       return row.status.kind === "ended" && row.status.reason === "failed";
     case "ended":

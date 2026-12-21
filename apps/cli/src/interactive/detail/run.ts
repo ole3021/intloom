@@ -92,6 +92,15 @@ export function fact(item: HistorySummary) {
     case "step":
       return [item.name, t[item.action], "next" in item ? item.next : ""];
     case "phase":
+      return [
+        t[item.phase],
+        item.pause?.type === "upgrade"
+          ? `${t.upgradePause}  ${item.pause.upgradeId}`
+          : item.pause
+            ? t.userPause
+            : "",
+        item.continuation?.target,
+      ];
     case "interrupted":
       return [t[item.phase]];
     case "unavailable":

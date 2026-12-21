@@ -4,13 +4,17 @@ ${name} open [target] [--data-dir DIR]
 ${name} <command> [arguments]
 
 Develop      init   check   build
-Use a Loom   loom list   loom info   loom upgrade   run   receipt
-Manage Runs  runs   state   answer   result   history   cancel   resume
+Use a Loom   loom list   loom info   run   receipt
+Manage       loom install   loom versions   loom use   loom remove
+             loom upgrade   loom migrate
+Manage Runs  runs   state   answer   result   history
+             pause   resume   cancel   abandon
 Settings     config show   config model   config inherit   config set
 Providers    provider catalog   provider list   provider show
              provider add   provider update   provider remove
              provider login   provider logout   provider models
 Service      kernel status   kernel start   kernel stop   kernel restart
+             kernel upgrade
 
 Inspect      ${name} loom info ./dist
 Recent Runs  ${name} runs --limit 5
@@ -100,8 +104,9 @@ help <command>  Show usage, e.g. ${name} help run`,
   distUnchanged: "dist unchanged",
   compilerWarning: "Warning",
   invalidInstalled: "Specify an installed package name without a version.",
-  lookupVersion:
-    "Choose a built directory or installed package name without a version.",
+  packageTarget: "Standalone npm package name with an optional exact version.",
+  exactVersion:
+    "Specify a managed package as NAME@VERSION with an exact version.",
   perRun: "Working directory  Created for each Run",
   workDirRequired:
     "Working directory required. Specify --work-dir DIR with run.",
@@ -113,34 +118,51 @@ help <command>  Show usage, e.g. ${name} help run`,
   host: "Host",
   requiredModels: "Required models",
   missingModels: "Missing models",
-  loom: "Find, inspect and upgrade Looms.",
+  loom: "Find, inspect and manage Looms.",
+  loomInstall: "Install a standalone Loom into this Kernel data directory.",
+  installOverview:
+    "The first explicit install selects the default. Further installs keep the current default. npm install scripts are disabled. Review packages before using them.",
+  fromGlobal:
+    "Import the existing global npm installation and keep its settings and Store.",
+  loomVersions:
+    "List managed versions, defaults and shared Store compatibility.",
+  loomUse:
+    "Select a default version and apply any pending shared Store migrations.",
+  loomRemove:
+    "Remove a managed version and keep Run history, settings and data.",
+  removedLoom: "Removed",
+  loomMigrate: "Migrate a local or project Loom’s shared Store.",
+  migrationOverview:
+    "Runs the pending migrations from this build on a copy. The original Store stays available as a backup. Complete or cancel open Runs before migrating.",
+  migrateManaged:
+    "Select the installed version with loom use NAME@VERSION to apply its migrations.",
+  storeStatus: {
+    ready: "Ready",
+    "migration-required": "Migration required",
+    incompatible: "Incompatible",
+  },
   loomList:
     "List installed or project-enabled Looms without installing any packages.",
   noneEnabled: "No Looms enabled",
   noneInstalled: "No compatible Looms found",
-  loomUpgrade:
-    "Upgrade a globally installed standalone Loom to npm’s latest release.",
+  loomUpgrade: "Upgrade the default standalone Loom to npm’s latest release.",
   upgradeTarget: "Installed standalone npm package name without a version.",
   upgradeOverview:
-    "Checks the latest tag and installs only a newer version. This can run npm install scripts. No Run is created. Review the updated Loom before running it.",
+    "Checks the latest tag and selects the update after any shared Store migrations succeed. The global npm directory stays unchanged. No Run is created.",
   upgraded: "Upgraded",
   currentLoom: "No newer release",
   restartToUpgrade:
     "The running Kernel does not support Loom upgrades. Let active Runs finish, then restart it with the updated CLI.",
   npmDirectory: "Global npm directory",
   npmPermission:
-    "npm access denied. Check write access to the Kernel’s global directory and npm cache.",
-  npmRecovery:
-    "To use a writable prefix for this shell, wait for active Runs to finish and stop the Kernel. A different directory has separate installations, Loom settings and storage.",
-  afterStop: "After a successful stop",
-  retry:
-    "Check the new directory before retrying. Upgrading an existing installation requires access to its original directory.",
+    "npm access denied. Check write access to the Kernel data directory and npm cache.",
+  installDirectory: "Installation directory",
   unavailable: "Unavailable",
   example: "Example",
   loomInfo:
     "Inspect the source, version, inputs, permissions and requirements.",
   onlyInputs: "Show only the input description and argument examples.",
-  lookupTarget: "Installed package name or built directory.",
+  lookupTarget: "Installed NAME, NAME@VERSION or built directory.",
   input: "Input",
   permissions: "Permissions",
   none: "None",
@@ -288,7 +310,31 @@ help <command>  Show usage, e.g. ${name} help run`,
   kernelStart: "Start or reuse the local service.",
   kernelStop: "Stop an idle service. Cancelling active Runs requires --force.",
   kernelRestart:
-    "Stop the previous service and start a new one. Previous Runs are not resumed.",
+    "Restart this Kernel. A newer client follows the Kernel upgrade procedure.",
+  kernelUpgrade: "Switch to the Kernel shipped with this client.",
+  kernelUpgradeOverview:
+    "Use --plan to review affected Runs. --wait leaves the service running until idle. --confirm pauses active Workflows and terminates standalone Code and Agent Runs. A 0.6 Kernel must finish all Runs or terminate them. Retrying an uncommitted Step may repeat external operations.",
+  kernelDraining: "Kernel stopping",
+  upgradePlan: "Review the upgrade without changing the service.",
+  upgradeFlagConflict: "Choose only one of --plan, --wait and --confirm.",
+  upgradeBusy: "The Kernel is processing requests. Wait until it is idle.",
+  legacyKernel:
+    "Kernel 0.6 cannot pause Runs. Wait for all Runs to finish or confirm terminating them.",
+  upgradeAction: {
+    pause: "Pause and retry",
+    terminate: "Terminate",
+    wait: "Wait",
+  },
+  upgradeChoice: "Review the Kernel upgrade",
+  waitForRuns: "Wait for active Runs to finish",
+  proceedUpgrade: "Accept the effects shown above and upgrade",
+  confirmUpgrade:
+    "Confirm the upgrade, including any listed terminations and Step retries.",
+  keepKernel: "Keep the current Kernel",
+  supplyEnv: "Supply the environment again to resume",
+  upgradeReport: "Upgrade at startup",
+  retryRisk:
+    "Retrying an uncommitted Step can repeat file writes, Store changes, model calls and external operations.",
   skip: "Skip",
   defer: "Defer",
   typeText: "Enter text",
@@ -338,6 +384,16 @@ help <command>  Show usage, e.g. ${name} help run`,
   paused: "Paused",
   unsupportedRecord: "This record has an unsupported format.",
   resumeAbandoned: "Continuation given up",
+  pause: "Pause a Workflow and stop its current attempt.",
+  abandon: "Give up continuation for a failed Workflow.",
+  abandonWarning:
+    "Permanently give up continuation for this failed Workflow and preserve its result and history.",
+  confirmAbandon:
+    "Use --confirm to permanently give up continuation for this failed Workflow.",
+  resumeRequired:
+    "The answer was saved. Resume the Workflow after restoring any missing resources or environment variables.",
+  userPause: "Paused by the user",
+  upgradePause: "Paused for Kernel upgrade",
   running: "Running",
   cancelling: "Cancelling",
   finalizing: "Finalizing",
@@ -457,12 +513,13 @@ help <command>  Show usage, e.g. ${name} help run`,
   resumed: "Continuation accepted",
   run: "Submit a Run and print its ID on acceptance.",
   targetOverview:
-    "Choose a built directory or npm package. Missing bare names are installed. Exact versions can replace the installed version.",
+    "Choose a built directory or npm package. Missing bare names are installed. Running an exact version keeps the current default.",
   inputOverview:
     "Choose full JSON or field flags. Terminals can prompt for simple required fields. --json never prompts.",
   runOverview:
     "Input defaults to {}. Use state and result with the Run ID. After a lost reply, check receipt REQUEST_ID before submitting again.",
-  packageFlag: "Select an installed package without installing anything.",
+  packageFlag:
+    "Select an installed NAME or NAME@VERSION. Projects require a bare name.",
   prompt: "Set the prompt field.",
   field: "Set a top-level field. Repeatable.",
   fileFlag: "Append to the files array. Repeatable.",

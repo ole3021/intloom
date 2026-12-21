@@ -131,7 +131,10 @@ function paths(input: string, directory: boolean) {
   }
 }
 
-export function prompts(command: "run" | "answer", signal: AbortSignal) {
+export function prompts(
+  command: "run" | "answer" | "kernel upgrade" | "abandon",
+  signal: AbortSignal,
+) {
   output.write(
     `${paint("muted", S_BAR_START)}  ${paint("brand", "Intloom")}  ${paint("muted", "/")}  ${command}\n${paint("muted", S_BAR)}\n`,
   );

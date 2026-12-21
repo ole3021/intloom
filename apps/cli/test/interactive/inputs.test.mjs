@@ -259,12 +259,18 @@ test("counts distinguish actionable Runs, questions, interrupted Runs and receip
     status: open,
     state: { ...row.state, interruption: { reason: "offline" } },
   };
-  const rows = [row, failed, interrupted];
+  const paused = {
+    status: open,
+    phase: "paused",
+    state: { ...row.state, phase: "paused" },
+  };
+  const rows = [row, failed, interrupted, paused];
   assert.deepEqual(
     scopes.map((scope) => rows.filter((item) => inScope(item, scope)).length),
-    [3, 1, 1, 1, 1],
+    [4, 1, 1, 1, 1, 1],
   );
   assert.equal(matchingQuestions(row).length, 2);
+  assert.equal(matchingQuestions(paused).length, 0);
   const receipt = {
     ...row,
     hits: [{ source: "receipt", questionId: "q0", historyId: 5 }],

@@ -16,6 +16,10 @@ export async function loomTarget(target: string, cwd: string) {
     },
   );
   if (existing) return { directory };
+  return (await parsePackage(target)) ?? { directory };
+}
+
+async function parsePackage(target: string) {
   const { packageIdentitySchema } = await import("@intloom/loom-sdk/framework");
   const packageRequest = packageIdentitySchema.partial({ version: true });
   const separator = target.lastIndexOf("@");
@@ -28,6 +32,12 @@ export async function loomTarget(target: string, cwd: string) {
       : { name: target },
   );
   if (parsed.success) return parsed.data;
-  if (!target.includes("@") && !target.includes(":")) return { directory };
+  if (!target.includes("@") && !target.includes(":")) return;
   throw new InputError("invalidTarget");
+}
+
+export async function packageTarget(target: string) {
+  const parsed = await parsePackage(target);
+  if (!parsed) throw new InputError("invalidTarget");
+  return parsed;
 }

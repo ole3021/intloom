@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useTerminalDimensions } from "@opentui/react";
 import type { LoomListEntry } from "@intloom/kernel";
-import { describeError, loomUpgradeHint } from "../../i18n/common.ts";
+import { common, describeError, loomUpgradeHint } from "../../i18n/common.ts";
 import { visibleFields } from "../../operations/fields.ts";
 import {
   SubmissionUnknownError,
@@ -14,6 +14,7 @@ import { move, plain, slot } from "../session/model.ts";
 import type { Navigation } from "../navigation.ts";
 import { useRead } from "../read.ts";
 import { useModelStatus } from "../settings/data.ts";
+import { ConfirmChange, type Change } from "./versions.tsx";
 
 export function loomLabel(entry: LoomListEntry) {
   return entry.status === "available" ? entry.name : entry.packageName;
@@ -49,6 +50,14 @@ function Description({ loaded }: { loaded: Loaded }) {
           "\n" +
           loaded.loom.directory}
       </text>
+      {loaded.store && (
+        <text
+          fg={loaded.store.status === "ready" ? color.muted : color.pending}
+          wrapMode="char"
+        >
+          {`Store  ${t.packages.status[loaded.store.status]}  ${loaded.store.applied.join(" → ")}`}
+        </text>
+      )}
       <text fg={color.ink} wrapMode="char">
         {t.inputs +
           "\n" +
@@ -97,7 +106,15 @@ function Description({ loaded }: { loaded: Loaded }) {
             t.modelsKey}
         </text>
       )}
-      <Line>{canStart(loaded) ? t.direct : t.startSetup}</Line>
+      {loaded.store && loaded.store.status !== "ready" ? (
+        <text fg={color.pending} wrapMode="char">
+          {loaded.store.status === "incompatible"
+            ? common.storeIncompatible
+            : t.packages.migrateKey}
+        </text>
+      ) : (
+        <Line>{canStart(loaded) ? t.direct : t.startSetup}</Line>
+      )}
     </scrollbox>
   );
 }
@@ -117,6 +134,8 @@ export function Explorer({
   );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [change, setChange] = useState<Change>();
+  const [notice, setNotice] = useState("");
   const lock = useRef(false);
   const installed = useRead(
     "looms",
@@ -146,6 +165,18 @@ export function Explorer({
   );
   const updated = useModelStatus(initial, api);
   const loaded = updated.loaded ?? preview.data;
+  const upgradeName =
+    !projectDir &&
+    !initial &&
+    (item?.status === "unavailable"
+      ? !!loomUpgradeHint(item.error.details)
+      : item?.source === "managed" || item?.source === "npm-global")
+      ? item?.packageName
+      : undefined;
+  const packageKeys = [
+    ...(!projectDir ? [t.packages.versionsKey] : []),
+    ...(upgradeName ? [t.packages.upgradeKey] : []),
+  ];
   const modelKey = loaded
     ? !!loaded.requiredModels.length
     : item?.status === "available";
@@ -159,10 +190,24 @@ export function Explorer({
     lock.current = true;
     setBusy(true);
     setMessage("");
+    setNotice("");
     let target = loaded;
     try {
       if (!target && item) target = await load(item.packageName);
       if (!target) return;
+      if (target.store?.status === "incompatible") {
+        setMessage(common.storeIncompatible);
+        return;
+      }
+      if (target.store?.status === "migration-required") {
+        const { loom } = target;
+        setChange(
+          loom.source === "managed"
+            ? { action: "use", name: loom.name, version: loom.version }
+            : { action: "migrate", loom },
+        );
+        return;
+      }
       if (!canStart(target) || nav.drafts.has(createDraft(target).id))
         return nav.setup(target);
       const { runId } = await api.startRun(target, { input: {}, envNames: [] });
@@ -185,7 +230,7 @@ export function Explorer({
     }
   }
   useSingleKey((key) => {
-    if (busy) return;
+    if (busy || change) return;
     const name = key.name;
     if (help) {
       if (name === "escape" || key.sequence === ".")
@@ -204,6 +249,10 @@ export function Explorer({
       } else nav.back();
       return;
     }
+    if (name === "v" && !searching && !projectDir) {
+      nav.go("versions");
+      return;
+    }
     if (installed.error) {
       if (name === "return") installed.refresh();
       return;
@@ -218,6 +267,11 @@ export function Explorer({
         key.preventDefault();
         setMode("list");
       }
+      return;
+    }
+    if (name === "u" && upgradeName) {
+      setMessage("");
+      setChange({ action: "upgrade", name: upgradeName });
       return;
     }
     if (name === "m" && modelKey) {
@@ -250,6 +304,22 @@ export function Explorer({
       setMessage("");
     }
   });
+  if (change)
+    return (
+      <ConfirmChange
+        api={api}
+        change={change}
+        close={(receipt) => {
+          setChange(undefined);
+          if (receipt) {
+            setNotice(receipt);
+            installed.refresh();
+            preview.refresh();
+            updated.invalidate();
+          }
+        }}
+      />
+    );
   const error = installed.error || preview.error || updated.error || message;
   return (
     <>
@@ -287,6 +357,7 @@ export function Explorer({
             {[
               t.searchHint,
               t.loomHelp,
+              ...packageKeys,
               t.modelsKey,
               t.direct,
               t.startSetup,
@@ -353,6 +424,7 @@ export function Explorer({
           )}
         </box>
       )}
+      {notice && <Line fg={color.focus}>{notice}</Line>}
       {error && (
         <text fg={color.failed} maxHeight={3}>
           {error}
@@ -371,7 +443,10 @@ export function Explorer({
                   ? [t.goList, t.startKey, t.tabDetails, t.back]
                   : details
                     ? [
-                        t.startKey,
+                        loaded?.store?.status === "migration-required"
+                          ? t.packages.migrateKey
+                          : t.startKey,
+                        ...packageKeys,
                         ...(modelKey ? [t.modelsKey] : []),
                         t.back,
                         t.scroll,
@@ -379,6 +454,7 @@ export function Explorer({
                       ]
                     : [
                         t.startKey,
+                        ...packageKeys,
                         ...(modelKey ? [t.modelsKey] : []),
                         t.search,
                         t.tabDetails,

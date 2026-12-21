@@ -1,12 +1,13 @@
 import type {
   KernelOperations,
+  LoomInstallation,
   WorkDirectoryChoice,
 } from "@intloom/kernel/protocol";
 import type { CommandContext } from "@stricli/core";
 import { buildCommand, buildRouteMap } from "@stricli/core";
 import { loomUpgradeHint } from "../i18n/common.ts";
 import { command as english } from "../i18n/en/command.ts";
-import { loomTarget } from "../selection.ts";
+import { loomTarget, packageTarget } from "../selection.ts";
 import { clientFor } from "./client.ts";
 import {
   type EffortFlags,
@@ -40,12 +41,8 @@ export async function readSelection(
   const target = flags.project
     ? { name: await installedName(input) }
     : await loomTarget(input, process.cwd());
-  if ("version" in target && target.version !== undefined)
-    throw new UsageError((t) => t.lookupVersion);
   return {
-    ...("directory" in target
-      ? { directory: target.directory }
-      : { name: target.name }),
+    ...target,
     ...(flags.project && { projectDir: flags.project }),
     ...(flags.workDir && { workDir: flags.workDir }),
   };
@@ -62,6 +59,10 @@ export async function requirements(
   info: KernelOperations["loadLoom"]["result"],
 ) {
   const lines = [];
+  if (info.store)
+    lines.push(
+      `Store  ${m.storeStatus[info.store.status]}  ${info.store.applied.join(" → ") || m.none}`,
+    );
   if (info.requiredModels.length) {
     const { selectPurpose } = await import("@intloom/kernel/protocol");
     const purposes = info.requiredModels.map((name) => {
@@ -90,6 +91,52 @@ function projectArgs(flags: { project?: string }) {
   return flags.project ? ["--project", flags.project] : [];
 }
 
+function installationText(item: LoomInstallation) {
+  return `${item.name}@${item.version}  ${item.default ? `${m.byDefault}  ` : ""}Store: ${m.storeStatus[item.store.status]}`;
+}
+
+function manage(operation: "use" | "remove") {
+  const command = `loom ${operation}`;
+  return buildCommand({
+    docs: {
+      brief: operation === "use" ? m.loomUse : m.loomRemove,
+      customUsage: ["<NAME@VERSION> [--json]"],
+    },
+    parameters: {
+      flags: common,
+      positional: {
+        kind: "tuple",
+        parameters: [argument("NAME@VERSION", m.exactVersion)],
+      },
+    },
+    func(this: CommandContext, flags: Common, target: string) {
+      return perform(this.process, command, flags, async (signal) => {
+        const { name, version } = await packageTarget(target);
+        if (!version) throw new UsageError((t) => t.exactVersion);
+        const client = await clientFor(flags, signal);
+        if (operation === "remove") {
+          const receipt = await client.call(
+            "removeLoom",
+            { name, version },
+            signal,
+          );
+          return report(
+            { ...flags, mark: "done" },
+            command,
+            receipt,
+            () => `${m.removedLoom}  ${name}@${version}`,
+          );
+        }
+        const receipt = await client.call("useLoom", { name, version }, signal);
+        return report({ ...flags, mark: "done" }, command, receipt, () => [
+          installationText(receipt),
+          action(m.next, cli(flags, "loom", "info", name)),
+        ]);
+      });
+    },
+  });
+}
+
 export const loom = buildRouteMap({
   docs: { brief: m.loom },
   routes: {
@@ -101,7 +148,7 @@ export const loom = buildRouteMap({
       parameters: { flags: { ...common, project } },
       func(this: CommandContext, flags: Common & { project?: string }) {
         return perform(this.process, "loom list", flags, async (signal) => {
-          const client = await clientFor(flags, signal);
+          const client = await clientFor(flags, signal, "read");
           const entries = await client.call(
             "listLooms",
             flags.project ? { projectDir: flags.project } : {},
@@ -110,7 +157,7 @@ export const loom = buildRouteMap({
           return report(flags, "loom list", entries, () => {
             const scope = flags.project
               ? `${m.project}  ${flags.project}`
-              : m.global;
+              : m.standalone;
             if (!entries.length)
               return `${scope}  ${flags.project ? m.noneEnabled : m.noneInstalled}`;
             const lines: Line[] = [
@@ -157,6 +204,120 @@ export const loom = buildRouteMap({
               );
             return lines;
           });
+        });
+      },
+    }),
+    versions: buildCommand({
+      docs: { brief: m.loomVersions, customUsage: ["[NAME] [--json]"] },
+      parameters: {
+        flags: common,
+        positional: {
+          kind: "tuple",
+          parameters: [
+            { ...argument("NAME", m.upgradeTarget), optional: true },
+          ],
+        },
+      },
+      func(this: CommandContext, flags: Common, target?: string) {
+        return perform(this.process, "loom versions", flags, async (signal) => {
+          const name = target && (await installedName(target));
+          const client = await clientFor(flags, signal, "read");
+          const items = await client.call(
+            "listInstallations",
+            name ? { name } : {},
+            signal,
+          );
+          return report(flags, "loom versions", items, () =>
+            items.length ? items.map(installationText) : m.noneInstalled,
+          );
+        });
+      },
+    }),
+    install: buildCommand({
+      docs: {
+        brief: m.loomInstall,
+        customUsage: [
+          "<NAME[@VERSION]> [--from-global] [--global-modules-dir DIR] [--json]",
+        ],
+        fullDescription: m.installOverview,
+      },
+      parameters: {
+        flags: { ...common, fromGlobal: flag(m.fromGlobal), globalModulesDir },
+        positional: {
+          kind: "tuple",
+          parameters: [argument("TARGET", m.packageTarget)],
+        },
+      },
+      func(
+        this: CommandContext,
+        flags: Common & { fromGlobal: boolean; globalModulesDir?: string },
+        target: string,
+      ) {
+        return perform(this.process, "loom install", flags, async (signal) => {
+          const identity = await packageTarget(target);
+          const client = await clientFor(flags, signal);
+          const receipt = await client.call(
+            "installLoom",
+            { ...identity, ...(flags.fromGlobal && { fromGlobal: true }) },
+            signal,
+          );
+          return report(
+            { ...flags, mark: "done" },
+            "loom install",
+            receipt,
+            () => [
+              installationText(receipt),
+              receipt.directory,
+              action(
+                m.next,
+                cli(
+                  flags,
+                  "loom",
+                  "info",
+                  `${receipt.name}@${receipt.version}`,
+                ),
+              ),
+            ],
+          );
+        });
+      },
+    }),
+    use: manage("use"),
+    remove: manage("remove"),
+    migrate: buildCommand({
+      docs: {
+        brief: m.loomMigrate,
+        customUsage: ["<TARGET> [--project DIR] [--json]"],
+        fullDescription: m.migrationOverview,
+      },
+      parameters: {
+        flags: { ...common, project },
+        positional: {
+          kind: "tuple",
+          parameters: [argument("TARGET", m.lookupTarget)],
+        },
+      },
+      func(
+        this: CommandContext,
+        flags: Common & { project?: string },
+        target: string,
+      ) {
+        return perform(this.process, "loom migrate", flags, async (signal) => {
+          const selection = await readSelection(target, flags);
+          const client = await clientFor(flags, signal);
+          const { loom } = await client.call("loadLoom", selection, signal);
+          if (loom.source === "managed")
+            throw new UsageError((t) => t.migrateManaged);
+          const store = await client.call("migrateLoom", { loom }, signal);
+          return report(
+            { ...flags, mark: "done" },
+            "loom migrate",
+            store,
+            () => [
+              `${loom.name}@${loom.version}  Store: ${m.storeStatus[store.status]}`,
+              store.applied.join(" → ") || m.none,
+            ],
+          );
         });
       },
     }),
@@ -237,7 +398,7 @@ export const loom = buildRouteMap({
             ...(await readSelection(target, flags)),
             ...effort,
           };
-          const client = await clientFor(flags, signal);
+          const client = await clientFor(flags, signal, "read");
           const info = await client.call("loadLoom", selection, signal);
           const { loom, input, missingModels, workDir } = info;
           const details =
@@ -258,12 +419,47 @@ export const loom = buildRouteMap({
               );
               lines.push(...details);
               const selected = target.startsWith("-") ? loom.directory : target;
+              if (info.store?.status === "migration-required") {
+                lines.push(
+                  action(
+                    m.next,
+                    loom.source === "managed"
+                      ? cli(
+                          flags,
+                          "loom",
+                          "use",
+                          `${loom.name}@${loom.version}`,
+                        )
+                      : cli(
+                          flags,
+                          "loom",
+                          "migrate",
+                          selected,
+                          ...projectArgs(flags),
+                        ),
+                  ),
+                );
+                return lines;
+              }
+              if (info.store?.status === "incompatible") {
+                if (loom.source === "managed")
+                  lines.push(
+                    action(m.next, cli(flags, "loom", "versions", loom.name)),
+                  );
+                return lines;
+              }
               const next =
                 missingModels.length || workDir.source === "required"
                   ? ["config", "show", "--effective", "--loom", selected]
                   : loom.source === "local-build"
                     ? ["run", selected]
-                    : ["run", "--package", loom.name];
+                    : [
+                        "run",
+                        "--package",
+                        "version" in selection && selection.version
+                          ? `${loom.name}@${loom.version}`
+                          : loom.name,
+                      ];
               if (next[0] === "run") {
                 if (flags.effort) next.push("--effort", flags.effort);
                 for (const step of flags.stepEffort ?? [])
