@@ -1,5 +1,7 @@
 # 开发与验证 {#development-and-verification}
 
+为代码、文档和界面命名时，请先查阅 [Intloom 术语表](/zh/docs/maintainers/glossary)。新增术语前先确认现有词条能否表达同一概念。提议新术语时请附上英文名、中文名、定义和实际用例。改名前列出受影响的调用方，变更公开契约前先确认兼容方式。同步更新术语表、译页、引用和测试。结合上下文审核含义，并运行 `bun run verify:site` 检查词对、链接和示例。
+
 使用 Node 26.13.0 和 Bun 1.4.4。Bun 管理依赖并执行工作区脚本。库和 CLI 构建会生成供 Node 使用的 ESM JavaScript 和类型声明。
 
 请阅读 [Loom 实现状态](/zh/docs/loom-authoring/references/status)，了解当前支持的 Code、Agent 和Workflow 执行路径。核心检查通过不代表整个工作区验证通过。

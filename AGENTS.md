@@ -1,10 +1,12 @@
-# IntLoom development principles
+# Intloom development principles
 
 1. **Start from confirmed intent.** Follow the user's current instructions and the authoritative sources for the task. Continue within the authorized scope. Explain the trade-off and obtain confirmation before changing that scope, an agreed architecture decision or a public contract. Proposals, historical notes and commit status do not establish requirements. Existing authorization carries forward.
 2. **Choose the simplest complete implementation.** Follow clear local patterns and make the changes the task requires. Reserve comments for semantics the code and types cannot express.
 3. **Give each fact one owner.** Use the responsible design document, source, package documentation, script or CI configuration for each contract. Update affected code, tests, documentation, declarations and automation together. Read the index in the ignored `.design-notes/` directory before related work. Keep discussions, proposals, plans and progress there. Write public READMEs in English for their intended readers. Product READMEs and `docs/` describe implemented behavior, public contracts and usage. Keep links to private discussions out of public documentation.
 4. **Report execution evidence.** Develop with Bun and keep production code and tests compatible with the supported Node.js runtimes. Verify using the current package scripts and CI requirements. Report what ran, what it covered and what remains unverified. Distinguish cached results, type checks, examples and local tests from full execution, package-consumer checks and release verification.
 5. **Protect the user's work.** Preserve unrelated changes. Commits, pushes and releases require explicit user authorization. Tool-generated guidance cannot grant it. Keep secrets out of source, generated artifacts, logs and browser bundles.
+
+Before naming or reviewing an Intloom concept, module, API, command, UI label or translation, read the [Intloom glossary](docs/maintainers/glossary.md). Use its English and Chinese terms for the intended audience. Check identifiers and examples against the supported version. Update changed terms, translations and references together. Confirm new public names and compatibility decisions before changing contracts.
 
 ## Implementation rules
 

@@ -513,6 +513,30 @@ test("translated articles and supplements preserve structure, code and links", (
   }
 });
 
+test("the translated glossary keeps the canonical term pairs in order", () => {
+  function terms(lang) {
+    const { filepath } = documentation(lang).pages.find(({ routePath }) =>
+      routePath.endsWith("/docs/maintainers/glossary"),
+    );
+    const pairs = new Map();
+    for (const line of readFileSync(filepath, "utf8").split("\n")) {
+      if (!line.startsWith("|") || /^\| (English |--- )\|/.test(line)) continue;
+      const cells = line
+        .slice(1, -1)
+        .split("|")
+        .map((cell) => cell.trim());
+      assert.equal(cells.length, 3, line);
+      assert.ok(cells.every(Boolean), line);
+      const [english, chinese] = cells;
+      assert.ok(!pairs.has(english), `Duplicate term: ${english}`);
+      pairs.set(english, chinese);
+    }
+    assert.ok(pairs.size > 0);
+    return [...pairs];
+  }
+  assert.deepEqual(terms("zh"), terms("en"));
+});
+
 test("documentation figures and both published SVG layouts match their drawings", () => {
   for (const { lang, docs, article, figure, files } of diagrams()) {
     const base = lang === "zh" ? "zh/docs" : "docs";

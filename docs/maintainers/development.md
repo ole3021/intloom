@@ -1,5 +1,7 @@
 # Development and verification
 
+Use the [Intloom glossary](glossary.md) for names in code, documentation and the interface. Check for an existing term first. Propose a new term with its English and Chinese names, a definition and a concrete example. For a rename, identify affected callers and agree on compatibility before changing public contracts. Update the glossary, translation, references and tests together. Review the meaning in context and run `bun run verify:site` to check term pairs, links and examples.
+
 Use Node 26.13.0 and Bun 1.4.4. Bun manages dependencies and runs workspace scripts; library and CLI builds produce Node ESM JavaScript and declarations.
 
 Read [Loom implementation status](../loom-authoring/references/status.md) for the supported Code, Agent and Workflow paths. Core checks do not imply that full workspace verification passes.

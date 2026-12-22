@@ -43,4 +43,4 @@ Start with the [SDK quickstart](packages/loom-sdk/README.md) or [examples](examp
 | `apps/site` | Bilingual Rspress homepage and Loom catalog, with repository documentation |
 | `examples/*` | Hello Loom, Trip Planner Simple, Trip Planner and Meeting Notes, all using declaration format `0.8` |
 
-See [development and verification](docs/maintainers/development.md) for commands and check coverage, and [publishing npm packages](releases/README.md) for release preparation.
+Use the [Intloom glossary](docs/maintainers/glossary.md) for English and Chinese terminology. See [development and verification](docs/maintainers/development.md) for commands and check coverage, and [publishing npm packages](releases/README.md) for release preparation.
