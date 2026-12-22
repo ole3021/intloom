@@ -64,8 +64,8 @@ For an isolated launcher, run `bun run build:dev --bin-dir /path/to/bin`. Add th
 
 ## Application shells
 
-- Browser preview of Studio: `bun run --cwd apps/app dev:web`.
-- Native Studio: `bun run --cwd apps/app dev`. Electrobun may need its native platform dependencies.
+- Browser preview of Studio: `bun run --cwd apps/studio dev:web`.
+- Native Studio: `bun run --cwd apps/studio dev`. Electrobun may need its native platform dependencies.
 - Website: `bun run --cwd apps/site dev`.
 
 Studio is a shell without Kernel integration. The website provides the homepage, Loom catalog and documentation in English and Chinese. It reads English Markdown from this repository and Chinese translations from `apps/site/i18n/zh/`. Its Cloudflare configuration serves `dist/` as static assets.

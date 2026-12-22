@@ -39,7 +39,7 @@ Start with the [SDK quickstart](packages/loom-sdk/README.md) or [examples](examp
 | `packages/compiler` | Shared Loom checking and build pipeline |
 | `packages/kernel` | Local Run scheduling, Code and Agent execution, business questions, file delivery, History and scoped SQLite storage |
 | `apps/cli` | Node CLI and global development launcher tooling |
-| `apps/app` | Electrobun, React, Vite and Tailwind shell |
+| `apps/studio` | Intloom Studio shell built with Electrobun, React, Vite and Tailwind |
 | `apps/site` | Bilingual Rspress homepage and Loom catalog, with repository documentation |
 | `examples/*` | Hello Loom, Trip Planner Simple, Trip Planner and Meeting Notes, all using declaration format `0.8` |
 

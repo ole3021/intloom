@@ -15,7 +15,7 @@ const automationOnly = new Set([
   "AGENTS.md",
   "LICENSE",
   "README.md",
-  "apps/app/README.md",
+  "apps/studio/README.md",
   "examples/README.md",
   "releases/README.md",
   ".github/actions/select-npm-packages/action.yml",

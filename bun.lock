@@ -15,22 +15,6 @@
         "yaml": "2.9.1",
       },
     },
-    "apps/app": {
-      "name": "intloom-desktop",
-      "version": "0.6.0",
-      "dependencies": {
-        "electrobun": "1.18.1",
-        "react": "19.3.0",
-        "react-dom": "19.3.0",
-      },
-      "devDependencies": {
-        "@tailwindcss/vite": "4.3.1",
-        "@types/react": "19.3.0",
-        "@types/react-dom": "^19.2.0",
-        "tailwindcss": "4.3.1",
-        "vite": "8.3.5",
-      },
-    },
     "apps/cli": {
       "name": "@intloom/cli",
       "version": "0.8.0",
@@ -71,6 +55,22 @@
         "playwright-core": "1.65.2",
         "yaml": "2.9.1",
         "zod": "4.6.7",
+      },
+    },
+    "apps/studio": {
+      "name": "intloom-desktop",
+      "version": "0.6.0",
+      "dependencies": {
+        "electrobun": "1.18.1",
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
+      },
+      "devDependencies": {
+        "@tailwindcss/vite": "4.3.1",
+        "@types/react": "19.3.0",
+        "@types/react-dom": "^19.2.0",
+        "tailwindcss": "4.3.1",
+        "vite": "8.3.5",
       },
     },
     "examples/hello-loom": {
@@ -718,7 +718,7 @@
 
     "inline-style-parser": ["inline-style-parser@0.2.9", "", {}, "sha512-IttN8BqKLxzUrnTqHI+/hwAJQItBAUjdoHERCDv+oOuX48VP6bzW8+QjOXSfoevzq3YrYAwX1uLHp8TqO9yIeg=="],
 
-    "intloom-desktop": ["intloom-desktop@workspace:apps/app"],
+    "intloom-desktop": ["intloom-desktop@workspace:apps/studio"],
 
     "intloom-site": ["intloom-site@workspace:apps/site"],
 

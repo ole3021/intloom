@@ -55,7 +55,7 @@ test("authoring references and maintainer guides have resolvable public document
     ...referenceFiles.map((file) => new URL(`references/${file}`, authoring)),
     ...[
       "README.md",
-      "apps/app/README.md",
+      "apps/studio/README.md",
       "docs/README.md",
       "docs/maintainers/development.md",
       "docs/maintainers/glossary.md",

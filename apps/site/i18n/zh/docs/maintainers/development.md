@@ -64,8 +64,8 @@ intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 
 ## 应用外壳 {#application-shells}
 
-- 使用 `bun run --cwd apps/app dev:web` 在浏览器中预览 Studio。
-- 使用 `bun run --cwd apps/app dev` 启动原生 Studio。Electrobun 可能需要当前平台的原生依赖。
+- 使用 `bun run --cwd apps/studio dev:web` 在浏览器中预览 Studio。
+- 使用 `bun run --cwd apps/studio dev` 启动原生 Studio。Electrobun 可能需要当前平台的原生依赖。
 - 使用 `bun run --cwd apps/site dev` 启动网站。
 
 Studio 目前是尚未接入 Kernel 的外壳。首页、Loom 目录和文档均提供中英文版本。英文文档来自仓库中的 Markdown，中文译文位于 `apps/site/i18n/zh/`。其 Cloudflare 配置将 `dist/` 作为静态资源提供。

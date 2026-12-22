@@ -420,7 +420,7 @@ test("repository and release checks run without product builds or npm candidates
     "AGENTS.md",
     "LICENSE",
     "README.md",
-    "apps/app/README.md",
+    "apps/studio/README.md",
     "examples/README.md",
     "releases/README.md",
     ".github/dependabot.yml",
