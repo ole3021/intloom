@@ -34,7 +34,7 @@ When adding an article:
 
 For both articles and supplementary documents, keep paragraphs, lists, quotations, tables, figures and code blocks in the same order under the corresponding headings. The translation test compares the rendered structure, the set of inline code terms under each heading, link destinations and the original fenced code blocks. Review the wording in both languages separately.
 
-`config/authoring.ts` builds two English downloads from `docs/loom-authoring/SKILL.md` and the files it links under `references/`. The single `/loom-authoring.md` combines the sections and rewrites internal links to heading anchors. `/loom-authoring.tar.gz` preserves the `loom-authoring/` Skill directory. Links outside that directory point to the published GitHub tag selected by `authoringTag`. Update it only after verifying the tag and linked sections exist. Edit the source files to update both downloads. The AI development guide and technical reference index use native links with `download` so the browser saves both formats.
+`config/authoring.ts` builds two English downloads from `docs/loom-authoring/SKILL.md` and the files it links under `references/`. The single `/loom-authoring.md` combines the sections and rewrites internal links to heading anchors. `/loom-authoring.tar.gz` preserves the `loom-authoring/` Skill directory. External documentation links use the site's `GITHUB_SHA` in Actions. Local builds fall back to a published GitHub tag. Verify the tag and linked sections before changing the fallback. GitHub includes the text of `{#id}` in its heading anchors. Keep the implementation status version aligned with the CLI. The AI development guide and technical reference index use native links with `download` so the browser saves both formats.
 
 ### Documentation diagrams
 
@@ -62,7 +62,7 @@ Set `INTLOOM_BROWSER_DIAGNOSTICS` to an absolute directory to capture failed pag
 When website inputs change, `CI · Verify` runs the static and browser tests against one build and uploads `dist/` as `site-dist` for same-repository PRs and `main` pushes. `Deploy · Website` uses the artifact ID from that successful run. The deployment scripts and `wrangler.jsonc` come from `main`. Configure `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the `preview` and `production` GitHub environments.
 
 - An open PR targeting `main` gets a Cloudflare Worker preview and a `Site preview` commit status after verification. Fork PRs run the tests without deploying.
-- A merged PR on the current `main` deploys to production. When the same CI run includes an npm candidate, deployment waits up to 30 minutes for the planned packages to have published GitHub Releases at that commit. Documentation-only builds can deploy independently. No website version bump is required.
+- A merged PR on the current `main` deploys to production. When the same CI run includes an npm candidate, deployment [waits for its planned releases](../../releases/README.md#ci-and-first-time-setup) at that commit. Documentation-only builds can deploy independently. No website version bump is required.
 
 After deployment, `.github/scripts/verify-site.sh` compares the served homepages, documentation, quick starts, Loom catalogs, search indexes and authoring downloads to `dist/`. Run `bash .github/scripts/verify-site.sh http://127.0.0.1:8787` from the repository root to check a local Wrangler server.
 

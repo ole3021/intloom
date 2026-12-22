@@ -22,6 +22,21 @@ export function purposeSteps(
   purpose: RecordedModelPurpose,
   effective = loaded?.effectiveModels ?? {},
 ) {
+  if (loaded?.entries)
+    return loaded.entries.flatMap((entry) => {
+      const steps = entry.steps?.filter(
+        (step) =>
+          step.agent &&
+          selectPurpose(step.agent.modelPurpose, effective) === purpose,
+      );
+      if (steps?.length)
+        return steps.map((step) => `${entry.entryId}/${step.name}`);
+      return entry.requiredModels.some(
+        (key) => selectPurpose(key, effective) === purpose,
+      )
+        ? [entry.entryId]
+        : [];
+    });
   return (loaded?.effortPlan ?? []).flatMap((entry) =>
     entry.step && selectPurpose(entry.modelPurpose, effective) === purpose
       ? [entry.step]
@@ -71,13 +86,14 @@ export function useModelStatus(
 ) {
   const [revision, setRevision] = useState(0);
   const preview = useRead(
-    JSON.stringify([loaded?.loom, draft, revision]),
+    JSON.stringify([loaded?.loom, loaded?.entryId, draft, revision]),
     loaded &&
       (loaded.requiredModels.length ||
         loaded.store?.status === "migration-required")
       ? async () => {
           const current = await loadTarget(api, {
             loom: loaded.loom,
+            entryId: loaded.entryId,
             reasoningEffort: draft?.reasoningEffort,
           });
           if (!draft) return { loaded: current };

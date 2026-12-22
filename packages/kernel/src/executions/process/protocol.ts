@@ -6,6 +6,7 @@ import {
   compiledToolsSchema,
   artifactSchema,
   definitionKindSchema,
+  entryIdSchema,
   exportNameSchema,
   thinkingSchema,
   agentPurposeSchema,
@@ -46,6 +47,7 @@ const references = {
 };
 export const bindingSchema = z.strictObject({
   mode: z.literal("run"),
+  entryId: entryIdSchema,
   definition: artifactSchema.shape.definition,
   ...references,
   runId: z.uuid(),

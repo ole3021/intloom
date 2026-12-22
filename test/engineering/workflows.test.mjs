@@ -139,6 +139,14 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
       });
       assert.equal(workflow.on.workflow_dispatch.inputs.run_id.required, true);
       const { select, deploy } = workflow.jobs;
+      assert.ok(select["timeout-minutes"] > 60);
+      assert.ok(
+        select.steps.some(
+          (step) =>
+            step.run?.includes("wait-for-releases.mjs") &&
+            step.if === "steps.target.outputs.npm",
+        ),
+      );
       assert.match(select.if, /github\.ref == 'refs\/heads\/main'/);
       assert.match(select.if, /workflow_run\.conclusion == 'success'/);
       assert.equal(deploy.needs, "select");
@@ -157,6 +165,7 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
       );
     } else if (name === "publish-package.yml") {
       assert.deepEqual(Object.keys(workflow.on), ["workflow_call"]);
+      assert.ok(workflow.jobs.dependencies["timeout-minutes"] > 70);
       assert.equal(workflow.jobs.publish.environment, "npm");
       for (const [job, { permissions }] of Object.entries(workflow.jobs)) {
         assert.equal(permissions?.["id-token"] === "write", job === "publish");
@@ -177,7 +186,20 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
       );
       assert.equal(publish.with.group, groups[name]);
       assert.equal(publish.uses, "./.github/workflows/publish-package.yml");
-      assert.equal(publish.strategy["fail-fast"], false);
+      if (name === "cli-release.yml") {
+        const { launcher } = workflow.jobs;
+        assert.equal(publish.with.package, "@intloom/cli");
+        assert.equal(launcher.with.package, "intloom");
+        assert.equal(launcher.uses, publish.uses);
+        assert.deepEqual(launcher.needs, ["select", "publish"]);
+        assert.match(launcher.if, /needs\.publish\.result == 'success'/);
+        assert.match(
+          launcher.if,
+          /needs\.select\.outputs\.cli == '' && needs\.publish\.result == 'skipped'/,
+        );
+        assert.match(launcher.if, /needs\.select\.outputs\.launcher != ''/);
+        assert.equal(launcher.with.artifact, publish.with.artifact);
+      } else assert.equal(publish.strategy["fail-fast"], false);
       assert.equal(workflow.on.workflow_dispatch.inputs.package.required, true);
     } else {
       assert.equal(workflow.on, "workflow_dispatch", name);

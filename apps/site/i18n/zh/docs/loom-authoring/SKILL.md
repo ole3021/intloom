@@ -1,6 +1,6 @@
 ---
 name: loom-authoring
-description: 开发和评审 Intloom 的 Loom 包。适用于创建、修改、检查或评审 Loom 包的元数据、声明、Code、Agent、Workflow、schema、资源以及面向用户的文档。
+description: 开发和评审 Intloom 的 Loom 包。适用于创建、修改、检查或测试独立及项目 Loom、公开入口、Code、Agent、Workflow、schema、资源以及面向用户的文档。
 license: Apache-2.0
 compatibility: 需要能访问本目录中的参考文件，并具备受支持的 Node.js 运行时、包管理器以及版本兼容的 Intloom SDK、CLI 和 Kernel。执行示例前请先阅读 references/status.md。
 ---
@@ -26,11 +26,15 @@ compatibility: 需要能访问本目录中的参考文件，并具备受支持�
 
 明确用户输入、预期业务结果或文件、外部服务、权限和所需工作目录。沿用已有的明确需求，仅对确实存在的歧义提问。
 
+列出用户可以独立启动的操作。根据业务数据应该放在哪里，选择独立 Loom 或 `usage: project`。逐项明确有效与无效输入、预期结果、已有文件的处理方式，以及重试可能重复的操作。
+
 对照实现状态，核查已安装 SDK 的声明以及 CLI 和 Kernel 的支持情况。如果目标契约还不可用，请报告缺失的框架支持。不得用复制的 SDK 类型、`as any`、`@ts-ignore`、旧声明、兼容包装或过期的构建产物掩盖缺口。只有用户明确要求仅编写源码时，才可以限于这一范围。
 
 ### 2. 选择最小且完整的设计 {#2-choose-the-smallest-complete-design}
 
 普通业务逻辑用 Code，模型任务用 Agent，编排用 Workflow。辅助函数放在所属的执行单元内。不要仅为了展示框架特性而添加 Agent、Skill、额外工具、schema 或演示脚本。
+
+单项操作沿用 `entry`。工具包使用 `entries` 声明带有稳定 ID 的[具名入口](/zh/docs/loom-authoring/references/package#named-entries)。每次 Run 选择一项操作，有前后依赖的工作用 Workflow 步骤顺序执行。检查整个包的模型要求。内容取舍、冲突处理、数据兼容性和幂等性由 Loom 负责。
 
 使用 `entry({ exec, inputSchema, fromEntryInput })` 将公开 schema、可选适配器和执行目标放在一起。对于 Workflow，将 schema 放在 `workflow(schema)` 上，使各 Step 可推断公开输入。每个边界只声明一次。直接返回 Code 业务值，在 Step 边界适配 Workflow 结果。宿主的模型与框架绑定以及运行时事实由 Kernel 负责。
 
@@ -54,7 +58,9 @@ SDK 负责按共用语义读取定义。宿主负责文件解析、导入和执�
 
 ### 5. 检查、构建和验证 {#5-check-build-and-verify}
 
-用 `intloom dev init` 创建源码包，再执行 `intloom dev check` 和 `intloom dev build`。遇到诊断问题时从负责该行为的源头修复。检查会以本机权限导入模块并执行顶层代码。请把业务操作放在 Run 函数内。
+用 `intloom dev init [DIR]` 创建源码包，创建项目 Loom 时加 `--project`。保留仓库中的已有文件。按授权安装声明的依赖，再执行 `intloom dev check` 和 `intloom dev build`。检查会以本机权限导入模块并执行顶层代码。请把业务操作放在 Run 函数内。
+
+用 `intloom loom info ./dist --json` 核对构建及目标入口的输入。项目 Loom 按[本地项目测试](/zh/docs/loom-authoring/references/authoring#test-a-project-loom)在隔离的工作项目中验证。多入口时脚本每次提交都要指定 `--entry ID`。保留回执，用 `intloom wait RUN_ID --json` 等待，核对返回原因、历史、结果及文件实际内容后再继续。
 
 获得运行授权后，使用 `intloom run` 明确指定构建目录，或通过 `--package NAME` 选择已安装的包。位置参数优先匹配同名本地路径。独立包名或确切版本可以请求[在数据目录中安装包](/zh/apps/cli/README#run-a-loom)。指定确切版本会保留现有默认值。运行会使用已有的构建，可能调用服务或写入文件。
 

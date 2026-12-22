@@ -52,7 +52,10 @@ export async function rerun(
     response.entry.type !== "created"
   )
     throw new Error(t.notFound);
-  const loaded = await loadTarget(nav.api, { loom: state.loom });
+  const loaded = await loadTarget(nav.api, {
+    loom: state.loom,
+    entryId: state.entryId,
+  });
   nav.setup(loaded, response.entry.data);
 }
 export function eventName({ type }: HistorySummary) {
@@ -110,7 +113,7 @@ export function fact(item: HistorySummary) {
     case "finished":
       return [item.status, item.errorType];
     case "created":
-      return [item.entryKind];
+      return [item.entryKind, item.entryId];
     case "question":
       return [t[item.status], item.questionId];
     case "answer":

@@ -24,38 +24,53 @@ export async function verify(
   );
   const [first, ...rest] = issues;
   if (first) return { passed: false, issues: [first, ...rest] };
-  for (const [field, message] of [
-    ["inputSchema", "Public input schema"],
-    ["inputSchemaOwner", "Public input schema location"],
-    ["definition", "Entry definition"],
-    ["fromEntryInput", "Input adapter"],
-    ["skillGroups", "Skill references"],
-    ["tools", "Agent tool parameters"],
-  ] as const) {
-    if (isDeepStrictEqual(final[field], analysis[field])) continue;
-    let subject: string = message;
-    if (field === "definition" && final.definition) {
-      const { entryAgent, steps } = final.definition;
-      const step = analysis.definition.steps?.find(
-        ({ name, agent }, index) =>
-          name === steps?.[index]?.name &&
-          !isDeepStrictEqual(agent, steps[index]?.agent),
-      );
-      if (step)
-        subject = `Model purpose or reasoning suggestion for Step '${step.name}'`;
-      else if (!isDeepStrictEqual(analysis.definition.entryAgent, entryAgent))
-        subject = "Agent model purpose or reasoning suggestion";
-    }
+  if (!isDeepStrictEqual(final.skillGroups, analysis.skillGroups))
     return {
       passed: false,
       issues: [
         {
           code: "UNSTABLE_DEFINITION",
           file: "loom.yaml",
-          message: `${subject} changed after final preparation`,
+          message: "Skill references changed after final preparation",
         },
       ],
     };
+  for (const [id, before] of Object.entries(analysis.entries)) {
+    const after = final.entries[id];
+    for (const [field, message] of [
+      ["entryKind", "Entry kind"],
+      ["inputSchema", "Public input schema"],
+      ["inputSchemaOwner", "Public input schema location"],
+      ["definition", "Entry definition"],
+      ["fromEntryInput", "Input adapter"],
+      ["tools", "Agent tool parameters"],
+    ] as const) {
+      if (isDeepStrictEqual(after?.[field], before[field])) continue;
+      let subject: string = message;
+      if (field === "definition" && after) {
+        const { entryAgent, steps } = after.definition;
+        const step = before.definition.steps?.find(
+          ({ name, agent }, index) =>
+            name === steps?.[index]?.name &&
+            !isDeepStrictEqual(agent, steps[index]?.agent),
+        );
+        if (step)
+          subject = `Model purpose or reasoning suggestion for Step '${step.name}'`;
+        else if (!isDeepStrictEqual(before.definition.entryAgent, entryAgent))
+          subject = "Agent model purpose or reasoning suggestion";
+      }
+      return {
+        passed: false,
+        issues: [
+          {
+            code: "UNSTABLE_DEFINITION",
+            file: "loom.yaml",
+            ...("entries" in manifest && { path: ["entries", id] }),
+            message: `${subject} changed after final preparation`,
+          },
+        ],
+      };
+    }
   }
   const change = artifactChange(
     "final",

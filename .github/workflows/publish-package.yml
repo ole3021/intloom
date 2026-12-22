@@ -19,7 +19,7 @@ env:
 jobs:
   dependencies:
     name: Check dependencies
-    timeout-minutes: 25
+    timeout-minutes: 75
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7

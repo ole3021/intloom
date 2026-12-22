@@ -40,3 +40,38 @@ intloom run ./dist --input '{"nickname":" "}' --json
 Meeting Notes 接受 `{ prompt }` 或 `{ files }`。它用两个严格对象组成联合类型，文件分支只允许一个绝对路径。这样可以同时排除「两项都没给」和「两项都给了」，避免静默丢掉一份材料。
 
 把读取文件留给 Code。在工作台里可以用[输入说明](/zh/docs/reference/input-description)为文字提供多行编辑，为路径提供文件选择。需要知道何时执行校验和适配时，见 [Entry 参考](/zh/docs/reference/entry)。
+
+## 提供多项独立操作 {#operations}
+
+假设使用者希望单独检查昵称，无需生成问候。保留上面的问候逻辑，向 `main.ts` 追加以下导出：
+
+```ts
+export const check = entry({
+  inputSchema,
+  exec: code({
+    fn({ nickname }: z.output<typeof inputSchema>, context) {
+      return { operation: context.entryId, nickname };
+    },
+  }),
+});
+```
+
+在 `loom.yaml` 中保留 `schemaVersion: "0.7"`，把 `entry: ./main.ts` 换成：
+
+```yaml
+entries:
+  greet: ./main.ts
+  check:
+    name: Check nickname
+    entry: ./main.ts#check
+```
+
+```sh
+intloom dev check
+intloom dev build
+intloom loom info ./dist
+intloom run ./dist --entry check --field nickname=Ada --json
+intloom wait RUN_ID --json
+```
+
+最后一条命令填入回执中的编号。`result.outcome.value` 应为 `{"operation":"check","nickname":"Ada"}`。再单独验证 `--entry greet`。这里两个入口复用同一个 schema，也可各自定义。另见[具名入口](/zh/docs/reference/loom-yaml#entries)和[测试项目构建](/zh/docs/cli/dev/run#project)。

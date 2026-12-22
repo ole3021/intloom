@@ -67,7 +67,7 @@ const history = [
 const info = {
   instanceId: "live-instance",
   kernelVersion: "1",
-  protocolVersion: "0.15",
+  protocolVersion: "0.16",
   dataDir: "/tmp/data",
 };
 const base = {
@@ -308,6 +308,100 @@ test("draft survives Escape and Space palette without sending to Kernel", async 
   assert.match(frame(), /draft 1/);
   await press("x", "y", " ", ..."draft");
   assert.ok(!frame().includes(`${t.draft}  Notes`), frame());
+});
+test("named entries have independent drafts and a selection is sent with the right input", async (context) => {
+  const entries = ["save", "lookup"].map((entryId) => ({
+    entryId,
+    entryKind: "code",
+    input: loaded.input,
+    requiredModels: [],
+    output: {},
+    ...(entryId === "save" && {
+      name: "Save note",
+      description: "Keep a draft",
+    }),
+  }));
+  const initialLoom = {
+    ...loaded,
+    input: undefined,
+    entryKind: undefined,
+    entries,
+  };
+  const calls = [];
+  const { frame, press } = await render(
+    context,
+    {
+      async loadLoom({ entryId }) {
+        assert.ok(entries.some((item) => item.entryId === entryId));
+        return { ...loaded, entryId, entries };
+      },
+      async startRun(selected, request) {
+        calls.push([selected.entryId, request.input.topic]);
+        return { runId };
+      },
+    },
+    { initialLoom },
+  );
+  assert.match(frame(), /Save note \(save\)/);
+  assert.ok((await press("RETURN")).includes(t.entries), frame());
+  assert.match(await press("RETURN"), /Save note \(save\)/);
+  await press("RETURN", ..."draft one", "ESCAPE", "ESCAPE");
+  assert.ok(frame().includes(t.entries), frame());
+  assert.match(await press("ARROW_DOWN", "RETURN"), /lookup/);
+  assert.doesNotMatch(frame(), /draft one/);
+  await press(
+    "RETURN",
+    ..."draft two",
+    "ESCAPE",
+    "ESCAPE",
+    "ARROW_UP",
+    "RETURN",
+  );
+  assert.match(frame(), /draft one/);
+  assert.doesNotMatch(frame(), /draft two/);
+  assert.deepEqual(calls, []);
+  await press("TAB", "RETURN");
+  assert.deepEqual(calls, [["save", "draft one"]]);
+});
+test("a new Run from history loads the recorded entry and never submits without review", async (context) => {
+  const selected = [];
+  const original = { ...state, entryId: "lookup", entryName: "Lookup" };
+  const { press, frame } = await render(
+    context,
+    {
+      async *watch() {
+        yield {
+          state: {
+            ...ended,
+            ...original,
+            status: ended.status,
+            phase: ended.phase,
+          },
+          history,
+          outcome: result,
+        };
+      },
+      async historyDetail() {
+        return {
+          status: "found",
+          entry: {
+            type: "created",
+            data: { ...original, input: { topic: "river" } },
+          },
+        };
+      },
+      async loadLoom(request) {
+        selected.push(request);
+        return { ...loaded, entryId: request.entryId };
+      },
+    },
+    { initialRunId: runId },
+  );
+  assert.match(frame(), /Lookup/);
+  assert.match(await press("n"), /river/);
+  assert.deepEqual(selected, [
+    { directory: loom.directory, entryId: "lookup" },
+  ]);
 });
 test("only explicit no-input launches directly and an unknown receipt never retries", async (context) => {
   let count = 0;

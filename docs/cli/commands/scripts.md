@@ -4,7 +4,7 @@ In a script, use `--json` and check both the exit code and standard output. Succ
 
 ## Keep the IDs and Read the Result {#read}
 
-This shell script assumes Hello Loom and `jq` are installed. It submits once, prints both IDs, and reads the result once. A `not-ready` response is normal immediately after submission.
+This shell script assumes Hello Loom and `jq` are installed. It submits once, prints both IDs and [waits](result.md#wait) for up to a minute. For a package with multiple entries, include `--entry ID` in the submission.
 
 ```sh
 request_id=$(node -p 'crypto.randomUUID()') || exit $?
@@ -17,10 +17,10 @@ receipt=$(intloom run --package @intloom/hello-loom --field nickname=Ada \
 }
 run_id=$(printf '%s\n' "$receipt" | jq -er '.runId') || exit $?
 printf 'runId: %s\n' "$run_id" >&2
-intloom result "$run_id" --json
+intloom wait "$run_id" --timeout 60 --json
 ```
 
-The submission has `runId` and `requestId` at the top level. For the result query, read `result.status` first. Only when it's `ready` should you inspect `result.outcome.status.reason`, `value`, and `files`. A return value may be `false` or `0`, so test for the presence of the field.
+The submission has `runId` and `requestId` at the top level. A package declaring `entries` also returns `entryId`. For the result query, read `result.status` first. Only when it's `ready` should you inspect `result.outcome.status.reason`, `value`, and `files`. A return value may be `false` or `0`, so test for the presence of the field.
 
 ## Handle Exit Codes {#codes}
 
@@ -29,7 +29,7 @@ The submission has `runId` and `requestId` at the top level. For the result quer
 | `0` | The command succeeded. After reading an outcome, check the business requirements too |
 | `1` | Inspect `error` or `result`. A record may be missing, a stop may need confirmation, or a run may have failed or been cancelled |
 | `2` | Check command syntax, arguments, input encoding, JSON, environment variables, or an answer needing correction |
-| `3` | `result` isn't ready. Keep the ID and check progress |
+| `3` | `result` isn't ready or `wait` stopped early. Keep the ID and inspect `result.reason` when present |
 | `130`, `143` | The CLI received `SIGINT` or `SIGTERM`. Check whether the submission was accepted |
 
 ## Recognize Failures in Code {#errors}

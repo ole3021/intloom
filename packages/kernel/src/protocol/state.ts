@@ -1,6 +1,7 @@
 import {
   acceptedAnswerSchema,
   definitionKindSchema,
+  entryIdSchema,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import { agentFactsSchema, exeResultSchema } from "../executions/contracts.ts";
@@ -58,6 +59,8 @@ export const runIdentity = {
   runId: id,
   createdAt: text,
   displayName: z.string().optional(),
+  entryId: entryIdSchema.optional(),
+  entryName: text.optional(),
   entryKind: definitionKindSchema,
   loom: recordedLoomSchema,
 };

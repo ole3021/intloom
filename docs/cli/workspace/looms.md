@@ -14,6 +14,8 @@ Press `/` in the list to search again. Successive presses of `Esc` leave details
 
 Read the launch hint first. Hello Loom needs a nickname, and Meeting Notes needs the original notes. Pressing `Enter` opens [Run Setup](setup.md) for either one.
 
+For a Loom with several operations, press `Enter` to see their names, IDs and kinds. Select one to open its form. Press `Esc` to go back and try another. Each entry keeps its own draft during the session.
+
 If a Loom explicitly needs no input, all other conditions are met, and there's no draft waiting, `Enter` can start it immediately. Use `Tab` if you only want to read the instructions.
 
 ## Manage Versions {#versions}

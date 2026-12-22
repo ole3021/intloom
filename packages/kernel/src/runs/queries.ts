@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { loomManifestSchema } from "@intloom/loom-sdk/framework";
+import { loomManifestSchema, singleEntryId } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import { summary } from "../protocol/state.ts";
 import { recordedPackageSchema } from "../installations/contracts.ts";
@@ -115,13 +115,14 @@ export function runQueries(database: DatabaseSync, dataDir: string) {
       raw: RunQuery = {},
       active?: { instanceId: string; ids: readonly string[] },
     ): Generator<void, RunPage> {
-      const { cursor, limit, loomId, phase, status, order, text } =
+      const { cursor, limit, loomId, entryId, phase, status, order, text } =
         runQuerySchema.parse(raw);
       const scope = cursorScope([
         dataDir,
         "runs",
         loomId,
         phase,
+        ...(entryId ? ["entry", entryId] : []),
         ...(status ? [status] : []),
         ...(order === "desc" ? [order] : []),
         ...(active ? ["active", active.instanceId] : []),
@@ -135,10 +136,12 @@ export function runQueries(database: DatabaseSync, dataDir: string) {
           .prepare(`SELECT position, run_id, phase, json_quote(json_extract(record,'$.loom')) AS loom,
           CASE WHEN json_type(record,'$.pause') IS NOT NULL THEN json_quote(json_extract(record,'$.pause')) END AS pause,
           ${text ? `${fullRecord} AS record,` : ""} json_extract(record,'$.displayName') AS displayName,
+          json_extract(record,'$.entryId') AS entryId,json_extract(record,'$.entryName') AS entryName,
           json_extract(record,'$.entryKind') AS entryKind,json_extract(record,'$.createdAt') AS createdAt,
           json_extract(record,'$.updatedAt') AS updatedAt,json_extract(record,'$.result.execution.status') AS conclusion
           FROM runs WHERE (? IS NULL OR loom_id = ?) AND (? IS NULL OR phase = ?)
         AND (? IS NULL OR (conclusion IS NOT NULL) = ?)
+        ${entryId ? "AND coalesce(entryId, ?) = ?" : ""}
         ${active ? "AND run_id IN (SELECT value FROM json_each(?))" : ""}
         ${after === undefined ? "" : `AND position ${order === "desc" ? "<" : ">"} ?`}
         ORDER BY position ${order === "desc" ? "DESC" : "ASC"} LIMIT ?`)
@@ -149,6 +152,7 @@ export function runQueries(database: DatabaseSync, dataDir: string) {
             phase ?? null,
             status ?? null,
             Number(status === "ended"),
+            ...(entryId ? [singleEntryId, entryId] : []),
             ...(active ? [JSON.stringify(active.ids)] : []),
             ...(after === undefined ? [] : [after]),
             size,
@@ -175,6 +179,8 @@ export function runQueries(database: DatabaseSync, dataDir: string) {
             displayName: row.displayName as string,
           }),
           ...(hits && { hits }),
+          ...(row.entryId !== null && { entryId: row.entryId as string }),
+          ...(row.entryName !== null && { entryName: row.entryName as string }),
           entryKind: row.entryKind as RunRecord["entryKind"],
           phase: row.phase as RunRecord["phase"],
           ...(row.pause && { pause: JSON.parse(String(row.pause)) }),

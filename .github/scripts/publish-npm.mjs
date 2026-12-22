@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
 import { readCandidate } from "./npm-candidate.mjs";
+import { waitForReleases } from "./wait-for-releases.mjs";
 import {
   lookupRegistry,
   readRegistryJson,
@@ -14,7 +14,6 @@ import { pendingInstall, verifyInstall } from "./verify-npm-install.mjs";
 
 const registry = "https://registry.npmjs.org";
 const provenanceType = "https://slsa.dev/provenance/v1";
-const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" }).trim();
 
 export function assertPublished(pkg, metadata) {
   assert.equal(metadata.name, pkg.name);
@@ -55,33 +54,25 @@ export async function publishPackage(pkg, lookup, upload) {
   await upload();
 }
 
-export async function checkDependencies(
-  pkg,
-  packages,
-  sha,
-  releaseCommit,
-  lookup,
-) {
-  const deadline = Date.now() + 15 * 60_000;
-  for (const [name, version] of Object.entries(pkg.dependencies)) {
-    const dependency = packages.find(
-      (p) => p.publish && p.name === name && p.version === version,
-    );
-    if (dependency) {
-      const tag = `${name}@${version}`;
-      console.log(`Waiting for verified release ${tag}`);
-      while (true) {
-        const ready = await releaseCommit(tag);
-        if (ready) {
-          assert.equal(ready, sha, `Unexpected release commit for ${tag}`);
-          break;
-        }
-        assert.ok(Date.now() < deadline, `Dependency did not finish: ${tag}`);
-        await delay(15_000);
-      }
+export async function checkDependencies(pkg, packages, sha, releases, lookup) {
+  const planned = new Map();
+  function collect(target) {
+    for (const [name, version] of Object.entries(target.dependencies ?? {})) {
+      const dependency = packages.find(
+        (p) => p.publish && p.name === name && p.version === version,
+      );
+      if (!dependency || planned.has(name)) continue;
+      planned.set(name, dependency);
+      collect(dependency);
     }
-    const installed = await lookup(name, version, version);
-    if (dependency) assertPublished(dependency, installed);
+  }
+  collect(pkg);
+  await waitForReleases([...planned.values()], sha, releases);
+  const deadline = Date.now() + registryWaitMs;
+  for (const [name, version] of Object.entries(pkg.dependencies)) {
+    const dependency = planned.get(name);
+    const installed = await lookup(name, version, version, { deadline });
+    if (dependency?.version === version) assertPublished(dependency, installed);
     else
       assert.equal(
         installed?.version,
@@ -226,20 +217,7 @@ if (import.meta.main) {
           sha,
           `Existing tag conflict: ${tag}`,
         );
-      await checkDependencies(
-        pkg,
-        packages,
-        sha,
-        (target) =>
-          gh(
-            "api",
-            "--paginate",
-            "repos/{owner}/{repo}/releases?per_page=100",
-            "--jq",
-            `.[] | select(.tag_name == "${target}" and .draft == false) | .target_commitish`,
-          ),
-        lookup,
-      );
+      await checkDependencies(pkg, packages, sha, undefined, lookup);
       break;
     }
     case "publish":

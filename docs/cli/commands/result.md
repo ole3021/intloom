@@ -2,6 +2,25 @@
 
 `intloom result RUN_ID` reads the latest outcome. If the run hasn't finished, the command reports that the result is pending. Check the same ID again later.
 
+## Wait for a Result {#wait}
+
+```sh
+intloom wait RUN_ID --timeout 60 --json
+```
+
+`wait` follows the same Run until it finishes or needs attention. Omit `--timeout` for no time limit, or supply 1–2147483 whole seconds. Timing out or pressing `Ctrl+C` stops the waiter and leaves the Run alone. JSON includes `result.status` and `result.reason`:
+
+| Reason | Exit | Next action |
+| --- | --- | --- |
+| `completed` | `0` | Inspect `result.outcome` for the business value and delivered files |
+| `failed`, `cancelled` | `1` | Check `result.outcome.error`, `failedStep` when present, and [history](history.md) |
+| `not-found` | `1` | Check the ID and data directory |
+| `question` | `3` | Read `result.questions`, then [answer](answer.md) by question ID |
+| `paused`, `interrupted` | `3` | Inspect [state](state.md) and [resume](cancel-resume.md) when eligible. A saved answer may still require continuation |
+| `timeout` | `3` | Wait again or check progress |
+
+Invalid arguments exit with `2`. `Ctrl+C` exits with `130`. A ready outcome has the same contents as `result`, including `entryId`, `entryKind` and `buildId` for new Runs. Older records may omit these fields.
+
 ## Check Readiness {#ready}
 
 ```sh

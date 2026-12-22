@@ -8,6 +8,7 @@ Kernel supplies `CodeContext` as the second argument to `fn` and `AgentContext` 
 | --- | --- | --- |
 | `mode` | `"run"` | Current execution mode |
 | `runId` | `string` | Task identity, retained on continuation |
+| `entryId` | `string` | Selected operation, including in Steps and tools. A single `entry` uses `main` |
 | `stepName?` | `string` | Workflow position when applicable |
 | `startedAt` | `string` | Original Run start time in ISO format, unchanged on continuation |
 | `workDir` | `string` | Absolute business working directory |

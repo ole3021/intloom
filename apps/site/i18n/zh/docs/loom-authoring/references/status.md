@@ -2,18 +2,18 @@
 
 本页负责说明当前已确认的 Loom 契约中，哪些行为已有框架支持。其他编写文档用于描述契约，不能作为某次安装或某个发布版本已通过验证的依据。
 
-对于只有一个公开入口的 Loom，如果入口为 Code、Agent 或扁平 Workflow，可以通过 CLI 检查、构建和运行，也可以通过 Kernel 库运行。桌面端运行集成、嵌套 Workflow 和跨 Loom 调用尚未实现。
+本参考对应 Intloom `0.7.2`。CLI 和 Kernel 支持具有一个或多个[公开入口](/zh/docs/loom-authoring/references/package#named-entries)的 Loom。每次 Run 选择一个 Code、Agent 或扁平 Workflow，步骤按顺序执行。尚不支持并行步骤、多文件事务、桌面端运行集成、嵌套 Workflow 和跨 Loom 调用。
 
 ## 契约与实现情况 {#contract-versus-implementation}
 
 | 领域 | 当前状态 |
 | --- | --- |
 | 作者声明 | Compiler 接受 `0.6` 和 `0.7`。新建源码包使用 `0.7`。不会隐式升级 `0.5`。 |
-| 编译后的定义 | `0.6` 的 `artifact.formatVersion` 为 `1`，`0.7` 为 `2`。两者都对规范化的清单和交付文件清单计算 SHA-256，作为 `buildId`。预览时直接读取此结构，不导入业务模块。详见[分发](/zh/docs/loom-authoring/references/package#distribution)。 |
+| 编译后的定义 | `0.6` 的 `artifact.formatVersion` 为 `1`，`0.7` 使用 `entry` 时为 `2`，使用 `entries` 时为 `3`。三者都对规范化的清单和交付文件清单计算 SHA-256，作为 `buildId`。预览时直接读取此结构，不导入业务模块。详见[分发](/zh/docs/loom-authoring/references/package#distribution)。 |
 | 框架包 | SDK、Compiler、Kernel 和 CLI 各包独立发布。验证 Loom 时请核对本机实际安装的依赖。 |
 | 示例包 | `@intloom/hello-loom` 和 `@intloom/meeting-notes` 已在 npm 公开发布。两者使用 CLI 开发，运行时仅依赖 SDK。两个 Trip Planner 示例保持私有。 |
-| CLI 编写命令 | `intloom dev init DIR [--name PACKAGE]` 在新目录中创建私有的独立 Code 源码包。`intloom dev check [directory]` 和 `intloom dev build [directory]` 委托 Compiler 执行。详见 [CLI 指南](/zh/apps/cli/README)。 |
-| CLI 运行 | CLI 要求 Node 26.4.0 或更高版本。`intloom run … --json` 返回 `runId` 和 `requestId`。`intloom` 打开终端工作台。两者都使用业务协议 `0.15` 和控制协议 `1`。后续客户端可用 `state` 读取状态，用 `answer` 回答问题，并通过 `result` 读取同一个结果。详见 [CLI 指南](/zh/apps/cli/README)。 |
+| CLI 编写命令 | `intloom dev init [DIR] [--name PACKAGE] [--project]` 在新目录或已有目录中创建 Code 初始包。`intloom dev check [directory]` 和 `intloom dev build [directory]` 委托 Compiler 执行。详见 [CLI 指南](/zh/apps/cli/README)。 |
+| CLI 运行 | CLI 要求 Node 26.4.0 或更高版本。`intloom run … --json` 返回 `runId` 和 `requestId`。多个入口时需传入 `--entry ID`。`intloom` 打开终端工作台。两者都使用业务协议 `0.16` 和控制协议 `1`。后续客户端可用 `wait` 等待，用 `state` 读取状态，用 `answer` 回答问题，并通过 `result` 读取同一个结果。详见 [CLI 指南](/zh/apps/cli/README)。 |
 | 入口展示与交付 | `entry.inputDescription` 补充静态输入提示。Code 和 Agent 入口可在组件成功后通过 `toEntryOutput(value, input)` 交付业务值。Workflow 交付实际终止步骤的结果。见[公开输入](/zh/docs/loom-authoring/references/package#public-input)。 |
 | 公开输入 | 无论使用带类型的 `entry({exec, inputSchema, fromEntryInput})` 还是直接使用组件，都只需一份[公开输入契约](/zh/docs/loom-authoring/references/package#public-input)。Kernel 在 Run 准备阶段解析输入，并等待可选适配器执行完毕。对于 Code 和 Workflow 入口，Kernel 会单独校验并记录附件。SDK 的执行上下文不提供附件列表。Agent 入口不接受附件。 |
 | Code 调用 | Kernel 启动处于 `preparing` 状态的 RUN，输入准备好后创建 Code EXE，并在受管进程中调用轻量的 Exec，在调用前后分别检查输入和输出。原始输出和最终输出可以是 JSON 数据，也可以没有返回值（void）。 |
@@ -24,13 +24,13 @@
 | 运行时错误 | Kernel 负责定义 `LoomError` 及其数据形式。作者可以抛出普通错误。SDK 定义读取器返回问题列表。 |
 | Compiler | 两条命令都以固定的严格设置编译 `.ts` 和 `.mts`，检查适配器兼容性和交付的声明，然后在两个新建的检查进程中核对所选定义。检查不会运行业务回调或安装包。 |
 | 构建输出 | Compiler 先在暂存区准备 ESM、声明、映射文件、资源及供使用方读取的元数据，再切换 `dist`。资源目录树中不能有嵌套的忽略规则文件或空目录。构建会保留 npm 的 `private` 设置。详见[分发](/zh/docs/loom-authoring/references/package#distribution)。 |
-| 使用本地构建 | `kernel.call("loadLoom", { directory })` 为选中的独立 Loom 保留构建产物和运行时依赖的副本，并返回输入说明。CLI 使用同一操作。在相同的实际路径重新构建同一个 Loom，会保留该 Loom 作用域的数据。App 尚未接入运行功能。 |
+| 使用本地构建 | `kernel.call("loadLoom", { directory })` 为独立 Loom 保留构建和运行时依赖的副本。`intloom loom info ./dist` 还可在启用前预览项目包。用 `intloom project add ./dist --project DIR` 将其绑定到工作项目。详见[本地测试](/zh/docs/loom-authoring/references/authoring#test-a-project-loom)。 |
 | 手动清除 Loom 数据 | 计划由用户或开发者主动管理，构建和重新加载都不会触发清理。具体范围、命令和实现尚未确定。 |
 | Agent 入口和 Workflow 运行时 | Agent 入口和 Agent Step 使用宿主配置的模型。每个成功的 Agent EXE 对应一个经校验的结果。扁平 Workflow 可以组合 Code、Agent 和提问步骤。实际调用组件时创建 EXE，Code 工具共用所属 Agent 的 EXE。独立提问步骤记录步骤尝试，不创建 EXE。 |
 | Workflow 编写类型 | 链式构建器在顺序执行和前向跳转的路径上跟踪每个 Step 的完整结果，并检查直接连接、转换函数的输入输出及 schema 兼容性。动态路由和实际数据在执行时校验。 |
 | Agent 结构化结果 | Kernel 将 `resultSchema` 转换为给模型的生成指引，解码最终候选 JSON，并在受管进程中应用原始 schema。这一流程无需供应商原生的结构化输出模式，也不会修复无效回复。 |
 | Agent Skill 与 Code 工具 | Compiler 打包所选的 Skill，并转换同一 Loom 内 Code 工具的参数定义。Kernel 提供所选 `SKILL.md` 的指令。每个已声明的工具都在本次 Run 的 Context 中执行。Skill 脚本不会自动运行。 |
-| Agent 模型与用量 | Kernel 在受理 Run 或执行续跑前，会[逐项检查所需的模型用途](/zh/packages/kernel/README#settings-and-directories)，包括条件 Step 所需的用途。明确显示的兼容性警告不阻止尝试执行。Agent EXE 保留已报告的用量，包括零。缺失的用量视为未知。 |
+| Agent 模型与用量 | Kernel 在受理 Run 或执行续跑前，会[逐项检查所需的模型用途](/zh/packages/kernel/README#settings-and-directories)，覆盖全部入口和条件步骤。明确显示的兼容性警告不阻止尝试执行。Agent EXE 保留已报告的用量，包括零。缺失的用量视为未知。 |
 | 模型设置 | CLI 和工作台可以为全局、项目、独立 Loom 分别配置模型。`modelPurpose` 决定使用哪条引用。Provider 根据引用选择连接、模型和可选推理强度。Agent 与 Workflow 中的 Agent 步骤可用 `modelOptions.reasoningEffort` 建议 low、medium 或 high。临时的全程与单步调整优先于长期设置和作者建议。受理前检查最终档位、连接授权与订阅模型的可见性。 |
 | Agent 工具记录 | 用 `kernel.call("historyDetail", { runId, exeId })` 查找 Agent 执行记录。如有工具调用，可在 `execution.toolCalls` 中查看。History 和订阅报告工具调用的开始及结果，不保留完整的工具参数或返回值。 |
 | 恢复与交付 | 宿主崩溃后，服务确认工作进程和受管命令停止后再收尾。证据不完整时结果保持 `not-ready`。暂停的 Workflow 仍未结束。Kernel 升级可以自动继续本次升级暂停的 Workflow。手动暂停和失败的步骤需要显式续跑。即使运行失败，`fs.write` 通过 `deliver: true` 交付的文件仍保留在结果中。详见[中断与续跑](/zh/packages/kernel/README#interruption-and-continuation)。 |

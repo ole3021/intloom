@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  readFile,
+  readdir,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -10,8 +17,107 @@ import {
   npmFixture,
   npmLoom,
   projectLoom as name,
+  writeProject,
   writeJson,
 } from "./fixtures/npm.mjs";
+
+test("file sources keep the project Store across rebuilds and npm switches, with no fallback or dependency edits", async (t) => {
+  const { root, globalModulesDir, open } = await npmFixture(t);
+  const projectDir = await writeProject(join(root, "project"), "*", "^1");
+  const alias = join(root, "alias");
+  await symlink(projectDir, alias);
+  const modules = join(projectDir, "node_modules");
+  const author = join(root, "my builds");
+  const directory = await npmLoom(author, {
+    usage: "project",
+    fileOperations: [{ action: "write", kind: "file", path: "note.md" }],
+  });
+  await npmLoom(globalModulesDir, { usage: "project", version: "1.3.0" });
+  await npmLoom(modules, { usage: "project", version: "1.4.0" });
+  const packageFile = join(projectDir, "package.json");
+  const lock = join(projectDir, "package-lock.json");
+  const pkg = await readFile(packageFile, "utf8");
+  await writeFile(lock, "untouched");
+  await writeFile(join(projectDir, "note.md"), "original");
+  const kernel = await open();
+  const add = (fields) =>
+    kernel.project({ action: "add", projectDir: alias, ...fields });
+  const select = () => kernel.loadLoom({ name, projectDir: alias });
+  const count = async (expected) => {
+    const { loom } = await select();
+    assert.equal(loom.source, expected);
+    const { runId } = await kernel.startRun({ loom, input: {} });
+    return (await kernel.waitRun(runId)).value.count;
+  };
+  assert.equal(await count("npm-project"), 1);
+  const review = await add({ directory });
+  assert.equal(review.status, "confirmation-required");
+  assert.deepEqual(review.existingPaths, ["note.md"]);
+  assert.equal(review.config.looms[name], "*");
+  const local = await add({ directory, confirm: true });
+  const source = `file:../my builds/${name}`;
+  assert.equal(local.config.looms[name], source);
+  assert.equal(local.loom.directory, directory);
+  assert.equal(local.loom.projectDir, projectDir);
+  assert.equal((await add({ name })).config.looms[name], source);
+  assert.equal(await count("project-file"), 2);
+  await npmLoom(author, { usage: "project", version: "1.5.0" });
+  assert.equal(await count("project-file"), 3);
+  assert.equal((await select()).loom.version, "1.5.0");
+  await npmLoom(author, { usage: "project", version: "2.0.0" });
+  await assert.rejects(select(), /does not match \^1 in package.json/);
+  await npmLoom(author, { usage: "standalone" });
+  await assert.rejects(add({ directory }), /not a project Loom/);
+  await npmLoom(author, { usage: "project" });
+  await writeFile(join(directory, "main.js"), "corrupt");
+  await assert.rejects(select(), /Could not inspect/);
+  await assert.rejects(add({ name }), /artifact changed/);
+  await rm(directory, { recursive: true });
+  await assert.rejects(select(), /file:/);
+  await assert.rejects(add({ name }), /file:/);
+  assert.equal(
+    (await kernel.listLooms({ projectDir }))[0].status,
+    "unavailable",
+  );
+  assert.equal((await add({ name, range: "^1" })).config.looms[name], "^1");
+  assert.equal(await count("npm-project"), 4);
+  await rm(modules, { recursive: true });
+  assert.equal(await count("npm-global"), 5);
+  assert.equal(await readFile(packageFile, "utf8"), pkg);
+  assert.equal(await readFile(lock, "utf8"), "untouched");
+  assert.equal(await readFile(join(projectDir, "note.md"), "utf8"), "original");
+});
+
+test("a file reference must be relative, point to a complete build, and match its configured name", async (t) => {
+  const { root, open, globalModulesDir } = await npmFixture(t);
+  const projectDir = join(root, "repo");
+  await npmLoom(globalModulesDir, { usage: "project" });
+  await npmLoom(root, { usage: "project", name: "other" });
+  const kernel = await open();
+  for (const range of [
+    "file:",
+    "file:/absolute",
+    "file://other",
+    "file:C:/dir",
+    "file:../foo\\bar",
+  ]) {
+    await writeProject(projectDir, range);
+    await assert.rejects(
+      kernel.loadLoom({ projectDir, name }),
+      /Invalid configuration/,
+    );
+  }
+  await writeProject(projectDir, "file:../other");
+  await assert.rejects(kernel.loadLoom({ projectDir, name }), /does not match/);
+  await assert.rejects(
+    kernel.project({ action: "add", projectDir, directory: root }),
+    /Invalid local/,
+  );
+  await kernel.project({ action: "remove", projectDir, name });
+  const { config } = await kernel.project({ action: "status", projectDir });
+  assert.deepEqual(config.looms, {});
+  assert.ok(await readFile(join(root, "other", "loom.json"), "utf8"));
+});
 
 test("initialization alone creates configuration and never searches adjacent roots or replaces existing content", async (t) => {
   const { root, open } = await npmFixture(t);

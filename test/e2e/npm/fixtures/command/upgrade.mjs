@@ -1,18 +1,95 @@
 import assert from "node:assert/strict";
 import { execFile, execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { npm } from "../npm.mjs";
 import { built, jsonFile } from "./consumer.mjs";
 
-export async function verifyUpgrade(t, installation) {
-  const { scratch, author, env, runtime, cli } = installation;
-  const tools = join(scratch, "previous");
+function publishedCli({ scratch, env }, version) {
+  const tools = join(scratch, `previous-${version}`);
   mkdirSync(tools);
-  jsonFile(join(tools, "package.json"), { private: true });
-  npm(tools, env, ["install", "--engine-strict", "@intloom/cli@0.6.1"]);
-  const previous = join(tools, "node_modules/.bin/intloom");
+  jsonFile(join(tools, "package.json"), { private: true, type: "module" });
+  // A cached registry response can predate the release we are upgrading from.
+  npm(tools, env, [
+    "install",
+    "--engine-strict",
+    "--prefer-offline=false",
+    `@intloom/cli@${version}`,
+  ]);
+  return { tools, previous: join(tools, "node_modules/.bin/intloom") };
+}
+
+export async function verifyWorkflowUpgrade(t, installation) {
+  const { tools, previous } = publishedCli(installation, "0.7.1");
+  const { args, call } = installation.instance(t, "upgrade-workflow");
+  const execute = (words) =>
+    JSON.parse(
+      execFileSync(previous, words, {
+        cwd: tools,
+        encoding: "utf8",
+        env: installation.env,
+        timeout: 30000,
+      }),
+    );
+  const old = (...words) => execute(args(words));
+  const source = join(tools, "upgrade");
+  execute(["dev", "init", source, "--json"]);
+  writeFileSync(
+    join(source, "main.ts"),
+    `
+    import {code,workflow} from "@intloom/loom-sdk";
+    export default workflow()
+      .step("begin",{exec:code({fn:(_,c)=>c.kernel.version})})
+      .step("finish",{exec:code({async fn(input:{data:string},c){
+        if(!await c.storage.get("seen")){
+          await c.storage.set("seen",true);
+          await c.user.ask({mode:"confirm",question:"Ready?"});
+        }
+        return [input.data,c.kernel.version];
+      }})}).build();`,
+  );
+  const { artifact } = execute(["dev", "build", source, "--json"]).result
+    .loomJson;
+  assert.equal(artifact.formatVersion, 2);
+  assert.equal(old("kernel", "start").result.protocolVersion, "0.15");
+  const { runId } = old("run", join(source, "dist"));
+  await t.waitFor(
+    () => assert.ok(old("state", runId).result.snapshot.state.questions.length),
+    { timeout: 20000 },
+  );
+  rmSync(source, { recursive: true });
+  const plan = call(["kernel", "upgrade", "--plan"]).result.plan;
+  assert.equal(plan.fromVersion, "0.7.1");
+  assert.equal(plan.runs[0].action, "pause");
+  assert.equal(plan.runs[0].step, "finish");
+  assert.equal(
+    call(["wait", runId], 1).error.details.reason,
+    "kernel-upgrade-required",
+  );
+  const next = call(["kernel", "upgrade", "--confirm"]).result;
+  assert.equal(next.protocolVersion, "0.16");
+  assert.deepEqual(next.upgrade.resumed, [runId]);
+  const { outcome } = call(["wait", runId, "--timeout", "20"]).result;
+  assert.deepEqual(outcome.value, ["0.7.1", next.kernelVersion]);
+  assert.equal(outcome.buildId, artifact.buildId);
+  assert.equal(
+    call(["runs", "--entry", "main"]).result.entries[0].runId,
+    runId,
+  );
+  assert.equal(call(["state", runId]).result.snapshot.state.entryId, undefined);
+  const steps = call(["history", runId]).result.entries.filter(
+    (row) => row.type === "step" && row.action === "committed",
+  );
+  assert.deepEqual(
+    steps.map((row) => row.name),
+    ["begin", "finish"],
+  );
+}
+
+export async function verifyUpgrade(t, installation) {
+  const { author, env, runtime, cli } = installation;
+  const { previous } = publishedCli(installation, "0.6.1");
   const run = built(
     author,
     "legacy-questions",
@@ -38,7 +115,7 @@ export async function verifyUpgrade(t, installation) {
   );
   assert.deepEqual(idle.call(["runs"]).result.entries, []);
   const upgraded = idle.call(["kernel", "status"]).result;
-  assert.equal(upgraded.protocolVersion, "0.15");
+  assert.equal(upgraded.protocolVersion, "0.16");
   assert.notEqual(upgraded.instanceId, started.instanceId);
   idle.call(["kernel", "stop"]);
   for (const strategy of ["wait", "confirm"]) {
@@ -109,13 +186,18 @@ export async function verifyUpgrade(t, installation) {
       assert.equal(outcome(runId, 1).status.reason, "cancelled");
     }
     assert.notEqual(next.instanceId, initial.instanceId);
-    assert.equal(next.protocolVersion, "0.15");
+    assert.equal(next.protocolVersion, "0.16");
     assert.equal(next.controlVersion, 1);
     assert.equal(
       call(["kernel", "upgrade", "--plan"]).result.status,
       "current",
     );
     const history = call(["history", runId]).result.entries;
+    assert.deepEqual(
+      call(["runs", "--entry", "main"]).result.entries.map((row) => row.runId),
+      [runId],
+    );
+    assert.deepEqual(call(["runs", "--entry", "other"]).result.entries, []);
     assert.ok(
       history.some(
         (entry) =>

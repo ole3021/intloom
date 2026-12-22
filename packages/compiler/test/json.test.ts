@@ -165,6 +165,7 @@ test("recursive JSON schemas compile for Code and Agent without accepting non-JS
   );
   const agent = await build(root);
   assert.equal(agent.built, true, JSON.stringify(agent));
+  assert.ok("entry" in agent.loomJson);
   assert.equal(agent.loomJson.entry.kind, "agent");
   await writeFile(
     source,

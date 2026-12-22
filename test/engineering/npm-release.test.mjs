@@ -11,6 +11,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import timers from "node:timers/promises";
+import { waitForReleases } from "../../.github/scripts/wait-for-releases.mjs";
 import { inspectPackage, packageSources } from "../../scripts/npm-packages.mjs";
 import { needsRelease } from "../../scripts/prepare-release-candidate.mjs";
 import { selectPackages } from "../../.github/scripts/npm-candidate.mjs";
@@ -171,6 +173,8 @@ test("a dependency must finish the same commit and match npm; unrelated packages
   const dependent = { dependencies: { [sdk.name]: sdk.version } };
   const unrelated = { dependencies: {} };
   const lookup = () => ({ ...sdk, dist: { integrity: sdk.integrity } });
+  const releases = (commit = sha) =>
+    new Map([[`${sdk.name}@${sdk.version}`, commit]]);
   const failed = () => {
     throw new Error("dependency failed");
   };
@@ -180,20 +184,20 @@ test("a dependency must finish the same commit and match npm; unrelated packages
   );
   await checkDependencies(unrelated, [sdk], sha, failed, failed);
   await assert.rejects(
-    checkDependencies(dependent, [sdk], sha, () => "b".repeat(40), lookup),
-    /Unexpected release commit/,
-  );
-  await assert.rejects(
     checkDependencies(
       dependent,
       [sdk],
       sha,
-      () => sha,
-      () => sdk,
+      () => releases("b".repeat(40)),
+      lookup,
     ),
+    /Unexpected release commit/,
+  );
+  await assert.rejects(
+    checkDependencies(dependent, [sdk], sha, releases, () => sdk),
     /Registry content differs/,
   );
-  await checkDependencies(dependent, [sdk], sha, () => sha, lookup);
+  await checkDependencies(dependent, [sdk], sha, releases, lookup);
   await checkDependencies(
     dependent,
     [{ ...sdk, version: "0.8.0" }],
@@ -205,6 +209,63 @@ test("a dependency must finish the same commit and match npm; unrelated packages
     checkDependencies(dependent, [], sha, failed, () => undefined),
     /Missing dependency/,
   );
+});
+
+test("release waits advance only on required releases, including transitive dependencies", async (t) => {
+  const sha = "a".repeat(40);
+  let elapsed = 0;
+  t.mock.method(Date, "now", () => elapsed);
+  t.mock.method(timers, "setTimeout", async (ms) => {
+    elapsed += ms;
+  });
+  t.mock.method(console, "log", () => {});
+  const packages = ["sdk", "kernel", "cli", "launcher"].map(
+    (name, i, names) => ({
+      name,
+      version: "1.0.0",
+      publish: true,
+      integrity: "verified",
+      dependencies: i ? { [names[i - 1]]: "1.0.0" } : {},
+    }),
+  );
+  const minute = 60_000;
+  const releases = () =>
+    new Map(
+      packages
+        .filter((_, i) => elapsed >= (i + 1) * 9 * minute)
+        .map((pkg) => [`${pkg.name}@1.0.0`, sha]),
+    );
+  const lookup = (name, version) => ({
+    name,
+    version,
+    dist: { integrity: "verified" },
+  });
+  await checkDependencies(packages[3], packages, sha, releases, lookup);
+  assert.equal(elapsed, 27 * minute);
+  elapsed = 0;
+  await waitForReleases(packages, sha, releases);
+  assert.equal(elapsed, 36 * minute);
+  elapsed = 0;
+  await assert.rejects(
+    waitForReleases([packages[3]], sha, releases),
+    /Timed out.*launcher@1\.0\.0/,
+  );
+  assert.equal(elapsed, 20 * minute);
+  elapsed = 0;
+  await assert.rejects(
+    waitForReleases(
+      packages,
+      sha,
+      () =>
+        new Map(
+          packages
+            .filter((_, i) => elapsed >= (i + 1) * 16 * minute)
+            .map((pkg) => [`${pkg.name}@1.0.0`, sha]),
+        ),
+    ),
+    /Timed out.*launcher@1\.0\.0/,
+  );
+  assert.equal(elapsed, 60 * minute);
 });
 
 test("candidate inspection checks both digests and the version pinned by the launcher", (t) => {

@@ -9,6 +9,7 @@ import {
   packageIdentitySchema,
 } from "@intloom/loom-sdk/framework";
 import npa from "npm-package-arg";
+import { satisfies } from "semver";
 import { LineCounter, parseDocument } from "yaml";
 import { z } from "zod";
 import { parsePackageJson } from "./package-json.ts";
@@ -81,7 +82,9 @@ export function schemaDiagnostics(
             "Declare the public schema in the entry module using entry({ inputSchema, exec }).",
         }
       : file === "loom.yaml" &&
-          ["entry", "agent", "fromEntryInput"].includes(String(issue.path[0]))
+          ["entry", "entries", "agent", "fromEntryInput"].includes(
+            String(issue.path[0]),
+          )
         ? {
             suggestion:
               "Select a local TypeScript implementation such as ./main.ts or ./agents/planner.mts#planner.",
@@ -209,16 +212,7 @@ export function packageNameIssue(name: string): CompilerIssue | undefined {
   };
 }
 
-export async function readProject(
-  root: string,
-  diagnostics: CompilerIssue[],
-): Promise<Project | undefined> {
-  const manifest = await readDeclaration(
-    root,
-    "loom.yaml",
-    loomManifestSchema,
-    diagnostics,
-  );
+async function readPackage(root: string, diagnostics: CompilerIssue[]) {
   const metadata = await readDeclaration(
     root,
     "package.json",
@@ -250,9 +244,43 @@ export async function readProject(
         "Use a valid package name and an npm version, range, tag, alias or remote URL.",
     });
   }
-  if (!manifest) return;
   const { devDependencies, ...pkg } = metadata;
   const declaresNodeTypes =
     dependencies.has("@types/node") || !!devDependencies?.["@types/node"];
-  return { root, manifest, package: pkg, dependencies, declaresNodeTypes };
+  return { package: pkg, dependencies, declaresNodeTypes };
+}
+
+export async function checkPackageForInit(root: string, sdkVersion: string) {
+  const issues: CompilerIssue[] = [];
+  const source = await readPackage(root, issues);
+  if (!source || issues.length) return { issues };
+  const sdk = source.dependencies.get("@intloom/loom-sdk");
+  if (
+    sdk?.name !== "@intloom/loom-sdk" ||
+    !sdk.range ||
+    !satisfies(sdkVersion, sdk.range)
+  ) {
+    issues.push({
+      code: "INVALID_DEPENDENCY",
+      file: "package.json",
+      path: ["dependencies", "@intloom/loom-sdk"],
+      message: `Declare @intloom/loom-sdk in dependencies with a version range that accepts ${sdkVersion}.`,
+    });
+    return { issues };
+  }
+  return { name: source.package.name, sdk: sdk.range };
+}
+
+export async function readProject(
+  root: string,
+  diagnostics: CompilerIssue[],
+): Promise<Project | undefined> {
+  const manifest = await readDeclaration(
+    root,
+    "loom.yaml",
+    loomManifestSchema,
+    diagnostics,
+  );
+  const source = await readPackage(root, diagnostics);
+  if (manifest && source) return { root, manifest, ...source };
 }

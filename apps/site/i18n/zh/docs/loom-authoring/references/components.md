@@ -81,6 +81,8 @@ RUN 中的 Code 上下文提供只读的 ISO 时间戳 `startedAt`。它表示�
 
 执行模式为 `"run"`。每次调用 Code 都会获得 `context.runId` 和 `context.exeId`。Workflow 中的 Step 还会获得 `context.stepName`。续跑时 Run ID 和 Step 名保持不变，每次重新执行都会获得新的 EXE ID。如果某项外部写入在每个 Step 中只应发生一次，请将 Run ID 和 Step 名纳入外部服务的幂等键。如果同一个 Step 会写入多次，还要加入业务操作标识。Agent 工具与所属的 Agent 共用一个 EXE。Agent 指令在准备阶段执行，此时尚未创建 EXE。如果调用来自 Step，指令也会收到 Step 名。
 
+`context.entryId` 标识调用方选中的操作。单入口声明使用 `main`。Workflow 步骤、Agent 指令、工具调用和续跑期间，入口 ID 保持不变。
+
 如需临时文件，请通过 `context.fs` 在 `context.tempDir` 下操作。Kernel 为本次 Run 分配该目录，并在 Run 结束时清理。
 
 用 `await context.fs.write({ path, content, overwrite?, deliver? })` 写入 UTF-8 文件。相对路径以 `workDir` 为基准。自动创建父目录，成功时返回 `void`。两个开关均默认 `false`。目标已存在且未指定 `overwrite: true` 时抛出 `LoomError`，且 `details.code === "EEXIST"`。冲突策略由 Loom 决定。设置 `deliver: true` 后，Kernel 记录 `workDir` 下非临时位置的每次成功交付，结果按路径列出最近一次交付。业务说明写入 `outcome()`。
@@ -91,7 +93,7 @@ RUN 中的 Code 上下文提供只读的 ISO 时间戳 `startedAt`。它表示�
 
 重试 Code 步骤时，如果可以沿用原答案，提供稳定的 `key`，例如 `"approve-draft:42"`。键中应包含文档修订号等会影响决定的业务条件。Kernel 匹配任务、步骤、键和问题详情，再重新校验当初提交的值。只有校验结果相同才能复用。省略键或决定条件改变时会重新提问。键无法保证写文件或外部请求只发生一次。
 
-`context.storage` 按键存储 JSON 值。`get`、`set`、`delete` 和 `list` 方法默认作用于当前 Run。传入 `{ scope: "loom" }` 即可在此 Loom 的多次 Run 之间共享值。键不存在时返回 `undefined`，不会转去另一个作用域查找。已存入的 `null` 仍返回 `null`。
+`context.storage` 按键存储 JSON 值。`get`、`set`、`delete` 和 `list` 方法默认作用于当前 Run。传入 `{ scope: "loom" }` 即可在不同 Run 和入口之间共享值。项目 Loom 通过真实项目根目录和包名标识此 Store。使用前校验读出的数据，尤其是在切换版本之后。键不存在时返回 `undefined`，不会转去另一个作用域查找。已存入的 `null` 仍返回 `null`。
 
 ```ts
 await context.storage.set("draft", draft);

@@ -59,7 +59,7 @@ export function runListText(entries: readonly RunSummary[]): Line[] {
   });
   return entries.map((row) => ({
     mark: runMark(row),
-    text: `${time.format(new Date(row.createdAt))}  ${label(row)}  ${row.loom.name}@${row.loom.version}  ${row.runId}`,
+    text: `${time.format(new Date(row.createdAt))}  ${label(row)}  ${row.loom.name}@${row.loom.version}  ${row.entryId ? `${row.entryId}  ` : ""}${row.runId}`,
   }));
 }
 
@@ -73,11 +73,16 @@ export function stateText(
     interrupted ? m.interrupted : label(state),
     `${loom.name}@${loom.version}`,
   ];
+  if (state.entryId) header.push(`${m.entryId} ${state.entryId}`);
   const step = workflow?.current ?? (state.pause && workflow?.next);
   if (!flags.questions && step) header.push(`${m.step} ${step}`);
   if (questions.length && !interrupted)
     header.push(m.pendingQuestions({ count: questions.length }));
   const lines: Line[] = [header.join("  ")];
+  if (!flags.questions) {
+    lines.push(`${loom.source}  ${loom.directory}`);
+    if (loom.buildId) lines.push(`${m.buildId}  ${loom.buildId}`);
+  }
   if (state.pause)
     lines.push(
       state.pause.type === "upgrade"
@@ -166,6 +171,10 @@ export function outcomeText(
 ) {
   const { runId, status, error, value, files, outputs } = outcome;
   const lines: Line[] = [`${reasons[status.reason]}  ${runId}`];
+  if (!field && outcome.entryId)
+    lines.push(`${m.entryId}  ${outcome.entryId}  ${outcome.entryKind}`);
+  if (!field && outcome.buildId) lines.push(`${m.buildId}  ${outcome.buildId}`);
+  if (outcome.failedStep) lines.push(`${m.failedStep}  ${outcome.failedStep}`);
   if (error) lines.push(errorText(error));
   if (field === "value")
     lines.push(
@@ -229,8 +238,11 @@ export function outcomeText(
         ),
       );
   }
-  if (!field && status.reason === "failed")
+  if (!field && status.reason === "failed") {
     lines.push(action(m.inspect, cli(flags, "history", runId, "--failures")));
+    if (outcome.failedStep)
+      lines.push(action(m.next, cli(flags, "state", runId)));
+  }
   return lines;
 }
 
@@ -269,7 +281,9 @@ function receiptText({ model, modelRef, effort, usage }: AgentFacts) {
 function summary(entry: HistorySummary) {
   switch (entry.type) {
     case "created":
-      return `${m.runCreated}  ${entry.entryKind}`;
+      return [m.runCreated, entry.entryKind, entry.entryId]
+        .filter(Boolean)
+        .join("  ");
     case "phase":
       if (entry.pause)
         return `${phaseLabels[entry.phase]}  ${entry.pause.type === "user" ? m.userPause : `${m.upgradePause}  ${entry.pause.upgradeId}`}`;

@@ -1,6 +1,6 @@
 # Intloom CLI
 
-Use Node.js **26.4.0 or later** on macOS or Linux. Run `intloom` in a terminal for the workspace or use individual commands in a script. Both use the same local Kernel, data directory and Run IDs. This CLI supports Loom declarations `0.6` and `0.7`, service protocol `0.15` and control protocol `1`. Check [implementation status](../../docs/loom-authoring/references/status.md) before choosing a package version.
+Use Node.js **26.4.0 or later** on macOS or Linux. Run `intloom` in a terminal for the workspace or use individual commands in a script. Both use the same local Kernel, data directory and Run IDs. This CLI supports Loom declarations `0.6` and `0.7`, service protocol `0.16` and control protocol `1`. Check [implementation status](../../docs/loom-authoring/references/status.md) before choosing a package version.
 
 **Use trusted Looms and dependencies.** Checking and building load author code. A running Loom can access files and run commands with your account's permissions. The permission summary describes intended use. Kernel provides no sandbox or per-operation approval prompt.
 
@@ -57,7 +57,7 @@ In Run Setup, press `f` or open the reasoning effort row to adjust only the curr
 
 A single target opens a Run, build, installed package or project without installing or running it. Commands take precedence. Use `./runs` for a directory named `runs` or `intloom open TARGET` for an explicit target. Press Esc to go back. Ctrl-C closes the workspace and leaves the service and Runs running. Unsubmitted drafts last only for this workspace session.
 
-From a Run's details, press `n` to prepare a new Run with the original input, supported attachments and any explicitly requested working directory. The workspace checks the current build and installed dependencies against the recorded binding before prefilling the draft. If either changed, review the Loom in Explorer. Starting a new Run requires confirmation.
+For a Loom with several operations, choose an entry with the arrow keys and Enter. Each entry keeps a separate draft. From a Run's details, press `n` to prepare a new Run with the original entry, input, supported attachments and any explicitly requested working directory. The workspace checks the current build and installed dependencies against the recorded binding before prefilling the draft. If either changed, review the Loom in Explorer. Starting a new Run requires confirmation.
 
 From the standalone list press `v` for version management. From Run details press `p` to pause a Workflow, `r` to resume or `b` to permanently give up continuation of a failed Workflow. Review the prompt and confirm with `y`. In Run Session press `i` to inspect any unreadable records.
 
@@ -78,7 +78,9 @@ intloom run --package @example/project-loom --project .
 intloom project remove @example/project-loom
 ```
 
-`add` uses `npm install -g` when the package is missing locally and globally. Install project-local dependencies yourself. Review existing paths before using `--confirm`. `remove` leaves files and packages in place. See [project configuration](../../docs/reference/intloom-json.md) for installation priority, project providers, `.env` and model inheritance.
+For an npm source, `add` uses `npm install -g --ignore-scripts` when the package is missing locally and globally. Install project-local dependencies yourself. Review existing paths before using `--confirm`. `remove` leaves files and packages in place. See [project configuration](../../docs/reference/intloom-json.md) for installation priority, project providers, `.env` and model inheritance.
+
+From a Loom source directory, inspect a project build with `intloom loom info ./dist`. Bind it with `intloom project add ./dist --project ../playground` after initializing the working project. The CLI saves a relative `file:` path in `intloom.json`. New Runs use the current build. A missing or damaged build blocks the Run. `project add NAME` rechecks the source; `project add NAME@RANGE` switches to npm. The real project root and package name identify the shared Store across entries and sources.
 
 ## Check and build
 
@@ -93,7 +95,7 @@ intloom dev build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
 
-`dev init` writes a private source package with a user README, `loom.yaml`, a Code entry and a dependency on the matching SDK. It uses the directory name when `--name` is omitted and refuses existing destinations. It does not install dependencies or start Kernel. With `--json`, success includes `projectDir` and `result.name`. Scripts using the old `init DIR` must switch to `dev init DIR`. Top-level `check` and `build` remain compatibility aliases. See [independent package verification](../../docs/loom-authoring/references/authoring.md#5-verify-what-will-be-delivered) to test a packed build.
+`dev init [DIR]` defaults to the current directory. Add `--project` to create a project Loom. New packages are private and use `--name` or the directory name. An existing compatible `package.json` supplies the name and must already declare a suitable SDK dependency. The CLI preserves existing files, including the README. An incompatible package or an existing `loom.yaml`, `loom.json` or `main.ts` stops initialization. No dependencies are installed and Kernel stays idle. With `--json`, success includes `projectDir` and `result.name`. See [independent package verification](../../docs/loom-authoring/references/authoring.md#5-verify-what-will-be-delivered) to test a packed build.
 
 ```sh
 intloom dev check ./my-loom
@@ -103,7 +105,7 @@ intloom dev check ./my-loom --json
 
 The directory defaults to the current working directory. Relative paths are resolved from where you invoke the command. Quote paths containing spaces. Use `--` before a directory beginning with `-`, for example `intloom dev check --json -- '-my-loom'`.
 
-Check leaves `dist/` unchanged. A successful build replaces it with a standalone npm package. See the [Compiler contract](../../packages/compiler/README.md) for inspection behavior and output layout. With a project-local CLI dependency, invoke your package's scripts, such as `bun run typecheck` and `bun run build`. The bare `intloom` command requires the executable on `PATH`.
+Check leaves `dist/` unchanged. A successful build replaces it with an installable npm package. See the [Compiler contract](../../packages/compiler/README.md) for inspection behavior and output layout. With a project-local CLI dependency, invoke your package's scripts, such as `bun run typecheck` and `bun run build`. The bare `intloom` command requires the executable on `PATH`.
 
 The starter uses `main.ts` at the package root. No compiler options or `tsconfig.json` are needed. Use `--json` to check `result.passed`, `result.built`, `result.outputDir` and ordered `result.issues`. Cleanup warnings appear in `result.warnings` on success (exit 0). If restoring an old build fails, `OUTPUT_RESTORE_FAILED` identifies the backup. Avoid running stale output after a failure.
 
@@ -115,7 +117,7 @@ The starter uses `main.ts` at the package root. No compiler options or `tsconfig
 receipt=$(intloom run ./my-greeting/dist --prompt Ada --json) || exit $?
 run_id=$(printf '%s\n' "$receipt" | jq -er '.runId') || exit $?
 intloom state "$run_id" --json
-intloom result "$run_id" --json
+intloom wait "$run_id" --timeout 60 --json
 ```
 
 For positional targets, `run` checks for a matching local path before interpreting the target as a package name or `NAME@VERSION`. Use `./name` to select a local build explicitly. Use `--package NAME` to select an existing installation even when the same path exists locally.
@@ -152,24 +154,27 @@ The package form uses Kernel's [discovery and project dependency rules](../../do
 | --- | --- |
 | `--package NAME` | Select an installed package. Use `--package NAME@VERSION` for an exact standalone version |
 | `--project DIR` | Select a project for `--package` |
+| `--entry ID` | Select one operation from the Loom. A sole entry is selected automatically |
 | `--global-modules-dir DIR` | For npm packages only. Must match the global directory if the service is running |
 | `--input JSON` | Supply a JSON value, preserving its type |
 | `--input-file FILE` | Read JSON from a UTF-8 file. `-` reads stdin |
 | `--work-dir DIR` | Select a standalone Loom's business working directory. Cannot be combined with `--project` |
 | `--data-dir DIR` | Select the Kernel data directory. The default is `~/.intloom` |
 | `--effort LEVEL` | Set reasoning effort for every Agent in this Run |
-| `--step-effort STEP=LEVEL` | Override one Agent step by exact name. Repeat for different steps |
+| `--step-effort STEP=LEVEL` | Override one Agent step by exact name in the selected Workflow. Repeat for different steps |
 | `--env NAME` | Pass a named host environment variable to Code. Repeat for multiple variables |
 | `--request-id UUID` | Supply a unique submission ID. The CLI generates one by default |
-| `--json` | Write `{"command":"run","runId":"…","requestId":"…"}` on acceptance |
+| `--json` | Write `{"command":"run","runId":"…","requestId":"…"}` on acceptance. Packages declaring `entries` also return `entryId` |
 
-Use `loom list` and `loom info TARGET --inputs` for discovery. Choose one of `--input`, `--input-file` or shorthand fields (`--prompt TEXT`, `--field KEY=VALUE`, `--file PATH`, `--folder PATH`). Only `run` and `answer` can ask for missing simple values in a terminal. With no supplied input a noninteractive run submits `{}`, which a Loom may reject.
+Use `loom list` and `loom info TARGET` for discovery. For multiple entries, inspect one with `loom info TARGET --entry ID --inputs`. In a terminal, `run` can prompt for a choice. Scripts, pipes and `--json` require `--entry ID` when there are several. A missing or unknown selection lists available IDs without creating a Run.
+
+Choose one of `--input`, `--input-file` or shorthand fields (`--prompt TEXT`, `--field KEY=VALUE`, `--file PATH`, `--folder PATH`). Only `run` and `answer` can ask for missing simple values in a terminal. With no supplied input a noninteractive run submits `{}`, which a Loom may reject.
 
 Use whole JSON for complex inputs. JSON strings, numbers, arrays and other JSON values are passed without wrapping them in a `prompt` object. Files and stdin must contain valid UTF-8. The CLI rejects invalid encoding or malformed JSON before opening the Kernel data directory. Valid JSON may still fail the Loom's input schema. Relative CLI paths resolve against the caller's working directory. Paths inside a JSON business input follow that Loom's contract. The CLI does not rewrite them.
 
 For Code and Workflow entries, Kernel checks and records paths from `--attach-file PATH` and `--attach-dir PATH` separately. The SDK exposes no attachment list in the execution context. To pass paths to the Loom, use `--file` for `files`, `--folder` for `folders` or the Loom's own input fields. Agent entries reject attachments.
 
-Kernel checks the model purposes required by the whole Loom before accepting a Run. A missing purpose produces an error without a Run ID. Code-only Runs need no model.
+Kernel checks model purposes across all entries and conditional branches before accepting a Run, even if the selected entry uses only Code. Missing purposes are reported together without a Run ID. A Loom containing only Code needs no model.
 
 If a standalone Loom's saved working directory moves, use `--work-dir DIR` to override it for one Run. To repair the saved path, read `config show --loom TARGET --json`, update `workDir` in its `result` object and pass that whole object to `config set --loom TARGET --input-file FILE`. Without an override, an unavailable saved directory blocks the Run.
 
@@ -295,7 +300,9 @@ If the connection breaks during submission, `run --json` includes the request ID
 
 ## Find a Run and answer a question
 
-`intloom runs` lists Runs newest first. Text defaults to 10 entries and JSON to 100. Use `--limit N` and `--cursor CURSOR` with the same filters. `--active` selects Runs scheduled by this service. Use `--loom`, `--phase` or `--status` to narrow the list.
+`intloom runs` lists Runs newest first. Text defaults to 10 entries and JSON to 100. Use `--limit N` and `--cursor CURSOR` with the same filters. `--active` selects Runs scheduled by this service. Filter with `--loom`, `--entry ID`, `--phase` or `--status`. `--entry main` includes older single-entry records. `history --entry HISTORY_ID` selects a recorded event.
+
+`intloom wait RUN_ID [--timeout SECONDS] --json` returns the same Outcome as `result` when ready, plus `result.reason`. Check for `completed`, `failed`, `cancelled` or `not-found`. The waiter also returns on `question`, `paused`, `interrupted` or `timeout`. Use 1–2147483 whole seconds or omit the timeout. A timeout or `Ctrl+C` leaves the Run intact. New outcomes identify the operation and build with `entryId`, `entryKind` and `buildId`. Check `failedStep` when present.
 
 `intloom state RUN_ID --questions --json` gives pending and deferred questions under `result.snapshot.state.questions`. To answer a specific question, use `intloom answer QUESTION_ID` in a terminal or supply `--yes`, `--no`, `--text TEXT`, `--text-file FILE`, `--choice VALUE`, `--custom TEXT`, `--skip` or `--defer` as the question permits. Repeat choices for multiple selections. Use either flags or the positional form.
 
@@ -350,7 +357,7 @@ Before an Outcome is available, JSON failures use `{ "command": "run", "error": 
 | `0` | Request succeeded. For `run` this means accepted, for `result` a technically completed Run |
 | `1` | Command failure, missing receipt/Run/question, unconfirmed stop, or a failed/cancelled Outcome |
 | `2` | Unsupported command, invalid arguments, invalid input encoding or JSON, an invalid environment variable selection or an answer requiring correction |
-| `3` | `result` was read successfully but the Outcome is not ready |
+| `3` | `result` is pending or `wait` stopped for a question, pause, interruption or timeout |
 | `130` / `143` | CLI interrupted by SIGINT / SIGTERM |
 
 Use `intloom --help`, `intloom help run`, `intloom dev check --help` or `intloom --version`. Help and version do not load Compiler or Kernel.

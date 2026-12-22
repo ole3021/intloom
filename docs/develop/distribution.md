@@ -22,10 +22,17 @@ Create an empty directory outside the development project and workspace. Run the
 ```sh
 npm init -y
 npm install /absolute/path/example-my-greeting-0.1.0.tgz
-node --input-type=module -e "import loom from '@example/my-greeting'; console.log(loom.kind)"
 ```
 
-The last command prints the `kind` of the default export. Choose the command for the version you packed and run the installed directory:
+For the [two-entry greeting](entry.md#operations), check the named exports and run each operation:
+
+```sh
+node --input-type=module -e "import { greet, check } from '@example/my-greeting'; console.log(greet.kind, check.kind)"
+intloom run ./node_modules/@example/my-greeting --entry greet --field nickname=Ada --json
+intloom run ./node_modules/@example/my-greeting --entry check --field nickname=Ada --json
+```
+
+Use `intloom wait RUN_ID --json` with each receipt. Expect the greeting and the nickname check respectively. For a single entry, print its `kind` with `node --input-type=module -e "import loom from '@example/my-greeting'; console.log(loom.kind)"` and choose the matching command:
 
 | Printed value | Command |
 | --- | --- |

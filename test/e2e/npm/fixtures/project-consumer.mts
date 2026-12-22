@@ -6,6 +6,7 @@ export type { ProjectInput as PrivateInput } from "@intloom-fixture/project-loom
 import type { LoomListEntry, NpmLoomBinding } from "@intloom/kernel";
 import type { ExecInput } from "@intloom/loom-sdk/framework";
 import { askFor, setFor, reusable } from "@intloom-fixture/project-loom";
+import { save, read, query, approve } from "@intloom-fixture/notes";
 import { z } from "@intloom/loom-sdk/zod";
 import {
   code,
@@ -18,6 +19,19 @@ interface Draft {
   title: string;
 }
 declare const context: CodeContext;
+const entryId: string = context.entryId;
+const kinds: ["entry", "code", "agent", "workflow"] = [
+  save.kind,
+  read.kind,
+  query.kind,
+  approve.kind,
+];
+const note: ExecInput<typeof save.exec> = "New note";
+// @ts-expect-error The adapter converts the public object to a string.
+const invalid: ExecInput<typeof save.exec> = { note: "New note" };
+const stored = await context.storage.get("latest", { scope: "loom" });
+if (stored !== undefined) await context.storage.set("draft", stored);
+void [kinds, entryId, note, invalid];
 declare const draft: Draft;
 const store: StorageSet = setFor(context);
 await store("draft", { draft, items: [draft] });

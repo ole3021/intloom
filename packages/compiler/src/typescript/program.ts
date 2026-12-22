@@ -88,7 +88,7 @@ export async function compile(
   stage: string,
   diagnostics: CompilerIssue[],
 ) {
-  const { root, entry, agent, fromEntryInput } = project;
+  const { root } = project;
   const assertion = join(scratch, "entry-check.ts");
   // CheckedEntry uses unique symbols. Resolve it from the same SDK as the author's entry.
   const framework = "@intloom/loom-sdk/framework";
@@ -103,14 +103,7 @@ export async function compile(
         throw error;
     }
   }
-  const { source, assertionFields } = entryAssertions(
-    sdk,
-    scratch,
-    entry,
-    agent,
-    fromEntryInput,
-    project.migrations,
-  );
+  const { source, assertionFields } = entryAssertions(sdk, scratch, project);
   await writeFile(assertion, source);
   const config = join(scratch, "tsconfig.json");
   await writeFile(
@@ -166,12 +159,17 @@ export async function compile(
           "Move the data to a separate file such as settings.json and import that file.",
       });
     } else if (isWithin(output, input) || isWithin(realOutput, actual)) {
-      const field = (["entry", "agent", "fromEntryInput"] as const).find(
-        (key) => project[key]?.source === input,
-      );
+      let field = project.agent?.source === input ? ["agent"] : undefined;
+      for (const [id, source] of Object.entries(project.entries)) {
+        const key = (["entry", "fromEntryInput"] as const).find(
+          (key) => source[key]?.source === input,
+        );
+        if (key)
+          field = project.manifest.entries ? ["entries", id, key] : [key];
+      }
       diagnostics.push({
         code: "OUTPUT_AS_INPUT",
-        ...(field ? { file: "loom.yaml", path: [field] } : { file: input }),
+        ...(field ? { file: "loom.yaml", path: field } : { file: input }),
         message: `Compiler input '${local}' is inside the project's dist directory. Each successful build replaces this directory.`,
         suggestion: "Move the input outside dist and update the reference.",
       });

@@ -14,10 +14,10 @@ intloom run ./dist --prompt Ada --json
 第一行查看入口输入，第二行启动任务。把回执中的 `runId` 填入下面的命令：
 
 ```sh
-intloom result RUN_ID --value --json
+intloom wait RUN_ID --timeout 30 --json
 ```
 
-结果就绪后，`result.outcome.value` 应为 `"Hello, Ada!"`。如果还是 `not-ready`，用 `intloom state RUN_ID` 查看进度。初始项目读取 `prompt`，官网的 Hello Loom 使用 `nickname`，两者的输入不同。
+结果就绪后，`result.outcome.value` 应为 `"Hello, Ada!"`。如果还是 `not-ready`，查看 `result.reason`，用 `intloom state RUN_ID` 查看进度。初始项目读取 `prompt`，官网的 Hello Loom 使用 `nickname`，两者的输入不同。
 
 ## 查看运行环境 {#environment}
 
@@ -25,4 +25,20 @@ intloom result RUN_ID --value --json
 
 原位置重新构建可能沿用这个 Loom 之前保存的数据。要验证全新的使用环境，可以为测试选用单独的 `--data-dir DIR`，后续所有查询也用这个目录。
 
-声明了 `usage: project` 的 Loom 需要先安装并在项目中启用，再用 `run --package NAME --project DIR`。更多验证方法见[测试 Loom](/zh/docs/develop/testing)。
+## 试用项目构建 {#project}
+
+如果用 `intloom dev init . --project --name @example/notes` 创建了初始包，在源码目录安装依赖并完成构建。用单独的工作目录验证：
+
+```sh
+intloom loom info ./dist --json
+mkdir ../playground
+intloom init ../playground
+intloom project add ./dist --project ../playground
+intloom project status --project ../playground
+intloom run --package @example/notes --project ../playground --prompt Ada --json
+intloom wait RUN_ID --json
+```
+
+第一条命令可以在启用之前预览构建。初始包只有一个入口。验证[多入口 Loom](/zh/docs/develop/entry#operations) 时，在提交命令加上 `--entry ID` 并改用该入口的输入。涉及已有路径时先核对再确认。
+
+在原位置重新构建成功后，启动新任务，对照构建回执检查 `result.outcome.buildId`。构建失败可能保留原有的 `dist/`，即使目录还在也要先处理错误。更多验证方法见[测试 Loom](/zh/docs/develop/testing)。

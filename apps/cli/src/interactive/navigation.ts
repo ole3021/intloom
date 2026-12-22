@@ -20,6 +20,7 @@ export type Page =
 export type ModelTarget =
   | {
       loom: Row["loom"];
+      entryId?: string | undefined;
       reasoningEffort?: RunEffort | undefined;
       guide?: boolean;
     }
@@ -27,7 +28,7 @@ export type ModelTarget =
 
 export async function loadTarget(api: WorkspaceApi, target: ModelTarget) {
   if (!("loom" in target)) return api.loadLoom(target);
-  const { loom, reasoningEffort } = target;
+  const { loom, entryId, reasoningEffort } = target;
   if (loom.source === "installed") throw new Error(t.bindingChanged);
   const loaded = await api.loadLoom({
     ...(loom.source === "local-build"
@@ -38,6 +39,7 @@ export async function loadTarget(api: WorkspaceApi, target: ModelTarget) {
           ...("projectDir" in loom &&
             loom.projectDir && { projectDir: loom.projectDir }),
         }),
+    ...(entryId && { entryId }),
     ...(reasoningEffort && { reasoningEffort }),
   });
   if (!isDeepStrictEqual(loaded.loom, loom)) throw new Error(t.bindingChanged);

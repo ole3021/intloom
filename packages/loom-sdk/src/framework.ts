@@ -47,6 +47,8 @@ export {
   compiledAgentSchema,
   compiledToolsSchema,
   compiledLoomSchema,
+  compiledEntries,
+  type CompiledEntry,
   unsealedLoomSchema,
   type CompiledExport,
   type CompiledLoom,
@@ -69,6 +71,8 @@ export {
 } from "./loom/input.ts";
 export {
   exportNameSchema,
+  entryIdSchema,
+  singleEntryId,
   type LoomPermission,
   type LoomUsage,
   loomManifestSchema,

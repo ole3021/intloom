@@ -8,13 +8,14 @@ import {
   parseScalar,
   type Field,
 } from "../../operations/fields.ts";
-import type { Loaded, RunRequest } from "../../operations/workspace.ts";
+import type { RunRequest } from "../../operations/workspace.ts";
+import type { SelectedLoom } from "../../operations/entries.ts";
 import { t } from "../ui/messages.ts";
 import type { Creation } from "../navigation.ts";
 
 export interface Draft {
   id: string;
-  loaded: Loaded;
+  loaded: SelectedLoom;
   source: string | undefined;
   branch: number;
   values: Map<string, string>;
@@ -22,9 +23,9 @@ export interface Draft {
   unknown: boolean;
   reasoningEffort?: RunRequest["reasoningEffort"];
 }
-export function createDraft(loaded: Loaded, previous?: Creation): Draft {
+export function createDraft(loaded: SelectedLoom, previous?: Creation): Draft {
   const source = previous?.runId;
-  const id = JSON.stringify([loaded.loom, source]);
+  const id = JSON.stringify([loaded.loom, loaded.entryId, source]);
   const values = new Map<string, string>();
   if (previous) {
     values.set("json", JSON.stringify(previous.input, null, 2));
@@ -65,11 +66,11 @@ export function inputError(error: unknown) {
       : t.envHint;
   return describeError(error);
 }
-export function noInput(loaded: Loaded) {
+export function noInput(loaded: SelectedLoom) {
   const groups = visibleFields(loaded);
   return groups.length === 1 && groups[0]?.length === 0;
 }
-export function canStart(loaded: Loaded) {
+export function canStart(loaded: SelectedLoom) {
   return (
     noInput(loaded) &&
     !loaded.effortPlan?.length &&

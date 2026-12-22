@@ -968,7 +968,7 @@ test("run explains missing model configuration without invoking a provider", asy
   assert.match(rejected.err, /intloom config show --effective --loom /);
   assert.equal(
     (await probeKernel({ dataDir: f.dataDir }))?.info.protocolVersion,
-    "0.15",
+    "0.16",
   );
   assert.doesNotMatch(rejected.err, /^Run /m);
 });

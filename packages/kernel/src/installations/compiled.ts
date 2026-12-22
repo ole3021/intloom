@@ -3,6 +3,7 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   compiledLoomSchema,
+  compiledEntries,
   artifactIdentity,
   decodeUtf8,
   packageIdentitySchema,
@@ -11,6 +12,8 @@ import {
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import { isWithin } from "../paths.ts";
+import { LoomError } from "../errors.ts";
+import { canonicalPurpose } from "../protocol/settings.ts";
 
 const metadataSchema = packageIdentitySchema.strip().extend({
   type: z.literal("module"),
@@ -65,15 +68,25 @@ export async function readCompiledLoom(
       throw new Error(`Expected a module file: ${reference.module}`);
     return { ...reference, module };
   }
-  const entry = await resolveExport(manifest.entry);
+  const entries = [];
+  for (const [entryId, item] of Object.entries(compiledEntries(manifest))) {
+    const { entry, inputSchema, fromEntryInput, ...metadata } = item;
+    entries.push({
+      entryId,
+      ...metadata,
+      references: {
+        entry: await resolveExport(entry),
+        ...(inputSchema && { inputSchema: await resolveExport(inputSchema) }),
+        ...(fromEntryInput && {
+          fromEntryInput: await resolveExport(fromEntryInput),
+        }),
+      },
+    });
+  }
   const migrations: Record<string, CompiledExport> = {};
   for (const [version, reference] of Object.entries(manifest.migrations ?? {}))
     migrations[version] = await resolveExport(reference);
   if (manifest.agent) await resolveExport(manifest.agent);
-  const inputSchema =
-    manifest.inputSchema && (await resolveExport(manifest.inputSchema));
-  const fromEntryInput =
-    manifest.fromEntryInput && (await resolveExport(manifest.fromEntryInput));
   for (const resource of [
     ...manifest.resources,
     ...manifest.skills.map((skill) => skill.path),
@@ -93,13 +106,42 @@ export async function readCompiledLoom(
   return {
     manifest,
     migrations,
-    references: {
-      entry,
-      ...(inputSchema && { inputSchema }),
-      ...(fromEntryInput && { fromEntryInput }),
-    },
+    entries,
+    requiredModels: [
+      ...new Map(
+        entries.flatMap(({ definition }) =>
+          definition.requiredModels.map(
+            (purpose) => [canonicalPurpose(purpose), purpose] as const,
+          ),
+        ),
+      ).values(),
+    ],
     skills,
   };
 }
 
 export type BoundLoom = Awaited<ReturnType<typeof readCompiledLoom>>;
+export type BoundEntry = BoundLoom["entries"][number];
+
+export function selectEntry(bound: BoundLoom, entryId?: string) {
+  const { entries } = bound;
+  const selected =
+    entryId === undefined && entries.length === 1
+      ? entries[0]
+      : entries.find((item) => item.entryId === entryId);
+  if (selected) return selected;
+  const available = entries.map((item) => item.entryId);
+  throw new LoomError(
+    "validation",
+    entryId === undefined
+      ? "Select a Loom entry"
+      : `Unknown Loom entry: ${entryId}`,
+    {
+      details: {
+        reason: entryId === undefined ? "entry-required" : "unknown-entry",
+        entries: available,
+      },
+      info: `Select one of: ${available.join(", ")}`,
+    },
+  );
+}

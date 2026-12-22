@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { KernelData } from "../data.ts";
 import type { storeGenerations } from "../store/migrations.ts";
 import type { openBuilds } from "../installations/artifacts.ts";
+import { selectEntry } from "../installations/compiled.ts";
 import { finalizeInterrupted, finishPause } from "./finalize.ts";
 import type { RunRecords } from "./records.ts";
 import type { RunResult } from "./result.ts";
@@ -179,6 +180,7 @@ export function createRecovery({
           const plan = await settingsForExecution(
             run.loom,
             bound,
+            selectEntry(bound, run.entryId),
             effort,
             run.workflow?.next,
             recorded,

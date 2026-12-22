@@ -62,6 +62,10 @@ intloom loom info ./my-greeting/dist --inputs --json
 
 Supply an installed package name, an exact installed version or a local build directory. With `--project DIR`, supply the bare name of a package enabled in that project.
 
+`intloom loom info ./dist` works even before a project Loom is enabled. It verifies the build and dependencies and shows entries, input hints, model purposes, permissions, known paths and build ID. It does not import business code, initialize a Store or submit a Run. Check the enabled project separately for actual settings, paths and migration requirements.
+
+For several entries, inspect `result.entries` with `--json` or narrow the input view with `intloom loom info ./dist --entry save --inputs`. Each entry has its own fields. The full preview also lists the model purposes required by the whole package.
+
 Without `--project`, an existing path in the current directory takes priority over a package with the same name. Check the source in the first line or in `result.loom.source` with `--json`. If you see `local-build` and expected `managed` or `npm-global`, run the lookup from a directory without that path. `loom upgrade` always takes a package name.
 
 Hello Loom expects `nickname`. Meeting Notes reads its source from `prompt` or `files`. Use the keys listed here when [constructing input](run.md#input), even if the workspace displays friendlier labels.

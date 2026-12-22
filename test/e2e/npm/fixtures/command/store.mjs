@@ -61,6 +61,7 @@ entry: ./main.ts
     return read.stderr;
   };
   assert.match(follow(), /已暂停/);
+  assert.equal(call(["wait", runId], 3).result.reason, "paused");
   writeFileSync(
     join(dir, "loom.yaml"),
     `${declaration}migrations:
@@ -105,12 +106,23 @@ entry: ./main.ts
     resumeRequired: true,
   });
   assert.match(follow(), /回答已保存/);
+  assert.equal(call(["wait", runId], 3).result.reason, "interrupted");
   assert.equal(call(["answer", id, "bob"], 1).result.status, "answered");
   assert.deepEqual(call(["resume", runId], 1).error.details.missing, [
     variable,
   ]);
   call(["resume", runId, "--env", variable], 0, environment);
   const failure = outcome(runId, 1);
+  assert.equal(failure.failedStep, "finish");
+  assert.deepEqual(call(["wait", runId], 1).result, {
+    status: "ready",
+    reason: "failed",
+    outcome: failure,
+  });
+  assert.match(
+    raw(["wait", runId, "--data-dir", dataDir]).stderr,
+    /失败步骤 +finish/,
+  );
   assert.match(JSON.stringify(failure.error), /Rejected by ADA/);
   const blocked = call(migrate, 1).error.details;
   assert.equal(blocked.reason, "migration-blocked");

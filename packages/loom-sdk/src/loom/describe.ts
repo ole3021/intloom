@@ -5,7 +5,7 @@ import {
   type ModelOptions,
 } from "../exec/agent.ts";
 import {
-  type CompiledLoom,
+  type CompiledEntry,
   type CompiledAgent,
   type CompiledTool,
   type LoomArtifact,
@@ -107,10 +107,10 @@ export function describeDefinition(
   invalidTool?: (path: string[]) => void,
 ): {
   definition: LoomArtifact["definition"];
-  tools?: NonNullable<CompiledLoom["tools"]>;
+  tools?: NonNullable<CompiledEntry["tools"]>;
 } {
   const models = new Set<RecordedModelPurpose>();
-  const tools: NonNullable<CompiledLoom["tools"]> = {};
+  const tools: NonNullable<CompiledEntry["tools"]> = {};
   function describeTools(agent: AgentDefinition, step?: string) {
     const declared = agentTools(agent);
     if (!declared.length) return;

@@ -349,12 +349,13 @@ export function workspaceApi(
     migrateLoom: (loom) => write((c) => c.call("migrateLoom", { loom })),
     loadLoom: (selection) => read((c) => c.call("loadLoom", selection)),
     async startRun(
-      { loom },
+      { loom, entryId },
       { input, envNames, workDir, inputResources, reasoningEffort },
     ) {
       const request = {
         requestId: randomUUID(),
         loom,
+        ...(entryId && { entryId }),
         input,
         ...environment(envNames),
         ...(workDir && { workDir: resolve(workDir) }),

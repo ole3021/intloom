@@ -62,6 +62,10 @@ intloom loom info ./my-greeting/dist --inputs --json
 
 参数可以是已安装的包名、已安装的确切版本或本地构建目录。加上 `--project DIR` 时，请填写该项目已启用的包名，省略版本号。
 
+尚未启用项目 Loom 时也能执行 `intloom loom info ./dist`。命令校验构建和依赖，展示入口、输入提示、模型用途、权限、已知路径和构建编号。预览不导入业务代码、不初始化 Store，也不提交 Run。启用后还要在实际项目中检查设置、路径和迁移要求。
+
+多个入口可加 `--json` 查看 `result.entries`，或用 `intloom loom info ./dist --entry save --inputs` 只看一个入口的输入。每个入口都有自己的字段。完整预览还会列出整包需要的模型用途。
+
 不加 `--project` 时，当前目录下的同名路径优先。可以在输出的第一行核对来源，或加 `--json` 查看 `result.loom.source`。如果预期来源是 `managed` 或 `npm-global`，看到的却是 `local-build`，请换到没有同名路径的目录再查。`loom upgrade` 始终按包名查找。
 
 Hello Loom 要填 `nickname`。Meeting Notes 则从 `prompt` 或 `files` 读取原文。请按这里列出的字段名[构造输入](/zh/docs/cli/commands/run#input)，即使工作台给它们显示了更易读的标题。

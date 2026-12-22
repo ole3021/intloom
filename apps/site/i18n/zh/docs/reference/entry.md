@@ -1,6 +1,6 @@
 # entry() 与公开入口 {#entry}
 
-`entry(options)` 把一个 Code、Agent 或已构建的 Workflow 与公开输入和适配函数关联起来。返回的定义带有 `kind: "entry"`。`loom.yaml` 的 `entry` 选择这个导出。一个 Loom 只有一个公开入口。
+`entry(options)` 把一个 Code、Agent 或已构建的 Workflow 与公开输入和适配函数关联起来。返回的定义带有 `kind: "entry"`。在 `loom.yaml` 里用 `entry` 或 [entries](/zh/docs/reference/loom-yaml#entries) 中的一项选择这个导出。每次 Run 只用一个入口。
 
 ## options {#options}
 

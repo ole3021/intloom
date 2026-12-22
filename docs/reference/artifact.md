@@ -13,7 +13,7 @@
 | `*.js.map`, `*.mjs.map` | Source maps with embedded TypeScript source |
 | `README.md`, resources, Skills | Root README when present, explicit resources, and selected Skill trees |
 
-The package exposes exactly two npm paths: the root `.` for the selected module and its types, and `./loom.json` for the manifest. Selecting a named export doesn't create a new default export. Re-export shared types from the entry module. Development scripts, `devDependencies`, and `publishConfig` stay in the source project. The build preserves `private`.
+The package exposes exactly two npm paths: the root `.` and `./loom.json`. With `entry`, the root preserves the selected module's exports and types. With `entries`, Compiler generates a root module and declarations exporting only the selected definitions by ID, for example `import { ingest, query, lint } from "@example/notes"`. Neither form invents a default export. Development scripts, `devDependencies`, and `publishConfig` stay in the source project. The build preserves `private`.
 
 ## Compiled References {#references}
 
@@ -25,9 +25,11 @@ With `schemaVersion: "0.7"`, `migrations` maps package versions to compiled modu
 
 ## Artifact Fields {#inventory}
 
-| Field under `artifact` | Contract |
+Formats `1` and `2` keep `definition` under `artifact`. Format `3` keeps each `definition` under `entries[ID]` alongside that operation's `entry`, `output`, optional adapters, input schema and tools. The package has one inventory and one build ID.
+
+| Field | Contract |
 | --- | --- |
-| `formatVersion` | Number `1` for `schemaVersion: "0.6"`, `2` for `schemaVersion: "0.7"` |
+| `formatVersion` | Number `1` for `schemaVersion: "0.6"`, `2` or `3` for `schemaVersion: "0.7"` |
 | `files` | Sorted, unique `{ path, sha256 }` entries, including `package.json` and excluding `loom.json` |
 | `buildId` | SHA-256 of the normalized manifest including the inventory, excluding the ID itself |
 | `definition.input` | `kind` of `default` or `custom`, optional `schema` hint and `display` information |

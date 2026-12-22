@@ -119,6 +119,8 @@ function runHits(
     loom.name,
     loom.version,
     run.displayName,
+    run.entryId,
+    run.entryName,
     "projectDir" in loom ? loom.projectDir : undefined,
   ]);
   return hit ? [{ source: "run", excerpt: hit }] : [];

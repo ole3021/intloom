@@ -1,7 +1,8 @@
 import { lstat, readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import {
-  compiledLoomSchema,
+  unsealedLoomSchema,
+  packageIdentitySchema,
   decodeUtf8,
   type CompiledLoom,
 } from "@intloom/loom-sdk/framework";
@@ -11,13 +12,16 @@ import { readConfig, writeConfig } from "../persistence/config.ts";
 import {
   projectConfigFile,
   projectPathsFile,
+  resolveDirectory,
   resolveWorkDirectory,
 } from "../paths.ts";
 import type { storeGenerations } from "../store/migrations.ts";
 import type { openBuilds } from "./artifacts.ts";
+import { readPackageMetadata } from "./compiled.ts";
 import type { openNpmLooms } from "./npm.ts";
 import {
   projectConfigSchema,
+  projectFileSchema,
   projectRequestSchema,
   type ProjectRequest,
   type ProjectResult,
@@ -93,7 +97,7 @@ export async function checkProjectPaths(
 ) {
   const file = projectPathsFile(dataDir, manifest.package.name, projectDir);
   const previous =
-    readConfig(file, compiledLoomSchema.shape.fileOperations) ?? [];
+    readConfig(file, unsealedLoomSchema.shape.fileOperations) ?? [];
   const operations = manifest.fileOperations ?? [];
   const added = operations.filter(
     (op) =>
@@ -146,8 +150,8 @@ export async function manageProject(
   const config = requireProject(projectDir);
   if (request.action === "init" || request.action === "status")
     return { projectDir, config, status: "ready" };
-  const { name } = request;
   if (request.action === "remove") {
+    const { name } = request;
     if (!Object.hasOwn(config.looms, name))
       throw new LoomError(
         "validation",
@@ -158,10 +162,31 @@ export async function manageProject(
     await rm(projectPathsFile(dataDir, name, projectDir), { force: true });
     return { projectDir, config, status: "removed" };
   }
+  let name: string;
+  let range: string | undefined;
+  if ("directory" in request) {
+    try {
+      const directory = await resolveDirectory(request.directory);
+      const metadata = await readPackageMetadata(directory);
+      name = packageIdentitySchema.strip().parse(metadata).name;
+      const path = relative(projectDir, directory).split(sep).join("/") || ".";
+      range = projectFileSchema.parse(
+        `file:${path.startsWith("../") || path === "." ? path : `./${path}`}`,
+      );
+    } catch (cause) {
+      throw new LoomError("load", "Invalid local Project Loom directory", {
+        cause,
+        details: { directory: request.directory },
+        info: "Select the complete dist directory produced by intloom dev build.",
+      });
+    }
+  } else {
+    name = request.name;
+    range =
+      request.range ??
+      (Object.hasOwn(config.looms, name) ? config.looms[name] : undefined);
+  }
   const project = await readLoomProject(projectDir, dataDir, name);
-  const range =
-    request.range ??
-    (Object.hasOwn(config.looms, name) ? config.looms[name] : undefined);
   project.looms[name] = range ?? "*";
   const candidate = await npm.projectCandidate(project, name, signal);
   const { loom, bound, check } = await builds.pin(
@@ -175,6 +200,7 @@ export async function manageProject(
   );
   const result = {
     projectDir,
+    loom,
     config,
     existingPaths,
     fileOperations: bound.manifest.fileOperations,

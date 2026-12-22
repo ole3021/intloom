@@ -9,7 +9,7 @@ Develop      dev init   dev check   dev build
 Use a Loom   loom list   loom info   run   receipt
 Manage       loom install   loom versions   loom use   loom remove
              loom upgrade   loom migrate
-Manage Runs  runs   state   answer   result   history
+Manage Runs  runs   state   answer   wait   result   history
              pause   resume   cancel   abandon
 Settings     config show   config model   config inherit   config set
 Providers    provider catalog   provider list   provider show
@@ -41,7 +41,7 @@ help <command>  Show usage, e.g. ${name} help run`,
   projectInit:
     "Initialize an existing directory (default: current). For a new Loom package use intloom dev init DIR.",
   projectAdd:
-    "Enable NAME[@RANGE]. Missing packages install globally with npm install -g. Install local dependencies manually.",
+    "Enable NAME[@RANGE] or a build directory such as ./dist. Missing npm packages install globally with npm install -g.",
   projectRemove: "Disable a project Loom and keep its files.",
   projectList: "List enabled Looms and their installations.",
   projectStatus: "Check each enabled Loom, its models and existing paths.",
@@ -82,7 +82,8 @@ help <command>  Show usage, e.g. ${name} help run`,
   invalidTarget:
     "Expected an npm package name or name@exact-version. Use ./ for a local path.",
   invalidPackage: "Provide a valid Loom package name with --name.",
-  destinationExists: "Destination already exists",
+  destinationExists:
+    "Cannot initialize this directory. Resolve these conflicts first:",
   showJson: "Write one JSON object without prompting.",
   dataDir:
     "Kernel data directory (~/.intloom, or ~/.intloom-dev for intloom-dev).",
@@ -106,8 +107,10 @@ help <command>  Show usage, e.g. ${name} help run`,
     "This request ID was already accepted. No new Run was created.",
   runId: "Run ID returned on acceptance.",
   sourceDir: "Loom source directory.",
-  init: "Create a private Code Loom in a new directory. Install dependencies separately.",
-  nameFlag: "npm package name. Defaults to the directory name.",
+  init: "Create a Code Loom in DIR (default: current). Existing files are preserved. Install dependencies separately.",
+  initProject: "Create a Project Loom that runs in an enabled project root.",
+  nameFlag:
+    "npm package name. Defaults to the existing package name or the directory name.",
   created: "Created",
   installNeeded: "Dependency not installed",
   afterInstall: "After installing",
@@ -117,8 +120,20 @@ help <command>  Show usage, e.g. ${name} help run`,
   checkLabel: "Check",
   buildLabel: "Build",
   hint: "Hint",
-  enableProject:
-    "Install the build in your project and run intloom project add NAME.",
+  previousBuild:
+    "The previous build is still in dist. Rebuild successfully before testing your changes.",
+  projectPreview:
+    "Static preview. Enable this build in a project before running it.",
+  buildId: "Build ID",
+  entryId: "Entry",
+  entries: "Entries",
+  chooseEntry: "Select an entry",
+  entryFlag:
+    "Select an entry by ID. Required for multiple entries in scripts, pipes and JSON mode.",
+  requireEntry: "Specify --entry ID. Available entries:",
+  invalidEntry: "Use a named export identifier for --entry.",
+  filterEntry: "Filter by Loom entry ID.",
+  failedStep: "Failed Step",
   built: "Built",
   checked: "Check passed",
   distUnchanged: "dist unchanged",
@@ -511,6 +526,10 @@ help <command>  Show usage, e.g. ${name} help run`,
   fileOutside: "File outside the working directory",
   fileUnavailable: "File currently unreadable",
   result: "Read the final result once. Exit 3 means it is not ready yet.",
+  wait: "Wait for a result. Exit 3 when a question, pause, interruption or timeout needs attention.",
+  timeout: "Stop waiting after this many seconds without cancelling the Run.",
+  timeoutRange: "Use a whole number of seconds from 1 to 2147483.",
+  timedOut: "Wait timed out. The Run was left unchanged.",
   resultOverview:
     "Read the result once. Exit 3 means it is not ready yet.\nChoose one of --value, --files, --outputs or --locate.\nReceipts describe past writes. --locate checks current readability separately.",
   value: "Read the full business value.",

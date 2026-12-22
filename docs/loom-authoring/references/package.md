@@ -65,7 +65,7 @@ Do not add Kernel, a model framework or a Compiler to a Loom's runtime dependenc
 | --- | --- | --- |
 | `schemaVersion` | Yes | Use `"0.7"` for new packages. `"0.6"` continues to build in the original format |
 | `name` | Yes | User-facing display name, not the npm identity |
-| `entry` | Yes | Package-local module reference selecting the public Code, Agent or Workflow definition |
+| `entry` or `entries` | Exactly one | Select one module export or, in `"0.7"`, a nonempty map of public Code, Agent or Workflow entries |
 | `description` | No | User-facing capability summary |
 | `fromEntryInput` | No | Adapter reference for a bare component export. Omit this when using `entry(...)` |
 | `agent` | No | Optional conversational Agent definition; runtime availability is covered by the status reference |
@@ -92,6 +92,29 @@ entry: ./main.ts
 References must resolve to actual files and exports inside the package. They are not URLs or third-party package references. A schema imported from a library may be re-exported by a package-local module. Modules referenced only by YAML must still be included in the Compiler's module graph.
 
 The compiled `loom.json` includes the permission summary for inspection before execution. Default `LoomInput` includes input-file selection, so its compiled summary includes `input.read`. With a custom schema, declare `input.read` when the caller will supply input files or folders for the Loom. Compiler rejects direct native filesystem and child-process imports in Loom code before loading its definitions. This check is not a security sandbox; use Kernel capabilities for I/O.
+
+### Named entries
+
+Use stable IDs for operations a user can start separately. For example:
+
+```yaml
+schemaVersion: "0.7"
+name: Notes
+usage: project
+entries:
+  ingest: ./ingest.ts
+  query: ./main.ts#query
+  lint:
+    name: Check notes
+    description: Report broken references.
+    entry: ./checks.ts#lint
+```
+
+Each key is the CLI ID and a TypeScript named export. Match `^[A-Za-z_$][\w$]*$`, excluding `default` and `__proto__`. Renaming an ID affects scripts, imports and history-based drafts. A display `name` defaults to the ID. A single `entry` uses the ID `main`.
+
+A string selects a module export. An object requires `entry` and can add `name`, `description`, `fromEntryInput` and `output`. With `entries`, declare input adapters and output checks on the corresponding operation. Put an adapter on `entry()` when using a wrapper. Each entry owns its schema, input hints, result, Workflow graph and Agent tools. Step names may repeat across Workflows. A single operation is selected automatically. There is no `defaultEntry`.
+
+Share the package, version, project, resources, permissions, settings, Loom Store and migrations. Use `context.entryId` inside Code, tools and dynamic Agent instructions. Each Run executes only the chosen entry. Kernel checks the combined model requirements of all executable entries, including conditional branches. `--step-effort` addresses only the selected Workflow.
 
 ### Shared Store migrations
 
@@ -134,7 +157,7 @@ Finish or cancel open Runs using that Store before migration. Resume eligible fa
 
 ## Public input
 
-Use `entry()` to type the public schema, optional adapter and selected Code, Agent or Workflow together. The `entry` field in `loom.yaml` selects this export. Without a custom schema, callers supply `LoomInput`, with optional `prompt`, `files` and `folders`. A custom schema replaces that structure completely.
+Use `entry()` to type the public schema, optional adapter and selected Code, Agent or Workflow together. Select that export in `loom.yaml` with `entry` or an item in `entries`. Without a custom schema, callers supply `LoomInput`, with optional `prompt`, `files` and `folders`. A custom schema replaces that structure completely.
 
 If Code needs a file or directory, include the path in the public input. The CLI sets `files` with `--file` and `folders` with `--folder`. For Code and Workflow entries, Kernel checks and records separate attachments from `--attach-file` and `--attach-dir` as `inputResources`. They don't populate the public input, and the SDK exposes no attachment list in the execution context.
 
@@ -193,7 +216,7 @@ Code and Agent entries can map their successful, validated value with `toEntryOu
 
 A package `README.md` explains:
 
-1. What the Loom does and when it is useful.
+1. What the Loom does, which operation to choose and when each is useful.
 2. What the user supplies and any prerequisites.
 3. What the user receives: text, structured information or files.
 4. Relevant language, network, permission or availability limitations.
@@ -206,9 +229,9 @@ The package-root `README.md` is included by default when present; it need not ap
 
 Build output is intended to be an independently installable npm package containing ESM, public declarations, `loom.json`, package metadata and needed resources. Preserve the compiled module layout rather than bundling dependencies or copying the whole author project: `.ts` produces `.js`/`.d.ts`, and `.mts` produces `.mjs`/`.d.mts`. Functions and Zod schemas remain executable modules; they are not serialized into JSON. The package entry module retains its original exports rather than manufacturing a default export for a selected named definition.
 
-The installed package has exactly two npm exports: the package root is the module selected by `loom.yaml.entry` (with its declarations), and `./loom.json` is the compiled manifest. Other modules, resources and Skills are accessible at their package-local paths, but have no npm subpaths. The source `package.json` does not need an `exports` field; its aliases are not published.
+The installed package exposes its root and `./loom.json`. With `loom.yaml.entry`, the root keeps the selected module and its declarations. With `entries`, Compiler generates a root ESM module and matching declarations for the selected IDs only, for example `import { ingest, query, lint } from "@example/notes"`. Other modules, resources and Skills have no npm subpaths. The source `package.json` does not need an `exports` field; its aliases are not published.
 
-Inside the Loom, use relative paths for local imports and re-exports. Both `check` and `build` reject references to the Loom's own npm name in emitted JavaScript and delivered declarations, including literal `import()` references. To share a type, re-export it from the entry module:
+Inside the Loom, use relative paths for local imports and re-exports. Both `check` and `build` reject references to the Loom's own npm name in emitted JavaScript and delivered declarations, including literal `import()` references. With a single `entry`, you can re-export a type from that module:
 
 ```ts
 // In the entry module of @demo/trip
@@ -232,9 +255,11 @@ The optional `fileOperations` list in `loom.json` describes recognizable relativ
 
 The compiled Loom manifest preserves the declaration version and the package's actual name/version. Its public entry has an explicit package-relative `module`, `export` and `kind` (`code`, `agent` or `workflow`). A custom public `inputSchema` and optional `fromEntryInput` use module/export references. For a wrapped entry, both references point at the entry export. An unwrapped Workflow schema reference additionally selects the entry's `inputSchema` property. Kernel consumes these compiled references directly.
 
-Compiler writes `artifact.formatVersion` `1` for `0.6` and `2` for `0.7`. Only the latter supports Workflow question Steps, opt-in Agent questions and `migrations`. `artifact.definition` records the public input kind, a JSON Schema hint when available, required model purposes across all branches, and Workflow steps with their routes. Preview reads this description without importing the Loom. Treat the input hint as guidance. A schema without a hint still runs through the executable Zod parser. To avoid running author callbacks, projection omits default and catch values and skips hints for lazy schemas. Tool inputs require an object projection, so keep them free of lazy schemas.
+For a single `entry`, Compiler writes `artifact.formatVersion` `1` for `0.6` and `2` for `0.7`, with `artifact.definition`. With `entries`, `0.7` uses format `3` and puts each operation's references, `definition`, `output` and optional `tools` in `entries[ID]`. Both `0.7` forms support Workflow question Steps, opt-in Agent questions and `migrations`.
 
-`artifact.definition.requiredModels` lists each required purpose once. New builds also record the purpose at each Agent position in `entryAgent` or `steps[].agent`. The optional `suggestion` records the [reasoning effort](components.md#reasoning-effort) and whether the Agent or Step supplied it. Older builds without these fields retain their original model requirements. Rebuild a Workflow to enable per-Step effort selection.
+Each `definition` describes the public input, an optional JSON Schema hint, the Steps and routes, and `requiredModels` across branches. Preview reads it without importing business code. The executable schema still validates input. Projection omits default and catch values and skips hints for lazy schemas. Tool inputs require an object projection, so keep them free of lazy schemas.
+
+Each Agent position in `entryAgent` or `steps[].agent` records its model purpose. The optional `suggestion` records the [reasoning effort](components.md#reasoning-effort) and whether the Agent or Step supplied it. Older builds without these fields retain their original model requirements. Rebuild a Workflow to enable per-Step effort selection.
 
 `artifact.files` lists each delivered file by normalized relative path and SHA-256 digest. It includes `package.json`, module code, declarations, source maps and resources. Compiler hashes the normalized manifest, including that sorted inventory and excluding `artifact.buildId` itself, to produce `buildId`. This covers `loom.json` without making its file digest depend on itself. Dependencies are resolved separately at installation. Rebuild to change packaged content.
 

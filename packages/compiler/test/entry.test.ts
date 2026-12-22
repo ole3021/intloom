@@ -31,6 +31,7 @@ test("entry metadata follows the raw schema and checks names even on untyped des
   await writeFile(file, source);
   const built = await build(root);
   assert.ok(built.built, JSON.stringify(built));
+  assert.ok("entry" in built.loomJson);
   assert.equal(built.loomJson.artifact.definition.toEntryOutput, true);
   assert.equal(
     built.loomJson.artifact.definition.input.display?.fields?.count?.label,
@@ -85,6 +86,7 @@ test("one exported entry binds the public schema and adapter without running the
     );
     const result = await build(root);
     assert.equal(result.built, true, JSON.stringify(result));
+    assert.ok("entry" in result.loomJson);
     assert.equal(result.loomJson.entry.kind, kind);
     const target = { module: "./src/main.js", export: "default" };
     assert.deepEqual(result.loomJson.inputSchema, target);

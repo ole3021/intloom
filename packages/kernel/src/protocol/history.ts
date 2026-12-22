@@ -100,6 +100,8 @@ export const history = z.discriminatedUnion("type", [
   z.strictObject({
     ...link,
     type: z.literal("created"),
+    entryId: runIdentity.entryId,
+    entryName: runIdentity.entryName,
     entryKind: definitionKindSchema,
   }),
   z.strictObject({ ...link, type: z.enum(["phase", "interrupted"]), ...phase }),

@@ -1,6 +1,6 @@
 # Loom 包定义与编写 {#loom-package-definition-and-authoring}
 
-**Loom** 是可复用、可分发的 Intloom 能力包。它定义了公开入口、可接受的输入、业务行为，以及所需的资源或文件产物。项目目录、AI 模型和单次任务执行都不等同于 Loom。
+**Loom** 是围绕一类专业任务组织的工具包。例如，一个笔记包可以提供保存笔记、检索内容、检查引用等独立操作。每项操作都有自己的[公开入口](/zh/docs/loom-authoring/references/package#named-entries)、输入和结果。使用者每次 Run 选择一项操作。各入口共用包版本、设置、资源和共享 Store。
 
 新建包使用声明格式 **`0.7`**，原有的 **`0.6`** 仍受支持。选择依赖或使用 Workflow 提问、Agent 提问及共享 Store 迁移之前，请先阅读[实现状态](/zh/docs/loom-authoring/references/status)。
 

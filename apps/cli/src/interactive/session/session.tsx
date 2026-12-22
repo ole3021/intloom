@@ -310,7 +310,8 @@ export function Session({ nav, inbox }: { nav: Navigation; inbox: boolean }) {
     if (name === "escape") clearSearch();
     if (name === "f") setPanel("filters");
     if (name === "l") setPanel("loom");
-    if (name === "m" && selected) nav.models({ loom: selected.loom });
+    if (name === "m" && selected)
+      nav.models({ loom: selected.loom, entryId: selected.entryId });
     if (name === "p") setPanel("project");
     if (name === "a" && question) setPanel("quick");
     if (name === "b" && scope === "pending" && question) setPanel("inbox");

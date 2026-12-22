@@ -1,4 +1,3 @@
-import type { LoomArtifact } from "@intloom/loom-sdk/framework";
 import { planEffort, type ExecutionPlan } from "./effort.ts";
 import type { RunEffort } from "../protocol/effort.ts";
 import { canonicalPurpose } from "../protocol/settings.ts";
@@ -17,7 +16,11 @@ import {
   type LoadedLoom,
   type LoadedLocalLoom,
 } from "../installations/contracts.ts";
-import type { BoundLoom } from "../installations/compiled.ts";
+import {
+  selectEntry,
+  type BoundEntry,
+  type BoundLoom,
+} from "../installations/compiled.ts";
 import type { openNpmLooms } from "../installations/npm.ts";
 import type { openBuilds } from "../installations/artifacts.ts";
 import {
@@ -69,12 +72,12 @@ export function createAdmissions({
   }) {
   async function settingsFor(
     loom: RunRecord["loom"],
-    definition: LoomArtifact["definition"],
+    { requiredModels }: BoundLoom,
+    selected: BoundEntry | undefined,
     effort?: RunEffort,
     execute = false,
     recorded?: RunRecord["executionSettings"],
   ) {
-    const { requiredModels } = definition;
     const resolved = await resolveSettings(
       settings,
       scopeForLoom(loom),
@@ -86,12 +89,14 @@ export function createAdmissions({
     );
     return {
       ...resolved,
-      effortPlan: planEffort(
-        definition,
-        resolved.models,
-        resolved.effectiveModels,
-        effort,
-      ),
+      effortPlan: selected
+        ? planEffort(
+            selected.definition,
+            resolved.models,
+            resolved.effectiveModels,
+            effort,
+          )
+        : [],
       missingModels: requiredModels.filter(
         (purpose) => resolved.models[canonicalPurpose(purpose)] === undefined,
       ),
@@ -127,15 +132,62 @@ export function createAdmissions({
   async function inspectLoom<T extends StartRunInput["loom"]>(
     loom: T,
     bound: BoundLoom,
+    entryId?: string,
     requestedWorkDir?: string,
     effort?: RunEffort,
   ) {
-    const { input, requiredModels } = bound.manifest.artifact.definition;
+    const { requiredModels } = bound;
+    const selected =
+      entryId !== undefined || bound.entries.length === 1 || effort
+        ? selectEntry(bound, entryId)
+        : undefined;
+    const named = "entries" in bound.manifest;
+    const metadata = {
+      ...(named && {
+        entries: bound.entries.map(
+          ({ entryId, name, description, references, definition, output }) => ({
+            entryId,
+            ...(name && { name }),
+            ...(description !== undefined && { description }),
+            entryKind: references.entry.kind,
+            input: definition.input,
+            requiredModels: definition.requiredModels,
+            ...(definition.steps && { steps: definition.steps }),
+            output,
+          }),
+        ),
+      }),
+      ...(selected && {
+        entryId: selected.entryId,
+        entryKind: selected.references.entry.kind,
+        input: selected.definition.input,
+      }),
+      requiredModels,
+    };
     const pinned = await builds.pin(loom, bound);
-    const { missingModels, effectiveModels, effortPlan, workDir } =
-      await settingsFor(loom, bound.manifest.artifact.definition, effort);
     const { name, description, requireWorkDir, permissions } = bound.manifest;
     const { fileOperations } = bound.manifest;
+    const preview = {
+      loom: pinned.loom,
+      ...metadata,
+      ...(fileOperations && { fileOperations }),
+      name,
+      ...(description === undefined ? {} : { description }),
+      requireWorkDir,
+      permissions,
+    };
+    if (loom.source === "local-build" && bound.manifest.usage === "project") {
+      pinned.check();
+      return {
+        ...preview,
+        usage: "project" as const,
+        effectiveModels: {},
+        missingModels: [],
+        workDir: { source: "required" as const },
+      };
+    }
+    const { missingModels, effectiveModels, effortPlan, workDir } =
+      await settingsFor(loom, bound, selected, effort);
     const paths =
       "projectDir" in loom && loom.projectDir && fileOperations
         ? await checkProjectPaths(data.dataDir, loom.projectDir, bound.manifest)
@@ -149,19 +201,11 @@ export function createAdmissions({
     const store = await generations.inspect(loom, bound, "preview");
     pinned.check();
     return {
-      loom: pinned.loom,
-      ...(fileOperations && { fileOperations }),
+      ...preview,
       ...(paths?.existingPaths.length && {
         existingPaths: paths.existingPaths,
       }),
       ...(store.declared.length || store.applied.length ? { store } : {}),
-      name,
-      entryKind: bound.manifest.entry.kind,
-      ...(description === undefined ? {} : { description }),
-      requireWorkDir,
-      permissions,
-      input,
-      requiredModels,
       missingModels,
       ...(effortPlan.length && { effortPlan }),
       effectiveModels,
@@ -172,12 +216,13 @@ export function createAdmissions({
   async function settingsForExecution(
     loom: RunRecord["loom"],
     bound: BoundLoom,
+    selected: BoundEntry,
     effort?: RunEffort,
     nextStep?: string,
     recorded?: RunRecord["executionSettings"],
   ) {
     generations.check(loom, bound);
-    const definition = bound.manifest.artifact.definition;
+    const { definition } = selected;
     if (
       nextStep !== undefined &&
       !definition.steps?.some((step) => step.name === nextStep)
@@ -191,7 +236,8 @@ export function createAdmissions({
       );
     const settings = await settingsFor(
       loom,
-      definition,
+      bound,
+      selected,
       effort,
       true,
       recorded,
@@ -251,15 +297,8 @@ export function createAdmissions({
       builds,
     );
     const projectDir = "projectDir" in loom ? loom.projectDir : undefined;
-    if (bound.manifest.usage === "project" && projectDir === undefined)
-      throw new LoomError(
-        "load",
-        "A project Loom requires a project selection",
-        {
-          info: "Use loadLoom with an enabled Loom and its project directory.",
-        },
-      );
-    const entryKind = bound.manifest.entry.kind;
+    const entry = selectEntry(bound, request.data.entryId);
+    const entryKind = entry.references.entry.kind;
     if (projectDir) {
       const paths = await checkProjectPaths(
         data.dataDir,
@@ -281,7 +320,12 @@ export function createAdmissions({
       paths.accept();
       await generations.inspect(loom, bound, "initialize");
     }
-    const settings = await settingsForExecution(loom, bound, reasoningEffort);
+    const settings = await settingsForExecution(
+      loom,
+      bound,
+      entry,
+      reasoningEffort,
+    );
     const choice = await workDirectoryFor(
       loom,
       bound.manifest.requireWorkDir,
@@ -307,6 +351,8 @@ export function createAdmissions({
       loom,
       ...(reasoningEffort && { reasoningEffort }),
       displayName: bound.manifest.name,
+      entryId: entry.entryId,
+      ...(entry.name && { entryName: entry.name }),
       workDirSource: choice.source,
       input,
       ...(inputResources === undefined ? {} : { inputResources }),
@@ -317,7 +363,7 @@ export function createAdmissions({
           environmentNames: Object.keys(env ?? {}),
         },
       }),
-      ...(bound.manifest.artifact.definition.toEntryOutput && {
+      ...(entry.definition.toEntryOutput && {
         entryOutput: "pending" as const,
       }),
       owner,
@@ -329,7 +375,7 @@ export function createAdmissions({
       processes: [],
       questions: [],
       ...(entryKind === "code" && {
-        declaredOutputs: bound.manifest.output ?? {},
+        declaredOutputs: entry.output,
       }),
       files: [],
       cleanupFailures: [],
@@ -353,22 +399,29 @@ export function createAdmissions({
     return (async () => {
       if (input && typeof input === "object" && "directory" in input) {
         try {
-          const { directory, workDir, reasoningEffort } =
+          const { directory, entryId, workDir, reasoningEffort, inspectOnly } =
             localSelectionSchema.parse(input);
           const { loom, bound } = await resolveLocal(directory);
-          if (bound.manifest.usage === "project")
+          if (bound.manifest.usage === "project" && !inspectOnly)
             throw new LoomError(
               "load",
               "A project Loom requires a project selection",
               {
-                info: "Install and enable the Loom in a project, then use loadLoom.",
+                info: "Enable the build with intloom project add and select it by package name and project directory.",
               },
             );
-          return await inspectLoom(loom, bound, workDir, reasoningEffort);
+          return await inspectLoom(
+            loom,
+            bound,
+            entryId,
+            workDir,
+            reasoningEffort,
+          );
         } catch (cause) {
           if (cause instanceof LoomError) throw cause;
           throw new LoomError("load", "Could not load the local Loom", {
             cause,
+            details: { directory: input.directory },
             info: "Select a successfully built Loom directory with its dependencies in place.",
           });
         }
@@ -389,6 +442,7 @@ export function createAdmissions({
         const preview = await inspectLoom(
           loom,
           bound,
+          request.data.entryId,
           workDir,
           reasoningEffort,
         );
@@ -399,10 +453,13 @@ export function createAdmissions({
         };
       } catch (cause) {
         if (cause instanceof LoomError) throw cause;
-        throw new LoomError("load", "Could not inspect the selected npm Loom", {
+        throw new LoomError("load", "Could not inspect the selected Loom", {
           cause,
-          details: { name, directory: loom.directory },
-          info: "Check the installed Loom's modules and dependencies.",
+          details: { name, source: loom.source, directory: loom.directory },
+          info:
+            loom.source === "project-file"
+              ? "Rebuild the Project Loom and check its dependencies."
+              : "Check the installed Loom's modules and dependencies.",
         });
       }
     })();
@@ -436,7 +493,8 @@ export function createAdmissions({
       reasoningEffort === undefined ? run.reasoningEffort : reasoningEffort;
     const { effortPlan, effectiveModels } = await settingsFor(
       run.loom,
-      bound.manifest.artifact.definition,
+      bound,
+      selectEntry(bound, run.entryId),
       effort ?? undefined,
       false,
       run.phase === "paused" || waiting ? run.executionSettings : undefined,

@@ -1,10 +1,13 @@
 import {
   absolutePathSchema,
   compiledInputSchema,
-  compiledLoomSchema,
+  unsealedLoomSchema,
+  entryIdSchema,
+  artifactSchema,
   definitionKindSchema,
   loomManifestSchema,
   recordedPurposeSchema,
+  singleEntryId,
   packageIdentitySchema,
 } from "@intloom/loom-sdk/framework";
 import { catalogSchema, providerInfoSchema } from "../providers/contracts.ts";
@@ -41,22 +44,55 @@ const runId = z.strictObject({ runId: id });
 const receipt = runId.extend({ requestId: id });
 const usage = loomManifestSchema.shape.usage.removeDefault();
 const preview = z.strictObject({
-  fileOperations: compiledLoomSchema.shape.fileOperations,
+  fileOperations: unsealedLoomSchema.shape.fileOperations,
   existingPaths: z.array(text).optional(),
   store: storeStatusSchema.optional(),
   name: text,
-  entryKind: definitionKindSchema,
+  entries: z
+    .array(
+      z.strictObject({
+        entryId: entryIdSchema,
+        name: text.optional(),
+        description: z.string().optional(),
+        entryKind: definitionKindSchema,
+        input: compiledInputSchema,
+        requiredModels: z.array(recordedPurposeSchema),
+        steps: artifactSchema.shape.definition.shape.steps,
+        output: loomManifestSchema.shape.output.removeDefault(),
+      }),
+    )
+    .min(1)
+    .optional(),
+  entryId: entryIdSchema.optional(),
+  entryKind: definitionKindSchema.optional(),
   description: z.string().optional(),
   requireWorkDir: z.boolean(),
   permissions: loomManifestSchema.shape.permissions.removeDefault(),
-  input: compiledInputSchema,
+  input: compiledInputSchema.optional(),
   requiredModels: z.array(recordedPurposeSchema),
   missingModels: z.array(recordedPurposeSchema),
   effortPlan: z.array(effortPlanEntrySchema).optional(),
   effectiveModels: effectiveModelsSchema,
   workDir: workDirectoryChoiceSchema,
 });
-const installedPreview = preview.extend({ loom: npmLoomBindingSchema, usage });
+function validEntrySelection({
+  entries,
+  entryId,
+  entryKind,
+  input,
+}: z.infer<typeof preview>) {
+  if (entryId === undefined)
+    return !!entries && entries.length > 1 && !entryKind && !input;
+  if (!input || !entryKind) return false;
+  return entries
+    ? entries.some(
+        (item) => item.entryId === entryId && item.entryKind === entryKind,
+      )
+    : entryId === singleEntryId;
+}
+const installedPreview = preview
+  .extend({ loom: npmLoomBindingSchema, usage })
+  .refine(validEntrySelection);
 const listed = z.discriminatedUnion("status", [
   z.strictObject({
     status: z.literal("available"),
@@ -64,7 +100,7 @@ const listed = z.discriminatedUnion("status", [
     name: text,
     description: z.string().optional(),
     version: packageIdentitySchema.shape.version,
-    source: z.enum(["npm-global", "npm-project", "managed"]),
+    source: z.enum(["npm-global", "npm-project", "project-file", "managed"]),
     usage,
   }),
   z.strictObject({
@@ -88,7 +124,12 @@ const schemas = {
   removeProvider: z.strictObject({ status: z.literal("removed") }),
   setModel: z.strictObject({ status: z.literal("saved") }),
   loadLoom: z.union([
-    preview.extend({ loom: localLoomBindingSchema }),
+    preview
+      .extend({
+        loom: localLoomBindingSchema,
+        usage: z.literal("project").optional(),
+      })
+      .refine(validEntrySelection),
     installedPreview,
   ]),
   acquireLoom: installedPreview,
@@ -184,6 +225,8 @@ export function decodeResult<K extends keyof KernelOperations>(
     }
     if ("requestId" in request && "requestId" in result)
       match(request.requestId, result.requestId, "requestId");
+    if ("entryId" in request && "requiredModels" in result)
+      match(request.entryId, result.entryId, "entryId");
     if ("questionId" in request && "question" in result)
       match(request.questionId, result.question.questionId, "questionId");
     if ("runId" in request) {
@@ -192,7 +235,7 @@ export function decodeResult<K extends keyof KernelOperations>(
         match(request.runId, result.snapshot.state.runId, "runId");
       if ("outcome" in result)
         match(request.runId, result.outcome.runId, "runId");
-      if ("entries" in result)
+      if ("entries" in result && !("loom" in result))
         for (const row of result.entries)
           match(request.runId, row.runId, "runId");
       if ("entry" in result || "execution" in result) {

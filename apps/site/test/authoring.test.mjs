@@ -4,7 +4,8 @@ import { globSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
-import { authoringTag } from "../config/authoring.ts";
+import { authoringRef } from "../config/authoring.ts";
+import cli from "../../cli/package.json" with { type: "json" };
 
 const source = new URL("../../../docs/loom-authoring/", import.meta.url);
 const dist = new URL("../dist/", import.meta.url);
@@ -12,7 +13,11 @@ const archive = fileURLToPath(new URL("loom-authoring.tar.gz", dist));
 const references = globSync("references/*.md", { cwd: source });
 const files = ["SKILL.md", ...references];
 const read = (file) => readFileSync(new URL(file, source), "utf8");
-const release = `https://github.com/ole3021/intloom/blob/${authoringTag}/`;
+const release = `https://github.com/ole3021/intloom/blob/${authoringRef}/`;
+const projectAnchors = new Map([
+  ["#init", "#initialize-and-enable-init"],
+  ["#resolve", "#installation-resolution-resolve"],
+]);
 
 test("the installable Skill contains only its instructions and referenced contract", () => {
   const entries = execFileSync("tar", ["-tzf", archive], { encoding: "utf8" });
@@ -38,7 +43,11 @@ test("the installable Skill contains only its instructions and referenced contra
       const path = target.pathname.slice(
         new URL("../../", source).pathname.length,
       );
-      return `](${release}${path}${target.hash})`;
+      const hash =
+        path === "docs/reference/intloom-json.md" && target.hash
+          ? projectAnchors.get(target.hash)
+          : target.hash;
+      return `](${release}${path}${hash})`;
     });
     assert.equal(text, expected, file);
   }
@@ -49,6 +58,12 @@ test("the single authoring file keeps all sections, examples and working anchors
   assert.match(text, /^# Author an Intloom Loom\n/);
   assert.equal(text.match(/^# /gm).length, 1);
   assert.match(text, /^## Implementation status$/m);
+  assert.ok(text.includes(`This reference covers Intloom \`${cli.version}\``));
+  for (const anchor of projectAnchors.values())
+    assert.ok(
+      text.includes(`](${release}docs/reference/intloom-json.md${anchor})`),
+      anchor,
+    );
   assert.ok(text.includes("`@intloom/meeting-notes`"));
   const headings = new Set(
     Array.from(text.matchAll(/^#+ (.+)$/gm), ([, title]) =>
@@ -56,6 +71,24 @@ test("the single authoring file keeps all sections, examples and working anchors
     ),
   );
   for (const [, href] of text.matchAll(/\]\(([^)]+)\)/g)) {
+    if (href.startsWith(release)) {
+      const [path, hash] = href.slice(release.length).split("#");
+      const target = readFileSync(new URL(`../../${path}`, source), "utf8");
+      if (hash) {
+        const titles = target.matchAll(/^#+ (.+)$/gm);
+        assert.ok(
+          titles.some(
+            ([, title]) =>
+              title
+                .toLowerCase()
+                .replace(/[{}#.,:`]/g, "")
+                .replaceAll(" ", "-") === hash,
+          ),
+          href,
+        );
+      }
+      continue;
+    }
     if (href.startsWith("https://")) continue;
     assert.ok(href.startsWith("#") && headings.has(href.slice(1)), href);
   }

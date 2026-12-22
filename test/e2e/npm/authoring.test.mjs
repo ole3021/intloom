@@ -27,8 +27,9 @@ import { verifyCliRuns } from "./fixtures/cli-runs.mjs";
 import { verifyCliRecovery } from "./fixtures/cli-recovery.mjs";
 import { verifyCliPackages } from "./fixtures/cli-packages.mjs";
 import { npm } from "./fixtures/npm.mjs";
+import { toolbox, writeToolbox } from "./fixtures/toolbox.mjs";
 
-test("the framework archives run both artifact formats and an installed project Loom", async (t) => {
+test("the framework archives run all three artifact formats and installed project Looms", async (t) => {
   const scratch = mkdtempSync(join(tmpdir(), "intloom-authoring-"));
   t.after(() => rmSync(scratch, { recursive: true, force: true }));
   const framework = archiveDependencies(scratch, {
@@ -266,6 +267,17 @@ test("the framework archives run both artifact formats and an installed project 
   assert.ok(starterArchive.files.some((file) => file.path === "main.d.ts"));
   builtPackages[starterName] = `file:${join(scratch, starterArchive.filename)}`;
   renameSync(starter, join(author, "moved-starter"));
+  const notes = join(author, "notes");
+  execFileSync(
+    cli,
+    ["dev", "init", notes, "--project", "--name", toolbox],
+    authorOptions,
+  );
+  writeToolbox(notes);
+  execFileSync(cli, ["dev", "build", notes], authorOptions);
+  const toolboxArchive = packLoomArchive(join(notes, "dist"), scratch, env);
+  builtPackages[toolbox] = `file:${join(scratch, toolboxArchive.filename)}`;
+  rmSync(notes, { recursive: true });
   const examples = ["trip-planner-simple", "trip-planner"];
   for (const pkg of sources.values()) {
     if (pkg.group === "looms")

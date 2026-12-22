@@ -65,7 +65,7 @@ Compiler 使用固定的严格 TypeScript 规则，忽略 `tsconfig.json`，无�
 | --- | --- | --- |
 | `schemaVersion` | 是 | 新包使用 `"0.7"`，`"0.6"` 继续按原格式构建 |
 | `name` | 是 | 面向用户的显示名称，与 npm 包名分开 |
-| `entry` | 是 | 指向包内模块的引用，用于选择公开的 Code、Agent 或 Workflow 定义 |
+| `entry` 或 `entries` | 必须二选一 | 选择一个模块导出，或在 `"0.7"` 中提供非空映射，选择多个公开的 Code、Agent 或 Workflow 入口 |
 | `description` | 否 | 面向用户的能力简介 |
 | `fromEntryInput` | 否 | 直接导出组件时使用的适配器引用。使用 `entry(...)` 时省略 |
 | `agent` | 否 | 可选的对话式 Agent 定义。运行时支持情况见实现状态说明 |
@@ -92,6 +92,29 @@ entry: ./main.ts
 引用必须能解析到包内真实存在的文件和导出项，不接受 URL 或第三方包引用。由库导入的 schema 可以通过包内模块重新导出。即使某个模块只由 YAML 引用，Compiler 也必须将它纳入模块图。
 
 编译生成的 `loom.json` 包含权限摘要，方便在执行前检查。默认的 `LoomInput` 支持选择输入文件，因此编译后的摘要会包含 `input.read`。使用自定义 schema 时，如果调用方会向 Loom 提供输入文件或文件夹，请声明 `input.read`。Compiler 在加载定义前，会拒绝 Loom 代码直接导入原生文件系统和子进程模块。这项检查无法提供安全沙箱的隔离能力，请通过 Kernel 提供的能力进行 I/O。
+
+### 具名入口 {#named-entries}
+
+使用稳定的 ID 标识用户可以独立启动的各项操作。例如：
+
+```yaml
+schemaVersion: "0.7"
+name: Notes
+usage: project
+entries:
+  ingest: ./ingest.ts
+  query: ./main.ts#query
+  lint:
+    name: Check notes
+    description: Report broken references.
+    entry: ./checks.ts#lint
+```
+
+每个键既是 CLI 使用的 ID，也是 TypeScript 的具名导出。须匹配 `^[A-Za-z_$][\w$]*$`，且不能用 `default` 和 `__proto__`。更改 ID 会影响脚本、导入及从历史生成的草稿。省略显示名称 `name` 时使用 ID。单独声明 `entry` 时 ID 为 `main`。
+
+字符串直接选择模块导出。对象必填 `entry`，可增加 `name`、`description`、`fromEntryInput` 和 `output`。用 `entries` 时，输入适配器和输出检查分别写在对应操作下。用 `entry()` 包装时，适配器写在包装内。每个入口独立拥有 schema、输入提示、结果、Workflow 执行图和 Agent 工具。不同 Workflow 的步骤可以同名。只有一项操作时自动选择。不支持 `defaultEntry`。
+
+各入口共用包、版本、项目、资源、权限、设置、Loom Store 和迁移。在 Code、工具和动态 Agent 指令中，用 `context.entryId` 读取当前入口。每次 Run 只执行选中的入口。Kernel 汇总检查所有可执行入口及条件分支的模型需求。`--step-effort` 只作用于选中的 Workflow。
 
 ### 共享 Store 迁移 {#shared-store-migrations}
 
@@ -134,7 +157,7 @@ Kernel 核对已应用的版本是否与声明列表的开头一致。删除、�
 
 ## 公开输入 {#public-input}
 
-通过 `entry()` 一并定义公开输入 schema、可选适配器和选定的 Code、Agent 或 Workflow 的类型关系。通过 `entry` 字段在 `loom.yaml` 中选定该导出项。未提供自定义 schema 时，调用方传入 `LoomInput`，其中 `prompt`、`files` 和 `folders` 均为可选字段。自定义 schema 会完全取代这个结构。
+通过 `entry()` 一并定义公开输入 schema、可选适配器和选定的 Code、Agent 或 Workflow 的类型关系。在 `loom.yaml` 中用 `entry` 或 `entries` 中的一项选定该导出。未提供自定义 schema 时，调用方传入 `LoomInput`，其中 `prompt`、`files` 和 `folders` 均为可选字段。自定义 schema 会完全取代这个结构。
 
 如果 Code 需要读取文件或目录，请在公开输入中提供路径。CLI 用 `--file` 填写 `files`，用 `--folder` 填写 `folders`。对于 Code 和 Workflow 入口，Kernel 会将 `--attach-file` 和 `--attach-dir` 指定的附件作为 `inputResources` 单独检查和记录。附件不会填入公开输入，SDK 的执行上下文也不提供附件列表。
 
@@ -193,7 +216,7 @@ Code 和 Agent 入口可用 `toEntryOutput(value, input)` 转换组件成功且�
 
 包内的 `README.md` 应说明以下内容。
 
-1. 这个 Loom 能做什么，适合哪些场景。
+1. 这个 Loom 能做什么，怎样选择操作，各项操作分别适合哪些场景。
 2. 用户需要提供什么，使用前要满足哪些条件。
 3. 用户将收到哪些文字、结构化信息或文件。
 4. 相关的语言、网络、权限或可用性限制。
@@ -206,9 +229,9 @@ SDK 类型、构建脚本、框架迁移说明和实现证据应放在开发者�
 
 构建目标是生成可独立安装的 npm 包，包含 ESM、公开类型声明、`loom.json`、包元数据和必要资源。保留编译后的模块布局，不要把依赖打包到一起或复制整个作者项目。`.ts` 生成 `.js` 和 `.d.ts`，`.mts` 生成 `.mjs` 和 `.d.mts`。函数和 Zod schema 保留为可执行模块，不会序列化成 JSON。包入口模块保留原有导出，选中具名定义时也不会额外生成默认导出。
 
-安装后的包只有两个 npm 导出。包根入口指向 `loom.yaml.entry` 选定的模块及其声明，`./loom.json` 指向编译后的清单。其他模块、资源和 Skill 可以通过包内路径访问，没有单独的 npm 子路径。源码中的 `package.json` 无须包含 `exports` 字段，其中的别名不会发布。
+安装后的包只公开根路径和 `./loom.json`。使用 `loom.yaml.entry` 时，根路径保留选中的模块及其声明。使用 `entries` 时，Compiler 生成根 ESM 模块和配套类型声明，只导出选中的 ID，例如 `import { ingest, query, lint } from "@example/notes"`。其他模块、资源和 Skill 没有单独的 npm 子路径。源码中的 `package.json` 无须包含 `exports` 字段，其中的别名不会发布。
 
-在 Loom 内部，使用相对路径导入或重新导出本地模块。`check` 和 `build` 都会拒绝生成的 JavaScript 和交付的声明文件通过 Loom 自身的 npm 包名引用它，包括使用字面量的 `import()` 引用。若要共享类型，请从入口模块重新导出它。
+在 Loom 内部，使用相对路径导入或重新导出本地模块。`check` 和 `build` 都会拒绝生成的 JavaScript 和交付的声明文件通过 Loom 自身的 npm 包名引用它，包括使用字面量的 `import()` 引用。单独声明 `entry` 时可以从入口模块重新导出类型。
 
 ```ts
 // In the entry module of @demo/trip
@@ -232,9 +255,11 @@ Compiler 单独生成 JavaScript 源码映射，并将对应的 TypeScript 源�
 
 编译后的 Loom 清单保留声明版本以及包的实际名称和版本。公开入口显式指定相对于包目录的 `module`、导出名 `export` 和类型 `kind`（`code`、`agent` 或 `workflow`）。自定义公开输入 schema `inputSchema` 和可选的 `fromEntryInput` 都通过模块及导出名引用。对于包装后的入口，两项引用都指向该入口的导出。对于未包装的 Workflow，schema 引用还会选择入口的 `inputSchema` 属性。Kernel 直接使用这些编译后的引用。
 
-Compiler 为 `0.6` 和 `0.7` 写入的 `artifact.formatVersion` 分别为 `1` 和 `2`。只有后者支持 Workflow 独立提问步骤、显式启用的 Agent 提问及 `migrations`。`artifact.definition` 记录公开输入种类、可用时生成的 JSON Schema 提示、所有分支需要的模型用途，以及 Workflow 的 Step 和路由。预览时直接读取这份说明，无须导入 Loom。输入提示仅供参考。即使没有提示，运行时仍会调用可执行的 Zod 解析器。为避免触发作者的回调，生成描述时会省略默认值和捕获错误后的回退值，并跳过惰性 schema 的提示。工具输入必须能投影为对象，因此不应包含惰性 schema。
+单独声明 `entry` 时，Compiler 为 `0.6` 和 `0.7` 写入的 `artifact.formatVersion` 分别为 `1` 和 `2`，定义位于 `artifact.definition`。使用 `entries` 时，`0.7` 对应格式 `3`，每项操作的引用、`definition`、`output` 和可选的 `tools` 位于 `entries[ID]`。两种 `0.7` 格式都支持 Workflow 独立提问步骤、显式启用的 Agent 提问及 `migrations`。
 
-`artifact.definition.requiredModels` 列出所需的模型用途，每种用途只记录一次。新构建还会在 `entryAgent` 或 `steps[].agent` 记录每个 Agent 位置的用途。可选的 `suggestion` 记录[推理强度建议](/zh/docs/loom-authoring/references/components#reasoning-effort)以及它来自 Agent 还是 Step。缺少这些字段的旧构建仍沿用原有模型要求。要逐步调整推理强度，请重新构建 Workflow。
+每个 `definition` 描述公开输入、可选的 JSON Schema 提示、步骤与路由和所有分支的 `requiredModels`。预览直接读取这份说明，无须导入业务代码。运行时仍由可执行的 schema 校验输入。生成描述时会省略默认值和捕获错误后的回退值，并跳过惰性 schema 的提示。工具输入必须能投影为对象，因此不应包含惰性 schema。
+
+`entryAgent` 或 `steps[].agent` 记录每个 Agent 位置的模型用途。可选的 `suggestion` 记录[推理强度建议](/zh/docs/loom-authoring/references/components#reasoning-effort)以及它来自 Agent 还是 Step。缺少这些字段的旧构建仍沿用原有模型要求。要逐步调整推理强度，请重新构建 Workflow。
 
 `artifact.files` 列出每个交付文件的规范化相对路径和 SHA-256 摘要，涵盖 `package.json`、模块代码、声明文件、源码映射和资源。Compiler 对规范化后的清单计算哈希，其中包含排序后的文件清单并排除 `artifact.buildId` 自身，所得结果即为 `buildId`。这样既能覆盖 `loom.json` 的内容，又能避免文件摘要依赖自身。安装时单独解析依赖。要改变包内内容，请重新构建。
 

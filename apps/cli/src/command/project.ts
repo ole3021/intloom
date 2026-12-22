@@ -1,4 +1,5 @@
 import type { KernelOperations } from "@intloom/kernel/protocol";
+import { isPathTarget } from "../selection.ts";
 import {
   buildCommand,
   buildRouteMap,
@@ -72,7 +73,9 @@ function inspect(action: "list" | "status") {
         for (const entry of entries) {
           const name = entry.packageName;
           const range = config.looms[name];
-          const label = `${name}@${range}`;
+          const label = range?.startsWith("file:")
+            ? `${name}  ${range}`
+            : `${name}@${range}`;
           if (entry.status === "unavailable") {
             blocked = true;
             lines.push(`${label}  ${m.unavailable}  ${entry.error.message}`);
@@ -150,7 +153,7 @@ const add = buildCommand({
     flags: { ...flags, confirm: flag(m.acceptPaths) },
     positional: {
       kind: "tuple",
-      parameters: [argument("NAME[@RANGE]", m.projectAdd)],
+      parameters: [argument("NAME[@RANGE]|DIR", m.projectAdd)],
     },
   },
   func(
@@ -162,14 +165,17 @@ const add = buildCommand({
     return perform(this.process, command, flags, async (signal) => {
       const projectDir = flags.project ?? process.cwd();
       const separator = target.lastIndexOf("@");
-      const name = await installedName(
-        separator > 0 ? target.slice(0, separator) : target,
-      );
       const request: KernelOperations["project"]["input"] = {
         action: "add",
         projectDir,
-        name,
-        ...(separator > 0 && { range: target.slice(separator + 1) }),
+        ...(isPathTarget(target)
+          ? { directory: path(target) }
+          : {
+              name: await installedName(
+                separator > 0 ? target.slice(0, separator) : target,
+              ),
+              ...(separator > 0 && { range: target.slice(separator + 1) }),
+            }),
         confirm: flags.confirm,
       };
       const client = await clientFor(flags, signal);
@@ -197,12 +203,19 @@ const add = buildCommand({
         );
       }
       const pending = result.status === "confirmation-required";
+      const { loom } = result;
       return report(
         { ...flags, mark: pending ? "waiting" : "done" },
         command,
         result,
         () => [
-          `${m.projectResult[result.status]}  ${name}  ${result.projectDir}`,
+          `${m.projectResult[result.status]}  ${loom?.name ?? target}  ${result.projectDir}`,
+          ...(loom
+            ? [
+                `${loom.name}@${loom.version}  ${loom.source}  ${loom.directory}`,
+                `${m.buildId}  ${loom.buildId}`,
+              ]
+            : []),
           ...(pending ? paths : []),
         ],
         pending ? 1 : 0,

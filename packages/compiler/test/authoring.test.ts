@@ -215,6 +215,7 @@ test("package adapters are separate compile roots checked against the public inp
   );
   const built = await build(root);
   assert.equal(built.built, true, JSON.stringify(built));
+  assert.ok("entry" in built.loomJson);
   assert.deepEqual(built.loomJson.fromEntryInput, {
     module: "./src/adapter.mjs",
     export: "adapt",
@@ -237,6 +238,7 @@ test("Compiler emits tool parameters for every Agent Step and supplies an empty 
   const built = await build(root);
   assert.equal(built.built, true, JSON.stringify(built));
   if (!built.built) return;
+  assert.ok("entry" in built.loomJson);
   const steps = built.loomJson.tools?.steps;
   assert.deepEqual(steps?.first?.[0], {
     name: "ready",
@@ -310,6 +312,7 @@ test("Agent and Workflow fixtures build executable definitions and complete Skil
     const result = await build(root);
     assert.equal(result.built, true, JSON.stringify(result));
     if (!result.built) return;
+    assert.ok("entry" in result.loomJson);
     assert.equal(result.loomJson.entry.kind, name);
     const metadata = JSON.parse(
       await readFile(join(root, "dist/package.json"), "utf8"),
@@ -556,6 +559,7 @@ test("the declared schema is a compile root and the final pass freshly loads the
   );
   const result = await build(root);
   assert.equal(result.built, true, JSON.stringify(result));
+  assert.ok("entry" in result.loomJson);
   assert.deepEqual(result.loomJson.inputSchema, {
     module: "./src/main.js",
     export: "inputSchema",

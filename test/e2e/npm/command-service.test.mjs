@@ -13,11 +13,18 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { promisify } from "node:util";
 import { built, consumer, jsonFile } from "./fixtures/command/consumer.mjs";
-import { verifyUpgrade } from "./fixtures/command/upgrade.mjs";
+import {
+  verifyUpgrade,
+  verifyWorkflowUpgrade,
+} from "./fixtures/command/upgrade.mjs";
 import { verifyStoreUpgrade } from "./fixtures/command/store.mjs";
 
 test("developer, discovery, settings and Kernel text from the installed CLI", async (t) => {
   const installation = consumer(t);
+  await t.test(
+    "0.7.1 Workflow retains its build, committed Step and Store through the protocol upgrade",
+    (t) => verifyWorkflowUpgrade(t, installation),
+  );
   await t.test(
     "upgrade idle and active published 0.6.1 Kernels and preserve Runs and Store",
     (t) => verifyUpgrade(t, installation),
@@ -81,6 +88,11 @@ test("developer, discovery, settings and Kernel text from the installed CLI", as
       assert.equal(failed.status, 1);
       assert.equal(failed.stdout, "");
       assert.match(failed.stderr, /构建失败/);
+      assert.match(failed.stderr, /dist.*上次/);
+      assert.equal(
+        installation.json(["dev", "build", dir, "--json"], 1).previousBuild,
+        true,
+      );
       assert.match(failed.stderr, /main.ts:1:\d+/);
       assert.doesNotMatch(failed.stderr, /下一步|intloom run/);
     },

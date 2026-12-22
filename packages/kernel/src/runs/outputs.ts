@@ -1,6 +1,5 @@
 import { access, constants, readdir, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { CompiledLoom } from "@intloom/loom-sdk/framework";
 import { isWithin, resolvePath } from "../paths.ts";
 import type { RunRecord } from "./contracts.ts";
 import type { ArtifactRef, OutputIssue, RunResult } from "./result.ts";
@@ -28,7 +27,7 @@ export async function locateRunFile(
 
 export async function collectOutputs(
   run: RunRecord,
-  declaredOutputs: CompiledLoom["output"] | undefined,
+  declaredOutputs: RunRecord["declaredOutputs"],
   execution: ExeResult,
   dataDir: string,
 ): Promise<RunResult> {

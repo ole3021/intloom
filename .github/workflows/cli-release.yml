@@ -19,7 +19,8 @@ jobs:
       github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-24.04
     outputs:
-      packages: ${{ steps.plan.outputs.packages }}
+      cli: ${{ steps.versions.outputs.cli }}
+      launcher: ${{ steps.versions.outputs.launcher }}
       artifact: ${{ steps.plan.outputs.artifact }}
       sha: ${{ steps.plan.outputs.sha }}
     steps:
@@ -28,20 +29,38 @@ jobs:
       - uses: ./.github/actions/select-npm-packages
         id: plan
         with: {group: cli, run-id: "${{ github.event.workflow_run.id || inputs.run_id }}", package: "${{ inputs.package }}"}
+      - id: versions
+        env:
+          PACKAGES: ${{ steps.plan.outputs.packages }}
+        run: |
+          jq -r '.[] | if .name == "@intloom/cli" then "cli=\(.version)"
+                       elif .name == "intloom" then "launcher=\(.version)"
+                       else error("Unexpected CLI package: \(.name)") end' <<< "$PACKAGES" >> "$GITHUB_OUTPUT"
   publish:
-    name: Publish ${{ matrix.pkg.name }}@${{ matrix.pkg.version }}
+    name: Publish @intloom/cli@${{ needs.select.outputs.cli }}
     needs: select
-    if: needs.select.outputs.packages != '[]'
+    if: needs.select.outputs.cli != ''
     permissions: {contents: write, actions: read, id-token: write}
-    strategy:
-      fail-fast: false
-      matrix:
-        pkg: ${{ fromJSON(needs.select.outputs.packages) }}
     uses: ./.github/workflows/publish-package.yml
     with:
       group: cli
-      package: ${{ matrix.pkg.name }}
-      version: ${{ matrix.pkg.version }}
+      package: '@intloom/cli'
+      version: ${{ needs.select.outputs.cli }}
+      sha: ${{ needs.select.outputs.sha }}
+      run-id: ${{ format('{0}', github.event.workflow_run.id || inputs.run_id) }}
+      artifact: ${{ needs.select.outputs.artifact }}
+  launcher:
+    name: Publish intloom@${{ needs.select.outputs.launcher }}
+    needs: [select, publish]
+    if: >-
+      !cancelled() && needs.select.result == 'success' && needs.select.outputs.launcher != '' &&
+      (needs.publish.result == 'success' || (needs.select.outputs.cli == '' && needs.publish.result == 'skipped'))
+    permissions: {contents: write, actions: read, id-token: write}
+    uses: ./.github/workflows/publish-package.yml
+    with:
+      group: cli
+      package: intloom
+      version: ${{ needs.select.outputs.launcher }}
       sha: ${{ needs.select.outputs.sha }}
       run-id: ${{ format('{0}', github.event.workflow_run.id || inputs.run_id) }}
       artifact: ${{ needs.select.outputs.artifact }}

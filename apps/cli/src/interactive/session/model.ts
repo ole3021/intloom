@@ -12,10 +12,15 @@ export function project({ loom }: Row | RunState) {
 }
 export function title(row: Row | RunState) {
   const dir = project(row);
+  const entry = row.entryName ?? row.entryId;
   return plain(
-    dir
-      ? basename(dir)
-      : `${row.displayName ?? row.loom.name} · ${row.runId.slice(0, 8)}`,
+    [
+      dir ? basename(dir) : (row.displayName ?? row.loom.name),
+      entry,
+      !dir && row.runId.slice(0, 8),
+    ]
+      .filter(Boolean)
+      .join(" · "),
   );
 }
 export function pending(state: Row["state"]) {

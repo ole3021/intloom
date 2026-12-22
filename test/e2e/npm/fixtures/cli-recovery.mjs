@@ -137,6 +137,9 @@ export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
 
     const original = call(["state", runId]).result.snapshot;
     assert.equal(original.state.interruption.phase, "running");
+    const waiting = call(["wait", runId], 3).result;
+    assert.equal(waiting.reason, "interrupted");
+    assert.deepEqual(waiting.interruption, original.state.interruption);
     assert.deepEqual(original.state.status, { kind: "open" });
     assert.deepEqual(call(["result", runId], 3).result, {
       status: "not-ready",

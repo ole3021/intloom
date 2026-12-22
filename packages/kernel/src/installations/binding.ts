@@ -41,6 +41,14 @@ export async function bindSelected(
         info: "Select it again and review its input and permissions.",
         details: { name: selected.name },
       });
+    if (loom.source === "local-build" && bound.manifest.usage === "project")
+      throw new LoomError(
+        "load",
+        "A project Loom requires a project selection",
+        {
+          info: "Enable the build with intloom project add and select it by package name and project directory.",
+        },
+      );
     return pinned;
   } catch (cause) {
     if (cause instanceof LoomError) throw cause;

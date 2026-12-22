@@ -113,6 +113,22 @@ export async function perform(
       error instanceof (await import("@intloom/kernel/protocol")).LoomError
         ? error
         : undefined;
+    if (
+      (cause?.details?.reason === "unknown-entry" ||
+        cause?.details?.reason === "entry-required") &&
+      Array.isArray(cause.details.entries)
+    ) {
+      const { entries, reason } = cause.details;
+      io.exitCode = usage(
+        command,
+        format.json,
+        new UsageError((t) => `${t.requireEntry} ${entries.join(t.listSep)}`, {
+          reason,
+          entries,
+        }),
+      );
+      return;
+    }
     const requestId = format.submissionId;
     const uncertain =
       requestId &&

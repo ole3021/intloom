@@ -261,6 +261,8 @@ export async function openNpmLooms(
         details: { name, projectDir: project.projectDir },
       });
     const projectDir = project?.projectDir;
+    const source = project?.looms[name];
+    const file = source?.startsWith("file:") ? source.slice(5) : undefined;
     let candidateDirectory: string | undefined;
     try {
       const managed =
@@ -294,9 +296,17 @@ export async function openNpmLooms(
           `No managed installation of ${name}@${exact}`,
         );
       const dependency = project && projectDependency(project, name);
-      const local = project
-        ? await projectPackageDirectory(project, name, dependency !== undefined)
-        : undefined;
+      let local: string | undefined;
+      if (project && file) {
+        candidateDirectory = resolve(project.projectDir, file);
+        local = await realpath(candidateDirectory);
+      } else if (project) {
+        local = await projectPackageDirectory(
+          project,
+          name,
+          dependency !== undefined,
+        );
+      }
       const npmRange = dependency === undefined ? null : validRange(dependency);
       if (local === undefined && dependency !== undefined && npmRange === null)
         throw new LoomError(
@@ -310,7 +320,13 @@ export async function openNpmLooms(
       const root = globalRoot;
       const location =
         local !== undefined && projectDir !== undefined
-          ? { source: "npm-project" as const, directory: local, projectDir }
+          ? {
+              source: file
+                ? ("project-file" as const)
+                : ("npm-project" as const),
+              directory: local,
+              projectDir,
+            }
           : root === undefined
             ? undefined
             : {
@@ -372,7 +388,7 @@ export async function openNpmLooms(
       const { version } = identity;
       if (exact && version !== exact)
         throw new LoomError("load", `No installation of ${name}@${exact}`);
-      const projectRange = project?.looms[name];
+      const projectRange = file ? undefined : source;
       for (const [file, range] of [
         ["intloom.json", projectRange],
         ["package.json", npmRange === null ? undefined : dependency],
@@ -399,23 +415,33 @@ export async function openNpmLooms(
       return { loom, bound };
     } catch (cause) {
       if (cause instanceof LoomError) throw cause;
-      throw new LoomError("load", `Could not load npm Loom ${name}`, {
-        ...(cause instanceof z.ZodError ? {} : { cause }),
-        info: "Check the dependency installation and compiled Loom files.",
-        details: {
-          name,
-          ...(cause instanceof z.ZodError && {
-            issues: cause.issues.map(({ path, message }) => ({
-              path: path.map(String),
-              message,
-            })),
-          }),
-          ...(projectDir === undefined ? {} : { projectDir }),
-          ...(candidateDirectory === undefined
-            ? {}
-            : { directory: candidateDirectory }),
+      throw new LoomError(
+        "load",
+        file
+          ? `Could not load Project Loom ${name} from ${source}`
+          : `Could not load npm Loom ${name}`,
+        {
+          ...(cause instanceof z.ZodError ? {} : { cause }),
+          info: file
+            ? "Rebuild the Loom or update its file: path with intloom project add."
+            : "Check the dependency installation and compiled Loom files.",
+          details: {
+            name,
+            ...(file &&
+              source && { source: "project-file", reference: source }),
+            ...(cause instanceof z.ZodError && {
+              issues: cause.issues.map(({ path, message }) => ({
+                path: path.map(String),
+                message,
+              })),
+            }),
+            ...(projectDir === undefined ? {} : { projectDir }),
+            ...(candidateDirectory === undefined
+              ? {}
+              : { directory: candidateDirectory }),
+          },
         },
-      });
+      );
     }
   }
 

@@ -6,7 +6,12 @@ import {
 import { z } from "zod";
 import { workflowStepNameSchema } from "../exec/workflow/definition.ts";
 import { toolNameSchema } from "../tools/definition.ts";
-import { exportNameSchema, loomManifestSchema } from "./manifest.ts";
+import {
+  entryIdSchema,
+  exportNameSchema,
+  loomManifestSchema,
+  singleEntryId,
+} from "./manifest.ts";
 import { relativePathSchema } from "./output.ts";
 import { packageIdentitySchema, packageVersionSchema } from "./package.ts";
 import { gt } from "semver";
@@ -179,7 +184,7 @@ export function requiresFormat2(definition: LoomArtifact["definition"]) {
   );
 }
 
-export const compiledLoomSchema = unsealedLoomSchema
+const singleLoomSchema = unsealedLoomSchema
   .extend({
     artifact: artifactSchema,
   })
@@ -191,7 +196,57 @@ export const compiledLoomSchema = unsealedLoomSchema
           !migrations &&
           !requiresFormat2(artifact.definition),
     "Expected Artifact Format 1 for schema 0.6 or Format 2 for schema 0.7",
-  )
+  );
+
+const compiledEntrySchema = unsealedLoomSchema
+  .pick({
+    name: true,
+    description: true,
+    entry: true,
+    output: true,
+    tools: true,
+    inputSchema: true,
+    fromEntryInput: true,
+  })
+  .extend({
+    name: shared.name.optional(),
+    definition: artifactSchema.shape.definition,
+  })
+  .refine(({ entry, inputSchema, output, definition }) => {
+    const { entryAgent, steps, input, requiredModels } = definition;
+    return (
+      (input.kind === "custom") === !!inputSchema &&
+      (entry.kind === "agent") === !!entryAgent &&
+      (entry.kind === "workflow") === !!steps &&
+      (entry.kind === "code" || !Object.keys(output).length) &&
+      (steps ?? []).every((step) => (step.kind === "agent") === !!step.agent) &&
+      (entryAgent ||
+        steps?.some((step) => step.agent) ||
+        !requiredModels.length)
+    );
+  }, "Entry metadata must match the selected component");
+export type CompiledEntry = z.infer<typeof compiledEntrySchema>;
+
+const namedLoomSchema = unsealedLoomSchema
+  .omit({
+    entry: true,
+    inputSchema: true,
+    fromEntryInput: true,
+    tools: true,
+    output: true,
+  })
+  .extend({
+    schemaVersion: z.literal("0.7"),
+    entries: z
+      .record(entryIdSchema, compiledEntrySchema)
+      .refine((entries) => Object.keys(entries).length > 0),
+    artifact: artifactSchema
+      .pick({ buildId: true, files: true })
+      .extend({ formatVersion: z.literal(3) }),
+  });
+
+export const compiledLoomSchema = z
+  .union([singleLoomSchema, namedLoomSchema])
   .superRefine((manifest, context) => {
     if (!packageVersionSchema.safeParse(manifest.package.version).success)
       return;
@@ -222,9 +277,30 @@ export type CompiledReference = z.infer<typeof compiledReferenceSchema>;
 export type CompiledExport = z.infer<typeof compiledExportSchema>;
 export type CompiledLoom = z.infer<typeof compiledLoomSchema>;
 
-type UnsignedManifest = Omit<CompiledLoom, "artifact"> & {
-  artifact: Omit<LoomArtifact, "buildId">;
-};
+export function compiledEntries(
+  manifest: CompiledLoom,
+): Record<string, CompiledEntry> {
+  if ("entries" in manifest) return manifest.entries;
+  const { entry, output, tools, inputSchema, fromEntryInput, artifact } =
+    manifest;
+  return {
+    [singleEntryId]: {
+      entry,
+      output,
+      tools,
+      inputSchema,
+      fromEntryInput,
+      definition: artifact.definition,
+    },
+  };
+}
+
+type UnsignedManifest<T extends CompiledLoom = CompiledLoom> =
+  T extends CompiledLoom
+    ? Omit<T, "artifact"> & {
+        artifact: Omit<T["artifact"], "buildId">;
+      }
+    : never;
 
 export function artifactIdentity(
   manifest: CompiledLoom | UnsignedManifest,

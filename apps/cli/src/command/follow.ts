@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { acquireKernel, observeRun, probeKernel } from "@intloom/kernel/client";
 import { readLoomOutcome } from "@intloom/loom-sdk";
 import { busyMessage, common, ServiceError } from "../i18n/common.ts";
+import { runAttention } from "../operations/attention.ts";
 import { location } from "../operations/location.ts";
 import { commandLine } from "../operations/quote.ts";
 import { messages } from "./messages.ts";
@@ -44,27 +45,24 @@ export async function follow(runId: string, dataDir?: string) {
       if (previous !== status) console.error(`${common.status} ${status}`);
       previous = status;
       if (state.status.kind === "ended") break;
-      if (state.phase === "paused") {
-        console.error(`${common.paused} · ${runId}`);
-        console.error(commandLine(dataDir, "resume", runId));
-        return 0;
-      }
-      if (state.interruption) {
-        console.error(`${common.interrupted} · ${state.interruption.reason}`);
-        return 0;
-      }
-      if (state.questions.length) {
+      const reason = runAttention(state);
+      if (!reason) continue;
+      if (reason === "question") {
         for (const q of state.questions)
           console.error(
             `${common.pending} · ${q.questionId} · ${q.question.question}`,
           );
-        return 0;
-      }
-      if (state.phase === "running" && state.workflow?.waitingFor) {
-        console.error(messages.resumeRequired);
+      } else if (state.interruption) {
+        console.error(`${common.interrupted} · ${state.interruption.reason}`);
+      } else {
+        console.error(
+          reason === "paused"
+            ? `${common.paused} · ${runId}`
+            : messages.resumeRequired,
+        );
         console.error(commandLine(dataDir, "resume", runId));
-        return 0;
       }
+      return 0;
     }
     signal.throwIfAborted();
     const read = await client.call("result", { runId }, signal);

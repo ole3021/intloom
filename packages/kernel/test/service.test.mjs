@@ -116,7 +116,7 @@ test("two cold starters share one directory owner; HTTP answers, replay and shut
     ]);
     assert.deepEqual(first.info, second.info);
     const { port, instanceId, protocolVersion } = first.info;
-    assert.equal(kernelProtocolVersion, "0.15");
+    assert.equal(kernelProtocolVersion, "0.16");
     assert.equal(protocolVersion, kernelProtocolVersion);
     const raw = (op, input, headers = {}) =>
       fetch(`http://127.0.0.1:${port}/v${protocolVersion}/${op}`, {
@@ -340,11 +340,13 @@ test("an embedded owner or an incompatible HTTP protocol is reported before any 
       "0.11",
       "0.12",
       "0.13",
-      "0.16",
+      "0.14",
+      "0.15",
+      "0.17",
     ]) {
       requests.length = 0;
       await assert.rejects(connectKernel(http.address().port), {
-        message: `Kernel 0.6.0 uses protocol ${advertised}; this client supports 0.15`,
+        message: `Kernel 0.6.0 uses protocol ${advertised}; this client supports 0.16`,
       });
       assert.deepEqual(requests, ["GET /service"]);
     }

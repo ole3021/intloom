@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { archiveDependencies } from "./fixtures/framework-archives.mjs";
 import { npm } from "./fixtures/npm.mjs";
+import { toolbox, writeToolbox } from "./fixtures/toolbox.mjs";
 
 assert.equal(process.env.INTLOOM_REQUIRE_ARCHIVES, "1");
 assert.ok(
@@ -91,21 +92,26 @@ try {
     '/** @internal */\nexport default {kind:"code" as const, fn:()=>"ready"};',
   );
   const project = join(libraries, "example");
-  mkdirSync(project);
-  writeFileSync(
-    join(project, "package.json"),
-    JSON.stringify({
-      name: "@intloom-fixture/archive-consumer",
-      version: "1.0.0",
-      private: true,
-      type: "module",
-      dependencies: {
-        "@intloom/loom-sdk": inventory.packages.find(
-          (p) => p.name === "@intloom/loom-sdk",
-        ).version,
-      },
-    }),
-  );
+  const notes = join(libraries, "notes");
+  const sdk = inventory.packages.find((p) => p.name === "@intloom/loom-sdk");
+  for (const [directory, name] of [
+    [project, "@intloom-fixture/archive-consumer"],
+    [notes, toolbox],
+  ]) {
+    mkdirSync(directory);
+    writeFileSync(
+      join(directory, "package.json"),
+      JSON.stringify({
+        name,
+        version: "1.0.0",
+        private: true,
+        type: "module",
+        dependencies: { [sdk.name]: sdk.version },
+      }),
+    );
+  }
+  writeToolbox(notes);
+  mkdirSync(join(libraries, "playground"));
   writeFileSync(
     join(project, "loom.yaml"),
     'schemaVersion: "0.6"\nname: Archive greeting\nentry: ./main.ts\n',
@@ -152,7 +158,12 @@ try {
     assert.equal(result.loomJson.artifact.definition.input.kind,"default");
     const definition = await import("./example/dist/main.js");
     assert.equal(readDefinition(definition,"default").kind,"code");
-    const kernel = await startServer({dataDir:"./data"});
+    const named = await build("./notes");
+    assert.ok(named.built, JSON.stringify(named));
+    assert.equal(named.loomJson.artifact.formatVersion,3);
+    const kernel = await startServer({
+      dataDir:"./data", modelOverrides: {reasoning:{id:"fixture/model"}}
+    });
     try {
       const {loom} = await kernel.loadLoom({directory:result.outputDir});
       assert.equal(loom.buildId,result.loomJson.artifact.buildId);
@@ -162,15 +173,31 @@ try {
       const read = await kernel.getRunOutcome(runId);
       assert.equal(read.outcome.value,"Hello Ada");
       assert.equal((await kernel.listExes({runId})).entries.length,1);
+      const projectDir = "./playground";
+      await kernel.project({action:"init", projectDir});
+      const added = await kernel.project({action:"add", projectDir, directory:named.outputDir});
+      assert.equal(added.loom.source, "project-file");
+      const info = await kernel.loadLoom({projectDir, name:added.loom.name});
+      assert.deepEqual(info.entries.map(e=>e.entryId), ["read","save","query","approve"]);
+      assert.equal(info.entryId, undefined);
+      const save = await kernel.startRun({loom:info.loom, entryId:"save", input:{note:"Tea"}});
+      const saved = await kernel.waitRun(save.runId);
+      assert.deepEqual(saved.value, ["save","Tea"], JSON.stringify(saved));
+      assert.equal(saved.outputs.status, "ready");
     } finally {
       await kernel.stop();
     }
     const application=await openKernel({dataDir:"./data"});
     try {
-      const {entries}=await application.call("runs",{});
+      const {entries}=await application.call("runs",{entryId:"main"});
       assert.equal(entries.length,1);
       const result=await application.call("result",{runId:entries[0].runId});
       assert.equal(result.outcome.value,"Hello Ada");
+      const notes=await application.call("runs",{entryId:"save"});
+      assert.equal(notes.entries.length,1);
+      const saved=await application.call("result",{runId:notes.entries[0].runId});
+      assert.equal(saved.outcome.entryId,"save");
+      assert.equal(saved.outcome.buildId,named.loomJson.artifact.buildId);
     } finally {
       await application.close();
     }
@@ -183,7 +210,7 @@ try {
   });
   console.log(
     process.version,
-    "verified SDK, Compiler and Kernel with an independently built Code Run",
+    "verified SDK, Compiler and Kernel with single-entry and project Code Runs",
   );
   mkdirSync(cli);
   writeFileSync(

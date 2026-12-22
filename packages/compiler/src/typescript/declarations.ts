@@ -7,7 +7,7 @@ import {
   SyntaxKind,
 } from "typescript/unstable/ast";
 import type { CompilerIssue } from "../contracts.ts";
-import type { InputSchemaOwner } from "../components/inspect.ts";
+import type { Inspection } from "../components/inspect.ts";
 import type { SourcePackage } from "../project/source.ts";
 import {
   importPackageName,
@@ -97,7 +97,12 @@ export async function checkDeclarations(
   const config = resolve(dirname(stage), "declaration-check.json");
   const declaration = resolve(stage, publicEntry);
   const consumer = resolve(dirname(stage), "entry-consumer.mts");
-  const entrySource = project.entry.source;
+  const entries = Object.entries(project.entries).map(([id, { entry }]) => ({
+    id,
+    ...entry,
+    exposed: project.manifest.entries ? id : entry.export,
+  }));
+  const entrySource = entries[0]?.source ?? "loom.yaml";
   const packageName = JSON.stringify(project.package.name);
   const options = {
     ...compilerOptions,
@@ -107,7 +112,12 @@ export async function checkDeclarations(
   };
   await writeFile(
     consumer,
-    `import { ${project.entry.export} as selected } from ${packageName};\nvoid selected;\n`,
+    entries
+      .map(
+        ({ exposed }, i) =>
+          `import { ${exposed} as selected${i} } from ${packageName}; void selected${i};\n`,
+      )
+      .join(""),
   );
   await writeFile(
     config,
@@ -275,50 +285,61 @@ export async function checkDeclarations(
     }
   }
   if (diagnostics.length) return;
-  if (result.code === 0) return { checkInputSchema };
+  if (result.code === 0) return { checkInputSchemas };
   for (const issue of typeScriptIssues(result, stage)) {
+    const entry = entries[Number(issue.line) - 1];
     const file =
       issue.file === consumer
-        ? entrySource
+        ? (entry?.source ?? entrySource)
         : issue.file && declarations.get(issue.file);
     diagnostics.push({
       code: issue.code,
       file: file ?? "package.json",
       message:
         issue.file === consumer
-          ? `The public declaration must export '${project.entry.export}' as a value.`
+          ? `The public declaration must export '${entry?.exposed}' as a value.`
           : `Invalid public declaration: ${issue.message}`,
       suggestion: file
         ? "Check the exported types and their dependencies in the source module."
         : "Check the installed type dependencies and their versions.",
     });
   }
-  async function checkInputSchema(owner: InputSchemaOwner) {
-    const path = {
-      module: "inputSchema",
-      entry: `${project.entry.export}.inputSchema`,
-      exec: `${project.entry.export}.exec.inputSchema`,
-    }[owner];
-    await writeFile(
-      consumer,
-      [
-        `import * as loom from ${packageName};`,
-        `const schema = loom.${path};`,
-        "if (schema !== undefined) schema.parse satisfies (input: unknown) => unknown;",
-      ].join("\n"),
-    );
+  async function checkInputSchemas(inspected: Inspection["entries"]) {
+    const checks = entries.flatMap(({ id, exposed, source, module }, i) => {
+      const owner = inspected[id]?.inputSchemaOwner;
+      if (!owner) return [];
+      const path = {
+        module: "inputSchema",
+        entry: `${exposed}.inputSchema`,
+        exec: `${exposed}.exec.inputSchema`,
+      }[owner];
+      const specifier =
+        owner === "module" && project.manifest.entries
+          ? JSON.stringify(`./package/${module.slice(2)}`)
+          : packageName;
+      return [
+        {
+          source,
+          path,
+          statement: `import * as loom${i} from ${specifier}; const schema${i} = loom${i}.${path}; if (schema${i} !== undefined) schema${i}.parse satisfies (input: unknown) => unknown;`,
+        },
+      ];
+    });
+    if (!checks.length) return;
+    await writeFile(consumer, checks.map((item) => item.statement).join("\n"));
     // The declarations already passed strict checking before definition loading.
     const result = await runTypeScript(config, stage, "--skipLibCheck");
     if (result.code === 0) return;
     for (const issue of typeScriptIssues(result, stage)) {
-      if (issue.file !== consumer) {
+      const check = checks[Number(issue.line) - 1];
+      if (issue.file !== consumer || !check) {
         diagnostics.push(issue);
         continue;
       }
       diagnostics.push({
         code: issue.code,
-        file: entrySource,
-        message: `The public declaration must expose the input schema at '${path}'.`,
+        file: check.source,
+        message: `The public declaration must expose the input schema at '${check.path}'.`,
         suggestion:
           "Expose the input schema and its parse method in the exported entry type.",
       });

@@ -35,8 +35,10 @@ export function Context({
   const description = [
     state.runId,
     `${state.loom.name}@${state.loom.version}`,
+    state.entryId,
     state.loom.source,
     state.loom.directory,
+    state.loom.buildId && `${t.buildId}  ${state.loom.buildId}`,
     project(state),
     "",
     status(state),
@@ -119,6 +121,9 @@ export function Outcome({ result }: { result: RunOutcome | undefined }) {
             ? `${t.files}  ${result.files.length}`
             : common.noDelivery}
         </Line>
+      )}
+      {result.failedStep && (
+        <Line fg={color.failed}>{`${t.failedStep}  ${result.failedStep}`}</Line>
       )}
       {result.error && (
         <text fg={color.failed} wrapMode="char">

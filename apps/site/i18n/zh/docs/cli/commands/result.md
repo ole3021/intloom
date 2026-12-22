@@ -2,6 +2,25 @@
 
 `intloom result RUN_ID` 读取这次任务的最新结论。如果还没有结束，它会告诉你结果尚未就绪。再次查询同一个编号即可。
 
+## 等待结果 {#wait}
+
+```sh
+intloom wait RUN_ID --timeout 60 --json
+```
+
+`wait` 持续跟踪同一任务，直到结束或需要处理。省略 `--timeout` 时不设时限，也可传入 1 至 2147483 的整数秒。超时或按 `Ctrl+C` 只停止等待，任务保持原状。JSON 包含 `result.status` 和 `result.reason`：
+
+| 原因 | 退出码 | 下一步 |
+| --- | --- | --- |
+| `completed` | `0` | 查看 `result.outcome` 中的业务返回值和交付文件 |
+| `failed`、`cancelled` | `1` | 检查 `result.outcome.error`、可能存在的 `failedStep` 和[历史记录](/zh/docs/cli/commands/history) |
+| `not-found` | `1` | 核对任务编号和数据目录 |
+| `question` | `3` | 读取 `result.questions`，按问题编号[回答](/zh/docs/cli/commands/answer) |
+| `paused`、`interrupted` | `3` | 查看[状态](/zh/docs/cli/commands/state)，符合条件时[续跑](/zh/docs/cli/commands/cancel-resume)。答案已保存时仍可能需要续跑 |
+| `timeout` | `3` | 再次等待或检查进度 |
+
+参数错误时退出码为 `2`，按 `Ctrl+C` 时为 `130`。就绪后的执行结论与 `result` 一致，新任务包含 `entryId`、`entryKind` 和 `buildId`。旧记录可能缺少这些字段。
+
 ## 判断结果是否就绪 {#ready}
 
 ```sh

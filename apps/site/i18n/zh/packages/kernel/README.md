@@ -30,7 +30,7 @@ const read = await kernel.call("result", { runId });
 
 回退到 SQLite 查询时，只有读取遇忙才会重试，每次重试前都会关闭连接。等待时间上限为 2.5 秒。达到上限会抛出 `LoomError`，将 `details.stage` 设为 `discovery`，将 `details.sqliteCode` 设为 `SQLITE_BUSY`。数据库繁忙不会让客户端自行启动宿主或重放操作。诊断信息会记录 `waitedMs` 和 `attempts`。HTTP 宿主启动、服务请求及 Loom KV 访问阶段遇忙失败时，阶段标记分别为 `startup`、`operation` 和 `store`，`elapsedMs` 记录该阶段总耗时，尝试次数记为一次。只有服务发现阶段采用重试策略。`probeKernel`、`acquireKernel` 和 `connectKernel` 都可在第二个参数中接收可选的 `AbortSignal`，用于取消服务发现和就绪检查。锁、取消和过期端点的测试见 `test/discovery.test.mjs`。
 
-`GET /service` 返回规范化目录、实例 ID、端口、Kernel 包版本、`protocolVersion: "0.15"` 和 `controlVersion: 1`。`discoverKernel` 可以跨版本读取端点，`probeKernel` 和 `connectKernel` 要求业务协议匹配。直接调用方可以向 `127.0.0.1` 的 `/v0.15/<operation>` 发送包含 JSON 对象的 POST 请求，无须凭据。可选的 `If-Match: "<instanceId>"` 前置条件可将请求限定在服务的某一次运行期间。
+`GET /service` 返回规范化目录、实例 ID、端口、Kernel 包版本、`protocolVersion: "0.16"` 和 `controlVersion: 1`。`discoverKernel` 可以跨版本读取端点，`probeKernel` 和 `connectKernel` 要求业务协议匹配。直接调用方可以向 `127.0.0.1` 的 `/v0.16/<operation>` 发送包含 JSON 对象的 POST 请求，无须凭据。可选的 `If-Match: "<instanceId>"` 前置条件可将请求限定在服务的某一次运行期间。
 
 `KernelOperations` 定义请求和响应类型，位于 `@intloom/kernel/protocol`。`src/operations.ts` 为两个入口提供同一份实现。`src/service/http.ts` 将 HTTP 和 SSE 接入宿主。`src/client/` 负责发现、实例检查、调用和重连。`src/protocol/` 校验接收到的响应和事件，整个过程无须打开数据库或导入调度器。
 
@@ -48,7 +48,7 @@ const read = await kernel.call("result", { runId });
 
 ### 经过验证的构建产物 {#verified-builds}
 
-每个 Loom 都必须包含由 Compiler 生成的 `loom.json`。声明 `0.6` 使用 `artifact.formatVersion: 1`，`0.7` 使用 `artifact.formatVersion: 2`。读取历史无须加载原包。
+每个 Loom 都必须包含由 Compiler 生成的 `loom.json`。声明 `0.6` 使用 `artifact.formatVersion: 1`，`0.7` 声明 `entry` 时使用 `artifact.formatVersion: 2`，声明 `entries` 时使用 `artifact.formatVersion: 3`。读取历史无须加载原包。
 
 - `src/installations/compiled.ts` 检查清单标识。`buildId` 的计算范围包括规范化后的清单和按顺序排列的交付文件哈希。预览时读取已保存的输入提示、权限、必需的模型用途和 Step 路由。自定义 schema 可能没有 JSON Schema 提示。
 - `src/installations/snapshot.ts` 解析已安装的依赖图，包括可选依赖和对等依赖，并核验文件清单。`installationId` 还涵盖依赖内容、依赖图中的连接关系和文件执行权限。`artifacts.ts` 在 `builds/<installationId>` 下暂存私有副本，验证通过后才切换到该副本。只要源文件和依赖文件的元数据仍然匹配，后续选择就会复用这份副本。依赖中不支持的链接会被拒绝。这项机制只限定本地执行所使用的内容，不提供沙箱隔离或真实性签名。
@@ -59,7 +59,9 @@ const read = await kernel.call("result", { runId });
 
 `server.listLooms()` 列出受管默认版本和全局候选包。将 `globalModulesDir` 设为 `npm root -g` 返回的路径可指定全局来源。诊断接口中的 `server.refreshLooms()` 重新扫描该目录，且不会导入入口模块。`listLooms({ projectDir })` 列出项目的候选包。
 
-`project` 的 `init` 和 `status` 操作接收 `{ action, projectDir }`，`add` 和 `remove` 还需 `name`。`add` 可选 `range` 和 `confirm`。`src/installations/project.ts` 只在指定根目录初始化 `intloom.json`。`add` 优先选择本地安装，再选全局安装。两处都缺包时，使用 npm 全局目录的服务可以执行禁用生命周期脚本的 `npm install -g`。遇到未确认的已有路径返回 `confirmation-required`。参阅[项目配置](/zh/docs/reference/intloom-json)及 `test/project.test.mjs`。
+`project` 的 `init` 和 `status` 操作接收 `{ action, projectDir }`，`remove` 还需 `name`。`src/installations/project.ts` 只在指定根目录初始化 `intloom.json`。`add` 接受 `name` 和可选的 `range`，或指向项目构建的绝对路径 `directory`。两种形式都可传 `confirm`，遇到未确认的已有路径返回 `confirmation-required`。参阅[项目配置](/zh/docs/reference/intloom-json)及 `test/project.test.mjs`。
+
+显式指定目录时保存为相对的 `file:` 来源。`src/installations/npm.ts` 检查构建标识、项目用途和依赖版本要求。`project-file` 与 npm 来源按真实根目录和包名共享 Store。目录查找失败时停止选择。仅传包名会复检原来源。显式传入范围会选择 npm，优先使用本地安装，再选全局安装。两处都缺包时，使用 npm 全局目录的服务可以执行禁用生命周期脚本的 `npm install -g`。
 
 | 选择方式 | 来源 |
 | --- | --- |
@@ -67,8 +69,9 @@ const read = await kernel.call("result", { runId });
 | `loadLoom({ name, version })` | 已安装的指定确切版本 |
 | `loadLoom({ name, projectDir })` | 已启用的项目 Loom，遵循[项目依赖规则](/zh/docs/loom-authoring/references/runtime#package-discovery-and-dependencies) |
 | `loadLoom({ directory })` | 独立的本地构建产物 |
+| `loadLoom({ directory, inspectOnly: true })` | 也可静态预览项目构建，此时不加载项目设置或 Store |
 
-每次选择都会返回绑定、当前设置、模型可用性和工作目录选择。缺少的模型配置会列在 `missingModels` 中，不影响选择。
+可运行绑定的预览包含设置、模型可用性和工作目录选择。缺少的配置列在 `missingModels` 中。多入口构建在选定前返回 `entries`，没有顶层的 `input`、`entryId` 或 `entryKind`。将 `entryId` 传给 `loadLoom` 或 `acquireLoom`，再与 `loom` 一同传给 `startRun`。只有一个入口时自动选择。提交时漏选或指定未知入口，系统会在创建 Run 前返回可用 ID。
 
 `src/installations/acquire.ts` 串行处理受管安装和迁移。`acquireLoom({name, version?})` 复用已安装的版本。只提供包名且没有默认版本时，先尝试导入已有的全局安装。否则 npm 使用 `--ignore-scripts` 在暂存目录中安装。指定确切版本不会改变默认值，原来没有默认值时也不会设置。`installLoom` 设置首个默认值，支持 `fromGlobal: true`。Kernel 在登记前核验包和依赖。全局文件保留原位。
 
@@ -86,7 +89,7 @@ Agent 可以声明 `modelPurpose` 为 `default`、`reasoning` 或 `coding`，省
 
 SDK 和 `setModel` 只提供这三种用途。读取旧构建和设置时，`selectPurpose` 会为 `reasoning_low`、`reasoning_medium`、`reasoning_high` 查找原有绑定，包括对应的 `thinkingLow`、`thinkingMedium`、`thinkingHigh` 别名。仅当原绑定缺失时使用 `reasoning`。原绑定失效时仍显示错误。新 Agent 不从旧绑定推断模型或强度。
 
-预览检查本机配置和当前登录在内存中的账号列表，不发起网络请求。开始或实际续跑前，Kernel 核对入口与全部 Agent Step 使用的用途，包括条件分支。对于这些用途的 Provider 引用，还会检查授权状态和订阅账号的可见模型。共享目录不能证明账号有调用权限。失效的引用会阻止需要它的 Run，不会改用其他模型。纯 Code 无须模型。
+预览检查本机配置和当前登录在内存中的账号列表，不发起网络请求。开始或实际续跑前，Kernel 汇总所有入口及条件分支中 Agent 步骤的模型用途，去重检查，即使选中的是 Code 入口。对于这些用途的 Provider 引用，还会检查授权状态和订阅账号的可见模型。共享目录不能证明账号有调用权限。失效的引用会阻止需要它的 Run，不会改用其他模型。推理强度计划和实际执行只针对选中的入口。
 
 项目 Run 使用项目根目录。独立 Run 依次选用显式指定的 `workDir`、该 Loom 保存的工作目录，以及允许自动分配时专属于此 Run 的 `runs/<runId>/`。设置 `requireWorkDir: true` 后，必须选定目录。目录移动后，预览仍会显示保存的路径，方便客户端替换或清除设置。受理时会校验实际选用的目录，路径不可用就拒绝请求，不会改用自动分配的目录。
 
@@ -164,7 +167,7 @@ try {
 
 只需要状态时使用 `observeRun(client, runId, {signal})`。同时需要状态、有序历史记录和最终结果时使用 `observeRunHistory`，后者会分页读取到初始快照的游标位置。两个函数都会处理记录缺口并重新连接到同一数据目录。
 
-`GET /v0.15/events?runId=…&cursor=…` 以流的形式发送 `RunStateEvent`。自定义读取器即使遇到没有状态变化的事件，也要保留 `event.cursor`。调用 `mergeRunStateUpdate` 时，只传入事件中的 `event.updateState` 作为更新内容。重连时，将起始快照的游标设为最后一条已消费事件的游标。发现缺口时，需要重新取得快照并确定历史记录的读取边界。`change.question` 会新增或更新一条问题记录，并将已关闭的问题移出待处理列表。
+`GET /v0.16/events?runId=…&cursor=…` 以流的形式发送 `RunStateEvent`。自定义读取器即使遇到没有状态变化的事件，也要保留 `event.cursor`。调用 `mergeRunStateUpdate` 时，只传入事件中的 `event.updateState` 作为更新内容。重连时，将起始快照的游标设为最后一条已消费事件的游标。发现缺口时，需要重新取得快照并确定历史记录的读取边界。`change.question` 会新增或更新一条问题记录，并将已关闭的问题移出待处理列表。
 
 启用 `fileDeltas: true`（事件 URL 中写作 `fileDeltas=1`）后，一次交付可以通过 `change.file` 送达。先移除同一路径的旧回执，再追加新回执。较早的修订仍可能通过 `change.set.files` 提供完整列表。`mergeRunStateUpdate` 可处理两种形式，`observeRun` 会自动请求逐项回执。未启用此选项的订阅方会在每次文件变化时收到完整列表，包括在两次交付之间重连的情况。
 
@@ -180,7 +183,7 @@ try {
 | 本次 Run 发生了什么？ | `history({runId, limit?, cursor?, through?})` 默认读取 100 条摘要，每页最多 1000 条。下一页游标保留读取上界。`readRunHistory` 读取全部页面。可在本地按 `exeId` 或 Step 的 `attempt` 筛选。`getHistoryEntry(historyId)` 读取当时记录的详情，即使续跑成功，也能查到之前的失败。 |
 | 这次执行如何结束？ | `getRunOutcome(runId)` 返回 `{ status: "not-found" }`、`{ status: "not-ready" }` 或 `{ status: "ready", outcome }`。从记录中重建结果无须订阅，也无须正在运行的调度进程。 |
 
-新建 Run 的摘要、状态和创建详情都会保留提交时清单中的 `displayName`。创建详情还会将 `workDirSource` 记录为 `request`、`project`、`loom` 或 `run`。旧记录可能缺少这两个字段。缺少目录来源时，无法确定用户是否显式选择了目录。
+新建 Run 在执行、历史、结果和续跑中保留 `entryId`、`entryKind` 和固定构建。`runs({ entryId: "main" })` 包括尚未记录 ID 时创建的单入口记录。摘要、状态和创建详情都会保留提交时清单中的 `displayName`。创建详情还会将 `workDirSource` 记录为 `request`、`project`、`loom` 或 `run`。旧记录可能缺少这些字段。缺少目录来源时，无法确定用户是否显式选择了目录。
 
 服务的 `historyDetail` 接受 `runId`，还必须从 `historyId`（正的安全整数）和 `exeId`（UUID）中指定一个且仅一个。`found` 响应包含 `entry` 或 `execution` 之一。记录缺失、ID 属于其他 Run 或执行不属于 Run 时，返回 `not-found`。服务会从创建详情中去除宿主内部信息，并隐藏历史授权请求中的路径、命令和环境。显式查询的详情仍可能含有业务输入、被拒绝的答案、错误及模型输出。嵌入式宿主保留对完整记录的访问权。
 

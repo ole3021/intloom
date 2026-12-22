@@ -1,6 +1,6 @@
 # Creating a Loom Package: dev init {#init}
 
-`intloom dev init DIR` creates a standalone Loom in a new directory. The starter uses Code to turn a name into a greeting and needs no model.
+`intloom dev init [DIR]` creates Loom source files. The starter uses Code to turn a name into a greeting and needs no model. It runs standalone by default. Add `--project` to create a Loom for use in an enabled project.
 
 ## Choose a Directory and Package Name {#name}
 
@@ -8,9 +8,11 @@
 intloom dev init ./my-greeting --name @example/my-greeting
 ```
 
-`./my-greeting` is the directory to create. `@example/my-greeting` is the package name. Omit `--name` to use the directory name. Choose a valid npm name that avoids reserved names and Node.js built-ins. `intloom init` now [initializes an existing project](../../reference/intloom-json.md#init).
+`./my-greeting` can be new or existing. Omit the directory or pass `.` to work in the current directory. `@example/my-greeting` is the package name. Without `--name`, the CLI uses the existing package name or the directory name. Choose a valid npm name that avoids reserved names and Node.js built-ins.
 
-The destination must be new. Even an empty existing directory won't be overwritten. With `--json`, success includes `projectDir` and `result.name`.
+In an existing repository, `intloom dev init . --project` preserves Git metadata, the license, any README and unrelated files. It reuses `package.json` unchanged if it meets the [package requirements](../../loom-authoring/references/package.md#packagejson), declares a compatible `@intloom/loom-sdk` in `dependencies` and matches any explicit name. A conflict there or an existing `loom.yaml`, `loom.json` or `main.ts` stops initialization before writing.
+
+Here `--project` sets `usage: project` and takes no value. Use `intloom init` to [initialize the separate working project](../../reference/intloom-json.md#init). With `--json`, success includes `projectDir` and `result.name`.
 
 ## What's Created? {#files}
 

@@ -18,6 +18,8 @@ bun run --cwd examples/meeting-notes test
 
 在自己的项目里，可以先把计算、排版等纯函数单独测试。对带转换的 Schema，既检查哪些原始输入能通过，也检查转换后的值。
 
+有多项操作时，用 `--entry ID` 分别启动，每次按回执执行 `intloom wait RUN_ID --json`。在同一个项目中，用另一项操作检查上一项的输出。重复写入，再试一次无效值，核对实际文件或存储值。确认另一个项目使用独立的数据。这个[项目示例](/zh/docs/loom-authoring/references/authoring#test-a-project-loom)无需模型即可运行。
+
 ## 用固定回复走完分支 {#branches}
 
 沿用[周一例会的原文](/zh/docs/guide/run#input)和[设计时定下的验收标准](/zh/docs/develop/design#acceptance)。让测试用的模型服务先返回一份写着「会上已决定周五交稿」的初稿，再让复核回复指出原文没有确认日期，修订稿改为「周五交稿待确认」。检查 `revise` 是否收到了这条意见，以及保存的文件里是否已经改正。
