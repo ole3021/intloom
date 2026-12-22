@@ -33,8 +33,7 @@ export async function finalizeInterrupted(
   const committed =
     workflow?.next === null &&
     !workflow.exhausted &&
-    workflow.previous !== undefined &&
-    Object.hasOwn(workflow.steps, workflow.previous);
+    workflow.returned !== undefined;
   const conclusion: ExeResult =
     reason !== undefined
       ? {
@@ -151,10 +150,8 @@ export async function finalizeRun(
   await closeAttempt(data, records, runId, execution, false);
   const workflow = run.workflow;
   const terminal =
-    workflow?.next === null &&
-    !workflow.exhausted &&
-    workflow.previous !== undefined
-      ? workflow.steps[workflow.previous]
+    workflow?.next === null && !workflow.exhausted
+      ? workflow.returned
       : undefined;
   const value =
     run.entryKind === "code"
@@ -163,11 +160,7 @@ export async function finalizeRun(
         ? conclusion.status === "succeeded" && rawValue !== undefined
           ? { data: rawValue }
           : undefined
-        : terminal?.data !== undefined
-          ? { data: terminal.data }
-          : terminal?.error !== undefined
-            ? { error: terminal.error }
-            : undefined;
+        : terminal;
   const result = {
     ...(await collectOutputs(run, declaredOutputs, execution, data.dataDir)),
     ...(value === undefined ? {} : { value }),

@@ -8,6 +8,8 @@ import {
   type AgentDefinition,
   type CompiledTool,
   type LoomInput,
+  type StepPath,
+  formatStepPath,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import { fromErrorData, LoomError } from "../../errors.ts";
@@ -20,7 +22,7 @@ import {
   validateData,
   validateBoundaryData,
 } from "../call.ts";
-import { executionContext } from "../context.ts";
+import { executionContext, stepContext } from "../context.ts";
 import {
   agentToolInvocationSchema,
   type AgentToolResult,
@@ -106,11 +108,11 @@ export async function execAgent(
   {
     tools = [],
     outputSchema,
-    stepName,
+    stepPath,
   }: {
     readonly tools?: readonly CompiledTool[] | undefined;
     readonly outputSchema?: z.ZodType | undefined;
-    readonly stepName?: string;
+    readonly stepPath?: StepPath;
   },
 ) {
   signal.throwIfAborted();
@@ -138,8 +140,8 @@ export async function execAgent(
       const parsed = agentCallSchema.safeParse(
         typeof supplied === "string" ? { prompt: supplied } : supplied,
       );
-      const target = stepName
-        ? `Workflow Agent Step '${stepName}'`
+      const target = stepPath
+        ? `Workflow Agent Step '${formatStepPath(stepPath)}'`
         : "An Agent entry";
       if (!parsed.success) {
         const extra = parsed.error.issues.find(
@@ -152,7 +154,9 @@ export async function execAgent(
             : `${target} requires a prompt string or an object with a string prompt and optional string instructions`,
           {
             details: { stage: "input" },
-            info: "Select prompt and optional instructions in fromEntryInput or input.transform.",
+            info: stepPath
+              ? "Select prompt and optional instructions in the Step input transform."
+              : "Select prompt and optional instructions in fromEntryInput.",
           },
         );
       }
@@ -173,7 +177,7 @@ export async function execAgent(
           mode: "run",
           entryId: binding.entryId,
           runId: binding.runId,
-          ...(stepName !== undefined && { stepName }),
+          ...stepContext(stepPath),
           startedAt: binding.startedAt,
           workDir: binding.workDir,
           tempDir: binding.tempDir,
@@ -278,7 +282,7 @@ export async function execAgent(
           binding,
           exeId,
           signal,
-          stepName,
+          stepPath,
         );
         worker.bindContext(context);
         try {

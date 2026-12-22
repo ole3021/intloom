@@ -8,11 +8,19 @@ import {
   type CompiledEntry,
   type CompiledAgent,
   type CompiledTool,
+  type CompiledStep,
   type RecordedModelPurpose,
   compiledToolSchema,
 } from "./compiled.ts";
-import { loomInputSchema } from "./input.ts";
+import { isLoomInputSchema, loomInputSchema } from "./input.ts";
 import type { readDefinition } from "./read.ts";
+import type { WorkflowNode } from "../exec/workflow/definition.ts";
+import {
+  formatStepPath,
+  stepSegment,
+  type StepPath,
+} from "../exec/workflow/graph.ts";
+import { workflowSchemaShape } from "../exec/workflow/schema.ts";
 
 // Zod projects defaults and catch values by invoking their factories. For
 // structural metadata only the wrapped input shape and optionality matter.
@@ -151,41 +159,77 @@ export function describeDefinition(
   }
   const entryAgent =
     entry.kind === "agent" ? describeAgent(entry.value) : undefined;
-  const steps =
-    entry.kind === "workflow"
-      ? entry.value.steps.map(
-          ({ name, label, simple, exec, next, modelOptions }) => {
-            return {
-              name,
-              ...(label && { label }),
-              ...(simple && { simple }),
-              kind: exec?.kind ?? ("ask" as const),
-              ...(exec?.kind === "agent" && {
-                agent: describeAgent(exec, name, modelOptions),
-              }),
-              ...(next && { next }),
+  function describeSteps(
+    nodes: readonly WorkflowNode[],
+    parent: StepPath = [],
+  ): CompiledStep[] {
+    return nodes.map((node): CompiledStep => {
+      const path = [...parent, stepSegment(node)];
+      const named = {
+        name: node.name,
+        ...(node.label && { label: node.label }),
+      };
+      if (!("exec" in node)) {
+        if (node.kind === "map") return { ...named, kind: node.kind };
+        const steps = describeSteps(node.steps, path);
+        return node.kind === "forEach"
+          ? {
+              ...named,
+              kind: node.kind,
+              steps,
+              map: !!node.map,
+              reduce: !!node.reduce,
+            }
+          : {
+              ...named,
+              kind: node.kind,
+              steps,
+              max: node.max,
+              ...(node.onLimit && { onLimit: node.onLimit }),
             };
-          },
-        )
-      : undefined;
-  const loop = entry.kind === "workflow" ? entry.value.loop : undefined;
-  const descriptor = loop && {
-    name: loop.name,
-    start: loop.start,
-    size: loop.size,
-    ...(loop.label && { label: loop.label }),
-    ...(loop.kind === "forEach"
-      ? { kind: loop.kind, map: !!loop.map, reduce: !!loop.reduce }
-      : {
-          kind: loop.kind,
-          max: loop.max,
-          ...(loop.onLimit && { onLimit: loop.onLimit }),
+      }
+      const { exec, route } = node;
+      const mapped = {
+        ...named,
+        ...(node.input?.transform && { inputTransform: true as const }),
+        ...(node.output?.transform && { outputTransform: true as const }),
+        ...(route && {
+          route:
+            typeof route === "string" || "by" in route
+              ? route
+              : { select: true as const, cases: route.cases },
         }),
-  };
+      };
+      if (exec.kind === "workflow")
+        return {
+          ...mapped,
+          kind: exec.kind,
+          input: { schema: workflowSchemaShape(exec.inputSchema) },
+          result: { schema: workflowSchemaShape(exec.outputSchema) },
+          steps: describeSteps(exec.steps, path),
+        };
+      if (exec.kind === "agent")
+        return {
+          ...mapped,
+          kind: exec.kind,
+          agent: describeAgent(exec, formatStepPath(path), node.modelOptions),
+        };
+      return { ...mapped, kind: exec.kind };
+    });
+  }
+  const flow = entry.kind === "workflow" ? entry.value : undefined;
+  const steps = flow && describeSteps(flow.steps);
   return {
     definition: {
       input: {
-        ...describeInput(inputSchema),
+        ...(flow
+          ? {
+              kind: isLoomInputSchema(flow.inputSchema)
+                ? ("default" as const)
+                : ("custom" as const),
+              schema: workflowSchemaShape(flow.inputSchema),
+            }
+          : describeInput(inputSchema)),
         ...(entry.entry?.inputDescription && {
           display: entry.entry.inputDescription,
         }),
@@ -194,7 +238,9 @@ export function describeDefinition(
       requiredModels: [...models],
       ...(entryAgent && { entryAgent }),
       ...(steps && { steps }),
-      ...(descriptor && { loop: descriptor }),
+      ...(flow && {
+        result: { schema: workflowSchemaShape(flow.outputSchema) },
+      }),
     },
     ...((tools.entry || tools.steps) && { tools }),
   };

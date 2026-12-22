@@ -268,10 +268,11 @@ test("pause, uninstall, restart and resume the original question Step across bot
   );
   await writeFile(
     join(directory, "main.js"),
-    `export default {kind:"workflow",steps:[
-    {name:"approval",ask:{mode:"confirm",question:"Proceed?"}},
-    {name:"finish",exec:{kind:"code",fn:()=>{throw new Error("business failure")}}}
-  ]};`,
+    `import {workflow,ask,code,loomInputSchema} from ${JSON.stringify(import.meta.resolve("@intloom/loom-sdk"))};
+    import {z} from ${JSON.stringify(import.meta.resolve("@intloom/loom-sdk/zod"))};
+    export default workflow({inputSchema:loomInputSchema,outputSchema:z.null()})
+      .step("approval",ask({mode:"confirm",question:"Proceed?"}))
+      .step("finish",code({fn:()=>{throw new Error("business failure")}})).build();`,
   );
   await seal(directory);
   await mkdir(join(modules, "@fixture"), { recursive: true });

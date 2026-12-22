@@ -48,9 +48,9 @@ const read = await kernel.call("result", { runId });
 
 ### 经过验证的构建产物 {#verified-builds}
 
-Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `4`。单入口 `entry` 编译为 `entries.main`。每个 `entries[ID]` 保存入口引用、`definition`、`output` 以及可选的适配器和工具。静态定义包含标签、路由、可选循环描述和模型用途。可执行回调保留在模块中。
+Kernel 读取 `loomProtocol: "0.8"` 和[产物格式 4](/zh/docs/reference/artifact)。单入口 `entry` 编译为 `entries.main`。Workflow 预览包含输入和结果 Schema 及递归的 `definition.steps` 节点树。早期 0.8 草案中的 Workflow 需要重建。执行进程从固定构建的模块中加载原始 Schema 和回调。
 
-- `src/installations/compiled.ts` 检查清单标识。`buildId` 的计算范围包括规范化后的清单和按顺序排列的交付文件哈希。预览时读取已保存的输入提示、权限、必需的模型用途和 Step 路由。自定义 schema 可能没有 JSON Schema 提示。
+- `src/installations/compiled.ts` 检查清单标识。`buildId` 的计算范围包括规范化后的清单和按顺序排列的交付文件哈希。预览时读取已保存的输入提示、权限、必需的模型用途和 Step 路由。Code 或 Agent 的输入可能没有 JSON Schema 提示。
 - `src/installations/snapshot.ts` 解析已安装的依赖图，包括可选依赖和对等依赖，并核验文件清单。`installationId` 还涵盖依赖内容、依赖图中的连接关系和文件执行权限。`artifacts.ts` 在 `builds/<installationId>` 下暂存私有副本，验证通过后才切换到该副本。只要源文件和依赖文件的元数据仍然匹配，后续选择就会复用这份副本。依赖中不支持的链接会被拒绝。这项机制只限定本地执行所使用的内容，不提供沙箱隔离或真实性签名。
 - `src/installations/binding.ts` 重新检查所选的逻辑来源、构建产物和安装实例。即使版本未变，更改代码或依赖后也需要重新选择。设置和 Loom KV 跟随逻辑来源。较早的 Run 保留各自的原始副本，以便恢复。安装的不同依赖图越多，磁盘占用也越大。保留的构建产物不会自动回收。
 - 预览和受理阶段不会运行业务模块。执行时由单个进程导入锁定的入口，将实际描述与构建产物中的描述核对后，才会调用作者函数、执行 schema 转换或调用模型。
@@ -192,7 +192,7 @@ History 保存执行事实与内部恢复材料。Run 记录保存绑定、执�
 
 在当前收尾操作提交前，公开的 `status` 为 `{ kind: "open" }`，提交后变为 `{ kind: "ended", reason }`。结束原因可以是 `completed`、`failed` 或 `cancelled`。请求取消或发现宿主中断后，Run 会保持打开状态，直到收尾完成。显式续跑会重新打开同一 ID 的 Run，上一次收尾记录仍保留在 History 中。
 
-`RunOutcome` 包含 Run ID、`workDir`、已结束的 `status`、失败或取消时的技术性 `error`，以及可选的公开 `value`。Kernel 只解开一层已存储的 Agent 或终止 Step 结果包装。Code 对象和嵌套的业务数据保持原有结构。`files` 报告已确认的文件写入，`outputs` 单独报告对声明路径的检查结果。即使 Run 失败或取消，两者都会保留。[可选的 Loom 展示格式](/zh/docs/loom-authoring/references/components#returning-a-result-for-people-and-programs) 由 SDK 定义。
+`RunOutcome` 包含 Run ID、`workDir`、已结束的 `status`、失败或取消时的技术性 `error`，以及可选的公开 `value`。Workflow 的 `value` 是根流程通过校验的完整返回值，包括 `null` 或名为 `error`、`data`、`next` 的业务字段。`files` 报告已确认的文件写入，`outputs` 单独报告对声明路径的检查结果。即使 Run 失败或取消，两者都会保留。[可选的 Loom 展示格式](/zh/docs/loom-authoring/references/components#returning-a-result-for-people-and-programs) 由 SDK 定义。
 
 `locateRunFile({ runId, path })` 在执行宿主上检查已记录的交付。`available` 响应包含当前解析出的路径，指向该 Run 工作目录中一个可读的普通文件。其他响应区分 `not-found`（未找到 Run）、`not-recorded`（未记录路径）、`outside-work-dir` 和 `unavailable`。用户请求打开文件时，客户端会重新检查。本地 CLI 在用户会话中调用系统默认程序。单独查询路径不会打开查看器，也不会改变 Outcome。
 
@@ -212,7 +212,9 @@ Code Run 在受理时保存输出声明，包括显式的空声明。以后对�
 
 服务接受 `resume({ runId, env? })`，受理时返回 `{ runId }`。暂停或等待中的 Workflow 保留模型引用和环境变量名。重启后请重新提供变量值。Kernel 不将凭据保存在 RunState 中。Loom 代码仍有可能将这些值写入业务输出。
 
-续跑沿用原 Run ID、入口、固定构建、工作目录和已提交的输入。成功的 EXE 已落盘时从输出转换继续；Step 已提交时从下一个位置继续。`map`、`reduce` 或 `until` 失败时只重做本轮末尾计算。结果落盘前已经发生的副作用仍可能重复，请使用幂等写入或业务键。
+续跑沿用原 Run ID、入口、固定构建、工作目录和已提交的输入。成功的 EXE 或子 Workflow 返回值已落盘时从输出处理继续。Map 已提交时从下一个位置继续。循环 `map`、`reduce` 或 `until` 失败时只重做本轮末尾计算。结果落盘前已经发生的副作用仍可能重复，请使用幂等写入或业务键。
+
+`src/executions/workflow.ts` 和 `loop.ts` 产生 `call`、`iterate`、`value` 三种提交。`src/runs/projection.ts` 中的 `advanceWorkflow` 对工作进程状态和持久化投影应用相同的变更。子流程调用和循环各自拥有独立的栈帧。带索引的 `stepPath` 标识每次调用、问题和循环收集结果。模型计划和工具使用不含索引的静态路径。通过 `test/workflow-composition.test.mjs` 一起检查这些行为及从 History 重建的结果。
 
 `retryFinalization({runId})` 在工作进程停止后重试失败的终态写入，无法执行业务代码。嵌入式宿主独立确认中断的进程均已退出后，可以调用 `confirmStopped(runId, {processesStopped:true})`。远程操作均不接受这种确认。循环内的幂等业务键应包含稳定的条目标识。各轮会复用 `runId` 和 `stepName`，每次新调用的 `exeId` 都会变化。
 

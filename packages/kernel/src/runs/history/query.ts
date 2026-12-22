@@ -24,6 +24,7 @@ export function historyDetail(sequence: number, record: string): HistoryEntry {
     ...event,
     historyId: sequence,
     ...(history?.loop && { loop: history.loop }),
+    ...(history?.stepPath && { stepPath: history.stepPath }),
     ...(exeId && { exeId }),
     ...(attempt !== undefined && {
       attempt: attempt === "self" ? sequence : attempt,

@@ -29,6 +29,6 @@ Kernel 将失败转换为 `LoomError`，对外提供可序列化的错误记录�
 
 Schema 不匹配时，`details.issues[]` 中可以有 `code`、`path` 和 `message`。例如 `path` 为 `["files", 0]` 时，问题在第一个文件。自定义校验函数直接抛出异常可能产生 `execution`。文件重名时的 `details.code: "EEXIST"` 是系统错误码，与错误类别分开记录。
 
-Run 失败或取消时存在 `RunOutcome.error`。Workflow 的业务 `error` 分支则可以正常结束，并通过 `RunOutcome.value` 交付结论。回答校验未通过时，原问题还可以继续更正。参阅[错误处理](/zh/docs/develop/errors)、[运行状态](/zh/docs/reference/state)和[构建诊断](/zh/docs/reference/build#diagnostics)。
+Run 失败或取消时存在 `RunOutcome.error`。业务拒绝可以正常结束，并通过 `RunOutcome.value` 交付结论。这个值中名为 `error` 的字段不会改变 Run 状态。回答校验未通过时，原问题还可以继续更正。参阅[错误处理](/zh/docs/develop/errors)、[运行状态](/zh/docs/reference/state)和[构建诊断](/zh/docs/reference/build#diagnostics)。
 
 历史可能保留输入、错误和之前的尝试。请勿在错误消息里写入密钥或原始材料。

@@ -23,8 +23,13 @@ This reference covers Intloom's author APIs, types, parameters, and limits. For 
 ## Import Author APIs {#imports}
 
 ```ts
-import { agent, code, entry, outcome, workflow } from "@intloom/loom-sdk";
-import type { CodeContext, JsonValue, LoomInput } from "@intloom/loom-sdk";
+import {
+  agent, ask, code, entry, formatStepPath, loomInputSchema,
+  outcome, outcomeSchema, workflow,
+} from "@intloom/loom-sdk";
+import type {
+  CodeContext, JsonValue, LoomInput, StepPath, WorkflowInput, WorkflowOutput,
+} from "@intloom/loom-sdk";
 import { z } from "@intloom/loom-sdk/zod";
 ```
 

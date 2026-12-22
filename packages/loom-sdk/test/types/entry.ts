@@ -49,98 +49,78 @@ entry({
   inputSchema,
 });
 
-const numbered = workflow(inputSchema)
-  .step("first", { exec: increment })
-  .build();
-entry({ exec: numbered, fromEntryInput: async ({ text }) => text.length });
-entry({
-  // @ts-expect-error An entry and its Workflow cannot both own a schema.
-  exec: numbered,
-  inputSchema: z.number(),
-});
-// @ts-expect-error The Workflow's first component requires an adapter.
-const invalid: CheckedEntry<typeof numbered> = numbered;
-const ok: CheckedEntry<
+const numbers = { inputSchema: z.number(), outputSchema: z.number() };
+const numbered = workflow(numbers).step("first", increment).build();
+entry({ exec: numbered });
+// @ts-expect-error A Workflow cannot be adapted by an entry.
+entry({ exec: numbered, fromEntryInput: async () => 3 });
+// @ts-expect-error An entry and its Workflow cannot both own a schema.
+entry({ exec: numbered, inputSchema: z.number() });
+const ok: CheckedEntry<typeof numbered> = numbered;
+// @ts-expect-error Workflow inputs may not be adapted by the manifest.
+const invalid: CheckedEntry<
   typeof numbered,
   { text: string },
   (value: { text: string }) => Promise<number>
 > = numbered;
 void [invalid, ok];
 
-const first = workflow(z.number()).step("increment", { exec: increment });
+const first = workflow(numbers).step("increment", increment);
 const next = code({ fn: (value: { data: number }) => value.data + 1 });
-first.step("again", { exec: next });
-first.step("map", {
-  exec: increment,
-  input: { transform: ({ data }) => data },
-});
-first.step("check", {
-  exec: increment,
-  input: { schema: z.object({ data: z.number() }).transform((x) => x.data) },
-});
-// @ts-expect-error The Step receives the complete result, including data.
-first.step("bad", { exec: increment });
-first.step("bad-map", {
-  exec: increment,
-  // @ts-expect-error Input mapping must produce a number.
-  input: { transform: ({ data }) => String(data) },
-});
-first.step("bad-output", {
-  exec: next,
-  // @ts-expect-error The output schema must accept the raw result.
-  output: { schema: z.string() },
-});
-
-const branch = workflow(z.number())
-  .step("choose", {
-    exec: increment,
-    output: {
-      transform: (value) =>
-        value > 0 ? { data: "positive", next: "skip" } : { data: value },
-    },
-    next: { skip: "end" },
-  })
-  .step("other", { exec: next });
-// @ts-expect-error The skipped branch sends a string to the final Step.
-branch.step("end", { exec: next });
-branch.step("end", {
-  exec: next,
+first.step("again", increment);
+first.step("map", next, { input: (data) => ({ data }) });
+first.step("check", increment, {
   input: {
-    transform: (value) => ({
-      data: typeof value.data === "string" ? value.data.length : value.data,
-    }),
+    schema: z.object({ data: z.number() }).transform((x) => x.data),
+    transform: (data) => ({ data }),
   },
 });
-branch.step("end", {
-  exec: next,
-  // @ts-expect-error The transform must accept both possible result types.
-  input: { transform: (value: { data: number }) => value },
+// @ts-expect-error Business values have no implicit data field.
+first.step("bad", next);
+first.step("badMap", increment, {
+  // @ts-expect-error Input mapping must produce a number.
+  input: { transform: (data) => String(data) },
 });
+// @ts-expect-error The output schema must accept the raw result.
+first.step("badOutput", increment, { output: { schema: z.string() } });
+
+const branch = workflow(numbers)
+  .step("choose", increment, {
+    output: (n) =>
+      n > 0 ? { kind: "positive", value: "ok" } : { kind: "other", value: n },
+    route: { by: "kind", cases: { positive: "end", other: "other" } },
+  })
+  .step("other", increment, { input: (v) => v.value });
+// @ts-expect-error The skipped branch sends a string to the final Step.
+branch.step("end", increment);
+branch
+  .step("end", increment, {
+    input: (value) => (typeof value === "number" ? value : value.value.length),
+  })
+  .build();
+// @ts-expect-error The transform must accept both possible result types.
+branch.step("end", increment, { input: (value: number) => value });
 
 const adaptedCheck: CheckedEntry<typeof adapted> = adapted;
-const transformed = workflow(z.string())
-  .step("first", {
-    exec: increment,
+const transformed = workflow({ ...numbers, inputSchema: z.string() })
+  .step("first", increment, {
     input: { transform: (_, view) => view.input.length },
   })
   .build();
 const firstCheck: CheckedEntry<typeof transformed> = transformed;
 void [adaptedCheck, firstCheck];
 
-workflow(z.number()).step("wrong-route", {
-  exec: increment,
-  output: {
-    // @ts-expect-error A known route name must appear in the routing table.
-    transform: (value) => ({ data: value, next: "missing" }),
-  },
-  next: { skip: "end" },
+workflow(numbers).step("wrongRoute", increment, {
+  // @ts-expect-error A known route name must appear in the routing table.
+  route: { select: () => "missing" as const, cases: { skip: "end" } },
 });
-first.step("invalid-code-schema", {
+first.step(
+  "invalidCodeSchema",
   // @ts-expect-error The default output schema cannot return a non-JSON Date.
-  exec: code({
+  code({
     fn: () => "today",
     outputSchema: z.string().transform(() => new Date()),
   }),
-});
+);
 // @ts-expect-error The selected target may be incompatible with the direct predecessor.
-first.step("union", { exec: Math.random() ? next : increment });
+first.step("union", Math.random() ? next : increment);

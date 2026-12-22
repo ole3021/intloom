@@ -3,17 +3,23 @@ import {
   fileInputs,
   processInputSchema,
   type CodeContext,
+  type StepPath,
 } from "@intloom/loom-sdk/framework";
 import { parseToolInput } from "../tools/input.ts";
 import { createQuestionQueue } from "../tools/interactions.ts";
 import type { Operation, Peer, RunProcessBinding } from "./process/protocol.ts";
+
+export function stepContext(stepPath?: StepPath) {
+  const stepName = stepPath?.at(-1)?.name;
+  return stepName && stepPath ? { stepName, stepPath } : {};
+}
 
 export function executionContext(
   peer: Peer,
   binding: RunProcessBinding,
   exeId: string,
   signal: AbortSignal,
-  stepName?: string,
+  stepPath?: StepPath,
 ) {
   const pending = new Set<Promise<unknown>>();
   const writes = new Set<Promise<unknown>>();
@@ -48,7 +54,7 @@ export function executionContext(
     (question) => {
       void track(peer.request("question.update", { exeId, question }));
     },
-    stepName
+    stepPath
       ? (question) => peer.request("question.previous", { exeId, question })
       : undefined,
   );
@@ -77,7 +83,7 @@ export function executionContext(
     entryId: binding.entryId,
     runId: binding.runId,
     exeId,
-    ...(stepName !== undefined && { stepName }),
+    ...stepContext(stepPath),
     startedAt: binding.startedAt,
     workDir: binding.workDir,
     tempDir: binding.tempDir,

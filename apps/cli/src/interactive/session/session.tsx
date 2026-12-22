@@ -28,7 +28,7 @@ import {
 } from "./model.ts";
 import type { Navigation } from "../navigation.ts";
 import { useRead } from "../read.ts";
-import { loopText } from "../../operations/progress.ts";
+import { loopText, stepText } from "../../operations/progress.ts";
 
 function rowColor(row: Row) {
   return inScope(row, "failed")
@@ -65,9 +65,7 @@ function Preview({
     selected.hits?.[0]?.excerpt ??
     matchingQuestions(selected)[0]?.question.question ??
     state?.interruption?.reason ??
-    state?.workflow?.label ??
-    state?.workflow?.current ??
-    (selected.pause && state?.workflow?.next) ??
+    stepText(state?.workflow, !!selected.pause) ??
     summary ??
     error ??
     status(selected);
@@ -157,9 +155,7 @@ function Table({
             {width >= 86 && (
               <text width={14} fg={color.muted} wrapMode="none" truncate>
                 {row
-                  ? (row.state?.workflow?.label ??
-                    row.state?.workflow?.current ??
-                    (row.pause && row.state?.workflow?.next) ??
+                  ? (stepText(row.state?.workflow, !!row.pause) ??
                     row.entryKind)
                   : t.step}
               </text>

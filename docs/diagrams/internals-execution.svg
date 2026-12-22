@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" lang="en" viewBox="0 0 720 440" width="720" height="440" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
 <title id="title">Run admission and step commits</title>
-<desc id="desc">Kernel checks the installation, models and directory before issuing a receipt and Run ID. Invalid input can end the Run with zero EXEs. Each Code or Agent invocation gets one EXE. The step must finish output processing and routing before it can commit.</desc>
+<desc id="desc">Kernel checks the installation, models and directory before issuing a receipt and Run ID. Invalid input can end the Run with zero EXEs. Each Code or Agent step invocation gets one EXE. The step must finish output processing and routing before it can commit.</desc>
 <style>
   text { font: 17px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
   .label, .focus { font-size: 18px; font-weight: 500 }
@@ -43,10 +43,10 @@
 <text x="514" y="78" class="sub" text-anchor="start">Receipt + Run ID</text>
 </g>
 <path class="arrow" d="M599 94V144H135V178" fill="none"/>
-<text x="135" y="131" class="body" text-anchor="start">Parse input and apply the adapter</text>
+<text x="135" y="131" class="body" text-anchor="start">Validate Workflow input</text>
 <text x="581" y="131" class="mono" text-anchor="end">preparing</text>
 <rect x="69" y="181" width="629" height="165" class="panel"/>
-<text x="89" y="210" class="label" text-anchor="start">Each Workflow step</text>
+<text x="89" y="210" class="label" text-anchor="start">Code or Agent step</text>
 <text x="678" y="210" class="key" text-anchor="end">1 EXE per invocation</text>
 <path class="optional" d="M135 144H34V394H229" fill="none"/>
 <text x="47" y="381" class="sub" text-anchor="start">Input error: 0 EXEs</text>

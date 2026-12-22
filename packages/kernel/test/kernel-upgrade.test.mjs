@@ -65,14 +65,14 @@ async function fixture(t) {
   const workflow = await npmLoom(root, {
     name: "@fixture/workflow",
     entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[
+    source: `export default {kind:"workflow",inputSchema:z.strictObject({}),outputSchema:z.array(z.string()),steps:[
       {name:"committed",exec:{kind:"code",fn(_,c){return c.kernel.version}}},
       {name:"approve",exec:{kind:"code",async fn(input,c){
         if(!await c.storage.get("started")){
           await c.storage.set("started",true);
           await c.user.ask({mode:"confirm",question:"Ready?"});
         }
-        return [input.data,c.kernel.version,process.argv[1]];
+        return [input,c.kernel.version,process.argv[1]];
       }}}
     ]}`,
   });

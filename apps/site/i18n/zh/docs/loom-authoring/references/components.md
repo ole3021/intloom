@@ -21,7 +21,7 @@ type CodeFn<Input, Output> = (
 ) => Output | Promise<Output>;
 ```
 
-无论函数是同步还是异步，执行层都会等待它完成。`fn` 直接返回字符串、对象等业务值，也可以返回 `void`。无需返回 Workflow 的 `{ data }` 或 Kernel 的任务元数据。
+无论函数是同步还是异步，执行层都会等待它完成。`fn` 直接返回业务值。独立 Code 和 Agent 工具可返回 `void`。作为 Workflow 步骤时必须返回 JSON 值，无业务内容时显式返回 `null`。
 
 内联定义 `fn` 时，TypeScript 会推断上下文类型。将它提取为独立函数时，请用 `CodeContext` 标注上下文参数。普通辅助函数仍在同一个 EXE 内按常规方式调用。
 
@@ -47,7 +47,7 @@ export default code({
 
 `summary` 以及每一项的 `label` 和 `text` 都必须是非空白的纯文本。`items` 和 `data` 为可选字段。`data` 可以是任意 JSON 值，包括 `null`、`false` 或 `0`。可选的 `path` 指向执行主机上的文件或目录，提供时不能为空白。相对路径以本次 Run 的 `workDir` 为起点。该字段仅描述位置，Kernel 会单独记录已确认的写入。读取结果时，该路径可能已不存在。
 
-Workflow 可以将 `outcome(...)` 放在最终 Step 的 `data` 或 `error` 中。对于返回结构化结果的 Agent，可在校验普通业务结果后再做转换，例如 `resultSchema: itinerarySchema.transform(plan => outcome({ summary: plan.summary, data: plan }))`。模型看到的是业务 schema 的输入结构。作者和模型都无需提供格式标记。只有公开结果需要展示字段，中间 Step 可以保留自己的类型。
+Workflow 可以直接返回 `outcome(...)`。用 `outputSchema: outcomeSchema()` 声明摘要和可选明细，需要带类型的 `data` 时用 `outcomeSchema(dataSchema)`。对于返回结构化结果的 Agent，可用 `resultSchema: itinerarySchema.transform(plan => outcome({ summary: plan.summary, data: plan }))`。模型看到的是业务 Schema 的输入结构。格式标记由辅助函数添加。
 
 ### 上下文 {#context}
 
@@ -79,7 +79,7 @@ interface LoomInfo {
 
 RUN 中的 Code 上下文提供只读的 ISO 时间戳 `startedAt`。它表示原始 RUN 的启动时间，与当前 Step 的开始时间无关，续跑时保持不变。如果应用需要按执行环境的日期显示时间，可用 `context.runtime.timeZone` 设置格式化时区。
 
-执行模式为 `"run"`。每次调用 Code 都会获得 `context.runId` 和 `context.exeId`。Workflow 中的 Step 还会获得 `context.stepName`。续跑时 Run ID 和 Step 名保持不变，每次重新执行都会获得新的 EXE ID。如果某项外部写入在每个 Step 中只应发生一次，请将 Run ID 和 Step 名纳入外部服务的幂等键。如果同一个 Step 会写入多次，还要加入业务操作标识。Agent 工具与所属的 Agent 共用一个 EXE。Agent 指令在准备阶段执行，此时尚未创建 EXE。如果调用来自 Step，指令也会收到 Step 名。
+执行模式为 `"run"`。Code 会获得 `context.runId` 和 `context.exeId`。在 Workflow 中，`context.stepName` 是本地节点名，`context.stepPath` 包含父级调用和循环索引。可用 Run ID、完整路径和业务操作构成幂等键。重试时路径不变，重新执行会获得新的 EXE ID。Agent 工具与所属 Agent 共用一个 EXE。Agent 指令在准备阶段收到路径，此时尚未创建 EXE。
 
 `context.entryId` 标识调用方选中的操作。单入口声明使用 `main`。Workflow 步骤、Agent 指令、工具调用和续跑期间，入口 ID 保持不变。
 
@@ -123,7 +123,7 @@ Code 运行时将 Kernel 调用封装层和轻量的 Exec 放在同一个受管�
 - 公开入口使用 Loom 的公开 schema 解析输入，不会用 Code 默认的输入 schema 再解析一次。
 - schema 回调即使是异步的，也不会因此获得 Kernel 能力。数据仍须满足执行进程边界的要求。
 
-Exec 的输入和原始结果本身就必须满足纯 JSON 传输契约。没有业务结果时可以返回 `void`。Kernel 的输出解析无法补救不可传输的原始结果。Code 内部可以使用原生 JavaScript 对象，但必须显式返回受支持的值。不要为了通过检查而暗中序列化实例或删除字段。
+Exec 的输入和原始结果本身就必须满足纯 JSON 传输契约。只有独立 Code 和 Agent 工具可返回 `void`。Kernel 的输出解析无法补救不可传输的原始结果。返回前请将原生 JavaScript 对象显式转换为约定的业务表示。
 
 违反约束和回调抛出异常不一定属于同一类错误。Agent 的结果 schema 遵循下文所述的边界，不会再次套用 Code 的 schema。
 
@@ -195,14 +195,13 @@ const reviewer = agent({
   modelOptions: { reasoningEffort: "medium" },
 });
 
-export default workflow(z.string())
-  .step("review", { exec: reviewer })
-  .step("recheck", {
-    exec: reviewer,
+export default workflow({ inputSchema: z.string(), outputSchema: z.string() })
+  .step("review", reviewer)
+  .step("recheck", reviewer, {
     modelOptions: { reasoningEffort: "high" },
     input: {
-      transform: ({ data }, step) =>
-        JSON.stringify({ source: step.input, previousReview: data }),
+      transform: (previousReview, step) =>
+        JSON.stringify({ source: step.input, previousReview }),
     },
   })
   .build();
@@ -237,92 +236,93 @@ export const reviewer = agent({
 
 ## Workflow 和 Step {#workflow-and-step}
 
-Workflow 负责编排具名 Step。每次调用 `.step()` 都会将该 Step 的名称和已提交结果的类型提供给后续步骤。以下示例中，`prepare` 返回文本。
+声明 `workflow({ inputSchema, outputSchema })`，添加至少一个节点，再调用 `.build()`。构建后的定义既可以导出为入口，也可以用作同一个 Loom 内的组件。`WorkflowInput<typeof count>` 和 `WorkflowOutput<typeof count>` 描述公开边界，与内部的步骤组合无关。
 
 ```ts
-export default workflow()
-  .step("prepare", { exec: prepare })
-  .step("write", {
-    exec: writer,
-    input: { transform: (_, step) => step.steps.prepare?.data ?? "" },
-  })
+import { workflow, loomInputSchema } from "@intloom/loom-sdk";
+import { z } from "@intloom/loom-sdk/zod";
+
+export const count = workflow({ inputSchema: z.string(), outputSchema: z.number() })
+  .map("lines", text => text.split(/\r?\n/).filter(line => line.trim()))
+  .map("length", lines => lines.length)
+  .build();
+
+export default workflow({ inputSchema: loomInputSchema, outputSchema: z.number() })
+  .step("count", count, { input: ({ prompt }) => prompt ?? "" })
   .build();
 ```
 
-用 `.step(name, component, options?)` 直接传递上一步的业务值。`label` 和 Agent 的 `modelOptions` 不会改变连接方式。需要完整结果、转换或路由时用 `.step(name, { exec, ... })`。技术名在同一入口内唯一，标签可重复。允许 `OCR`、`PDF` 等名称，方括号保留给控制目标。
+Workflow 的两个 Schema 都必须可静态描述 JSON。可用基本类型、字面量、枚举、数组、元组、严格对象、字符串键记录、联合类型、可空值和只读值。可选字段限于对象内部。可用简单范围约束、无标志或仅带 `u` 的正则表达式。避免 `z.object()` 剥离字段、强制类型转换、默认值、自定义细化、数据转换和延迟求值。数据规范化放在序列内。Kernel 使用原始 Zod Schema 校验实际输入和每个正常出口。这些限制不扩展到内部组件的 Schema。
 
 | 目标 | 含义 | 执行边界 |
 | --- | --- | --- |
-| `exec` | 同一个包中的 Code 或 Agent 定义 | Code 或 Agent 的 EXE |
-| `ask` | Workflow 必须取得的决定 | 步骤尝试和持久化的问题，无 EXE |
+| `.step(name, component, options?)` | Code 或 Agent | 每次调用一个 EXE |
+| `.step(name, child, options?)` | 已构建的 Workflow | 同一个 Run 内独立的输入和结果，只有其中的 Code 和 Agent 调用创建 EXE |
+| `.step(name, ask(request), options?)` | 必须取得的决定 | 持久化的问题，无 EXE |
+| `.map(name, transform)` | 同步的 JSON 纯转换 | 独立的历史和提交位置，无 EXE |
 
-`exec` 步骤中的数据按以下顺序流转。
+技术名须符合 `^[A-Za-z][A-Za-z0-9]*$`。同级名称唯一，不能遮蔽可见的外层结果。用 `label` 提供展示文案。组件步骤中的数据按以下顺序流转。
 
 ```text
-first Workflow input / previous actual Step result
+parsed Workflow input / round input / preceding business value
 → optional input.transform(value, step)
 → selected input schema
 → target invocation
 → selected output schema
 → optional output.transform(value, step)
-→ Workflow result validation and commit
-→ next position
+→ JSON validation and route selection
+→ Workflow output validation on exit
+→ commit value and next position together
 ```
 
-首步收到适配器的结果或解析后的公开输入。由于 YAML 不提供 TypeScript 上下文类型，首步 `input.transform` 的首个参数为 `unknown`。`step.input` 始终保留解析后的公开输入。I/O 放在 Code 中，由 Workflow 编排 Agent 调用。
+`input: fn` 和 `output: fn` 分别等价于在对应边界设置 `{ transform: fn }`。同时需要 Schema 和转换时用 `{ schema, transform }`，只校验时用 `{ schema }`。Step Schema 会替代 Code 对应的默认值。子流程仍会校验自己的输入输出，Agent 仍会校验自己的结果。转换可以异步执行。I/O 放在 Code 中。
 
-如果 Code 返回数字，后续简洁步骤直接收到数字，完整步骤收到 `{ data: number }`。多个分支汇合时，转换函数收到的是所有可能传入结果的联合类型。也可以用 Step 的 schema 校验动态输入。解析后的值必须适合目标，输出 schema 也必须接受目标的返回值。Compiler 会根据选定的入口和适配器检查第一处连接。Kernel 在执行时校验实际数据和路由。
+子流程从自己的输入开始，初始时没有本地结果。调用方只看到经过校验的返回值。双方共享 Run ID、固定构建、工作目录、Store、模型设置和文件回执。不支持递归和跨 Loom 调用。
 
-可选回调 `input.transform(value, step)` 和 `output.transform(value, step)` 会收到只读视图，其中包括 `step.name`、`step.previous?.name`、`step.input` 和 `step.steps`。未执行的位置没有结果。回调可以是异步的，只负责适配数据，不会获得 Kernel 工具。各边界的可选 schema 与对应的转换函数一起声明。
+转换函数接收 `(value, step)`。只读视图包含 `step.name`、`step.previous?.name`、`step.input`、`step.steps` 和 `step.loop`。`step.input` 是当前 Workflow 解析后的输入。`step.steps` 按本地名称提供先前的业务值，跳过的节点没有结果。分支汇合处接收各条可达路径传入值的联合类型。
 
 ### Workflow 提问步骤 {#workflow-questions}
 
 如果 Workflow 必须等到用户决定后再继续，且服务重启后仍要保留等待状态，请使用独立提问步骤。下面的 `0.8` 示例先询问姓名，再用校验后的姓名生成确认问题：
 
 ```ts
-import { workflow } from "@intloom/loom-sdk";
+import { ask, loomInputSchema, workflow } from "@intloom/loom-sdk";
 import { z } from "@intloom/loom-sdk/zod";
 
-export default workflow()
-  .step("name", {
-    ask: {
+export default workflow({ inputSchema: loomInputSchema, outputSchema: z.boolean() })
+  .step("name", ask({
       mode: "text",
       question: "Which name should appear on the report?",
       schema: z.string().trim().min(1),
       allowDefer: true,
-    },
-  })
-  .step("approve", {
-    ask: (step) => ({
+  }))
+  .step("approve", ask(step => ({
       mode: "confirm",
-      question: `Use ${step.steps.name?.data.value} on the report?`,
-    }),
-    output: { transform: (answer) => ({ data: answer.value }) },
-  })
+      question: `Use ${step.steps.name?.value} on the report?`,
+  })), { output: answer => answer.value })
   .build();
 ```
 
 静态 `ask` 定义可用 Zod 或 JSON Schema。Kernel 可以从固定构建中重新加载原静态校验器。同步或异步的问题工厂接收步骤视图，必须返回可序列化的问题。此处可以使用 JSON Schema 或省略校验规则，不能返回依赖运行时闭包的 Zod 校验器。
 
-默认步骤结果为 `{ data: answer }`。已接受的答案为 `{ status: "answered", value }`；设置 `allowSkip: true` 后，也可能是 `{ status: "skipped" }`。暂缓后仍等待同一道题。可用 `output.transform(answer, step)` 和 `next` 转换结果或选择分支。`ask` 步骤没有组件输入、模型设置或单独的输出 schema。
+步骤直接收到答案：`{ status: "answered", value }`；设置 `allowSkip: true` 后，也可能是 `{ status: "skipped" }`。暂缓后仍等待同一道题。`ask` 步骤可以指定 `label`、输出转换和 `route`。在问题本身声明校验规则。
 
 Kernel 先保存问题再释放执行进程。校验未通过时问题保持待答；接受时先保存答案，再确认并继续。如果继续时失败，续跑会使用已保存的答案。只有当步骤结果和下一位置一起提交后，进度才会推进。
 
 ### 结果和流程控制 {#result-and-control}
 
-可以导出 `workflow().step(...)` 生成的构建器，在 `.build()` 前继续追加步骤。转换函数须适用于 `exec` 可能选中的每个组件。显式的输出转换函数应返回 Step 结果，也可以用 `undefined` 表示空结果。Code 可以没有返回值，Agent 解析后的结果须为 JSON。
+每个成功的数据节点都返回 JSON 值。没有业务内容时显式返回 `null`。不允许省略返回值、返回 `undefined` 或 `Promise<void>`。`data`、`error`、`next` 都是普通业务字段。用领域联合表达预期内的拒绝，技术故障抛出异常。
 
-Step 结果可包含可选的 `next`，`data` 和 `error` 至多包含一个。如果没有输出转换，选中的 Code 或 Agent 结果会变成 `{ data: value }`，返回 `void` 时则得到空的 Step 结果。无需在每个 `fn` 中处理 Workflow 流程控制。
+省略 `route` 时按顺序继续。设置后，在输出转换完成时选择唯一目标：
 
-- 省略 `next` 或设置 `next: undefined` 时，按声明顺序继续执行。`data` 和 `error` 等业务字段一旦提供，必须包含 JSON 值。执行到最后一个位置时，Workflow 自然结束。
-- 常规的 `next` 标识符用于选择 Step 静态前向映射中的一项。例如，在 Step 上声明 `next: { deliver: "save" }`，并从输出转换函数返回 `{ next: "deliver", data: value }`。
-- `[END_WORKFLOW]` 可直接结束当前 Workflow，也可以作为映射目标。
-- 未知标识符会引发错误。不支持向后跳转或 `next: null`。
-- 作者指定的 Step 名不能以 `_` 开头或结尾。
+- `route: "save"` 选择后续同级节点。
+- `route: { by: "kind", cases: { ready: "save", needs_review: "explain" } }` 收窄判别联合。分支键是非空业务字符串，可以包含下划线。布尔和数字字段使用对应的字符串键。
+- `route: { select: value => value > 0 ? "some" : "none", cases: { some: "save", none: "explain" } }` 保留完整的业务类型。`select(value, step)` 同步执行。
+- `[END_WORKFLOW]` 从当前 Workflow 返回，即使当前位置在嵌套循环内。`[BREAK]` 和 `[CONTINUE]` 控制本 Workflow 内最近的一层循环。
 
-Workflow 完成时，会记录最终 Step 的 `{ data }`、`{ error }` 或无返回值这一事实。Kernel 通过 `RunOutcome.value` 直接向客户端提供选中的业务值。显式的 `data: null` 仍是业务值。按照目前的规划，嵌套 Workflow 完成后将返回父级 Step，整个 RUN 仍可继续执行。
+声明所有可能的分支。未知分支键会使步骤失败。禁止回跳和跨作用域跳转。`.build()` 检查所有正常出口的类型。作为入口执行时，校验后的最终值成为 `RunOutcome.value`。
 
-返回的 `error` 分支可以作为业务数据参与路由。抛出异常或取消属于不同的执行结果，不要将技术故障解释为业务拒绝。
+用 `intloom dev inspect [DIR] [--entry ID] [--json]` 检查源码，预览 Schema、节点、路由、模型用途和工具。`--step-effort` 通过 `documents.review.check` 定位 Agent。运行时路径包含索引，如 `documents[16].review.check`。
 
 ### 顺序循环 {#sequential-loops}
 
@@ -331,7 +331,7 @@ import { code, workflow } from "@intloom/loom-sdk";
 import { z } from "@intloom/loom-sdk/zod";
 
 const length = code({ fn: (s: string) => s.length });
-export default workflow(z.array(z.string()))
+export default workflow({ inputSchema: z.array(z.string()), outputSchema: z.number() })
   .forEach("rows", flow => flow.step("measure", length), {
     label: "Rows",
     initial: 0,
@@ -340,10 +340,10 @@ export default workflow(z.array(z.string()))
   .build();
 ```
 
-一个 Workflow 最多包含一个顺序循环组，组内可用 Code、Agent 和 `ask` 步骤。首步接收本轮元素或状态，`step.loop.input` 在本轮内保留该原始值，`step.input` 始终是公开输入。`step.loop.index` 从 0 开始。组内 `step.steps` 能读取先前的外层结果和本轮已提交结果，组外按循环名读取整体结果。不支持嵌套或串联循环、并行步骤、回跳、跨组跳转、子 Workflow 和跨 Loom 调用。
+顺序循环可串联或嵌套。回调返回非空的循环体构建器。首个节点接收本轮元素或状态，`step.loop.input` 保留该原始值，`step.loop.index` 从 0 开始。循环体能读取先前的外层结果和本轮已提交的结果。循环外按循环名读取整体结果。
 
-`forEach` 提供 `step.loop.total`，默认按顺序收集每轮末步的业务值。`void` 跳过，`null` 保留，末步的业务 `error` 会带着该错误结束 Workflow。可选的 `map` 在收集或 `reduce` 前执行。`initial` 和 `reduce` 必须一起提供。空输入返回 `[]` 或 `initial`。`[CONTINUE]` 跳过本轮剩余步骤，`[BREAK]` 退出循环，两者都可携带业务值参与收集或聚合。`[END_WORKFLOW]` 用当前结果结束整个 Workflow。
+`forEach` 提供 `step.loop.total`，按顺序收集每轮末值，包括 `null`。`[CONTINUE]` 跳过本轮聚合，`[BREAK]` 聚合当前值后退出。可选的 `map` 在收集或 `reduce` 前执行。`initial` 和 `reduce` 必须一起提供。空输入返回 `[]` 或 `initial`。
 
 `repeat` 把每轮末尾的状态传给下一轮，首轮输入与轮末状态类型须兼容。先判断 `until(state)`，再检查总轮数上限 `max`（可读 `step.loop.max`）。`[CONTINUE]` 消耗一轮并判断 `until`，`[BREAK]` 携带状态直接退出。达到上限时可用 `onLimit` 指定后续步骤接收最后状态；省略时任务终止失败。续跑保留轮数。`map`、`reduce` 和 `until` 应是同步纯函数。
 
-续跑沿用原 Run ID、入口、固定构建、工作目录和已提交的输入。成功的 EXE 已落盘时从输出转换继续；Step 已提交时从下一个位置继续。`map`、`reduce` 或 `until` 失败时只重做本轮末尾计算。结果落盘前已经发生的副作用仍可能重复，请使用幂等写入或业务键。
+续跑沿用原 Run ID、入口、固定构建、工作目录和已提交的输入。转换或路由失败后，可以复用已落盘的成功 EXE 或子流程返回值。已提交的 Map 不会重复执行。循环的 `map`、`reduce` 或 `until` 失败时只重做本轮末尾计算。结果落盘前已经发生的副作用仍可能重复，请使用幂等写入或业务键。

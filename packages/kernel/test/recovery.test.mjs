@@ -16,7 +16,7 @@ const blockTerminalCommit = `CREATE TRIGGER hold_terminal BEFORE UPDATE ON runs
 test("the HTTP host settles a committed last Step and an accepted cancellation without the package", async (t) => {
   const { kernel, start, dataDir, directory } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[{name:"review",exec:{kind:"code",async fn(_,c){
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:"review",exec:{kind:"code",async fn(_,c){
       return (await c.user.ask({mode:"text",question:"Review?"})).value;
     }}}]};`,
   });
@@ -80,8 +80,9 @@ for (const kind of ["execution", "command"]) {
   }, async (t) => {
     const { kernel, dataDir, root, loom, directory } = await runtimeFixture(t, {
       entryKind: "workflow",
-      source: `export default {kind:"workflow",steps:[{name:"run",exec:{kind:"code",async fn(_,c){
+      source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(),steps:[{name:"run",exec:{kind:"code",async fn(_,c){
         await c.process.run({command:process.execPath,args:["-e","process.exit(0)"],cwd:c.workDir});
+        return null;
       }}}]};`,
     });
     await kernel.stop();

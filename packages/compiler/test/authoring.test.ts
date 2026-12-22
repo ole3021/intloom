@@ -228,11 +228,12 @@ test("Compiler emits tool parameters for every Agent Step and supplies an empty 
   const source = `
     import { agent, code, workflow, type LoomInput } from "@intloom/loom-sdk";
     import { loomInputSchema } from "@intloom/loom-sdk/framework";
+    import { z } from "@intloom/loom-sdk/zod";
     const worker = agent({ instructions: "Work.", tools: [
       code({ name: "ready", description: "Check readiness.", fn() { throw new Error("must not invoke"); } }),
       code({ name: "explain", description: "Read a prompt.", inputSchema: loomInputSchema, fn(input: LoomInput) { return input.prompt; } }),
     ] });
-    export default workflow().step("first",{exec:worker,input:{transform:()=>"First"}}).step("second",{exec:worker,input:{transform:()=>"Second"}}).build();
+    export default workflow({inputSchema:z.string(),outputSchema:z.string()}).step("first",worker,{input:()=>"First"}).step("second",worker,{input:()=>"Second"}).build();
   `;
   await writeFile(script, source);
   const built = await build(root);

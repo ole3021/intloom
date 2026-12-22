@@ -98,11 +98,14 @@ intloom run ./dist --input '{"prompt":"Ada"}'
 `dev init [DIR]` defaults to the current directory. Add `--project` to create a project Loom. New packages are private and use `--name` or the directory name. An existing compatible `package.json` supplies the name and must already declare a suitable SDK dependency. The CLI preserves existing files, including the README. An incompatible package or an existing `loom.yaml`, `loom.json` or `main.ts` stops initialization. No dependencies are installed and Kernel stays idle. With `--json`, success includes `projectDir` and `result.name`. See [independent package verification](../../docs/loom-authoring/references/authoring.md#5-verify-what-will-be-delivered) to test a packed build.
 
 ```sh
+intloom dev inspect ./my-loom --entry main --json
 intloom dev build ./my-loom
 intloom run --source ./my-loom --wait --json
 ```
 
 The directory defaults to the current working directory. Relative paths are resolved from where you invoke the command. Quote paths containing spaces. Use `--` before a directory beginning with `-`, for example `intloom dev build --json -- '-my-loom'`.
+
+[`intloom dev inspect [DIR] [--entry ID] [--json]`](../../docs/cli/dev/inspect.md) checks the whole source package and previews every entry or just the selected one. It leaves `dist/` in place and creates no Run. Read `result.entries` in JSON for schemas, nested steps, routes, models and tools. Inspection imports local modules, so use trusted projects only.
 
 `intloom dev build` checks declarations, TypeScript, dependencies, components and resources before replacing `dist/`. Failed preparation leaves previous output in place.
 
@@ -160,7 +163,7 @@ The package form uses Kernel's [discovery and project dependency rules](../../do
 | `--work-dir DIR` | Select a standalone Loom's business working directory. Cannot be combined with `--project` |
 | `--data-dir DIR` | Select the Kernel data directory. The default is `~/.intloom` |
 | `--effort LEVEL` | Set reasoning effort for every Agent in this Run |
-| `--step-effort STEP=LEVEL` | Override one Agent step by exact name in the selected Workflow. Repeat for different steps |
+| `--step-effort STEP=LEVEL` | Override one static Agent path, e.g. `documents.review.check=high` for every iteration. Repeat for different paths |
 | `--env NAME` | Pass a named host environment variable to Code. Repeat for multiple variables |
 | `--request-id UUID` | Supply a unique submission ID. The CLI generates one by default |
 | `--json` | Write `{"command":"run","runId":"…","requestId":"…"}` on acceptance. Packages declaring `entries` also return `entryId` |
@@ -308,7 +311,7 @@ If the connection breaks during submission, `run --json` includes the request ID
 
 An `accepted` response means the validated answer is saved. If `result.resumeRequired` is true, use `intloom resume RUN_ID`, without answering again. A dedicated Workflow question can wait across Kernel restarts without a worker. Questions inside Code or Agent calls use the live invocation.
 
-`intloom pause RUN_ID` stops a Workflow attempt. The `pausing` and `paused` phases remain `open`. Use `intloom runs --status open` to include paused and waiting Workflows. Check `result.issues` for unreadable records. Resuming keeps the Run ID, pinned build, actual input, committed results and accepted answers. Uncommitted Code and Agent Steps start new attempts. Verify any file writes, Store changes, model charges or external requests before retrying.
+`intloom pause RUN_ID` stops a Workflow attempt. The `pausing` and `paused` phases remain `open`. Use `intloom runs --status open` to include paused and waiting Workflows. Check `result.issues` for unreadable records. Resuming keeps the Run ID, pinned build, actual input, committed results and accepted answers. Failed calls start new attempts. A successful recorded call can be reused if its output mapping or routing failed. Verify any file writes, Store changes, model charges or external requests before retrying.
 
 `intloom cancel RUN_ID` requests cancellation, which takes priority over a pause. After a crash the new service checks the old worker and managed command groups. Until it can confirm that they stopped, `result` stays `not-ready`. A failed Workflow can require explicit continuation. `intloom abandon RUN_ID --confirm` permanently gives up that option and keeps the recorded result.
 

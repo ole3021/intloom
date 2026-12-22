@@ -13,6 +13,13 @@ export type Issues = readonly [CompilerIssue, ...CompilerIssue[]];
 export type CheckResult =
   | { readonly passed: true; readonly warnings?: Issues }
   | { readonly passed: false; readonly issues: Issues };
+export type InspectResult =
+  | {
+      readonly passed: true;
+      readonly loomJson: CompiledLoom;
+      readonly warnings?: Issues;
+    }
+  | { readonly passed: false; readonly issues: Issues };
 export type BuildResult =
   | {
       readonly built: true;

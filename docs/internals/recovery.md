@@ -31,10 +31,12 @@ For 0.8, finish older Runs with the original CLI, stop that service and back up 
 
 Suppose the review reply in Meeting Notes is malformed. `prepare`, `analyze`, and `draft` have committed. `review` has a failed EXE and no step commit. After an explicit [resume](../cli/commands/cancel-resume.md#resume), the same Run reopens and starts a new `review` attempt. It reuses the committed draft and gets a new EXE ID. The earlier failure remains in history.
 
-Resume uses the original Run ID, entry, pinned build, working directory and committed inputs. A successful recorded EXE resumes at output conversion. After a Step commit, execution continues at the next position. A failed `map`, `reduce` or `until` retries the end of that round without repeating the body. Effects performed before a result was durably recorded can repeat; use idempotent writes or business keys.
+Resume uses the original Run ID, entry, pinned build, working directory and committed inputs. Kernel restores the [execution stack](execution.md#scope) from records and resolves references to committed values. If a successful EXE or child return is already recorded, the caller can retry output conversion and routing with that value. A committed Map is skipped.
+
+If a loop's `map`, `reduce` or `until` fails, continuation retries the end of the round with the committed body result. For nested loops, Kernel collects only the items belonging to the active loop instance. For example, the inner loop at `batches[1].documents` starts without the items from `batches[0].documents`.
 
 `tempDir` survives a pause, a pending question, a recoverable failure and an interruption awaiting recovery. Kernel removes it after completion, cancellation, permanent failure or explicit `abandon`. Keep durable files in the working directory.
 
 ## External Effects Survive {#effects}
 
-A file save or storage update can succeed just before the step commit is interrupted. The next attempt might repeat it. Meeting Notes preserves an existing file by choosing another name. For external writes that must happen only once, use a stable business key and check the remote system before retrying. See [designing safe retries](../develop/errors.md#retry).
+A file save or storage update can succeed just before an interruption prevents the invocation from recording success. The next attempt might repeat it. Meeting Notes preserves an existing file by choosing another name. For external writes that must happen only once, use a stable business key and check the remote system before retrying. See [designing safe retries](../develop/errors.md#retry).

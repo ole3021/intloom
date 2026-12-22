@@ -39,6 +39,8 @@ Check [result](../cli/commands/result.md) for both runs. The first should return
 
 Meeting Notes accepts `{ prompt }` or `{ files }`. It uses a union of strict objects, with exactly one absolute path in the file branch. This rules out both missing and simultaneous sources, avoiding silent loss of material.
 
+For a [Workflow](../reference/workflow.md#input), declare both schemas on `workflow({ inputSchema, outputSchema })`. The entry inherits them. Meeting Notes adds form hints with `entry({ exec: minutes, inputDescription })` and trims the text in `prepare`. Keep conversions inside the Workflow so a child call follows the same rules as a public Run.
+
 Leave file reading to Code. Give the workspace [input descriptions](../reference/input-description.md) for a multiline editor or file picker. For the timing of validation and adaptation, see the [Entry reference](../reference/entry.md).
 
 ## Offer Independent Operations {#operations}

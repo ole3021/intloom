@@ -18,19 +18,22 @@ export function verifyHistory(t, installation) {
     "workflow",
     `
     import { createHash } from "node:crypto";
+    import {workflow,loomInputSchema,code} from "@intloom/loom-sdk";
+    import {z} from "@intloom/loom-sdk/zod";
     const digest = value => createHash("sha256").update(value || "").digest("hex");
-    export default {kind:"workflow",steps:[{name:"format",exec:{kind:"code", async fn(input,c){
+    export default workflow({inputSchema:loomInputSchema,outputSchema:z.string()})
+      .step("format",code({async fn(input,c){
       const attempt = (await c.storage.get("attempt") ?? 0) + 1;
       if (digest(process.env.INTLOOM_TEST_ONCE) !== (attempt === 1 ? "${hash(first)}" : "${hash(second)}") ||
           digest(process.env.INTLOOM_TEST_SECOND) !== "${hash(shared)}") throw new Error("Fresh variables required");
       await c.storage.set("attempt",attempt);
       return attempt;
-    }}, output:{transform(value){
+    }}),{output(value){
       if(digest(process.env.INTLOOM_TEST_ONCE)==="${hash(first)}") throw new Error("Formatting failed");
       if(value!==1 || digest(process.env.INTLOOM_TEST_ONCE)!=="${hash(second)}" ||
          digest(process.env.INTLOOM_TEST_SECOND)!=="${hash(shared)}") throw new Error("Fresh variables required");
-      return {data:"formatted"};
-    }}}]};`,
+      return "formatted";
+    }}).build();`,
   );
   const probe = join(installation.scratch, "host-check.mjs"),
     log = join(installation.scratch, "host-check.txt");

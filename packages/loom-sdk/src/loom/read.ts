@@ -116,28 +116,19 @@ export function readDefinition(
   const parsed = schema.safeParse(value);
   if (!parsed.success)
     return invalidDefinition(exportName, parsed.error, !!entry);
-  if (entry?.toEntryOutput && parsed.data.kind === "workflow")
-    return {
-      ok: false,
-      issues: [
-        {
-          code: "INVALID_DEFINITION",
-          path: [exportName, "toEntryOutput"],
-          message:
-            "A Workflow delivers its terminal Step result. Map it in the Step output transform.",
-        },
-      ],
-    };
-  if (entry && parsed.data.kind === "workflow" && parsed.data.inputSchema) {
-    if (entry.inputSchema)
+  if (entry && parsed.data.kind === "workflow") {
+    const override = (
+      ["inputSchema", "fromEntryInput", "toEntryOutput"] as const
+    ).find((field) => entry?.[field] !== undefined);
+    if (override)
       return {
         ok: false,
         issues: [
           {
             code: "INVALID_DEFINITION",
-            path: [exportName, "inputSchema"],
+            path: [exportName, override],
             message:
-              "Declare the public input schema on either the entry or its Workflow",
+              "A Workflow entry inherits its input and output. Declare adapters inside the Workflow.",
           },
         ],
       };

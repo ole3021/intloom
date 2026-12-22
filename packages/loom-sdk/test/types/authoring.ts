@@ -21,19 +21,20 @@ if (question.mode === "single") {
 // @ts-expect-error New question descriptions exclude the answer validator.
 question.schema;
 
+const reviewSchema = z.strictObject({ passed: z.boolean(), text: z.string() });
 const reviewer = agent({
   modelPurpose: "reasoning",
   modelOptions: { reasoningEffort: "medium" },
   instructions: async (context) => `${context.mode}: ${context.prompt}`,
-  resultSchema: z.object({ passed: z.boolean(), text: z.string() }),
+  resultSchema: reviewSchema,
 });
 const writer = agent({ instructions: "Write a report." });
-workflow()
-  .step("draft", { exec: writer })
-  .step("review", {
-    exec: reviewer,
+const text = { inputSchema: z.string(), outputSchema: z.string() };
+workflow({ ...text, outputSchema: reviewSchema })
+  .step("draft", writer)
+  .step("review", reviewer, {
     modelOptions: { reasoningEffort: "high" },
-    input: { transform: ({ data }) => data },
+    input: { transform: (data) => data },
   })
   .build();
 // @ts-expect-error Code cannot suggest reasoning effort.
@@ -41,9 +42,8 @@ code({ fn: () => "report", modelOptions: { reasoningEffort: "high" } });
 const save = code({ fn: () => "report" });
 const modelOptions = { reasoningEffort: "high" } as const;
 // @ts-expect-error Code Steps cannot suggest reasoning effort.
-workflow().step("save", { exec: save, modelOptions });
-workflow().step("review", {
-  exec: reviewer,
+workflow(text).step("save", save, { modelOptions });
+workflow(text).step("review", reviewer, {
   // @ts-expect-error A Step has the same portable levels as an Agent.
   modelOptions: { reasoningEffort: "none" },
 });
@@ -76,7 +76,7 @@ agent<{ count: number }>({
   resultSchema: z.object({ count: z.number() }),
 });
 // @ts-expect-error A Workflow must have at least one Step.
-workflow().build();
+workflow(text).build();
 const extract = code({
   name: "extract",
   fn: (input: { source: string }) => ({ text: input.source }),
@@ -162,52 +162,43 @@ const transformed = agent({
 const number: ExecOutput<typeof transformed> = 42;
 void [branch, counted, number];
 
-const flow = workflow()
-  .step("write", { exec: writer })
-  .step("review", {
-    exec: reviewer,
-    input: { transform: (_, { steps }) => steps.write?.data ?? "" },
-    output: {
-      transform: (result) => ({
-        data: result,
-        ...(result.passed ? { next: "save" } : {}),
-      }),
+const flow = workflow(text)
+  .step("write", writer)
+  .step("review", reviewer, {
+    input: { transform: (_, { steps }) => steps.write ?? "" },
+    route: {
+      by: "passed",
+      cases: { true: "save", false: "revise" },
     },
-    next: { save: "save" },
   })
-  .step("revise", {
-    exec: writer,
+  .step("revise", writer, {
     input: {
       transform: (_, { steps }) => {
         // @ts-expect-error Only earlier steps are visible.
         steps.save;
         // @ts-expect-error Branches can skip a previous step.
-        steps.review.data;
-        return steps.review?.data.text ?? "";
+        steps.review.text;
+        return steps.review?.text ?? "";
       },
     },
   })
-  .step("save", {
-    exec: writer,
-    input: {
-      transform: (_, { steps }) =>
-        steps.revise?.data ?? steps.write?.data ?? "",
-    },
+  .step("save", writer, {
+    input: (_, { steps }) => steps.revise ?? steps.write ?? "",
   })
   .build();
-workflow()
-  .step("write", {
-    exec: writer,
-    // @ts-expect-error A Step input mapping must return a valid Agent input.
-    input: { transform: () => 123 },
-  })
-  .build();
-workflow(z.object({ values: z.array(z.string()) }))
-  .step("start", {
-    exec: code({ fn: (input: { values: string[] }) => input.values.length }),
-  })
-  .step("write", {
-    exec: writer,
+workflow(text).step("write", writer, {
+  // @ts-expect-error A Step input mapping must return a valid Agent input.
+  input: { transform: () => 123 },
+});
+workflow({
+  ...text,
+  inputSchema: z.strictObject({ values: z.array(z.string()) }),
+})
+  .step(
+    "start",
+    code({ fn: (input: { values: string[] }) => input.values.length }),
+  )
+  .step("write", writer, {
     input: {
       transform: (_, { input }) => {
         // @ts-expect-error Workflow views are deeply readonly.
@@ -230,15 +221,11 @@ export const main = code({
 
 const entry: CheckedEntry<typeof main> = main;
 const rawDate = code({ fn: () => new Date() });
-workflow()
-  .step("ready", { exec: code({ fn: () => true }) })
+workflow({ ...text, outputSchema: z.boolean() })
+  .step("ready", code({ fn: () => true }))
   .build();
-workflow()
-  .step("date", {
-    // @ts-expect-error Raw results must cross the JSON boundary before a Step transform.
-    exec: rawDate,
-  })
-  .build();
+// @ts-expect-error Raw results must cross the JSON boundary before a Step transform.
+workflow(text).step("date", rawDate);
 // @ts-expect-error No native Date can leave Exec, even before output validation.
 const nonJsonEntry: CheckedEntry<typeof rawDate> = rawDate;
 // @ts-expect-error The public schema's parsed input must be accepted by fn.
@@ -250,22 +237,19 @@ const converted = code({
   outputSchema: z.string().transform(Number),
   fn: (value) => value.toFixed(2),
 });
-workflow(z.string()).step("format", {
-  exec: converted,
+workflow(text).step("format", converted, {
   input: { schema: z.string().transform(Number), transform: () => "42" },
 });
-workflow(z.string()).step("format", {
-  // @ts-expect-error The Step's parsed input must be accepted by the Code function.
-  exec: converted,
+// @ts-expect-error The Step's parsed input must be accepted by the Code function.
+workflow(text).step("format", converted, {
   input: { schema: z.string() },
 });
-workflow(z.number()).step("write", {
-  exec: writer,
+const numeric = { ...text, inputSchema: z.number() };
+workflow(numeric).step("write", writer, {
   input: { schema: z.number().transform(String) },
 });
-workflow(z.number()).step("choose", {
-  // @ts-expect-error Both possible targets must accept the parsed input.
-  exec: Math.random() < 0.5 ? converted : writer,
+// @ts-expect-error Both possible targets must accept the parsed input.
+workflow(numeric).step("choose", Math.random() < 0.5 ? converted : writer, {
   input: { schema: z.number() },
 });
 const checked: CheckedEntry<typeof extract, { source: string }> = extract;
@@ -355,15 +339,13 @@ const output: ExecOutput<typeof reviewer> = {
 };
 void [output, flow];
 
-workflow()
-  .step("measure", {
-    exec: writer,
-    output: { transform: async (value) => ({ data: value.length }) },
+workflow(text)
+  .step("measure", writer, {
+    output: { transform: async (value) => value.length },
   })
-  .step("report", {
-    exec: writer,
+  .step("report", writer, {
     input: {
-      transform: (_, { steps }) => steps.measure?.data.toFixed() ?? "",
+      transform: (_, { steps }) => steps.measure?.toFixed() ?? "",
     },
   })
   .build();

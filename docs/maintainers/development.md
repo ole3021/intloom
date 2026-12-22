@@ -70,7 +70,7 @@ Studio is a shell without Kernel integration. The website provides the homepage,
 
 ## Test scope
 
-SDK tests cover Code, Agent and Workflow contracts, shared definition reading and typed user answers. Compiler tests cover schema-only roots, independent definition loads, metadata, resources, diagnostics and output preservation on failure.
+SDK tests cover component contracts, typed routes and exits, nested loops and static schemas. Compiler tests check definition loading, recursive model and resource discovery, `inspect`, diagnostics and output preservation. `test/integration/workflow-docs.test.mjs` compiles the complete Workflow examples from the tutorial, reference and authoring guide as public entries. Kernel's `test/workflow-composition.test.mjs` checks nested recovery, path isolation and history reconstruction.
 
 Example unit tests live next to the source. Run them after building the workspace dependencies with `bun run --cwd examples/hello-loom test`, `bun run --cwd examples/meeting-notes test` or `bun run --cwd examples/trip-planner test`. They check nickname and greeting rules, weather cancellation, meeting input and Markdown, itinerary variants and packaged pace guidance. Trip Planner Simple has no separate business transformation. The installed tests check its input and text response.
 

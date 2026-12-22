@@ -13,7 +13,7 @@ import {
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { sealFixture } from "./artifact.mjs";
+import { sealFixture, workflowImports } from "./artifact.mjs";
 import { promisify } from "node:util";
 
 export async function verifyCliPackages(t, { cli, scratch, env }) {
@@ -148,10 +148,12 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
             return {actual:(await import("./implementation.js")).version, recorded:c.loom.version};
           }};`
             : `${version === "1.0.0" ? `await (await fetch(${JSON.stringify(`${url}/fixture-import`)})).text();` : ""}
-          export default {kind:"workflow",steps:[
-         {name:"version",exec:{kind:"code",fn:input=>input.prompt==="env" ? (process.env.INTLOOM_SELECTION_MARKER ?? null) : ${JSON.stringify(version)}},output:{transform:value=>({data:value,next:"[END_WORKFLOW]"})}},
-         {name:"draft",exec:{kind:"agent",instructions:"Draft"}},
-         {name:"review",exec:{kind:"agent",modelPurpose:"reasoning",instructions:"Review"}}]};`,
+          ${workflowImports(scratch)}
+          export default workflow({inputSchema:loomInputSchema,outputSchema:z.string().nullable()})
+            .step("version",code({fn:input=>input.prompt==="env" ? (process.env.INTLOOM_SELECTION_MARKER ?? null) : ${JSON.stringify(version)}}),
+              {route:"[END_WORKFLOW]"})
+            .step("draft",agent({instructions:"Draft"}))
+            .step("review",agent({modelPurpose:"reasoning",instructions:"Review"})).build();`,
       );
       writeFileSync(
         join(dir, "implementation.js"),

@@ -192,7 +192,7 @@ test("an open, paused or resumable Workflow blocks migration until cancellation 
     name,
     version: "1.0.0",
     entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[{
+    source: `export default {kind:"workflow",inputSchema:z.strictObject({prompt:z.string().optional()}),outputSchema:z.string(),steps:[{
     name:"review",exec:{kind:"code",async fn(input,ctx){
       await ctx.storage.set("legacy",{price:12},{scope:"loom"});
       if(input.prompt==="fail") throw Error("failed");

@@ -88,11 +88,13 @@ require("node:fs").appendFileSync(${JSON.stringify(log)},JSON.stringify(process.
           author,
           "first-notes",
           "workflow",
-          `export default {kind:"workflow",steps:[
-          {name:"draft",exec:{kind:"agent",instructions:"Write"}},
-          {name:"review",exec:{kind:"agent",instructions:"Check",modelPurpose:"reasoning"}}
-        ]};`,
+          `import {agent,workflow,loomInputSchema} from "@intloom/loom-sdk";
+          import {z} from "@intloom/loom-sdk/zod";
+          export default workflow({inputSchema:loomInputSchema,outputSchema:z.string()})
+            .step("draft",agent({instructions:"Write"}),{input:({prompt})=>prompt})
+            .step("review",agent({instructions:"Check",modelPurpose:"reasoning"})).build();`,
         );
+        fresh.call(["kernel", "start"]);
         terminal(
           fresh.dataDir,
           "en",

@@ -70,7 +70,7 @@ Studio 目前是尚未接入 Kernel 的外壳。首页、Loom 目录和文档均
 
 ## 测试范围 {#test-scope}
 
-SDK 测试覆盖 Code、Agent 和Workflow 契约、共用的定义读取逻辑以及有类型的用户答案。Compiler 测试覆盖只声明 schema 的根入口、独立加载定义、元数据、资源、诊断以及失败时保留已有产物。
+SDK 测试覆盖组件契约、路由和出口的类型、嵌套循环及静态 Schema。Compiler 测试检查定义加载、递归发现模型和资源、`inspect`、诊断和已有产物保护。`test/integration/workflow-docs.test.mjs` 将教程、参考和作者指南中的完整 Workflow 示例编译为公开入口。Kernel 的 `test/workflow-composition.test.mjs` 检查嵌套恢复、路径隔离和历史重建。
 
 示例的单元测试与源码放在一起。构建工作区依赖后，使用 `bun run --cwd examples/hello-loom test`、`bun run --cwd examples/meeting-notes test` 或 `bun run --cwd examples/trip-planner test` 运行。测试包括昵称与问候规则、天气请求取消、会议输入与 Markdown、行程的不同形式及包内的出行节奏指南。Trip Planner Simple 没有单独的业务转换逻辑。安装后的测试会检查它的输入和文本响应。
 

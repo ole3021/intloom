@@ -9,12 +9,15 @@ Kernel 将 `CodeContext` 作为 `fn` 的第二个参数，将 `AgentContext` 传
 | `mode` | `"run"` | 当前执行模式 |
 | `runId` | `string` | 任务编号，续跑时保留 |
 | `entryId` | `string` | 本次选择的操作，步骤和工具也能读取。单独声明 `entry` 时为 `main` |
-| `stepName?` | `string` | 位于 Workflow 中时对应的步骤名 |
+| `stepName?` | `string` | Workflow 中的本地节点名 |
+| `stepPath?` | `StepPath` | 由 `workflow`、`loop` 和 `step` 段组成的只读序列，包含从 0 开始的循环索引 |
 | `startedAt` | `string` | ISO 格式的任务最初开始时间，续跑时不变 |
 | `workDir` | `string` | 业务工作目录的绝对路径 |
 | `tempDir` | `string` | 本次任务专用的临时目录，会被清理 |
 
 独立 Loom 优先使用本次任务指定的目录，然后是已保存的目录。两者都没有时，除非 `requireWorkDir` 要求用户提供目录，否则由 Kernel 分配。项目 Loom 使用项目根目录。详见 [loom.yaml](/zh/docs/reference/loom-yaml#fields)。
+
+对于 Workflow 调用，`formatStepPath(path)` 返回 `documents[16].review.check` 这样的运行位置。`formatStepPath(path, "static")` 返回模型配置所用的 `documents.review.check`。从 `@intloom/loom-sdk` 导入该函数。
 
 ## CodeContext {#code}
 

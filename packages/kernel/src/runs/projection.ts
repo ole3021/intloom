@@ -1,18 +1,17 @@
+import { formatStepPath } from "@intloom/loom-sdk/framework";
 import type { ExeCompletion, ExeRecord } from "../executions/contracts.ts";
 import { withRunFile } from "../protocol/outcome.ts";
 import type {
   RunFact,
   RunRecord,
   WorkflowProgress,
-  LoopCommit,
+  WorkflowCommit,
 } from "./contracts.ts";
-import { loopPosition } from "./contracts.ts";
 
 // Fields not present in the public event, persisted with that fact for recovery.
 export interface HistoryMaterial {
-  readonly prepared?: Pick<WorkflowProgress, "input" | "next" | "firstInput">;
-  readonly stepValue?: WorkflowProgress["steps"][string];
-  readonly loop?: LoopCommit;
+  readonly prepared?: Pick<WorkflowProgress, "input" | "next" | "stepPath">;
+  readonly commit?: WorkflowCommit;
   readonly label?: string;
   readonly owner?: RunRecord["owner"];
   readonly continuedQuestion?: boolean;
@@ -21,7 +20,6 @@ export interface HistoryMaterial {
   readonly entryExeId?: string;
   readonly entryOutput?: RunRecord["entryOutput"];
   readonly inputResources?: RunRecord["inputResources"];
-  readonly boundInput?: RunRecord["boundInput"];
   readonly cleanupFailures?: RunRecord["cleanupFailures"];
   readonly createdExe?: ExeRecord;
   readonly retainStepInput?: boolean;
@@ -30,49 +28,74 @@ export interface HistoryMaterial {
 
 export function advanceWorkflow(
   progress: WorkflowProgress,
-  name: string,
-  next: string | null,
-  { stepValue, loop }: HistoryMaterial,
+  commit: WorkflowCommit,
   historyId?: number,
 ): WorkflowProgress {
-  const refs = { ...progress.refs };
-  const steps = { ...progress.steps };
-  if (loop && progress.loop) {
-    for (const member of progress.loop.members) {
-      delete steps[member];
-      delete refs[member];
-    }
-  }
-  if (stepValue) {
-    steps[name] = stepValue;
-    if (historyId) refs[name] = historyId;
-  } else if (!loop?.position)
-    throw new Error("Step commit is missing its value");
-  const position = loop ? loop.position : progress.loop;
-  const finishedLoop =
-    loop?.finished ??
-    progress.finishedLoop ??
-    (progress.loop && next === null
-      ? { ...loopPosition(progress.loop), finished: true as const }
-      : undefined);
-  const aggregateRef = loop
-    ? loop.position?.aggregate !== undefined && historyId
-    : progress.aggregateRef;
-  return {
+  const { stepPath, next } = progress;
+  const name = stepPath?.at(-1)?.name;
+  if (!stepPath || !name || !next) throw new Error("Missing Workflow position");
+  const { nextPath } = commit;
+  // A loop head runs both on entry and after each body. In the latter case
+  // its old iteration is discarded as part of this same commit.
+  const stack = progress.stack.slice(0, stepPath.length - 1);
+  const after: WorkflowProgress = {
     input: progress.input,
     ...(progress.preparedRef && { preparedRef: progress.preparedRef }),
-    ...(aggregateRef && { aggregateRef }),
-    next,
-    steps,
-    ...(position && !finishedLoop && { loop: position }),
-    ...(finishedLoop && { finishedLoop }),
-    ...(position &&
-      !finishedLoop &&
-      progress.firstInput !== undefined && { firstInput: progress.firstInput }),
-    ...(historyId && { refs }),
-    ...(stepValue && { previous: name }),
-    ...(loop?.exhausted && { exhausted: true }),
+    steps: progress.steps,
+    ...(progress.refs && { refs: progress.refs }),
+    ...(progress.previous && { previous: progress.previous }),
+    stack,
+    ...(nextPath && { stepPath: nextPath }),
+    next: nextPath ? formatStepPath(nextPath) : null,
+    ...(progress.finishedLoop && { finishedLoop: progress.finishedLoop }),
+    ...(progress.lastStep && { lastStep: progress.lastStep }),
   };
+  if (commit.kind === "call") {
+    stack.push({
+      kind: "workflow",
+      input: commit.input,
+      steps: {},
+      ...(historyId && { inputRef: historyId }),
+    });
+  } else if (commit.kind === "iterate") {
+    stack.push({
+      kind: "loop",
+      position: commit.position,
+      steps: {},
+      ...(commit.aggregate !== undefined && {
+        aggregate: commit.aggregate,
+        ...(historyId && { aggregateRef: historyId }),
+      }),
+    });
+  } else {
+    after.lastStep = next;
+    if (commit.finished) after.finishedLoop = commit.finished;
+    if (commit.control) after.control = commit.control;
+    if (commit.exhausted) after.exhausted = true;
+    const frame = stack.at(-1);
+    const scope = frame ?? after;
+    const saved = {
+      previous: name,
+      steps: { ...scope.steps, [name]: commit.value },
+      ...(historyId && { refs: { ...scope.refs, [name]: historyId } }),
+    };
+    if (frame) stack[stack.length - 1] = { ...frame, ...saved };
+    else Object.assign(after, saved);
+    // Returning from a child preserves its validated result until the caller
+    // commits the output mapping and route. END may leave several loops.
+    if (
+      !nextPath ||
+      (nextPath.length < stepPath.length &&
+        nextPath.at(-1)?.kind === "workflow")
+    ) {
+      stack.length = nextPath ? nextPath.length - 1 : 0;
+      if (!commit.exhausted) {
+        after.returned = commit.value;
+        if (historyId) after.returnedRef = historyId;
+      }
+    }
+  }
+  return after;
 }
 
 export function projectRun(
@@ -147,17 +170,18 @@ export function projectRun(
           delete record.workflow.waitingFor;
         }
       }
-      if (material.prepared) delete record.boundInput;
       return {
         ...record,
         phase: data.phase,
         ...(data.pause && { pause: data.pause }),
-        ...(material.boundInput !== undefined && {
-          boundInput: material.boundInput,
-        }),
         ...(material.entryOutput && { entryOutput: material.entryOutput }),
         ...(material.prepared && {
-          workflow: { ...material.prepared, preparedRef: historyId, steps: {} },
+          workflow: {
+            ...material.prepared,
+            preparedRef: historyId,
+            steps: {},
+            stack: [],
+          },
         }),
         ...(material.inputResources && {
           inputResources: material.inputResources,
@@ -178,15 +202,10 @@ export function projectRun(
           },
         };
       if (data.action === "stopped") return record;
+      if (!material.commit) throw new Error("Missing Workflow commit");
       return {
         ...record,
-        workflow: advanceWorkflow(
-          progress,
-          data.name,
-          data.next,
-          material,
-          historyId,
-        ),
+        workflow: advanceWorkflow(progress, material.commit, historyId),
       };
     }
     case "question":

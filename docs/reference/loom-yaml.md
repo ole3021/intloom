@@ -20,7 +20,7 @@ permissions:
 | `name` | Nonblank display name, trimmed |
 | `entry` or `entries` | Exactly one. A module reference for one entry, or a nonempty map of named operations in `"0.8"` |
 | `description?` | User-facing description |
-| `fromEntryInput?` | Input adapter reference for a bare component. With `entry()`, declare it in code |
+| `fromEntryInput?` | Input adapter for a bare Code or Agent. For a wrapped Code or Agent, declare it on `entry()`. Workflows reject entry adapters |
 | `agent?` | Optional main Agent reference. Conversational execution remains unavailable |
 | `usage?` | `standalone` by default, or `project` for a Loom that must be enabled in a project |
 | `requireWorkDir?` | Boolean, default `false`. A standalone Loom setting this to `true` needs a usable requested or saved directory |

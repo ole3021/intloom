@@ -61,7 +61,7 @@ description: Enter a nickname to receive a personal welcome to Intloom.
 entry: ./main.ts
 ```
 
-Update `my-loom/README.md` to describe the new input, `{ "nickname": "Ada" }`, and the greeting. The selected public schema parses the input once before `fn`; the function returns a string directly. It needs neither a Workflow result wrapper nor a file artifact declaration. Async business work may use an async `fn` without changing the definition form.
+Update `my-loom/README.md` to describe the new input, `{ "nickname": "Ada" }`, and the greeting. The selected public schema parses the input once before `fn`; the function returns a string directly. Async business work may use an async `fn` without changing the definition form.
 
 Keep task I/O inside `fn`. The [entry](package.md#public-input) selects the public schema and optional adapter. Here the same schema also types `greet` for reuse as a Step. Use declared dependencies for external imports and ordinary relative imports for same-package helpers.
 
@@ -78,12 +78,13 @@ bun run build
 If `intloom` is on your shell's `PATH`, you can also run these commands from the parent directory of `my-loom`:
 
 ```sh
+intloom dev inspect ./my-loom --json
 intloom dev build ./my-loom
 ```
 
 Paths resolve from the caller's current directory. The [CLI guide](../../../apps/cli/README.md#check-and-build) covers help, JSON diagnostics, paths beginning with `-` and exit codes.
 
-`intloom dev build` checks declarations, TypeScript, dependencies, components and resources before replacing `dist/`. Failed preparation leaves previous output in place.
+`intloom dev inspect` performs the same preparation as `intloom dev build`. Inspect the public schemas, routes and nested Agent paths in `result.entries`. Use `--entry ID` to filter the display after the entire package passes. Only a successful build replaces `dist/`. Neither command creates a Run.
 
 The preparation sequence is:
 

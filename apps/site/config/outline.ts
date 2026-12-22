@@ -79,6 +79,7 @@ export const outline: Chapter[] = [
       "cli/commands/kernel",
       "cli/commands/scripts",
       { topicStart: "cli/dev/init" },
+      "cli/dev/inspect",
       "cli/dev/build",
       "cli/dev/run",
     ],

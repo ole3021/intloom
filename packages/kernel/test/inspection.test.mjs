@@ -15,7 +15,7 @@ for (const [entryKind, source] of [
   ["agent", 'export default {kind:"agent", instructions:"Echo"};'],
   [
     "workflow",
-    'export default {kind:"workflow", steps:[{name:"echo", exec:{kind:"code", fn({prompt}) {return prompt}}}]};',
+    'export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(), steps:[{name:"echo", exec:{kind:"code", fn({prompt}) {return prompt}}}]};',
   ],
 ]) {
   test(`${entryKind} admissions preserve distinct Runs and never reuse a preview`, {
@@ -47,7 +47,7 @@ for (const [entryKind, source] of [
       const prompt = `request-${i}`;
       assert.deepEqual(
         result.value,
-        entryKind === "code" ? prompt : { data: prompt },
+        entryKind === "agent" ? { data: prompt } : prompt,
       );
     }
     assert.equal(workers, 16);
@@ -95,9 +95,9 @@ test("a missing or unversioned inventory is never a request for dynamic inspecti
 test("resume runs the pinned Workflow after the original is removed and refuses a damaged copy", async (t) => {
   const { kernel, directory, start, dataDir, loom } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[
     {name:"prepare",exec:{kind:"code",fn: input=>input.prompt}},
-    {name:"save",exec:{kind:"code",fn(input){if(!process.env.RETRY)throw Error("retry");return input.data;}}}
+    {name:"save",exec:{kind:"code",fn(input){if(!process.env.RETRY)throw Error("retry");return input;}}}
     ]};`,
   });
   const [first, second] = await Promise.all([
@@ -110,7 +110,7 @@ test("resume runs the pinned Workflow after the original is removed and refuses 
   const resume = kernel.resumeRun(first.runId, { env: { RETRY: "1" } });
   await assert.rejects(kernel.resumeRun(first.runId), { type: "validation" });
   await resume;
-  assert.deepEqual((await kernel.waitRun(first.runId)).value, { data: "one" });
+  assert.equal((await kernel.waitRun(first.runId)).value, "one");
   const pinned = join(
     dataDir,
     "builds",
@@ -126,7 +126,7 @@ test("resume runs the pinned Workflow after the original is removed and refuses 
 test("definition drift is rejected in the execution process before a business function runs", async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[{name:process.env.DRIFT?"new":"old",exec:{kind:"code",fn(){throw Error("business call");}}}]};`,
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:process.env.DRIFT?"new":"old",exec:{kind:"code",fn(){throw Error("business call");}}}]};`,
   });
   const { runId } = await start({}, { env: { DRIFT: "1" } });
   const result = await kernel.waitRun(runId);

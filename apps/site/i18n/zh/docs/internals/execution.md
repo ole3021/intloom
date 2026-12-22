@@ -5,7 +5,7 @@ Kernel 受理一次 Loom 执行请求后，就有了一次 Run。入口或 Workf
 <figure class="docs-diagram">
   <picture>
     <source media="(max-width: 679px), (min-width: 769px) and (max-width: 979px)" srcset="../diagrams/internals-execution-compact.svg" width="336" height="556" />
-    <img src="../diagrams/internals-execution.svg" width="720" height="440" alt="Kernel 核对安装、模型和工作目录，受理后生成回执和 Run ID。输入错误时，任务可能在第一条 EXE 产生前就结束。Workflow 每次调用步骤组件产生一条 EXE，完成输出转换和路由选择后才能提交步骤。" />
+    <img src="../diagrams/internals-execution.svg" width="720" height="440" alt="Kernel 核对安装、模型和工作目录，受理后生成回执和 Run ID。输入错误时，任务可能在第一条 EXE 产生前就结束。Workflow 每次调用 Code 或 Agent 步骤产生一条 EXE，完成输出处理和路由选择后才能提交步骤。" />
   </picture>
 </figure>
 
@@ -17,11 +17,17 @@ Kernel 将请求回执和初始任务状态一起写入。如果客户端没有�
 
 ## Workflow 怎样向前执行？ {#workflow}
 
-公开输入解析并完成必要的适配后，Kernel 记录准备好的输入和第一个步骤的位置。每次调用组件或[提问](/zh/docs/internals/interaction)前，先记录这次步骤尝试。调用组件时，Kernel 会保留实际输入并记录组件的执行结论。组件成功返回或接受回答后，还要处理输出并确定路由。只有 `step.commit` 才会推进 Workflow。
+Kernel 校验 Workflow 输入，将它与第一个位置一起记录。每次调用 Code 或 Agent、进入子 Workflow 或[提问](/zh/docs/internals/interaction)前，先记录这次步骤尝试。成功返回或接受回答后，还要处理输出并确定路由。每次 `step.commit` 一起记录本次变更和下一个位置。
 
 Meeting Notes 初稿通过复核时，执行顺序是 `prepare → analyze → draft → review → save`，共五次 EXE。需要修订时会多出 `revise` 和 `recheck`。虽然复用了已有定义，两次调用仍然各有新的 EXE。
 
-Workflow 调度和转换函数本身不产生 EXE。一次 Agent 执行中，模型可能多次请求[调用 Code 工具](/zh/docs/internals/models#tools)。这些调用都记在同一条 Agent EXE 下。
+如果文件为空白，`prepare` 会转到 `explain`。这个 Map 会提交自己的结果，所以这条路径有两个已提交节点和一条 EXE。一次 Agent 执行中，模型可能多次请求[调用 Code 工具](/zh/docs/internals/models#tools)。这些调用都记在同一条 Agent EXE 下。
+
+## 进入和退出作用域 {#scope}
+
+执行栈为每个活跃的子流程调用和循环保留一帧。调用时记录子流程输入，子流程从空的结果集开始。循环记录当前轮次，循环体可读取外层之前的结果。子流程结束时向调用方返回一个通过校验的值，调用方继续转换和选路。只有根流程的返回值可以结束整个 Run。
+
+例如，`documents[16].review.check` 标识第十七份文档的复核步骤。[结构化路径](/zh/docs/reference/context#info)区分循环、调用和步骤。Kernel 用静态路径 `documents.review.check` 选择模型设置和工具，用带索引的运行路径把问题、尝试和提交关联到具体的复核。
 
 ## 为什么 EXE 成功后任务仍可能失败？ {#commit}
 

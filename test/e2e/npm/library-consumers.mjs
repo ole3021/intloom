@@ -93,10 +93,12 @@ try {
   );
   const project = join(libraries, "example");
   const notes = join(libraries, "notes");
+  const batch = join(libraries, "batch");
   const sdk = inventory.packages.find((p) => p.name === "@intloom/loom-sdk");
   for (const [directory, name] of [
     [project, "@intloom-fixture/archive-consumer"],
     [notes, toolbox],
+    [batch, "@intloom-fixture/batch"],
   ]) {
     mkdirSync(directory);
     writeFileSync(
@@ -111,6 +113,24 @@ try {
     );
   }
   writeToolbox(notes);
+  writeFileSync(
+    join(batch, "loom.yaml"),
+    'loomProtocol: "0.8"\nname: Batch\nentries:\n  batch: ./main.ts\n',
+  );
+  writeFileSync(
+    join(batch, "main.ts"),
+    `
+    import { code, workflow } from "@intloom/loom-sdk";
+    import { z } from "@intloom/loom-sdk/zod";
+    const count = workflow({ inputSchema: z.string().min(1), outputSchema: z.int() })
+      .map("words", text => text.trim().split(/\\s+/))
+      .step("count", code({ fn: (words: string[]) => words.length }))
+      .build();
+    export default workflow({ inputSchema: z.array(z.string()), outputSchema: z.array(z.int()) })
+      .forEach("rows", row => row.step("measure", count))
+      .build();
+    `,
+  );
   mkdirSync(join(libraries, "playground"));
   writeFileSync(
     join(project, "loom.yaml"),
@@ -127,9 +147,10 @@ try {
     join(libraries, "consume.mjs"),
     `
     import assert from "node:assert/strict";
-    import { check, build } from "@intloom/compiler";
+    import { check, inspect, build } from "@intloom/compiler";
     import { openKernel } from "@intloom/kernel";
     import { startServer } from "@intloom/kernel/diagnostics";
+    import { formatStepPath } from "@intloom/loom-sdk";
     import { readDefinition } from "@intloom/loom-sdk/framework";
     for (const run of [check, build]) {
       assert.equal((await run("")).issues[0].code, "INVALID_PROJECT_DIR");
@@ -161,6 +182,12 @@ try {
     const named = await build("./notes");
     assert.ok(named.built, JSON.stringify(named));
     assert.equal(named.loomJson.artifact.formatVersion,4);
+    const preview = await inspect("./batch");
+    assert.ok(preview.passed, JSON.stringify(preview));
+    const batch = await build("./batch");
+    assert.ok(batch.built, JSON.stringify(batch));
+    assert.deepEqual(preview.loomJson.entries, batch.loomJson.entries);
+    assert.equal(preview.loomJson.entries.batch.definition.result.schema.items.type, "integer");
     const kernel = await startServer({
       dataDir:"./data", modelOverrides: {reasoning:{id:"fixture/model"}}
     });
@@ -173,6 +200,12 @@ try {
       const read = await kernel.getRunOutcome(runId);
       assert.equal(read.outcome.value,"Hello Ada");
       assert.equal((await kernel.listExes({runId})).entries.length,1);
+      const loaded = await kernel.loadLoom({directory:batch.outputDir});
+      const rows = await kernel.startRun({loom:loaded.loom, entryId:"batch", input:["red", "blue sky"]});
+      const counted = await kernel.waitRun(rows.runId);
+      assert.deepEqual(counted.value, [1,2], JSON.stringify(counted));
+      const {entries} = await kernel.listExes({runId:rows.runId});
+      assert.deepEqual(entries.map(e=>formatStepPath(e.stepPath)), ["rows[0].measure.count","rows[1].measure.count"]);
       const projectDir = "./playground";
       await kernel.project({action:"init", projectDir});
       const added = await kernel.project({action:"add", projectDir, directory:named.outputDir});
@@ -210,7 +243,7 @@ try {
   });
   console.log(
     process.version,
-    "verified SDK, Compiler and Kernel with single-entry and project Code Runs",
+    "verified SDK, Compiler and Kernel with Code Runs and a nested Workflow",
   );
   mkdirSync(cli);
   writeFileSync(

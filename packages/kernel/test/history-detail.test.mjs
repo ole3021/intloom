@@ -25,7 +25,8 @@ test("Run-scoped History on both sides of a restart and explicit Workflow contin
     join(directory, "main.js"),
     `
     import { createHash } from "node:crypto";
-    export default {kind:"workflow",steps:[{name:"format",exec:{kind:"code",async fn(_, c) {
+    import { z } from ${JSON.stringify(import.meta.resolve("zod"))};
+    export default {kind:"workflow",inputSchema:z.strictObject({prompt:z.string()}),outputSchema:z.string(),steps:[{name:"format",exec:{kind:"code",async fn(_, c) {
       const attempt = (await c.storage.get("attempt") ?? 0) + 1;
       const value = createHash("sha256").update(process.env.FORMAT_KEY ?? "").digest("hex");
       if (value !== (attempt === 1 ? "${digest(first)}" : "${digest(second)}") ||
@@ -36,7 +37,7 @@ test("Run-scoped History on both sides of a restart and explicit Workflow contin
       const key=createHash("sha256").update(process.env.FORMAT_KEY ?? "").digest("hex");
       if (key === "${digest(first)}") throw Error("Formatting failed");
       if (value!==1 || process.env.EMPTY!=="" || key!=="${digest(second)}") throw Error("Invalid worker environment");
-      return {data:"formatted"};
+      return "formatted";
     }}}]};
   `,
   );

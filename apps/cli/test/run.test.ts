@@ -93,7 +93,14 @@ async function fixture(
       output,
     }),
   );
-  await writeFile(join(directory, "main.js"), source);
+  const imports =
+    kind === "workflow"
+      ? `
+    import {loomInputSchema,workflow,agent,code} from ${JSON.stringify(import.meta.resolve("@intloom/loom-sdk"))};
+    import {z} from ${JSON.stringify(import.meta.resolve("@intloom/loom-sdk/zod"))};
+  `
+      : "";
+  await writeFile(join(directory, "main.js"), imports + source);
   await seal(directory);
   const stdout: string[] = [];
   const stderr: string[] = [];
@@ -532,12 +539,13 @@ test("loom info previews step choices, blocked settings and the matching Run com
   const { directory, dataDir } = await fixture(
     t,
     `
-    const agent = {kind:"agent", instructions:"Review", modelPurpose:"reasoning",
-      modelOptions:{reasoningEffort:"medium"}};
-    export default {kind:"workflow",steps:[
-      {name:"read",exec:agent},
-      {name:"re=check",exec:agent,modelOptions:{reasoningEffort:"high"}}
-    ]};`,
+    const reviewer = agent({instructions:"Review", modelPurpose:"reasoning",
+      modelOptions:{reasoningEffort:"medium"}});
+    const review=workflow({inputSchema:z.string(),outputSchema:z.string()})
+      .step("check",reviewer,{modelOptions:{reasoningEffort:"high"}}).build();
+    export default workflow({inputSchema:loomInputSchema,outputSchema:z.string()})
+      .step("read",reviewer,{input:({prompt})=>prompt})
+      .step("review",review).build();`,
     "workflow",
   );
   const client = await acquireKernel({ dataDir });
@@ -562,7 +570,7 @@ test("loom info previews step choices, blocked settings and the matching Run com
     model: { ...model, options: { reasoningEffort: "low" } },
   });
   const info = ["loom", "info", directory, "--data-dir", dataDir];
-  const flags = ["--effort", "none", "--step-effort", "re=check=@author"];
+  const flags = ["--effort", "none", "--step-effort", "review.check=@author"];
   const preview = await invoke([...info, ...flags, "--json"]);
   assert.equal(preview.code, 0, preview.out);
   const entries = JSON.parse(preview.out).result.effortPlan;
@@ -576,8 +584,11 @@ test("loom info previews step choices, blocked settings and the matching Run com
   const human = await invoke([...info, ...flags]);
   assert.equal(human.code, 0, human.err);
   assert.match(human.out, /read.*none.*This Run/);
-  assert.match(human.out, /re=check.*high.*This step @author.*Step suggestion/);
-  assert.match(human.out, /--effort none --step-effort re=check=@author/);
+  assert.match(
+    human.out,
+    /review\.check.*high.*This step @author.*Step suggestion/,
+  );
+  assert.match(human.out, /--effort none --step-effort review\.check=@author/);
   const blocked = await invoke([...info, "--effort", "medium"]);
   assert.match(blocked.out, /Unsupported effort.*medium/);
   assert.doesNotMatch(blocked.out, /intloom run/);
@@ -586,10 +597,10 @@ test("loom info previews step choices, blocked settings and the matching Run com
     "--step-effort",
     "read=@author",
     "--step-effort",
-    "re=check=@service",
+    "review.check=@service",
   ]);
   assert.match(mixed.out, /Suggested level unsupported/);
-  assert.match(mixed.out, /re=check.*Service default.*@service/);
+  assert.match(mixed.out, /review\.check.*Service default.*@service/);
   assert.deepEqual(await client.call("getSettings", { scope: "global" }), {
     reasoning: { ...model, options: { reasoningEffort: "low" } },
   });
@@ -608,7 +619,7 @@ test("a Workflow uses distinct models for the three purposes", async (t) => {
   const requests = scriptedModels(t);
   const f = await fixture(
     t,
-    `export default {kind:"workflow",steps:[
+    `export default {kind:"workflow",inputSchema:loomInputSchema,outputSchema:z.string(),steps:[
       {name:"ordinary",exec:{kind:"agent",instructions:"Reply briefly."}},
       ...["reasoning","coding"].map(modelPurpose=>({
         name:modelPurpose,exec:{kind:"agent",instructions:"Reply briefly.",modelPurpose},
@@ -821,10 +832,10 @@ test("human output renders SDK items in order and treats a location as a hint, n
 test("a terminal Step preserves falsy JSON, nested outcomes and unrecognized display formats", async (t) => {
   const f = await fixture(
     t,
-    `export default {kind:"workflow",steps:[{name:"decide",
-    exec:{kind:"code",fn(input){return JSON.parse(input.prompt);}},
-    output:{transform(value){return {error:value};}}
-  }]};`,
+    `const record=z.strictObject({summary:z.string(),format:z.string()});
+    const outputSchema=z.union([z.null(),z.boolean(),z.number(),record,z.strictObject({data:record})]);
+    export default workflow({inputSchema:loomInputSchema,outputSchema})
+      .step("decide",code({fn:input=>JSON.parse(input.prompt)})).build();`,
     "workflow",
   );
   const display = outcome({ summary: "Nested only" });
@@ -904,7 +915,8 @@ test("run reads file/stdin JSON and rejects malformed input before creating a se
 test("a business refusal or a missing declared output does not fail a completed Run", async (t) => {
   const business = await fixture(
     t,
-    `export default {kind:"workflow",steps:[{name:"decide",exec:{kind:"code",fn(){return "insufficient source";}},output:{transform(value){return {error:value};}}}]};`,
+    `export default workflow({inputSchema:loomInputSchema,outputSchema:z.string()})
+      .map("decide",()=>"insufficient source").build();`,
     "workflow",
   );
   assert.equal(await business.run({ json: false }), 0);

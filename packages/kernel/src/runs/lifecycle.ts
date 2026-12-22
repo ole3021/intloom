@@ -5,7 +5,9 @@ import {
   askSubmissionSchema,
   askInputSchema,
   acceptedAnswerSchema,
-  workflowStepResultSchema,
+  formatStepPath,
+  stepSegment,
+  workflowNodeAt,
   type ExecutionRuntimeInfo,
   type KeyValueStorage,
   type JsonValue,
@@ -56,14 +58,14 @@ import type {
 } from "../tools/interactions.ts";
 import {
   boundaryFactSchema,
-  loopCommitSchema,
+  activeLoop,
+  workflowCommitSchema,
   canContinue,
   pendingQuestionSchema,
   type InputResources,
   type PauseReason,
   type Question,
   type RunRecord,
-  type WorkflowProgress,
 } from "./contracts.ts";
 import type { RunRecords } from "./records.ts";
 import { finalizeRun, finishPause } from "./finalize.ts";
@@ -153,9 +155,10 @@ export class RunLifecycle {
   }
 
   private async prepareInput(input: JsonValue) {
-    const standard = this.#entry.references.inputSchema
-      ? undefined
-      : (input as LoomInput);
+    const standard =
+      this.#entry.definition.input.kind === "custom"
+        ? undefined
+        : (input as LoomInput);
     const selected = this.initial.inputResources ?? {};
     let paths: InputResources;
     try {
@@ -206,11 +209,20 @@ export class RunLifecycle {
     if (this.#invocation) throw new Error("An execution has already begun");
     const requested = beginCallSchema.parse(raw);
     const { kind } = requested;
-    const step =
+    const progress =
       entryKind === "workflow"
-        ? this.records.progress(runId).workflow?.current
+        ? this.records.progress(runId).workflow
         : undefined;
-    if (entryKind === "workflow" ? !step : kind !== entryKind)
+    const step =
+      progress?.stepPath && formatStepPath(progress.stepPath, "static");
+    if (
+      entryKind === "workflow"
+        ? !progress?.current ||
+          !progress.stepPath ||
+          workflowNodeAt(this.#entry.definition.steps ?? [], progress.stepPath)
+            ?.kind !== kind
+        : kind !== entryKind
+    )
       throw new Error("No matching execution position");
     let model: ResolvedModel | undefined;
     let purpose: RecordedModelPurpose | undefined;
@@ -488,16 +500,32 @@ export class RunLifecycle {
       const saved = progress?.completedExe
         ? (await this.data.getExe(progress.completedExe))?.completion
         : undefined;
-      if (progress?.completedExe && saved?.result.status !== "succeeded")
+      if (
+        progress?.completedExe &&
+        (saved?.result.status !== "succeeded" || saved.value === undefined)
+      )
         throw new Error("Missing successful Workflow execution");
+      const collected: Record<string, JsonValue[]> = {};
+      if (progress?.stepPath) {
+        const path = progress.stepPath;
+        for (const [depth, frame] of progress.stack.entries()) {
+          if (
+            frame.kind !== "loop" ||
+            frame.position.total === undefined ||
+            frame.aggregate !== undefined
+          )
+            continue;
+          const name = formatStepPath([
+            ...path.slice(0, depth),
+            { kind: "loop", name: frame.position.name },
+          ]);
+          collected[name] = this.records.collected(runId, name);
+        }
+      }
       return {
         ...binding,
         ...(saved && { completedStep: { value: saved.value } }),
-        ...(progress?.loop &&
-          this.#entry.definition.loop?.kind === "forEach" &&
-          !this.#entry.definition.loop.reduce && {
-            collected: this.records.collected(runId),
-          }),
+        ...(Object.keys(collected).length && { collected }),
       };
     }
     if (operation === "begin") return this.begin(raw);
@@ -517,42 +545,15 @@ export class RunLifecycle {
     }
     if (operation === "workflow.input") {
       this.#controller.signal.throwIfAborted();
-      if (this.initial.entryKind !== "workflow" || this.initial.workflow)
+      const first = this.#entry.definition.steps?.[0];
+      if (!first || this.records.progress(runId).workflow)
         throw new Error("Unexpected Workflow input");
-      if (this.initial.boundInput !== undefined) return this.initial.boundInput;
       const prepared = await this.prepareInput(z.json().parse(raw));
-      this.records.update(
-        runId,
-        { type: "phase", data: { phase: "preparing" } },
-        {
-          boundInput: prepared.input,
-          inputResources: prepared.paths,
-        },
-      );
-      return prepared.input;
-    }
-    if (operation === "workflow.prepare") {
       this.#controller.signal.throwIfAborted();
-      if (
-        this.initial.entryKind !== "workflow" ||
-        this.records.progress(runId).workflow
-      )
-        throw new Error(
-          "Workflow has already been prepared or is not the entry",
-        );
-      const { first, firstInput } = z
-        .strictObject({
-          first: z.string(),
-          firstInput: z.json().optional(),
-        })
-        .parse(raw);
-      const { boundInput } = this.records.progress(runId);
-      if (boundInput === undefined) throw new Error("Missing Workflow input");
-      const workflow: WorkflowProgress = {
-        input: boundInput,
-        next: first,
-        ...(firstInput === undefined ? {} : { firstInput }),
-        steps: {},
+      const workflow = {
+        input: prepared.input,
+        next: first.name,
+        stepPath: [stepSegment(first)],
       };
       this.records.update(
         runId,
@@ -562,9 +563,10 @@ export class RunLifecycle {
         },
         {
           prepared: workflow,
+          inputResources: prepared.paths,
         },
       );
-      return workflow;
+      return { ...workflow, steps: {}, stack: [] };
     }
     if (operation === "workflow.ask") {
       this.#controller.signal.throwIfAborted();
@@ -581,17 +583,19 @@ export class RunLifecycle {
         workflow.current !== name ||
         this.#invocation ||
         workflow.waitingFor ||
-        !this.#entry.definition.steps?.some(
-          (step) => step.name === name && step.kind === "ask",
-        )
+        !workflow.stepPath ||
+        workflowNodeAt(this.#entry.definition.steps ?? [], workflow.stepPath)
+          ?.kind !== "ask"
       )
         throw new Error("Unexpected Workflow question");
       const at = new Date().toISOString();
+      const loop = activeLoop(workflow);
       this.records.question(runId, {
         questionId: randomUUID(),
         kind: "question",
         origin: "workflow",
-        ...(workflow.loop && { round: workflow.loop.index }),
+        ...(loop && { round: loop.index }),
+        stepPath: workflow.stepPath,
         step: name,
         status: "pending",
         issues: [],
@@ -607,18 +611,16 @@ export class RunLifecycle {
       this.#controller.signal.throwIfAborted();
       const record = this.records.progress(runId);
       const progress = record.workflow;
-      if (!progress || this.#invocation)
+      if (!progress?.stepPath || this.#invocation)
         throw new Error("Invalid Step transition");
+      const steps = this.#entry.definition.steps ?? [];
+      const node = workflowNodeAt(steps, progress.stepPath);
+      if (!node) throw new Error("Unknown Workflow position");
       if (operation === "step.start") {
         const { name } = z.strictObject({ name: z.string() }).parse(raw);
         if (progress.next !== name || progress.current !== undefined)
           throw new Error("Unexpected Workflow Step position");
-        const label =
-          this.#entry.definition.steps?.find((step) => step.name === name)
-            ?.label ??
-          (name === this.#entry.definition.loop?.name
-            ? this.#entry.definition.loop.label
-            : undefined);
+        const { label } = node;
         this.records.update(
           runId,
           {
@@ -628,24 +630,28 @@ export class RunLifecycle {
           label ? { label } : undefined,
         );
       } else {
-        const { name, next, result, loop } = z
+        const { name, commit } = z
           .strictObject({
             name: z.string(),
-            next: z.string().nullable(),
-            result: workflowStepResultSchema.optional(),
-            loop: loopCommitSchema.optional(),
+            commit: workflowCommitSchema,
           })
           .parse(raw);
+        const { nextPath } = commit;
         if (
           progress.current !== name ||
           progress.next !== name ||
-          !!loop !== (name === this.#entry.definition.loop?.name)
+          (nextPath && !workflowNodeAt(steps, nextPath)) ||
+          (commit.kind === "call" && node.kind !== "workflow") ||
+          (commit.kind === "iterate" &&
+            node.kind !== "forEach" &&
+            node.kind !== "repeat")
         )
           throw new Error("Unexpected Workflow Step completion");
+        const next = nextPath && formatStepPath(nextPath);
         this.records.update(
           runId,
           { type: "step", data: { name, action: "committed", next } },
-          { ...(result && { stepValue: result }), ...(loop && { loop }) },
+          { commit },
         );
       }
       return;
@@ -772,7 +778,6 @@ export class RunLifecycle {
                 (q) =>
                   q.origin === "agent" &&
                   q.step === this.initial.workflow?.next &&
-                  q.round === current?.loop?.index &&
                   q.answer,
               )
               .map(({ question, answer }) => ({ question, answer }))
@@ -833,15 +838,13 @@ export class RunLifecycle {
       if (exeId !== invocation.exeId) throw new Error("Unknown execution");
       scope.signal.throwIfAborted();
       if (invocation.kind !== "code" || !question.key) return;
-      const { current: step, loop } =
-        this.records.progress(runId).workflow ?? {};
+      const step = this.records.progress(runId).workflow?.current;
       const prior = [...this.initial.questions]
         .reverse()
         .find(
           (item) =>
             item.origin === "code" &&
             item.step === step &&
-            item.round === loop?.index &&
             item.question.key === question.key &&
             item.answer,
         );
@@ -861,14 +864,15 @@ export class RunLifecycle {
       scope.signal.throwIfAborted();
       const previous = this.records.findQuestion(question.questionId)?.question;
       const at = new Date().toISOString();
-      const { current: step, loop } =
-        this.records.progress(runId).workflow ?? {};
+      const progress = this.records.progress(runId).workflow;
+      const loop = progress && activeLoop(progress);
       const record: Question = {
         ...question,
         kind: "question",
         exeId,
         origin: invocation.kind,
-        ...(step && { step }),
+        ...(progress?.current && { step: progress.current }),
+        ...(progress?.stepPath && { stepPath: progress.stepPath }),
         ...(loop && { round: loop.index }),
         createdAt: previous?.createdAt ?? at,
         updatedAt: at,

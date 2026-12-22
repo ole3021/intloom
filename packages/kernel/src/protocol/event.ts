@@ -1,5 +1,5 @@
 import type { AgentFacts, ExeResult } from "../executions/contracts.ts";
-import type { DefinitionKind } from "@intloom/loom-sdk/framework";
+import type { DefinitionKind, StepPath } from "@intloom/loom-sdk/framework";
 import type { LoomBinding } from "../installations/contracts.ts";
 import type { PauseReason, Question, RunPhase } from "../runs/contracts.ts";
 import type { HistorySummary } from "../runs/history/view.ts";
@@ -7,6 +7,7 @@ import { withRunFile, type RunFile, type RunOutcome } from "./outcome.ts";
 import type { RunStatus } from "./status.ts";
 
 export interface ExeState {
+  readonly stepPath?: StepPath;
   readonly metrics?: NonNullable<AgentFacts["metrics"]>;
   readonly toolCalls?: number;
   readonly exeId: string;
@@ -43,6 +44,7 @@ export interface RunStateFields {
   /** Includes closed questions. `questions` remains the pending/deferred list. */
   readonly recordedQuestions?: readonly Question[];
   readonly workflow?: {
+    readonly stepPath?: StepPath;
     readonly loop?: import("../runs/contracts.ts").LoopPosition;
     readonly label?: string;
     readonly waitingFor?: string;

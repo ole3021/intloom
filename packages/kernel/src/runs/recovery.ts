@@ -180,7 +180,7 @@ export function createRecovery({
             bound,
             selectEntry(bound, run.entryId),
             effort,
-            run.workflow?.next,
+            run.workflow?.stepPath,
             recorded,
           );
           try {
@@ -198,10 +198,7 @@ export function createRecovery({
               },
             );
           }
-          if (
-            (run.workflow || run.boundInput !== undefined) &&
-            run.inputResources
-          ) {
+          if (run.workflow && run.inputResources) {
             try {
               const paths = await resolveInputPaths(run.inputResources);
               if (!isDeepStrictEqual(paths, run.inputResources))

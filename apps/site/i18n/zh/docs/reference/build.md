@@ -19,12 +19,15 @@ Compiler 检查类型、入口适配器、依赖声明、编译结果以及其�
 
 ## 结果与诊断 {#diagnostics}
 
-`@intloom/compiler` 提供 `check(projectDir: string): Promise<CheckResult>` 和 `build(projectDir: string): Promise<BuildResult>`。当前目录用 `"."` 表示，不支持额外的配置对象。CLI 的 `--json` 将下面的字段放在 `result` 中：
+`@intloom/compiler` 提供 `check(projectDir)`、`inspect(projectDir)` 和 `build(projectDir)`。三个函数各接收一个字符串，分别返回解析为 `CheckResult`、`InspectResult` 和 `BuildResult` 的 Promise。当前目录用 `"."` 表示。三者都进行两轮检查，只有 `build` 替换 `dist/`。
 
 | 结果 | 字段 |
 | --- | --- |
 | 检查通过 | `passed: true`，可选 `warnings` |
+| 预览通过 | `passed: true`、`loomJson`，可选 `warnings` |
 | 构建成功 | `built: true`、绝对路径 `outputDir`、`loomJson`，可选 `warnings` |
 | 失败 | `passed: false` 或 `built: false`，以及非空的 `issues` |
+
+CLI 的 [dev inspect](/zh/docs/cli/dev/inspect) 从 `loomJson` 选取 `name`、`package` 和 `entries` 放进 JSON 回执。`dev build --json` 在 `result` 中返回完整的构建结果。
 
 `CompilerIssue` 包含 `code`、`message`，还可能提供相对于项目的 `file`、从 1 开始的 `line` 和 `column`、字段 `path` 和 `suggestion`。先修正声明错误，再排查后续的导入问题。准备失败时原构建仍然保留。`OUTPUT_RESTORE_FAILED` 会指出保留的备份，`CLEANUP_FAILED` 也可能在构建成功时出现。

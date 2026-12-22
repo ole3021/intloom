@@ -7,10 +7,16 @@ export {
   type ModelOptions,
 } from "./exec/agent.ts";
 export type { ModelPurpose } from "./loom/compiled.ts";
-export { workflow, type WorkflowBuilder } from "./exec/workflow/builder.ts";
+export {
+  ask,
+  workflow,
+  type WorkflowBuilder,
+} from "./exec/workflow/builder.ts";
+export { formatStepPath, type StepPath } from "./exec/workflow/graph.ts";
 export type {
   WorkflowDefinition,
-  WorkflowStepResult,
+  WorkflowInput,
+  WorkflowOutput,
   WorkflowView,
 } from "./exec/workflow/definition.ts";
 export { entry } from "./loom/entry.ts";
@@ -30,7 +36,7 @@ export type {
   KernelInfo,
   LoomInfo,
 } from "./exec/context.ts";
-export type { LoomInput } from "./loom/input.ts";
+export { loomInputSchema, type LoomInput } from "./loom/input.ts";
 export type { JsonValue } from "./json.ts";
 export type { FileTools, FileInfo, DirectoryEntry } from "./tools/fs.ts";
 export type {
@@ -53,6 +59,7 @@ export type {
 } from "./tools/user.ts";
 export {
   outcome,
+  outcomeSchema,
   readLoomOutcome,
   type LoomOutcome,
   type LoomOutcomeContent,

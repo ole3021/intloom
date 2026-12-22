@@ -7,32 +7,32 @@ import { DatabaseSync } from "node:sqlite";
 import { runtimeFixture, interaction } from "./fixtures/runtime.mjs";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
 
-const flow = { entryKind: "workflow", inputSchema: true };
+const flow = { entryKind: "workflow" };
 test("19 batches: skip, early return, labels, current round and atomic aggregation", async (t) => {
   const { kernel, start, dataDir } = await runtimeFixture(t, {
     ...flow,
     source: `
- export const inputSchema=z.array(z.number());
- export default {kind:"workflow",loop:{kind:"forEach",name:"batches",start:0,size:2,label:"Import",map:v=>2*v,initial:0,reduce:(a,v)=>a+v},steps:[
-  {name:"OCR",simple:true,label:"Read",exec:{kind:"code",fn:n=>n},output:undefined},
-  {name:"check",exec:{kind:"code",fn:n=>n},input:{transform:({data},step)=>{
-   if(data!==step.loop.input||step.input[step.loop.index]!==data)throw Error("bad input");
-   return data;
-  }},output:{transform:n=>n===2 ? {next:"[CONTINUE]"}:n===18 ? {next:"[BREAK]",data:n}:{data:n}}},
-  {name:"total",simple:true,exec:{kind:"code",fn:n=>n}}
- ]};`,
+ const echo=sdk.code({fn:n=>n});
+ export default sdk.workflow({inputSchema:z.array(z.number()),outputSchema:z.number()})
+  .forEach("batches",b=>b.step("OCR",echo,{label:"Read"})
+  .step("check",echo,{input:(data,step)=>{
+    if(data!==step.loop.input||step.input[step.loop.index]!==data)throw Error("bad input");
+    return data;
+  },route:{select:n=>n===2?"skip":n===18?"stop":"keep",cases:{skip:"[CONTINUE]",stop:"[BREAK]",keep:"keep"}}})
+  .map("keep",n=>n),{label:"Import",map:v=>2*v,initial:0,reduce:(a,v)=>a+v})
+  .step("total",echo).build();`,
   });
   const { runId } = await start(Array.from({ length: 19 }, (_, i) => i + 1));
   const result = await kernel.waitRun(runId);
-  assert.deepEqual(
-    result.value,
-    { data: 338 },
-    JSON.stringify(result.execution),
-  );
+  assert.deepEqual(result.value, 338, JSON.stringify(result.execution));
   const events = await kernel.listHistory(runId);
-  const eighth = events.filter(
-    (e) => e.name === "OCR" && e.action === "started",
-  )[7];
+  const eighth = events.find(
+    (e) => e.name === "batches[7].OCR" && e.action === "started",
+  );
+  assert.deepEqual(eighth.stepPath, [
+    { kind: "loop", name: "batches", index: 7 },
+    { kind: "step", name: "OCR" },
+  ]);
   assert.deepEqual(eighth.loop, {
     name: "batches",
     label: "Import",
@@ -61,20 +61,16 @@ test("19 batches: skip, early return, labels, current round and atomic aggregati
     finished: true,
   });
   await assertHistoryRebuild(kernel, runId);
-  assert.deepEqual((await kernel.waitRun((await start([])).runId)).value, {
-    data: 0,
-  });
+  assert.equal((await kernel.waitRun((await start([])).runId)).value, 0);
 });
 
 test("Workflow answers stay in their own iteration and resume reconstructs prior items", async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     ...flow,
     source: `
- export const inputSchema=z.array(z.string());
- export default {kind:"workflow",loop:{kind:"forEach",name:"rows",start:0,size:2},steps:[
- {name:"approve",ask:step=>({mode:"confirm",question:step.loop.input})},
- {name:"keep",exec:{kind:"code",fn:({data})=>data.value}}
- ]};`,
+ export default sdk.workflow({inputSchema:z.array(z.string()),outputSchema:z.array(z.boolean())})
+ .forEach("rows",f=>f.step("approve",sdk.ask(step=>({mode:"confirm",question:step.loop.input})))
+ .step("keep",sdk.code({fn:answer=>answer.value}))).build();`,
   });
   const { runId } = await start(["a", "b"]);
   let cursor;
@@ -88,9 +84,7 @@ test("Workflow answers stay in their own iteration and resume reconstructs prior
       value,
     });
   }
-  assert.deepEqual((await kernel.waitRun(runId)).value, {
-    data: [true, false],
-  });
+  assert.deepEqual((await kernel.waitRun(runId)).value, [true, false]);
   await assertHistoryRebuild(kernel, runId);
 });
 
@@ -98,10 +92,9 @@ test("Agent retries see only the answers from their own round", async (t) => {
   let attempts = 0;
   const { kernel, start } = await runtimeFixture(t, {
     ...flow,
-    source: `export const inputSchema=z.array(z.string());
-      export default {kind:"workflow",loop:{kind:"forEach",name:"rows",start:0,size:1},steps:[
-        {name:"plan",simple:true,exec:{kind:"agent",ask:true,instructions:"Plan."}}
-      ]};`,
+    source: `const schema=z.array(z.string());
+      export default sdk.workflow({inputSchema:schema,outputSchema:schema})
+      .forEach("rows",f=>f.step("plan",sdk.agent({ask:true,instructions:"Plan."}))).build();`,
     async agent(request, _signal, invoke) {
       attempts++;
       if (attempts === 1) {
@@ -125,9 +118,7 @@ test("Agent retries see only the answers from their own round", async (t) => {
   });
   assert.equal((await kernel.waitRun(runId)).execution.status, "failed");
   await kernel.resumeRun(runId);
-  assert.deepEqual((await kernel.waitRun(runId)).value, {
-    data: ["one", "two"],
-  });
+  assert.deepEqual((await kernel.waitRun(runId)).value, ["one", "two"]);
   assert.equal(attempts, 3);
   await assertHistoryRebuild(kernel, runId);
 });
@@ -141,12 +132,11 @@ test("repeat checks until before max, routes the last value or exhausts permanen
     const { kernel, start } = await runtimeFixture(t, {
       ...flow,
       source: `
- export const inputSchema=z.number();
- export default {kind:"workflow",loop:{kind:"repeat",name:"attempts",start:0,size:1,max:${max},until:n=>n===3,${onLimit ? 'onLimit:"fallback"' : ""}},steps:[
- {name:"inc",exec:{kind:"code",fn:n=>n+1},output:{transform:n=>({data:n,next:"[CONTINUE]"})}},
- {name:"ok",exec:{kind:"code",fn:({data})=>data},output:{transform:data=>({data,next:"[END_WORKFLOW]"})}},
- {name:"fallback",simple:true,exec:{kind:"code",fn:n=>n*10}}
- ]};`,
+ export default sdk.workflow({inputSchema:z.number(),outputSchema:z.number()})
+ .repeat("attempts",f=>f.step("inc",sdk.code({fn:n=>n+1}),{route:"[CONTINUE]"}),
+ {max:${max},until:n=>n===3,${onLimit ? 'onLimit:"fallback"' : ""}})
+ .step("ok",sdk.code({fn:n=>n}),{route:"[END_WORKFLOW]"})
+ .step("fallback",sdk.code({fn:n=>n*10})).build();`,
     });
     const { runId } = await start(0);
     const result = await kernel.waitRun(runId);
@@ -157,7 +147,7 @@ test("repeat checks until before max, routes the last value or exhausts permanen
     } else
       assert.deepEqual(
         result.value,
-        { data: expected },
+        expected,
         JSON.stringify(result.execution),
       );
     await assertHistoryRebuild(kernel, runId);
@@ -170,44 +160,43 @@ test("resuming a transform or reducer failure never invokes the committed compon
       ...flow,
       source: `
  import {existsSync} from "node:fs";
- export const inputSchema=z.array(z.number());
  const check=(n,stage)=>{if(n===2&&stage==="${stage}"&&!existsSync("ready"))throw Error("retry");return n};
- export default {kind:"workflow",loop:{kind:"forEach",name:"batches",start:0,size:1,map:n=>check(n,"map"),initial:0,reduce:(a,n)=>a+check(n,"reduce")},steps:[
- {name:"write",exec:{kind:"code",async fn(n,c){await c.fs.write({path:c.tempDir+"/"+n,content:"once"});return n}},output:{transform:n=>({data:check(n,"output")})}}
- ]};`,
+ export default sdk.workflow({inputSchema:z.array(z.number()),outputSchema:z.number()})
+ .forEach("batches",f=>f.step("write",sdk.code({async fn(n,c){await c.fs.write({path:c.tempDir+"/"+n,content:"once"});return n}}),{output:n=>check(n,"output")}),
+ {map:n=>check(n,"map"),initial:0,reduce:(a,n)=>a+check(n,"reduce")}).build();`,
     });
     const { runId } = await start([1, 2, 3]);
     assert.equal((await kernel.waitRun(runId)).execution.status, "failed");
     const run = await kernel.getRun(runId);
     assert.equal(await readFile(join(run.tempDir, "2"), "utf8"), "once");
-    assert.equal(run.workflow.loop.completed, 1);
+    assert.equal(run.workflow.stack[0].position.completed, 1);
     await assertHistoryRebuild(kernel, runId);
     await writeFile(join(run.workDir, "ready"), "yes");
     await kernel.resumeRun(runId);
     const result = await kernel.waitRun(runId);
-    assert.deepEqual(
-      result.value,
-      { data: 6 },
-      JSON.stringify(result.execution),
-    );
+    assert.deepEqual(result.value, 6, JSON.stringify(result.execution));
     assert.equal((await kernel.listExes({ runId })).entries.length, 3);
     assert.equal(existsSync(run.tempDir), false);
     await assertHistoryRebuild(kernel, runId);
   }
 });
 
-test("collection preserves null, skips void, and delivers explicit business errors", async (t) => {
+test("collection preserves null, skips only CONTINUE, and can return a domain rejection", async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     ...flow,
     source: `
-    export const inputSchema=z.array(z.number());
-    export default {kind:"workflow",loop:{kind:"forEach",name:"rows",start:0,size:1},steps:[
-      {name:"value",exec:{kind:"code",fn:n=>n===1?null:n===2?undefined:n},output:{transform:n=>n===3?{error:"invalid"}:n===undefined?{}:{data:n}}}
-    ]};`,
+    const outputSchema=z.union([z.strictObject({error:z.string()}),z.array(z.number().nullable())]);
+    export default sdk.workflow({inputSchema:z.array(z.number()),outputSchema})
+      .forEach("rows",f=>f.step("value",sdk.code({fn:n=>n===1?null:n===3?{error:"invalid"}:n}),
+        {route:{select:n=>n?.error?"reject":n===2?"skip":"keep",cases:{reject:"[END_WORKFLOW]",skip:"[CONTINUE]",keep:"keep"}}})
+        .map("keep",v=>v)).build();`,
   });
   for (const [items, expected] of [
-    [[], { data: [] }],
-    [[1, 2, 4], { data: [null, 4] }],
+    [[], []],
+    [
+      [1, 2, 4],
+      [null, 4],
+    ],
     [[1, 3, 4], { error: "invalid" }],
   ]) {
     const { runId } = await start(items);
@@ -221,19 +210,19 @@ test("repeat retries until on the committed state without resetting the round", 
     ...flow,
     source: `
     import {existsSync} from "node:fs";
-    export const inputSchema=z.number();
-    export default {kind:"workflow",loop:{kind:"repeat",name:"count",start:0,size:1,max:2,until:n=>{
+    export default sdk.workflow({inputSchema:z.number(),outputSchema:z.number()})
+      .repeat("count",f=>f.step("increment",sdk.code({fn:n=>n+1})),{max:2,until:n=>{
       if(n===2&&!existsSync("ready"))throw Error("retry");
       return n===2;
-    }},steps:[{name:"increment",simple:true,exec:{kind:"code",fn:n=>n+1}}]};`,
+    }}).build();`,
   });
   const { runId } = await start(0);
   assert.equal((await kernel.waitRun(runId)).execution.status, "failed");
   const run = await kernel.getRun(runId);
-  assert.equal(run.workflow.loop.index, 1);
+  assert.equal(run.workflow.stack[0].position.index, 1);
   await writeFile(join(run.workDir, "ready"), "yes");
   await kernel.resumeRun(runId);
-  assert.deepEqual((await kernel.waitRun(runId)).value, { data: 2 });
+  assert.equal((await kernel.waitRun(runId)).value, 2);
   assert.equal((await kernel.listExes({ runId })).entries.length, 2);
   await assertHistoryRebuild(kernel, runId);
 });
@@ -242,14 +231,13 @@ test("the same Code key prompts separately in each round and only reuses its own
   const { kernel, start } = await runtimeFixture(t, {
     ...flow,
     source: `
-    export const inputSchema=z.array(z.string());
-    export default {kind:"workflow",loop:{kind:"forEach",name:"rows",start:0,size:1},steps:[
-      {name:"edit",exec:{kind:"code",async fn(n,c){
+    const schema=z.array(z.string());
+    export default sdk.workflow({inputSchema:schema,outputSchema:schema})
+      .forEach("rows",f=>f.step("edit",sdk.code({async fn(n,c){
         const answer=await c.user.ask({key:"edit",mode:"text",question:"Title?"});
         if(n==="a" && !await c.storage.get("retry")){await c.storage.set("retry",true);throw Error("retry")}
         return answer.value;
-      }}}
-    ]};`,
+      }}))).build();`,
   });
   const { runId } = await start(["a", "b"]);
   const first = await interaction(kernel, runId);
@@ -265,9 +253,7 @@ test("the same Code key prompts separately in each round and only reuses its own
     status: "answered",
     value: "Two",
   });
-  assert.deepEqual((await kernel.waitRun(runId)).value, {
-    data: ["One", "Two"],
-  });
+  assert.deepEqual((await kernel.waitRun(runId)).value, ["One", "Two"]);
   await assertHistoryRebuild(kernel, runId);
 });
 
@@ -275,9 +261,9 @@ test("a failed concurrent write preserves successful receipts, abandon removes t
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
     source: `
- export default {kind:"workflow",steps:[{name:"write",exec:{kind:"code",async fn(_,c){
+ export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(),steps:[{name:"write",exec:{kind:"code",async fn(_,c){
  await c.fs.write({path:"exists",content:"keep"});
- await Promise.all(["exists","a/b/c/new"].map(path=>c.fs.write({path,content:"done",deliver:true})))
+ await Promise.all(["exists","a/b/c/new"].map(path=>c.fs.write({path,content:"done",deliver:true})));return null;
  }}}]};`,
   });
   const { runId } = await start();

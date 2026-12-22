@@ -167,7 +167,7 @@ test("interruption during finalization retains the committed cancellation and ca
 }, async (t) => {
   const { dataDir, directory, kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow", steps:[{name:"decide",exec:{kind: "code", async fn(_,ctx){ await ctx.user.ask({mode:"confirm",question:"Continue?"}); }}}]};`,
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(), steps:[{name:"decide",exec:{kind: "code", async fn(_,ctx){ await ctx.user.ask({mode:"confirm",question:"Continue?"});return null; }}}]};`,
   });
   const { runId } = await start();
   const question = await interaction(kernel, runId);
@@ -224,7 +224,7 @@ for (const command of ["resumeRun", "finalizeInterruptedRun"]) {
   }, async (t) => {
     const { dataDir, directory, kernel, start } = await runtimeFixture(t, {
       entryKind: "workflow",
-      source: `export default {kind:"workflow",steps:[{name:"end",exec:{kind: "code", async fn(_,ctx){await ctx.user.ask({mode:"confirm",question:"Finish?"});return "approved"}}}]};`,
+      source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:"end",exec:{kind: "code", async fn(_,ctx){await ctx.user.ask({mode:"confirm",question:"Finish?"});return "approved"}}}]};`,
     });
     const { runId } = await start();
     const question = await interaction(kernel, runId);
@@ -253,7 +253,7 @@ for (const command of ["resumeRun", "finalizeInterruptedRun"]) {
       await recovered[command](runId, { processesStopped: true });
       const { result } = await recovered.getRunResult(runId);
       assert.equal(result.execution.status, "succeeded");
-      assert.deepEqual(result.value, { data: "approved" });
+      assert.equal(result.value, "approved");
       const finished = await recovered.getRunState(runId);
       for await (const { updateState: update } of recovered.subscribeRunState(
         runId,

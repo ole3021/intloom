@@ -106,8 +106,8 @@ process.on("exit", () => assert.equal(count, replies.length));
   );
   assert.deepEqual(receipt.summary, success.summary);
   assert.equal(receipt.summary.http.length, 3);
-  assert.deepEqual(receipt.run.workflow.steps.draft.data, draft);
-  assert.deepEqual(receipt.run.workflow.steps.review.data, approved);
+  assert.deepEqual(receipt.run.workflow.steps.draft, draft);
+  assert.deepEqual(receipt.run.workflow.steps.review, approved);
   assert.deepEqual(
     receipt.exes.map((exe) => exe.kind),
     ["code", "agent", "agent", "agent", "code"],
@@ -140,8 +140,8 @@ process.on("exit", () => assert.equal(count, replies.length));
   assert.deepEqual(refused.outcome.value.items, [
     { label: "Missing constraint", text: "Keep the constraint" },
   ]);
-  assert.deepEqual(refused.run.workflow.steps.draft.data, draft);
-  assert.deepEqual(refused.run.workflow.steps.revise.data, revised);
+  assert.deepEqual(refused.run.workflow.steps.draft, draft);
+  assert.deepEqual(refused.run.workflow.steps.revise, revised);
   assert.deepEqual(refused.exes.at(-1).completion.value, rejected);
   assert.deepEqual(refused.files, []);
 

@@ -32,7 +32,7 @@ type RunStatus =
 | `createdAt`、`updatedAt`、`elapsedMs?` | 创建和最近更新的时间。已有结果时提供两者相差的毫秒数，包括等待和中断的时间 |
 | `status`、`phase`、`resultReady` | 是否结束、当前阶段、能否读取结果 |
 | `conclusion?` | 收尾后记录的执行结论。正常完成时 `conclusion.status` 为 `succeeded`，`status.reason` 为 `completed` |
-| `workflow?` | 可用的 `previous`、`current` 和 `next` 位置。`next: null` 表示路由结束。`waitingFor` 标识提问步骤关联的问题，直至继续执行 |
+| `workflow?` | 可用的 `previous`、`current` 和 `next` 运行路径。`next: null` 表示结束。`stepPath` 携带结构化路径段，`loop` 报告轮次进度，`waitingFor` 标识提问步骤关联的问题，直至继续执行 |
 | `pause?` | `{ type: "user" }` 或 `{ type: "upgrade", upgradeId }`。只有对应的升级流程能自动继续暂停的任务 |
 | `resumeAbandonedAt?` | 用户放弃续跑失败 Workflow 的时间 |
 | `questions`、`recordedQuestions?` | 待处理或暂缓的问题；后者还包含已经关闭的问题 |

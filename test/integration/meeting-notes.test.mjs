@@ -323,10 +323,7 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
     const { outcome } = await kernel.getRunOutcome(runId);
     assert.deepEqual(outcome.status, { kind: "ended", reason: "completed" });
     assert.deepEqual(outcome.status, finished.state.status);
-    assert.deepEqual(
-      readLoomOutcome(outcome.value),
-      result.value.data ?? result.value.error,
-    );
+    assert.deepEqual(readLoomOutcome(outcome.value), result.value);
     assert.deepEqual(outcome.files, result.files);
     assert.deepEqual(await kernel.getRunResult(runId), {
       status: "ready",
@@ -371,8 +368,8 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
         ["entry.input.schema"],
       );
       const record = await kernel.getRun(runId);
-      assert.equal(result.value.data.summary, "- Start with 10%.");
-      assert.deepEqual(result.value.data.data, {
+      assert.equal(result.value.summary, "- Start with 10%.");
+      assert.deepEqual(result.value.data, {
         delivered: true,
         reason: "delivered",
       });
@@ -384,7 +381,7 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
         day: "2-digit",
       }).format(new Date(record.createdAt));
       assert.equal(basename(result.files[0].path), `${date}-Rollout.md`);
-      assert.deepEqual(result.value.data.items, [
+      assert.deepEqual(result.value.items, [
         { label: "Minutes", text: "Rollout", path: `${date}-Rollout.md` },
       ]);
       assert.match(
@@ -392,7 +389,7 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
         /# Rollout[\s\S]*## Decisions[\s\S]*Keep &lt;pending\\> &amp; \\\[owner\\\]/,
       );
       assert.equal(result.files.length, 1);
-      assert.deepEqual(record.workflow.steps.draft.data, minutes);
+      assert.deepEqual(record.workflow.steps.draft, minutes);
       assert.equal(record.entryExeId, undefined);
       const agents = entries.filter(({ kind }) => kind === "agent");
       assert.equal(agents.length, 3);
@@ -419,11 +416,8 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       );
     const { runId } = await submit();
     const result = await kernel.waitRun(runId);
-    assert.equal(
-      result.value.data.summary,
-      "- Lee will check progress on Friday.",
-    );
-    assert.deepEqual(result.value.data.data, {
+    assert.equal(result.value.summary, "- Lee will check progress on Friday.");
+    assert.deepEqual(result.value.data, {
       delivered: true,
       reason: "delivered",
     });
@@ -432,7 +426,7 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       5,
     );
     const run = await kernel.getRun(runId);
-    assert.equal(run.workflow.steps.prepare.data.source, original);
+    assert.equal(run.workflow.steps.prepare.source, original);
     assert.deepEqual(calls, [
       { source: original },
       { source: original, type: analysis.type },
@@ -459,7 +453,7 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
     assert.equal(second.files.length, 1);
     assert.match(second.files[0].path, /-Rollout-2\.md$/);
     assert.equal(
-      join(output, second.value.data.items[0].path),
+      join(output, second.value.items[0].path),
       second.files[0].path,
     );
     assert.equal(await readFile(result.files[0].path, "utf8"), revised);
@@ -485,7 +479,7 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
         reason: "completed",
       });
       assert.deepEqual(result.files, []);
-      assert.equal((await kernel.getRun(runId)).workflow.previous, "prepare");
+      assert.equal((await kernel.getRun(runId)).workflow.previous, "explain");
       assert.deepEqual(
         (await executions(runId)).map((exe) => exe.kind),
         ["code"],
@@ -525,10 +519,10 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       replies = [...responses];
       const startCalls = calls.length;
       const { runId, result } = await checkDelivery();
-      assert.equal(result.value.error.summary, expectedError);
-      assert.deepEqual(result.value.error.data, { delivered: false, reason });
+      assert.equal(result.value.summary, expectedError);
+      assert.deepEqual(result.value.data, { delivered: false, reason });
       if (responses.length > 1)
-        assert.deepEqual(result.value.error.items, [
+        assert.deepEqual(result.value.items, [
           { label: "Missing owner", text: "Name Lee" },
           { label: "Missing deadline", text: "Include Friday" },
         ]);
@@ -567,7 +561,7 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
     assert.equal(continued.execution.status, "succeeded");
     assert.equal(calls.length, 5);
     assert.equal(
-      (await kernel.getRun(runId)).workflow.steps.prepare.data.source,
+      (await kernel.getRun(runId)).workflow.steps.prepare.source,
       prompt,
     );
     assert.deepEqual(
@@ -606,8 +600,8 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
     assert.deepEqual(result.files, []);
     const run = await kernel.getRun(runId);
     assert.equal(run.workflow.next, "save");
-    assert.deepEqual(run.workflow.steps.draft.data, minutes);
-    assert.equal(run.workflow.steps.review.data.passed, true);
+    assert.deepEqual(run.workflow.steps.draft, minutes);
+    assert.equal(run.workflow.steps.review.passed, true);
   });
 
   await t.test("cancellation leaves analysis uncommitted", async () => {

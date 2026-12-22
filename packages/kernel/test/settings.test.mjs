@@ -34,8 +34,12 @@ async function runAgent(server, loom, model, workDir) {
   });
   const result = await server.waitRun(runId);
   assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
-  assert.deepEqual(result.value, { data: model });
-  return server.getRun(runId);
+  const run = await server.getRun(runId);
+  assert.deepEqual(
+    result.value,
+    run.entryKind === "workflow" ? model : { data: model },
+  );
+  return run;
 }
 
 test("standalone settings persist by installation, replace omitted keys, and yield to per-service model and per-Run directory choices", async (t) => {
@@ -185,12 +189,11 @@ test("starting checks every Workflow branch against the current project's effect
   await npmLoom(globalModulesDir, {
     usage: "project",
     entryKind: "workflow",
-    source: `const review = {exec: {kind: "agent", modelPurpose:"reasoning", instructions: "Review"},
-      input: {transform: previous => previous.data}};
-    export default {kind: "workflow", steps: [
+    source: `const review = {exec: {kind: "agent", modelPurpose:"reasoning", instructions: "Review"}};
+    export default {kind: "workflow",inputSchema:z.strictObject({prompt:z.string()}),outputSchema:z.string(), steps: [
       {name: "draft", exec: {kind: "agent", instructions: "Draft"},
-       output: {transform: (value, step) => step.input.prompt === "skip review"
-         ? {data: value, next: "[END_WORKFLOW]"} : {data: value}}},
+       route: {select: (_, step) => step.input.prompt === "skip review" ? "skip":"review",
+         cases:{skip:"[END_WORKFLOW]",review:"review"}}},
       {name: "review", ...review}, {name: "recheck", ...review}
     ]};`,
   });
@@ -288,7 +291,7 @@ test("resume checks even the models of committed Steps before reopening a failed
     entryKind: "workflow",
     agent: reply,
     runtime: { modelOverrides: {} },
-    source: `export default {kind:"workflow", steps:[
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(), steps:[
       {name:"review", exec:{kind:"agent", modelPurpose:"reasoning", instructions:"Review"}},
       {name:"save", exec:{kind:"code", async fn(_, ctx) {
         if (!await ctx.storage.get("attempted",{scope:"loom"})) {
@@ -316,7 +319,7 @@ test("resume checks even the models of committed Steps before reopening a failed
   assert.deepEqual(await kernel.listHistory(runId), history);
   await kernel.setLoomSettings(loom, configured);
   await kernel.resumeRun(runId);
-  assert.deepEqual((await kernel.waitRun(runId)).value, { data: "saved" });
+  assert.equal((await kernel.waitRun(runId)).value, "saved");
 });
 
 test("a failure after the terminal Step has no Step to resume, even with missing models", {
@@ -325,11 +328,12 @@ test("a failure after the terminal Step has no Step to resume, even with missing
   const { kernel, loom, start } = await runtimeFixture(t, {
     entryKind: "workflow",
     source: `import {chmod} from "node:fs/promises";
-      export default {kind:"workflow",steps:[
+      export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(),steps:[
         {name:"finish",exec:{kind:"code",async fn(_,ctx) {
           await ctx.fs.mkdtemp({directory:ctx.tempDir});
           await chmod(ctx.tempDir, 0o500);
-        }},output:{transform:()=>({next:"[END_WORKFLOW]"})}},
+          return null;
+        }},route:"[END_WORKFLOW]"},
         {name:"review",exec:{kind:"agent",instructions:"Review"}}
       ]};`,
   });

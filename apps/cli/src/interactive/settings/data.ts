@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { formatStepPath, walkWorkflow } from "@intloom/loom-sdk/framework";
 import type {
   ModelPurpose,
   ModelRef,
@@ -22,11 +23,12 @@ export function purposeSteps(
 ) {
   if (loaded?.entries && !loaded.entryId)
     return loaded.entries.flatMap((entry) => {
-      const steps = entry.steps?.filter(
-        (step) => step.agent && step.agent.modelPurpose === purpose,
-      );
-      if (steps?.length)
-        return steps.map((step) => `${entry.entryId}/${step.name}`);
+      const steps = [];
+      for (const { node, path } of walkWorkflow(entry.steps ?? [])) {
+        if (node.kind === "agent" && node.agent.modelPurpose === purpose)
+          steps.push(`${entry.entryId}/${formatStepPath(path, "static")}`);
+      }
+      if (steps.length) return steps;
       return entry.requiredModels.some((key) => key === purpose)
         ? [entry.entryId]
         : [];

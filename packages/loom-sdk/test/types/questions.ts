@@ -1,58 +1,54 @@
-import { agent, code, workflow } from "../../src/index.ts";
-import { z } from "zod";
+import {
+  agent,
+  ask,
+  code,
+  workflow,
+  loomInputSchema,
+} from "../../src/index.ts";
+import { z } from "../../src/zod.ts";
 
-workflow().step("list", {
-  exec: code({
-    fn: (_, context) => context.fs.list({ path: context.workDir }),
-  }),
+const start = workflow({
+  inputSchema: loomInputSchema,
+  outputSchema: z.boolean(),
 });
-
-workflow()
-  .step("name", {
-    ask: { mode: "text", question: "Name?", schema: z.string().trim() },
-  })
-  .step("sign", {
-    ask: (step) => ({
+start.step(
+  "list",
+  code({ fn: (_, context) => context.fs.list({ path: context.workDir }) }),
+);
+start
+  .step(
+    "name",
+    ask({ mode: "text", question: "Name?", schema: z.string().trim() }),
+  )
+  .step(
+    "sign",
+    ask((step) => ({
       mode: "confirm",
-      question: `Use ${step.steps.name?.data.value.toUpperCase()}?`,
-    }),
-    output: { transform: (answer) => ({ data: !answer.value }) },
-  })
-  .step("done", { exec: code({ fn: ({ data }: { data: boolean }) => data }) })
+      question: `Use ${step.steps.name?.value.toUpperCase()}?`,
+    })),
+    { output: (answer) => !answer.value },
+  )
+  .step("done", code({ fn: (result: boolean) => result }))
   .build();
-workflow().step("review", {
-  ask: { mode: "text", question: "Review?", allowSkip: true },
-  output: {
-    transform: (answer) => ({
-      data: answer.status === "skipped" ? "" : answer.value.toLowerCase(),
-    }),
+start.step(
+  "review",
+  ask({ mode: "text", question: "Review?", allowSkip: true }),
+  {
+    output: (answer) =>
+      answer.status === "skipped" ? "" : answer.value.toLowerCase(),
   },
-});
+);
 agent({ instructions: "Ask for missing information.", ask: true });
-workflow().step("both", {
-  // @ts-expect-error A Step has exactly one action.
-  ask: { mode: "confirm", question: "OK?" },
-  exec: code({ fn: () => true }),
-});
-const conflicting = {
-  ask: { mode: "confirm", question: "OK?" },
-  exec: code({ fn: () => true }),
-} as const;
-// @ts-expect-error Assigning the options first preserves the exclusive actions.
-workflow().step("both", conflicting);
+const question = ask({ mode: "confirm", question: "OK?" });
+// @ts-expect-error A Step has exactly one action.
+start.step("both", { ask: question, exec: code({ fn: () => true }) });
 // @ts-expect-error A question has no component input.
-workflow().step("ask", { ask: conflicting.ask, input: { transform: () => 1 } });
-const schemaOnOutput = {
-  ask: conflicting.ask,
-  output: { schema: z.boolean(), transform: () => ({}) },
-};
+start.step("ask", question, { input: () => 1 });
 // @ts-expect-error A question uses its own answer schema.
-workflow().step("ask", schemaOnOutput);
-workflow().step("closure", {
-  // @ts-expect-error Dynamic questions must have serializable validation.
-  ask: () => ({ mode: "text", question: "Name?", schema: z.string() }),
+start.step("ask", question, {
+  output: { schema: z.boolean(), transform: () => ({}) },
 });
-workflow().step("invalid", {
-  // @ts-expect-error A text question cannot take a Boolean validator.
-  ask: { mode: "text", question: "Name?", schema: z.boolean() },
-});
+// @ts-expect-error Dynamic questions must have serializable validation.
+ask(() => ({ mode: "text", question: "Name?", schema: z.string() }));
+// @ts-expect-error A text question cannot take a Boolean validator.
+ask({ mode: "text", question: "Name?", schema: z.boolean() });

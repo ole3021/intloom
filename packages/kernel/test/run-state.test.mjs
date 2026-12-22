@@ -45,7 +45,7 @@ test("a snapshot follows the same Workflow across failure, continuation, disconn
   const replies = ["not JSON", '"done"'];
   const { kernel, dataDir, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow", steps:[{name:"draft", input:{transform:()=>"draft"}, exec:{kind:"agent", instructions:"draft", resultRetries:0,resultSchema:z.string()}}]};`,
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(), steps:[{name:"draft", input:{transform:()=>"draft"}, exec:{kind:"agent", instructions:"draft", resultRetries:0,resultSchema:z.string()}}]};`,
     agent: async () => ({
       text: replies.shift(),
       facts: {
@@ -160,7 +160,7 @@ test("replay after another RUN and a continuation counts only the reported usage
   ];
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[{name:"draft",input:{transform:()=>"draft"},exec:{kind:"agent",instructions:"draft",resultRetries:false,resultSchema:z.string()}}]};`,
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:"draft",input:{transform:()=>"draft"},exec:{kind:"agent",instructions:"draft",resultRetries:false,resultSchema:z.string()}}]};`,
     agent: async () => responses.shift(),
   });
   const { runId } = await start();
@@ -249,11 +249,12 @@ test("file deliveries replay incrementally across a restart", {
   const { kernel, start, workspace, dataDir } = await runtimeFixture(t, {
     useWorkDir: true,
     entryKind: "workflow",
-    source: `export default {kind:"workflow", steps:[
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(), steps:[
       {name:"deliver", exec:{kind:"code", async fn(_, ctx) {
         await ctx.user.ask({mode:"confirm", question:"Start delivery?"});
         await ctx.fs.write({deliver:true,path:"a", content:"a"});
         await ctx.fs.write({deliver:true,path:"b", content:"b"});
+        return null;
       }}},
       {name:"revise", exec:{kind:"code", async fn(_, ctx) {
         if (!await ctx.storage.get("attempted")) {
@@ -262,6 +263,7 @@ test("file deliveries replay incrementally across a restart", {
         }
         await ctx.fs.write({deliver:true,path:"a", content:"new a", overwrite:true});
         await ctx.fs.write({deliver:true,path:"c", content:"c"});
+        return null;
       }}}
     ]};`,
   });
@@ -342,8 +344,8 @@ test("file deliveries replay incrementally across a restart", {
 test("active RUN EXE writes commit History, record and incremental state together", async (t) => {
   const { kernel, dataDir, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow", steps:[{name:"wait",exec:{kind:"code",
-      async fn(_,ctx){await ctx.user.ask({mode:"confirm",question:"wait"});}
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(), steps:[{name:"wait",exec:{kind:"code",
+      async fn(_,ctx){await ctx.user.ask({mode:"confirm",question:"wait"});return null;}
     }}]};`,
   });
   const { runId } = await start();

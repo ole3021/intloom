@@ -4,7 +4,9 @@ IntLoom lets you package related operations as a Loom and run them locally. Defi
 
 The [Loom authoring contract](docs/loom-authoring/README.md) and [implementation status](docs/loom-authoring/references/status.md) describe the paths demonstrated by Hello Loom, Trip Planner Simple, Trip Planner and Meeting Notes. The [CLI](apps/cli/README.md) requires Node.js 26.4.0 or later. Run `intloom` for the interactive workspace and use `--json` for scripts. Both modes share Run IDs through local Kernel protocol `0.16`. Hosts can also use the Kernel library directly. Desktop run integration is not implemented.
 
-Use `intloom dev init [DIR]` for a minimal source package. Implement the entry, then run `intloom run --source DIR --wait`. A Workflow can use sequential Steps, one `forEach` or bounded `repeat` group and durable questions. [Start with a working example](docs/develop/first-loom.md).
+Use `intloom dev init [DIR]` for a minimal source package. Implement the entry, preview it with `intloom dev inspect DIR`, then run `intloom run --source DIR --wait`. [Start with a working example](docs/develop/first-loom.md).
+
+[Workflows](docs/develop/workflow.md) declare their input and output schemas. Steps and Maps pass JSON values directly. A Workflow can call other Workflows in the same Loom, ask durable questions and nest sequential `forEach` and bounded `repeat` loops. [Preview the structure](docs/cli/dev/inspect.md) to check routes, model requirements and tools before a Run.
 
 IntLoom 0.8 requires `loomProtocol: "0.8"`. Finish older Runs with their original CLI, back up the old data directory and select a fresh `--data-dir` for 0.8. Review [version requirements](docs/reference/versions.md) before rebuilding Looms or configuring models.
 

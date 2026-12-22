@@ -70,6 +70,7 @@ export function records(database: DatabaseSync, dataDir: string) {
     ) {
       return {
         ...invocation,
+        ...(run.workflow?.stepPath && { stepPath: run.workflow.stepPath }),
         exeId: randomUUID(),
         mode: "run" as const,
         runId: run.runId,

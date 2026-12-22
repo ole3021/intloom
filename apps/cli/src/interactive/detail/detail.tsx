@@ -6,6 +6,7 @@ import type {
   RunEffort,
 } from "@intloom/kernel/protocol";
 import { common } from "../../i18n/common.ts";
+import { stepText } from "../../operations/progress.ts";
 import type { RunView } from "../../operations/workspace.ts";
 import {
   color,
@@ -804,8 +805,7 @@ function RunDetail({
                             : undefined) ??
                           (state.interruption ? t.waitRecovery : undefined) ??
                           outcome?.error?.message ??
-                          state.workflow?.label ??
-                          state.workflow?.current ??
+                          stepText(state.workflow) ??
                           status(state)),
                   )}
                 </Line>

@@ -18,9 +18,9 @@ const suggested =
   'const agent={kind:"agent",modelPurpose:"reasoning",instructions:"Review",modelOptions:{reasoningEffort:"medium"}};';
 const workflow =
   suggested +
-  `export default {kind:"workflow",steps:[
+  `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[
   {name:"first",exec:agent},
-  {name:"second",exec:agent,input:{transform:({data})=>data},modelOptions:{reasoningEffort:"high"}}
+  {name:"second",exec:agent,modelOptions:{reasoningEffort:"high"}}
 ]}`;
 const request = { prompt: "check" };
 const scope = { scope: "global" };
@@ -366,7 +366,7 @@ test("effort cannot select a Code Step, revive a removed model or force an unsup
     entryKind: "workflow",
     source:
       suggested +
-      `export default {kind:"workflow",steps:[
+      `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.boolean(),steps:[
     {name:"first",exec:agent},{name:"save",exec:{kind:"code",fn:()=>true}}
   ]}`,
   });
@@ -404,12 +404,12 @@ test("effort cannot select a Code Step, revive a removed model or force an unsup
 test("an answer keeps the accepted model choice while a later Run reads the new setting", async (t) => {
   const { kernel, start, received, set, call } = await project(t, {
     source: `${suggested}
-    export default {kind:"workflow",steps:[
+    export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[
       {name:"confirm",exec:{kind:"code",async fn(_,context){
         await context.user.ask({mode:"confirm",question:"Check?"});
         return "ready";
       }}},
-      {name:"review",exec:agent,input:{transform:({data})=>data}}
+      {name:"review",exec:agent}
     ]}`,
   });
   await set("low");
@@ -438,9 +438,9 @@ test("an answer keeps the accepted model choice while a later Run reads the new 
 test("a skipped branch is validated before admission but never records a request", async (t) => {
   const { kernel, start, received, run } = await project(t, {
     source: `${suggested}
-    export default {kind:"workflow",steps:[
-      {name:"review",exec:agent,output:{transform: data=>({data,next:"[END_WORKFLOW]"})}},
-      {name:"recheck",exec:agent,input:{transform:({data})=>data}}
+    export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[
+      {name:"review",exec:agent,route:"[END_WORKFLOW]"},
+      {name:"recheck",exec:agent}
     ]}`,
   });
   await assert.rejects(

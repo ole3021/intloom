@@ -6,6 +6,7 @@ import {
   type JsonValue,
   type ReadIssue,
   type LoomSchema,
+  type WorkflowStep,
   loomInputSchema,
   describeDefinition,
   readDefinition,
@@ -268,8 +269,9 @@ export async function execCode(
   metadata: ExeMetadata,
   signal: AbortSignal,
   peer: Peer,
-  outputSchema = definition.outputSchema,
+  step?: WorkflowStep,
 ): Promise<ExecResult> {
+  const outputSchema = step?.output?.schema ?? definition.outputSchema;
   return captureExecResult(metadata, signal, async () => {
     let raw: unknown;
     try {
@@ -292,7 +294,7 @@ export async function execCode(
     await execution.drain();
     signal.throwIfAborted();
     let value =
-      raw === undefined
+      raw === undefined && !step
         ? undefined
         : await validateBoundaryData(peer, raw, "raw-output");
     if (outputSchema) {
@@ -303,7 +305,7 @@ export async function execCode(
       );
       signal.throwIfAborted();
       value =
-        parsedOutput === undefined
+        parsedOutput === undefined && !step
           ? undefined
           : await validateBoundaryData(peer, parsedOutput, "output");
     }

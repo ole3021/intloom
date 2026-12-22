@@ -21,7 +21,7 @@ type CodeFn<Input, Output> = (
 ) => Output | Promise<Output>;
 ```
 
-The execution boundary awaits both synchronous and asynchronous functions. `fn` returns its business value directly, such as a string or object, or `void`. It does not have to return Workflow `{ data }` or Kernel task metadata.
+The execution boundary awaits both synchronous and asynchronous functions. `fn` returns its business value directly. Standalone Code and Agent tools may return `void`. In a Workflow, return a JSON value, including explicit `null` when there is no payload.
 
 An inline `fn` receives an inferred context. When extracting it to a separate function, use `CodeContext` to annotate the context parameter. Ordinary helper functions remain ordinary calls inside the same EXE.
 
@@ -47,7 +47,7 @@ export default code({
 
 `summary`, and each item's `label` and `text`, are non-blank plain text. `items` and `data` are optional; `data` may be any JSON, including `null`, `false` or `0`. An optional, non-blank `path` names a file or directory on the execution host. A relative path starts at this Run's `workDir`. It describes a location; Kernel separately records confirmed writes, and the path may no longer exist when read.
 
-A Workflow can put `outcome(...)` in the terminal Step's `data` or `error`. For a structured Agent, transform its normal business result after validation, for example `resultSchema: itinerarySchema.transform(plan => outcome({ summary: plan.summary, data: plan }))`. The model sees the business schema's input shape. Neither the author nor the model supplies a format marker. Only the public result needs presentation fields; intermediate Steps can keep their own types.
+A Workflow can return `outcome(...)` directly. Declare `outputSchema: outcomeSchema()` for a summary and optional items, or `outcomeSchema(dataSchema)` to include typed `data`. For a structured Agent, use `resultSchema: itinerarySchema.transform(plan => outcome({ summary: plan.summary, data: plan }))`. The model sees the business schema's input shape. The helper supplies the format marker.
 
 ### Context
 
@@ -79,7 +79,7 @@ The new context has no `scope`, `exec` or `reject`. Use ordinary errors for fail
 
 A RUN Code context provides the readonly `startedAt` ISO timestamp. It is the original RUN's start, not the current Step's start, and stays unchanged on continuation. Use `context.runtime.timeZone` to format it when the application needs a date in the execution environment.
 
-The execution mode is `"run"`. A Code invocation gets `context.runId` and `context.exeId`. A Workflow Step also has `context.stepName`. The Run ID and Step name stay the same across continuation, while each new execution gets a fresh EXE ID. For an external write that should happen once per Step, use the Run ID and Step name as part of the external service's idempotency key. Add a business operation identifier when the Step writes more than once. Agent tools share their Agent's EXE. Agent instructions run during preparation, before an EXE exists, and receive the Step name when applicable.
+The execution mode is `"run"`. Code gets `context.runId` and `context.exeId`. In a Workflow, `context.stepName` identifies the local node and `context.stepPath` includes parent calls and loop indexes. Use the Run ID, full path and business operation as an idempotency key. A retry keeps the path and gets a fresh EXE ID. Agent tools share their Agent's EXE. Agent instructions receive the path during preparation, before the EXE exists.
 
 `context.entryId` identifies the operation the caller selected. Single-entry declarations use `main`. The ID stays the same across Workflow Steps, Agent instructions, tool calls and continuation.
 
@@ -123,7 +123,7 @@ This supports synchronous and asynchronous refinements/transforms. Authors do no
 - Public entry input uses the Loom's public schema, not a second parse through the Code's default input schema.
 - Schema callbacks do not gain Kernel capabilities merely because they are asynchronous. Data still has to satisfy the execution-process boundary.
 
-Exec inputs and raw results must already satisfy the plain-JSON transport contract; an absent business result may be `void`. Kernel output parsing does not rescue an untransportable raw result: Code may use native JavaScript objects internally, but must explicitly return a supported value. Do not silently serialize instances or delete fields to make a result pass.
+Exec inputs and raw results must already satisfy the plain-JSON transport contract. Only standalone Code and Agent tools allow `void`. Kernel output parsing cannot repair an untransportable raw result. Convert native JavaScript objects to the agreed business representation before returning them.
 
 Constraint failures and exceptions thrown by callbacks are not automatically the same kind of error. Agent result schemas use the boundary described below, not another application of the Code schema.
 
@@ -195,14 +195,13 @@ const reviewer = agent({
   modelOptions: { reasoningEffort: "medium" },
 });
 
-export default workflow(z.string())
-  .step("review", { exec: reviewer })
-  .step("recheck", {
-    exec: reviewer,
+export default workflow({ inputSchema: z.string(), outputSchema: z.string() })
+  .step("review", reviewer)
+  .step("recheck", reviewer, {
     modelOptions: { reasoningEffort: "high" },
     input: {
-      transform: ({ data }, step) =>
-        JSON.stringify({ source: step.input, previousReview: data }),
+      transform: (previousReview, step) =>
+        JSON.stringify({ source: step.input, previousReview }),
     },
   })
   .build();
@@ -237,92 +236,93 @@ For a parameterized tool, declare an `inputSchema` that projects to an object JS
 
 ## Workflow and Step
 
-A Workflow coordinates named Steps. Each `.step()` makes its name and committed result type available to the steps that follow. For example, when `prepare` returns text:
+Declare `workflow({ inputSchema, outputSchema })` and finish a nonempty sequence with `.build()`. Export the result as an entry or use it as a component in the same Loom. `WorkflowInput<typeof count>` and `WorkflowOutput<typeof count>` describe the public boundary independently of the internal sequence.
 
 ```ts
-export default workflow()
-  .step("prepare", { exec: prepare })
-  .step("write", {
-    exec: writer,
-    input: { transform: (_, step) => step.steps.prepare?.data ?? "" },
-  })
+import { workflow, loomInputSchema } from "@intloom/loom-sdk";
+import { z } from "@intloom/loom-sdk/zod";
+
+export const count = workflow({ inputSchema: z.string(), outputSchema: z.number() })
+  .map("lines", text => text.split(/\r?\n/).filter(line => line.trim()))
+  .map("length", lines => lines.length)
+  .build();
+
+export default workflow({ inputSchema: loomInputSchema, outputSchema: z.number() })
+  .step("count", count, { input: ({ prompt }) => prompt ?? "" })
   .build();
 ```
 
-Use `.step(name, component, options?)` to pass the preceding business value directly. `label` and Agent `modelOptions` leave this connection intact. Use `.step(name, { exec, ... })` for complete Step results, transforms and routes. Technical names are unique within an entry; labels can repeat. `OCR` and `PDF` are valid. Square brackets are reserved for control targets.
+Both Workflow schemas must describe JSON statically. Use primitives, literals, enums, arrays, tuples, strict objects, string-keyed records, unions, nullable and readonly schemas. Optional values belong on object fields. Use simple bounds or regular expressions with no flags or `u`. Avoid `z.object()` field stripping, coercion, defaults, custom refinements, transforms and lazy schemas. Keep normalization inside the sequence. Kernel validates actual inputs and every normal exit with the original Zod schemas. These restrictions do not extend to internal component schemas.
 
 | Target | Meaning | Execution boundary |
 | --- | --- | --- |
-| `exec` | Same-package Code or Agent definition | Code/Agent EXE |
-| `ask` | A decision required by the Workflow | Step attempt with a persisted question and no EXE |
+| `.step(name, component, options?)` | Code or Agent | One EXE per invocation |
+| `.step(name, child, options?)` | A built Workflow | Independent input and results in the same Run, with EXEs only for its Code and Agent calls |
+| `.step(name, ask(request), options?)` | A required decision | A persisted question without an EXE |
+| `.map(name, transform)` | Pure synchronous JSON conversion | An independent history entry and commit without an EXE |
 
-Data flows through an `exec` Step as follows:
+Use technical names matching `^[A-Za-z][A-Za-z0-9]*$`. Names are unique among siblings and cannot hide visible outer results. Use `label` for display. A component Step processes data in this order:
 
 ```text
-first Workflow input / previous actual Step result
+parsed Workflow input / round input / preceding business value
 → optional input.transform(value, step)
 → selected input schema
 → target invocation
 → selected output schema
 → optional output.transform(value, step)
-→ Workflow result validation and commit
-→ next position
+→ JSON validation and route selection
+→ Workflow output validation on exit
+→ commit value and next position together
 ```
 
-The first Step receives the adapter's result or the parsed public input. The first `input.transform` argument is `unknown` because YAML supplies no contextual TypeScript type. `step.input` retains the parsed public input. Keep I/O in Code and let Workflow schedule Agent calls.
+`input: fn` and `output: fn` mean `{ transform: fn }` at the respective boundary. Use `{ schema, transform }` to select both, or `{ schema }` for validation alone. A Step schema replaces the corresponding Code default. A child still validates its own input and output, and an Agent still validates its result. A transform can be asynchronous. Keep I/O in Code.
 
-If Code returns a number, a short Step receives the number, while a full Step receives `{ data: number }`. At a join the transform receives the union of reachable results. A Step schema can validate dynamic input. Its parsed value must fit the target, and an output schema must accept the target's result. Compiler checks the first connection against the selected entry and adapter. Kernel validates actual data and routes during execution.
+A child starts with its own input and empty history of local values. Its caller sees only the validated return. Calls share the Run ID, pinned build, working directory, Store, model settings and file receipts. Recursion and cross-Loom calls are unsupported.
 
-The optional `input.transform(value, step)` and `output.transform(value, step)` callbacks receive a readonly view: `step.name`, `step.previous?.name`, `step.input` and `step.steps`. Unexecuted positions have no result. Callbacks can be asynchronous; they adapt data and do not receive Kernel tools. The optional schema at each boundary is declared alongside its transform.
+Transforms receive `(value, step)`. The readonly view contains `step.name`, `step.previous?.name`, `step.input`, `step.steps` and `step.loop`. `step.input` is the current Workflow's parsed input. `step.steps` exposes previous business values by local name; skipped nodes are absent. At a join the incoming value is a union of reachable values.
 
 ### Workflow questions
 
 Use a dedicated question Step for a decision the Workflow must wait for, even if the service restarts. This `0.8` example asks for a name, then uses the validated name to phrase a confirmation:
 
 ```ts
-import { workflow } from "@intloom/loom-sdk";
+import { ask, loomInputSchema, workflow } from "@intloom/loom-sdk";
 import { z } from "@intloom/loom-sdk/zod";
 
-export default workflow()
-  .step("name", {
-    ask: {
+export default workflow({ inputSchema: loomInputSchema, outputSchema: z.boolean() })
+  .step("name", ask({
       mode: "text",
       question: "Which name should appear on the report?",
       schema: z.string().trim().min(1),
       allowDefer: true,
-    },
-  })
-  .step("approve", {
-    ask: (step) => ({
+  }))
+  .step("approve", ask(step => ({
       mode: "confirm",
-      question: `Use ${step.steps.name?.data.value} on the report?`,
-    }),
-    output: { transform: (answer) => ({ data: answer.value }) },
-  })
+      question: `Use ${step.steps.name?.value} on the report?`,
+  })), { output: answer => answer.value })
   .build();
 ```
 
 Static `ask` definitions accept Zod or JSON Schema. Kernel can load the original static validator from the pinned build. A synchronous or asynchronous question factory receives the Step view and must return a serializable question. Use JSON Schema or omit the schema there. A factory cannot return a Zod validator that closes over live values.
 
-The default Step result is `{ data: answer }`. An accepted answer has `{ status: "answered", value }` or, with `allowSkip: true`, `{ status: "skipped" }`. Deferral keeps the same question open. Use `output.transform(answer, step)` and `next` to adapt or route the decision. An `ask` Step has no component input, model settings or separate output schema.
+The Step receives the answer directly: `{ status: "answered", value }` or, with `allowSkip: true`, `{ status: "skipped" }`. Deferral keeps the same question open. An `ask` Step permits `label`, an output transform and `route`. Declare validation on the question itself.
 
 Kernel persists the question before releasing the execution process. A rejected answer keeps the question pending. Kernel stores an accepted answer before acknowledging it and continuing. If continuation fails, resume the Run using the saved answer. A Step advances only when its result and next position commit together.
 
 ### Result and control
 
-You can export an unfinished `workflow().step(...)` builder and append more Steps before `.build()`. A transform must work for every possible target selected by `exec`. In an explicit output transform, return a Step result or `undefined` for an empty result. Code can return no value; an Agent's parsed result must be JSON.
+Every successful data node returns JSON. Use explicit `null` when there is no payload. An empty return, `undefined` or `Promise<void>` is invalid. Fields named `data`, `error` or `next` pass through unchanged. Model an expected rejection with a domain union and throw an exception for a technical failure.
 
-Step results contain optional `next` and at most one of `data` or `error`. Without an output transform, the selected Code or Agent result becomes `{ data: value }` (or an empty Step result for `void`). Do not put Workflow control into every `fn`.
+Omitting `route` continues in order. Otherwise select exactly one destination after the output mapping:
 
-- Omitted `next` or `next: undefined` continues in declaration order. Business fields such as `data` and `error` must contain JSON values when present. The last position naturally ends the Workflow.
-- A normal `next` identifier selects an entry in the Step's static forward mapping, e.g. `next: { deliver: "save" }` on the Step and `{ next: "deliver", data: value }` from its output transform.
-- `[END_WORKFLOW]` ends the current Workflow, directly or as a mapping target.
-- Unknown identifiers are errors. Backward jumps and `next: null` are not supported.
-- Author Step names cannot begin or end with `_`.
+- `route: "save"` selects a later sibling.
+- `route: { by: "kind", cases: { ready: "save", needs_review: "explain" } }` narrows a discriminated union. Keys may be nonempty business strings, including underscores. Boolean and numeric fields use string keys.
+- `route: { select: value => value > 0 ? "some" : "none", cases: { some: "save", none: "explain" } }` keeps the full value type. `select(value, step)` is synchronous.
+- `[END_WORKFLOW]` returns the current value to the caller, even from nested loops. `[BREAK]` and `[CONTINUE]` control the nearest loop inside this Workflow.
 
-At completion, the Workflow records the terminal Step's `{ data }`, `{ error }` or no value. Kernel exposes the selected business value directly to clients in `RunOutcome.value`. An explicit `data: null` remains a business value. In the planned nested form, a Workflow would return to its parent Step without ending the whole RUN.
+Declare all possible cases. Unknown keys fail the Step. Backward jumps and jumps across scopes are invalid. `.build()` checks the types of all normal exits. At the entry, the validated terminal value becomes `RunOutcome.value`.
 
-A returned `error` branch can be routed as business data. Throwing or cancellation is a different execution outcome; do not turn a technical failure into a business rejection.
+Run `intloom dev inspect [DIR] [--entry ID] [--json]` to check the source and preview schemas, nodes, routes, model purposes and tools. `documents.review.check` identifies an Agent for `--step-effort`. Runtime paths include indexes, such as `documents[16].review.check`.
 
 ### Sequential loops
 
@@ -331,7 +331,7 @@ import { code, workflow } from "@intloom/loom-sdk";
 import { z } from "@intloom/loom-sdk/zod";
 
 const length = code({ fn: (s: string) => s.length });
-export default workflow(z.array(z.string()))
+export default workflow({ inputSchema: z.array(z.string()), outputSchema: z.number() })
   .forEach("rows", flow => flow.step("measure", length), {
     label: "Rows",
     initial: 0,
@@ -340,10 +340,10 @@ export default workflow(z.array(z.string()))
   .build();
 ```
 
-A Workflow can contain one sequential loop group. Its body can use Code, Agent and `ask` Steps. The first Step receives the item or state. `step.loop.input` keeps that original value throughout the round; `step.input` remains the public input. `step.loop.index` starts at zero. Within the loop, `step.steps` exposes earlier outer results and results committed in this round. After the group, use its name to read the aggregate. Nested or chained loops, parallel Steps, backward jumps, jumps across the group boundary, sub-Workflows and cross-Loom calls are unsupported.
+Sequential groups can be chained or nested. Return a nonempty body builder. Its first node receives the item or state. `step.loop.input` keeps that original value; `step.loop.index` starts at zero. The body sees earlier outer results and results from the current round. Outside the group, use its name to read the aggregate.
 
-`forEach` exposes `step.loop.total`. By default it collects the final business value of each round in order. `void` skips an item, `null` is retained, and a terminal business `error` ends the Workflow with that error. An optional `map` runs before collection or `reduce`. Supply `initial` and `reduce` together. An empty input returns `[]` or `initial`. `[CONTINUE]` skips the rest of the round, `[BREAK]` exits the group, and either can still deliver a value. `[END_WORKFLOW]` finishes the entire Workflow with the current result.
+`forEach` exposes `step.loop.total`. It collects final values in order, including `null`. `[CONTINUE]` skips aggregation for that item. `[BREAK]` aggregates the current value then exits. An optional `map` runs before collection or `reduce`. Supply `initial` and `reduce` together. An empty input returns `[]` or `initial`.
 
 `repeat` passes each final state into the next round. Keep the initial and resulting state types compatible. `until(state)` runs before the total round limit `max` (available as `step.loop.max`). `[CONTINUE]` consumes a round and checks `until`; `[BREAK]` exits immediately with the state. At the limit, `onLimit` can name a later Step to receive that state. Omitting it makes exhaustion a terminal failure. Resume preserves the count. Keep `map`, `reduce` and `until` pure and synchronous.
 
-Resume uses the original Run ID, entry, pinned build, working directory and committed inputs. A successful recorded EXE resumes at output conversion. After a Step commit, execution continues at the next position. A failed `map`, `reduce` or `until` retries the end of that round without repeating the body. Effects performed before a result was durably recorded can repeat; use idempotent writes or business keys.
+Resume uses the original Run ID, entry, pinned build, working directory and committed inputs. A recorded successful EXE or child return can be reused after a mapping or routing failure. A committed Map is skipped. A failed loop `map`, `reduce` or `until` retries the end of that round without repeating the body. Effects performed before a result was recorded can repeat; use idempotent writes or business keys.

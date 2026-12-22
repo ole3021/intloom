@@ -18,11 +18,12 @@ export function runOutcome(run: RunRecord): RunOutcome | undefined {
   if (!result) return;
   const { runId, execution, files, outputs } = result;
   let value = result.value;
-  // Agent and terminal Step records wrap the author's value exactly once.
-  if (run.entryKind !== "code" && value !== null && typeof value === "object") {
+  if (
+    run.entryKind === "agent" &&
+    value !== null &&
+    typeof value === "object"
+  ) {
     if ("data" in value) value = value.data;
-    else if (run.entryKind === "workflow" && "error" in value)
-      value = value.error;
   }
   return {
     runId,

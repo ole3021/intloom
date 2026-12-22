@@ -193,6 +193,7 @@ test("installed command CLI lifecycle", async (t) => {
       const commands = [
         "init",
         "dev init",
+        "dev inspect",
         "dev build",
         "project init",
         "project add",
@@ -243,7 +244,7 @@ test("installed command CLI lifecycle", async (t) => {
       assert.equal(help.stdout, raw(["help"]).stdout);
       assert.equal(help.stdout, raw([]).stdout);
       assert.doesNotMatch(help.stdout, /intloom dev/);
-      assert.match(help.stdout, /dev init +dev build/);
+      assert.match(help.stdout, /dev init +dev inspect +dev build/);
       assert.ok(help.stdout.trim().split("\n").length < 24);
       assert.equal(
         raw(["--version"]).stdout.trim(),

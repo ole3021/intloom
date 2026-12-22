@@ -23,7 +23,7 @@ entries:
   writeFileSync(
     join(dir, "main.ts"),
     `
-import { code, entry, workflow } from "@intloom/loom-sdk";
+import { ask, code, entry, workflow, loomInputSchema } from "@intloom/loom-sdk";
 import { z } from "@intloom/loom-sdk/zod";
 
 export const save = entry({
@@ -42,12 +42,12 @@ export const read = code({async fn(_,c) {
   if(value!==undefined) await c.storage.set("record",value);
   return [c.entryId,value??null,${revision}];
 }});
-export const approve = workflow()
-  .step("review",{ask:{mode:"text",question:"Initials?",schema:z.string().min(2).toUpperCase()},
-    output:{transform:answer=>({data:answer.value})}})
-  .step("finish",{exec:code({fn(input:{data:string},c){
-    return [c.entryId,input.data,${revision}];
-  }})}).build();
+export const approve = workflow({inputSchema:loomInputSchema,outputSchema:z.tuple([z.string(),z.string(),z.number()])})
+  .step("review",ask({mode:"text",question:"Initials?",schema:z.string().min(2).toUpperCase()}),
+    {output:answer=>answer.value})
+  .step("finish",code({fn(input:string,c){
+    return [c.entryId,input,${revision}] as const;
+  }})).build();
 `,
   );
   writeFileSync(

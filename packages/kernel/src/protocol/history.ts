@@ -3,6 +3,7 @@ import {
   askSubmissionSchema,
   definitionKindSchema,
   loomManifestSchema,
+  stepPathSchema,
 } from "@intloom/loom-sdk/framework";
 import { recordedPackageSchema } from "../installations/contracts.ts";
 import { z } from "zod";
@@ -63,6 +64,7 @@ export const execution = z.strictObject({
   completion: completeExeSchema.extend({ completedAt: text }).optional(),
 });
 const link = {
+  stepPath: stepPathSchema.optional(),
   loop: loopPositionSchema.optional(),
   historyId: position,
   runId: id,

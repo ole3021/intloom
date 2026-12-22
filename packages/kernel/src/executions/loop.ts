@@ -1,13 +1,15 @@
-import type {
-  JsonValue,
-  WorkflowDefinition,
-  WorkflowStepResult,
+import {
+  formatStepPath,
+  stepSegment,
+  type JsonValue,
+  type StepPath,
+  type WorkflowLoop,
 } from "@intloom/loom-sdk/framework";
 import { LoomError } from "../errors.ts";
-import {
-  loopPosition,
-  type LoopCommit,
-  type WorkflowProgress,
+import type {
+  LoopPosition,
+  WorkflowCommit,
+  WorkflowProgress,
 } from "../runs/contracts.ts";
 import { observeBoundary } from "./boundary.ts";
 import { validateData } from "./call.ts";
@@ -21,122 +23,82 @@ export function freezeView<T>(value: T): T {
   return value;
 }
 
-export function business(result: WorkflowStepResult | undefined): JsonValue {
-  if (!result) throw new Error("Missing previous Step result");
-  if (result.error !== undefined)
-    throw new LoomError(
-      "validation",
-      "Handle the Step error with an explicit input transform or route",
-    );
-  return result.data ?? null;
-}
-
-function source(progress: WorkflowProgress, previous?: string) {
-  if (previous) return business(progress.steps[previous]);
-  return progress.firstInput === undefined
-    ? progress.input
-    : progress.firstInput;
-}
-
-export function iteration(progress: WorkflowProgress) {
-  const position = progress.loop;
-  if (!position) return;
-  const { index, total, max, aggregate } = position;
-  if (total !== undefined)
-    return {
-      index,
-      total,
-      input: (source(progress, position.source) as JsonValue[])[index],
-    };
-  return {
-    index,
-    max,
-    input: index === 0 ? source(progress, position.source) : aggregate,
-  };
-}
-
-type Transition = {
-  next: string | null;
-  result?: WorkflowStepResult;
-  loop: LoopCommit;
+type Iteration = Extract<WorkflowCommit, { kind: "iterate" }>;
+type Finish = {
+  kind: "value";
+  value: JsonValue;
+  finished: LoopPosition;
+  target?: string;
+  exhausted?: true;
 };
 
-// A group is scheduled once on entry and once after each committed body.
 export async function advanceLoop(
-  loop: NonNullable<WorkflowDefinition["loop"]>,
-  steps: WorkflowDefinition["steps"],
+  loop: WorkflowLoop,
+  path: StepPath,
+  input: JsonValue,
   progress: WorkflowProgress,
-  collected: JsonValue[],
+  collected: Map<string, JsonValue[]>,
   peer: Peer,
-): Promise<Transition> {
-  const first = steps[loop.start]?.name;
+): Promise<Iteration | Finish> {
+  const first = loop.steps[0];
   if (!first) throw new Error("Missing loop body");
-  const after = steps[loop.start + loop.size]?.name ?? null;
-  const position = progress.loop;
-  if (!position) {
-    const input = source(progress, progress.previous);
-    if (loop.kind === "forEach" && !Array.isArray(input))
-      throw new LoomError(
-        "validation",
-        `Loop '${loop.name}' requires an array`,
-      );
-    if (loop.kind === "forEach" && Array.isArray(input) && !input.length)
-      return {
-        next: after,
-        result: { data: loop.initial === undefined ? [] : loop.initial },
-        loop: {
-          finished: {
-            name: loop.name,
-            ...(loop.label && { label: loop.label }),
-            finished: true,
-            index: 0,
-            completed: 0,
-            total: 0,
-          },
-        },
-      };
+  const start = stepSegment(first);
+  function iterate(
+    position: LoopPosition,
+    aggregate?: JsonValue,
+    item?: JsonValue,
+  ): Iteration {
     return {
-      next: first,
-      loop: {
-        position: {
-          name: loop.name,
-          ...(loop.label && { label: loop.label }),
-          index: 0,
-          completed: 0,
-          ...(progress.previous && { source: progress.previous }),
-          members: steps
-            .slice(loop.start, loop.start + loop.size)
-            .map((node) => node.name),
-          ...(loop.kind === "repeat"
-            ? { max: loop.max }
-            : {
-                total: (input as JsonValue[]).length,
-                ...(loop.initial !== undefined && { aggregate: loop.initial }),
-              }),
-        },
-      },
+      kind: "iterate",
+      position,
+      nextPath: [
+        ...path.slice(0, -1),
+        { kind: "loop", name: loop.name, index: position.index },
+        start,
+      ],
+      ...(aggregate !== undefined && { aggregate }),
+      ...(item !== undefined && { item }),
     };
   }
-  const result = progress.previous && progress.steps[progress.previous];
-  if (!result) throw new Error("Missing loop body result");
-  const stop = result.next === "[BREAK]";
+
+  const frame = progress.stack[path.length - 1];
+  if (!frame) {
+    const initial = {
+      name: loop.name,
+      ...(loop.label && { label: loop.label }),
+      index: 0,
+      completed: 0,
+    };
+    if (loop.kind === "repeat") return iterate({ ...initial, max: loop.max });
+    if (!Array.isArray(input))
+      throw new LoomError(
+        "validation",
+        `Loop '${formatStepPath(path)}' requires an array`,
+      );
+    const position = { ...initial, total: input.length };
+    if (!input.length)
+      return {
+        kind: "value",
+        value: loop.initial === undefined ? [] : loop.initial,
+        finished: { ...position, finished: true },
+      };
+    return iterate(position, loop.initial);
+  }
+  if (frame.kind !== "loop" || !frame.previous)
+    throw new Error("Missing loop body result");
+  const state = frame.steps[frame.previous];
+  if (state === undefined) throw new Error("Missing committed loop value");
+  const { position } = frame;
   const completed = position.completed + 1;
-  const finished = {
-    ...loopPosition(position),
-    completed,
-    finished: true as const,
-  };
-  if (result.error !== undefined)
-    return { next: null, result, loop: { finished } };
-  const nextPosition = { ...position, index: completed, completed };
+  const finished = { ...position, completed, finished: true as const };
+  const next = { ...position, index: completed, completed };
+  const stop = progress.control === "[BREAK]";
   if (loop.kind === "repeat") {
-    const state = result.data;
-    if (state === undefined)
-      throw new LoomError("validation", `Loop '${loop.name}' requires a state`);
+    const { until } = loop;
     if (
       stop ||
       (await observeBoundary(peer, "loop.until", () => {
-        const done = loop.until(freezeView(state) as never);
+        const done = until(freezeView(state) as never);
         if (typeof done !== "boolean")
           throw new LoomError(
             "validation",
@@ -145,23 +107,22 @@ export async function advanceLoop(
         return done;
       }))
     )
-      return { next: after, result: { data: state }, loop: { finished } };
+      return { kind: "value", value: state, finished };
     if (completed >= loop.max)
       return {
-        next: loop.onLimit ?? null,
-        result: { data: state },
-        loop: loop.onLimit ? { finished } : { finished, exhausted: true },
+        kind: "value",
+        value: state,
+        finished,
+        ...(loop.onLimit ? { target: loop.onLimit } : { exhausted: true }),
       };
-    return {
-      next: first,
-      loop: { position: { ...nextPosition, aggregate: state } },
-    };
+    return iterate(next, state);
   }
+
   const { map, reduce } = loop;
-  let aggregate = position.aggregate;
+  let aggregate = frame.aggregate;
   let item: JsonValue | undefined;
-  if (result.data !== undefined) {
-    const value = freezeView(result.data);
+  if (progress.control !== "[CONTINUE]") {
+    const value = freezeView(state);
     const mapped = map
       ? await observeBoundary(peer, "loop.map", () => {
           const output = map(value as never);
@@ -175,26 +136,18 @@ export async function advanceLoop(
         validateData(output, "output");
         return output;
       });
-    else {
-      item = mapped;
-      collected.push(mapped);
-    }
+    else item = mapped;
   }
-  const appended = item === undefined ? {} : { item };
-  if (stop || completed === position.total)
-    return {
-      next: after,
-      result: { data: aggregate === undefined ? collected : aggregate },
-      loop: { ...appended, finished },
-    };
-  return {
-    next: first,
-    loop: {
-      ...appended,
-      position: {
-        ...nextPosition,
-        ...(aggregate !== undefined && { aggregate }),
-      },
-    },
-  };
+  const key = formatStepPath(path);
+  if (item !== undefined) {
+    const list = collected.get(key) ?? [];
+    list.push(item);
+    collected.set(key, list);
+  }
+  if (!stop && completed !== position.total)
+    return iterate(next, aggregate, item);
+  const value =
+    aggregate === undefined ? (collected.get(key) ?? []) : aggregate;
+  collected.delete(key);
+  return { kind: "value", value, finished };
 }

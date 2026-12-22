@@ -16,7 +16,7 @@ test("continuing a failed Agent Step links both attempts and preserves the compl
   const replies = ["not JSON", '{"text":"new draft"}'];
   const { dataDir, kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow", steps:[{name:"draft",
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.strictObject({text:z.string()}), steps:[{name:"draft",
       input:{transform:()=>"source"},
       exec:{kind:"agent",instructions:"draft",resultRetries:0,resultSchema:z.object({text:z.string()})}
     }]};`,
@@ -121,7 +121,7 @@ test("Step failure before and after invocation records only the EXE that actuall
     await t.test(boundary, async (t) => {
       const { kernel, start } = await runtimeFixture(t, {
         entryKind: "workflow",
-        source: `export default {kind:"workflow",steps:[{name:"draft",exec:{kind: "code", fn:()=>"draft"},
+        source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:"draft",exec:{kind: "code", fn:()=>"draft"},
           ${boundary}:{transform:()=>{throw new Error("stop in ${boundary} transform")}}
         }]};`,
       });
@@ -170,7 +170,7 @@ test("History provides complete summaries with Step and EXE links and historical
 }, async (t) => {
   const { kernel, dataDir, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[{name:"review",exec:{kind: "code", async fn(_,ctx){
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:"review",exec:{kind: "code", async fn(_,ctx){
       const answer = await ctx.user.ask({mode:"text",question:"private question"});
       if(answer.value === "private answer") throw new Error("private diagnostic");
       return answer.value;
@@ -261,9 +261,9 @@ test("History provides complete summaries with Step and EXE links and historical
 test("interruption between committed and unstarted Steps resumes from the checkpoint", async (t) => {
   const { kernel, dataDir, root, workspace, loom } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[
       {name:"prepare",exec:{kind: "code", fn:()=>{throw new Error("must not repeat")}}},
-      {name:"draft",exec:{kind: "code", fn:input=>input.data}}
+      {name:"draft",exec:{kind: "code", fn:input=>input}}
     ]};`,
   });
   await kernel.stop();
@@ -293,7 +293,13 @@ test("interruption between committed and unstarted Steps resumes from the checkp
       runs.update(
         runId,
         { type: "phase", data: { phase: "running" } },
-        { prepared: { input: {}, next: "prepare" } },
+        {
+          prepared: {
+            input: {},
+            next: "prepare",
+            stepPath: [{ kind: "step", name: "prepare" }],
+          },
+        },
       );
       runs.update(runId, {
         type: "step",
@@ -307,7 +313,13 @@ test("interruption between committed and unstarted Steps resumes from the checkp
           type: "step",
           data: { name: "prepare", action: "committed", next: "draft" },
         },
-        { stepValue: { data: "kept" } },
+        {
+          commit: {
+            kind: "value",
+            value: "kept",
+            nextPath: [{ kind: "step", name: "draft" }],
+          },
+        },
       );
     }
     db.prepare(
@@ -335,7 +347,7 @@ test("interruption between committed and unstarted Steps resumes from the checkp
         "running",
       );
       await reopened.resumeRun(runId, { processesStopped: true });
-      assert.deepEqual((await reopened.waitRun(runId)).value, { data: "kept" });
+      assert.equal((await reopened.waitRun(runId)).value, "kept");
       const entries = await reader.listHistory(runId);
       const [prepare, draft] = entries.filter(
         (entry) => entry.type === "step" && entry.action === "started",
@@ -373,7 +385,7 @@ test("interruption between committed and unstarted Steps resumes from the checkp
 test("accepting continuation creates no attempt if the next Step never starts", async (t) => {
   const { kernel, dataDir, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[{name:"draft",exec:{kind: "code", fn:()=>{throw new Error("first failure")}}}]};`,
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(),steps:[{name:"draft",exec:{kind: "code", fn:()=>{throw new Error("first failure")}}}]};`,
   });
   const { runId } = await start();
   assert.equal((await kernel.waitRun(runId)).execution.status, "failed");
@@ -404,8 +416,8 @@ test("accepting continuation creates no attempt if the next Step never starts", 
 test("a rejected History append rolls back the EXE, its events and the Run update", async (t) => {
   const { kernel, dataDir, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[{name:"wait",
-      exec:{kind: "code", async fn(_,ctx){await ctx.user.ask({question:"Wait?",mode:"confirm"})}}
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(),steps:[{name:"wait",
+      exec:{kind: "code", async fn(_,ctx){await ctx.user.ask({question:"Wait?",mode:"confirm"});return null}}
     }]};`,
   });
   const { runId } = await start();

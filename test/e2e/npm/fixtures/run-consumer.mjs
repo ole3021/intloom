@@ -283,7 +283,7 @@ try {
     "recheck",
     "save",
   ];
-  assert.deepEqual(run.workflow.steps.revise.data, draft);
+  assert.deepEqual(run.workflow.steps.revise, draft);
   assert.deepEqual(
     executions.map(({ kind }) => kind),
     ["code", "agent", "agent", "agent", "agent", "agent", "code"],

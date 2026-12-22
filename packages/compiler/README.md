@@ -2,9 +2,9 @@
 
 ## Check and build
 
-`check(projectDir)` and `build(projectDir)` share one preparation pipeline. Pass a nonempty directory path, using `"."` for the current directory. A missing, non-string, empty or NUL-containing path returns `INVALID_PROJECT_DIR`. An options object as the second argument returns `UNSUPPORTED_OPTIONS`. The [authoring guide](../../docs/loom-authoring/references/authoring.md#4-check-and-build) covers the CLI.
+`check(projectDir)`, `inspect(projectDir)` and `build(projectDir)` share one preparation pipeline. Pass a nonempty directory path, using `"."` for the current directory. A missing, non-string, empty or NUL-containing path returns `INVALID_PROJECT_DIR`. An options object as the second argument returns `UNSUPPORTED_OPTIONS`. The [authoring guide](../../docs/loom-authoring/references/authoring.md#4-check-and-build) covers the CLI.
 
-`check` returns `{ passed: true }`. `build` returns `{ built: true, outputDir, loomJson }`. The absolute `outputDir` preserves the caller's path, including links to the project. Internally the compiler uses the real project root. `loomJson` contains the emitted manifest. Success can include nonempty `warnings` for cleanup failures.
+`check` returns `{ passed: true }`. `inspect` returns `{ passed: true, loomJson }`. `build` returns `{ built: true, outputDir, loomJson }`. The absolute `outputDir` preserves the caller's path, including links to the project. Internally the compiler uses the real project root. `loomJson` contains the emitted manifest. Success can include nonempty `warnings` for cleanup failures.
 
 On failure the flag is `false` and `issues` is nonempty. Issues have a code and message, with a project-relative file, field path, one-based line and column and repair suggestion when known. `src/contracts.ts` defines the result types. Presentation and exit status belong to CLI.
 
@@ -12,7 +12,7 @@ On failure the flag is `false` and `issues` is nonempty. Issues have a code and 
 
 `packageNameIssue` is shared by project reading and CLI initialization. Both reject Node built-ins and reserved npm names. `src/typescript/program.ts` reserves the project-root `package.json` and `loom.json` for generated metadata. `src/typescript/declarations.ts` accepts references to delivered JSON data and preserves errors from the strict NodeNext consumer. `src/components/inspect.ts` checks input hints against the projected public schema, including definitions whose TypeScript types were erased.
 
-`src/prepare.ts` owns the temporary directory. Each stage consumes the preceding stage's result. `check` goes through final verification without writing `dist/`. Neither operation calls business callbacks.
+`src/prepare.ts` owns the temporary directory. Each stage consumes the preceding stage's result. `check` and `inspect` go through final verification without writing `dist/`. Preparation loads modules without invoking business callbacks.
 
 | Stage | Responsibility |
 | --- | --- |
@@ -25,9 +25,9 @@ On failure the flag is `false` and `issues` is nonempty. Issues have a code and 
 
 `checkPackageForInit` uses the same package reader to check an existing source package and its SDK dependency before the CLI creates files.
 
-Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact format `4`. A single `entry` becomes `entries.main`. For each operation, `entries[ID]` contains the entry reference, `definition`, `output`, optional adapters and tools. The static definition includes labels, routes, the optional loop descriptor and required model purposes. Executable callbacks stay in the modules.
+Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes [artifact format 4](../../docs/reference/artifact.md). A single `entry` becomes `entries.main`. The SDK emits `definition.steps` as a recursive tree. Check `definition.result.schema` for Workflow results and `output` for declared file checks. Executable callbacks stay in the modules.
 
-For `entries`, check each input and adapter independently. Both inspection passes cover every declared operation, including its Steps and tools. The package shares resources, Skills and a single file inventory. `src/output/manifest.ts` selects `./intloom-entries.js` as the generated root with matching declarations. Only declared IDs are exported. A single `entry` keeps its original module exports.
+For `entries`, check each input and adapter independently. Both inspection passes cover every declared operation. A Workflow supplies both schemas and rejects entry adapters. Use the SDK's `walkWorkflow` to find Agents inside loops and child calls. Model and tool references use static paths. The package shares resources, Skills and a single file inventory. `src/output/manifest.ts` selects `./intloom-entries.js` as the generated root with matching declarations. Only declared IDs are exported. A single `entry` keeps its original module exports.
 
 `src/typescript/file-operations.ts` inspects emitted modules for direct `fs.write`, `fs.mkdir` and `fs.remove` calls. It records known relative paths and stable directory prefixes as optional `fileOperations` in `loom.json`. `test/artifact.test.ts` checks deterministic ordering and dynamic inputs. Kernel owns path confirmation and write behavior.
 

@@ -166,7 +166,14 @@ test("the framework archives run format 4 standalone and installed project Looms
     [
       "--input-type=module",
       "--eval",
-      `import assert from "node:assert/strict";import * as sdk from "@intloom/loom-sdk";import {readDefinition} from "@intloom/loom-sdk/framework";assert.deepEqual(Object.keys(sdk).sort(),["agent","code","entry","migration","outcome","readLoomOutcome","workflow"]);assert.equal(readDefinition({main:sdk.code({fn(){}})},"main").kind,"code");`,
+      `import assert from "node:assert/strict";
+       import * as sdk from "@intloom/loom-sdk";
+       import {readDefinition} from "@intloom/loom-sdk/framework";
+       assert.deepEqual(Object.keys(sdk).sort(), [
+         "agent","ask","code","entry","formatStepPath","loomInputSchema",
+         "migration","outcome","outcomeSchema","readLoomOutcome","workflow"
+       ]);
+       assert.equal(readDefinition({main:sdk.code({fn(){}})},"main").kind,"code");`,
     ],
     authorOptions,
   );
@@ -397,6 +404,11 @@ test("the framework archives run format 4 standalone and installed project Looms
       assert.deepEqual(manifest.permissions, ["input.read", "storage.create"]);
       assert.ok(files.includes("skills/meeting-minutes/SKILL.md"));
       const { requiredModels, steps } = manifest.entries.main.definition;
+      assert.equal(
+        manifest.entries.main.definition.result.schema.type,
+        "object",
+      );
+      assert.equal(steps.at(-1).kind, "map");
       assert.deepEqual(requiredModels, ["reasoning", "default"]);
       assert.deepEqual(
         steps
@@ -518,12 +530,12 @@ test("the framework archives run format 4 standalone and installed project Looms
   writeFileSync(
     join(projectAuthor, "src/main.ts"),
     `
-    import { code, workflow, type CodeContext } from "@intloom/loom-sdk";
+    import { code, workflow, loomInputSchema, type CodeContext } from "@intloom/loom-sdk";
+    import {z} from "@intloom/loom-sdk/zod";
     export const setFor = (context: CodeContext) => context.storage.set;
     export const askFor = (context: CodeContext) => context.user.ask;
-    export const reusable = workflow().step("list", {
-      exec: code({fn: (_, context) => context.fs.list({path:context.workDir})}),
-    });
+    export const reusable = workflow({inputSchema:loomInputSchema,outputSchema:z.number()})
+      .step("list",code({fn: (_, context) => context.fs.list({path:context.workDir})}));
     export type { ProjectInput } from "./adapt.js";
     export default code({ async fn(text: string, context) {
       if (context.mode !== "run") throw new Error("Expected a Run");

@@ -67,7 +67,7 @@ Do not add Kernel, a model framework or a Compiler to a Loom's runtime dependenc
 | `name` | Yes | User-facing display name, not the npm identity |
 | `entry` or `entries` | Exactly one | Select one module export or, in `"0.8"`, a nonempty map of public Code, Agent or Workflow entries |
 | `description` | No | User-facing capability summary |
-| `fromEntryInput` | No | Adapter reference for a bare component export. Omit this when using `entry(...)` |
+| `fromEntryInput` | No | Adapter reference for a bare Code or Agent export only |
 | `agent` | No | Optional conversational Agent definition; runtime availability is covered by the status reference |
 | `usage` | No | `standalone` (default), or `project` to require an enabled [Intloom project](runtime.md#package-discovery-and-dependencies) even when the package is installed globally |
 | `requireWorkDir` | No | Boolean; omission/`false` does not require the user to select a working directory |
@@ -157,7 +157,7 @@ Finish or cancel open Runs using that Store before migration. Resume eligible fa
 
 ## Public input
 
-Use `entry()` to type the public schema, optional adapter and selected Code, Agent or Workflow together. Select that export in `loom.yaml` with `entry` or an item in `entries`. Without a custom schema, callers supply `LoomInput`, with optional `prompt`, `files` and `folders`. A custom schema replaces that structure completely.
+For Code or Agent, `entry()` associates the public schema and optional adapters with the component. Select that export in `loom.yaml` with `entry` or an item in `entries`. Without a custom schema, callers supply `LoomInput`, with optional `prompt`, `files` and `folders`. A custom schema replaces that structure completely.
 
 If Code needs a file or directory, include the path in the public input. The CLI sets `files` with `--file` and `folders` with `--folder`. For Code and Workflow entries, Kernel checks and records separate attachments from `--attach-file` and `--attach-dir` as `inputResources`. They don't populate the public input, and the SDK exposes no attachment list in the execution context.
 
@@ -172,9 +172,9 @@ export default entry({
 });
 ```
 
-The caller submits `z.input<typeof schema>`. Kernel parses it once and awaits the adapter's JSON result. Without an adapter, Code receives the parsed value directly. The Code definition's own `inputSchema` applies to Steps and tools. An Agent expects a string or `{ prompt, instructions? }`, with default prompt handling described in [Agent invocation](components.md#agent). A Workflow passes the adapted value to its first Step and retains the parsed public value as `step.input`. Put the schema on `workflow(schema)` inside `entry({ exec, fromEntryInput })` for inferred Step views. If the schema lives on `entry`, use `workflow<z.output<typeof schema>>()` for the same views.
+The caller submits `z.input<typeof schema>`. Kernel parses it once and awaits the adapter's JSON result. Without an adapter, Code receives the parsed value directly. The Code definition's own `inputSchema` applies to Steps and tools. An Agent expects a string or `{ prompt, instructions? }`, with default prompt handling described in [Agent invocation](components.md#agent). A bare Code or Agent export can use a module-level `inputSchema` and `fromEntryInput: ./src/adapt.ts#adapt` in YAML. Compiler checks the adapter's parameter and awaited result without invoking it.
 
-You can also export a bare component. A bare Code or Agent can use an exported `inputSchema` in the same module, including a re-export. A bare Workflow uses `workflow(schema)`. It may re-export that same schema as `inputSchema` for consumers. In this form, `fromEntryInput: ./src/adapt.ts#adapt` in YAML can select a separate adapter. Compiler rejects conflicting declarations. In both forms, it checks the adapter's parameter and awaited result against the public schema and target without invoking the function. An explicit Step schema can guard a dynamic value at runtime. Test actual data, including any untyped JavaScript, in a Run.
+A [Workflow](components.md#workflow-and-step) declares `workflow({ inputSchema, outputSchema })`. Use `loomInputSchema` explicitly for standard file selection, path resolution and `input.read`. Export a built Workflow directly or use `entry({ exec, inputDescription })`. The entry inherits both schemas. It rejects `inputSchema`, `fromEntryInput` and `toEntryOutput` overrides, including YAML adapters. A bare Workflow module may re-export the identical input schema. The first node and `step.input` receive the parsed input. Adapt it with a Step transform or Map.
 
 Clients use the Loom's public input contract. The planned cross-Loom call would use that same contract. Cross-Loom execution is unavailable; avoid relying on another Loom's internal functions or inventing a private input protocol.
 
@@ -206,7 +206,7 @@ export default entry({
 });
 ```
 
-An inline description infers the submitted shape from `z.input`, including a schema on `workflow(schema)`. With no schema, `InputDescription` describes `LoomInput`. Use `label` and `description` at any node, `fields` for original object keys, and `items` for array elements or a single-element tuple. A field description takes precedence over Zod's `.describe()`. Use `placeholder` for free text or numbers, and `enumLabels` to label some or all existing string choices. Labels never change the values sent to the Loom.
+An inline description infers the submitted shape from `z.input`, including a Workflow's input schema. With no schema, `InputDescription` describes `LoomInput`. Use `label` and `description` at any node, `fields` for original object keys, and `items` for array elements or a single-element tuple. A field description takes precedence over Zod's `.describe()`. Use `placeholder` for free text or numbers, and `enumLabels` to label some or all existing string choices. Labels never change the values sent to the Loom.
 
 `control` can be `text`, `multiline`, `file` or `folder`. Path controls work with a string, a string array or a one-element string tuple. The original schema determines shape, count, defaults and validation. Selecting a path grants no access. A shared hint must work in each union branch containing that field. Clients can use JSON for complex inputs. Build-time hints omit default, prefault and catch values. Object getters can describe recursion. A `z.lazy()` anywhere in the schema, including `z.json()` or a pipe's output, prevents static projection of public input and tool parameters.
 
@@ -255,9 +255,9 @@ The optional `fileOperations` list in `loom.json` describes recognizable relativ
 
 The compiled Loom manifest preserves the declaration version and the package's actual name/version. Its public entry has an explicit package-relative `module`, `export` and `kind` (`code`, `agent` or `workflow`). A custom public `inputSchema` and optional `fromEntryInput` use module/export references. For a wrapped entry, both references point at the entry export. An unwrapped Workflow schema reference additionally selects the entry's `inputSchema` property. Kernel consumes these compiled references directly.
 
-Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact format `4`. A single `entry` becomes `entries.main`. For each operation, `entries[ID]` contains the entry reference, `definition`, `output`, optional adapters and tools. The static definition includes labels, routes, the optional loop descriptor and required model purposes. Executable callbacks stay in the modules.
+Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact format `4`. A single `entry` becomes `entries.main`. For each operation, `entries[ID]` contains the entry reference, `definition`, `output`, optional adapters and tools. A Workflow records both `definition.input.schema` and `definition.result.schema`. `output` describes file checks. Nested calls and loops have their own `steps` arrays. Executable callbacks stay in the modules.
 
-Each `definition` describes the public input, an optional JSON Schema hint, the Steps and routes, and `requiredModels` across branches. Preview reads it without importing business code. The executable schema still validates input. Projection omits default and catch values and skips hints for lazy schemas. Tool inputs require an object projection, so keep them free of lazy schemas.
+`requiredModels` covers all branches and child calls. A client can read the compiled definition without loading modules. Source inspection imports modules during preparation. Code and Agent input hints omit defaults and catch values and may be absent for lazy schemas. Tool parameters must project to an object. Workflow contracts require a static projection.
 
 Agent positions record their model purpose and any reasoning effort suggestion from the Agent or Step.
 
@@ -265,7 +265,7 @@ Agent positions record their model purpose and any reasoning effort suggestion f
 
 Keep `.npmignore`, `.gitignore`, empty directories and files npm excludes from archives out of resources and Skill trees. A nested ignore rule can silently drop other files. Both author commands reject these resources. Before distribution, compare the actual tarball with the inventory plus `loom.json` and test a separate installation.
 
-The optional compiled `tools` metadata contains model-facing parameter projections for the Agent `entry` or individual named Workflow `steps`. The Compiler supplies an empty object schema with no additional properties for a tool without an input schema. This does not modify the underlying Code definition or serialize its executable Zod schema.
+The optional compiled `tools` metadata contains model-facing parameter projections for the Agent `entry` or `steps` keyed by static call path, such as `documents.review.check`. The Compiler supplies an empty object schema with no additional properties for a tool without an input schema. This does not modify the underlying Code definition or serialize its executable Zod schema.
 
 Omit absent `inputSchema` and conversational `agent` references rather than writing `null` or placeholder modules. Omitted public input still means the SDK's default `LoomInput`. Normalize `usage` to `standalone`, `requireWorkDir` to `false` and absent resource/Skill collections to empty arrays in output. Files written by a Workflow are runtime facts, not compiled paths in `output`.
 

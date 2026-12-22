@@ -3,6 +3,7 @@ import {
   code,
   entry,
   outcome,
+  outcomeSchema,
   readLoomOutcome,
   workflow,
 } from "../dist/index.js";
@@ -23,7 +24,9 @@ import {
   loomInputSchema,
   loomManifestSchema,
   skillMetadataSchema,
-  workflowStepResultSchema,
+  formatStepPath,
+  walkWorkflow,
+  workflowNodeAt,
   TextEncodingError,
 } from "../dist/framework.js";
 import { agentDefinitionSchema } from "../dist/exec/agent.js";
@@ -395,41 +398,195 @@ test("Workflow declarations preserve functions and validate control graphs witho
   };
   const input = { transform };
   const first = { name: "first", exec, input };
-  const flow = workflow()
-    .step(first.name, first)
-    .step("branch", {
-      exec,
+  const start = workflow({
+    inputSchema: loomInputSchema,
+    outputSchema: z.null(),
+  });
+  const flow = start
+    .step(first.name, exec, { input: transform })
+    .step("branch", exec, {
       input,
-      next: { accept: "finish", stop: "[END_WORKFLOW]" },
+      route: {
+        select: transform,
+        cases: { accept: "finish", stop: "[END_WORKFLOW]" },
+      },
     })
-    .step("finish", { exec, input, output: { transform } })
+    .step("finish", exec, { input, output: transform })
     .build();
   assert.equal(flow.steps[0].input.transform, transform);
   assert.equal(flow.steps[2].output.transform, transform);
   assert.equal(workflowDefinitionSchema.safeParse(flow).success, true);
   for (const step of [
     first,
-    { name: "first", exec, next: { retry: "first" } },
-    { name: "missing", exec, next: { go: "absent" } },
+    { name: "retry", exec, route: "first" },
+    { name: "missing", exec, route: { by: "status", cases: { go: "absent" } } },
+    { name: "empty", exec, route: { select: transform, cases: {} } },
+    { name: "control", exec, route: "[BREAK]" },
     { name: "fallback", exec, next: null },
     { name: "legacy", exec, when: () => true },
     { name: "_reserved_", exec },
     { name: "async", exec, input: async () => "x" },
   ])
     assert.equal(
-      workflowDefinitionSchema.safeParse(
-        workflow().step(first.name, first).step(step.name, step).build(),
-      ).success,
+      workflowDefinitionSchema.safeParse({ ...flow, steps: [first, step] })
+        .success,
       false,
     );
-  assert.equal(
-    workflowStepResultSchema.safeParse({ data: 0, error: false }).success,
-    false,
+  for (const name of ["X.y", "a/b", "a_b", "a-b", "a[b]", "17a", "a b", "审核"])
+    assert.equal(
+      workflowDefinitionSchema.safeParse(start.step(name, exec).build())
+        .success,
+      false,
+      name,
+    );
+});
+
+test("Workflow schemas describe JSON without implicit changes or executable checks", () => {
+  const unexpected = () => assert.fail("must not call author logic");
+  let fieldReads = 0;
+  const build = (inputSchema, outputSchema) =>
+    workflow({ inputSchema, outputSchema }).map("echo", unexpected).build();
+  for (const schema of [
+    loomInputSchema,
+    z.null(),
+    z.literal("approved"),
+    z.int().min(0),
+    z.boolean(),
+    z.string().min(1).max(20),
+    z.array(z.string().length(2)).min(1),
+    z.record(z.string(), z.array(z.number())),
+    z.tuple([z.enum(["a", "b"]), z.string().regex(/\S/)]),
+    z.union([
+      z.strictObject({ foo: z.string().nullable().optional() }),
+      z.null(),
+    ]),
+    outcomeSchema(),
+    outcomeSchema(z.strictObject({ saved: z.boolean() })),
+  ])
+    assert.ok(
+      readDefinition({ main: build(schema, schema) }, "main").ok,
+      schema.type,
+    );
+  for (const schema of [
+    undefined,
+    z.void(),
+    z.undefined(),
+    z.any(),
+    z.unknown(),
+    z.json(),
+    z.object({}),
+    z.string().optional(),
+    z.array(z.string().optional()),
+    z.literal(undefined),
+    z.coerce.number(),
+    z.string().default(unexpected),
+    z.string().catch(unexpected),
+    z.string().pipe(z.string()),
+    z.preprocess(unexpected, z.string()),
+    z.lazy(unexpected),
+    z.string().trim(),
+    z.string().toUpperCase(),
+    z.string().regex(/a/i),
+    z.string().min(1, { when: unexpected }),
+    z.number().max(5, { when: unexpected }),
+    z.strictObject({
+      get name() {
+        fieldReads++;
+        return z.string();
+      },
+    }),
+    z.number().superRefine(unexpected),
+    z.array(z.string().refine(unexpected)),
+    z.strictObject({ n: z.string().transform(unexpected) }),
+    z.string().meta({ type: "number" }),
+  ]) {
+    for (const field of ["inputSchema", "outputSchema"]) {
+      const main = { ...build(z.string(), z.string()), [field]: schema };
+      const result = readDefinition({ main }, "main");
+      assert.equal(result.ok, false, schema?.type);
+      assert.deepEqual(result.issues[0].path, ["main", field]);
+    }
+  }
+  assert.equal(fieldReads, 0);
+  const minimal = outcome({ summary: "Saved" });
+  assert.ok(outcomeSchema().safeParse(minimal).success);
+  assert.ok(!outcomeSchema(z.null()).safeParse(minimal).success);
+  assert.ok(!outcomeSchema().safeParse({ ...minimal, data: null }).success);
+  assert.ok(
+    outcomeSchema(z.null()).safeParse({ ...minimal, data: null }).success,
   );
+});
+
+test("nested Workflow traversal preserves call sites, loop scopes and forward-only control", () => {
+  const schema = z.number();
+  const root = workflow({ inputSchema: schema, outputSchema: schema });
+  const exec = code({ fn: (n) => n });
+  const child = root
+    .step("check", exec, {
+      route: { by: "reason", cases: { review_failed: "[END_WORKFLOW]" } },
+    })
+    .build();
+  const main = root
+    .step("single", child)
+    .forEach("docs", (f) => f.step("audit", child))
+    .repeat("again", (f) => f.step("audit", child), {
+      max: 1,
+      until: () => true,
+    })
+    .build();
+  assert.ok(readDefinition({ main }, "main").ok);
+  const nodes = [...walkWorkflow(main.steps)];
   assert.deepEqual(
-    workflowStepResultSchema.parse({ data: null, next: "[END_WORKFLOW]" }),
-    { data: null, next: "[END_WORKFLOW]" },
+    nodes.map(({ path }) => formatStepPath(path)),
+    [
+      "single",
+      "single.check",
+      "docs",
+      "docs.audit",
+      "docs.audit.check",
+      "again",
+      "again.audit",
+      "again.audit.check",
+    ],
   );
+  for (const { path, node } of nodes)
+    assert.equal(workflowNodeAt(main.steps, path), node);
+  const path = [{ ...nodes[4].path[0], index: 3 }, ...nodes[4].path.slice(1)];
+  assert.equal(formatStepPath(path), "docs[3].audit.check");
+  assert.equal(formatStepPath(path, "static"), "docs.audit.check");
+  assert.equal(workflowNodeAt(main.steps, path), child.steps[0]);
+  const cycle = root.step("self", child).build();
+  cycle.steps[0].exec = cycle;
+  assert.match(
+    readDefinition({ cycle }, "cycle").issues[0].message,
+    /Recursive/,
+  );
+  const local = root.forEach("rows", (b) => b.step("rows", exec)).build();
+  assert.ok(readDefinition({ local }, "local").ok);
+  for (const invalid of [
+    root
+      .step("a", exec)
+      .forEach("docs", (b) => b.step("a", exec))
+      .build(),
+    root
+      .forEach("docs", (b) => b.step("a", exec, { route: "done" }))
+      .step("done", exec)
+      .build(),
+    root
+      .step("a", exec, { route: "inner" })
+      .forEach("docs", (b) => b.step("inner", exec))
+      .build(),
+    root
+      .forEach("docs", (b) =>
+        b.step(
+          "child",
+          root.step("first", exec, { route: "[CONTINUE]" }).build(),
+        ),
+      )
+      .build(),
+    root.map("bad", async (n) => n).build(),
+  ])
+    assert.equal(readDefinition({ invalid }, "invalid").ok, false);
 });
 
 test("Skills use standard frontmatter metadata limits", () => {
@@ -461,10 +618,6 @@ test("an entry selects its own schema, adapter and component without executing t
   const target = code({ fn: () => assert.fail("executed") });
   for (const wrapped of [
     entry({ inputSchema, fromEntryInput, exec: target }),
-    entry({
-      fromEntryInput,
-      exec: workflow(inputSchema).step("hello", { exec: target }).build(),
-    }),
   ]) {
     const namespace = { default: wrapped };
     const definition = readDefinition(namespace, "default");
@@ -476,19 +629,26 @@ test("an entry selects its own schema, adapter and component without executing t
       fromEntryInput,
     );
   }
+  const flow = workflow({
+    inputSchema: loomInputSchema,
+    outputSchema: z.null(),
+  })
+    .step("hello", target)
+    .build();
+  const main = entry({ exec: flow });
+  assert.equal(readSchema({ main }, "main").value, loomInputSchema);
   for (const invalid of [
     entry({ exec: target, fromEntryInput: false }),
     entry({ exec: target, inputSchema: false }),
-    entry({
-      inputSchema,
-      exec: workflow(inputSchema).step("hello", { exec: target }).build(),
-    }),
+    entry({ inputSchema: loomInputSchema, exec: flow }),
+    entry({ fromEntryInput, exec: flow }),
+    entry({ toEntryOutput: fromEntryInput, exec: flow }),
     agent({ instructions: "Report", model: "unmanaged" }),
   ])
     assert.equal(readDefinition({ invalid }, "invalid").ok, false);
 });
 
-test("undefined control fields are omitted without changing business data", () => {
+test("undefined question options are omitted", () => {
   const question = {
     mode: "single",
     question: "Select",
@@ -507,15 +667,4 @@ test("undefined control fields are omitted without changing business data", () =
     ),
     question,
   );
-  assert.deepEqual(
-    workflowStepResultSchema.parse({ data: null, next: undefined }),
-    { data: null },
-  );
-  for (const invalid of [
-    { data: undefined },
-    { error: undefined },
-    { data: { value: undefined } },
-    { next: null },
-  ])
-    assert.equal(workflowStepResultSchema.safeParse(invalid).success, false);
 });

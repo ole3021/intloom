@@ -99,13 +99,14 @@ export async function verifyProvider(t, { author, instance }) {
     author,
     "provider-workflow",
     "workflow",
-    `const review = {kind:"agent", instructions:"Review", modelPurpose:"reasoning",
-        modelOptions:{reasoningEffort:"low"}};
-      export default {kind:"workflow",steps:[
-        {name:"review",exec:review},
-        {name:"again",exec:review,modelOptions:{reasoningEffort:"high"},
-          input:{transform:()=>({prompt:"Review again"})}}
-      ]};`,
+    `import {agent,workflow,loomInputSchema} from "@intloom/loom-sdk";
+      import {z} from "@intloom/loom-sdk/zod";
+      const review = agent({instructions:"Review",modelPurpose:"reasoning",modelOptions:{reasoningEffort:"low"}});
+      const check = workflow({inputSchema:z.string(),outputSchema:z.string()})
+        .step("again",review,{modelOptions:{reasoningEffort:"high"}, input:()=>"Review again"}).build();
+      export default workflow({inputSchema:loomInputSchema,outputSchema:z.string()})
+        .step("review",review,{input:({prompt})=>prompt})
+        .step("check",check).build();`,
   );
   call(["provider", "update", type, "team", "--input-file", "-"], 0, {
     input: JSON.stringify({
@@ -121,8 +122,12 @@ export async function verifyProvider(t, { author, instance }) {
   });
   call(["config", "model", purpose, type, "team", model, "--effort", "none"]);
   const saved = call(["config", "show"]).result;
-  const override = ["--effort", "low", "--step-effort", "again=@author"];
+  const override = ["--effort", "low", "--step-effort", "check.again=@author"];
   const plan = call(["loom", "info", workflow, ...override]).result.effortPlan;
+  assert.deepEqual(
+    plan.map((row) => row.step),
+    ["review", "check.again"],
+  );
   assert.deepEqual(
     plan.map((x) => x.effective),
     [
@@ -154,6 +159,10 @@ export async function verifyProvider(t, { author, instance }) {
   const receipts = call(["history", run]).result.entries.filter(
     (e) => e.type === "agent-receipt",
   );
+  assert.deepEqual(receipts.at(-1).stepPath, [
+    { kind: "workflow", name: "check" },
+    { kind: "step", name: "again" },
+  ]);
   assert.deepEqual(
     receipts.map((r) => r.effort.effective),
     [

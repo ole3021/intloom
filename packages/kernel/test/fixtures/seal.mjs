@@ -23,6 +23,10 @@ export async function seal(directory, description, omitTools = false) {
     Object.assign(raw, { entry, inputSchema, fromEntryInput, output });
   }
   const manifest = unsealedLoomSchema.parse(raw);
+  if (manifest.entry.kind === "workflow") {
+    const { module, export: name } = manifest.entry;
+    manifest.inputSchema = { module, export: name, property: "inputSchema" };
+  }
   const files = [];
   async function scan(folder) {
     for (const entry of await readdir(join(directory, folder), {

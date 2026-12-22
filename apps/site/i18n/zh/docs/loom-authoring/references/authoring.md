@@ -61,7 +61,7 @@ description: Enter a nickname to receive a personal welcome to Intloom.
 entry: ./main.ts
 ```
 
-在 `my-loom/README.md` 中说明新的输入方式 `{ "nickname": "Ada" }` 和预期的问候语。选定的公开 schema 在调用 `fn` 前解析一次输入，函数直接返回字符串。这里无需包装为 Workflow 结果，也不需要声明文件产物。异步业务逻辑可以使用异步 `fn`，定义形式不变。
+在 `my-loom/README.md` 中说明新的输入方式 `{ "nickname": "Ada" }` 和预期的问候语。选定的公开 Schema 在调用 `fn` 前解析一次输入，函数直接返回字符串。异步业务逻辑可以使用异步 `fn`，定义形式不变。
 
 将任务的 I/O 放在 `fn` 内。[入口](/zh/docs/loom-authoring/references/package#public-input)选择公开 schema 和可选适配器。这里同一个 schema 也为 `greet` 提供类型，使它可作为 Step 复用。导入外部模块时使用已声明的依赖，导入同包辅助模块时使用普通相对路径。
 
@@ -78,12 +78,13 @@ bun run build
 如果 `intloom` 已加入 `PATH`，也可以在 `my-loom` 的上一级目录运行以下命令：
 
 ```sh
+intloom dev inspect ./my-loom --json
 intloom dev build ./my-loom
 ```
 
 路径从调用方的当前目录解析。[CLI 指南](/zh/apps/cli/README#check-and-build)介绍了帮助、JSON 诊断、以 `-` 开头的路径和退出码。
 
-`intloom dev build` 检查声明、TypeScript、依赖、组件和资源，成功后替换 `dist/`。准备失败时保留原有构建。
+`intloom dev inspect` 与 `intloom dev build` 共用同一套准备流程。在 `result.entries` 中检查公开 Schema、路由和嵌套 Agent 的路径。可用 `--entry ID` 在整个包检查通过后筛选要显示的入口。只有构建成功才替换 `dist/`。两条命令都不创建 Run。
 
 准备工作按以下顺序进行。
 

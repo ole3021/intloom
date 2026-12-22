@@ -2,21 +2,21 @@
 
 This page owns the distinction between the current agreed Loom contract and available framework behavior. Other authoring pages describe the contract; they do not certify an installation or release.
 
-This reference covers Intloom `0.8.0`. Each Run selects one public Code, Agent or sequential Workflow entry. A Workflow can contain one `forEach` or bounded `repeat` group.
+This reference covers Intloom `0.8.0`. Each Run selects one public Code, Agent or Workflow entry. Workflows support same-Loom calls and multiple or nested sequential `forEach` and bounded `repeat` groups.
 
 ## Contract versus implementation
 
 | Area | Current status |
 | --- | --- |
 | `loom.yaml` | `loomProtocol: "0.8"` |
-| `loom.json` | Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact format `4`. A single `entry` becomes `entries.main`. For each operation, `entries[ID]` contains the entry reference, `definition`, `output`, optional adapters and tools. The static definition includes labels, routes, the optional loop descriptor and required model purposes. Executable callbacks stay in the modules. |
+| `loom.json` | Artifact format `4`, `loomProtocol: "0.8"`. A single `entry` becomes `entries.main`. Workflow definitions carry input and result schemas, a recursive `steps` tree, routes and required model purposes. Rebuild earlier 0.8 drafts with the matching SDK and Compiler. |
 | Framework packages | SDK, Compiler, Kernel and CLI packages are released independently. Check the installed dependencies when verifying a Loom. |
 | Example packages | `@intloom/hello-loom` and `@intloom/meeting-notes` are public npm packages. Both use the CLI for development and depend only on the SDK at runtime. The two Trip Planner examples are private. |
-| CLI | `intloom dev init [DIR]` creates a minimal Code entry. Replace the placeholder in `main.ts` before running it; the placeholder builds but reports that the Loom is unimplemented. Add `--project` for a project Loom. `intloom dev build` checks declarations, TypeScript, dependencies, components and resources before replacing `dist/`. Failed preparation leaves previous output in place. |
+| CLI | `intloom dev init [DIR]` creates a minimal Code entry. Add `--project` for a project Loom. Replace the placeholder in `main.ts`. `intloom dev inspect [DIR] [--entry ID] [--json]` checks the source and previews the structure. Only a successful `intloom dev build` replaces `dist/`. |
 | CLI runs | The CLI requires Node 26.4.0 or later. `intloom run … --json` returns `runId` and `requestId`. Pass `--entry ID` when several entries exist. `intloom` opens the terminal workspace. Both use protocol `0.17` and control protocol `1`. Later clients can `wait`, read `state`, `answer` a question and read the same `result`. See the [CLI guide](../../../apps/cli/README.md). |
-| Entry presentation and delivery | `entry.inputDescription` adds static input hints. Code and Agent entries may use `toEntryOutput(value, input)` after successful execution. A Workflow delivers its terminal Step result. See [public input](package.md#public-input). |
-| Public input | A typed `entry({exec, inputSchema, fromEntryInput})` or bare component uses one [public input contract](package.md#public-input). Kernel parses the input and awaits the optional adapter during Run preparation. For Code and Workflow entries, Kernel validates and records attachments separately. The SDK exposes no attachment list in the execution context. Agent entries reject attachments. |
-| Code invocation | Kernel starts a `preparing` RUN, creates a Code EXE after input preparation, and checks inputs and outputs around a thin Exec in a managed process. Raw and final outputs use JSON data or absent/void |
+| Entry presentation and delivery | `entry.inputDescription` adds static input hints. Code and Agent entries may use `toEntryOutput(value, input)`. A Workflow entry inherits both schemas and delivers its validated JSON result. See [public input](package.md#public-input). |
+| Public input | Code and Agent entries can adapt their [public input](package.md#public-input). Workflows require `inputSchema` and `outputSchema` and reject entry adapters. `loomInputSchema` selects standard path handling. Code and Workflow attachments are recorded separately. Agent entries reject attachments. |
+| Code invocation | Kernel creates the EXE after input preparation. Code in a Workflow must return JSON, including explicit `null` for no payload. Standalone Code and Agent tools may return `void`. |
 | Runtime source distinction | `context.runtime` supplies Kernel-process information. EXE metadata separately records actual Code-worker or Agent-adapter runtime and the minimal Kernel/Loom context projection before invocation |
 | Internal EXE results | Code and Agent invocations use a common Kernel-owned result envelope; author business values/output schemas and Workflow transforms do not see or construct it. Metadata is persisted once on the EXE record |
 | Run state and outcome | Snapshots, list rows and state changes report `open` or `ended` with a technical reason. `kernel.call("result", { runId })` reads the current Outcome independently of events. The diagnostic server exposes `getRunResult` and `waitRun` for the underlying record. See [Run state, updates and results](runtime.md#run-state-updates-and-results). |
@@ -26,8 +26,8 @@ This reference covers Intloom `0.8.0`. Each Run selects one public Code, Agent o
 | Build output | Compiler stages ESM, declarations, maps, resources and consumer metadata before switching `dist`. It rejects nested ignore files and empty directories in resource trees. npm `private` is preserved. See [distribution](package.md#distribution). |
 | Local-build use | `kernel.call("loadLoom", { directory })` pins a standalone build and its runtime dependencies. `intloom loom info ./dist` can also preview project packages before enablement. Use `intloom project add ./dist --project DIR` to bind one to a working project. See the [local test](authoring.md#test-a-project-loom). |
 | Manual Loom data clearing | Explicit user/developer management is planned, not triggered by build/reload; exact scope, command and implementation are not finalized |
-| Agent entry and Workflow runtime | Agent entries and Agent Steps use the configured model and produce one validated result per successful Agent EXE. A Workflow can combine Code, Agent and question Steps. Each component invocation creates an EXE. Code tools share their Agent's EXE. A question Step has a Step attempt and no EXE. |
-| Workflow author types | The fluent builder tracks complete Step results across sequential and forward routes. It checks direct connections, transform inputs and outputs, and schema compatibility. Dynamic routes and actual data are validated during execution. |
+| Agent entry and Workflow runtime | Code and Agent calls create EXEs. Tools share their Agent's EXE. Maps, questions, loops and child calls have their own progress without additional EXEs. A child shares the Run and has its own input and results. |
+| Workflow author types | The builder tracks direct values, forward routes, loop results and all normal exits. `by` narrows discriminated unions; `select` retains the full type. Compiler checks the graph and static schemas; Kernel validates actual data and route choices. |
 | Structured Agent results | Kernel uses the projected `resultSchema` as model guidance, decodes each final JSON candidate and applies the original schema in the managed process. Provider-native structured output is optional. |
 | Agent Skills and Code tools | Compiler packages selected Skills and projects same-Loom Code tool parameters. Kernel supplies the selected `SKILL.md` instructions; each declared tool runs in the Run's Context. Skill scripts are not run automatically. |
 | Agent | Before accepting a Run or resuming it, Kernel checks every model purpose on the selected entry, including conditional branches and loop Steps. A Code-only entry needs no model. Missing purposes are reported together. With `resultSchema`, malformed JSON or an ordinary schema mismatch triggers one format correction by default. Set `resultRetries` to `0` or `false` to disable it, or `1`–`5` to bound corrections. A correction uses the previous response and validation issues within the same EXE, with tools and questions disabled. Business rejections, thrown schema errors and additional Step validation failures never trigger a correction. |
@@ -68,6 +68,7 @@ Do not invent these details from old code or design sketches:
 - General client browsing, remote download and opening resources outside the Run's working directory.
 - A general client form model. The Kernel load API supplies input metadata and an optional JSON Schema hint; clients do not run the author's executable schema.
 - Automatic business retries and model failover.
+- A dedicated Workflow testing tool, concurrent `forEach` and Workflow execution budgets.
 - Child RUN artifact-view fields, explicit child-directory options and cross-Loom recovery.
 - App local-build integration, manual data-clearing scope/command, conversational/PATCH integration, richer client input collection and CLI publication. Local validation is ordinary client use of a local source, not a new automated testing product.
 

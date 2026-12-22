@@ -7,7 +7,7 @@ ${name} <命令> [参数]
 
 项目         init   project init   project add   project remove
              project list   project status
-开发 Loom    dev init   dev build
+开发 Loom    dev init   dev inspect   dev build
 选用 Loom    loom list   loom info   run   receipt
 管理版本     loom install   loom versions   loom use   loom remove
              loom upgrade   loom migrate
@@ -38,7 +38,7 @@ help <命令>  查看用法，例如 ${name} help run`,
   helpAll: "包括隐藏命令。",
   version: "查看版本。",
   escape: "后面的内容都作为位置参数。",
-  develop: "创建、检查和构建 Loom 包。",
+  develop: "创建、预览和构建 Loom 包。",
   devInitHint: "创建 Loom 包请使用 intloom dev init DIR。",
   projectInit:
     "初始化已有目录，默认当前目录。创建 Loom 包请使用 intloom dev init DIR。",
@@ -111,6 +111,9 @@ help <命令>  查看用法，例如 ${name} help run`,
   installNeeded: "依赖未安装",
   afterInstall: "安装后",
   check: "检查源码包，保留现有 dist 目录。",
+  devInspect:
+    "检查源码，预览入口和 Workflow 路径，保留现有 dist，不创建 Run。用 --json 查看完整 Schema。",
+  inspectLabel: "预览",
   build: "构建可安装的 npm 成品。",
   sourceDefault: "Loom 源码目录，默认当前目录。",
   checkLabel: "检查",
@@ -204,10 +207,11 @@ help <命令>  查看用法，例如 ${name} help run`,
     "保存模型档位。省略或填 @author 表示自动采用作者建议，@service 表示始终使用服务默认。",
   runEffort:
     "为本次所有 Agent 选择档位、@author（按作者建议）或 @service（服务默认）。",
-  stepEffort: "按确切名称调整一个 Agent 步骤。可重复指定不同步骤。",
+  stepEffort:
+    "按静态路径调整 Agent 步骤，例如 documents.review.check。省略循环下标。可重复指定不同步骤。",
   clearEffort: "续跑时清除本次 Run 的所有临时强度选择。",
   stepEffortSyntax:
-    "请用 --step-effort STEP=LEVEL 指定步骤与强度，两者均不能为空。",
+    "请用 --step-effort STEP=LEVEL 指定步骤路径与强度，两者均不能为空。",
   duplicateStepEffort: "每个步骤只能指定一次 --step-effort。",
   invalidEffort: "请选择模型档位、@author 或 @service。",
   clearEffortConflict: "--clear-effort 不能和 --effort 或 --step-effort 同用。",

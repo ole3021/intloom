@@ -1,15 +1,10 @@
 import { z } from "zod";
 
-export const absolutePathSchema = z
-  .string()
-  .refine(
-    (value) =>
-      !value.includes("\0") &&
-      (value.startsWith("/") ||
-        /^[A-Za-z]:[\\/]/.test(value) ||
-        /^\\\\[^\\]+\\[^\\]+/.test(value)),
-    "Expected a complete execution-environment path",
-  );
+export const absolutePathSchema = z.string().regex(
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: Paths cannot contain NUL.
+  /^(?![\s\S]*\x00)(?:\/|[A-Za-z]:[\\/]|\\\\[^\\]+\\[^\\]+)/,
+  "Expected a complete execution-environment path",
+);
 
 export const loomInputSchema = z
   .strictObject({
@@ -18,6 +13,13 @@ export const loomInputSchema = z
     folders: z.array(absolutePathSchema).readonly().optional(),
   })
   .readonly();
+
+// A packaged Loom and its host can load separate copies of the SDK.
+const standardInput = Symbol.for("@intloom/loom-sdk/loomInputSchema");
+Object.defineProperty(loomInputSchema, standardInput, { value: true });
+export function isLoomInputSchema(schema: z.ZodType) {
+  return Object.hasOwn(schema, standardInput);
+}
 
 export type LoomInput = z.infer<typeof loomInputSchema>;
 export type LoomSchema = z.ZodType;

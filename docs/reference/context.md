@@ -9,10 +9,13 @@ Kernel supplies `CodeContext` as the second argument to `fn` and `AgentContext` 
 | `mode` | `"run"` | Current execution mode |
 | `runId` | `string` | Task identity, retained on continuation |
 | `entryId` | `string` | Selected operation, including in Steps and tools. A single `entry` uses `main` |
-| `stepName?` | `string` | Workflow position when applicable |
+| `stepName?` | `string` | Local Workflow node name |
+| `stepPath?` | `StepPath` | Readonly sequence of `workflow`, `loop` and `step` segments, including zero-based loop indexes |
 | `startedAt` | `string` | Original Run start time in ISO format, unchanged on continuation |
 | `workDir` | `string` | Absolute business working directory |
 | `tempDir` | `string` | Run-specific scratch directory, subject to cleanup |
+
+For a Workflow invocation, `formatStepPath(path)` yields a runtime location such as `documents[16].review.check`. `formatStepPath(path, "static")` yields `documents.review.check`, the path used in model configuration. Import the helper from `@intloom/loom-sdk`.
 
 For a standalone Loom, a Run selection takes precedence over the saved directory. Otherwise Kernel allocates a directory unless `requireWorkDir` prevents it. A project Loom uses its project root. See [loom.yaml](loom-yaml.md#fields).
 

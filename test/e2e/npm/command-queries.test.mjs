@@ -298,14 +298,17 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
         "workflow",
         `
       import {existsSync} from "node:fs";
-      export default {kind:"workflow",steps:[{name:"format",exec:{kind:"code",async fn(_,c){
+      import {workflow,loomInputSchema,code} from "@intloom/loom-sdk";
+      import {z} from "@intloom/loom-sdk/zod";
+      export default workflow({inputSchema:loomInputSchema,outputSchema:z.string()})
+        .step("format",code({async fn(_,c){
         const count=(await c.storage.get("count")??0)+1;
         await c.storage.set("count",count);
         return count;
-      }},output:{transform(value){
+      }}),{output:{transform(value){
         if(!existsSync("ready"))throw new Error("Formatting failed");
-        return {data:"formatted"};
-      }}}]};`,
+        return "formatted";
+      }}}).build();`,
       );
       const id = submit(
         workflow,
@@ -314,7 +317,7 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
         "--work-dir",
         installation.runtime,
       );
-      outcome(id, 1);
+      assert.equal(outcome(id, 1).error.cause.message, "Formatting failed");
       writeFileSync(join(installation.runtime, "ready"), "yes");
       assert.ok(text("resume", id).stdout.includes(`state ${id}`));
       assert.equal(outcome(id).value, "formatted");

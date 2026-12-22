@@ -19,7 +19,12 @@ Intloom 0.8 checks `loomProtocol` against `supportedLoomProtocols: ["0.8"]` befo
 
 For 0.8, finish older Runs with the original CLI, stop that service and back up its entire data directory. Use a new `--data-dir DIR` for 0.8 and configure the required models again. Keep the old directory for access through the matching version. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.
 
-Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact format `4`. A single `entry` becomes `entries.main`. For each operation, `entries[ID]` contains the entry reference, `definition`, `output`, optional adapters and tools. The static definition includes labels, routes, the optional loop descriptor and required model purposes. Executable callbacks stay in the modules.
+Rebuild Workflows written against earlier 0.8 drafts, even if they already report artifact format `4`. The current [artifact](artifact.md) records a tree of nodes and a declared business result. Earlier draft builds and checkpoints are incompatible.
+
+1. Move both schemas to `workflow({ inputSchema, outputSchema })`. Replace entry adapters with Step mappings or Maps.
+2. Use `.step(name, component, options?)` and `.step(name, ask(request))`. Rename nodes to match `^[A-Za-z][A-Za-z0-9]*$` and update model paths.
+3. Return JSON directly, using `null` for no payload. Replace result wrappers with domain values and `next` mappings with [routes](routing.md). For `forEach`, use `[CONTINUE]` to skip collection.
+4. Check all exits with `intloom dev inspect`, rebuild and test successful, rejected and interrupted runs.
 
 ## Diagnose a Mismatch {#diagnose}
 
@@ -40,4 +45,4 @@ Rebuild older Looms with the current SDK and Compiler. Review file delivery, mod
 
 Each Run uses one public Code, Agent or Workflow entry. Steps run sequentially. The CLI supports same-package Code tools, selected Skills, questions, file delivery and eligible Workflow continuation. Project packages require explicit [project configuration](intloom-json.md). The Trip Planner projects are private development examples.
 
-Nested Workflows, cross-Loom invocation, conversational execution, Studio Run integration, a CLI publish command, and manual clearing of one Loom's data are unavailable in this version. Local execution has no security sandbox or per-operation permission prompt. See [implementation status](../loom-authoring/references/status.md) and [local security](../guide/security.md).
+Nested Workflows run inside the same Loom and Run. Cross-Loom invocation, concurrent loops, conversational execution, Studio Run integration, a CLI publish command and manual clearing of one Loom's data are unavailable in this version. Local execution has no security sandbox or per-operation permission prompt. See [implementation status](../loom-authoring/references/status.md) and [local security](../guide/security.md).

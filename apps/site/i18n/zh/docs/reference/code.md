@@ -43,6 +43,6 @@ export default entry({ inputSchema: title, exec: makeHeading });
 
 ## 执行和失败 {#execution}
 
-直接返回 [JSON 数据或 `void`](/zh/docs/reference/data)。Step 会把解析后的值包装成步骤结果。独立入口还可用 `toEntryOutput` 转换结果。`fn` 调用的普通函数属于同一次执行，Code 工具则属于调用它的 Agent 那次执行。
+直接返回 [JSON 数据](/zh/docs/reference/data)。Workflow 步骤在完成可选的输出转换后，将值交给下一个节点。无业务内容时显式返回 `null`。独立 Code 和 Agent 工具可返回 `void`。独立入口还可用 `toEntryOutput` 转换结果。`fn` 调用的普通函数属于同一次执行，Code 工具则属于调用它的 Agent 那次执行。
 
 需要报告失败时可抛出普通 `Error`。耗时工作要检查 `context.signal`。实际写法见[用 Code 实现业务规则](/zh/docs/develop/code)。

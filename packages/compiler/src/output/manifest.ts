@@ -57,7 +57,9 @@ export function createManifest(
     }),
     permissions: [
       ...new Set<LoomPermission>(
-        Object.values(entries).every((item) => item.inputSchema)
+        Object.values(entries).every(
+          (item) => item.definition.input.kind === "custom",
+        )
           ? declaration.permissions
           : ["input.read", ...declaration.permissions],
       ),

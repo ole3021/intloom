@@ -16,7 +16,9 @@ Text highlights key events. JSON lists ordered summaries under `result.entries`.
 
 - `--failures` keeps entries with `status` equal to `failed`. A negative review can be a normal business decision and may be absent here.
 - `--entry` takes a positive integer `historyId` from a summary and returns the recorded `result.entry.data`.
-- `--exe` takes an `exeId` and returns `result.execution`. Each time a Workflow step invokes its component, that invocation receives a new ID. Code tools called during an Agent execution appear under that Agent's `toolCalls`.
+- `--exe` takes an `exeId` and returns `result.execution`. Each invocation of a Code or Agent step receives a new ID. Code tools called during an Agent execution appear under that Agent's `toolCalls`.
+
+In a nested Workflow, `stepPath` identifies the call and loop indexes. `documents[0].review.check` and `documents[1].review.check` refer to two separate items. Maps, loops and child calls have their own commits. Only the Code and Agent invocations inside them create EXEs.
 
 A step can fail while transforming data or choosing the next step after the component has returned. Check the surrounding events, especially after a continuation. A successful retry leaves the earlier failure in history.
 

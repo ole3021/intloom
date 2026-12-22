@@ -4,7 +4,8 @@ import {
   askInputSchema,
   entryIdSchema,
   loomIdSchema,
-  workflowStepResultSchema,
+  stepPathSchema,
+  type StepPath,
   type AskSubmission,
   type CompiledEntry,
   type DefinitionKind,
@@ -86,55 +87,79 @@ export const loopPositionSchema = z.strictObject({
   max: z.int().positive().optional(),
 });
 export type LoopPosition = z.infer<typeof loopPositionSchema>;
-const loopProgressSchema = loopPositionSchema.extend({
-  source: z.string().optional(),
-  members: z.string().array(),
-  aggregate: z
-    .json()
-    .transform((value): JsonValue => value)
-    .optional(),
-});
-export function loopPosition({
-  members: _members,
-  aggregate: _aggregate,
-  source: _source,
-  ...position
-}: z.infer<typeof loopProgressSchema>): LoopPosition {
-  return position;
-}
-export const loopCommitSchema = z.strictObject({
-  finished: loopPositionSchema.optional(),
-  position: loopProgressSchema.optional(),
-  item: z
-    .json()
-    .transform((value): JsonValue => value)
-    .optional(),
-  exhausted: z.literal(true).optional(),
-});
-export type LoopCommit = z.infer<typeof loopCommitSchema>;
+const json = z.json().transform((value): JsonValue => value);
+const ref = z.int().positive();
+const scope = {
+  previous: z.string().optional(),
+  steps: z.record(z.string(), json),
+  refs: z.record(z.string(), ref).optional(),
+};
+const frame = z.discriminatedUnion("kind", [
+  z.strictObject({
+    ...scope,
+    kind: z.literal("workflow"),
+    input: json,
+    inputRef: ref.optional(),
+  }),
+  z.strictObject({
+    ...scope,
+    kind: z.literal("loop"),
+    position: loopPositionSchema,
+    aggregate: json.optional(),
+    aggregateRef: ref.optional(),
+  }),
+]);
+export type WorkflowFrame = z.infer<typeof frame>;
+export const workflowCommitSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("call"),
+    input: json,
+    nextPath: stepPathSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("iterate"),
+    position: loopPositionSchema,
+    item: json.optional(),
+    aggregate: json.optional(),
+    nextPath: stepPathSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("value"),
+    value: json,
+    control: z.enum(["[BREAK]", "[CONTINUE]"]).optional(),
+    finished: loopPositionSchema.optional(),
+    exhausted: z.literal(true).optional(),
+    nextPath: stepPathSchema.nullable(),
+  }),
+]);
+export type WorkflowCommit = z.infer<typeof workflowCommitSchema>;
 export const workflowProgressSchema = z.strictObject({
+  ...scope,
+  stack: frame.array(),
+  stepPath: stepPathSchema.optional(),
+  lastStep: z.string().optional(),
   finishedLoop: loopPositionSchema.optional(),
-  loop: loopProgressSchema.optional(),
+  control: z.enum(["[BREAK]", "[CONTINUE]"]).optional(),
   label: z.string().optional(),
   exhausted: z.literal(true).optional(),
-  refs: z.record(z.string(), z.int().positive()).optional(),
-  preparedRef: z.int().positive().optional(),
-  stepInputRef: z.int().positive().optional(),
-  aggregateRef: z.int().positive().optional(),
+  preparedRef: ref.optional(),
+  stepInputRef: ref.optional(),
+  returned: json.optional(),
+  returnedRef: ref.optional(),
   completedExe: z.uuid().optional(),
   waitingFor: z.uuid().optional(),
-  stepInput: z
-    .json()
-    .transform((value): JsonValue => value)
-    .optional(),
-  firstInput: z.json().optional(),
-  input: z.json().transform((value): JsonValue => value),
+  stepInput: json.optional(),
+  input: json,
   next: z.string().nullable(),
-  previous: z.string().optional(),
   current: z.string().optional(),
-  steps: z.record(z.string(), workflowStepResultSchema),
 });
 export type WorkflowProgress = z.infer<typeof workflowProgressSchema>;
+export function activeLoop(progress: WorkflowProgress) {
+  for (let i = progress.stack.length - 1; i >= 0; i--) {
+    const frame = progress.stack[i];
+    if (frame?.kind === "loop") return frame.position;
+  }
+}
 export function canContinue(run: RunRecord) {
   return (
     run.entryKind === "workflow" &&
@@ -178,6 +203,7 @@ interface QuestionRecord {
     | "cancelled";
 }
 export interface Question extends QuestionRecord {
+  readonly stepPath?: StepPath;
   readonly round?: number;
   readonly exeId?: string;
   readonly validation?: "definition";
@@ -217,7 +243,6 @@ export interface RunRecord {
   readonly workDirSource?: Exclude<WorkDirectoryChoice["source"], "required">;
   readonly input: JsonValue;
   readonly inputResources?: InputResources;
-  readonly boundInput?: JsonValue;
   readonly entryId?: string;
   readonly entryName?: string;
   readonly entryKind: DefinitionKind;
@@ -364,6 +389,7 @@ export type RunEventInput =
   | { readonly type: "finished"; readonly data: RunResult };
 
 export interface HistoryLinks<Attempt = number> {
+  readonly stepPath?: StepPath;
   readonly loop?: LoopPosition;
   readonly exeId?: string;
   readonly attempt?: Attempt;
@@ -390,6 +416,9 @@ export const boundaryFactSchema = z.strictObject({
     "step.output.transform",
     "step.output.validate",
     "step.route",
+    "step.map",
+    "workflow.input.schema",
+    "workflow.output.schema",
     "loop.map",
     "loop.reduce",
     "loop.until",

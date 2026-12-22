@@ -158,7 +158,7 @@ Once a result is available, `snapshot.state.elapsedMs` is the difference between
 
 ### Business values and observations
 
-`RunOutcome.value` is the Code return, the Agent's validated text or structured return, or the value of the terminal committed Workflow Step's `data` or `error` branch. Kernel removes only its own entry wrapper. Ordinary objects retain their keys; `null`, `false`, `0` and empty strings remain values. With no return, `value` is absent even when the RUN completed.
+`RunOutcome.value` is the public Code or Agent result or the Workflow's validated JSON return. `data`, `error` and `next` remain ordinary fields. `null`, `false`, `0` and empty strings remain values. Standalone Code returning `void` leaves `value` absent.
 
 Clients call `readLoomOutcome(outcome.value)` from the SDK. It recognizes the SDK's `intloom.loom-outcome/v1` format **at the root only** and ignores additional fields in known v1 objects. If it returns `undefined`, show the original text or JSON when a value exists. Unknown formats and malformed display fields do not affect the Run's technical conclusion. See [author-side examples](components.md#returning-a-result-for-people-and-programs).
 
@@ -182,13 +182,13 @@ Kernel call orchestration reuses the managed execution environment: it performs 
 
 ## Cancellation, errors and recovery
 
-Authors use normal errors and cooperate with cancellation through the supplied signal. Runtime owns task outcome and ignores late results that would advance a cancelled RUN. Returning a Workflow `error` branch is not the same as throwing an execution exception.
+Authors use normal errors and cooperate with cancellation through the supplied signal. Runtime ignores late results that would advance a cancelled Run. A business rejection expressed as a domain value can complete successfully.
 
 Preparation, schema waiting and actual execution share RUN cancellation. Asynchronous parsing does not itself interrupt arbitrary callbacks; the host can terminate the managed process after its cancellation grace period. Closing an observation iterator stops observation only, not the task. There is no schema-specific timeout or retry policy.
 
 Use `pause` on a Workflow to stop its current attempt while keeping the Run open. Kernel waits for the worker and managed commands to stop and preserves temporary material. Cancellation takes priority. A dedicated `ask` Step keeps its question and attempt while waiting. A Code or Agent question inside a terminated invocation needs a new attempt. Standalone Code and Agent entries cannot pause or resume.
 
-Resume uses the original Run ID, entry, pinned build, working directory and committed inputs. A successful recorded EXE resumes at output conversion. After a Step commit, execution continues at the next position. A failed `map`, `reduce` or `until` retries the end of that round without repeating the body. Effects performed before a result was durably recorded can repeat; use idempotent writes or business keys.
+Resume uses the original Run ID, entry, pinned build, working directory and committed inputs. Kernel restores the active calls and loops by full path. A successful recorded EXE or child return can be reused after a transform fails. Committed Maps stay committed. A failed loop `map`, `reduce` or `until` retries the end of that round without repeating the body. Effects performed before a result was recorded can repeat. Use `formatStepPath(context.stepPath)` when a path is present to distinguish loop iterations in a business key.
 
 Kernel retains model references for paused and waiting Workflows. It records environment variable names only. Supply values again after a restart. If an answer was saved but continuation could not start, resume the original RUN. Do not submit the answer a second time.
 

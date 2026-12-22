@@ -14,7 +14,7 @@ Intloom 希望让熟悉一项工作的人[把自己的方法做成 Loom](/zh/doc
 | 你 | 选择信任的 Loom 和[模型](/zh/docs/principles/models)，提供会议记录，判断纪要是否适合发给同事 |
 | Intloom | 按照 Loom 的安排运行任务，[记录进度](/zh/docs/principles/traceability)，保存结果和文件位置 |
 
-有了这样的分工，你可以沿用别人的方法，也可以在做法不适合自己时换一个 Loom。
+例如，修订后的纪要如果仍把提议写成承诺，复核发现问题后，Meeting Notes 会列出具体意见，暂不保存文件。你可以了解流程为什么停在这里，再决定是否补充原始记录后重试。
 
 ## 已经有其他 AI 工具，怎样选择？ {#choice}
 

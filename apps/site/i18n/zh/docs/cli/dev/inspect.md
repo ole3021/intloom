@@ -1,0 +1,30 @@
+# 预览 Loom 结构：inspect {#inspect}
+
+运行前可用 `intloom dev inspect [DIR] [--entry ID] [--json]` 检查源码项目并查看公开入口。该命令保留现有 `dist/`，不创建 Run，也不调用模型。
+
+## 阅读流程结构 {#structure}
+
+请先安装项目依赖，在包含 `loom.yaml` 的目录中运行：
+
+```sh
+intloom dev inspect
+intloom dev inspect --entry main --json
+```
+
+默认显示全部入口。单个 `entry` 的 ID 为 `main`。使用 `entries` 的包应选择其中声明的 ID。`--entry` 在整个包通过 [Compiler 检查](/zh/docs/reference/build)后筛选显示结果。
+
+对于 Workflow，先核对输入和结果是否符合预期，再逐条检查路由，包括提前结束的分支。`documents.review.check` 这样的嵌套名称表示 Agent 的静态位置。将该路径传给 `--step-effort`，设置对每一轮生效。在[历史](/zh/docs/cli/commands/history)中，`documents[16].review.check` 表示第十七项。
+
+## 阅读 JSON 回执 {#json}
+
+成功时 `command` 为 `dev inspect`。`result` 中包含 `passed: true`、`name`、`package`、`entries` 和可能出现的 `warnings`。对每个选中的入口，检查：
+
+- `definition.input` 以及 Workflow 的 `definition.result.schema`。
+- `definition.steps` 中的嵌套调用、循环、转换和路由。选择函数显示为 `select: true` 并附带分支表。
+- `definition.requiredModels` 中所有分支的模型需求，以及声明了工具时的 `tools.entry` 或 `tools.steps`。
+
+编译错误返回退出码 `1`、`result.passed: false` 和 `result.issues`。入口不存在时返回用法错误，退出码为 `2`。
+
+## 哪些行为仍需实际运行？ {#limits}
+
+仅检查可信源码。准备阶段会以本机权限导入模块，检查声明的结构，不执行步骤。要验证模型回复、实际路由和文件交付，请[构建](/zh/docs/cli/dev/build)后使用有代表性的输入[运行](/zh/docs/cli/dev/run) Loom。

@@ -294,11 +294,12 @@ const history = buildCommand({
               ),
             }
           : read;
+      const { formatStepPath } = await import("@intloom/loom-sdk/framework");
       return report(
         { ...flags, mark: historyMark(value, failures) },
         "history",
         value,
-        () => historyText(value, runId, flags),
+        () => historyText(value, runId, flags, formatStepPath),
       );
     });
   },

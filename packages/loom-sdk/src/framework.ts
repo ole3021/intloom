@@ -22,11 +22,20 @@ export type {
   CodeContext,
 } from "./exec/context.ts";
 export type { ExecInput, ExecOutput } from "./exec/types.ts";
-export {
-  workflowStepResultSchema,
-  type WorkflowStepResult,
-  type WorkflowDefinition,
+export type {
+  WorkflowDefinition,
+  WorkflowNode,
+  WorkflowStep,
+  WorkflowLoop,
 } from "./exec/workflow/definition.ts";
+export {
+  formatStepPath,
+  stepPathSchema,
+  stepSegment,
+  walkWorkflow,
+  workflowNodeAt,
+  type StepPath,
+} from "./exec/workflow/graph.ts";
 export type { JsonValue } from "./json.ts";
 export {
   artifactIdentity,
@@ -47,6 +56,7 @@ export {
   compiledToolsSchema,
   compiledLoomSchema,
   type CompiledEntry,
+  type CompiledStep,
   unsealedLoomSchema,
   type CompiledExport,
   type CompiledLoom,

@@ -25,7 +25,7 @@ With `loomProtocol: "0.8"`, `migrations` maps package versions to compiled modul
 
 ## Artifact Fields {#inventory}
 
-Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact format `4`. A single `entry` becomes `entries.main`. For each operation, `entries[ID]` contains the entry reference, `definition`, `output`, optional adapters and tools. The static definition includes labels, routes, the optional loop descriptor and required model purposes. Executable callbacks stay in the modules.
+Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact format `4`. A single `entry` becomes `entries.main`. `entries[ID].output` describes file checks. The Workflow's business result schema is in `entries[ID].definition.result.schema`. Agents in `tools.steps` use static paths such as `documents.review.check`. Executable callbacks stay in the modules.
 
 | Field | Contract |
 | --- | --- |
@@ -33,8 +33,9 @@ Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact forma
 | `files` | Sorted, unique `{ path, sha256 }` entries, including `package.json` and excluding `loom.json` |
 | `buildId` | SHA-256 of the normalized manifest including the inventory, excluding the ID itself |
 | `definition.input` | `kind` of `default` or `custom`, optional `schema` hint and `display` information |
-| `definition.requiredModels` | Distinct required purposes across all branches |
-| `definition.entryAgent?`, `definition.steps?` | Agent position information, step names, component kinds, suggestions, and route maps as applicable |
+| `definition.result.schema` | Required for a Workflow, as is `definition.input.schema` |
+| `definition.requiredModels` | Distinct required purposes across branches, loops and child calls |
+| `definition.entryAgent?`, `definition.steps?` | Agent metadata and the recursive tree of Code, Agent, Ask, Map, loop and Workflow nodes. Loops and children contain `steps`. Children include both schemas. Routes carry a target or cases with `by` or `select: true` |
 | `definition.toEntryOutput?` | `true` when the entry has an output adapter |
 
 Rebuild after changing packaged files. A build ID covers the submitted package; Kernel's installation ID also accounts for resolved dependencies. For verification, compare the archive with `artifact.files` plus `loom.json` and [install it separately](../develop/distribution.md#consumer). See [build and load internals](../internals/loading.md).

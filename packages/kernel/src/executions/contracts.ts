@@ -7,6 +7,7 @@ import {
   type ExecutionRuntimeInfo,
   type JsonValue,
   type KernelInfo,
+  type StepPath,
   type LoomInfo,
   type PackageIdentity,
 } from "@intloom/loom-sdk/framework";
@@ -176,6 +177,7 @@ export interface ExeCompletion extends CompleteExe {
 }
 
 export type ExeRecord = ExeAssociation & {
+  readonly stepPath?: StepPath;
   readonly package: PackageIdentity;
   readonly kind: "code" | "agent";
   readonly input?: JsonValue;

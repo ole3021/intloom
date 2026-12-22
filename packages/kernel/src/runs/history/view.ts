@@ -20,6 +20,7 @@ export interface HistoryPageOptions extends PageOptions {
 }
 
 interface HistoryIdentity {
+  readonly stepPath?: import("@intloom/loom-sdk/framework").StepPath;
   readonly loop?: import("../contracts.ts").LoopPosition;
   readonly exeId?: string;
   readonly historyId: number;
@@ -287,6 +288,7 @@ export function historySummary(detail: HistoryEntry): HistorySummary {
     const entry = {
       historyId,
       ...(detail.loop && { loop: detail.loop }),
+      ...(detail.stepPath && { stepPath: detail.stepPath }),
       ...(exeId && { exeId }),
       runId,
       at,

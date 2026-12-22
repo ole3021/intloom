@@ -16,6 +16,7 @@ const commands = [
   "project list",
   "project status",
   "dev init",
+  "dev inspect",
   "dev build",
   "loom list",
   "loom info",
@@ -105,6 +106,7 @@ function invoke(lang: "en" | "zh-CN", ...args: string[]) {
 test("human diagnostics are localized, JSON receipts stay in English and exclude raw input", () => {
   const id = randomUUID();
   for (const args of [
+    ["dev", "inspect", "--entry", "private-input"],
     ["answer", id, "--choice", "private-input", "--skip"],
     ["history", id, "--entry", "private-input"],
     ["wait", id, "--timeout", "private-input"],
@@ -179,7 +181,7 @@ test("human diagnostics are localized, JSON receipts stay in English and exclude
       assert.ok(!child.stdout.includes("\x1b"));
       assert.match(child.stdout, /^\{.*\}\n$/);
       const parsed = JSON.parse(child.stdout);
-      assert.equal(parsed.command, args[0]);
+      assert.equal(parsed.command, args[0] === "dev" ? "dev inspect" : args[0]);
       assert.ok(["USAGE_ERROR", "INPUT_ERROR"].includes(parsed.error.code));
       return parsed;
     };

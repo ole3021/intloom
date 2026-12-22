@@ -1,92 +1,121 @@
 import type { z } from "zod";
 import type { JsonData, ReadonlyData } from "../../json.ts";
-import type { LoomInput } from "../../loom/input.ts";
-import type { ModelOptions } from "../agent.ts";
 import type { AskInput, AskRequest, AskResult } from "../../tools/user.ts";
+import type { ModelOptions } from "../agent.ts";
+import type { AgentFields, DefinitionIssue, OnlyKeys } from "../types.ts";
 import type {
-  Exec,
-  ValidExec,
-  KnownSchemas,
-  OnlyKeys,
-  AgentFields,
-  ExecOutput,
-} from "../types.ts";
-import type {
+  Accepts,
   Before,
-  CheckedOutput,
-  CheckedSchema,
-  ValidRoutes,
-  ValidStepResult,
-  DirectInput,
+  CheckedComponent,
+  CheckedRoute,
+  Data,
   EffectiveInput,
   EffectiveOutput,
-  Routes,
+  Exits,
+  Incoming,
+  InvalidTargets,
+  Link,
+  Pending,
+  Route,
   Routed,
   Schema,
-  Sequential,
-  StepResult,
 } from "./connections.ts";
 import type {
+  Component,
+  QuestionDefinition,
   WorkflowDefinition,
   WorkflowNode,
+  WorkflowStep,
   WorkflowView,
-  WorkflowLoop,
 } from "./definition.ts";
 
-type BoundaryKeys<T, K extends string> = K extends keyof T
-  ? OnlyKeys<T[K], "schema" | "transform">
-  : unknown;
-type AgentStepInput<Options, In> = In extends z.ZodType
-  ? z.output<In>
-  : Options extends { input: { transform: (...args: never[]) => infer R } }
-    ? Awaited<R>
-    : never;
-
-// Check keys after inference: an `exec?: never` here also removes contextual
-// typing from inline code({ fn }) calls in the component overload.
-type ExtraAskKeys<Options> =
-  | Exclude<keyof Options, "ask" | "output" | "next" | "label">
-  | (Options extends { output: infer Out }
-      ? Exclude<keyof Out, "transform">
-      : never);
-
-type Data<T> = T extends { data: infer D } ? D : never;
-type Business<T> = T extends { data: infer D }
-  ? D
-  : T extends { error: unknown }
-    ? never
-    : null;
-type StartValue<Name, Previous, Links, Steps, Input> = keyof Steps extends never
-  ? Input
-  : Business<Before<Name, Previous, Links>>;
+type Letter =
+  | "a"
+  | "b"
+  | "c"
+  | "d"
+  | "e"
+  | "f"
+  | "g"
+  | "h"
+  | "i"
+  | "j"
+  | "k"
+  | "l"
+  | "m"
+  | "n"
+  | "o"
+  | "p"
+  | "q"
+  | "r"
+  | "s"
+  | "t"
+  | "u"
+  | "v"
+  | "w"
+  | "x"
+  | "y"
+  | "z";
+type Alpha = Letter | Uppercase<Letter>;
+type ValidName<S, Head extends boolean = true> = string extends S
+  ? true
+  : S extends `${infer First}${infer Rest}`
+    ? First extends
+        | Alpha
+        | (Head extends true
+            ? never
+            : "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9")
+      ? ValidName<Rest, false>
+      : false
+    : Head extends true
+      ? false
+      : true;
+type Fresh<Name, Steps> = Name &
+  (Name extends keyof Steps
+    ? DefinitionIssue<`Duplicate step '${Name & string}' or shadowed outer name`>
+    : ValidName<Name> extends true
+      ? unknown
+      : DefinitionIssue<"Use ASCII letters and digits, starting with a letter.">);
+type TargetMessage<Links, Loop> =
+  `Target '${InvalidTargets<Links, Loop> & string}' must name a later step in this Workflow scope`;
+type Transform<V, View, R> = (
+  this: void,
+  value: ReadonlyData<V>,
+  step: View,
+) => R | Promise<R>;
+type Mapping<S, Fn> =
+  | RequiredMapping<S, Fn>
+  | { readonly schema: S; readonly transform?: never };
+type RequiredMapping<S, Fn> =
+  | Fn
+  | { readonly transform: Fn; readonly schema?: S };
+type Destination<O> = O extends { route: infer R } ? R : undefined;
+type Supplied<O> = O extends
+  | { input: (...args: never[]) => infer V }
+  | { input: { transform: (...args: never[]) => infer V } }
+  ? Awaited<V>
+  : never;
+type OnlyMapping<O, K extends keyof O> = O[K] extends (
+  ...args: never[]
+) => unknown
+  ? unknown
+  : OnlyKeys<O[K], "transform" | "schema">;
+type InputMapping<E, In, Source, View> =
+  Accepts<E, In, Source> extends true
+    ? {
+        input?: Mapping<
+          In,
+          Transform<Source, View, ReadonlyData<EffectiveInput<E, In>>>
+        >;
+      }
+    : {
+        input: RequiredMapping<
+          In,
+          Transform<Source, View, ReadonlyData<EffectiveInput<E, In>>>
+        >;
+      };
+type Value<Result, Default> = [Result] extends [never] ? Default : Result;
 type Item<T> = T extends readonly (infer V)[] ? V : never;
-type LoopView<Scope> = Scope extends object ? Scope : undefined;
-type Fresh<Name, Steps> = Name extends keyof Steps | `[${string}]`
-  ? never
-  : Name;
-type StepOptions<E> = {
-  readonly label?: string;
-  readonly modelOptions?: E extends { kind: "agent" } ? ModelOptions : never;
-};
-type LoopResult<Previous, Links> =
-  | Previous
-  | (Links extends { target: "[BREAK]" | "[CONTINUE]"; result: infer R }
-      ? R
-      : never);
-declare const bodyResult: unique symbol;
-type Body = { readonly [bodyResult]: unknown };
-type Value<B extends Body> = Data<B[typeof bodyResult]>;
-type LoopBody<Input, S extends Schema, Steps, V, Details> = WorkflowBuilder<
-  Input,
-  S,
-  Steps,
-  V,
-  never,
-  unknown,
-  false,
-  { input: V; index: number } & Details,
-  true
->;
 type EachOptions<T, M, A> = {
   readonly label?: string;
   readonly map?: (value: ReadonlyData<T>) => M;
@@ -95,226 +124,233 @@ type EachOptions<T, M, A> = {
       readonly initial: A;
       readonly reduce: (
         accumulator: ReadonlyData<A>,
-        value: ReadonlyData<NoInfer<M>>,
+        value: ReadonlyData<Value<NoInfer<M>, T>>,
       ) => NoInfer<A>;
     }
   | { readonly initial?: never; readonly reduce?: never }
 );
-type Collect<M, A> = { data: [A] extends [never] ? M[] : A };
+type Collect<M, A> = [A] extends [never] ? M[] : A;
+declare const bodyResult: unique symbol;
+type Body<T = unknown> = { readonly [bodyResult]: { result: T; end: unknown } };
+type End<B extends Body> = Link<"[END_WORKFLOW]", B[typeof bodyResult]["end"]>;
+type EachBody<B extends Body> = B[typeof bodyResult]["result"];
+
+export function ask<const Q extends AskRequest>(
+  request: Q & AskRequest<Q>,
+): QuestionDefinition<Q, unknown>;
+export function ask<const Q extends AskInput, View>(
+  request: (this: void, step: View) => Q | Promise<Q>,
+): QuestionDefinition<Q, View>;
+export function ask(
+  request: QuestionDefinition["request"],
+): QuestionDefinition {
+  return { kind: "ask", request };
+}
+
+type Contract = Pick<WorkflowDefinition, "inputSchema" | "outputSchema">;
+type Input<C extends Contract> = z.output<C["inputSchema"]>;
+type View<C extends Contract, Steps, Loop> = WorkflowView<
+  Input<C>,
+  Steps,
+  Loop
+>;
+type Invocation = Exclude<Component, QuestionDefinition>;
+type After<
+  C extends Contract,
+  Steps,
+  Name extends string,
+  Links,
+  Loop,
+  Options,
+  T,
+> = WorkflowBuilder<
+  C,
+  Steps & Record<Name, T>,
+  Destination<Options> extends undefined ? T : never,
+  Pending<Links, Name> | Routed<T, Destination<Options>>,
+  Loop,
+  false
+>;
 
 export class WorkflowBuilder<
-  Input,
-  S extends Schema,
+  C extends Contract,
   Steps = Record<never, never>,
-  Previous = unknown,
+  Previous = Input<C>,
   Links = never,
-  First = unknown,
-  FirstAgent extends boolean = false,
-  Scope = undefined,
-  Start extends boolean = keyof Steps extends never ? true : false,
+  Loop = undefined,
+  Empty extends boolean = true,
 > {
-  declare readonly [bodyResult]: LoopResult<Previous, Links>;
+  declare readonly [bodyResult]: Empty extends true
+    ? undefined
+    : [InvalidTargets<Links, Loop>] extends [never]
+      ? {
+          result:
+            | Previous
+            | Incoming<Links, "[BREAK]">
+            | (Loop extends { max: number }
+                ? Incoming<Links, "[CONTINUE]">
+                : never);
+          end: Incoming<Links, "[END_WORKFLOW]">;
+        }
+      : DefinitionIssue<TargetMessage<Links, Loop>>;
+
   constructor(
-    private readonly schema: S,
+    private readonly contract: C,
     private readonly steps: readonly WorkflowNode[] = [],
-    private readonly loop?: WorkflowLoop,
   ) {}
 
-  step<const Name extends string, E extends Exec>(
+  step<
+    const Name extends string,
+    Q extends AskRequest,
+    const Options extends object,
+    const Result = never,
+  >(
+    name: Fresh<Name, Steps>,
+    component: QuestionDefinition<Q, View<C, Steps, Loop>>,
+    options?: Options &
+      OnlyKeys<Options, "output" | "route" | "label"> &
+      OnlyMapping<Options, keyof Options & "output"> & {
+        readonly label?: string;
+        readonly output?: RequiredMapping<
+          never,
+          Transform<AskResult<Q>, View<C, Steps, Loop>, Result>
+        > &
+          Data<NoInfer<Result>>;
+        readonly route?: Route<
+          Value<Result, AskResult<Q>>,
+          View<C, Steps, Loop>
+        > &
+          CheckedRoute<Value<Result, AskResult<Q>>, Destination<Options>, Loop>;
+      },
+  ): After<C, Steps, Name, Links, Loop, Options, Value<Result, AskResult<Q>>>;
+  step<const Name extends string, E extends Invocation>(
     name: Fresh<Name, Steps>,
     component: E &
-      ValidExec<E> &
-      KnownSchemas<E, "inputSchema" | "outputSchema"> &
-      (Start extends true
-        ? Scope extends object
-          ? [Previous] extends [DirectInput<E, undefined, Record<never, never>>]
-            ? AgentFields<E, Previous>
-            : never
-          : unknown
-        : [Before<Name, Previous, Links>] extends [{ error: unknown }]
-          ? never
-          : [Business<Before<Name, Previous, Links>>] extends [
-                DirectInput<E, undefined, Record<never, never>>,
-              ]
-            ? AgentFields<E, Business<Before<Name, Previous, Links>>>
-            : never),
-    options?: StepOptions<E>,
+      CheckedComponent<E, undefined, undefined> &
+      (Accepts<E, undefined, Before<Name, Previous, Links>> extends true
+        ? unknown
+        : never),
   ): WorkflowBuilder<
-    Input,
-    S,
-    Steps & Record<Name, StepResult<never, ExecOutput<E>>>,
-    StepResult<never, ExecOutput<E>>,
-    Links,
-    keyof Steps extends never
-      ? DirectInput<E, undefined, Record<never, never>>
-      : First,
-    keyof Steps extends never
-      ? E extends { kind: "agent" }
-        ? true
-        : false
-      : FirstAgent,
-    Scope,
+    C,
+    Steps & Record<Name, EffectiveOutput<E, undefined>>,
+    EffectiveOutput<E, undefined>,
+    Pending<Links, Name>,
+    Loop,
     false
   >;
   step<
     const Name extends string,
+    E extends Invocation,
     const Options extends object,
-    const Q extends AskRequest,
-    const Next extends Routes = Record<never, never>,
-    const Result = never,
-  >(
-    name: Fresh<Name, Steps>,
-    options: {
-      readonly label?: string;
-      readonly ask:
-        | (Q & AskRequest<Q>)
-        | ((
-            this: void,
-            step: WorkflowView<Input, Steps, LoopView<Scope>>,
-          ) => (Q & AskInput) | Promise<Q & AskInput>);
-      readonly output?: {
-        readonly transform: ((
-          this: void,
-          answer: AskResult<Q>,
-          step: WorkflowView<Input, Steps, LoopView<Scope>>,
-        ) => Result | Promise<Result>) &
-          NoInfer<ValidStepResult<Result>> &
-          ValidRoutes<NoInfer<Result>, Next, Scope>;
-      };
-      readonly next?: Next;
-    } & Options &
-      (ExtraAskKeys<Options> extends never ? unknown : never),
-  ): WorkflowBuilder<
-    Input,
-    S,
-    Steps & Record<Name, StepResult<Result, AskResult<Q>>>,
-    Sequential<StepResult<Result, AskResult<Q>>>,
-    Links | Routed<Result, Next>,
-    First,
-    FirstAgent,
-    Scope,
-    false
-  >;
-  step<
-    const Name extends string,
-    const Options extends object,
-    E extends Exec<z.output<NonNullable<In>>>,
     In extends Schema = undefined,
     Out extends Schema = undefined,
-    const Next extends Routes = Record<never, never>,
     const Result = never,
   >(
     name: Fresh<Name, Steps>,
+    component: E & CheckedComponent<E, In, Out>,
     options: Options &
       OnlyKeys<
         Options,
-        Exclude<keyof WorkflowNode, "name" | "ask" | "simple">
+        "input" | "output" | "route" | "modelOptions" | "label"
+      > &
+      OnlyMapping<Options, keyof Options & "input"> &
+      OnlyMapping<Options, keyof Options & "output"> &
+      InputMapping<
+        E,
+        In,
+        Before<Name, Previous, Links>,
+        View<C, Steps, Loop>
       > & {
         readonly label?: string;
-        readonly exec: E &
-          ValidExec<E> &
-          CheckedOutput<E, Out> &
-          KnownSchemas<
-            E,
-            | (In extends undefined ? "inputSchema" : never)
-            | (Out extends undefined ? "outputSchema" : never)
-          > &
-          AgentFields<E, AgentStepInput<Options, In>>;
         readonly modelOptions?: [E] extends [{ kind: "agent" }]
           ? ModelOptions
           : never;
-        readonly input?: BoundaryKeys<Options, "input"> & {
-          readonly schema?: In;
-          readonly transform?: (
-            this: void,
-            value: ReadonlyData<Before<Name, Previous, Links>>,
-            step: WorkflowView<Input, Steps, LoopView<Scope>>,
-          ) =>
-            | ReadonlyData<EffectiveInput<E, In>>
-            | Promise<ReadonlyData<EffectiveInput<E, In>>>;
-        };
-        readonly output?: BoundaryKeys<Options, "output"> & {
-          readonly schema?: Out & CheckedSchema<E, Out>;
-          readonly transform?: ((
-            this: void,
-            value: EffectiveOutput<E, Out>,
-            step: WorkflowView<Input, Steps, LoopView<Scope>>,
-          ) => Result | Promise<Result>) &
-            NoInfer<ValidStepResult<Result>> &
-            ValidRoutes<NoInfer<Result>, Next, Scope>;
-        };
-        readonly next?: Next;
-      } & ([
-        Start extends true
-          ? Scope extends object
-            ? Previous
-            : never
-          : Before<Name, Previous, Links>,
-      ] extends [DirectInput<E, In, Options>]
-        ? unknown
-        : { readonly input: { readonly transform: unknown } }),
-  ): WorkflowBuilder<
-    Input,
-    S,
-    Steps & Record<Name, StepResult<Result, EffectiveOutput<E, Out>>>,
-    Sequential<StepResult<Result, EffectiveOutput<E, Out>>>,
-    Links | Routed<Result, Next>,
-    keyof Steps extends never ? DirectInput<E, In, Options> : First,
-    keyof Steps extends never
-      ? Options extends {
-          input: { transform: unknown } | { schema: z.ZodType };
-        }
-        ? false
-        : Extract<E, { kind: "agent" }> extends never
-          ? false
-          : true
-      : FirstAgent,
-    Scope,
-    false
+        readonly output?: Mapping<
+          Out,
+          Transform<EffectiveOutput<E, Out>, View<C, Steps, Loop>, Result>
+        > &
+          Data<NoInfer<Result>>;
+        readonly route?: Route<
+          Value<Result, EffectiveOutput<E, Out>>,
+          View<C, Steps, Loop>
+        > &
+          CheckedRoute<
+            Value<Result, EffectiveOutput<E, Out>>,
+            Destination<Options>,
+            Loop
+          >;
+      } & AgentFields<E, Supplied<Options>>,
+  ): After<
+    C,
+    Steps,
+    Name,
+    Links,
+    Loop,
+    Options,
+    Value<Result, EffectiveOutput<E, Out>>
   >;
-  step(
-    name: string,
-    component: Exec | Omit<WorkflowNode, "name">,
-    options?: StepOptions<Exec>,
-  ): unknown {
-    const node =
-      "kind" in component
-        ? { ...options, simple: true, exec: component }
-        : component;
-    return new WorkflowBuilder(
-      this.schema,
-      [...this.steps, { ...node, name } as WorkflowNode],
-      this.loop,
-    );
+  step(name: string, component: Component, options?: object): unknown {
+    const { input, output } = (options ?? {}) as WorkflowStep;
+    return new WorkflowBuilder(this.contract, [
+      ...this.steps,
+      {
+        ...options,
+        name,
+        exec: component,
+        ...(typeof input === "function" && { input: { transform: input } }),
+        ...(typeof output === "function" && { output: { transform: output } }),
+      },
+    ]);
+  }
+
+  map<const Name extends string, const Result = never>(
+    name: Fresh<Name, Steps>,
+    transform: ((
+      this: void,
+      value: ReadonlyData<Before<Name, Previous, Links>>,
+      step: View<C, Steps, Loop>,
+    ) => Result) &
+      Data<NoInfer<Result>>,
+  ): WorkflowBuilder<
+    C,
+    Steps & Record<Name, Result>,
+    Result,
+    Pending<Links, Name>,
+    Loop,
+    false
+  > {
+    return new WorkflowBuilder(this.contract, [
+      ...this.steps,
+      { kind: "map", name, transform },
+    ]);
   }
 
   forEach<
     const Name extends string,
     B extends Body,
-    M = Value<B>,
+    M = never,
     A = never,
-    Source = StartValue<Name, Previous, Links, Steps, Input>,
+    Source = Before<Name, Previous, Links>,
   >(
-    name: Scope extends undefined
-      ? [Source] extends [readonly unknown[]]
-        ? Fresh<Name, Steps>
-        : never
-      : never,
+    name: [Source] extends [readonly unknown[]] ? Fresh<Name, Steps> : never,
     body: (
-      flow: LoopBody<Input, S, Steps, Item<Source>, { total: number }>,
+      flow: WorkflowBuilder<
+        C,
+        Steps,
+        Item<Source>,
+        never,
+        { input: Item<Source>; index: number; total: number }
+      >,
     ) => B,
-    options?: EachOptions<Value<B>, M, A> &
+    options?: EachOptions<EachBody<B>, M, A> &
       ([M] extends [JsonData<M>] ? unknown : never) &
       ([A] extends [JsonData<A>] ? unknown : never),
   ): WorkflowBuilder<
-    Input,
-    S,
-    Steps & Record<Name, Collect<M, A>>,
-    Collect<M, A>,
-    Links,
-    First,
-    FirstAgent,
-    "used",
+    C,
+    Steps & Record<Name, Collect<Value<M, EachBody<B>>, A>>,
+    Collect<Value<M, EachBody<B>>, A>,
+    Pending<Links, Name> | End<B>,
+    Loop,
     false
   >;
   forEach(
@@ -327,38 +363,31 @@ export class WorkflowBuilder<
 
   repeat<
     const Name extends string,
-    B extends {
-      readonly [bodyResult]: {
-        readonly data: StartValue<Name, Previous, Links, Steps, Input>;
-      };
-    },
+    B extends Body<ReadonlyData<Before<Name, Previous, Links>>>,
     const Limit extends string = never,
   >(
-    name: Scope extends undefined ? Fresh<Name, Steps> : never,
+    name: Fresh<Name, Steps>,
     body: (
-      flow: LoopBody<
-        Input,
-        S,
+      flow: WorkflowBuilder<
+        C,
         Steps,
-        StartValue<Name, Previous, Links, Steps, Input>,
-        { max: number }
+        Before<Name, Previous, Links>,
+        never,
+        { input: Before<Name, Previous, Links>; index: number; max: number }
       >,
     ) => B,
     options: {
       readonly label?: string;
       readonly max: number;
-      readonly until: (value: ReadonlyData<Value<B>>) => boolean;
-      readonly onLimit?: Limit;
+      readonly until: (value: ReadonlyData<EachBody<B>>) => boolean;
+      readonly onLimit?: ValidName<Limit> extends true ? Limit : never;
     },
   ): WorkflowBuilder<
-    Input,
-    S,
-    Steps & Record<Name, { data: Value<B> }>,
-    { data: Value<B> },
-    Links | { target: Limit; result: { data: Value<B> } },
-    First,
-    FirstAgent,
-    "used",
+    C,
+    Steps & Record<Name, EachBody<B>>,
+    EachBody<B>,
+    Pending<Links, Name> | End<B> | Link<Limit, EachBody<B>>,
+    Loop,
     false
   >;
   repeat(name: string, body: (flow: never) => Body, options: object): unknown {
@@ -366,55 +395,37 @@ export class WorkflowBuilder<
   }
 
   private group(name: string, body: (flow: never) => Body, options: object) {
-    if (this.loop) throw new Error("A Workflow supports one loop");
-    const inner = body(new WorkflowBuilder(this.schema) as never);
-    if (
-      !(inner instanceof WorkflowBuilder) ||
-      inner.loop ||
-      !inner.steps.length
-    )
-      throw new Error(
-        "Return a nonempty sequence of Steps without nested loops",
-      );
-    return new WorkflowBuilder(this.schema, [...this.steps, ...inner.steps], {
-      ...options,
-      name,
-      start: this.steps.length,
-      size: inner.steps.length,
-    } as WorkflowLoop);
+    const inner: unknown = body(new WorkflowBuilder(this.contract) as never);
+    if (!(inner instanceof WorkflowBuilder) || !inner.steps.length)
+      throw new Error("Return a nonempty sequence of Workflow nodes");
+    return new WorkflowBuilder(this.contract, [
+      ...this.steps,
+      { ...options, name, steps: inner.steps } as WorkflowNode,
+    ]);
   }
 
   build(
-    this: keyof Steps extends never
-      ? never
-      : WorkflowBuilder<
-          Input,
-          S,
-          Steps,
-          Previous,
-          Links,
-          First,
-          FirstAgent,
-          Scope,
-          Start
-        >,
-  ): WorkflowDefinition<Input, First, S, FirstAgent> {
-    return {
-      kind: "workflow",
-      steps: this.steps,
-      ...(this.loop && { loop: this.loop }),
-      ...(this.schema && { inputSchema: this.schema }),
-    };
+    this: this &
+      (Empty extends true
+        ? never
+        : Loop extends undefined
+          ? [InvalidTargets<Links, Loop>] extends [never]
+            ? [ReadonlyData<Exits<Previous, Links>>] extends [
+                ReadonlyData<z.input<C["outputSchema"]>>,
+              ]
+              ? unknown
+              : DefinitionIssue<"Every Workflow exit must match outputSchema.">
+            : DefinitionIssue<TargetMessage<Links, Loop>>
+          : never),
+  ): WorkflowDefinition<C["inputSchema"], C["outputSchema"]> {
+    return { ...this.contract, kind: "workflow", steps: this.steps };
   }
 }
 
-export function workflow<Input = LoomInput>(): WorkflowBuilder<
-  Input,
-  undefined
->;
-export function workflow<S extends z.ZodType>(
-  inputSchema: S,
-): WorkflowBuilder<z.output<S>, S>;
-export function workflow(inputSchema?: z.ZodType) {
-  return new WorkflowBuilder(inputSchema);
+export function workflow<const C extends Contract>(
+  options: C &
+    OnlyKeys<C, keyof Contract> &
+    NoInfer<Data<Input<C>> & Data<z.output<C["outputSchema"]>>>,
+): WorkflowBuilder<C> {
+  return new WorkflowBuilder<C>(options);
 }

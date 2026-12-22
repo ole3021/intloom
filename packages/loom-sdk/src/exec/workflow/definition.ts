@@ -6,43 +6,18 @@ import {
   type ModelOptions,
 } from "../agent.ts";
 import { codeDefinitionSchema } from "../code.ts";
-import type { EntryAgent, EntryCode, Exec } from "../types.ts";
+import type { Exec } from "../types.ts";
 import {
   askRequestSchema,
   type AskInput,
   type AskRequest,
 } from "../../tools/user.ts";
-
-declare const workflowInput: unique symbol;
-declare const firstInput: unique symbol;
-declare const directAgent: unique symbol;
-
-export const workflowStepNameSchema = z
-  .string()
-  .regex(
-    /^[^_\s[\]](?:[^[\]]*[^_\s[\]])?$/,
-    "Use a nonempty name without brackets or leading/trailing underscores or spaces",
-  );
-export const endWorkflow = "[END_WORKFLOW]";
-export const loopControls = ["[CONTINUE]", "[BREAK]"] as const;
-const next = { next: z.string().min(1).optional() };
-export const workflowStepResultSchema: z.ZodType<WorkflowStepResult> = z
-  .union([
-    z.strictObject({ ...next, data: z.json() }),
-    z.strictObject({ ...next, error: z.json() }),
-    z.strictObject(next),
-  ])
-  .transform((result) => {
-    if (result.next === undefined) delete result.next;
-    return result;
-  });
-
-export type WorkflowStepResult = StepResultShape<JsonValue>;
-export type StepResultShape<Value> = { readonly next?: string | undefined } & (
-  | { readonly data: Value; readonly error?: never }
-  | { readonly error: Value; readonly data?: never }
-  | { readonly data?: never; readonly error?: never }
-);
+import {
+  checkWorkflowGraph,
+  routeSchema,
+  workflowStepNameSchema,
+} from "./graph.ts";
+import { workflowContractSchema } from "./schema.ts";
 
 export interface WorkflowView<Input, Steps, Loop = undefined> {
   readonly name: string;
@@ -52,228 +27,195 @@ export interface WorkflowView<Input, Steps, Loop = undefined> {
   readonly loop: ReadonlyData<Loop>;
 }
 
-export const loopDescriptorSchema = z.discriminatedUnion("kind", [
-  z.strictObject({
-    kind: z.literal("forEach"),
-    name: workflowStepNameSchema,
-    label: z.string().trim().min(1).optional(),
-    start: z.int().nonnegative(),
-    size: z.int().positive(),
-    map: z.boolean(),
-    reduce: z.boolean(),
-  }),
-  z.strictObject({
-    kind: z.literal("repeat"),
-    name: workflowStepNameSchema,
-    label: z.string().trim().min(1).optional(),
-    start: z.int().nonnegative(),
-    size: z.int().positive(),
-    max: z.int().positive(),
-    onLimit: workflowStepNameSchema.optional(),
-  }),
-]);
-const callback = z.custom<(...args: never[]) => unknown>(
-  (value) =>
-    typeof value === "function" &&
-    Object.prototype.toString.call(value) === "[object Function]",
-  "Expected a synchronous loop callback",
+export interface WorkflowDefinition<
+  Input extends z.ZodType = z.ZodType,
+  Output extends z.ZodType = z.ZodType,
+> {
+  readonly kind: "workflow";
+  readonly inputSchema: Input;
+  readonly outputSchema: Output;
+  readonly steps: readonly WorkflowNode[];
+}
+export type WorkflowInput<W extends WorkflowDefinition> = z.input<
+  W["inputSchema"]
+>;
+export type WorkflowOutput<W extends WorkflowDefinition> = z.output<
+  W["outputSchema"]
+>;
+
+export interface QuestionDefinition<
+  Q extends AskRequest = AskRequest,
+  View = never,
+> {
+  readonly kind: "ask";
+  readonly request: Q | ((this: void, step: View) => Q | Promise<Q>);
+}
+export type Component<View = never> =
+  | Exec
+  | WorkflowDefinition
+  | QuestionDefinition<AskRequest, View>;
+type Callback = (this: void, ...args: never[]) => unknown;
+interface Boundary {
+  readonly schema?: z.ZodType | undefined;
+  readonly transform?: Callback | undefined;
+}
+const callback = z.custom<Callback>(
+  (value) => typeof value === "function",
+  "Expected a function",
 );
-const loopSchema = z.discriminatedUnion("kind", [
-  loopDescriptorSchema.options[0]
-    .extend({
+const sync = callback.refine(
+  (value) => Object.prototype.toString.call(value) === "[object Function]",
+  "Expected a synchronous function",
+);
+const route = routeSchema(sync);
+export interface WorkflowStep {
+  readonly name: string;
+  readonly label?: string | undefined;
+  readonly exec: Component;
+  readonly input?: Boundary | undefined;
+  readonly output?: Boundary | undefined;
+  readonly modelOptions?: ModelOptions | undefined;
+  readonly route?: z.infer<typeof route> | undefined;
+}
+export interface WorkflowMap {
+  readonly kind: "map";
+  readonly name: string;
+  readonly label?: string | undefined;
+  readonly transform: Callback;
+}
+export type WorkflowLoop = {
+  readonly name: string;
+  readonly label?: string | undefined;
+  readonly steps: readonly WorkflowNode[];
+} & (
+  | {
+      readonly kind: "forEach";
+      readonly initial?: JsonValue | undefined;
+      readonly map?: Callback | undefined;
+      readonly reduce?: Callback | undefined;
+    }
+  | {
+      readonly kind: "repeat";
+      readonly max: number;
+      readonly until: Callback;
+      readonly onLimit?: string | undefined;
+    }
+);
+export type WorkflowNode = WorkflowStep | WorkflowLoop | WorkflowMap;
+
+const named = {
+  name: workflowStepNameSchema,
+  label: z.string().trim().min(1).optional(),
+};
+const boundary = z
+  .strictObject({
+    schema: z.instanceof(z.ZodType).optional(),
+    transform: callback.optional(),
+  })
+  .refine(
+    (value) => value.schema || value.transform,
+    "Expected a schema or transform",
+  );
+const question = z.strictObject({
+  kind: z.literal("ask"),
+  request: z.union([
+    askRequestSchema,
+    z.custom<(step: never) => AskInput | Promise<AskInput>>(
+      (value) => typeof value === "function",
+    ),
+  ]),
+});
+const body = z.array(z.lazy((): z.ZodType<WorkflowNode> => node)).min(1);
+const definition = z
+  .strictObject({
+    kind: z.literal("workflow"),
+    inputSchema: workflowContractSchema,
+    outputSchema: workflowContractSchema,
+    steps: body,
+  })
+  .superRefine(({ steps }, ctx) => checkWorkflowGraph(steps, ctx));
+const step = z
+  .strictObject({
+    ...named,
+    kind: z.undefined().optional(),
+    exec: z.discriminatedUnion("kind", [
+      codeDefinitionSchema,
+      agentDefinitionSchema,
+      question,
+      definition,
+    ]),
+    modelOptions: modelOptionsSchema.optional(),
+    input: boundary.optional(),
+    output: boundary.optional(),
+    route: route.optional(),
+  })
+  .superRefine((node, ctx) => {
+    if (node.modelOptions && node.exec.kind !== "agent")
+      ctx.addIssue({
+        code: "custom",
+        path: ["modelOptions"],
+        message: "Only an Agent Step can suggest model options",
+      });
+    if (node.exec.kind === "ask" && (node.input || node.output?.schema))
+      ctx.addIssue({
+        code: "custom",
+        path: ["exec"],
+        message:
+          "An ask Step uses its own answer schema and has no component input",
+      });
+  });
+const node = z.discriminatedUnion("kind", [
+  step,
+  z.strictObject({ ...named, kind: z.literal("map"), transform: sync }),
+  z
+    .strictObject({
+      ...named,
+      kind: z.literal("forEach"),
+      steps: body,
       initial: z.json().optional(),
-      map: callback.optional(),
-      reduce: callback.optional(),
+      map: sync.optional(),
+      reduce: sync.optional(),
     })
     .refine(
       (loop) => (loop.initial === undefined) === (loop.reduce === undefined),
       "Use initial and reduce together",
     ),
-  loopDescriptorSchema.options[1].extend({ until: callback }),
-]);
-export type WorkflowLoop = z.infer<typeof loopSchema>;
+  z.strictObject({
+    ...named,
+    kind: z.literal("repeat"),
+    steps: body,
+    max: z.int().positive(),
+    until: sync,
+    onLimit: workflowStepNameSchema.optional(),
+  }),
+]) as z.ZodType<WorkflowNode>;
 
-type Graph = {
-  steps: readonly Pick<WorkflowNode, "name" | "next">[];
-  loop?:
-    | (Pick<WorkflowLoop, "name" | "start" | "size"> & {
-        onLimit?: string | undefined;
-      })
-    | undefined;
-};
-
-export function checkWorkflowGraph(
-  { steps, loop }: Graph,
-  context: z.RefinementCtx,
-) {
-  const positions = new Map<string, number>();
-  const inside = (index: number) =>
-    !!loop && index >= loop.start && index < loop.start + loop.size;
-  for (const [index, step] of steps.entries()) {
-    if (positions.has(step.name) || loop?.name === step.name)
-      context.addIssue({
-        code: "custom",
-        path: ["steps", index, "name"],
-        message: `Duplicate step '${step.name}'`,
-      });
-    positions.set(step.name, index);
-  }
-  if (loop) {
-    if (loop.start + loop.size > steps.length)
-      context.addIssue({
-        code: "custom",
-        path: ["loop"],
-        message: "Loop body must contain existing Steps",
-      });
+// Reject an active ancestor before recursive Zod parsing. Reusing a completed
+// definition at a different call site is valid.
+function recursive(value: unknown, active = new Set<unknown>()): boolean {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    !("steps" in value) ||
+    !Array.isArray(value.steps)
+  )
+    return false;
+  if (active.has(value)) return true;
+  active.add(value);
+  for (const item of value.steps)
     if (
-      loop.onLimit &&
-      (positions.get(loop.onLimit) ?? -1) < loop.start + loop.size
+      item &&
+      typeof item === "object" &&
+      recursive(item.exec ?? item, active)
     )
-      context.addIssue({
-        code: "custom",
-        path: ["loop", "onLimit"],
-        message: "onLimit must name a Step after this loop",
-      });
-  }
-  for (const [index, step] of steps.entries()) {
-    for (const [route, destination] of Object.entries(step.next ?? {})) {
-      if (
-        destination === endWorkflow ||
-        (inside(index) && loopControls.some((c) => c === destination))
-      )
-        continue;
-      if (loop && destination === loop.name && index < loop.start) continue;
-      const target = positions.get(destination) ?? -1;
-      if (target <= index || inside(target) !== inside(index))
-        context.addIssue({
-          code: "custom",
-          path: ["steps", index, "next", route],
-          message: `Target '${destination}' must name a later step in this Workflow scope`,
-        });
-    }
-  }
+      return true;
+  active.delete(value);
+  return false;
 }
-
-interface Boundary {
-  readonly schema?: z.ZodType | undefined;
-  readonly transform?: (this: void, value: never, step: never) => unknown;
-}
-
-type AskFactory = (this: void, step: never) => AskInput | Promise<AskInput>;
-export type WorkflowNode<Component = Exec> = {
-  readonly name: string;
-  readonly label?: string | undefined;
-  readonly simple?: true | undefined;
-  readonly output?: Boundary;
-  readonly next?: Readonly<Record<string, string>> | undefined;
-} & (
-  | {
-      readonly exec: Component;
-      readonly ask?: never;
-      readonly modelOptions?: ModelOptions;
-      readonly input?: Boundary;
-    }
-  | {
-      readonly ask: AskRequest | AskFactory;
-      readonly exec?: never;
-      readonly modelOptions?: never;
-      readonly input?: never;
-    }
-);
-
-export interface WorkflowInputBoundary<
-  in Input = never,
-  in First = never,
-  S extends z.ZodType | undefined = z.ZodType | undefined,
-  FirstAgent extends boolean = boolean,
-> {
-  readonly kind: "workflow";
-  readonly inputSchema?: S;
-  readonly steps: readonly WorkflowNode<EntryCode | EntryAgent>[];
-  readonly loop?: WorkflowLoop;
-  readonly [workflowInput]?: (value: Input) => void;
-  readonly [firstInput]?: (value: First) => void;
-  readonly [directAgent]?: FirstAgent;
-}
-
-export interface WorkflowDefinition<
-  in Input = never,
-  in First = never,
-  S extends z.ZodType | undefined = z.ZodType | undefined,
-  FirstAgent extends boolean = boolean,
-> extends WorkflowInputBoundary<Input, First, S, FirstAgent> {
-  readonly steps: readonly WorkflowNode[];
-}
-
-const boundarySchema = z.strictObject({
-  schema: z.instanceof(z.ZodType).optional(),
-  transform: z
-    .custom<NonNullable<Boundary["transform"]>>(
-      (value) => typeof value === "function",
-      "Expected a Step transform",
-    )
-    .optional(),
-});
-
 export const workflowDefinitionSchema = z
-  .strictObject({
-    kind: z.literal("workflow"),
-    loop: loopSchema.optional(),
-    inputSchema: z.instanceof(z.ZodType).optional(),
-    steps: z
-      .array(
-        z.strictObject({
-          name: workflowStepNameSchema,
-          label: z.string().trim().min(1).optional(),
-          simple: z.literal(true).optional(),
-          exec: z
-            .discriminatedUnion("kind", [
-              codeDefinitionSchema,
-              agentDefinitionSchema,
-            ])
-            .optional(),
-          ask: z
-            .union([
-              askRequestSchema,
-              z.custom<AskFactory>((value) => typeof value === "function"),
-            ])
-            .optional(),
-          modelOptions: modelOptionsSchema.optional(),
-          input: boundarySchema.optional(),
-          output: boundarySchema.optional(),
-          next: z.record(workflowStepNameSchema, z.string().min(1)).optional(),
-        }),
-      )
-      .min(1),
-  })
-  .superRefine(checkWorkflowGraph)
-  .superRefine(({ steps }, context) => {
-    for (const [index, step] of steps.entries()) {
-      if (!!step.ask === !!step.exec)
-        context.addIssue({
-          code: "custom",
-          path: ["steps", index],
-          message: "Select exactly one of exec or ask for each Step",
-        });
-      if (step.ask && (step.input || step.output?.schema))
-        context.addIssue({
-          code: "custom",
-          path: ["steps", index, "ask"],
-          message:
-            "An ask Step takes a question and an optional output transform",
-        });
-      if (step.modelOptions && step.exec?.kind !== "agent")
-        context.addIssue({
-          code: "custom",
-          path: ["steps", index, "modelOptions"],
-          message: "Only an Agent Step can suggest model options",
-        });
-      if (step.simple && (step.input || step.next || step.output || step.ask))
-        context.addIssue({
-          code: "custom",
-          path: ["steps", index],
-          message:
-            "Use the full Step form for transforms, questions and routes",
-        });
-    }
-  });
+  .unknown()
+  .refine(
+    (value) => !recursive(value),
+    "Recursive Workflow calls are not supported",
+  )
+  .pipe(definition);

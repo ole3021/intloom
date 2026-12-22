@@ -285,7 +285,7 @@ export async function checkDeclarations(
     }
   }
   if (diagnostics.length) return;
-  if (result.code === 0) return { checkInputSchemas };
+  if (result.code === 0) return { checkSchemas };
   for (const issue of typeScriptIssues(result, stage)) {
     const entry = entries[Number(issue.line) - 1];
     const file =
@@ -304,7 +304,7 @@ export async function checkDeclarations(
         : "Check the installed type dependencies and their versions.",
     });
   }
-  async function checkInputSchemas(inspected: Inspection["entries"]) {
+  async function checkSchemas(inspected: Inspection["entries"]) {
     const checks = entries.flatMap(({ id, exposed, source, module }, i) => {
       const owner = inspected[id]?.inputSchemaOwner;
       if (!owner) return [];
@@ -317,13 +317,19 @@ export async function checkDeclarations(
         owner === "module" && project.manifest.entries
           ? JSON.stringify(`./package/${module.slice(2)}`)
           : packageName;
-      return [
-        {
+      const workflow = inspected[id]?.entryKind === "workflow";
+      const paths = workflow
+        ? [path, path.replace(/inputSchema$/, "outputSchema")]
+        : [path];
+      return paths.map((path, index) => {
+        const key = `${i}_${index}`;
+        return {
           source,
           path,
-          statement: `import * as loom${i} from ${specifier}; const schema${i} = loom${i}.${path}; if (schema${i} !== undefined) schema${i}.parse satisfies (input: unknown) => unknown;`,
-        },
-      ];
+          field: index ? "output" : "input",
+          statement: `import * as loom${key} from ${specifier}; const schema${key} = loom${key}.${path}; ${workflow ? "" : `if (schema${key} !== undefined) `}schema${key}.parse satisfies (input: unknown) => unknown;`,
+        };
+      });
     });
     if (!checks.length) return;
     await writeFile(consumer, checks.map((item) => item.statement).join("\n"));
@@ -339,9 +345,9 @@ export async function checkDeclarations(
       diagnostics.push({
         code: issue.code,
         file: check.source,
-        message: `The public declaration must expose the input schema at '${check.path}'.`,
+        message: `The public declaration must expose the ${check.field} schema at '${check.path}'.`,
         suggestion:
-          "Expose the input schema and its parse method in the exported entry type.",
+          "Expose the schema and its parse method in the exported entry type.",
       });
     }
   }

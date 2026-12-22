@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { isDeepStrictEqual } from "node:util";
 import type { AgentFacts, ExeResult } from "../../executions/contracts.ts";
 import {
-  loopPosition,
+  activeLoop,
   resumeReason,
   type RunFact,
   type RunRecord,
@@ -22,7 +22,8 @@ function exeStates(database: DatabaseSync, runId: string, only?: string) {
   for (const row of database
     .prepare(
       `SELECT e.execution_id, json_extract(e.record, '$.kind') AS kind,
-      json_extract(e.record, '$.createdAt') AS createdAt,
+       json_extract(e.record, '$.createdAt') AS createdAt,
+       json_extract(e.record, '$.stepPath') AS stepPath,
       json_extract(e.record, '$.completion.completedAt') AS completedAt,
       json_extract(e.record, '$.completion.result') AS result,
       json_array_length(e.record,'$.toolCalls') AS tools,
@@ -38,6 +39,7 @@ function exeStates(database: DatabaseSync, runId: string, only?: string) {
     executions.push({
       exeId: row.execution_id as string,
       kind: row.kind as ExeState["kind"],
+      ...(row.stepPath && { stepPath: JSON.parse(String(row.stepPath)) }),
       ...(facts?.usage && { usage: facts.usage }),
       ...(facts?.metrics && { metrics: facts.metrics }),
       ...(row.tools && { toolCalls: Number(row.tools) }),
@@ -55,6 +57,7 @@ function exeStates(database: DatabaseSync, runId: string, only?: string) {
 
 function stateFields(run: RunRecord): Omit<RunStateFields, "status"> {
   const { workflow, result } = run;
+  const loop = workflow && (activeLoop(workflow) ?? workflow.finishedLoop);
   const resume = resumeReason(run);
   const elapsedMs = Math.max(
     0,
@@ -77,11 +80,11 @@ function stateFields(run: RunRecord): Omit<RunStateFields, "status"> {
     }),
     ...(workflow && {
       workflow: {
-        ...(workflow.loop && { loop: loopPosition(workflow.loop) }),
-        ...(workflow.finishedLoop && { loop: workflow.finishedLoop }),
+        ...(loop && { loop }),
+        ...(workflow.stepPath && { stepPath: workflow.stepPath }),
         ...(workflow.label && { label: workflow.label }),
         ...(workflow.waitingFor && { waitingFor: workflow.waitingFor }),
-        ...(workflow.previous !== undefined && { previous: workflow.previous }),
+        ...(workflow.lastStep && { previous: workflow.lastStep }),
         ...(workflow.current !== undefined && { current: workflow.current }),
         next: workflow.next,
       },

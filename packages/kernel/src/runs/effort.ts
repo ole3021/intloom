@@ -1,4 +1,9 @@
-import type { CompiledAgent, CompiledEntry } from "@intloom/loom-sdk/framework";
+import {
+  type CompiledAgent,
+  type CompiledEntry,
+  formatStepPath,
+  walkWorkflow,
+} from "@intloom/loom-sdk/framework";
 import { LoomError } from "../errors.ts";
 import type { EffortPlanEntry, RunEffort } from "../protocol/effort.ts";
 import type { EffectiveModels } from "../protocol/settings.ts";
@@ -18,8 +23,9 @@ export function planEffort(
 ): EffortPlanEntry[] {
   const positions: (CompiledAgent & { step?: string })[] = [];
   if (definition.entryAgent) positions.push(definition.entryAgent);
-  for (const step of definition.steps ?? []) {
-    if (step.agent) positions.push({ ...step.agent, step: step.name });
+  for (const { node, path } of walkWorkflow(definition.steps ?? [])) {
+    if (node.kind === "agent")
+      positions.push({ ...node.agent, step: formatStepPath(path, "static") });
   }
   if (request && !positions.length)
     throw new LoomError("validation", "Reasoning effort requires an Agent");

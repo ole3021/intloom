@@ -9,10 +9,11 @@ test("Workflow questions and Agent ask metadata never invoke a question factory 
   const root = await fixture(t, "workflow");
   await writeFile(
     join(root, "src/report.ts"),
-    `import {workflow,agent} from "@intloom/loom-sdk";
-    export default workflow()
-      .step("review",{ask:():{mode:"confirm";question:string}=>{throw new Error("not during inspection")}})
-      .step("plan",{exec:agent({instructions:"Plan.",ask:true}),input:{transform:()=> "Review"}})
+    `import {workflow,agent,ask} from "@intloom/loom-sdk";
+    import {z} from "@intloom/loom-sdk/zod";
+    export default workflow({inputSchema:z.string(),outputSchema:z.string()})
+      .step("review",ask(():{mode:"confirm";question:string}=>{throw new Error("not during inspection")}))
+      .step("plan",agent({instructions:"Plan.",ask:true}),{input:{transform:()=> "Review"}})
       .build();`,
   );
   assert.ok((await check(root)).passed);

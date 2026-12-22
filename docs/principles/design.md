@@ -14,7 +14,7 @@ The authors of Meeting Notes have to consider how to find that information in th
 | You | Choose a Loom and [models](models.md) you trust, provide the notes, and decide whether the minutes are ready to share |
 | Intloom | Run the steps defined in the Loom, [track progress](traceability.md), and keep the result and file locations |
 
-You can follow someone else's method or choose a different Loom if their approach doesn't fit your needs.
+For example, if the revised minutes still turn a proposal into a promise, Meeting Notes returns the reviewer's concerns and leaves the file unsaved. You can see why the process stopped and decide whether to clarify the source before trying again.
 
 ## How Do You Choose Between AI Tools? {#choice}
 

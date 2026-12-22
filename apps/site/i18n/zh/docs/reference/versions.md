@@ -19,7 +19,12 @@ Intloom 0.8 在加载代码、迁移 Store 或执行 Loom 之前，按 `supporte
 
 切换到 0.8 前，请用原版 CLI 完成旧任务、停止服务并备份整个数据目录。为 0.8 指定新的 `--data-dir DIR`，重新配置所需模型。保留旧目录，以便用对应版本访问原有数据。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
 
-Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `4`。单入口 `entry` 编译为 `entries.main`。每个 `entries[ID]` 保存入口引用、`definition`、`output` 以及可选的适配器和工具。静态定义包含标签、路由、可选循环描述和模型用途。可执行回调保留在模块中。
+使用早期 0.8 草案编写的 Workflow 即使产物格式已经是 `4`，也需要重建。当前[构建产物](/zh/docs/reference/artifact)记录节点树和声明的业务结果。早期草案的构建和恢复位置与当前实现不兼容。
+
+1. 把两个 Schema 移到 `workflow({ inputSchema, outputSchema })`。用 Step 转换或 Map 代替入口适配器。
+2. 统一使用 `.step(name, component, options?)` 和 `.step(name, ask(request))`。将节点名改为符合 `^[A-Za-z][A-Za-z0-9]*$` 的名称，并更新模型路径。
+3. 直接返回 JSON，无业务内容时用 `null`。用领域值代替结果包装，用[路由](/zh/docs/reference/routing)代替 `next` 映射。`forEach` 用 `[CONTINUE]` 跳过收集。
+4. 用 `intloom dev inspect` 核对所有出口，重新构建，再测试成功、业务拒绝和运行中断的情况。
 
 ## 排查版本不一致 {#diagnose}
 
@@ -40,4 +45,4 @@ intloom loom list
 
 每次 Run 选择一个公开的 Code、Agent 或 Workflow 入口。步骤按顺序执行。CLI 支持同包 Code 工具、选中的 Skill、用户提问、文件交付和符合条件的 Workflow 续跑。项目专用包需要显式[配置项目](/zh/docs/reference/intloom-json)。Trip Planner 系列是私有开发示例。
 
-当前版本尚不支持嵌套 Workflow、跨 Loom 调用、对话式执行、在 Studio 运行 Loom、通过 CLI 发布和手动清空单个 Loom 的数据。本机执行没有安全沙箱，也不会逐项请求授权。参阅[实现状态](/zh/docs/loom-authoring/references/status)和[本机安全说明](/zh/docs/guide/security)。
+嵌套 Workflow 在同一个 Loom 和 Run 中运行。当前版本尚不支持跨 Loom 调用、并发循环、对话式执行、在 Studio 运行 Loom、通过 CLI 发布和手动清空单个 Loom 的数据。本机执行没有安全沙箱，也不会逐项请求授权。参阅[实现状态](/zh/docs/loom-authoring/references/status)和[本机安全说明](/zh/docs/guide/security)。

@@ -55,12 +55,11 @@ export const bindingSchema = z.strictObject({
   tempDir: absolutePathSchema,
   input: z.json(),
   workflow: workflowProgressSchema.optional(),
-  collected: z.json().array().optional(),
-  completedStep: z.strictObject({ value: z.json().optional() }).optional(),
+  collected: z.record(z.string(), z.json().array()).optional(),
+  completedStep: z.strictObject({ value: z.json() }).optional(),
   stepAnswer: acceptedAnswerSchema.optional(),
   validation: z
     .strictObject({
-      step: z.string(),
       pending: pendingQuestionSchema,
       submission: askSubmissionSchema,
     })
@@ -95,7 +94,6 @@ const operationSchema = z.enum([
   "begin",
   "history.boundary",
   "exe.complete",
-  "workflow.prepare",
   "workflow.input",
   "workflow.ask",
   "question.validated",

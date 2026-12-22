@@ -47,6 +47,7 @@ export async function runtimeFixture(t, options = {}) {
     join(directory, "main.js"),
     `
     import { z } from ${JSON.stringify(import.meta.resolve("zod"))};
+    ${options.entryKind === "workflow" ? `import * as sdk from ${JSON.stringify(import.meta.resolve("@intloom/loom-sdk"))};` : ""}
     ${options.source ?? 'export default { kind: "code", fn() {} };'}
   `,
   );

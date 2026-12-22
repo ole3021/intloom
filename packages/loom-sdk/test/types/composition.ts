@@ -6,86 +6,72 @@ import {
   type CodeContext,
   type CodeDefinition,
   type InputDescription,
-  type WorkflowDefinition,
   type AgentDefinition,
 } from "../../src/index.ts";
 import { z } from "../../src/zod.ts";
-import type { CheckedEntry } from "../../src/framework.ts";
 
 const numeric = code({ fn: (value: number) => value + 1 });
 const text = code({ fn: (value: string) => value.trim() });
 const report = agent({ instructions: "Report." });
 const maybe = Math.random() ? numeric : text;
+const numericFlow = workflow({
+  inputSchema: z.number(),
+  outputSchema: z.number(),
+});
 // @ts-expect-error The adapter must work for either implementation.
 entry({ exec: maybe, fromEntryInput: () => "12.30" });
 // @ts-expect-error The mapper could send a string to the numeric implementation.
-workflow().step("format", { exec: maybe, input: { transform: () => "12.30" } });
-workflow().step("format", {
-  exec: maybe,
+numericFlow.step("format", maybe, { input: { transform: () => "12.30" } });
+numericFlow.step("format", maybe, {
   // @ts-expect-error The awaited mapper result must satisfy both receivers.
   input: { transform: async () => "12.30" },
 });
-workflow().step("either", {
-  exec: code({ fn: (v: number | string) => String(v) }),
+numericFlow.step("either", code({ fn: (v: number | string) => String(v) }), {
   input: { transform: () => 42 },
 });
 const mixed = {
   exec: Math.random() ? report : text,
   modelOptions: { reasoningEffort: "low" },
 } as const;
+const mixedOptions = {
+  input: (value: number) => String(value),
+  modelOptions: mixed.modelOptions,
+};
 // @ts-expect-error A Code candidate cannot consume model options.
-workflow().step("mixed", mixed);
+numericFlow.step("mixed", mixed.exec, mixedOptions);
 // @ts-expect-error Unknown boundary keys should point to the author declaration.
-workflow().step("wrong", { exec: numeric, input: { tranform: () => 3 } });
+numericFlow.step("wrong", numeric, { input: { tranform: () => 3 } });
 // @ts-expect-error Misspelled schema.
 code({ fn: () => 1, outputShema: z.number() });
 // @ts-expect-error Misspelled adapter.
 entry({ exec: report, fromEntryInputs: () => "hello" });
-const start = workflow().step("first", { exec: code({ fn: () => 1 }) });
-start.step("extra", {
-  exec: code({ fn: () => 1 }),
-  // @ts-expect-error Extra fields would fail at Step commit.
-  output: { transform: (value) => ({ data: value, extra: true }) },
+const start = numericFlow.step("first", code({ fn: () => 1 }));
+start.step("extra", numeric, {
+  output: (value) => ({ data: value, error: true, next: "plain data" }),
 });
-start.step("void", {
-  exec: code({ fn: () => 1 }),
+start.step("void", numeric, {
   // @ts-expect-error An explicit mapping cannot silently forget its result.
   output: { transform: async () => {} },
 });
-start.step("empty", {
-  exec: code({ fn() {} }),
-  output: { transform: () => undefined },
-});
+// @ts-expect-error A component cannot return void inside a Workflow.
+start.step("empty", code({ fn() {} }));
+// @ts-expect-error The output callback must return a value.
+start.step("empty", numeric, { output: () => undefined });
 const optional = z.string().optional();
 const maybeText = code({ fn: () => (Math.random() ? "ok" : undefined) });
-workflow().step("optional", { exec: maybeText, output: { schema: optional } });
+// @ts-expect-error All success paths must return JSON.
+numericFlow.step("optional", maybeText, { output: { schema: optional } });
 // @ts-expect-error Agent outputs must always be JSON values.
-workflow().step("optional", { exec: report, output: { schema: optional } });
+numericFlow.step("optional", report, {
+  input: String,
+  output: { schema: optional },
+});
 const wide: CodeDefinition<string, string> = text;
 // @ts-expect-error The annotation hides the default schemas.
-workflow().step("indeterminate", { exec: wide });
-const hidden: WorkflowDefinition = workflow()
-  .step("first", { exec: numeric })
-  .build();
-// @ts-expect-error The widened type has lost the first input boundary.
-const invalid: CheckedEntry<typeof hidden> = hidden;
-void invalid;
-const schemaUnknown: WorkflowDefinition<number, number> = workflow(z.number())
-  .step("count", { exec: numeric })
-  .build();
-entry({
-  // @ts-expect-error An adapter cannot recover the erased schema.
-  exec: schemaUnknown,
-  inputSchema: z.number(),
-  fromEntryInput: () => 1,
-});
-const needsNumber = workflow<number>().step("count", { exec: numeric }).build();
-entry({
-  // @ts-expect-error Step views require the parsed public number, even with a valid adapter.
-  exec: needsNumber,
-  inputSchema: z.string(),
-  fromEntryInput: (text) => text.length,
-});
+numericFlow.step("indeterminate", wide, { input: String });
+const needsNumber = numericFlow.step("count", numeric).build();
+// @ts-expect-error Workflow contracts cannot be overridden.
+entry({ exec: needsNumber, inputSchema: z.string(), fromEntryInput: () => 1 });
 
 const schema = z.object({
   prompt: z.string(),
@@ -124,20 +110,27 @@ entry({
 entry({ exec: report, inputSchema: schema });
 // @ts-expect-error An adapter cannot forward extra Agent fields either.
 entry({ exec: report, inputSchema: schema, fromEntryInput: (input) => input });
-workflow(schema).step("report", {
-  // @ts-expect-error A Step must select just prompt and instructions.
-  exec: report,
+const request = workflow({
+  inputSchema: z.strictObject({ prompt: z.string(), extra: z.string() }),
+  outputSchema: z.string(),
+});
+// @ts-expect-error A Step must select just prompt and instructions.
+request.step("report", report, {
   input: { transform: (_, step) => step.input },
 });
 // @ts-expect-error A schema cannot supply extra Agent fields.
-workflow(schema).step("report", { exec: report, input: { schema } });
-const firstAgent = workflow(schema).step("report", { exec: report }).build();
+request.step("report", report, { input: { schema } });
 // @ts-expect-error Public fields would reach the first Agent unchanged.
-const badWorkflow: CheckedEntry<typeof firstAgent> = firstAgent;
-void badWorkflow;
-// @ts-expect-error The first Agent also receives the adapter's extra keys.
-entry({ exec: firstAgent, fromEntryInput: (input) => input });
-entry({ exec: firstAgent, fromEntryInput: ({ prompt }) => ({ prompt }) });
+request.step("report", report);
+const firstAgent = request
+  .step("report", report, { input: ({ prompt }) => ({ prompt }) })
+  .build();
+entry({
+  exec: firstAgent,
+  inputDescription: { fields: { prompt: { control: "multiline" } } },
+});
+// @ts-expect-error A Workflow already owns its input boundary.
+entry({ exec: firstAgent, fromEntryInput: () => "ignored" });
 const settings = { exec: start.build(), toEntryOutput: () => 1 };
 // @ts-expect-error A Workflow uses its terminal Step.
 entry(settings);

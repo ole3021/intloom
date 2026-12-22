@@ -23,11 +23,12 @@ Here `--project` sets `usage: project` and takes no value. Use `intloom init` to
 | `main.ts` | Replace the placeholder with your operation |
 | `README.md` | Add input instructions and expected results if a README is missing |
 
-Install the SDK, implement the entry and build:
+Install the SDK, implement the entry, [inspect the structure](inspect.md) and build:
 
 ```sh
 cd my-greeting
 npm install
+intloom dev inspect
 intloom dev build
 ```
 

@@ -54,6 +54,7 @@ export function rebuildRun(database: DatabaseSync, runId: string) {
           return {
             exeId: exe.exeId,
             kind: exe.kind,
+            ...(exe.stepPath && { stepPath: exe.stepPath }),
             createdAt: exe.createdAt,
             ...(exe.completion && {
               completedAt: exe.completion.completedAt,

@@ -125,7 +125,7 @@ export async function analyzeSource(
       });
   }
   if (diagnostics.length) return { issues: diagnostics };
-  await publicTypes.checkInputSchemas(inspected.entries);
+  await publicTypes.checkSchemas(inspected.entries);
   if (diagnostics.length) return { issues: diagnostics };
   return {
     analysis: {

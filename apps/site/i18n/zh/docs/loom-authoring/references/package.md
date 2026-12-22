@@ -67,7 +67,7 @@ Compiler 使用固定的严格 TypeScript 规则，忽略 `tsconfig.json`，无�
 | `name` | 是 | 面向用户的显示名称，与 npm 包名分开 |
 | `entry` 或 `entries` | 必须二选一 | 选择一个模块导出，或在 `"0.8"` 中提供非空映射，选择多个公开的 Code、Agent 或 Workflow 入口 |
 | `description` | 否 | 面向用户的能力简介 |
-| `fromEntryInput` | 否 | 直接导出组件时使用的适配器引用。使用 `entry(...)` 时省略 |
+| `fromEntryInput` | 否 | 仅用于直接导出的 Code 或 Agent 的适配器引用 |
 | `agent` | 否 | 可选的对话式 Agent 定义。运行时支持情况见实现状态说明 |
 | `usage` | 否 | 默认为 `standalone`。设为 `project` 后，即使全局安装了该包，也必须有已启用的 [Intloom 项目](/zh/docs/loom-authoring/references/runtime#package-discovery-and-dependencies) |
 | `requireWorkDir` | 否 | 布尔值。省略或设为 `false` 时，无须用户选择工作目录 |
@@ -157,7 +157,7 @@ Kernel 核对已应用的版本是否与声明列表的开头一致。删除、�
 
 ## 公开输入 {#public-input}
 
-通过 `entry()` 一并定义公开输入 schema、可选适配器和选定的 Code、Agent 或 Workflow 的类型关系。在 `loom.yaml` 中用 `entry` 或 `entries` 中的一项选定该导出。未提供自定义 schema 时，调用方传入 `LoomInput`，其中 `prompt`、`files` 和 `folders` 均为可选字段。自定义 schema 会完全取代这个结构。
+对于 Code 或 Agent，用 `entry()` 将公开 Schema 和可选适配器与组件放在一起。在 `loom.yaml` 中用 `entry` 或 `entries` 中的一项选定该导出。未提供自定义 Schema 时，调用方传入 `LoomInput`，其中 `prompt`、`files` 和 `folders` 均为可选字段。自定义 Schema 会完全取代这个结构。
 
 如果 Code 需要读取文件或目录，请在公开输入中提供路径。CLI 用 `--file` 填写 `files`，用 `--folder` 填写 `folders`。对于 Code 和 Workflow 入口，Kernel 会将 `--attach-file` 和 `--attach-dir` 指定的附件作为 `inputResources` 单独检查和记录。附件不会填入公开输入，SDK 的执行上下文也不提供附件列表。
 
@@ -172,9 +172,9 @@ export default entry({
 });
 ```
 
-调用方提交 `z.input<typeof schema>`。Kernel 只解析一次，然后等待适配器返回 JSON 结果。未配置适配器时，Code 直接接收解析后的值。Code 定义自身的 `inputSchema` 用于 Step 和工具。Agent 接受字符串或 `{ prompt, instructions? }`，默认提示词的处理方式见 [Agent 调用](/zh/docs/loom-authoring/references/components#agent)。Workflow 将适配后的值传给第一个 Step，并将解析后的公开输入保存在 `step.input`。要让 TypeScript 推导 Step 视图的类型，可通过 `workflow(schema)` 指定 schema，并将该 Workflow 放入 `entry({ exec, fromEntryInput })` 中。如果 schema 声明在 `entry` 上，请使用 `workflow<z.output<typeof schema>>()` 获得相同的视图类型。
+调用方提交 `z.input<typeof schema>`。Kernel 只解析一次，然后等待适配器返回 JSON 结果。未配置适配器时，Code 直接接收解析后的值。Code 定义自身的 `inputSchema` 用于 Step 和工具。Agent 接受字符串或 `{ prompt, instructions? }`，默认提示词的处理方式见 [Agent 调用](/zh/docs/loom-authoring/references/components#agent)。直接导出的 Code 或 Agent 可以使用模块级 `inputSchema` 和 YAML 中的 `fromEntryInput: ./src/adapt.ts#adapt`。Compiler 在不调用适配器的前提下检查参数类型与异步解析后的返回类型。
 
-也可以直接导出组件。直接导出的 Code 或 Agent 可以使用同一模块导出的 `inputSchema`，包括重新导出的 schema。直接导出的 Workflow 使用 `workflow(schema)`，还可以将该 schema 以 `inputSchema` 的名称重新导出，供使用方引用。在这种形式下，可以通过 YAML 中的 `fromEntryInput: ./src/adapt.ts#adapt` 指定单独的适配器。Compiler 会拒绝相互冲突的声明。无论采用哪种形式，Compiler 都会依据公开输入 schema 和目标组件检查适配器的参数类型与异步解析后的返回类型，检查过程中不会调用该函数。为 Step 显式声明 schema，可以在运行时校验动态值。请在 Run 中用实际数据测试，也要覆盖未标注类型的 JavaScript 代码。
+[Workflow](/zh/docs/loom-authoring/references/components#workflow-and-step) 使用 `workflow({ inputSchema, outputSchema })`。需要标准文件选择、路径解析和 `input.read` 时显式使用 `loomInputSchema`。直接导出构建后的 Workflow，或使用 `entry({ exec, inputDescription })`。入口继承两个 Schema，禁止覆盖 `inputSchema`、`fromEntryInput` 和 `toEntryOutput`，也不能配置 YAML 适配器。直接导出 Workflow 的模块可重新导出同一个输入 Schema。首个节点和 `step.input` 收到解析后的输入，可用 Step 转换或 Map 做适配。
 
 客户端根据 Loom 的公开输入契约提供材料。规划中的跨 Loom 调用也将使用同一套契约。当前尚不支持跨 Loom 执行，请勿依赖另一个 Loom 的内部函数或自建私有输入协议。
 
@@ -206,7 +206,7 @@ export default entry({
 });
 ```
 
-直接在入口写描述时，SDK 按 `z.input` 推导提交值的形状，也支持 `workflow(schema)`。没有公开 schema 时，`InputDescription` 对应 `LoomInput`。各节点都可写 `label` 和 `description`。`fields` 使用对象的原键名，`items` 描述数组或单元素元组中的元素。字段说明优先于 Zod 的 `.describe()`。自由文本或数值可以用 `placeholder`，已有的字符串枚举可用 `enumLabels` 为部分或全部选项命名。标签不改变提交值。
+直接在入口写描述时，SDK 按 `z.input` 推导提交值的形状，也支持 Workflow 自身的输入 Schema。没有公开 Schema 时，`InputDescription` 对应 `LoomInput`。各节点都可写 `label` 和 `description`。`fields` 使用对象的原键名，`items` 描述数组或单元素元组中的元素。字段说明优先于 Zod 的 `.describe()`。自由文本或数值可以用 `placeholder`，已有的字符串枚举可用 `enumLabels` 为部分或全部选项命名。标签不改变提交值。
 
 `control` 支持 `text`、`multiline`、`file` 和 `folder`。路径控件支持字符串、字符串数组或单元素字符串元组。形状、数量、默认值和校验规则都由原 schema 决定。选择路径不会授予访问权限。联合输入的提示须适用于所有含该字段的分支。复杂输入可用 JSON 编辑。构建时略过 default、prefault 和 catch 的值。递归对象可以用 getter 表达。含 `z.lazy()` 的公开输入和工具参数无法静态投影，包括 `z.json()` 和管道输出端的 lazy。
 
@@ -255,9 +255,9 @@ Compiler 单独生成 JavaScript 源码映射，并将对应的 TypeScript 源�
 
 编译后的 Loom 清单保留声明版本以及包的实际名称和版本。公开入口显式指定相对于包目录的 `module`、导出名 `export` 和类型 `kind`（`code`、`agent` 或 `workflow`）。自定义公开输入 schema `inputSchema` 和可选的 `fromEntryInput` 都通过模块及导出名引用。对于包装后的入口，两项引用都指向该入口的导出。对于未包装的 Workflow，schema 引用还会选择入口的 `inputSchema` 属性。Kernel 直接使用这些编译后的引用。
 
-Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `4`。单入口 `entry` 编译为 `entries.main`。每个 `entries[ID]` 保存入口引用、`definition`、`output` 以及可选的适配器和工具。静态定义包含标签、路由、可选循环描述和模型用途。可执行回调保留在模块中。
+Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `4`。单入口 `entry` 编译为 `entries.main`。每个 `entries[ID]` 保存入口引用、`definition`、`output` 以及可选的适配器和工具。Workflow 记录 `definition.input.schema` 和 `definition.result.schema`。`output` 描述文件检查。嵌套调用和循环各自包含 `steps` 数组。可执行回调保留在模块中。
 
-每个 `definition` 描述公开输入、可选的 JSON Schema 提示、步骤与路由和所有分支的 `requiredModels`。预览直接读取这份说明，无须导入业务代码。运行时仍由可执行的 schema 校验输入。生成描述时会省略默认值和捕获错误后的回退值，并跳过惰性 schema 的提示。工具输入必须能投影为对象，因此不应包含惰性 schema。
+`requiredModels` 覆盖所有分支和子流程。客户端可以直接读取编译后的定义，无需加载模块。源码预览在准备阶段会导入模块。Code 和 Agent 输入提示省略默认值和回退值，惰性 Schema 可能没有提示。工具参数必须能投影为对象。Workflow 契约必须能静态投影。
 
 Agent 位置记录模型用途，以及 Agent 或步骤提供的推理强度建议。
 
@@ -265,7 +265,7 @@ Agent 位置记录模型用途，以及 Agent 或步骤提供的推理强度建�
 
 资源目录和 Skill 目录树中不要包含 `.npmignore`、`.gitignore`、空目录或 npm 会从归档中排除的文件。嵌套的忽略规则可能悄悄排除其他文件。两条作者命令都会拒绝这类资源。分发前，请将实际的 tarball 与文件清单和 `loom.json` 逐项比对，并单独测试安装。
 
-编译后可选的 `tools` 元数据包含面向模型的参数描述，分别对应 Agent 的 `entry` 或 Workflow 中各个具名的 `steps`。工具没有输入 schema 时，Compiler 会提供一个不允许附加属性的空对象 schema。这个过程不会修改底层 Code 定义，也不会序列化其可执行的 Zod schema。
+编译后可选的 `tools` 元数据包含面向模型的参数描述，分别对应 Agent 的 `entry` 或按静态调用路径（如 `documents.review.check`）索引的 `steps`。工具没有输入 Schema 时，Compiler 会提供一个不允许附加属性的空对象 Schema。这个过程不会修改底层 Code 定义，也不会序列化其可执行的 Zod Schema。
 
 缺少 `inputSchema` 和对话式 `agent` 引用时，直接省略对应字段，不要写入 `null` 或占位模块。省略公开输入声明仍表示使用 SDK 默认的 `LoomInput`。输出时，将未指定的 `usage` 规范为 `standalone`，未指定的 `requireWorkDir` 规范为 `false`，缺少的资源和 Skill 集合规范为空数组。Workflow 写入的文件属于运行时记录，无须在 `output` 中编译成路径。
 

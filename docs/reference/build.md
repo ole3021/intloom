@@ -19,12 +19,15 @@ Each inspection has a 30-second limit. Neither calls `fn` or generates a model r
 
 ## Results and Diagnostics {#diagnostics}
 
-The library `@intloom/compiler` exposes `check(projectDir: string): Promise<CheckResult>` and `build(projectDir: string): Promise<BuildResult>`. Use `"."` for the current directory. No options object is supported. The CLI's `--json` places these fields under `result`:
+`@intloom/compiler` exposes `check(projectDir)`, `inspect(projectDir)` and `build(projectDir)`. Each takes one string and returns a promise of `CheckResult`, `InspectResult` or `BuildResult` respectively. Use `"."` for the current directory. All three perform both inspection passes; only `build` replaces `dist/`.
 
 | Result | Fields |
 | --- | --- |
 | Check passed | `passed: true`, optional `warnings` |
+| Inspection passed | `passed: true`, `loomJson`, optional `warnings` |
 | Build succeeded | `built: true`, absolute `outputDir`, `loomJson`, optional `warnings` |
 | Failed | `passed: false` or `built: false`, nonempty `issues` |
+
+The CLI's [dev inspect](../cli/dev/inspect.md) selects `name`, `package` and `entries` from `loomJson` for its JSON receipt. `dev build --json` returns the full build result under `result`.
 
 A `CompilerIssue` has `code` and `message`, with optional project-relative `file`, one-based `line` and `column`, field `path`, and `suggestion`. Correct declaration errors before investigating downstream imports. A failed preparation leaves the previous build in place. `OUTPUT_RESTORE_FAILED` identifies a retained backup; `CLEANUP_FAILED` can accompany a successful build.

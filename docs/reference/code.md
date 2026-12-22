@@ -43,6 +43,6 @@ Submitting `" Review "` produces `{"heading":"# Review"}`. The public schema han
 
 ## Execution and Failure {#execution}
 
-Return [JSON data or `void`](data.md) directly. A Step wraps the parsed value for routing. A standalone entry can apply `toEntryOutput`. Ordinary helpers called by `fn` share its execution. A Code tool runs inside its Agent's execution.
+Return [JSON data](data.md) directly. A Workflow Step passes the value to the next node after any output mapping. Return `null` explicitly for no payload. Standalone Code and Agent tools may return `void`. A standalone entry can apply `toEntryOutput`. Ordinary helpers called by `fn` share its execution. A Code tool runs inside its Agent's execution.
 
 Throw an ordinary `Error` to signal failure. Check `context.signal` during long work. For an applied example, see [Implementing Rules with Code](../develop/code.md).

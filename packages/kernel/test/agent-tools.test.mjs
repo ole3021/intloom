@@ -124,11 +124,10 @@ test("Workflow Agents resolve their own instructions and invoke declared Code to
         outputSchema: z.number().transform((count) => count + 1),
         fn(input) { return input.count; },
     };
-    const input = { transform: (value) => value.data };
-    export default { kind: "workflow", steps: [
+    export default { kind: "workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(), steps: [
       { name: "prepare", exec: { kind: "code", fn: input => input.prompt } },
-      { name: "read", exec: reviewer("Read", []), input },
-      { name: "check", exec: reviewer("Count", [calculate]), input },
+      { name: "read", exec: reviewer("Read", []) },
+      { name: "check", exec: reviewer("Count", [calculate]) },
     ] };`,
     async agent(request, _signal, tool) {
       if (!request.tools) {
@@ -146,23 +145,20 @@ test("Workflow Agents resolve their own instructions and invoke declared Code to
   const { runId } = await start({ prompt: "Check a count." });
   const result = await kernel.waitRun(runId);
   assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
-  assert.deepEqual(result.value, { data: "Checked" });
+  assert.equal(result.value, "Checked");
   const [prepare, read, execution] = (await kernel.listExes({ runId })).entries;
   assert.equal(prepare.kind, "code");
   assert.equal(read.kind, "agent");
   assert.equal(execution.kind, "agent");
   assert.equal(execution.toolCalls[0].status, "succeeded");
-  assert.equal(
-    (await kernel.getRun(runId)).workflow.steps.check.data,
-    "Checked",
-  );
+  assert.equal((await kernel.getRun(runId)).workflow.steps.check, "Checked");
 });
 
 test("fixture build rejects missing Code tags and Agent-local entry adapters", async (t) => {
   const untagged = '{ name: "count", description: "Count.", fn() {} }';
   const agent = `{kind:"agent", instructions:"Count.", tools:[${untagged}]}`;
   const workflow = (exec) =>
-    `{kind:"workflow", steps:[{name:"check",exec:${exec}}]}`;
+    `{kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(), steps:[{name:"check",exec:${exec}}]}`;
   for (const [entryKind, definition] of [
     ["code", untagged],
     ["agent", agent],

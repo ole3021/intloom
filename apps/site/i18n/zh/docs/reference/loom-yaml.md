@@ -20,7 +20,7 @@ permissions:
 | `name` | 非空显示名称，去掉首尾空白 |
 | `entry` 或 `entries` | 必须二选一。单个入口用模块引用，`"0.8"` 还支持非空的具名操作映射 |
 | `description?` | 给使用者看的用途说明 |
-| `fromEntryInput?` | 直接导出组件时可用的输入适配函数引用。使用 `entry()` 时在代码中声明 |
+| `fromEntryInput?` | 直接导出 Code 或 Agent 时可用的输入适配函数引用。包装这两类组件时在 `entry()` 中声明。Workflow 禁止入口适配器 |
 | `agent?` | 可选的主 Agent 定义引用。当前不能据此开启对话式运行 |
 | `usage?` | `standalone`（默认）或 `project`。后者需要在项目中启用 |
 | `requireWorkDir?` | 布尔值，默认 `false`。独立 Loom 设为 `true` 后需要可用的指定或已保存目录 |

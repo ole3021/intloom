@@ -6,9 +6,10 @@ import {
 import { z } from "zod";
 import {
   checkWorkflowGraph,
-  loopDescriptorSchema,
+  routeSchema,
+  walkWorkflow,
   workflowStepNameSchema,
-} from "../exec/workflow/definition.ts";
+} from "../exec/workflow/graph.ts";
 import { toolNameSchema } from "../tools/definition.ts";
 import {
   entryIdSchema,
@@ -96,31 +97,82 @@ export const artifactSchema = z.strictObject({
     ),
 });
 export type LoomArtifact = z.infer<typeof artifactSchema>;
+const named = {
+  name: workflowStepNameSchema,
+  label: z.string().min(1).optional(),
+};
+const mapping = {
+  ...named,
+  route: routeSchema(z.literal(true)).optional(),
+  inputTransform: z.literal(true).optional(),
+  outputTransform: z.literal(true).optional(),
+};
+const contract = z.strictObject({ schema: z.record(z.string(), z.json()) });
+const child = z.strictObject({
+  ...mapping,
+  kind: z.literal("workflow"),
+  input: contract,
+  result: contract,
+});
+const each = z.strictObject({
+  ...named,
+  kind: z.literal("forEach"),
+  map: z.boolean(),
+  reduce: z.boolean(),
+});
+const repeat = z.strictObject({
+  ...named,
+  kind: z.literal("repeat"),
+  max: z.int().positive(),
+  onLimit: workflowStepNameSchema.optional(),
+});
+const leaf = z.discriminatedUnion("kind", [
+  z.strictObject({
+    ...mapping,
+    kind: z.literal("agent"),
+    agent: compiledAgentSchema,
+  }),
+  z.strictObject({ ...mapping, kind: z.literal("code") }),
+  z
+    .strictObject({ ...mapping, kind: z.literal("ask") })
+    .omit({ inputTransform: true }),
+  z.strictObject({ ...named, kind: z.literal("map") }),
+]);
+export type CompiledStep =
+  | z.infer<typeof leaf>
+  | (z.infer<typeof child | typeof each | typeof repeat> & {
+      steps: CompiledStep[];
+    });
+const children = {
+  steps: z
+    .array(z.lazy((): z.ZodType<CompiledStep> => compiledStepSchema))
+    .min(1),
+};
+const compiledStepSchema: z.ZodType<CompiledStep> = z.discriminatedUnion(
+  "kind",
+  [
+    leaf,
+    child.extend(children),
+    each.extend(children),
+    repeat.extend(children),
+  ],
+);
 export const compiledDefinitionSchema = z
   .strictObject({
     input: compiledInputSchema,
     toEntryOutput: z.literal(true).optional(),
     requiredModels: z.array(recordedPurposeSchema),
     entryAgent: compiledAgentSchema.optional(),
-    loop: loopDescriptorSchema.optional(),
-    steps: z
-      .array(
-        z.strictObject({
-          name: workflowStepNameSchema,
-          label: z.string().min(1).optional(),
-          simple: z.literal(true).optional(),
-          kind: z.enum(["code", "agent", "ask"]),
-          agent: compiledAgentSchema.optional(),
-          next: z.record(workflowStepNameSchema, z.string().min(1)).optional(),
-        }),
-      )
-      .min(1)
-      .optional(),
+    result: contract.optional(),
+    steps: children.steps.optional(),
   })
-  .superRefine(({ steps, loop }, ctx) => {
-    if (steps) checkWorkflowGraph({ steps, loop }, ctx);
-    else if (loop)
-      ctx.addIssue({ code: "custom", message: "Loops require a Workflow" });
+  .superRefine(({ steps, input, result, toEntryOutput }, ctx) => {
+    if (steps) checkWorkflowGraph(steps, ctx);
+    if (!!steps !== !!result || (steps && (!input.schema || toEntryOutput)))
+      ctx.addIssue({
+        code: "custom",
+        message: "A Workflow requires its own input and result schemas",
+      });
   })
   .refine(({ entryAgent, steps, requiredModels }) => {
     if (entryAgent)
@@ -132,9 +184,8 @@ export const compiledDefinitionSchema = z
       );
     if (!steps) return !requiredModels.length;
     const purposes = new Set<RecordedModelPurpose>();
-    for (const step of steps) {
-      if ((step.kind === "agent") !== !!step.agent) return false;
-      if (step.agent) purposes.add(step.agent.modelPurpose);
+    for (const { node } of walkWorkflow(steps)) {
+      if (node.kind === "agent") purposes.add(node.agent.modelPurpose);
     }
     return (
       requiredModels.length === purposes.size &&
@@ -196,17 +247,17 @@ const compiledEntrySchema = unsealedLoomSchema
     name: shared.name.optional(),
     definition: compiledDefinitionSchema,
   })
-  .refine(({ entry, inputSchema, output, definition }) => {
-    const { entryAgent, steps, input, requiredModels } = definition;
+  .refine(({ entry, inputSchema, output, definition, fromEntryInput }) => {
+    const { entryAgent, steps, input } = definition;
     return (
-      (input.kind === "custom") === !!inputSchema &&
+      (steps
+        ? inputSchema?.module === entry.module &&
+          inputSchema.export === entry.export
+        : (input.kind === "custom") === !!inputSchema) &&
       (entry.kind === "agent") === !!entryAgent &&
       (entry.kind === "workflow") === !!steps &&
       (entry.kind === "code" || !Object.keys(output).length) &&
-      (steps ?? []).every((step) => (step.kind === "agent") === !!step.agent) &&
-      (entryAgent ||
-        steps?.some((step) => step.agent) ||
-        !requiredModels.length)
+      (!steps || !fromEntryInput)
     );
   }, "Entry metadata must match the selected component");
 export type CompiledEntry = z.infer<typeof compiledEntrySchema>;

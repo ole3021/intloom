@@ -158,7 +158,7 @@ Kernel 持久化 RunState 及续跑需要的事实，包括准备好的输入、
 
 ### 业务值与观测信息 {#business-values-and-observations}
 
-`RunOutcome.value` 可以是 Code 的返回值、Agent 校验后的文本或结构化返回值，也可以是 Workflow 最后一个已提交 Step 的 `data` 或 `error` 分支值。Kernel 只移除自身添加的入口封装。普通对象保留原有的键，`null`、`false`、`0` 和空字符串都保留为有效值。如果没有返回值，即使 RUN 已完成，结果中也不会出现 `value`。
+`RunOutcome.value` 是 Code 或 Agent 的公开结果，或 Workflow 通过校验的 JSON 返回值。`data`、`error` 和 `next` 都是普通字段。`null`、`false`、`0` 和空字符串都保留为有效值。独立 Code 返回 `void` 时结果中没有 `value`。
 
 客户端调用 SDK 的 `readLoomOutcome(outcome.value)`。该函数**只在根节点**识别 SDK 的 `intloom.loom-outcome/v1` 格式，并忽略已知 v1 对象中的附加字段。如果返回 `undefined` 且原始结果有值，应展示原始文本或 JSON。未知格式和格式错误的展示字段不会影响 Run 的技术结论。详见[作者侧示例](/zh/docs/loom-authoring/references/components#returning-a-result-for-people-and-programs)。
 
@@ -182,13 +182,13 @@ Kernel 在同一个受管执行环境中编排调用，先用选定的输入 sch
 
 ## 取消、错误与恢复 {#cancellation-errors-and-recovery}
 
-作者使用普通错误报告失败，并通过收到的信号配合取消。运行时负责任务结论，会忽略可能推动已取消 RUN 继续执行的迟到结果。返回 Workflow 的 `error` 分支与抛出执行异常含义不同。
+作者使用普通错误报告失败，并通过收到的信号配合取消。运行时会忽略可能推动已取消 Run 继续执行的迟到结果。业务拒绝用领域值表达，可以正常完成。
 
 准备阶段、等待 schema 解析和实际执行都受同一次 RUN 取消操作控制。异步解析本身无法中断任意回调。取消宽限期结束后，宿主可以终止受管进程。关闭观测迭代器只会停止观测，不会停止任务。系统没有针对 schema 单独设置超时或重试策略。
 
 使用 `pause` 停止 Workflow 的当前尝试，任务仍未结束。Kernel 等待工作进程和受管命令停止，保留临时材料。取消优先。独立 `ask` 步骤保留待答问题和原步骤尝试。已终止的 Code 或 Agent 调用中的提问需要重新尝试。独立的 Code 和 Agent 入口无法暂停或续跑。
 
-续跑沿用原 Run ID、入口、固定构建、工作目录和已提交的输入。成功的 EXE 已落盘时从输出转换继续；Step 已提交时从下一个位置继续。`map`、`reduce` 或 `until` 失败时只重做本轮末尾计算。结果落盘前已经发生的副作用仍可能重复，请使用幂等写入或业务键。
+续跑沿用原 Run ID、入口、固定构建、工作目录和已提交的输入。Kernel 按完整路径恢复活动调用和循环。转换失败后可复用已记录的成功 EXE 或子流程返回值。已提交的 Map 不会重复执行。循环的 `map`、`reduce` 或 `until` 失败时只重做本轮末尾计算。结果落盘前已经发生的副作用仍可能重复。存在路径时，可在业务键中使用 `formatStepPath(context.stepPath)` 区分不同轮次。
 
 暂停和等待中的 Workflow 保留模型引用。Kernel 只记录环境变量名，重启后请重新提供值。若回答已保存但未能继续执行，请续跑原 RUN，无需再次提交答案。
 

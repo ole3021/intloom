@@ -213,7 +213,7 @@ export function verifyCliExamples({
   });
   record(retried.output.result, "workflow", {
     exes: ["code"],
-    steps: ["prepare"],
+    steps: ["prepare", "explain"],
   });
   const { output: meeting } = invocation(
     "meeting",

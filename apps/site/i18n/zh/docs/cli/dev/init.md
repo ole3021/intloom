@@ -23,11 +23,12 @@ intloom dev init ./my-greeting --name @example/my-greeting
 | `main.ts` | 用自己的业务逻辑替换占位入口 |
 | `README.md` | 仅在缺少 README 时生成标题，请补充输入和预期结果 |
 
-安装 SDK，完成入口实现后构建：
+安装 SDK，完成入口实现，[预览结构](/zh/docs/cli/dev/inspect)后构建：
 
 ```sh
 cd my-greeting
 npm install
+intloom dev inspect
 intloom dev build
 ```
 

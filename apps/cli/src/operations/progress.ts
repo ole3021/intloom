@@ -1,6 +1,12 @@
 import type { RunState } from "@intloom/kernel";
 import { messages as m } from "../command/messages.ts";
 
+export function stepText(workflow: RunState["workflow"], showNext = false) {
+  const path = workflow?.current ?? (showNext ? workflow?.next : undefined);
+  const label = workflow?.label;
+  return label && path?.includes(".") ? `${label} (${path})` : (label ?? path);
+}
+
 export function loopText({ workflow }: Pick<RunState, "workflow">) {
   const loop = workflow?.loop;
   if (!loop) return;

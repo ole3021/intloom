@@ -1,4 +1,9 @@
 import { planEffort, type ExecutionPlan } from "./effort.ts";
+import {
+  formatStepPath,
+  workflowNodeAt,
+  type StepPath,
+} from "@intloom/loom-sdk/framework";
 import type { RunEffort } from "../protocol/effort.ts";
 
 import { randomUUID } from "node:crypto";
@@ -154,7 +159,7 @@ export function createAdmissions({
           input: definition.input,
           requiredModels: definition.requiredModels,
           ...(definition.steps && { steps: definition.steps }),
-          ...(definition.loop && { loop: definition.loop }),
+          ...(definition.result && { result: definition.result }),
           output,
         }),
       ),
@@ -220,21 +225,20 @@ export function createAdmissions({
     bound: BoundLoom,
     selected: BoundEntry,
     effort?: RunEffort,
-    nextStep?: string,
+    nextStep?: StepPath,
     recorded?: RunRecord["executionSettings"],
   ) {
     generations.check(loom, bound);
     const { definition } = selected;
     if (
       nextStep !== undefined &&
-      nextStep !== definition.loop?.name &&
-      !definition.steps?.some((step) => step.name === nextStep)
+      !workflowNodeAt(definition.steps ?? [], nextStep)
     )
       throw new LoomError(
         "load",
-        `Workflow Step '${nextStep}' is not in this build`,
+        `Workflow Step '${formatStepPath(nextStep)}' is not in this build`,
         {
-          details: { step: nextStep },
+          details: { step: formatStepPath(nextStep) },
         },
       );
     const settings = await settingsFor(

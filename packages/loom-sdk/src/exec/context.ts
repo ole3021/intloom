@@ -2,12 +2,14 @@ import type { FileTools } from "../tools/fs.ts";
 import type { UserTools } from "../tools/user.ts";
 import type { ProcessTools } from "../tools/process.ts";
 import type { StorageTools } from "../tools/storage.ts";
+import type { StepPath } from "./workflow/graph.ts";
 
 export interface ExecutionInfo {
   readonly mode: "run";
   readonly runId: string;
   readonly entryId: string;
   readonly stepName?: string;
+  readonly stepPath?: StepPath;
   readonly startedAt: string;
   readonly workDir: string;
   readonly tempDir: string;

@@ -169,10 +169,11 @@ test("a Workflow retains each use of an Agent and detects changing effort even w
   const file = join(root, "src/report.ts");
   const source = `
     import { agent, workflow } from "@intloom/loom-sdk";
+    import { z } from "@intloom/loom-sdk/zod";
     const reviewer = agent({ instructions:"Compare",modelPurpose:"reasoning",modelOptions:{reasoningEffort:"medium"} });
-    export default workflow()
-      .step("review", {exec: reviewer,input:{transform:()=>"Review"}})
-      .step("recheck", {exec: reviewer,input:{transform:()=>"Recheck"},modelOptions:{reasoningEffort:"high"}})
+    export default workflow({inputSchema:z.string(),outputSchema:z.string()})
+      .step("review", reviewer,{input:{transform:()=>"Review"}})
+      .step("recheck", reviewer,{input:{transform:()=>"Recheck"},modelOptions:{reasoningEffort:"high"}})
       .build();
   `;
   await writeFile(file, source);
@@ -181,7 +182,7 @@ test("a Workflow retains each use of an Agent and detects changing effort even w
   const { steps, requiredModels } = initial.entries.main.definition;
   assert.deepEqual(requiredModels, ["reasoning"]);
   assert.deepEqual(
-    steps?.map((step) => step.agent),
+    steps?.map((step) => step.kind === "agent" && step.agent),
     [
       {
         modelPurpose: "reasoning",

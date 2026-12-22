@@ -64,7 +64,7 @@ test("one exported entry binds the public schema and adapter without running the
     ["code", "entry({ inputSchema: schema, fromEntryInput, exec: increment })"],
     [
       "workflow",
-      'entry({ exec: workflow(schema).step("increment", {exec: increment}).build(), fromEntryInput })',
+      'entry({ exec: workflow({inputSchema:z.string(),outputSchema:z.number()}).step("increment", increment, {input:fromEntryInput}).build() })',
     ],
     [
       "agent",
@@ -90,7 +90,10 @@ test("one exported entry binds the public schema and adapter without running the
     assert.equal(result.loomJson.entries.main?.entry.kind, kind);
     const target = { module: "./src/main.js", export: "default" };
     assert.deepEqual(result.loomJson.entries.main?.inputSchema, target);
-    assert.deepEqual(result.loomJson.entries.main?.fromEntryInput, target);
+    assert.deepEqual(
+      result.loomJson.entries.main?.fromEntryInput,
+      kind === "workflow" ? undefined : target,
+    );
     assert.equal(result.loomJson.entries.main?.definition.input.kind, "custom");
   }
   await appendFile(
@@ -121,9 +124,9 @@ test("project switches cannot relax the Workflow, adapter or nullable input cont
       await writeFile(join(root, "tsconfig.json"), '{"extends":"./base.json"}');
     }
     for (const declaration of [
-      'export default workflow(z.string()).step("first",{exec:increment}).build();',
-      'export default workflow(z.number()).step("one",{exec:increment}).step("two",{exec:increment}).build();',
-      'export default workflow().step("one",{exec:code({fn:() => 1}), output:{ schema: z.string() }}).build();',
+      'export default workflow({inputSchema:z.string(),outputSchema:z.number()}).step("first",increment).build();',
+      'export default workflow({inputSchema:z.number(),outputSchema:z.string()}).step("one",increment).step("two",increment).build();',
+      'export default workflow({inputSchema:z.number(),outputSchema:z.number()}).step("one",code({fn:() => 1}),{output:{ schema: z.string() }}).build();',
       "export const inputSchema = z.number().nullable(); export default increment;",
       'export const inputSchema = z.number(); export default agent({instructions:"Report"});',
       "export default entry({inputSchema:z.string(),exec:increment,fromEntryInput: async value => value.trim()});",
@@ -146,8 +149,11 @@ test("project switches cannot relax the Workflow, adapter or nullable input cont
     imports +
       `
     export function adapt(text: string) { return Promise.resolve(text.length); }
-    export default workflow(z.string()).step("first",{exec:increment}).build();`,
+    export default workflow({inputSchema:z.string(),outputSchema:z.number()}).step("first",increment,{input:adapt}).build();`,
   );
   const result = await build(root);
-  assert.equal(result.built, true, JSON.stringify(result));
+  assert.equal(result.built, false, JSON.stringify(result));
+  assert.ok(
+    result.issues.some((issue) => issue.path?.includes("fromEntryInput")),
+  );
 });

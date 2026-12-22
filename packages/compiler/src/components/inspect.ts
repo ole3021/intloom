@@ -16,6 +16,7 @@ import {
   readDefinition,
   readEntryTransform,
   readSchema,
+  walkWorkflow,
 } from "@intloom/loom-sdk/framework";
 
 export type InputSchemaOwner = "module" | "entry" | "exec";
@@ -140,7 +141,9 @@ export async function inspectModules(
     }
     const components =
       result.kind === "workflow"
-        ? result.value.steps.map((step) => step.exec)
+        ? Array.from(walkWorkflow(result.value.steps), ({ node }) =>
+            "exec" in node ? node.exec : undefined,
+          )
         : [result.value];
     for (const component of components) {
       if (component?.kind !== "agent" || seen.has(component)) continue;
@@ -200,11 +203,8 @@ export async function inspectModules(
       schema = loaded.entry.inputSchema;
       inputSchema = target;
       // The SDK reader lifts a wrapped Workflow's schema onto the normalized entry.
-      inputSchemaOwner =
-        loaded.kind === "workflow" && loaded.value.inputSchema
-          ? "exec"
-          : "entry";
-    } else if (loaded.kind === "workflow" && loaded.value.inputSchema) {
+      inputSchemaOwner = loaded.kind === "workflow" ? "exec" : "entry";
+    } else if (loaded.kind === "workflow") {
       schema = loaded.value.inputSchema;
       inputSchema = { ...target, property: "inputSchema" };
       inputSchemaOwner = "entry";
@@ -238,7 +238,14 @@ export async function inspectModules(
       }
     }
     let fromEntryInput: CompiledExport | undefined;
-    if (loaded.entry) {
+    if (loaded.kind === "workflow" && adapter) {
+      diagnostics.push({
+        code: "CONFLICTING_ENTRY",
+        file: "loom.yaml",
+        path: ["fromEntryInput"],
+        message: "A Workflow owns its input. Adapt it inside the Workflow.",
+      });
+    } else if (loaded.entry) {
       if (!compiled && adapter)
         diagnostics.push({
           code: "CONFLICTING_ENTRY",

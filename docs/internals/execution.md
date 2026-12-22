@@ -5,7 +5,7 @@ Kernel creates a Run when it accepts a request. Each invocation of Code or an Ag
 <figure class="docs-diagram">
   <picture>
     <source media="(max-width: 679px), (min-width: 769px) and (max-width: 979px)" srcset="../diagrams/internals-execution-compact.svg" width="336" height="556" />
-    <img src="../diagrams/internals-execution.svg" width="720" height="440" alt="Kernel checks the installation, models and directory before issuing a receipt and Run ID. Invalid input can end the Run with zero EXEs. Each Code or Agent invocation gets one EXE. The step must finish output processing and routing before it can commit." />
+    <img src="../diagrams/internals-execution.svg" width="720" height="440" alt="Kernel checks the installation, models and directory before issuing a receipt and Run ID. Invalid input can end the Run with zero EXEs. Each Code or Agent step invocation gets one EXE. The step must finish output processing and routing before it can commit." />
   </picture>
 </figure>
 
@@ -17,11 +17,17 @@ Kernel writes the request receipt and initial Run state together. A client that 
 
 ## A Workflow Attempt {#workflow}
 
-After parsing the public input and applying any adapter, Kernel records the prepared input and first position. It records each Step attempt before invoking a component or [asking a question](interaction.md). When a component runs, Kernel retains the actual input and records the component's conclusion. A successful return or accepted answer goes through output processing and route selection. Only `step.commit` advances the Workflow.
+Kernel validates the Workflow input and records it with the first position. It records each Step attempt before invoking Code or an Agent, entering a child Workflow or [asking a question](interaction.md). A successful return or accepted answer goes through output processing and route selection. Each `step.commit` records the transition and the next position together.
 
 In Meeting Notes a passing first draft follows `prepare → analyze → draft → review → save`. That path creates five EXEs. A revision adds `revise` and `recheck`, each with a fresh EXE even though both reuse existing definitions.
 
-The Workflow coordinator and its transforms have no EXE of their own. A model can [call Code tools](models.md#tools) several times during an Agent invocation. Those calls all belong to the same Agent EXE.
+For a blank file, `prepare` routes to `explain`. That Map commits its own result, so this path has two committed nodes and one EXE. A model can [call Code tools](models.md#tools) several times during an Agent invocation. Those calls all belong to the same Agent EXE.
+
+## Entering and Leaving a Scope {#scope}
+
+The execution stack holds an active frame for each child call and loop. A call records the child's input and starts with empty results. A loop records its current iteration and exposes earlier results from the enclosing scope. A completed child returns one validated value to its caller, which can then transform and route it. Only a return from the root can finish the Run.
+
+For example, `documents[16].review.check` identifies a step in the seventeenth document's review. Its [structured path](../reference/context.md#info) distinguishes the loop, call and step. Kernel uses the static path `documents.review.check` to select model settings and tools, and the indexed path to associate questions, attempts and commits with a particular review.
 
 ## Why an EXE Can Succeed Before a Run Fails {#commit}
 

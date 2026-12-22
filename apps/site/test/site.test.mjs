@@ -139,7 +139,7 @@ test("each of the eight chapters links directly to its articles in reading order
     const paths = chapters.flatMap(articles);
     assert.deepEqual(
       chapters.map((chapter) => chapter.items.length),
-      [3, 5, 8, 11, 30, 18, 30, 8],
+      [3, 5, 8, 11, 31, 18, 30, 8],
     );
     const articlesInOutline = new Set(paths);
     assert.equal(articlesInOutline.size, paths.length);

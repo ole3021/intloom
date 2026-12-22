@@ -58,7 +58,7 @@ const preview = z.strictObject({
         input: compiledInputSchema,
         requiredModels: z.array(recordedPurposeSchema),
         steps: compiledDefinitionSchema.shape.steps,
-        loop: compiledDefinitionSchema.shape.loop,
+        result: compiledDefinitionSchema.shape.result,
         output: loomManifestSchema.shape.output.removeDefault(),
       }),
     )

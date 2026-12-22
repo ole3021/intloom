@@ -32,7 +32,7 @@ type RunStatus =
 | `createdAt`, `updatedAt`, `elapsedMs?` | Creation and last update times. Once a result exists, their difference in milliseconds includes waits and interruptions |
 | `status`, `phase`, `resultReady` | Whether the Run has ended, its processing stage, and whether the result is available |
 | `conclusion?` | Execution result at finalization. On normal completion, `conclusion.status` is `succeeded` and `status.reason` is `completed` |
-| `workflow?` | `previous`, `current`, and `next` positions when available. `next: null` marks the end of routing. `waitingFor` identifies a question Step's question until continuation |
+| `workflow?` | `previous`, `current` and `next` runtime paths when available; `next: null` marks the end. `stepPath` carries structured segments, `loop` reports round progress and `waitingFor` identifies a question until continuation |
 | `pause?` | `{ type: "user" }` or `{ type: "upgrade", upgradeId }`. Only the matching upgrade can automatically resume a paused Run |
 | `resumeAbandonedAt?` | When the user gave up the option to resume a failed Workflow |
 | `questions`, `recordedQuestions?` | Pending or deferred questions; the latter also includes closed questions |

@@ -61,7 +61,7 @@ In a terminal, the CLI can prompt for missing simple fields. A noninteractive ru
 
 ## Override Reasoning Effort {#effort}
 
-`--effort LEVEL` applies to all Agents in this run. `--step-effort STEP=LEVEL` takes priority for one named step. Repeat it for different steps. `@author` uses supported author suggestions. `@service` omits the effort parameter. `none` is a literal level supported by some models.
+`--effort LEVEL` applies to all Agents in this run. `--step-effort STEP=LEVEL` takes priority for one static Agent path. Repeat it for different positions. Use `--step-effort documents.review.check=high` for all iterations of a nested Agent. Find the path with [dev inspect](../dev/inspect.md) or `loom info`. `@author` uses supported author suggestions. `@service` omits the effort parameter. `none` is a literal level supported by some models.
 
 Before accepting a Run or resuming it, Kernel checks every model purpose on the selected entry, including conditional branches and loop Steps. A Code-only entry needs no model. Missing purposes are reported together.
 

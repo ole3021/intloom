@@ -1,6 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { useEffect, useState } from "react";
 import type { AgentFacts, HistorySummary, RunState } from "@intloom/kernel";
+import { formatStepPath } from "@intloom/loom-sdk/framework";
 import { describeError } from "../../i18n/common.ts";
 import type { RunView, WorkspaceApi } from "../../operations/workspace.ts";
 import { t } from "../ui/messages.ts";
@@ -91,6 +92,12 @@ export function receiptLines(
   ].filter(Boolean);
 }
 export function fact(item: HistorySummary) {
+  const parts = eventFields(item);
+  if (item.type !== "step" && item.stepPath)
+    return [formatStepPath(item.stepPath), ...parts];
+  return parts;
+}
+function eventFields(item: HistorySummary) {
   switch (item.type) {
     case "step":
       return [item.name, t[item.action], "next" in item ? item.next : ""];

@@ -39,7 +39,8 @@ const root = buildRouteMap({
       docs: { brief: m.develop },
       routes: {
         init: init(),
-        build: compile(),
+        inspect: compile("inspect"),
+        build: compile("build"),
       },
     }),
   },

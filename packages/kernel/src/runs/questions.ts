@@ -95,7 +95,7 @@ export async function answerWorkflowQuestion(
               bound.skills,
               context,
             ),
-            validation: { step, pending, submission: answer },
+            validation: { pending, submission: answer },
           };
         if (operation === "question.validated") {
           checked = checkedSchema.parse(data);

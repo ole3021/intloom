@@ -171,7 +171,7 @@ export interface LoomEntryPreview {
   readonly input: LoomInputDescription;
   readonly requiredModels: readonly RecordedModelPurpose[];
   readonly steps?: CompiledEntry["definition"]["steps"];
-  readonly loop?: CompiledEntry["definition"]["loop"];
+  readonly result?: CompiledEntry["definition"]["result"];
   readonly output: CompiledEntry["output"];
 }
 

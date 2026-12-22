@@ -1,44 +1,26 @@
-# WorkflowStepResult 与路由 {#routing}
+# 业务值与路由 {#routing}
 
-每个成功的步骤提交一份结果。结果最多包含 `data` 或 `error` 中的一项业务数据，还可以有一个 `next` 路由标识。下一步由路由决定。只返回 `error` 不会自动停止 Workflow。
+步骤的 JSON 值和下一位置一起提交。在步骤选项中设置 `route`，即可在输出校验和转换后选出一个目标。
 
-## 结果形式 {#result}
+## 业务值 {#result}
 
-| `output.transform` 的返回值 | 含义 |
-| --- | --- |
-| `{ data: value }` | 提交 JSON 业务值，按顺序继续 |
-| `{ error: issue }` | 提交 JSON 格式的业务问题，按顺序继续 |
-| `{ next: "deliver", data: value }` | 在当前步骤的映射中查找 `deliver` |
-| `{ next: "[END_WORKFLOW]" }` | 正常结束，不返回业务值 |
-| `{}` 或 `undefined` | 提交空结果，按顺序继续 |
-
-省略 `output.transform` 时，组件返回值会包装为 `{ data: value }`，`void` 则变成 `{}`。因此，组件直接返回 `{ next: "deliver" }` 会得到 `{ data: { next: "deliver" } }`。要控制执行顺序，请在转换函数里设置路由。
+用领域联合类型表达预期内的决定，例如 `{ kind: "approved", draft: string }` 或 `{ kind: "rejected", issues: string[] }`。直接返回对象。`data`、`error` 和 `next` 都是普通字段，不控制流程。`false`、`0`、`""` 和 `null` 都是有效值。Workflow 数据节点不能省略返回值、返回 `undefined` 或 `Promise<void>`。
 
 ## 如何确定下一步 {#next}
 
-Meeting Notes 的第一次复核采用下面的映射和转换。这里用 `makeReviewPrompt` 代表准备复核材料的函数：
+| 选项 | 行为 |
+| --- | --- |
+| 省略 | 按顺序继续；到达末尾时返回最后一个值 |
+| `route: "save"` | 跳到后面的同级节点 `save` |
+| `route: { by: "kind", cases: { approved: "save", rejected: "explain" } }` | 按转换后的值查找字段。判别联合在目标位置收窄。 |
+| `route: { select: n => n > 0 ? "has_rows" : "empty", cases: { has_rows: "save", empty: "explain" } }` | 同步的 `select(value, step)` 返回分支键。目标仍接收完整的联合类型。 |
 
-```ts
-{
-  exec: reviewer,
-  input: { transform: makeReviewPrompt },
-  next: { deliver: "save" },
-  output: {
-    transform: (verdict) => verdict.passed
-      ? { data: verdict, next: "deliver" }
-      : { data: verdict },
-  },
-}
-```
+分支键是非空业务字符串。`by` 也可以将数字和布尔值转换为字符串键。应声明所有可能的分支，包括每个可能的字面量键。运行时若缺少字段或找不到匹配项，步骤会失败。多条路径汇合时，目标接收各路径传入值的联合类型。
 
-`deliver` 是这个步骤里的路由标识，`save` 是后面的步骤名。通过时跳过修订和再次复核。省略 `next` 或写 `next: undefined` 时，执行声明顺序中的下一步。`[END_WORKFLOW]` 可以直接结束 Workflow，也可以作为映射的目标。
-
-不接受未知标识、空字符串、`next: null`、向前面跳转或跳回当前步骤。映射目标会对照完整定义检查。没有 `when`、`repeat`、`until` 或 `nextInput` 字段。
+目标必须是同一序列中的后续节点或允许的控制标记。不能回跳、跳入循环体或跨 Workflow 边界。用 `[CONTINUE]` 跳过最近一层循环本轮的剩余步骤，`[BREAK]` 退出该循环，`[END_WORKFLOW]` 从当前 Workflow 返回。参见[循环结果](/zh/docs/reference/workflow#targets)。
 
 ## 最终结果 {#terminal}
 
-执行完最后一个位置也会结束 Workflow。Kernel 将最后实际执行的步骤中的 `data` 或 `error` 直接放入 `RunOutcome.value`。两者都没有时省略 `value`，显式的 `null` 会保留。两条分支都可以用 [outcome()](/zh/docs/reference/outcome) 返回便于阅读的结论。
+最终值要通过 Workflow 的 `outputSchema` 校验。子流程将它返回给调用步骤。作为入口时，Kernel 将它放入 `RunOutcome.value`。可用 [outcome()](/zh/docs/reference/outcome) 添加摘要和有序明细。
 
-因此，返回业务问题时，任务仍可显示为 `completed`。抛出异常或取消则按[技术错误](/zh/docs/reference/errors)处理。步骤提交对续跑的影响见[恢复原理](/zh/docs/internals/recovery)。
-
-在循环中，`[CONTINUE]` 提前结束本轮，`[BREAK]` 退出循环组。两者均可携带 `data`。参见[循环结果](/zh/docs/reference/workflow#targets)。
+业务拒绝可以对应 `completed`。发生[技术故障](/zh/docs/reference/errors)时抛出异常。组件调用成功后，若路由或输出转换失败，[续跑](/zh/docs/internals/recovery)时可以复用这次调用的结果。

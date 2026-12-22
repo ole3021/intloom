@@ -2,9 +2,9 @@
 
 ## 检查与构建 {#check-and-build}
 
-`check(projectDir)` 和 `build(projectDir)` 共用准备流程。传入非空目录路径，当前目录用 `"."`。路径缺失、非字符串、为空或含 NUL 时返回 `INVALID_PROJECT_DIR`。第二个参数传选项对象会返回 `UNSUPPORTED_OPTIONS`。CLI 用法见[作者指南](/zh/docs/loom-authoring/references/authoring#4-check-and-build)。
+`check(projectDir)`、`inspect(projectDir)` 和 `build(projectDir)` 共用准备流程。传入非空目录路径，当前目录用 `"."`。路径缺失、非字符串、为空或含 NUL 时返回 `INVALID_PROJECT_DIR`。第二个参数传选项对象会返回 `UNSUPPORTED_OPTIONS`。CLI 用法见[作者指南](/zh/docs/loom-authoring/references/authoring#4-check-and-build)。
 
-`check` 成功返回 `{ passed: true }`，`build` 成功返回 `{ built: true, outputDir, loomJson }`。绝对路径 `outputDir` 保留调用方使用的项目路径和链接。内部使用项目真实根目录。`loomJson` 是生成的清单。清理失败时，成功结果可包含非空的 `warnings`。
+`check` 成功返回 `{ passed: true }`，`inspect` 成功返回 `{ passed: true, loomJson }`，`build` 成功返回 `{ built: true, outputDir, loomJson }`。绝对路径 `outputDir` 保留调用方使用的项目路径和链接。内部使用项目真实根目录。`loomJson` 是生成的清单。清理失败时，成功结果可包含非空的 `warnings`。
 
 失败时，相应的标志为 `false`，`issues` 非空。每项问题都有代码和消息，并尽可能提供相对项目的文件路径、字段路径、从 1 开始的行列和修正建议。`src/contracts.ts` 定义结果类型，CLI 负责展示与退出码。
 
@@ -12,7 +12,7 @@
 
 项目读取和 CLI 初始化共用 `packageNameIssue`，拒绝 Node 内置模块名和 npm 保留名称。`src/typescript/program.ts` 将项目根目录的 `package.json` 和 `loom.json` 留给生成的元数据。`src/typescript/declarations.ts` 允许声明引用随包交付的 JSON 数据，保留严格 NodeNext 使用方报告的错误。`src/components/inspect.ts` 根据公开 schema 的投影检查输入提示，也覆盖 TypeScript 类型已被擦除的定义。
 
-`src/prepare.ts` 管理临时目录。每个阶段接收上一阶段的结果。`check` 完成最终复验，不写入 `dist/`。两个操作都不调用业务回调。
+`src/prepare.ts` 管理临时目录。每个阶段接收上一阶段的结果。`check` 和 `inspect` 完成最终复验，不写入 `dist/`。准备阶段加载模块，不调用业务回调。
 
 | 阶段 | 职责 |
 | --- | --- |
@@ -25,9 +25,9 @@
 
 `checkPackageForInit` 使用同一个包读取器，在 CLI 创建文件前检查已有源码包和 SDK 依赖。
 
-Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `4`。单入口 `entry` 编译为 `entries.main`。每个 `entries[ID]` 保存入口引用、`definition`、`output` 以及可选的适配器和工具。静态定义包含标签、路由、可选循环描述和模型用途。可执行回调保留在模块中。
+Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，使用[产物格式 4](/zh/docs/reference/artifact)。单入口 `entry` 编译为 `entries.main`。SDK 生成递归的 `definition.steps` 节点树。Workflow 结果见 `definition.result.schema`，声明的文件检查见 `output`。可执行回调保留在模块中。
 
-使用 `entries` 时分别检查每项操作的输入和适配器。两次检查都覆盖所有声明的操作，包括步骤及工具。整个包共用资源、Skill 和一份文件清单。`src/output/manifest.ts` 选择生成的 `./intloom-entries.js` 及配套声明作为根入口，仅导出声明的 ID。单独声明 `entry` 时保留原模块的导出。
+使用 `entries` 时分别检查每项操作的输入和适配器。两次检查都覆盖所有声明的操作。Workflow 自己提供两个 Schema，禁止入口适配器。通过 SDK 的 `walkWorkflow` 查找循环和子流程中的 Agent。模型和工具引用使用静态路径。整个包共用资源、Skill 和一份文件清单。`src/output/manifest.ts` 选择生成的 `./intloom-entries.js` 及配套声明作为根入口，仅导出声明的 ID。单独声明 `entry` 时保留原模块的导出。
 
 `src/typescript/file-operations.ts` 检查生成模块中直接调用的 `fs.write`、`fs.mkdir` 和 `fs.remove`，将已知相对路径及固定目录前缀写入 `loom.json` 的可选 `fileOperations`。`test/artifact.test.ts` 检查排序和动态输入。Kernel 负责路径确认和实际写入。
 

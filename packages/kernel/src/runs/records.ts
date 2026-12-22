@@ -20,7 +20,7 @@ import { transaction } from "../persistence/database.ts";
 import {
   runIdSchema,
   resumeReason,
-  loopPosition,
+  activeLoop,
   waitingQuestion,
   type InputResources,
   type HistoryLinks,
@@ -70,8 +70,13 @@ export function runRecords(
     history?: HistoryLinks<number | "self">,
     material?: HistoryMaterial,
   ) {
-    const loop = workflow?.loop;
-    if (loop) history = { ...history, loop: loopPosition(loop) };
+    const loop = workflow && activeLoop(workflow);
+    if (loop) history = { ...history, loop };
+    if (
+      workflow?.stepPath &&
+      (workflow.current || event.type === "step" || history?.continuation)
+    )
+      history = { ...history, stepPath: workflow.stepPath };
     const inserted = database
       .prepare(
         "INSERT INTO run_events (run_id, record, material) VALUES (?, ?, ?)",
@@ -120,14 +125,16 @@ export function runRecords(
               workflow: {
                 ...record.workflow,
                 steps: {},
-                ...(record.workflow.preparedRef && {
-                  input: null,
-                  firstInput: undefined,
-                }),
+                ...(record.workflow.preparedRef && { input: null }),
                 ...(record.workflow.stepInputRef && { stepInput: undefined }),
-                ...(record.workflow.aggregateRef && {
-                  loop: { ...record.workflow.loop, aggregate: undefined },
-                }),
+                ...(record.workflow.returnedRef && { returned: undefined }),
+                stack: record.workflow.stack.map((frame) => ({
+                  ...frame,
+                  steps: {},
+                  ...(frame.kind === "workflow"
+                    ? { input: null }
+                    : { aggregate: undefined }),
+                })),
               },
             }),
           }),
@@ -208,15 +215,16 @@ export function runRecords(
   return {
     ...queries,
     progress: forUpdate,
-    collected(runId: string) {
+    collected(runId: string, loop: string) {
       return database
         .prepare(
-          `SELECT material FROM run_events WHERE run_id=? AND json_type(material,'$.loop.item') IS NOT NULL ORDER BY sequence`,
+          `SELECT material FROM run_events WHERE run_id=? AND json_type(material,'$.commit.item') IS NOT NULL
+          AND json_extract(record,'$.data.name')=? ORDER BY sequence`,
         )
-        .all(runId)
+        .all(runId, loop)
         .map(
           ({ material }) =>
-            JSON.parse(String(material)).loop
+            JSON.parse(String(material)).commit
               .item as import("@intloom/loom-sdk/framework").JsonValue,
         );
     },
@@ -456,7 +464,7 @@ export function runRecords(
           throw new Error("This Run has no failed Workflow Step to continue");
         const from = paused
           ? (workflow?.next ?? undefined)
-          : (workflow?.current ?? workflow?.previous);
+          : (workflow?.current ?? workflow?.lastStep);
         const attempt =
           from === undefined ? undefined : stepAttempt(runId, from);
         const at = new Date().toISOString();

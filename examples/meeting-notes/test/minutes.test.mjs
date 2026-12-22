@@ -6,7 +6,7 @@ import { renderMinutes } from "../src/minutes.ts";
 
 test("choose exactly one original transcript or absolute file path", () => {
   assert.deepEqual(inputSchema.parse({ prompt: "  Minutes  " }), {
-    prompt: "Minutes",
+    prompt: "  Minutes  ",
   });
   for (const invalid of [
     {},

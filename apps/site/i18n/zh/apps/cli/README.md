@@ -98,11 +98,14 @@ intloom run ./dist --input '{"prompt":"Ada"}'
 `dev init [DIR]` 默认使用当前目录。加 `--project` 创建项目 Loom。新包默认为私有包，包名取自 `--name` 或目录名。已有的兼容 `package.json` 提供包名，且须已声明适用的 SDK 依赖。CLI 会保留 README 等已有文件。包配置不兼容或已存在 `loom.yaml`、`loom.json`、`main.ts` 时会停止初始化。该命令不会安装依赖或启动 Kernel。使用 `--json` 时，成功结果包含 `projectDir` 和 `result.name`。要测试打包后的构建产物，请参阅[独立验证包](/zh/docs/loom-authoring/references/authoring#5-verify-what-will-be-delivered)。
 
 ```sh
+intloom dev inspect ./my-loom --entry main --json
 intloom dev build ./my-loom
 intloom run --source ./my-loom --wait --json
 ```
 
 默认使用当前工作目录。相对路径从执行命令的位置解析。路径含空格时要加引号。请在目录前加 `--` 来处理以 `-` 开头的目录名，例如 `intloom dev build --json -- '-my-loom'`。
+
+[`intloom dev inspect [DIR] [--entry ID] [--json]`](/zh/docs/cli/dev/inspect) 检查整个源码包，预览全部或指定入口。该命令保留现有 `dist/`，不创建 Run。可在 JSON 的 `result.entries` 中检查 Schema、嵌套步骤、路由、模型和工具。检查会导入本地模块，请仅对可信项目使用。
 
 `intloom dev build` 检查声明、TypeScript、依赖、组件和资源，成功后替换 `dist/`。准备失败时保留原有构建。
 
@@ -160,7 +163,7 @@ intloom run --package @example/project-loom --project ./my-project --input-file 
 | `--work-dir DIR` | 选择独立 Loom 的业务工作目录。不能与 `--project` 同用 |
 | `--data-dir DIR` | 选择 Kernel 数据目录。默认为 `~/.intloom` |
 | `--effort LEVEL` | 为本次运行的所有 Agent 选择推理强度 |
-| `--step-effort STEP=LEVEL` | 在选中的 Workflow 中按确切名称调整一个 Agent 步骤。可以重复指定不同步骤 |
+| `--step-effort STEP=LEVEL` | 按静态路径调整 Agent。例如 `documents.review.check=high` 对每一轮生效。可为不同路径重复指定 |
 | `--env NAME` | 将宿主中指定名称的环境变量传给 Code。多个变量可重复使用此选项 |
 | `--request-id UUID` | 提供唯一的提交 ID。默认由 CLI 生成 |
 | `--json` | 受理后输出 `{"command":"run","runId":"…","requestId":"…"}`。声明了 `entries` 的包还会返回 `entryId` |
@@ -308,7 +311,7 @@ intloom receipt "$request_id" --json
 
 `accepted` 表示校验后的答案已经保存。若 `result.resumeRequired` 为真，使用 `intloom resume RUN_ID` 续跑，无需重复作答。Workflow 的独立问题可以跨 Kernel 重启等待回答，期间无需保留执行进程。Code 或 Agent 内的问题依赖当前执行。
 
-`intloom pause RUN_ID` 停止 Workflow 的当前尝试。`pausing` 和 `paused` 都属于 `open`。使用 `intloom runs --status open` 可同时查看暂停和待答的 Workflow。若有无法读取的记录，查看 `result.issues`。续跑保留原 Run ID、固定构建、实际输入、已提交结果和已接受答案。未提交的 Code 和 Agent 步骤会重新尝试。重试前请核对已写入的文件、Store 变更、模型费用或外部请求。
+`intloom pause RUN_ID` 停止 Workflow 的当前尝试。`pausing` 和 `paused` 都属于 `open`。使用 `intloom runs --status open` 可同时查看暂停和待答的 Workflow。若有无法读取的记录，查看 `result.issues`。续跑保留原 Run ID、固定构建、实际输入、已提交结果和已接受答案。调用失败时会重新尝试。输出转换或路由失败时可复用已记录的成功调用。重试前请核对已写入的文件、Store 变更、模型费用或外部请求。
 
 `intloom cancel RUN_ID` 请求取消，取消优先于暂停。宿主崩溃后，新服务会检查原工作进程及其管理的命令进程组。确认全部停止前，`result` 保持 `not-ready`。失败的 Workflow 可能需要手动续跑。`intloom abandon RUN_ID --confirm` 永久放弃这个机会，保留已有结果。
 

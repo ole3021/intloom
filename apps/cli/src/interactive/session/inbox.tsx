@@ -245,7 +245,7 @@ export function Inbox({
                 q.id +
                 (q.item.status === "deferred" ? ` · ${t.deferred}` : "")}
             </Line>
-            <Line>{`  ${q.item.question.question}`}</Line>
+            <Line>{`  ${[q.item.step, q.item.question.question].filter(Boolean).join("  ")}`}</Line>
           </box>
         ))}
       </box>

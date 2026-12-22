@@ -1,3 +1,5 @@
+import type { z } from "zod";
+
 export type JsonValue =
   | null
   | boolean
@@ -6,8 +8,11 @@ export type JsonValue =
   | readonly JsonValue[]
   | { readonly [key: string]: JsonValue };
 
-export type ReadonlyData<T> = [T, JsonValue] extends [JsonValue, T]
-  ? T
+export type ReadonlyData<T> = [T, z.output<z.ZodJSONSchema>] extends [
+  JsonValue,
+  T,
+]
+  ? JsonValue
   : T extends (...args: never[]) => unknown
     ? T
     : T extends object

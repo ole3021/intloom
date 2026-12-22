@@ -25,7 +25,7 @@
 
 ## artifact 字段 {#inventory}
 
-Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `4`。单入口 `entry` 编译为 `entries.main`。每个 `entries[ID]` 保存入口引用、`definition`、`output` 以及可选的适配器和工具。静态定义包含标签、路由、可选循环描述和模型用途。可执行回调保留在模块中。
+Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `4`。单入口 `entry` 编译为 `entries.main`。`entries[ID].output` 描述文件检查。Workflow 业务结果的 Schema 位于 `entries[ID].definition.result.schema`。`tools.steps` 使用 `documents.review.check` 这样的静态路径定位 Agent。可执行回调保留在模块中。
 
 | 字段 | 约定 |
 | --- | --- |
@@ -33,8 +33,9 @@ Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `4`。�
 | `files` | 排序且不重复的 `{ path, sha256 }` 清单，包括 `package.json`，不含 `loom.json` |
 | `buildId` | 对包含文件清单的规范化声明计算的 SHA-256，计算时排除该编号本身 |
 | `definition.input` | `kind` 为 `default` 或 `custom`，可附带 `schema` 结构提示和 `display` 显示信息 |
-| `definition.requiredModels` | 所有分支中需要的模型用途，已去重 |
-| `definition.entryAgent?`、`definition.steps?` | 按实际情况记录 Agent 位置、步骤名、组件类型、强度建议和路由映射 |
+| `definition.result.schema` | Workflow 必填，`definition.input.schema` 同样必填 |
+| `definition.requiredModels` | 所有分支、循环和子流程需要的模型用途，已去重 |
+| `definition.entryAgent?`、`definition.steps?` | Agent 元数据以及由 Code、Agent、Ask、Map、循环和 Workflow 构成的递归节点树。循环和子流程包含 `steps`，子流程还包含两个 Schema。路由记录固定目标，或带有 `by` 或 `select: true` 的分支表 |
 | `definition.toEntryOutput?` | 入口有输出适配器时为 `true` |
 
 修改交付文件后应重新构建。构建编号覆盖软件包内容，Kernel 的安装编号还考虑实际解析到的依赖。验证时请对照 `artifact.files` 和 `loom.json` 检查压缩包，并进行[独立安装](/zh/docs/develop/distribution#consumer)。详见[构建与加载原理](/zh/docs/internals/loading)。

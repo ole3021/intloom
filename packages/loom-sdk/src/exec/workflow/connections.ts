@@ -1,112 +1,175 @@
 import type { z } from "zod";
-import type { JsonData, JsonResult } from "../../json.ts";
-import type { ExecInput, ExecOutput, DefinitionIssue } from "../types.ts";
-import type { StepResultShape } from "./definition.ts";
+import type { JsonData, ReadonlyData } from "../../json.ts";
+import type { AskResult } from "../../tools/user.ts";
+import type {
+  AgentFields,
+  DefinitionIssue,
+  ExecInput,
+  ExecOutput,
+  KnownSchemas,
+  ValidExec,
+} from "../types.ts";
+import type {
+  Component,
+  QuestionDefinition,
+  WorkflowDefinition,
+  WorkflowInput,
+} from "./definition.ts";
 
 export type Schema = z.ZodType | undefined;
-export type Routes = Readonly<Record<string, string>>;
+export type Data<T> = [T] extends [JsonData<T>]
+  ? unknown
+  : DefinitionIssue<"Return a JSON value. Use null instead of void or undefined.">;
 
-type SchemaReceiver<S> = S extends z.ZodType
-  ? (value: z.input<S>) => void
-  : never;
-type MappedReceiver<E, S> = S extends z.ZodType
-  ? SchemaReceiver<S>
-  : E extends { inputSchema: infer Default extends z.ZodType }
-    ? SchemaReceiver<Default>
-    : (value: ExecInput<E>) => void;
-// A transform must satisfy every possible receiver, including a union of components.
+type Receiver<E, S> = E extends QuestionDefinition
+  ? (value: unknown) => void
+  : S extends z.ZodType
+    ? (value: z.input<S>) => void
+    : E extends { inputSchema: infer Default extends z.ZodType }
+      ? (value: z.input<Default>) => void
+      : (value: ExecInput<E>) => void;
+// A mapping must work for every receiver, including a union of components.
 export type EffectiveInput<E, S> =
-  MappedReceiver<E, S> extends (value: infer I) => void ? I : never;
+  Receiver<E, S> extends (value: infer I) => void ? I : never;
 export type EffectiveOutput<E, S> = S extends z.ZodType
   ? z.output<S>
   : E extends { outputSchema: infer Default extends z.ZodType }
     ? z.output<Default>
-    : ExecOutput<E>;
+    : E extends QuestionDefinition<infer Q>
+      ? AskResult<Q>
+      : ExecOutput<E>;
 
-type AllowedResult<E, T> = [E] extends [{ kind: "code" }]
-  ? JsonResult<T>
-  : JsonData<T>;
-type InvalidOutputSchema<E, S> = S extends z.ZodType
-  ? [ExecOutput<E>] extends [z.input<S>]
-    ? [z.output<S>] extends [AllowedResult<E, z.output<S>>]
-      ? never
-      : S
-    : S
+type Target<E> = E extends WorkflowDefinition ? WorkflowInput<E> : ExecInput<E>;
+type InvalidInput<E, I> = E extends Component
+  ? [I] extends [Target<E>]
+    ? never
+    : E
   : never;
-export type CheckedSchema<E, S> = [InvalidOutputSchema<E, S>] extends [never]
+type Parsed<E, S, Fallback> = S extends z.ZodType
+  ? z.output<S>
+  : E extends { inputSchema: infer Default extends z.ZodType }
+    ? z.output<Default>
+    : Fallback;
+export type Accepts<E, In, Value> = [E] extends [QuestionDefinition]
+  ? true
+  : [ReadonlyData<Value>] extends [ReadonlyData<EffectiveInput<E, In>>]
+    ? unknown extends AgentFields<E, Parsed<E, In, Value>>
+      ? true
+      : false
+    : false;
+type CheckedInput<E, In> = [E] extends [QuestionDefinition]
   ? unknown
-  : never;
-
-type Payload<T> = Required<T>[keyof T & ("data" | "error")];
-type InvalidResult<T> = T extends undefined
-  ? never
-  : T extends (...args: never[]) => unknown
-    ? T
-    : T extends object & StepResultShape<unknown>
-      ? Exclude<keyof T, keyof StepResultShape<unknown>> extends never
-        ? [Payload<T>] extends [JsonData<Payload<T>>]
-          ? never
-          : T
-        : T
-      : T;
-export type ValidStepResult<T> = [InvalidResult<T>] extends [never]
-  ? unknown
-  : DefinitionIssue<"Return a Step result such as { data: value }. Use only data or error and an optional next.">;
-
-type DefaultResult<T> = T extends void
-  ? Record<never, never>
-  : { readonly data: T };
-
-export type StepResult<T, Fallback> = [T] extends [never]
-  ? DefaultResult<Fallback>
-  : T extends void
-    ? Record<never, never>
-    : T;
-
-type RouteKey<Result> = Result extends { next?: infer Key }
-  ? Extract<Key, string>
-  : never;
-
-// Dynamic string routes still need Kernel validation after the transform runs.
-export type ValidRoutes<Result, Next extends Routes, Loop = undefined> =
-  string extends RouteKey<Result>
-    ? unknown
-    : [RouteKey<Result>] extends [
-          | keyof Next
-          | "[END_WORKFLOW]"
-          | (Loop extends object ? "[BREAK]" | "[CONTINUE]" : never),
-        ]
-      ? unknown
-      : never;
-
-export type CheckedOutput<E, Out> =
-  EffectiveOutput<E, Out> extends JsonResult<EffectiveOutput<E, Out>>
-    ? unknown
+  : [InvalidInput<E, Parsed<E, In, never>>] extends [never]
+    ? Data<Parsed<E, In, never>> & AgentFields<E, Parsed<E, In, never>>
     : never;
-
-export type Sequential<T> = T extends { next: string } ? never : T;
-export type Routed<T, Next extends Routes> = T extends { next?: infer Key }
-  ? { target: Key extends keyof Next ? Next[Key] : Key; result: T }
-  : never;
-export type Before<Name, Previous, Links> =
-  | Previous
-  | (Links extends { target: infer Target; result: infer Result }
-      ? Name extends Target
-        ? Result
-        : never
-      : never);
-
-// A schema accepts dynamic input and guards the call. Otherwise the component
-// must accept every incoming result, including values from skipped positions.
-type Receiver<E> = E extends { inputSchema: z.ZodType }
-  ? (value: unknown) => void
-  : (value: ExecInput<E>) => void;
-export type DirectInput<E, In, Options> = Options extends {
-  input: { transform: unknown };
-}
-  ? unknown
-  : In extends z.ZodType
+type OutputBeforeSchema<E> = E extends WorkflowDefinition
+  ? z.output<E["outputSchema"]>
+  : ExecOutput<E>;
+type CheckedOutput<E, Out> = Out extends z.ZodType
+  ? [ReadonlyData<OutputBeforeSchema<E>>] extends [ReadonlyData<z.input<Out>>]
     ? unknown
-    : Receiver<E> extends (value: infer Input) => void
-      ? Input
-      : never;
+    : never
+  : unknown;
+
+type Connected<E, In, Out> = ([E] extends [
+  WorkflowDefinition | QuestionDefinition,
+]
+  ? unknown
+  : ValidExec<E> &
+      KnownSchemas<
+        E,
+        | (In extends undefined ? "inputSchema" : never)
+        | (Out extends undefined ? "outputSchema" : never)
+      > &
+      Data<ExecOutput<E>>) &
+  CheckedInput<E, In> &
+  CheckedOutput<E, Out> &
+  Data<EffectiveOutput<E, Out>>;
+export type CheckedComponent<E, In, Out> = [Connected<E, In, Out>] extends [
+  never,
+]
+  ? DefinitionIssue<"Check the incoming value and component schemas. Supply an input transform if needed.">
+  : Connected<E, In, Out>;
+
+type CaseTable = Readonly<Record<string, string>>;
+type CaseKeys<C> = `${keyof C & (string | number)}`;
+type Key = string | number | boolean;
+type Keys<Value, Field extends PropertyKey> =
+  Value extends Record<Field, infer V extends Key> ? `${V}` : never;
+export type Route<Value, View> =
+  | string
+  | { readonly by: string; readonly cases: CaseTable; readonly select?: never }
+  | {
+      readonly select: (
+        this: void,
+        value: ReadonlyData<Value>,
+        step: View,
+      ) => string;
+      readonly cases: CaseTable;
+      readonly by?: never;
+    };
+type CheckedCases<V, R> = R extends {
+  by: infer F extends string;
+  cases: infer C;
+}
+  ? [V] extends [Record<F, Key>]
+    ? [Keys<V, F>] extends [CaseKeys<C>]
+      ? [CaseKeys<C>] extends [Keys<V, F>]
+        ? unknown
+        : never
+      : never
+    : never
+  : R extends { select: (...args: never[]) => infer K; cases: infer C }
+    ? [K] extends [CaseKeys<C>]
+      ? unknown
+      : never
+    : unknown;
+type Destinations<R> = R extends string
+  ? R
+  : R extends { cases: infer C }
+    ? C[keyof C]
+    : never;
+type ValidRoute<Value, R, Loop> = [Loop] extends [undefined]
+  ? Extract<Destinations<R>, "[BREAK]" | "[CONTINUE]"> extends never
+    ? CheckedCases<Value, R>
+    : never
+  : CheckedCases<Value, R>;
+export type CheckedRoute<Value, R, Loop> = [
+  ValidRoute<Value, R, Loop>,
+] extends [never]
+  ? DefinitionIssue<"Match every route case and use controls in their own scope.">
+  : unknown;
+type Narrow<V, F extends string, K> = V extends unknown
+  ? K extends Keys<V, F>
+    ? V
+    : never
+  : never;
+export type Link<T, V> = { target: T; value: V };
+export type Routed<V, R> = R extends string
+  ? Link<R, V>
+  : R extends { cases: infer C }
+    ? {
+        [K in keyof C]: Link<
+          C[K],
+          R extends { by: infer F extends string }
+            ? Narrow<V, F, `${K & (string | number)}`>
+            : V
+        >;
+      }[keyof C]
+    : never;
+export type Incoming<Links, Target> =
+  Links extends Link<infer T, infer V> ? (Target extends T ? V : never) : never;
+// Resolve a link only when a later sibling is added in this sequence.
+export type Pending<Links, Name> = string extends Name
+  ? Links
+  : Exclude<Links, Link<Name, unknown>>;
+export type Before<Name, Previous, Links> = Previous | Incoming<Links, Name>;
+export type Exits<Previous, Links> = Before<"[END_WORKFLOW]", Previous, Links>;
+export type InvalidTargets<Links, Loop> =
+  Links extends Link<infer T, unknown>
+    ? T extends
+        | "[END_WORKFLOW]"
+        | (Loop extends undefined ? never : "[BREAK]" | "[CONTINUE]")
+      ? never
+      : T
+    : never;

@@ -29,21 +29,19 @@ entry: ./main.ts
   writeFileSync(join(dir, "loom.yaml"), declaration);
   writeFileSync(
     entry,
-    `import {code,workflow} from "@intloom/loom-sdk";
+    `import {ask,code,workflow,loomInputSchema} from "@intloom/loom-sdk";
     import {z} from "@intloom/loom-sdk/zod";
     const seed=code({async fn(_,c){
       await c.storage.set("old",12,{scope:"loom"});
       return "seeded";
     }});
-    export default workflow()
-      .step("seed",{exec:seed})
-      .step("approve",{
-        ask:{mode:"text",question:"Initials?",schema:z.string().trim().min(2).toUpperCase()},
-        output:{transform:answer=>({data:answer.value})}
-      })
-      .step("finish",{exec:code({fn(input:{data:string}){
-        throw Error("Rejected by "+input.data);
-      }})}).build();`,
+    export default workflow({inputSchema:loomInputSchema,outputSchema:z.null()})
+      .step("seed",seed)
+      .step("approve",ask({mode:"text",question:"Initials?",schema:z.string().trim().min(2).toUpperCase()}),
+        {output:answer=>answer.value})
+      .step("finish",code({fn(input:string){
+        throw Error("Rejected by "+input);
+      }})).build();`,
   );
   assert.equal(build("1.0.0").entries.main.definition.steps[1].kind, "ask");
   const variable = "INTLOOM_STOCK";

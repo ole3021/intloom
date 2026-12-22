@@ -49,9 +49,8 @@ const hint = {
 } satisfies InputDescription;
 void hint;
 reusable
-  .step("count", {
-    exec: code({ fn: (count: number) => count }),
-    input: { transform: ({ data }) => data.length },
+  .step("count", code({ fn: (count: number) => count }), {
+    input: (files) => files.length,
   })
   .build();
 

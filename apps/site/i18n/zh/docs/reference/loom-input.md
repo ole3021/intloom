@@ -1,6 +1,6 @@
 # LoomInput 与输入资源 {#loom-input}
 
-没有自定义公开 Schema 时，入口使用 SDK 的 `LoomInput`。它是一个只读对象，三个字段都可以省略，不接受其他字段。
+Code 和 Agent 入口默认使用 SDK 的 `LoomInput`。要在 Workflow 入口使用相同的路径处理和 `input.read` 权限摘要，从 `@intloom/loom-sdk` 导入 `loomInputSchema`，并指定 `inputSchema: loomInputSchema`。它是一个只读对象，三个字段都可以省略，不接受其他字段。
 
 ```ts
 type LoomInput = {

@@ -3,13 +3,25 @@ import type { JsonData, JsonValue } from "../json.ts";
 
 const format = "intloom.loom-outcome/v1";
 const text = z.string().regex(/\S/u);
-const item = z.object({ label: text, text, path: text.exactOptional() });
-const wire = z.object({
+const item = z.strictObject({ label: text, text, path: text.exactOptional() });
+const fields = {
   format: z.literal(format),
   summary: text,
-  items: z.array(item).exactOptional(),
+  items: z.array(item).readonly().exactOptional(),
+};
+const wire = z.object({
+  ...fields,
+  items: z.array(item.strip()).exactOptional(),
   data: z.json().exactOptional(),
 });
+
+export function outcomeSchema(): z.ZodObject<typeof fields, z.core.$strict>;
+export function outcomeSchema<S extends z.ZodType>(
+  data: S,
+): z.ZodObject<typeof fields & { data: S }, z.core.$strict>;
+export function outcomeSchema(data?: z.ZodType) {
+  return data ? z.strictObject({ ...fields, data }) : z.strictObject(fields);
+}
 
 export type LoomOutcomeItem = Readonly<z.infer<typeof item>>;
 export type LoomOutcomeContent<Data = JsonValue> = {

@@ -81,27 +81,34 @@ export function runQueries(database: DatabaseSync, dataDir: string) {
         const prepared = load(progress.preparedRef).prepared;
         if (!prepared) throw new Error("Missing prepared Workflow input");
         progress.input = prepared.input;
-        if (
-          prepared.firstInput !== undefined &&
-          (!progress.refs || (progress.loop && !progress.loop.source))
-        )
-          progress.firstInput = prepared.firstInput;
       }
       if (progress.stepInputRef)
         progress.stepInput = load(progress.stepInputRef).createdExe?.input;
-      if (progress.aggregateRef && progress.loop)
-        progress.loop.aggregate = load(
-          progress.aggregateRef,
-        ).loop?.position?.aggregate;
-      for (const [name, id] of Object.entries(progress.refs ?? {})) {
-        const value = load(id).stepValue;
-        if (!value)
-          throw new Error(`Missing committed value for Step '${name}'`);
-        Object.defineProperty(progress.steps, name, {
-          value,
-          enumerable: true,
-          configurable: true,
-        });
+      const valueAt = (id: number) => {
+        const commit = load(id).commit;
+        if (commit?.kind !== "value")
+          throw new Error(`Missing committed value at ${id}`);
+        return commit.value;
+      };
+      if (progress.returnedRef)
+        progress.returned = valueAt(progress.returnedRef);
+      for (const frame of progress.stack) {
+        if (frame.kind === "workflow" && frame.inputRef) {
+          const call = load(frame.inputRef).commit;
+          if (call?.kind !== "call")
+            throw new Error("Missing child Workflow input");
+          frame.input = call.input;
+        }
+        if (frame.kind === "loop" && frame.aggregateRef) {
+          const iteration = load(frame.aggregateRef).commit;
+          if (iteration?.kind !== "iterate")
+            throw new Error("Missing loop aggregate");
+          frame.aggregate = iteration.aggregate;
+        }
+      }
+      for (const scope of [progress, ...progress.stack]) {
+        for (const [name, id] of Object.entries(scope.refs ?? {}))
+          scope.steps[name] = valueAt(id);
       }
     }
     return run;

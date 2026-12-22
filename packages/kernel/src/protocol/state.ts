@@ -2,6 +2,7 @@ import {
   acceptedAnswerSchema,
   definitionKindSchema,
   entryIdSchema,
+  stepPathSchema,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import {
@@ -37,6 +38,7 @@ export const questionRecord = {
   status: questionStatus,
 };
 export const question = pendingQuestionSchema.extend({
+  stepPath: stepPathSchema.optional(),
   round: count.optional(),
   ...questionRecord,
   exeId: id.optional(),
@@ -99,7 +101,12 @@ export const summary = z.strictObject({
 });
 
 const executable = z.enum(["code", "agent"]);
-export const exeFields = { exeId: id, kind: executable, createdAt: text };
+export const exeFields = {
+  exeId: id,
+  kind: executable,
+  createdAt: text,
+  stepPath: stepPathSchema.optional(),
+};
 const exeState = z.strictObject({
   ...exeFields,
   completedAt: text.optional(),
@@ -121,6 +128,7 @@ const stateFields = z.strictObject({
   workflow: z
     .strictObject({
       previous: text.optional(),
+      stepPath: stepPathSchema.optional(),
       label: text.optional(),
       loop: loopPositionSchema.optional(),
       current: text.optional(),

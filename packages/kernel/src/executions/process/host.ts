@@ -19,7 +19,6 @@ export function processBinding(
       (item) =>
         item.origin === "workflow" &&
         item.step === workflow.next &&
-        item.round === workflow.loop?.index &&
         item.answer,
     )?.answer;
   return {

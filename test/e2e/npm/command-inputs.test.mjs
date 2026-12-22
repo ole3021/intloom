@@ -31,11 +31,24 @@ test("installed run and answer inputs", async (t) => {
       const path = join(source, "main.ts");
       writeFileSync(
         path,
-        `import {code,workflow} from "@intloom/loom-sdk";
-      export default workflow().step("load",code({fn:()=>[1,2,3]}))
-        .forEach("rows",f=>f.step("double",code({fn:(n:number)=>n*2})),{label:"Batches"})
+        `import {code,workflow,loomInputSchema} from "@intloom/loom-sdk";
+      import {z} from "@intloom/loom-sdk/zod";
+      const calculate=workflow({inputSchema:z.number(),outputSchema:z.number()})
+        .step("double",code({fn:(n:number)=>n*2})).build();
+      export default workflow({inputSchema:loomInputSchema,outputSchema:z.array(z.number())})
+        .map("load",()=>[1,2,3])
+        .forEach("rows",f=>f.step("calculate",calculate),{label:"Batches"})
         .build();`,
       );
+      const inspect = ["dev", "inspect", source, "--entry", "main"];
+      const preview = json([...inspect, "--json"]);
+      assert.equal(preview.result.passed, true);
+      assert.equal(
+        preview.result.entries.main.definition.steps[1].steps[0].kind,
+        "workflow",
+      );
+      assert.match(installation.raw(inspect).stdout, /rows\.calculate\.double/);
+      assert.equal(existsSync(join(source, "dist")), false);
       const args = ["run", "--source", source, "--project", project, "--wait"];
       const config = join(project, "intloom.json");
       call(args, 1);
@@ -50,6 +63,15 @@ test("installed run and answer inputs", async (t) => {
       assert.equal(response.result.outcome.runId, response.runId);
       assert.deepEqual(response.result, call(["wait", response.runId]).result);
       assert.deepEqual(response.result.outcome.value, [2, 4, 6]);
+      const last = call([
+        "state",
+        response.runId,
+      ]).result.snapshot.state.exes.at(-1);
+      assert.deepEqual(last.stepPath, [
+        { kind: "loop", name: "rows", index: 2 },
+        { kind: "workflow", name: "calculate" },
+        { kind: "step", name: "double" },
+      ]);
       writeFileSync(path, "invalid syntax");
       assert.equal(call(args, 1).result.built, false);
       assert.equal(readFileSync(config, "utf8"), original);
@@ -66,8 +88,10 @@ test("installed run and answer inputs", async (t) => {
       );
       writeFileSync(
         join(other, "main.ts"),
-        `import {workflow} from "@intloom/loom-sdk";
-      export default workflow().step("ok",{ask:{mode:"confirm",question:"OK?"}}).build();`,
+        `import {ask,workflow,loomInputSchema} from "@intloom/loom-sdk";
+      import {z} from "@intloom/loom-sdk/zod";
+      export default workflow({inputSchema:loomInputSchema,outputSchema:z.boolean()})
+        .step("ok",ask({mode:"confirm",question:"OK?"}),{output:answer=>answer.value}).build();`,
       );
       const pending = call(["run", "--source", other, "--wait"], 3);
       assert.equal(pending.result.reason, "question");

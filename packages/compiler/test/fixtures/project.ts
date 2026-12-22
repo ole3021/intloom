@@ -90,12 +90,13 @@ export async function fixture(
   } else if (kind === "workflow") {
     await writeFile(
       join(root, "src/report.ts"),
-      `import { agent, workflow, code } from "@intloom/loom-sdk";
+      `import { agent, workflow, code, loomInputSchema } from "@intloom/loom-sdk";
+      import {z} from "@intloom/loom-sdk/zod";
       const worker = agent({ instructions: "Work." });
-      export default workflow()
-         .step("draft", { exec: worker, input: { transform: () => "draft" } })
-         .step("polish", { exec: worker, input: { transform: () => "polish" }, next: { publish: "save" } })
-         .step("save", { exec: code({ fn: (_input: Record<string, never>) => {} }), input: { transform: () => ({}) } }).build();`,
+      export default workflow({inputSchema:loomInputSchema,outputSchema:z.null()})
+         .step("draft", worker, { input: () => "draft" })
+         .step("polish", worker, { input: () => "polish", route:{select:()=>"publish" as const, cases:{ publish: "save" }} })
+         .step("save", code({ fn: (_input: Record<string, never>) => null }), { input: () => ({}) }).build();`,
     );
   } else {
     await writeFile(

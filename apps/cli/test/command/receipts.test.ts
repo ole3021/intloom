@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { AgentFacts, HistorySummary } from "@intloom/kernel";
 import type { RunState, RunOutcome } from "@intloom/kernel/protocol";
 import { outcome, readLoomOutcome } from "@intloom/loom-sdk";
+import { formatStepPath } from "@intloom/loom-sdk/framework";
 import { common } from "../../src/i18n/common.ts";
 import { messages as m } from "../../src/command/messages.ts";
 import {
@@ -59,11 +60,17 @@ test("file receipts remain distinct from the business summary and plain text", (
 });
 
 function receiptViews(facts: AgentFacts) {
+  const stepPath = [
+    { kind: "loop", name: "documents", index: 16 },
+    { kind: "workflow", name: "review" },
+    { kind: "step", name: "check" },
+  ] as const;
   const entry = {
     type: "agent-receipt",
     historyId: 1,
     runId,
     at,
+    stepPath,
   } as const;
   const events = Array.from(
     { length: 13 },
@@ -83,6 +90,7 @@ function receiptViews(facts: AgentFacts) {
     },
     runId,
     flags,
+    formatStepPath,
   );
   assert.ok(Array.isArray(summary));
   const detail = historyText(
@@ -92,12 +100,14 @@ function receiptViews(facts: AgentFacts) {
     },
     runId,
     flags,
+    formatStepPath,
   );
   const execution = historyText(
     {
       status: "found",
       execution: {
         mode: "run",
+        stepPath,
         runId,
         exeId,
         package: pkg,
@@ -113,6 +123,7 @@ function receiptViews(facts: AgentFacts) {
     },
     runId,
     flags,
+    formatStepPath,
   );
   return [summary.join("\n"), String(detail), String(execution)];
 }
@@ -130,6 +141,7 @@ test("History keeps earlier Agent receipts and distinguishes a reported effort f
     usage: { reasoningTokens: 0, outputTokens: 41 },
   });
   for (const view of views) {
+    assert.ok(view.includes("documents[16].review.check"), view);
     assert.ok(view.includes(`${t.request} low`), view);
     assert.ok(view.includes(`${t.reported} medium`), view);
     assert.ok(view.includes(`${t.tokens} 0`), view);

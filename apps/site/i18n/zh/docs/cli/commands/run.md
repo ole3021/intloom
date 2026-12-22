@@ -61,7 +61,7 @@ intloom run --package @intloom/meeting-notes --file "./Team Notes.txt" --json
 
 ## 临时调整推理强度 {#effort}
 
-`--effort LEVEL` 适用于这次任务的所有 Agent，`--step-effort STEP=LEVEL` 优先用于指定步骤，可为不同步骤重复填写。`@author` 采用受支持的作者建议，`@service` 省略强度参数。`none` 是某些模型支持的一个实际值。
+`--effort LEVEL` 适用于这次任务的所有 Agent，`--step-effort STEP=LEVEL` 优先用于指定的静态 Agent 路径，可为不同位置重复填写。用 `--step-effort documents.review.check=high` 调整嵌套 Agent 的所有轮次。可以用 [dev inspect](/zh/docs/cli/dev/inspect) 或 `loom info` 查找路径。`@author` 采用受支持的作者建议，`@service` 省略强度参数。`none` 是某些模型支持的一个实际值。
 
 Kernel 在受理和续跑前检查选中入口的全部模型用途，包括条件分支和循环内的步骤。纯 Code 入口无需配置模型。缺少的用途会一次列出。
 

@@ -49,6 +49,8 @@ test("an untyped Workflow cannot override its terminal result", () => {
     kind: "entry",
     exec: {
       kind: "workflow",
+      inputSchema: z.strictObject({}),
+      outputSchema: z.null(),
       steps: [{ name: "run", exec: { kind: "code", fn() {} } }],
     },
     toEntryOutput() {},
@@ -88,8 +90,17 @@ test("static projection covers all branches without running author logic", () =>
     {
       main: {
         kind: "workflow",
+        inputSchema: z.strictObject({ query: z.string() }),
+        outputSchema: z.string(),
         steps: [
-          { name: "draft", exec: agent, next: { accept: "save" } },
+          {
+            name: "draft",
+            exec: agent,
+            route: {
+              select: unexpected,
+              cases: { accept: "save", revise: "review" },
+            },
+          },
           { name: "review", exec: agent },
           { name: "revise", exec: { kind: "agent", instructions: "Revise" } },
           { name: "save", exec: { kind: "code", fn: unexpected } },
@@ -99,13 +110,17 @@ test("static projection covers all branches without running author logic", () =>
     "main",
   );
   assert.ok(entry.ok);
-  const { definition, tools } = describeDefinition(entry, schema);
+  const { definition, tools } = describeDefinition(entry);
   assert.equal(calls, 0);
   assert.equal(definition.input.kind, "custom");
   assert.equal(definition.input.schema.properties.query.type, "string");
   assert.deepEqual(definition.requiredModels, ["reasoning", "default"]);
   const steps = [
-    { name: "draft", kind: "agent", next: { accept: "save" } },
+    {
+      name: "draft",
+      kind: "agent",
+      route: { select: true, cases: { accept: "save", revise: "review" } },
+    },
     { name: "review", kind: "agent" },
     { name: "revise", kind: "agent" },
     { name: "save", kind: "code" },
@@ -123,7 +138,8 @@ test("static projection covers all branches without running author logic", () =>
     "number",
   );
   assert.deepEqual(
-    describeDefinition(entry, z.custom(unexpected)).definition.input,
+    describeDefinition(readDefinition({ agent }, "agent"), z.custom(unexpected))
+      .definition.input,
     { kind: "custom" },
   );
   assert.equal(calls, 0);
@@ -239,6 +255,8 @@ test("a Step overrides the suggestion for one use of a shared Agent", () => {
       {
         main: {
           kind: "workflow",
+          inputSchema: z.string(),
+          outputSchema: z.string(),
           steps: [
             { name: "review", exec: reviewer },
             { name: "recheck", exec: reviewer, ...options },

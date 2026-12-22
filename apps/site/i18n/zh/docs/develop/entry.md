@@ -39,6 +39,8 @@ intloom run ./dist --input '{"nickname":" "}' --json
 
 Meeting Notes 接受 `{ prompt }` 或 `{ files }`。它用两个严格对象组成联合类型，文件分支只允许一个绝对路径。这样可以同时排除「两项都没给」和「两项都给了」，避免静默丢掉一份材料。
 
+对于 [Workflow](/zh/docs/reference/workflow#input)，用 `workflow({ inputSchema, outputSchema })` 声明两个 Schema，入口直接继承。Meeting Notes 通过 `entry({ exec: minutes, inputDescription })` 补充表单提示，在 `prepare` 中去掉首尾空白。将转换放在 Workflow 内部，作为子流程调用和通过公开入口运行时就能遵循相同的规则。
+
 把读取文件留给 Code。在工作台里可以用[输入说明](/zh/docs/reference/input-description)为文字提供多行编辑，为路径提供文件选择。需要知道何时执行校验和适配时，见 [Entry 参考](/zh/docs/reference/entry)。
 
 ## 提供多项独立操作 {#operations}

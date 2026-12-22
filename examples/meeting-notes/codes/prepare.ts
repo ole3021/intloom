@@ -6,9 +6,9 @@ export const prepare = code({
   async fn(input: z.output<typeof inputSchema>, context) {
     const source =
       "prompt" in input
-        ? input.prompt
+        ? input.prompt.trim()
         : await context.fs.read({ path: input.files[0] });
-    if (!source.trim()) return null;
+    if (!source.trim()) return { kind: "empty" as const };
     const parts = new Intl.DateTimeFormat("en-CA", {
       timeZone: context.runtime.timeZone,
       year: "numeric",
@@ -18,6 +18,6 @@ export const prepare = code({
     const date = ["year", "month", "day"]
       .map((part) => parts.find(({ type }) => type === part)?.value)
       .join("-");
-    return { source, date };
+    return { kind: "ready" as const, source, date };
   },
 });

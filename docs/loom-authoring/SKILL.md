@@ -36,11 +36,11 @@ Use Code for ordinary business logic, Agent for model work and Workflow for orch
 
 Keep `entry` for one operation. For a toolkit, use [named entries](references/package.md#named-entries) with stable IDs in `entries`. Each Run selects one operation. Use sequential Workflow Steps for dependent work. Check model requirements across all branches and loop Steps of the chosen entry. Keep content selection, conflict handling, data compatibility and idempotency in the Loom.
 
-Use `entry({ exec, inputSchema, fromEntryInput })` to keep the public schema, optional adapter and target together. For a Workflow, put the schema on `workflow(schema)` so the Steps infer the public input. Declare each boundary once. Return Code business values directly and adapt Workflow results at Step boundaries. Leave host model/framework binding and runtime facts to Kernel.
+For Code and Agent, use `entry({ exec, inputSchema, fromEntryInput })` to associate the public schema and optional adapter with the target. For a Workflow, require `workflow({ inputSchema, outputSchema })`. Use statically describable JSON schemas, including `z.strictObject()` for objects. The entry inherits both contracts and can add `inputDescription`. Put conversions inside the Workflow. See [Workflow and Step](references/components.md#workflow-and-step).
 
-Use a Workflow `ask` Step for a decision that must survive a restart. Give a Code question a stable `key` for the same business decision across retries. Use idempotent operations when effects may repeat.
+Use `.step(name, ask(request))` for a decision that must survive a restart. Give a Code question a stable `key` for the same business decision across retries. Use idempotent operations when effects may repeat.
 
-Use `.step(name, component, options?)` to pass the preceding business value directly. `label` and Agent `modelOptions` leave this connection intact. Use `.step(name, { exec, ... })` for complete Step results, transforms and routes. Technical names are unique within an entry; labels can repeat. `OCR` and `PDF` are valid. Square brackets are reserved for control targets.
+Use `.step(name, component, options?)` and `.map(name, transform)`. Pass JSON directly; return `null` explicitly for no payload. Use a domain union for rejection, `route` for a forward decision and exceptions for failure. Names match `^[A-Za-z][A-Za-z0-9]*$`. Compose built Workflows in the same Loom and nest sequential `forEach` or bounded `repeat` where needed. Check all exits against `outputSchema`.
 
 Keep shared data readable by default. If the new release requires a data conversion, append to [shared Store migrations](references/package.md#shared-store-migrations), preserve earlier versions and verify upgrades on isolated data. Never migrate live user data as a build check.
 
@@ -60,7 +60,7 @@ Preserve unrelated work and agreed package identities/versions. A request to doc
 
 ### 5. Check, build and verify
 
-`intloom dev init [DIR]` creates a minimal Code entry. Replace the placeholder in `main.ts` before running it; the placeholder builds but reports that the Loom is unimplemented. Add `--project` for a project Loom. `intloom dev build` checks declarations, TypeScript, dependencies, components and resources before replacing `dist/`. Failed preparation leaves previous output in place.
+`intloom dev init [DIR]` creates a minimal Code entry. Replace the placeholder in `main.ts` before running it. Add `--project` for a project Loom. Run `intloom dev inspect [DIR] [--entry ID] [--json]` to check the graph and model paths without replacing `dist/` or starting a Run. `intloom dev build` checks declarations, TypeScript, dependencies, components and resources before replacing `dist/`. Failed preparation leaves previous output in place.
 
 Inspect `intloom loom info ./dist --json` and the intended entry's inputs. For a project Loom, follow the [local project test](references/authoring.md#test-a-project-loom) with an isolated working project. For multiple entries, specify `--entry ID` in every scripted submission. Keep the receipt, use `intloom wait RUN_ID --json` and inspect the reason, history, result and actual file contents before moving on.
 

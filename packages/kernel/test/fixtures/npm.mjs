@@ -84,6 +84,7 @@ export async function npmLoom(modules, options = {}) {
     join(directory, "main.js"),
     `
     ${schema ? `import { z } from ${JSON.stringify(import.meta.resolve("zod"))}; export const inputSchema = z.object(${schema});` : ""}
+    ${entryKind === "workflow" && !schema ? `import {z} from ${JSON.stringify(import.meta.resolve("zod"))};` : ""}
     ${
       source ??
       `export default { kind: "code", async fn(input, context) {

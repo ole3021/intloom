@@ -2,21 +2,21 @@
 
 本页负责说明当前已确认的 Loom 契约中，哪些行为已有框架支持。其他编写文档用于描述契约，不能作为某次安装或某个发布版本已通过验证的依据。
 
-本文对应 Intloom `0.8.0`。每个 Run 选择一个公开的 Code、Agent 或顺序 Workflow 入口。Workflow 可包含一个 `forEach` 或限次 `repeat` 循环组。
+本文对应 Intloom `0.8.0`。每个 Run 选择一个公开的 Code、Agent 或 Workflow 入口。Workflow 支持同一 Loom 内的子流程，以及多个或嵌套的顺序 `forEach` 和有界 `repeat` 循环。
 
 ## 契约与实现情况 {#contract-versus-implementation}
 
 | 领域 | 当前状态 |
 | --- | --- |
 | `loom.yaml` | `loomProtocol: "0.8"` |
-| `loom.json` | Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `4`。单入口 `entry` 编译为 `entries.main`。每个 `entries[ID]` 保存入口引用、`definition`、`output` 以及可选的适配器和工具。静态定义包含标签、路由、可选循环描述和模型用途。可执行回调保留在模块中。 |
+| `loom.json` | 产物格式 `4`，`loomProtocol: "0.8"`。单入口 `entry` 编译为 `entries.main`。Workflow 定义包含输入和结果 Schema、递归的 `steps` 节点树、路由及所需模型用途。早期 0.8 草案需要用配套 SDK 和 Compiler 重建。 |
 | 框架包 | SDK、Compiler、Kernel 和 CLI 各包独立发布。验证 Loom 时请核对本机实际安装的依赖。 |
 | 示例包 | `@intloom/hello-loom` 和 `@intloom/meeting-notes` 已在 npm 公开发布。两者使用 CLI 开发，运行时仅依赖 SDK。两个 Trip Planner 示例保持私有。 |
-| CLI | `intloom dev init [DIR]` 创建最小 Code 入口。运行前请替换 `main.ts` 中的占位逻辑；占位入口可以构建，执行时会提示尚未实现。创建项目 Loom 时加 `--project`。 `intloom dev build` 检查声明、TypeScript、依赖、组件和资源，成功后替换 `dist/`。准备失败时保留原有构建。 |
+| CLI | `intloom dev init [DIR]` 创建最小 Code 入口。创建项目 Loom 时加 `--project`。请替换 `main.ts` 中的占位逻辑。`intloom dev inspect [DIR] [--entry ID] [--json]` 检查源码并预览结构。只有 `intloom dev build` 成功后才会替换 `dist/`。 |
 | CLI 运行 | CLI 要求 Node 26.4.0 或更高版本。`intloom run … --json` 返回 `runId` 和 `requestId`。多个入口时需传入 `--entry ID`。`intloom` 打开终端工作台。两者都使用业务协议 `0.17` 和控制协议 `1`。后续客户端可用 `wait` 等待，用 `state` 读取状态，用 `answer` 回答问题，并通过 `result` 读取同一个结果。详见 [CLI 指南](/zh/apps/cli/README)。 |
-| 入口展示与交付 | `entry.inputDescription` 补充静态输入提示。Code 和 Agent 入口可在组件成功后通过 `toEntryOutput(value, input)` 交付业务值。Workflow 交付实际终止步骤的结果。见[公开输入](/zh/docs/loom-authoring/references/package#public-input)。 |
-| 公开输入 | 无论使用带类型的 `entry({exec, inputSchema, fromEntryInput})` 还是直接使用组件，都只需一份[公开输入契约](/zh/docs/loom-authoring/references/package#public-input)。Kernel 在 Run 准备阶段解析输入，并等待可选适配器执行完毕。对于 Code 和 Workflow 入口，Kernel 会单独校验并记录附件。SDK 的执行上下文不提供附件列表。Agent 入口不接受附件。 |
-| Code 调用 | Kernel 启动处于 `preparing` 状态的 RUN，输入准备好后创建 Code EXE，并在受管进程中调用轻量的 Exec，在调用前后分别检查输入和输出。原始输出和最终输出可以是 JSON 数据，也可以没有返回值（void）。 |
+| 入口展示与交付 | `entry.inputDescription` 补充静态输入提示。Code 和 Agent 入口可用 `toEntryOutput(value, input)`。Workflow 入口继承两个 Schema，交付通过校验的 JSON 结果。见[公开输入](/zh/docs/loom-authoring/references/package#public-input)。 |
+| 公开输入 | Code 和 Agent 入口可适配[公开输入](/zh/docs/loom-authoring/references/package#public-input)。Workflow 必须声明 `inputSchema` 和 `outputSchema`，禁止入口适配器。`loomInputSchema` 采用标准路径处理。Code 和 Workflow 的附件另行记录。Agent 入口不接受附件。 |
+| Code 调用 | Kernel 在准备好输入后创建 EXE。Workflow 中的 Code 必须返回 JSON，无业务内容时显式返回 `null`。独立 Code 和 Agent 工具可返回 `void`。 |
 | 运行环境的信息来源 | `context.runtime` 提供 Kernel 进程的信息。EXE 元数据在调用前另行记录 Code 工作进程或 Agent 适配器的实际运行环境，以及必要的 Kernel 和 Loom 上下文信息。 |
 | EXE 内部结果 | Code 和 Agent 调用共用 Kernel 负责的结果封装。作者的业务值、输出 schema 和 Workflow 转换函数都不接触或构造这层封装。元数据只在 EXE 记录上持久化一次。 |
 | Run 状态与结果 | 快照、列表行和状态变更都报告 `open` 或带有技术原因的 `ended`。`kernel.call("result", { runId })` 可独立于事件读取当前 Outcome。诊断服务提供 `getRunResult` 和 `waitRun` 来读取底层记录。详见 [RUN 状态、更新与结果](/zh/docs/loom-authoring/references/runtime#run-state-updates-and-results)。 |
@@ -26,8 +26,8 @@
 | 构建输出 | Compiler 先在暂存区准备 ESM、声明、映射文件、资源及供使用方读取的元数据，再切换 `dist`。资源目录树中不能有嵌套的忽略规则文件或空目录。构建会保留 npm 的 `private` 设置。详见[分发](/zh/docs/loom-authoring/references/package#distribution)。 |
 | 使用本地构建 | `kernel.call("loadLoom", { directory })` 为独立 Loom 保留构建和运行时依赖的副本。`intloom loom info ./dist` 还可在启用前预览项目包。用 `intloom project add ./dist --project DIR` 将其绑定到工作项目。详见[本地测试](/zh/docs/loom-authoring/references/authoring#test-a-project-loom)。 |
 | 手动清除 Loom 数据 | 计划由用户或开发者主动管理，构建和重新加载都不会触发清理。具体范围、命令和实现尚未确定。 |
-| Agent 入口和 Workflow 运行时 | Agent 入口和 Agent Step 使用宿主配置的模型。每个成功的 Agent EXE 对应一个经校验的结果。Workflow 可以组合 Code、Agent 和提问步骤。实际调用组件时创建 EXE，Code 工具共用所属 Agent 的 EXE。独立提问步骤记录步骤尝试，不创建 EXE。 |
-| Workflow 编写类型 | 链式构建器在顺序执行和前向跳转的路径上跟踪每个 Step 的完整结果，并检查直接连接、转换函数的输入输出及 schema 兼容性。动态路由和实际数据在执行时校验。 |
+| Agent 入口和 Workflow 运行时 | 调用 Code 和 Agent 创建 EXE。工具共用所属 Agent 的 EXE。Map、提问、循环和子流程调用有各自的进度，不额外创建 EXE。子流程共享同一 Run，有自己的输入和结果。 |
+| Workflow 编写类型 | 构建器跟踪直接业务值、前向路由、循环结果和所有正常出口。`by` 收窄判别联合，`select` 保留完整类型。Compiler 检查流程图和静态 Schema，Kernel 校验实际数据和路由选择。 |
 | Agent 结构化结果 | Kernel 将 `resultSchema` 转换为给模型的生成指引，解码每份候选 JSON，并在受管进程中应用原始 schema。此流程无需供应商原生的结构化输出模式。 |
 | Agent Skill 与 Code 工具 | Compiler 打包所选的 Skill，并转换同一 Loom 内 Code 工具的参数定义。Kernel 提供所选 `SKILL.md` 的指令。每个已声明的工具都在本次 Run 的 Context 中执行。Skill 脚本不会自动运行。 |
 | Agent | Kernel 在受理和续跑前检查选中入口的全部模型用途，包括条件分支和循环内的步骤。纯 Code 入口无需配置模型。缺少的用途会一次列出。 声明 `resultSchema` 后，JSON 无法解析或普通结果校验不通过时，默认额外修正一次。`resultRetries` 设为 `0` 或 `false` 可禁用，也可设为 `1` 到 `5`。修正请求在同一个 EXE 内使用上一份回复和校验问题，禁用工具和提问。业务不通过、Schema 回调抛错和额外的 Step 校验失败都不会触发修正。 |
@@ -68,6 +68,7 @@ Trip Planner 展示了 Agent 的结构化结果、随包分发的 Skill，以及
 - 通用客户端的浏览功能、远程下载，以及打开 Run 工作目录以外的资源。
 - 通用的客户端表单模型。Kernel 加载 API 提供输入元数据和可选的 JSON Schema 提示。客户端不运行作者的可执行 schema。
 - 自动重试业务逻辑、切换备用模型。
+- 专用的 Workflow 测试工具、并发 `forEach` 和 Workflow 执行预算。
 - 子 RUN 的产物视图字段、显式指定子目录的选项及跨 Loom 恢复。
 - App 接入本地构建、手动清理数据的范围和命令、对话式交互与 PATCH 集成、更丰富的客户端输入收集方式以及 CLI 发布功能。本地验证沿用客户端使用本地来源的常规流程，不会因此新增一套自动化测试产品。
 

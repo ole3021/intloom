@@ -1,6 +1,6 @@
 # @intloom/loom-sdk {#intloomloom-sdk}
 
-用 TypeScript 编写 Loom。`code()` 负责业务逻辑，`agent()` 处理需要模型的任务，`workflow()` 将多个步骤连在一起。
+用 TypeScript 编写 Loom。`code()` 负责业务逻辑，`agent()` 处理需要模型的任务，`workflow({ inputSchema, outputSchema })` 将多个步骤连在一起。
 
 ## 创建问候语 {#create-a-greeting}
 
@@ -45,8 +45,8 @@ intloom run ./dist --prompt Ada
 
 ## 兼容性与验证 {#compatibility-and-verification}
 
-`src/loom/` 定义源码和构建格式，包括 `migration()`。`src/exec/` 负责 Code、Agent 和 Workflow 类型。`src/tools/user.ts` 定义问题和回答结构。Workflow 步骤在 `exec` 和 `ask` 中二选一。Agent 通过 `ask: true` 启用 `askUser`。Code 问题可用 `key` 标识重试时的同一个决定。
+`src/loom/` 定义源码和构建格式，包括 `migration()`。`src/exec/` 负责组件类型。`src/tools/user.ts` 定义问题和回答结构。Workflow 使用 `.step(name, ask(request))`。Agent 通过 `ask: true` 启用 `askUser`。Code 问题可用 `key` 标识重试时的同一个决定。
 
-Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `4`。单入口 `entry` 编译为 `entries.main`。每个 `entries[ID]` 保存入口引用、`definition`、`output` 以及可选的适配器和工具。静态定义包含标签、路由、可选循环描述和模型用途。可执行回调保留在模块中。
+在 `src/exec/workflow/` 中，`builder.ts` 规范化 Step 选项，`connections.ts` 检查路由、循环和出口的数据流。构建后的 Workflow 类型只保留两个 Schema 参数。`definition.ts` 校验节点树，`schema.ts` 检查静态契约，`graph.ts` 负责路径、遍历和路由目标。Compiler 和 Kernel 通过框架导出共用这些规则。
 
-用 `.step(name, component, options?)` 直接传递上一步的业务值。`label` 和 Agent 的 `modelOptions` 不会改变连接方式。需要完整结果、转换或路由时用 `.step(name, { exec, ... })`。技术名在同一入口内唯一，标签可重复。允许 `OCR`、`PDF` 等名称，方括号保留给控制目标。
+协议 `0.8` 和产物格式 `4` 下，`src/loom/describe.ts` 生成递归的 `definition.steps` 和 Workflow 的 `definition.result.schema`。`entries[ID].output` 描述文件。早期草案需要重建。在包内用 `bun run typecheck` 检查作者类型推断，用 `bun run build` 和 `bun run test` 验证运行时校验。仓库的归档测试通过独立安装检查声明。

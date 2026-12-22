@@ -5,7 +5,7 @@ ${name} <command> [arguments]
 
 Project      init   project init   project add   project remove
              project list   project status
-Develop      dev init   dev build
+Develop      dev init   dev inspect   dev build
 Use a Loom   loom list   loom info   run   receipt
 Manage       loom install   loom versions   loom use   loom remove
              loom upgrade   loom migrate
@@ -36,7 +36,7 @@ help <command>  Show usage, e.g. ${name} help run`,
   helpAll: "Include hidden commands.",
   version: "Show the version.",
   escape: "Treat all following values as positional arguments.",
-  develop: "Create, check and build Loom packages.",
+  develop: "Create, inspect and build Loom packages.",
   devInitHint: "Use intloom dev init DIR to create a Loom package.",
   projectInit:
     "Initialize an existing directory (default: current). For a new Loom package use intloom dev init DIR.",
@@ -115,6 +115,9 @@ help <command>  Show usage, e.g. ${name} help run`,
   installNeeded: "Dependency not installed",
   afterInstall: "After installing",
   check: "Check sources without changing dist.",
+  devInspect:
+    "Check sources and preview entries and Workflow paths without replacing dist or starting a Run. Use --json for full schemas.",
+  inspectLabel: "Inspection",
   build: "Build a distributable npm package.",
   sourceDefault: "Loom source directory. Defaults to the current directory.",
   checkLabel: "Check",
@@ -222,10 +225,10 @@ help <command>  Show usage, e.g. ${name} help run`,
     "Save a model level, @author (automatic when omitted) or @service (omit the parameter).",
   runEffort: "Choose a level, @author or @service for all Agents in this Run.",
   stepEffort:
-    "Override one Agent step by exact name. Repeat for different steps.",
+    "Override an Agent by static step path, e.g. documents.review.check. Omit loop indexes. Repeat for different steps.",
   clearEffort: "Discard this Run's temporary effort choices on continuation.",
   stepEffortSyntax:
-    "Use --step-effort STEP=LEVEL with a nonempty step name and value.",
+    "Use --step-effort STEP=LEVEL with a nonempty step path and value.",
   duplicateStepEffort: "Specify --step-effort only once per step.",
   invalidEffort: "Choose a model effort level, @author or @service.",
   clearEffortConflict:

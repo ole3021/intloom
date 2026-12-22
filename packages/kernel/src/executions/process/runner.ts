@@ -8,6 +8,7 @@ import {
   createAnswerSchema,
   describeQuestion,
   migrationSchema,
+  workflowNodeAt,
   type KeyValueStorage,
 } from "@intloom/loom-sdk/framework";
 import { isDeepStrictEqual } from "node:util";
@@ -117,11 +118,14 @@ try {
       process.exit(0);
     }
     if (binding.validation) {
-      const { step, pending, submission } = binding.validation;
+      const { pending, submission } = binding.validation;
       const { entry } = await prepareCall(binding);
-      const request =
+      const node =
         entry.kind === "workflow" &&
-        entry.value.steps.find((node) => node.name === step)?.ask;
+        binding.workflow?.stepPath &&
+        workflowNodeAt(entry.value.steps, binding.workflow.stepPath);
+      const request =
+        node && "exec" in node && node.exec.kind === "ask" && node.exec.request;
       if (
         !request ||
         typeof request === "function" ||

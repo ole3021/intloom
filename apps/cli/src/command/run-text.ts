@@ -15,7 +15,7 @@ import { common } from "../i18n/common.ts";
 import { effortText } from "./effort.ts";
 import { errorText } from "./errors.ts";
 import { messages as m } from "./messages.ts";
-import { progressText } from "../operations/progress.ts";
+import { progressText, stepText } from "../operations/progress.ts";
 import { type Common, cli } from "./options.ts";
 import { action, type Line, type Mark } from "./terminal.ts";
 
@@ -75,8 +75,7 @@ export function stateText(
     `${loom.name}@${loom.version}`,
   ];
   if (state.entryId) header.push(`${m.entryId} ${state.entryId}`);
-  const step =
-    workflow?.label ?? workflow?.current ?? (state.pause && workflow?.next);
+  const step = stepText(workflow, !!state.pause);
   if (!flags.questions && step) header.push(`${m.step} ${step}`);
   if (questions.length && !interrupted)
     header.push(m.pendingQuestions({ count: questions.length }));
@@ -114,7 +113,8 @@ export function stateText(
   } else if (resultReady)
     lines.push(action(m.viewResult, cli(flags, "result", runId)));
   else {
-    for (const { questionId, question, status, issues } of questions) {
+    for (const { questionId, question, status, issues, step } of questions) {
+      if (flags.questions && step) lines.push(`${m.step}  ${step}`);
       const mode = {
         text: m.text,
         confirm: m.confirm,
@@ -351,12 +351,14 @@ export function historyText(
   read: HistoryRead,
   runId: string,
   flags: Common & { failures: boolean },
+  formatStepPath: typeof import("@intloom/loom-sdk/framework").formatStepPath,
 ) {
   if ("execution" in read) {
-    const { exeId, kind, input, completion } = read.execution;
+    const { exeId, kind, input, completion, stepPath } = read.execution;
     const lines = [
       `${kind}  ${completion ? historyStatus[completion.result.status] : m.noCompletion}  ${exeId}`,
     ];
+    if (stepPath) lines.push(`${m.step}  ${formatStepPath(stepPath)}`);
     if (completion?.agent) lines.push(receiptText(completion.agent));
     if (input !== undefined) lines.push(`${m.input}  ${JSON.stringify(input)}`);
     if (completion?.value !== undefined)
@@ -378,7 +380,7 @@ export function historyText(
           ? `${receiptText(data.facts)}\n${JSON.stringify(data)}`
           : JSON.stringify(data);
     return preview(
-      `${historyId}  ${type}  ${entry.at}\n${detail}`,
+      `${historyId}  ${type}  ${entry.at}${entry.stepPath ? `  ${formatStepPath(entry.stepPath)}` : ""}\n${detail}`,
       cli(flags, "history", runId, "--entry", String(historyId), "--json"),
     );
   }
@@ -394,7 +396,9 @@ export function historyText(
     const line = summary(entry);
     if (!line) continue;
     remaining[group]--;
-    const text = `${entry.historyId}  ${line}`;
+    const path =
+      entry.type !== "step" && entry.stepPath && formatStepPath(entry.stepPath);
+    const text = [entry.historyId, path, line].filter(Boolean).join("  ");
     visible.unshift(
       "status" in entry && entry.status === "cancelled"
         ? { mark: "cancelled", text }

@@ -39,17 +39,17 @@ async function toolbox(root, ids, revision = 1) {
         return [c.entryId,await c.storage.get("note",{scope:"loom"})??null,${revision}];
       }};
       export const query = {kind:"agent",instructions:({entryId})=>"Selected "+entryId};
-      export const compose = {kind:"workflow",steps:[
+      const inputSchema=z.strictObject({prompt:z.string()});
+      export const compose = {kind:"workflow",inputSchema,outputSchema:z.string(),steps:[
         {name:"draft",exec:query},
-        {name:"review",exec:{kind:"agent",modelPurpose:"reasoning",instructions:"Review"},
-          input:{transform:({data})=>data}},
+        {name:"review",exec:{kind:"agent",modelPurpose:"reasoning",instructions:"Review"}},
       ]};
-      export const inspect = {kind:"workflow",steps:[
+      export const inspect = {kind:"workflow",inputSchema,outputSchema:z.string(),steps:[
         {name:"draft",exec:{kind:"agent",modelPurpose:"reasoning",instructions:"Inspect"}},
       ]};
-      export const approve = {kind:"workflow",steps:[
-        {name:"draft",ask:{mode:"text",question:"Name?",schema:z.string().trim().min(2).toUpperCase()}},
-        {name:"finish",exec:{kind:"code",fn:({data},c)=>[c.entryId,data.value,${revision}]}},
+      export const approve = {kind:"workflow",inputSchema:z.strictObject({}),outputSchema:z.tuple([z.string(),z.string(),z.number()]),steps:[
+        {name:"draft",exec:{kind:"ask",request:{mode:"text",question:"Name?",schema:z.string().trim().min(2).toUpperCase()}}},
+        {name:"finish",exec:{kind:"code",fn:(answer,c)=>[c.entryId,answer.value,${revision}]}},
       ]};
     `,
   });
@@ -71,6 +71,9 @@ async function toolbox(root, ids, revision = 1) {
     const ref = { module: entry.module, export: id };
     entries[id] = {
       entry: { ...ref, kind: selected.kind },
+      ...(selected.kind === "workflow" && {
+        inputSchema: { ...ref, property: "inputSchema" },
+      }),
       output,
       ...(id === "save" && {
         name: "Save note",
