@@ -39,8 +39,8 @@ intloom state RUN_ID --questions --json
 
 ## 用量统计包含几次调用？ {#usage}
 
-在完整[快照](/zh/docs/reference/state#snapshot)中，查看 `result.snapshot.state` 下的 `agentExes` 和 `usage`。例如，`agentExes` 为 `3`，`usage.reasoningTokens.reportedBy` 为 `2`，表示三次 Agent 执行中，只有两次报告了推理用量。`usage.reasoningTokens.known` 是这两次的合计，第三次用量未知。
+在完整[快照](/zh/docs/reference/state#snapshot)中，查看 `result.snapshot.state` 下的 `agentExecutionCount` 和 `usage`。例如，`agentExecutionCount` 为 `3`，`usage.reasoningTokens.reportedBy` 为 `2`，表示三次 Agent 执行中，只有两次报告了推理用量。`usage.reasoningTokens.known` 是这两次的合计，第三次用量未知。
 
 如果连 `reasoningTokens` 这一项都没有，说明没有一次执行报告过这项用量。要逐步核对，可以查看 [history](/zh/docs/cli/commands/history#usage)。
 
-`state` 区分当前轮和已完成轮数：`index: 7`、`completed: 7`、`total: 19` 表示正在处理第 8 批，已完成 7/19。限次循环显示 `max`。查看 `resumeReason` 判断可续跑的原因。Run 分别统计 Agent EXE、生成、修正、模型请求、工具调用及已知 Token 数；缺失总量时标记用量不完整。结算时 `elapsedMs` 包含执行、等待和暂停时间，模型耗时在执行期间单独统计。
+`state` 区分当前轮和已完成轮数：`index: 7`、`completed: 7`、`total: 19` 表示正在处理第 8 批，已完成 7/19。限次循环显示 `max`。查看 `resumeReason` 判断可续跑的原因。Run 分别统计 Agent 执行、生成、修正、模型请求、工具调用及已知 Token 数；缺失总量时标记用量不完整。结算时 `elapsedMs` 包含执行、等待和暂停时间，模型耗时在执行期间单独统计。

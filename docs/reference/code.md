@@ -36,13 +36,13 @@ const makeHeading = code({
   fn: (value) => `# ${value}`,
   outputSchema: z.string().transform((heading) => ({ heading })),
 });
-export default entry({ inputSchema: title, exec: makeHeading });
+export default entry({ inputSchema: title, component: makeHeading });
 ```
 
 Submitting `" Review "` produces `{"heading":"# Review"}`. The public schema handles entry input. Code's own input schema doesn't run again. Explicit Step schemas can replace either Code default. See [schema selection](schema.md#boundaries).
 
 ## Execution and Failure {#execution}
 
-Return [JSON data](data.md) directly. A Workflow Step passes the value to the next node after any output mapping. Return `null` explicitly for no payload. Standalone Code and Agent tools may return `void`. A standalone entry can apply `toEntryOutput`. Ordinary helpers called by `fn` share its execution. A Code tool runs inside its Agent's execution.
+Return [JSON data](data.md) directly. A Workflow Step passes the value to the next node after any output mapping. Return `null` explicitly for no payload. Standalone Code and Agent tools may return `void`. A standalone entry can apply `mapOutput`. Ordinary helpers called by `fn` share its execution. A Code tool runs inside its Agent's execution.
 
 Throw an ordinary `Error` to signal failure. Check `context.signal` during long work. For an applied example, see [Implementing Rules with Code](../develop/code.md).

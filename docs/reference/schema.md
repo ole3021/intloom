@@ -18,7 +18,7 @@ type Parsed = z.output<typeof quantity>;
 
 | Location | Before parsing | After parsing |
 | --- | --- | --- |
-| Public entry | User-submitted JSON | Value for `fromEntryInput` or the target |
+| Public entry | User-submitted JSON | Value for `mapInput` or the target |
 | Step input | Previous result or `input.transform` return | Component input |
 | Workflow return | Value reaching any normal exit | Validated result for the caller or public entry |
 | Code output | Raw business return from `fn` | Value for the output adapter or subsequent processing |
@@ -29,11 +29,11 @@ The public entry parses its selected schema once without layering the Code input
 
 ## Static Projection {#projection}
 
-Compiler attempts to represent the input side as JSON Schema without invoking business validation callbacks. Public input hints use Draft 2020-12. Default, prefault, and fallback values are omitted. `.describe()` can clarify meaning. Enforce requirements with checks such as `.min()`.
+Compiler attempts to represent the input side as JSON Schema without invoking business validation callbacks. The public input schema uses Draft 2020-12. Default, prefault, and fallback values are omitted. `.describe()` can clarify meaning. Enforce requirements with checks such as `.min()`.
 
 For [Workflow input and output](workflow.md#input), both projections are required. Use `z.strictObject()` to reject unknown keys. Put normalization such as `.trim()` in Map or Code. A child Workflow validates its own contract at every call.
 
-Code and Agent entries can retain their input kind without a static hint when using `z.lazy()`, including inside `z.json()` or a pipe's output. The original schema still runs. Tool parameters require an object projection and can't use such lazy definitions. For final model replies, see [structured output](structured-output.md).
+Code and Agent entries can retain their input kind without a static JSON Schema when using `z.lazy()`, including inside `z.json()` or a pipe's output. The original schema still runs. Tool parameters require an object projection and can't use such lazy definitions. For final model replies, see [structured output](structured-output.md).
 
 ## Error Messages {#messages}
 

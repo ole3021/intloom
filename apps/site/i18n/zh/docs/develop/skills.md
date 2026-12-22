@@ -24,12 +24,12 @@ deadline. The delivery date remains open.
 
 ## 让需要的 Agent 选用它 {#select}
 
-在 [Agent 定义](/zh/docs/develop/agent#reviewer) 中加入 `skills: ["./skills/meeting-minutes"]`。路径从包根目录算起，目录名与 `name` 一致。运行 `intloom dev build` 后检查 `dist/skills/meeting-minutes/SKILL.md`。
+在 [Agent 定义](/zh/docs/develop/agent#reviewer) 中加入 `skills: ["./skills/meeting-minutes"]`。路径从包根目录算起，目录名与 `name` 一致。运行 `intloom loom build` 后检查 `dist/skills/meeting-minutes/SKILL.md`。
 
 只有被选中定义引用的 Skill 才会按这套规则收录。Kernel 会提供正文。把资料放进 `references/` 不会让模型自动读到每个文件。
 
 ## 资料太长怎么办？ {#references}
 
-把每次都要遵守的判断标准留在正文。偶尔才需要的细则可以放到参考文件里，由有明确用途的 [Code 工具](/zh/docs/reference/tools) 按需读取。例如，仓库中的 [Trip Planner](/zh/examples/trip-planner/README) 会根据行程节奏读取相应的建议。这是供开发者阅读的私有项目。
+把每次都要遵守的判断标准留在正文。偶尔才需要的细则可以放到参考文件里，由有明确用途的 [Code 工具](/zh/docs/reference/tools) 按需读取。例如，仓库中的 [Trip Planner](/zh/examples/trip-planner/README) 会根据行程节奏读取相应的建议。这是供开发者阅读的私有示例包。
 
 Skill 不会自动执行脚本，也不能授予工具权限。字段要求和打包规则见 [Skills 参考](/zh/docs/reference/skills)。

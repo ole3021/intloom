@@ -25,7 +25,7 @@ After a disconnect, the client can continue from the last consumed cursor. A gap
 
 ## Looking Back After a Retry {#history}
 
-History pages preserve an upper bound while the client reads them. A snapshot cursor can serve as that bound, so the history and current view describe the same instant. Open a specific `historyId` for the recorded detail or an `exeId` for an invocation.
+History pages preserve an upper bound while the client reads them. A snapshot cursor can serve as that bound, so the history and current view describe the same instant. Open a specific `historyId` for the recorded detail or an `executionId` for an invocation.
 
 Reading a past result needs no installed package. An unreadable Run appears in `issues` on the list page. A history item that cannot be interpreted can appear as `unavailable`. Other readable records remain accessible. Continuing a Workflow still requires a supported, verified build.
 

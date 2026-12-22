@@ -9,20 +9,20 @@ intloom history RUN_ID
 intloom history RUN_ID --json
 intloom history RUN_ID --failures
 intloom history RUN_ID --entry HISTORY_ID --json
-intloom history RUN_ID --exe EXE_ID --json
+intloom history RUN_ID --execution EXECUTION_ID --json
 ```
 
 文本突出关键事件。JSON 中的 `result.entries` 按顺序列出摘要。以下三个选项每次只能选一个：
 
 - `--failures` 只保留 `status` 为 `failed` 的记录。复核判定不合格可能属于正常的业务结果，未必会出现在这里。
 - `--entry` 使用摘要里的正整数 `historyId`，读取当时记录的 `result.entry.data`。
-- `--exe` 使用 `exeId` 读取 `result.execution`。每次调用 Code 或 Agent 步骤都会产生新的执行编号。Agent 执行期间调用的 Code 工具记在该 Agent 的 `toolCalls` 中。
+- `--execution` 使用 `executionId` 读取 `result.execution`。每次调用 Code 或 Agent 步骤都会产生新的执行编号。Agent 执行期间调用的 Code 工具记在该 Agent 的 `toolCalls` 中。
 
-嵌套 Workflow 的 `stepPath` 标识调用位置和循环索引。`documents[0].review.check` 和 `documents[1].review.check` 分别对应两项。Map、循环和子流程调用都有自己的提交记录。只有内部的 Code 和 Agent 调用会创建 EXE。
+嵌套 Workflow 的 `stepPath` 标识调用位置和循环索引。`documents[0].review.check` 和 `documents[1].review.check` 分别对应两项。Map、循环和子流程调用都有自己的提交记录。只有内部的 Code 和 Agent 调用会创建组件执行。
 
 组件返回之后，步骤还可能在整理数据或选择下一步时失败。核对前后记录，尤其是续跑过的任务。一次续跑成功后，之前的失败仍然留在历史中。
 
-独立提问步骤记录步骤尝试和问题，没有 `exeId`。Code 和 Agent 的提问归属相应的组件执行。`unavailable` 表示当前版本无法读取该条记录。其他记录仍可访问，即使原来的 Loom 已经移除。
+独立提问步骤记录步骤尝试和问题，没有 `executionId`。Code 和 Agent 的提问归属相应的组件执行。`unavailable` 表示当前版本无法读取该条记录。其他记录仍可访问，即使原来的 Loom 已经移除。
 
 ## 核对模型用量 {#usage}
 

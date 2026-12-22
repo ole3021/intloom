@@ -21,13 +21,13 @@ Before naming or reviewing an Intloom concept, module, API, command, UI label or
 - **Logic and effects.** Prefer functions. Keep core logic pure where practical and concentrate side effects at module boundaries.
 - **State and composition.** Prefer composition over inheritance. For stateful modules, favor factory functions that expose operations through a defined interface. Use classes when they are a better fit.
 
-These guidelines apply to IntLoom internals. Loom authors may use any coding style.
+These guidelines apply to Intloom internals. Loom authors may use any coding style.
 
 ## Framework package reviews
 
 - Review each package independently: its domain, public API, internal responsibilities, file and directory layout, naming, and how to verify compatibility. Use concrete cases to discuss and confirm one topic at a time. Record proposals separately from decisions and implement agreed changes together after design confirmation.
 - Once the individual reviews are complete, summarize their confirmed conclusions. Then check the handoffs between packages: what each produces, what the next accepts, and where their contracts differ.
-- Keep each framework package's maintainer guide in its own `README.md`. Include only what helps maintainers understand a contract, locate a change or verify it. Keep Loom authoring instructions and IntLoom end-user guidance in their respective documentation.
+- Keep each framework package's maintainer guide in its own `README.md`. Include only what helps maintainers understand a contract, locate a change or verify it. Keep Loom authoring instructions and Intloom end-user guidance in their respective documentation.
 
 ## Code organization
 

@@ -18,7 +18,7 @@ intloom run ./my-greeting/dist --prompt Ada
 
 | 写法 | 选择规则 |
 | --- | --- |
-| `--package NAME` | 只用已安装的版本。独立 Loom 可写成 `--package NAME@VERSION`。项目包使用不带版本的包名和 `--project DIR` |
+| `--package NAME` | 只用已安装的版本。独立 Loom 可写成 `--package NAME@VERSION`。项目专用 Loom 使用不带版本的包名和 `--project DIR` |
 | `./path` | 明确指定本地构建目录 |
 | `NAME`，无同名路径 | 优先使用默认版本，其次导入完整的全局安装，最后按 npm 配置的标签安装 |
 | `NAME@VERSION`，无同名路径 | 使用或获取指定版本，与其他版本共存。即使首次运行也不会设置或更换默认版本 |
@@ -61,7 +61,7 @@ intloom run --package @intloom/meeting-notes --file "./Team Notes.txt" --json
 
 ## 临时调整推理强度 {#effort}
 
-`--effort LEVEL` 适用于这次任务的所有 Agent，`--step-effort STEP=LEVEL` 优先用于指定的静态 Agent 路径，可为不同位置重复填写。用 `--step-effort documents.review.check=high` 调整嵌套 Agent 的所有轮次。可以用 [dev inspect](/zh/docs/cli/dev/inspect) 或 `loom info` 查找路径。`@author` 采用受支持的作者建议，`@service` 省略强度参数。`none` 是某些模型支持的一个实际值。
+`--effort LEVEL` 适用于这次任务的所有 Agent，`--step-effort STEP=LEVEL` 优先用于指定的静态 Agent 路径，可为不同位置重复填写。用 `--step-effort documents.review.check=high` 调整嵌套 Agent 的所有轮次。可以用 [loom inspect](/zh/docs/cli/dev/inspect) 或 `loom info` 查找路径。`@author` 采用受支持的作者建议，`@service` 省略强度参数。`none` 是某些模型支持的一个实际值。
 
 Kernel 在受理和续跑前检查选中入口的全部模型用途，包括条件分支和循环内的步骤。纯 Code 入口无需配置模型。缺少的用途会一次列出。
 

@@ -16,9 +16,9 @@ bun run --cwd examples/meeting-notes test
 
 这四项测试都应该通过。以上命令只适用于 Intloom 源码仓库。
 
-在自己的项目里，可以先把计算、排版等纯函数单独测试。对带转换的 Schema，既检查哪些原始输入能通过，也检查转换后的值。
+开发自己的 Loom 时，可以先把计算、排版等纯函数单独测试。对带转换的 Schema，既检查哪些原始输入能通过，也检查转换后的值。
 
-有多项操作时，用 `--entry ID` 分别启动，每次按回执执行 `intloom wait RUN_ID --json`。在同一个项目中，用另一项操作检查上一项的输出。重复写入，再试一次无效值，核对实际文件或存储值。确认另一个项目使用独立的数据。这个[项目示例](/zh/docs/loom-authoring/references/authoring#test-a-project-loom)无需模型即可运行。
+有多项操作时，用 `--entry ID` 分别启动，每次用回执中的编号执行 `intloom wait RUN_ID --json`。测试项目专用 Loom 时，在同一个 Intloom 项目中，用另一项操作检查上一项的输出。重复写入，再试一次无效值，核对实际文件或存储值。确认另一个项目使用独立的数据。这个[项目专用 Loom 示例](/zh/docs/loom-authoring/references/authoring#test-a-project-only-loom)无需模型即可运行。
 
 ## 用固定回复走完分支 {#branches}
 
@@ -32,7 +32,7 @@ bun run --cwd examples/meeting-notes test
 | 初稿通过 | `review` 后进入 `save`，没有 `revise` |
 | 初稿未通过，修改后通过 | 执行 `revise`、`recheck`，文件内容来自修订稿 |
 | 两次都未通过 | 正常结束，返回问题清单，没有正式文件 |
-| 复核回复不符合 Schema | 任务失败，历史中能定位到对应的调用 |
+| 复核回复经一次格式纠正后仍不符合 Schema | 任务失败，历史中可看到同一次智能体执行中的两次请求 |
 
 ## 检查模型是否读懂了原文 {#quality}
 
@@ -45,10 +45,10 @@ bun run --cwd examples/meeting-notes test
 
 ## 用最新构建验证实际运行 {#run}
 
-先在项目根目录准备好 `input.json`。问候项目的[初始版本](/zh/docs/develop/first-loom)使用 `{"prompt":"Ada"}`。如果已经[改成必填昵称](/zh/docs/develop/entry)，就用 `{"nickname":"Ada"}`。
+先在 Loom 源码目录准备好 `input.json`。问候示例的[初始版本](/zh/docs/develop/first-loom)使用 `{"prompt":"Ada"}`。如果已经[改成必填昵称](/zh/docs/develop/entry)，就用 `{"nickname":"Ada"}`。
 
 ```sh
-intloom dev build
+intloom loom build
 intloom loom info ./dist --inputs
 intloom run ./dist --input-file input.json --json
 ```

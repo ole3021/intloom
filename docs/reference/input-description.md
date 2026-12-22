@@ -1,11 +1,11 @@
-# InputDescription and Form Hints {#input-description}
+# Form Controls with InputHints {#input-description}
 
-`entry({ inputDescription })` adds static presentation hints to public input. `InputDescription<typeof schema>` infers submitted fields from `z.input`. Without a schema it describes [LoomInput](loom-input.md).
+`entry({ inputHints })` adds static presentation hints to public input. `InputHints<typeof schema>` infers submitted fields from `z.input`. Without a schema it describes [LoomInput](loom-input.md).
 
 ## Describe Object Fields {#fields}
 
 ```ts
-import { code, entry, type InputDescription } from "@intloom/loom-sdk";
+import { code, entry, type InputHints } from "@intloom/loom-sdk";
 import { z } from "@intloom/loom-sdk/zod";
 
 const input = z.strictObject({
@@ -17,12 +17,12 @@ const hints = {
     notes: { label: "Meeting notes", control: "multiline" },
     style: { enumLabels: { brief: "Highlights", full: "Full minutes" } },
   },
-} satisfies InputDescription<typeof input>;
+} satisfies InputHints<typeof input>;
 
 export default entry({
   inputSchema: input,
-  inputDescription: hints,
-  exec: code({ inputSchema: input, fn: ({ style }) => style }),
+  inputHints: hints,
+  component: code({ inputSchema: input, fn: ({ style }) => style }),
 });
 ```
 

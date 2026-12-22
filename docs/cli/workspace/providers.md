@@ -2,7 +2,7 @@
 
 A connection records how to reach an AI service. You can create separate work and personal connections to the same service and choose the right account for each task.
 
-Press Space, open **Settings**, and use `Tab` to switch to **Providers**. Press `/` to search by name, then `Enter` to finish searching. Highlight a connection and press `Enter` again to view its details and available actions.
+Press Space, open **Settings**, and use `Tab` to switch to **Connections**. Press `/` to search by name, then `Enter` to finish searching. Highlight a connection and press `Enter` again to view its details and available actions.
 
 ## Create or Repair a Connection {#connect}
 

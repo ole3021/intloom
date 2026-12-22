@@ -23,7 +23,7 @@ type CodeFn<Input, Output> = (
 
 无论函数是同步还是异步，执行层都会等待它完成。`fn` 直接返回业务值。独立 Code 和 Agent 工具可返回 `void`。作为 Workflow 步骤时必须返回 JSON 值，无业务内容时显式返回 `null`。
 
-内联定义 `fn` 时，TypeScript 会推断上下文类型。将它提取为独立函数时，请用 `CodeContext` 标注上下文参数。普通辅助函数仍在同一个 EXE 内按常规方式调用。
+内联定义 `fn` 时，TypeScript 会推断上下文类型。将它提取为独立函数时，请用 `CodeContext` 标注上下文参数。普通辅助函数仍在同一次组件执行中按常规方式调用。
 
 ### 返回供人阅读和程序处理的结果 {#returning-a-result-for-people-and-programs}
 
@@ -73,13 +73,13 @@ interface LoomInfo {
 
 `context.kernel` 仅提供信息，不包含 Kernel 实例、数据库或调度 API。`context.loom` 描述实际运行的包。两者都不包含 npm 身份验证信息、运行时的 token 总量或总耗时。
 
-[`context.runtime`](/zh/docs/loom-authoring/references/runtime#execution-runtime-information) 描述 Kernel 的运行环境。Code 进程的实际运行环境单独记录在 EXE 诊断元数据中。这些信息只供读取，不能用于修改系统。Kernel 的[内部 EXE 结果封装](/zh/docs/loom-authoring/references/runtime#internal-exe-result-envelope) 将元数据与作者返回的业务值分开，作者无需构造或处理这层封装。字段及隐私规则以运行时参考文档为准。
+[`context.runtime`](/zh/docs/loom-authoring/references/runtime#execution-runtime-information) 描述 Kernel 的运行环境。Code 进程的实际运行环境单独记录在组件执行诊断元数据中。这些信息只供读取，不能用于修改系统。Kernel 的[内部组件执行结果封装](/zh/docs/loom-authoring/references/runtime#internal-execution-result-envelope) 将元数据与作者返回的业务值分开，作者无需构造或处理这层封装。字段及隐私规则以运行时参考文档为准。
 
 新版上下文不再提供 `scope`、`exec` 或 `reject`。失败时抛出普通错误，通过 `context.signal` 配合取消，使用 Workflow 或 Agent 工具编排执行。不要通过本地封装重新引入已移除的能力。
 
-RUN 中的 Code 上下文提供只读的 ISO 时间戳 `startedAt`。它表示原始 RUN 的启动时间，与当前 Step 的开始时间无关，续跑时保持不变。如果应用需要按执行环境的日期显示时间，可用 `context.runtime.timeZone` 设置格式化时区。
+Run 中的 Code 上下文提供只读的 ISO 时间戳 `startedAt`。它表示原始 Run 的启动时间，与当前 Step 的开始时间无关，续跑时保持不变。如果应用需要按执行环境的日期显示时间，可用 `context.runtime.timeZone` 设置格式化时区。
 
-执行模式为 `"run"`。Code 会获得 `context.runId` 和 `context.exeId`。在 Workflow 中，`context.stepName` 是本地节点名，`context.stepPath` 包含父级调用和循环索引。可用 Run ID、完整路径和业务操作构成幂等键。重试时路径不变，重新执行会获得新的 EXE ID。Agent 工具与所属 Agent 共用一个 EXE。Agent 指令在准备阶段收到路径，此时尚未创建 EXE。
+执行模式为 `"run"`。Code 会获得 `context.runId` 和 `context.executionId`。在 Workflow 中，`context.stepName` 是本地节点名，`context.stepPath` 包含父级调用和循环索引。可用 Run ID、完整路径和业务操作构成幂等键。重试时路径不变，重新执行会获得新的组件执行 ID。Agent 工具与所属 Agent 共用一次组件执行。Agent 指令在准备阶段收到路径，此时尚未创建组件执行。
 
 `context.entryId` 标识调用方选中的操作。单入口声明使用 `main`。Workflow 步骤、Agent 指令、工具调用和续跑期间，入口 ID 保持不变。
 
@@ -93,7 +93,7 @@ RUN 中的 Code 上下文提供只读的 ISO 时间戳 `startedAt`。它表示�
 
 重试 Code 步骤时，如果可以沿用原答案，提供稳定的 `key`，例如 `"approve-draft:42"`。键中应包含文档修订号等会影响决定的业务条件。Kernel 匹配任务、步骤、键和问题详情，再重新校验当初提交的值。只有校验结果相同才能复用。省略键或决定条件改变时会重新提问。键无法保证写文件或外部请求只发生一次。
 
-`context.storage` 按键存储 JSON 值。`get`、`set`、`delete` 和 `list` 方法默认作用于当前 Run。传入 `{ scope: "loom" }` 即可在不同 Run 和入口之间共享值。项目 Loom 通过真实项目根目录和包名标识此 Store。使用前校验读出的数据，尤其是在切换版本之后。键不存在时返回 `undefined`，不会转去另一个作用域查找。已存入的 `null` 仍返回 `null`。
+`context.storage` 按键存储 JSON 值。`get`、`set`、`delete` 和 `list` 方法默认作用于当前 Run。传入 `{ scope: "loom" }` 即可在不同 Run 和入口之间共享值。项目专用 Loom 通过真实项目根目录和包名标识此 Store。使用前校验读出的数据，尤其是在切换版本之后。键不存在时返回 `undefined`，不会转去另一个作用域查找。已存入的 `null` 仍返回 `null`。
 
 ```ts
 await context.storage.set("draft", draft);
@@ -109,9 +109,9 @@ const format = await context.storage.get("format", { scope: "loom" });
 
 ## Schema {#schemas}
 
-作者通过 Zod 声明 schema。调用 Code 时，**Kernel** 在调用 Exec 前选择实际生效的输入 schema，并通过 `parseAsync` 解析输入。Exec 返回后，Kernel 会先调用实际生效的输出 schema，再进入后续工作流或输出处理。Exec 只负责执行准备好的 Code 并返回结果或失败信息，不选择或运行作者定义的业务 schema。
+作者通过 Zod 声明 schema。**Kernel** 在调用 Code 函数前选择实际生效的输入 schema，通过 `parseAsync` 解析输入。函数返回后，Kernel 先用实际生效的输出 schema 校验返回值，再进入后续工作流或输出处理。
 
-Code 运行时将 Kernel 调用封装层和轻量的 Exec 放在同一个受管执行环境中。封装层负责 schema 策略，Executor 不参与，也不会为每个 schema 单独启动进程。Kernel 主进程负责数据、能力、RUN 和 EXE 的执行事实以及取消操作。
+Code 函数和两次 schema 检查都在同一个受管执行环境中运行。Kernel 主进程管理数据、接口访问、Run 和组件执行记录以及取消操作。
 
 该机制支持同步和异步的细化校验及转换。作者无需在 `fn` 中再次解析相同输入，也无需自行捕获框架的校验失败。
 
@@ -123,7 +123,7 @@ Code 运行时将 Kernel 调用封装层和轻量的 Exec 放在同一个受管�
 - 公开入口使用 Loom 的公开 schema 解析输入，不会用 Code 默认的输入 schema 再解析一次。
 - schema 回调即使是异步的，也不会因此获得 Kernel 能力。数据仍须满足执行进程边界的要求。
 
-Exec 的输入和原始结果本身就必须满足纯 JSON 传输契约。只有独立 Code 和 Agent 工具可返回 `void`。Kernel 的输出解析无法补救不可传输的原始结果。返回前请将原生 JavaScript 对象显式转换为约定的业务表示。
+准备好的输入和原始结果本身就必须满足纯 JSON 传输契约。只有独立 Code 和 Agent 工具可返回 `void`。Kernel 的输出解析无法补救不可传输的原始结果。返回前请将原生 JavaScript 对象显式转换为约定的业务表示。
 
 违反约束和回调抛出异常不一定属于同一类错误。Agent 的结果 schema 遵循下文所述的边界，不会再次套用 Code 的 schema。
 
@@ -143,7 +143,7 @@ const nickname = z
 
 Kernel 仍负责传输和定义错误的分类，以及运行时错误信息的投射。这些通用的边界信息与作者编写的业务约束消息各有用途。不要在自定义消息中回显敏感输入值，框架无法清除作者写入消息中的任意秘密信息。
 
-Zod 回调不会自动获得 CodeContext。解析公开输入时尚未创建 Code 上下文，因此输入 schema 的错误回调不会隐式收到 `context.runtime`。如果将来要为校验提供按 RUN 指定的语言信息契约，需要单独确认。即使如此，业务文案和 Code 工具也不应进入 Kernel 的校验策略。
+Zod 回调不会自动获得 CodeContext。解析公开输入时尚未创建 Code 上下文，因此输入 schema 的错误回调不会隐式收到 `context.runtime`。如果将来要为校验提供按 Run 指定的语言信息契约，需要单独确认。即使如此，业务文案和 Code 工具也不应进入 Kernel 的校验策略。
 
 ### 共享错误 {#shared-errors}
 
@@ -165,19 +165,19 @@ Kernel 定义 `LoomError extends Error` 及其可序列化数据契约。作者�
 
 Agent 声明指令、可选工具、技能和 `resultSchema`。省略结果 Schema 时返回文本。通过 `modelPurpose` 选择 `default`（默认）、`reasoning` 或 `coding`，具体模型由用户配置。
 
-声明 `resultSchema` 后，JSON 无法解析或普通结果校验不通过时，默认额外修正一次。`resultRetries` 设为 `0` 或 `false` 可禁用，也可设为 `1` 到 `5`。修正请求在同一个 EXE 内使用上一份回复和校验问题，禁用工具和提问。业务不通过、Schema 回调抛错和额外的 Step 校验失败都不会触发修正。
+声明 `resultSchema` 后，JSON 无法解析或普通结果校验不通过时，默认额外修正一次。`resultRetries` 设为 `0` 或 `false` 可禁用，也可设为 `1` 到 `5`。修正请求在同一次组件执行中使用上一份回复和校验问题，禁用工具和提问。业务不通过、Schema 回调抛错和额外的 Step 校验失败都不会触发修正。
 
 调用 Agent 时可以传入提示词字符串或 `{ prompt, instructions? }`。字符串等价于 `{ prompt }`。调用时提供的指令仅覆盖这一次调用，并跳过定义中的回调。否则由定义提供文本或同步、异步的 `instructions(context)` 函数。函数会收到最终的 `context.prompt` 和执行信息。无论作为入口还是 Step，Kernel 都按普通函数调用它，不会将 Agent 绑定为 `this`。请用闭包捕获该定义特有的规则，并将任务材料与可信的行为指令和工具配置分开。
 
-对于 Agent 入口，[入口适配器](/zh/docs/loom-authoring/references/package#public-input) `fromEntryInput` 将已解析的 Loom 公开输入转换为上述调用格式。自定义输入本身可以是字符串或调用对象，否则需要适配器。既没有自定义 schema 也没有适配器时，根 Agent 使用 `LoomInput.prompt`。准备好的提示词不能为空白。默认 `LoomInput` 中不能包含文件或文件夹，也不接受附带的 `inputResources`。Kernel 不会擅自将任意数据转换为字符串或将附件发送给模型。
+对于 Agent 入口，[入口适配器](/zh/docs/loom-authoring/references/package#public-input) `mapInput` 将已解析的 Loom 公开输入转换为上述调用格式。自定义输入本身可以是字符串或调用对象，否则需要适配器。既没有自定义 schema 也没有适配器时，根 Agent 使用 `LoomInput.prompt`。准备好的提示词不能为空白。默认 `LoomInput` 中不能包含文件或文件夹，也不接受附带的 `inputResources`。Kernel 不会擅自将任意数据转换为字符串或将附件发送给模型。
 
-无论 Agent 用作入口还是Workflow 的 Step，一次 Agent 调用对应一个 EXE。多轮模型交互和工具调用都属于这次 Agent 执行，不会生成独立的 Workflow Step 或子 EXE。
+无论 Agent 用作入口还是 Workflow 的 Step，一次 Agent 调用对应一次组件执行。多轮模型交互和工具调用都属于这次 Agent 执行，不会生成独立的 Workflow Step 或子组件执行。
 
 `Agent.resultSchema` 的输入结构必须能用 JSON Schema 表达。Kernel 会将它写入模型指令。每次最终回复必须是单个 JSON 值，不能带 Markdown 代码围栏或其他说明文字。受管进程解码后，对每份候选值应用一次原始 Zod schema。细化校验和转换可以是异步的。前面的工具调用轮次和进度文本不属于最终回复。Step 可以用另一个输出 schema 进一步约束已校验的值。复用同一个 schema 时不会重复解析。
 
 可以用 schema 描述告诉模型何时包含可选字段或选择哪个结果分支。描述只指导生成，不会添加校验规则。所有被接受的结果都必须满足的要求，应写入 schema 本身。
 
-Agent 入口和 Step 都需要非空白提示词。如果业务对象包含额外字段，请用 `fromEntryInput` 或 `input.transform` 只选取 `prompt` 和可选的 `instructions`。模型提示省略默认值和兜底值，原 schema 在解析回复时应用这些规则。
+Agent 入口和 Step 都需要非空白提示词。如果业务对象包含额外字段，请用 `mapInput` 或 `input.transform` 只选取 `prompt` 和可选的 `instructions`。模型提示省略默认值和兜底值，原 schema 在解析回复时应用这些规则。
 
 提供工具时，让 `agent()` 同时推导工具和结果。可用 `agent({...}) satisfies AgentDefinition<MyResult>` 检查结果契约。跨模块复用时，直接导出推导出的组件或使用 `typeof`。过宽的注解可能丢失 schema 或首步的输入类型。
 
@@ -256,10 +256,10 @@ Workflow 的两个 Schema 都必须可静态描述 JSON。可用基本类型、�
 
 | 目标 | 含义 | 执行边界 |
 | --- | --- | --- |
-| `.step(name, component, options?)` | Code 或 Agent | 每次调用一个 EXE |
-| `.step(name, child, options?)` | 已构建的 Workflow | 同一个 Run 内独立的输入和结果，只有其中的 Code 和 Agent 调用创建 EXE |
-| `.step(name, ask(request), options?)` | 必须取得的决定 | 持久化的问题，无 EXE |
-| `.map(name, transform)` | 同步的 JSON 纯转换 | 独立的历史和提交位置，无 EXE |
+| `.step(name, component, options?)` | Code 或 Agent | 每次调用产生一次组件执行 |
+| `.step(name, child, options?)` | 已构建的 Workflow | 同一个 Run 内独立的输入和结果，只有其中的 Code 和 Agent 调用创建组件执行 |
+| `.step(name, ask(request), options?)` | 必须取得的决定 | 持久化的问题，无组件执行 |
+| `.map(name, transform)` | 同步的 JSON 纯转换 | 独立的历史和提交位置，无组件执行 |
 
 技术名须符合 `^[A-Za-z][A-Za-z0-9]*$`。同级名称唯一，不能遮蔽可见的外层结果。用 `label` 提供展示文案。组件步骤中的数据按以下顺序流转。
 
@@ -322,7 +322,7 @@ Kernel 先保存问题再释放执行进程。校验未通过时问题保持待�
 
 声明所有可能的分支。未知分支键会使步骤失败。禁止回跳和跨作用域跳转。`.build()` 检查所有正常出口的类型。作为入口执行时，校验后的最终值成为 `RunOutcome.value`。
 
-用 `intloom dev inspect [DIR] [--entry ID] [--json]` 检查源码，预览 Schema、节点、路由、模型用途和工具。`--step-effort` 通过 `documents.review.check` 定位 Agent。运行时路径包含索引，如 `documents[16].review.check`。
+用 `intloom loom inspect [DIR] [--entry ID] [--json]` 检查源码，预览 Schema、节点、路由、模型用途和工具。`--step-effort` 通过 `documents.review.check` 定位 Agent。运行时路径包含索引，如 `documents[16].review.check`。
 
 ### 顺序循环 {#sequential-loops}
 
@@ -346,4 +346,4 @@ export default workflow({ inputSchema: z.array(z.string()), outputSchema: z.numb
 
 `repeat` 把每轮末尾的状态传给下一轮，首轮输入与轮末状态类型须兼容。先判断 `until(state)`，再检查总轮数上限 `max`（可读 `step.loop.max`）。`[CONTINUE]` 消耗一轮并判断 `until`，`[BREAK]` 携带状态直接退出。达到上限时可用 `onLimit` 指定后续步骤接收最后状态；省略时任务终止失败。续跑保留轮数。`map`、`reduce` 和 `until` 应是同步纯函数。
 
-续跑沿用原 Run ID、入口、固定构建、工作目录和已提交的输入。转换或路由失败后，可以复用已落盘的成功 EXE 或子流程返回值。已提交的 Map 不会重复执行。循环的 `map`、`reduce` 或 `until` 失败时只重做本轮末尾计算。结果落盘前已经发生的副作用仍可能重复，请使用幂等写入或业务键。
+续跑沿用原 Run ID、入口、固定构建、工作目录和已提交的输入。转换或路由失败后，可以复用已落盘的成功组件执行或子流程返回值。已提交的 Map 不会重复执行。循环的 `map`、`reduce` 或 `until` 失败时只重做本轮末尾计算。结果落盘前已经发生的副作用仍可能重复，请使用幂等写入或业务键。

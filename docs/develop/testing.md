@@ -16,9 +16,9 @@ bun run --cwd examples/meeting-notes test
 
 All four tests should pass. These commands are specific to the Intloom repository.
 
-In your own project, test pure calculations and formatting separately. For a transforming schema, check both which raw inputs pass and what values they produce.
+In your own Loom, test pure calculations and formatting separately. For a transforming schema, check both which raw inputs pass and what values they produce.
 
-For several operations, run each with `--entry ID` and wait for each receipt with `intloom wait RUN_ID --json`. Test one operation's output with another operation in the same project. Repeat the write, try an invalid value and inspect the actual file or stored value. Check that an unrelated project starts with its own data. The [project example](../loom-authoring/references/authoring.md#test-a-project-loom) runs without a model.
+For several operations, run each with `--entry ID` and use the ID from each receipt with `intloom wait RUN_ID --json`. For a project-only Loom, test one operation's output with another operation in the same Intloom project. Repeat the write, try an invalid value and inspect the actual file or stored value. Check that another project starts with its own data. The [project-only example](../loom-authoring/references/authoring.md#test-a-project-only-loom) runs without a model.
 
 ## Exercise Branches with Scripted Replies {#branches}
 
@@ -32,7 +32,7 @@ Vary the replies and the source to exercise each branch. Check both history and 
 | First draft passes | `review` leads to `save` without `revise` |
 | First draft fails, revision passes | `revise` and `recheck` run. The file contains the revised draft |
 | Both reviews fail | Normal completion with an issue list and no finished file |
-| Review reply violates its schema | The run fails. History identifies the invocation |
+| The review reply and its format correction both violate the schema | The Run fails. History shows both requests in the same Agent Execution |
 
 ## Check What the Model Understood {#quality}
 
@@ -45,10 +45,10 @@ Record omissions and invented commitments separately. Compare how often each app
 
 ## Run a Fresh Build {#run}
 
-First, create `input.json` in the project root. Use `{"prompt":"Ada"}` for the [starter greeting](first-loom.md) or `{"nickname":"Ada"}` if you [made the nickname required](entry.md).
+First, create `input.json` in the Loom source directory. Use `{"prompt":"Ada"}` for the [starter greeting](first-loom.md) or `{"nickname":"Ada"}` if you [made the nickname required](entry.md).
 
 ```sh
-intloom dev build
+intloom loom build
 intloom loom info ./dist --inputs
 intloom run ./dist --input-file input.json --json
 ```

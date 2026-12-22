@@ -13,7 +13,7 @@ Code 调用 `context.user.ask` 时，执行进程创建问题并等待。Kernel 
 
 以[开发指南](/zh/docs/develop/interaction)中设想的人工确认为例：是否在纪要里保留「建议周五交稿」？问题包含题干、补充信息、题型和允许的操作。选择题还包括选项。可执行的回答校验规则保留在执行进程中。
 
-Kernel 将每个 `questionId` 与 Run 关联。Code 和 Agent 的问题还关联 EXE。Workflow 独立问题属于一次步骤尝试，无需 EXE。工作台可以从状态快照中显示待处理的问题，命令行客户端也可以用同一个编号[提交回答](/zh/docs/cli/commands/answer)。等待期间，任务仍然可以处于 `running` 阶段。
+Kernel 将每个 `questionId` 与 Run 关联。Code 和 Agent 的问题还关联组件执行。Workflow 独立问题属于一次步骤尝试，无需组件执行。工作台可以从状态快照中显示待处理的问题，命令行客户端也可以用同一个编号[提交回答](/zh/docs/cli/commands/answer)。等待期间，任务仍然可以处于 `running` 阶段。
 
 对于独立提问步骤，Kernel 保存 `workflow.waitingFor` 后释放执行进程。静态 Zod 校验器可以从保留的构建中重新加载。动态工厂必须提供可序列化的问题。关闭服务后仍会保留这次等待。
 

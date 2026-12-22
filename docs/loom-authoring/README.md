@@ -10,7 +10,7 @@ Use `loomProtocol: "0.8"` for all packages. Check [implementation status](refere
 | --- | --- |
 | [Package and declaration](references/package.md) | Package identity, `loom.yaml`, public input, dependencies, README and resources |
 | [Code, Agent and Workflow](references/components.md) | Definition responsibilities, schemas, step data flow and control |
-| [Execution model](references/runtime.md) | RUN/EXE boundaries, package resolution, directories, results and recovery |
+| [Execution model](references/runtime.md) | Run/Execution boundaries, package resolution, directories, results and recovery |
 | [Authoring and verification](references/authoring.md) | A minimal Code example, CLI usage and evidence required for delivery |
 | [Implementation status](references/status.md) | Available behavior, unsupported contracts and interfaces not yet finalized |
 
@@ -33,8 +33,8 @@ The reference files own the contract. The [Agent authoring skill](SKILL.md) uses
 - **Agent:** an author definition assembled into an executable agent by the Kernel using host configuration.
 - **Workflow:** a sequence with declared input and output schemas. It can include branches, synchronous Maps and nested sequential loops.
 - **Step:** a named call to Code, an Agent, a question or another built Workflow in the same Loom. A child Workflow has its own input and local results. Cross-Loom calls are unavailable.
-- **RUN:** one accepted invocation of a Loom. All Steps in a Workflow share its RUN.
-- **EXE:** one invocation of a Code or Agent entry or Step. An Agent's Code tools share its EXE. Workflow coordination and Step transforms have no EXEs of their own.
+- **Run:** one accepted invocation of a Loom. All Steps in a Workflow share its Run.
+- **Execution:** one invocation of a Code or Agent entry or Step. An Agent's Code tools share its Execution. Workflow coordination and Step transforms have no Executions of their own.
 
 ## Who reads what?
 

@@ -17,25 +17,27 @@ Kernel supplies `CodeContext` as the second argument to `fn` and `AgentContext` 
 
 For a Workflow invocation, `formatStepPath(path)` yields a runtime location such as `documents[16].review.check`. `formatStepPath(path, "static")` yields `documents.review.check`, the path used in model configuration. Import the helper from `@intloom/loom-sdk`.
 
-For a standalone Loom, a Run selection takes precedence over the saved directory. Otherwise Kernel allocates a directory unless `requireWorkDir` prevents it. A project Loom uses its project root. See [loom.yaml](loom-yaml.md#fields).
+For a standalone Loom, a Run selection takes precedence over the saved directory. Otherwise Kernel allocates a directory unless `requireWorkDir` prevents it. A project-only Loom uses its project root. See [loom.yaml](loom-yaml.md#fields).
 
 ## CodeContext {#code}
 
+`CodeContext` includes `CodeApi`: a cancellation signal and four interfaces, `FileApi`, `ProcessApi`, `StorageApi` and `UserApi`. Access them directly on the context, for example `context.fs` and `context.storage`. Import these types from `@intloom/loom-sdk`.
+
 | Additional field | Contents |
 | --- | --- |
-| `exeId` | ID of this invocation. A retry gets a new one. Tools share their Agent's ID |
+| `executionId` | ID of this invocation. A retry gets a new one. Tools share their Agent's ID |
 | `kernel` | `KernelInfo` with framework `version` |
 | `loom` | `LoomInfo` with actual package `name`, `version`, and declaration `loomProtocol` |
-| `runtime` | `ExecutionRuntimeInfo` with string fields `locale`, `timeZone`, `platform`, `arch`, `nodeVersion` |
+| `runtime` | `RuntimeInfo` with string fields `locale`, `timeZone`, `platform`, `arch`, `nodeVersion` |
 | `signal` | `AbortSignal` for cancellation |
 | `fs`, `process` | [File operations](fs.md) and [managed commands](process.md) |
 | `storage`, `user` | [Business storage](storage.md) and [questions](ask.md) |
 
-`runtime` describes the Kernel process. EXE metadata separately describes the worker or model adapter. `kernel` exposes version information only. There is no `context.exec`, `context.reject`, or `context.scope`.
+`runtime` describes the Kernel process. Execution metadata separately describes the worker or model adapter. `kernel` exposes version information only. There is no `context.exec`, `context.reject`, or `context.scope`.
 
 ## AgentContext {#agent}
 
-`AgentContext` adds the final `prompt: string` to `ExecutionInfo`. Instructions are resolved before the EXE begins, so this callback has no `exeId` or Code tools. For operations the model may request, declare [Code tools](tools.md).
+`AgentContext` adds the final `prompt: string` to `ExecutionInfo`. Instructions are resolved before the Execution begins, so this callback has no `executionId` or `CodeApi`. For operations the model may request, declare [Code tools](tools.md).
 
 Entry adapters, Step transforms, and Zod callbacks receive their own documented arguments. They don't receive these contexts. For directory and date choices, see [Using Context](../develop/context.md).
 

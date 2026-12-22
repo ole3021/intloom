@@ -15,7 +15,7 @@ compatibility: 需要能访问本目录中的参考文件，并具备受支持�
 
 - [包与声明](/zh/docs/loom-authoring/references/package)涵盖元数据、公开输入、依赖归属、README 和资源。
 - [Code、Agent 和 Workflow](/zh/docs/loom-authoring/references/components)涵盖定义语义、schema、步骤控制和数据流。
-- [执行模型](/zh/docs/loom-authoring/references/runtime)涵盖包解析、RUN 与 EXE 的边界、目录、结果和恢复。
+- [执行模型](/zh/docs/loom-authoring/references/runtime)涵盖包解析、Run 与组件执行的边界、目录、结果和恢复。
 - [编写与验证](/zh/docs/loom-authoring/references/authoring)提供最小设计示例、CLI 命令和交付检查。
 
 这些参考资料是与人类读者共用的权威契约。不要在本技能中再复制一份定义，也不要从旧教程推断新 API。
@@ -36,7 +36,7 @@ compatibility: 需要能访问本目录中的参考文件，并具备受支持�
 
 单项操作沿用 `entry`。工具包使用 `entries` 声明带有稳定 ID 的[具名入口](/zh/docs/loom-authoring/references/package#named-entries)。每次 Run 选择一项操作，有前后依赖的工作用 Workflow 步骤顺序执行。检查所选入口所有分支和循环步骤的模型要求。内容取舍、冲突处理、数据兼容性和幂等性由 Loom 负责。
 
-对于 Code 和 Agent，用 `entry({ exec, inputSchema, fromEntryInput })` 关联公开 Schema、可选适配器和目标。对于 Workflow，必须使用 `workflow({ inputSchema, outputSchema })`。采用可静态描述的 JSON 结构，对象用 `z.strictObject()`。入口继承两个契约，可以增加 `inputDescription`。转换放在流程内部。详见 [Workflow 和 Step](/zh/docs/loom-authoring/references/components#workflow-and-step)。
+对于 Code 和 Agent，用 `entry({ component, inputSchema, mapInput })` 关联公开 Schema、可选适配器和目标。对于 Workflow，必须使用 `workflow({ inputSchema, outputSchema })`。采用可静态描述的 JSON 结构，对象用 `z.strictObject()`。入口继承两个契约，可以增加 `inputHints`。转换放在流程内部。详见 [Workflow 和 Step](/zh/docs/loom-authoring/references/components#workflow-and-step)。
 
 需要跨重启等待的决定使用 `.step(name, ask(request))`。Code 内同一业务决定需要跨重试复用时提供稳定的 `key`。可能重复的操作应具备幂等性。
 
@@ -60,11 +60,11 @@ SDK 负责按共用语义读取定义。宿主负责文件解析、导入和执�
 
 ### 5. 检查、构建和验证 {#5-check-build-and-verify}
 
-`intloom dev init [DIR]` 创建最小 Code 入口。运行前请替换 `main.ts` 中的占位逻辑。创建项目 Loom 时加 `--project`。用 `intloom dev inspect [DIR] [--entry ID] [--json]` 检查流程和模型路径，保留 `dist/`，不创建 Run。`intloom dev build` 检查声明、TypeScript、依赖、组件和资源，成功后替换 `dist/`。准备失败时保留原有构建。
+`intloom loom init [DIR]` 创建最小 Code 入口。运行前请替换 `main.ts` 中的占位逻辑。创建项目专用 Loom 时加 `--usage project`。用 `intloom loom inspect [DIR] [--entry ID] [--json]` 检查流程和模型路径，保留 `dist/`，不创建 Run。`intloom loom build` 检查声明、TypeScript、依赖、组件和资源，成功后替换 `dist/`。准备失败时保留原有构建。
 
-用 `intloom loom info ./dist --json` 核对构建及目标入口的输入。项目 Loom 按[本地项目测试](/zh/docs/loom-authoring/references/authoring#test-a-project-loom)在隔离的工作项目中验证。多入口时脚本每次提交都要指定 `--entry ID`。保留回执，用 `intloom wait RUN_ID --json` 等待，核对返回原因、历史、结果及文件实际内容后再继续。
+用 `intloom loom info ./dist --json` 核对构建及目标入口的输入。项目专用 Loom 按[本地项目测试](/zh/docs/loom-authoring/references/authoring#test-a-project-only-loom)在隔离的 Intloom 项目中验证。多入口时脚本每次提交都要指定 `--entry ID`。保留回执，用 `intloom wait RUN_ID --json` 等待，核对返回原因、历史、结果及文件实际内容后再继续。
 
-获得运行授权后，使用 `intloom run --source DIR --wait` 构建并运行当前源码。项目 Loom 需要指定 `--project ROOT` 且绑定匹配。使用已有构建时，指定构建目录，或通过 `--package NAME` 选择已安装的包。位置参数优先匹配同名本地路径。独立包名或确切版本可以请求[在数据目录中安装包](/zh/apps/cli/README#run-a-loom)。指定确切版本会保留现有默认值。运行可能调用服务或写入文件。
+获得运行授权后，使用 `intloom run --source DIR --wait` 构建并运行当前源码。项目专用 Loom 需要指定 `--project ROOT` 且绑定匹配。使用已有构建时，指定构建目录，或通过 `--package NAME` 选择已安装的包。位置参数优先匹配同名本地路径。独立包名或确切版本可以请求[在数据目录中安装包](/zh/apps/cli/README#run-a-loom)。指定确切版本会保留现有默认值。运行可能调用服务或写入文件。
 
 遵循验证参考，分别记录类型和定义检查、确定性业务测试、全新构建产物、独立使用归档和声明、通过兼容 Kernel 实际运行的证据。真实模型或服务验证以及各平台验证必须单独报告。检查实际产物时也要核对包内面向用户的 README 和随包文件。
 
@@ -72,4 +72,4 @@ SDK 负责按共用语义读取定义。宿主负责文件解析、导入和执�
 
 ### 6. 准确报告结果 {#6-report-the-outcome-accurately}
 
-列明改动、实际执行的命令和测试、覆盖范围，以及尚未支持或未经验证的内容。区分缓存结果、直接调用函数的测试、类型检查、包消费验证和真实 RUN。构建失败后，绝不能以原有的 `dist/` 为依据宣称成功。
+列明改动、实际执行的命令和测试、覆盖范围，以及尚未支持或未经验证的内容。区分缓存结果、直接调用函数的测试、类型检查、包消费验证和真实 Run。构建失败后，绝不能以原有的 `dist/` 为依据宣称成功。

@@ -4,7 +4,7 @@ Use Code for rules you can state precisely and test repeatedly. A function recei
 
 ## Start with a Testable Rule {#rule}
 
-Our hypothetical editorial review Loom needs to check survey percentages. Validate that the number who agreed doesn't exceed the sample size, then do the calculation in an ordinary function. Here's a complete `main.ts` for a separate project:
+Our hypothetical editorial review Loom needs to check survey percentages. Validate that the number who agreed doesn't exceed the sample size, then do the calculation in an ordinary function. Here's a complete `main.ts` for a separate Loom:
 
 ```ts
 import { code, entry } from "@intloom/loom-sdk";
@@ -30,7 +30,7 @@ const calculate = code({
   },
 });
 
-export default entry({ inputSchema: counts, exec: calculate });
+export default entry({ inputSchema: counts, component: calculate });
 ```
 
 After building, run with `--input '{"agreed":8,"total":10}'` to get the number `80`. Try a total of `0` or an agreed count of `11` as well. The calculation establishes the ratio. Whether the sample represents all users is a separate judgment.

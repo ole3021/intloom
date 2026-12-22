@@ -21,7 +21,7 @@ intloom loom list
 
 找到 `@intloom/meeting-notes`，确认它可以使用。如果之前已经通过 npm 全局安装，请用 `intloom loom install @intloom/meeting-notes --from-global` 导入，沿用原数据和设置。若导入时找不到这个包，请[检查全局目录](/zh/docs/cli/commands/kernel#modules)。
 
-打开工作台，按 `n`，输入 `Meeting Notes` 搜索。按 `↓` 进入列表，选中 Meeting Notes，按 `Tab` 查看详情。准备使用时，按 `Enter` 打开启动表单，再[配置模型](/zh/docs/guide/models)。
+打开工作台，按 `n`，输入 `Meeting Notes` 搜索。按 `↓` 进入列表，选中 Meeting Notes，按 `Tab` 查看详情。准备使用时，按 `Enter` 打开运行设置，再[配置模型](/zh/docs/guide/models)。
 
 ## 使用别人发来的 Loom {#shared}
 

@@ -36,13 +36,13 @@ const makeHeading = code({
   fn: (value) => `# ${value}`,
   outputSchema: z.string().transform((heading) => ({ heading })),
 });
-export default entry({ inputSchema: title, exec: makeHeading });
+export default entry({ inputSchema: title, component: makeHeading });
 ```
 
 提交 `" Review "` 会得到 `{"heading":"# Review"}`。入口输入由公开 Schema 处理，Code 自身的输入 Schema 不会再执行一次。Step 可以显式替换 Code 的输入或输出约束。详见 [Schema 选择规则](/zh/docs/reference/schema#boundaries)。
 
 ## 执行和失败 {#execution}
 
-直接返回 [JSON 数据](/zh/docs/reference/data)。Workflow 步骤在完成可选的输出转换后，将值交给下一个节点。无业务内容时显式返回 `null`。独立 Code 和 Agent 工具可返回 `void`。独立入口还可用 `toEntryOutput` 转换结果。`fn` 调用的普通函数属于同一次执行，Code 工具则属于调用它的 Agent 那次执行。
+直接返回 [JSON 数据](/zh/docs/reference/data)。Workflow 步骤在完成可选的输出转换后，将值交给下一个节点。无业务内容时显式返回 `null`。独立 Code 和 Agent 工具可返回 `void`。独立入口还可用 `mapOutput` 转换结果。`fn` 调用的普通函数属于同一次执行，Code 工具则属于调用它的 Agent 那次执行。
 
 需要报告失败时可抛出普通 `Error`。耗时工作要检查 `context.signal`。实际写法见[用 Code 实现业务规则](/zh/docs/develop/code)。

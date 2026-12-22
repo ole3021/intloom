@@ -1,6 +1,6 @@
 # Opening the Interactive Workspace {#workspace}
 
-Enter `intloom` in a terminal to open the workspace. It starts in **Run Session**, where you can begin a new task or return to an earlier one.
+Enter `intloom` in a terminal to open the workspace. It starts in **Runs**, where you can begin a new task or return to an earlier one.
 
 ## Get Oriented {#layout}
 
@@ -21,9 +21,9 @@ intloom RUN_ID
 intloom --data-dir ./local-data
 ```
 
-In order, these open Run Session, an installed Loom, a local build, an existing project, one run's details, or a workspace using a different data directory. Opening a Loom by itself doesn't install or start it.
+In order, these open Runs, an installed Loom, a local build, an existing project, one run's details, or a workspace using a different data directory. Opening a Loom by itself doesn't install or start it.
 
-If a local path matches the package name, the path takes priority. To open the installed copy, press `n` in Run Session and [select it from Loom Explorer](looms.md#find).
+If a local path matches the package name, the path takes priority. To open the installed copy, press `n` in Runs and [select it from Looms](looms.md#find).
 
 You can also write `intloom open TARGET`. For example, `intloom runs` lists recent tasks, while `intloom open ./runs` opens a project in a folder named `runs`. Use `intloom open --help` to see the accepted forms.
 

@@ -7,7 +7,7 @@
 在已有目录中运行以下命令。目录可以为空，也可以是代码仓库或已有文档的目录。
 
 ```sh
-intloom init
+intloom project init
 intloom project add '@example/project-loom@^1.2'
 intloom project list
 intloom project status
@@ -22,7 +22,7 @@ intloom project remove @example/project-loom
 
 ## 文件结构 {#fields}
 
-下面假定 `@example/project-loom` 是一个已经安装的项目专用包。请替换成实际包名和可接受的版本范围。
+下面假定 `@example/project-loom` 是一个已经安装的项目专用 Loom。请替换成实际包名和可接受的版本范围。
 
 ```json
 {
@@ -38,13 +38,13 @@ intloom project remove @example/project-loom
 | `schemaVersion` | 必填，字符串 `"0.6"` |
 | `looms` | 必填，包名到来源的映射。可用确切版本、npm 语义版本范围、`*` 或相对路径形式的 `file:` 来源 |
 | `models?` | 项目内按用途保存的模型选择，优先于全局同名用途。见[模型参考](/zh/docs/reference/models#selection) |
-| `providers?` | 按 Provider 类型和实例 ID 组织的项目连接 |
+| `providers?` | 按 Provider 类型和连接 ID（`instance`）组织的项目连接 |
 
 `*` 不会自动接受预发布版本。`latest`、文件路径和 URL 不能用作这里的版本范围。只读取明确指定的根目录，不向父目录寻找配置。`package.json` 不能替代 `intloom.json`。
 
 ## 使用本地构建 {#file}
 
-在工作项目中执行 `intloom project add ../notes/dist`。如果当前在 Loom 源码目录，则用 `intloom project add ./dist --project ../playground`。请保留 `./` 前缀，单独写 `dist` 会按包名处理，可能触发 npm 全局安装。两种写法都从调用目录解析路径，再保存相对于项目真实根目录的路径：
+在 Intloom 项目中执行 `intloom project add ../notes/dist`。如果当前在 Loom 源码目录，则用 `intloom project add ./dist --project ../playground`。请保留 `./` 前缀，单独写 `dist` 会按包名处理，可能触发 npm 全局安装。两种写法都从调用目录解析路径，再保存相对于项目真实根目录的路径：
 
 ```json
 {
@@ -57,7 +57,7 @@ intloom project remove @example/project-loom
 
 目录必须包含完整的 `usage: project` 构建，包名一致且能解析依赖。`package.json` 中该包的版本范围仍然有效。`project status --json` 显示来源为 `project-file`。若构建移动、损坏或版本不兼容，请修复构建或重新指定目录。Intloom 不会自动构建、安装或回退到 npm。
 
-在工作项目中用 `intloom run --package @example/notes --project . --entry read` 启动名为 `read` 的操作。新任务检查当前构建，续跑沿用原先的副本。同一真实项目根目录和包名下，切换入口、版本或来源都保留共享 Store。变更后请重新检查已有路径和迁移要求。`project remove` 保留构建和数据。
+在 Intloom 项目中用 `intloom run --package @example/notes --project . --entry read` 启动名为 `read` 的操作。新任务检查当前构建，续跑沿用原先的副本。同一真实项目根目录和包名下，切换入口、版本或来源都保留共享 Store。变更后请重新检查已有路径和迁移要求。`project remove` 保留构建和数据。
 
 ## 如何选择安装版本？ {#resolve}
 
@@ -68,7 +68,7 @@ npm 来源按以下顺序解析：
 3. 缺少本地安装时，检查 npm 全局安装。所选版本必须同时满足项目和 npm 依赖范围。全局版本不兼容时请手动调整，或在项目内自行安装兼容版本。
 4. 本地和全局都缺包时，`project add` 执行 `npm install -g`，禁用生命周期脚本，验证安装的 Loom 后再启用。该操作修改 npm 全局目录，多个项目可共享安装。项目依赖、锁文件和 `node_modules` 保持原样。自动安装要求全局目录与 `npm root -g` 一致。若在路径确认时取消，全局包仍会保留。
 
-## 项目 Provider {#providers}
+## 项目中的模型连接 {#providers}
 
 以下是根配置示例。请替换为你信任的服务地址和实际模型 ID：
 
@@ -92,9 +92,9 @@ npm 来源按以下顺序解析：
 }
 ```
 
-把 `TEAM_MODEL_KEY` 的值写在项目根目录的普通文件 `.env` 中，排除在版本控制和构建资源之外。Provider 进程需要时读取指定变量。填写密钥前先核对服务地址。本地 Loom 拥有你的文件访问权限。
+把 `TEAM_MODEL_KEY` 的值写在项目根目录的普通文件 `.env` 中，排除在版本控制和构建资源之外。负责调用模型服务的进程会在需要时读取指定变量。填写密钥前先核对服务地址。本地 Loom 拥有你的文件访问权限。
 
-项目模型先按类型和实例 ID 查找项目连接，再查找全局连接。已选连接失效或缺少密钥会报错。未设置的用途继承完整的全局模型和连接。订阅登录使用全局授权。可以运行 `intloom config show --project . --effective` 核对。
+项目模型先按类型和连接 ID 查找项目连接，再查找全局连接。已选连接失效或缺少密钥会报错。未设置的用途继承完整的全局模型和连接。订阅登录使用全局授权。可以运行 `intloom config show --project . --effective` 核对。
 
 ## 查询和运行 {#run}
 

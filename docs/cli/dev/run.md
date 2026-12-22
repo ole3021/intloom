@@ -25,14 +25,14 @@ Use `intloom ./dist` to inspect the build in the workspace first. If the Loom ne
 
 Rebuilding in place may reuse data saved by this Loom. To test with a fresh environment, select a separate `--data-dir DIR` and use it for every subsequent query.
 
-## Try a Project Build {#project}
+## Test a Project-only Loom {#project}
 
-From the source directory of a starter created with `intloom dev init . --project --name @example/notes`, install dependencies and build it. Use a separate working directory for the test:
+Create the source with `intloom loom init . --usage project --name @example/notes`. Install dependencies, replace the placeholder in `main.ts` with the [greeting example](../../develop/first-loom.md#init) and build it. Use a separate Intloom project for the test:
 
 ```sh
 intloom loom info ./dist --json
 mkdir ../playground
-intloom init ../playground
+intloom project init ../playground
 intloom project add ./dist --project ../playground
 intloom project status --project ../playground
 intloom run --package @example/notes --project ../playground --prompt Ada --json

@@ -4,7 +4,7 @@ Workflow 可以保证「复核通过后才能保存」。先写下每种情况�
 
 ## 先实现一条不能绕过的规则 {#review}
 
-这个两步示例接收原文和初稿，复核后返回问题列表或保存通过的初稿。可以把代码放在独立项目的 `main.ts`，在 `loom.yaml` 中声明 `permissions: [storage.create]`，并配置 `reasoning` 模型。
+这个两步示例接收原文和初稿，复核后返回问题列表或保存通过的初稿。可以把代码放在新建 Loom 的 `main.ts` 中，在 `loom.yaml` 中声明 `permissions: [storage.create]`，并配置 `reasoning` 模型。
 
 ```ts
 import { agent, code, workflow } from "@intloom/loom-sdk";
@@ -51,7 +51,7 @@ export default workflow({
 
 首步收到解析后的输入，后续步骤收到上一个实际执行节点的业务值。在组件边界用 `input` 和 `output` 做转换。需要独立的历史和续跑位置时，使用 `.map(name, transform)`。
 
-运行 Loom 前先用 `intloom dev inspect` 检查流程结构。分别测试忠实的初稿、含无依据断言的初稿，以及目标目录中已有 `minutes.md` 的情况。前两种情况都可能正常结束。写入失败属于技术故障，重试前先核对文件回执。
+运行 Loom 前先用 `intloom loom inspect` 检查流程结构。分别测试忠实的初稿、含无依据断言的初稿，以及目标目录中已有 `minutes.md` 的情况。前两种情况都可能正常结束。写入失败属于技术故障，重试前先核对文件回执。
 
 ## 加入一次修订 {#revision}
 

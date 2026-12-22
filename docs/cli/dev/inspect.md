@@ -1,14 +1,14 @@
-# Previewing a Loom: inspect {#inspect}
+# Previewing a Loom: loom inspect {#inspect}
 
-Use `intloom dev inspect [DIR] [--entry ID] [--json]` to check a source project and see its public entries before running it. The command leaves `dist/` in place, creates no Run and makes no model calls.
+Use `intloom loom inspect [DIR] [--entry ID] [--json]` to check a source project and see its public entries before running it. The command leaves `dist/` in place, creates no Run and makes no model calls.
 
 ## Read the Structure {#structure}
 
-Install the project's dependencies first. From the directory containing `loom.yaml`, run:
+Install the Loom's dependencies first. From the directory containing `loom.yaml`, run:
 
 ```sh
-intloom dev inspect
-intloom dev inspect --entry main --json
+intloom loom inspect
+intloom loom inspect --entry main --json
 ```
 
 The default view lists every entry. A single `entry` has the ID `main`. For a package with `entries`, use one of its declared IDs. `--entry` filters the displayed result after the whole package passes [Compiler checks](../../reference/build.md).
@@ -17,11 +17,11 @@ For a Workflow, compare the input and result with the contract you intended. Fol
 
 ## Read a JSON Receipt {#json}
 
-On success, `command` is `dev inspect`. `result` contains `passed: true`, `name`, `package`, `entries` and any `warnings`. For each selected entry, read:
+On success, `command` is `loom inspect` and `sourceDir` identifies the source directory. `result` contains `passed: true`, `name`, `package`, `entries` and any `warnings`. For each selected entry, read:
 
 - `definition.input` and, for a Workflow, `definition.result.schema`.
 - `definition.steps` for nested calls, loops, transforms and routes. A selector appears as `select: true` with its cases.
-- `definition.requiredModels` for every branch, plus `tools.entry` or `tools.steps` when tools are declared.
+- `definition.requiredPurposes` for the model purposes required across all branches, plus `tools.entry` or `tools.steps` when tools are declared.
 
 Compiler errors return exit code `1`, `result.passed: false` and `result.issues`. An unknown entry produces a usage error and exit code `2`.
 

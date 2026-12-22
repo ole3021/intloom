@@ -17,7 +17,7 @@ When the answer is saved but the Workflow needs your help to continue, open its 
 
 ## Use the Inbox {#inbox}
 
-Press Space and choose **Inbox**, or press `b` in the **Waiting** group in Run Session to work through questions in the current scope.
+Press Space and choose **Inbox**, or press `b` in the **Waiting** group in Runs to work through questions in the current scope.
 
 - Choose a question with `↑` and `↓`. Press `h` to see recent history and `h` again to return. Press `v` for run details.
 - For confirmations and single choices, use `←` and `→` to pick an answer, then `Enter` to submit. Pressing Enter without a selection prompts you to choose first.

@@ -18,7 +18,7 @@
 
 ## 为什么已经登录，还提示缺少模型？ {#model}
 
-登录让 Intloom 能使用这个账号。你还需要为每个用途选择模型。以 Meeting Notes 为例，在启动表单按 `m`，检查「默认」和「推理」两项。参阅[模型选择](/zh/docs/guide/models#choose)。
+登录让 Intloom 能使用这个账号。你还需要为每个用途选择模型。以 Meeting Notes 为例，在运行设置按 `m`，检查「默认」和「推理」两项。参阅[模型选择](/zh/docs/guide/models#choose)。
 
 ## 关了终端，怎样知道任务有没有提交？ {#submission}
 

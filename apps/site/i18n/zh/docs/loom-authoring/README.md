@@ -10,7 +10,7 @@
 | --- | --- |
 | [包与声明](/zh/docs/loom-authoring/references/package) | 包标识、`loom.yaml`、公开输入、依赖、README 和资源 |
 | [Code、Agent 和 Workflow](/zh/docs/loom-authoring/references/components) | 定义职责、schema、步骤间的数据流和控制方式 |
-| [执行模型](/zh/docs/loom-authoring/references/runtime) | RUN 与 EXE 的边界、包解析、目录、结果和恢复 |
+| [执行模型](/zh/docs/loom-authoring/references/runtime) | Run 与组件执行的边界、包解析、目录、结果和恢复 |
 | [编写与验证](/zh/docs/loom-authoring/references/authoring) | 最小 Code 示例、CLI 用法和交付所需的验证证据 |
 | [实现状态](/zh/docs/loom-authoring/references/status) | 已支持的行为、尚未支持的契约和未定稿的接口 |
 
@@ -33,8 +33,8 @@
 - **Agent** 是作者提供的定义，Kernel 依据宿主配置将其组装成可执行的智能体。
 - **Workflow** 是声明了输入和输出 Schema 的有序流程，可以包含分支、同步 Map 和嵌套的顺序循环。
 - **Step** 是一次有名称的调用，目标可以是 Code、Agent、问题或同一 Loom 中已构建的 Workflow。子流程有独立的输入和本地结果。不支持跨 Loom 调用。
-- **RUN** 指一次已受理的 Loom 调用。一个 Workflow 的所有步骤都属于同一个 RUN。
-- **EXE** 记录入口或步骤对 Code 或 Agent 的一次调用。Agent 调用的 Code 工具共用它的 EXE。Workflow 编排和步骤转换本身不生成 EXE。
+- **Run** 指一次已受理的 Loom 调用。一个 Workflow 的所有步骤都属于同一个 Run。
+- **组件执行** 记录入口或步骤对 Code 或 Agent 的一次调用。Agent 调用的 Code 工具共用它的组件执行。Workflow 编排和步骤转换本身不生成组件执行。
 
 ## 不同读者应该看什么？ {#who-reads-what}
 

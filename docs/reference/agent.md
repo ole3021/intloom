@@ -23,7 +23,7 @@ The definition rejects a `model` field. Let the constructor infer the tool and r
 type AgentInput = string | { prompt: string; instructions?: string };
 ```
 
-A string is shorthand for `{ prompt }`. The `prompt` field must contain non-whitespace text. Other fields, including `modelOptions`, are rejected. For a business object, select fields with `fromEntryInput` or `input.transform`. Stringify material deliberately when the model needs to see its structure.
+A string is shorthand for `{ prompt }`. The `prompt` field must contain non-whitespace text. Other fields, including `modelOptions`, are rejected. For a business object, select fields with `mapInput` or `input.transform`. Stringify material deliberately when the model needs to see its structure.
 
 When a call supplies `instructions`, that text replaces the definition's instructions for that call and bypasses its callback. Avoid passing untrusted user fields straight through to this option.
 
@@ -39,6 +39,6 @@ export default agent({
 });
 ```
 
-Kernel awaits the callback before starting the Agent EXE. It passes the final `prompt` and [execution information](context.md#agent) with no `this` binding. Selected Skills and result guidance are appended after resolving instructions. Model rounds and tool calls share one EXE. See [Designing an Agent](../develop/agent.md) for a reviewer with a custom input.
+Kernel awaits the callback before starting the Agent Execution. It passes the final `prompt` and [execution information](context.md#agent) with no `this` binding. Selected Skills and result guidance are appended after resolving instructions. Model rounds and tool calls share one Execution. See [Designing an Agent](../develop/agent.md) for a reviewer with a custom input.
 
-With `resultSchema`, malformed JSON or an ordinary schema mismatch triggers one format correction by default. Set `resultRetries` to `0` or `false` to disable it, or `1`–`5` to bound corrections. A correction uses the previous response and validation issues within the same EXE, with tools and questions disabled. Business rejections, thrown schema errors and additional Step validation failures never trigger a correction.
+With `resultSchema`, malformed JSON or an ordinary schema mismatch triggers one format correction by default. Set `resultRetries` to `0` or `false` to disable it, or `1`–`5` to bound corrections. A correction uses the previous response and validation issues within the same Execution, with tools and questions disabled. Business rejections, thrown schema errors and additional Step validation failures never trigger a correction.

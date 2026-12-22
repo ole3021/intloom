@@ -25,7 +25,7 @@
 
 连接步骤前，先声明 [Workflow](/zh/docs/develop/workflow) 接受什么、返回什么。Meeting Notes 只接受一份原文。每条成功路径都返回摘要和判断结果。只有 `save` 会写入文件，其余路径都进入 `explain`，由这个 Map 把判断结果整理成说明。
 
-用 [dev inspect](/zh/docs/cli/dev/inspect) 推演两种输入。空白文件应从 `prepare` 进入 `explain`，全程无需调用模型。初稿通过复核时，应从 `review` 直接进入 `save`。再实际运行两种情况，分别检查业务结论和写入回执。
+用 [loom inspect](/zh/docs/cli/dev/inspect) 推演两种输入。空白文件应从 `prepare` 进入 `explain`，全程无需调用模型。初稿通过复核时，应从 `review` 直接进入 `save`。再实际运行两种情况，分别检查业务结论和写入回执。
 
 如果多个地方需要同一套复核流程，可以为它声明独立的输入和输出，作为子 Workflow 调用。每次调用各自保留步骤结果。批量处理用顺序循环，对可能重试的写入保留稳定的文档编号。
 
@@ -33,4 +33,4 @@
 
 如果会议类型能从原文判断，就没有必要要求每次启动都填写类型。如果确实需要当事人决定是否发布一份纪要，可以设计一个明确的[提问环节](/zh/docs/develop/interaction)。当前 Meeting Notes 只保存本地文件，没有代替用户对外发送。
 
-把判断标准、步骤和最终交付分别写下来，再安排[项目结构](/zh/docs/develop/structure)和[执行方式](/zh/docs/develop/execution)。
+把判断标准、步骤和最终交付分别写下来，再安排[源码结构](/zh/docs/develop/structure)和[执行方式](/zh/docs/develop/execution)。

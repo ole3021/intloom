@@ -6,8 +6,8 @@ If you're looking for an action, leave the text editor and press Space to open t
 
 | Search for | What you can do |
 | --- | --- |
-| [Run Session](runs.md) | Filter active and finished runs |
-| [Loom Explorer](looms.md) | Choose a Loom and read its instructions |
+| [Runs](runs.md) | Filter active and finished runs |
+| [Looms](looms.md) | Choose a Loom and read its instructions |
 | [Inbox](questions.md#inbox) | Answer questions from different runs |
 | Settings | [Select models](models.md) and [manage account connections](providers.md) |
 | [Kernel service](service.md) | Inspect the local service and the runs it manages |
@@ -17,9 +17,9 @@ You can also enter a Loom name, keywords, a full Run ID, or a question ID. Selec
 ## Move Around a View {#keys}
 
 - `↑` and `↓` move the selection. Use `PgUp` and `PgDn` to page through long lists.
-- `Tab` switches to details in the explorer, moves to the primary action in Run Setup, and cycles through regions in run details.
+- `Tab` switches to details in Looms, moves to the primary action in Run Setup, and cycles through regions in run details.
 - `Esc` takes you back one level. If you're entering text, leave the editor before using page shortcuts.
-- Press `.` in Run Session, the explorer list, or run details for more keyboard hints.
+- Press `.` in Runs, Looms, or run details for more keyboard hints.
 
 ## Return to an Unfinished Form {#draft}
 

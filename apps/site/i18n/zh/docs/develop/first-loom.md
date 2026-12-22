@@ -2,17 +2,17 @@
 
 创建一个问候工具，输入 `Ada` 时返回 `Hello, Ada!`。
 
-## 1. 创建项目 {#init}
+## 1. 创建 Loom 源码工程 {#init}
 
 在[准备好的开发目录](/zh/docs/develop/setup)里执行：
 
 ```sh
-intloom dev init ./my-greeting --name @example/my-greeting
+intloom loom init ./my-greeting --name @example/my-greeting
 cd my-greeting
 npm install
 ```
 
-`intloom dev init [DIR]` 创建最小 Code 入口。运行前请替换 `main.ts` 中的占位逻辑；占位入口可以构建，执行时会提示尚未实现。创建项目 Loom 时加 `--project`。
+`intloom loom init [DIR]` 创建最小 Code 入口。运行前请替换 `main.ts` 中的占位逻辑；占位入口可以构建，执行时会提示尚未实现。创建项目专用 Loom 时加 `--usage project`。
 
 将 `main.ts` 替换为：
 
@@ -31,7 +31,7 @@ export default code({
 ## 2. 检查、构建并运行 {#build}
 
 ```sh
-intloom dev build
+intloom loom build
 intloom run ./dist --prompt Ada --json
 ```
 
@@ -48,7 +48,7 @@ intloom result RUN_ID --value --json
 把 `main.ts` 中的 `"world"` 改为 `"friend"`，同时更新 `README.md` 对空输入的说明。重新构建，用明确的空对象启动一次，再提供一个两侧有空格的名字：
 
 ```sh
-intloom dev build
+intloom loom build
 intloom run ./dist --input '{}' --json
 intloom run ./dist --input '{"prompt":" Ada "}' --json
 ```

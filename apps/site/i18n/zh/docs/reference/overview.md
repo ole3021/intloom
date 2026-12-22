@@ -7,7 +7,7 @@
 | 要查什么 | 参考页面 |
 | --- | --- |
 | 包身份、入口位置、项目启用范围 | [package.json](/zh/docs/reference/package)、[loom.yaml](/zh/docs/reference/loom-yaml)、[intloom.json](/zh/docs/reference/intloom-json) |
-| 公开调用与表单 | [entry()](/zh/docs/reference/entry)、[LoomInput](/zh/docs/reference/loom-input)、[InputDescription](/zh/docs/reference/input-description) |
+| 公开调用与表单 | [entry()](/zh/docs/reference/entry)、[LoomInput](/zh/docs/reference/loom-input)、[InputHints](/zh/docs/reference/input-description) |
 | 校验与数据传递 | [Schema](/zh/docs/reference/schema)、[JSON 与类型约束](/zh/docs/reference/data) |
 | 确定性逻辑与模型可调用的函数 | [Code](/zh/docs/reference/code)、[Code 工具](/zh/docs/reference/tools) |
 | 模型调用 | [Agent](/zh/docs/reference/agent)、[模型用途与强度](/zh/docs/reference/models)、[结构化输出](/zh/docs/reference/structured-output) |
@@ -35,7 +35,7 @@ import { z } from "@intloom/loom-sdk/zod";
 
 只导入实际使用的符号。参数表里的 `?` 表示可省略，示意类型突出调用关系。完整的泛型推断和导出以当前安装的 SDK 声明为准。
 
-下文用 Run 表示一次任务。入口或 Workflow 步骤实际执行一次 Code 或 Agent，就会产生一条执行记录，简称 EXE。Agent 调用的 Code 工具共用这条 EXE。
+下文用 Run 表示一次任务。每当入口或 Workflow 步骤调用 Code 或 Agent，Kernel 就记录一次组件执行。Agent 调用的 Code 工具共用这次组件执行。
 
 ## 给编程助手的资料 {#ai}
 

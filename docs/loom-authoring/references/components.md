@@ -23,7 +23,7 @@ type CodeFn<Input, Output> = (
 
 The execution boundary awaits both synchronous and asynchronous functions. `fn` returns its business value directly. Standalone Code and Agent tools may return `void`. In a Workflow, return a JSON value, including explicit `null` when there is no payload.
 
-An inline `fn` receives an inferred context. When extracting it to a separate function, use `CodeContext` to annotate the context parameter. Ordinary helper functions remain ordinary calls inside the same EXE.
+An inline `fn` receives an inferred context. When extracting it to a separate function, use `CodeContext` to annotate the context parameter. Ordinary helper functions remain ordinary calls inside the same Execution.
 
 ### Returning a result for people and programs
 
@@ -73,13 +73,13 @@ interface LoomInfo {
 
 `context.kernel` is information, not a Kernel instance or database/scheduling API. `context.loom` describes the actual running package. Neither contains npm authentication or runtime token/duration totals.
 
-[`context.runtime`](runtime.md#execution-runtime-information) describes Kernel runtime information; the actual Code process runtime is recorded separately in EXE diagnostic metadata. These are readonly information, not mutable system interfaces. Kernel's [internal EXE result envelope](runtime.md#internal-exe-result-envelope) keeps this metadata outside the author's business return; authors neither construct nor process it. The runtime reference owns the fields and privacy rules.
+[`context.runtime`](runtime.md#execution-runtime-information) describes Kernel runtime information; the actual Code process runtime is recorded separately in Execution diagnostic metadata. These are readonly information, not mutable system interfaces. Kernel's [internal Execution result envelope](runtime.md#internal-execution-result-envelope) keeps this metadata outside the author's business return; authors neither construct nor process it. The runtime reference owns the fields and privacy rules.
 
 The new context has no `scope`, `exec` or `reject`. Use ordinary errors for failure, `context.signal` for cooperative cancellation, and Workflow or Agent tools for orchestration. Do not reintroduce those removed capabilities through local wrappers.
 
-A RUN Code context provides the readonly `startedAt` ISO timestamp. It is the original RUN's start, not the current Step's start, and stays unchanged on continuation. Use `context.runtime.timeZone` to format it when the application needs a date in the execution environment.
+A Run Code context provides the readonly `startedAt` ISO timestamp. It is the original Run's start, not the current Step's start, and stays unchanged on continuation. Use `context.runtime.timeZone` to format it when the application needs a date in the execution environment.
 
-The execution mode is `"run"`. Code gets `context.runId` and `context.exeId`. In a Workflow, `context.stepName` identifies the local node and `context.stepPath` includes parent calls and loop indexes. Use the Run ID, full path and business operation as an idempotency key. A retry keeps the path and gets a fresh EXE ID. Agent tools share their Agent's EXE. Agent instructions receive the path during preparation, before the EXE exists.
+The execution mode is `"run"`. Code gets `context.runId` and `context.executionId`. In a Workflow, `context.stepName` identifies the local node and `context.stepPath` includes parent calls and loop indexes. Use the Run ID, full path and business operation as an idempotency key. A retry keeps the path and gets a fresh Execution ID. Agent tools share their Agent's Execution. Agent instructions receive the path during preparation, before the Execution exists.
 
 `context.entryId` identifies the operation the caller selected. Single-entry declarations use `main`. The ID stays the same across Workflow Steps, Agent instructions, tool calls and continuation.
 
@@ -93,7 +93,7 @@ For `context.user.ask`, put the question in `question` and any instructions or e
 
 Use a stable `key` such as `"approve-draft:42"` when a retried Code Step can reuse an answer. Include the document revision or other business conditions that would change the decision. Kernel matches the Run, Step, key and question details, then revalidates the original submission. Only an identical validated answer can be reused. Without a key, or if the decision changes, expect a new question. A key gives no guarantee that a file write or external request happens only once.
 
-`context.storage` stores JSON values by key. Its `get`, `set`, `delete` and `list` methods default to the current Run. Pass `{ scope: "loom" }` to share values across Runs and entries. For a project Loom, the real project root and package name identify this Store. Validate stored data before using it, especially after changing versions. A missing key returns `undefined` without trying the other scope; stored `null` remains `null`.
+`context.storage` stores JSON values by key. Its `get`, `set`, `delete` and `list` methods default to the current Run. Pass `{ scope: "loom" }` to share values across Runs and entries. For a project-only Loom, the real project root and package name identify this Store. Validate stored data before using it, especially after changing versions. A missing key returns `undefined` without trying the other scope; stored `null` remains `null`.
 
 ```ts
 await context.storage.set("draft", draft);
@@ -109,9 +109,9 @@ You can export a helper that returns `context.user.ask`. Callers keep the same q
 
 ## Schemas
 
-Authors declare Zod schemas. For Code invocation, **Kernel** chooses and invokes the effective input schema with `parseAsync` before calling Exec, and invokes the effective output schema after Exec returns and before subsequent workflow/output processing. Exec remains a simple execution boundary: it executes the prepared Code and returns its result or failure, without choosing or running author business schemas.
+Authors declare Zod schemas. **Kernel** selects the effective input schema and parses the input with `parseAsync` before calling the Code function. It validates the returned value with the effective output schema before any subsequent Workflow or output processing.
 
-The Code runtime places the Kernel call wrapper and thin Exec in the same managed execution environment. Schema policy belongs to the wrapper, not the Executor; it does not start a separate process for each schema. The main Kernel host owns data, capabilities, RUN/EXE facts and cancellation.
+The Code function and both schema checks run in the same managed execution environment. The main Kernel host manages data, access to APIs, Run and Execution records, and cancellation.
 
 This supports synchronous and asynchronous refinements/transforms. Authors do not need to parse the same input again inside `fn` or catch framework validation failures themselves.
 
@@ -123,7 +123,7 @@ This supports synchronous and asynchronous refinements/transforms. Authors do no
 - Public entry input uses the Loom's public schema, not a second parse through the Code's default input schema.
 - Schema callbacks do not gain Kernel capabilities merely because they are asynchronous. Data still has to satisfy the execution-process boundary.
 
-Exec inputs and raw results must already satisfy the plain-JSON transport contract. Only standalone Code and Agent tools allow `void`. Kernel output parsing cannot repair an untransportable raw result. Convert native JavaScript objects to the agreed business representation before returning them.
+Prepared inputs and raw results must already satisfy the plain-JSON transport contract. Only standalone Code and Agent tools allow `void`. Kernel output parsing cannot repair an untransportable raw result. Convert native JavaScript objects to the agreed business representation before returning them.
 
 Constraint failures and exceptions thrown by callbacks are not automatically the same kind of error. Agent result schemas use the boundary described below, not another application of the Code schema.
 
@@ -143,7 +143,7 @@ Apply the same option to any business format check. `describe()` supplies input 
 
 Kernel still owns transport/definition failure categories and the runtime error projection. These generic boundary facts are different from an author's business constraint message. Do not echo sensitive input values into custom messages; the framework cannot remove arbitrary secrets embedded by an author.
 
-Zod callbacks do not automatically receive CodeContext. Public input parsing occurs before Code context creation, so `context.runtime` is not an implicit argument to an input-schema error callback. A future per-RUN language-information contract for validation would need separate confirmation; it must not move business wording or Code tools into Kernel validation policy.
+Zod callbacks do not automatically receive CodeContext. Public input parsing occurs before Code context creation, so `context.runtime` is not an implicit argument to an input-schema error callback. A future per-Run language-information contract for validation would need separate confirmation; it must not move business wording or Code tools into Kernel validation policy.
 
 ### Shared errors
 
@@ -165,19 +165,19 @@ In-memory `cause` and an IPC/database record are not the same object. Transfer a
 
 An Agent declares instructions, optional tools, skills and `resultSchema`. Without a result schema it returns text. Select `default` (the default), `reasoning` or `coding` through `modelPurpose`. Users choose the corresponding models.
 
-With `resultSchema`, malformed JSON or an ordinary schema mismatch triggers one format correction by default. Set `resultRetries` to `0` or `false` to disable it, or `1`–`5` to bound corrections. A correction uses the previous response and validation issues within the same EXE, with tools and questions disabled. Business rejections, thrown schema errors and additional Step validation failures never trigger a correction.
+With `resultSchema`, malformed JSON or an ordinary schema mismatch triggers one format correction by default. Set `resultRetries` to `0` or `false` to disable it, or `1`–`5` to bound corrections. A correction uses the previous response and validation issues within the same Execution, with tools and questions disabled. Business rejections, thrown schema errors and additional Step validation failures never trigger a correction.
 
 Agent invocation accepts a prompt string or `{ prompt, instructions? }`. A string is equivalent to `{ prompt }`. Instructions supplied in the call override only that invocation and skip the definition's callback. Otherwise the definition supplies text or a synchronous or asynchronous `instructions(context)` function. It receives the final `context.prompt` and execution information. Kernel calls it as an ordinary function in both entries and Steps, without binding the Agent as `this`. Capture definition-specific rules in a closure. Keep task material separate from trusted behavior and tool configuration.
 
-The [entry adapter](package.md#public-input) `fromEntryInput` adapts parsed public Loom input to that invocation format for an Agent entry. A custom input may already be a string or the call object; otherwise it needs an adapter. Without a custom schema or adapter, a root Agent uses `LoomInput.prompt`. Its prepared prompt cannot be blank, and it does not accept files or folders in the default `LoomInput` or attached `inputResources`. The Kernel does not silently stringify arbitrary data or send attachments to the model.
+The [entry adapter](package.md#public-input) `mapInput` adapts parsed public Loom input to that invocation format for an Agent entry. A custom input may already be a string or the call object; otherwise it needs an adapter. Without a custom schema or adapter, a root Agent uses `LoomInput.prompt`. Its prepared prompt cannot be blank, and it does not accept files or folders in the default `LoomInput` or attached `inputResources`. The Kernel does not silently stringify arbitrary data or send attachments to the model.
 
-One Agent invocation is one EXE, whether as an entry or a Workflow Step. Model rounds and tool calls belong to that Agent execution, not separate Workflow Steps or child EXEs.
+One Agent invocation is one Execution, whether as an entry or a Workflow Step. Model rounds and tool calls belong to that Agent execution, not separate Workflow Steps or child Executions.
 
 The input shape of `Agent.resultSchema` must be expressible as JSON Schema. Kernel adds it to the model instructions. Each final reply must be a single JSON value without Markdown fences or surrounding prose. The managed process decodes it and applies the original Zod schema once per candidate; refinements and transforms can be asynchronous. Earlier tool rounds and progress messages are excluded. A distinct Step output schema can further constrain the validated value. Reusing the same schema skips a second parse.
 
 Schema descriptions can tell the model when to include an optional field or choose a result branch. Descriptions guide generation; they do not add validation rules. Express requirements that must hold for every accepted result in the schema itself.
 
-Both Agent entries and Steps require a nonblank prompt. Select only `prompt` and optional `instructions` with `fromEntryInput` or `input.transform` if a business object contains additional fields. Model guidance omits default and fallback values; the original schema applies them when parsing the reply.
+Both Agent entries and Steps require a nonblank prompt. Select only `prompt` and optional `instructions` with `mapInput` or `input.transform` if a business object contains additional fields. Model guidance omits default and fallback values; the original schema applies them when parsing the reply.
 
 When supplying tools, let `agent()` infer both the tools and the result. Use `agent({...}) satisfies AgentDefinition<MyResult>` to check a result contract. For reuse across modules, export the inferred component or use `typeof`. Broad annotations can hide a schema or the first Step's input type.
 
@@ -256,10 +256,10 @@ Both Workflow schemas must describe JSON statically. Use primitives, literals, e
 
 | Target | Meaning | Execution boundary |
 | --- | --- | --- |
-| `.step(name, component, options?)` | Code or Agent | One EXE per invocation |
-| `.step(name, child, options?)` | A built Workflow | Independent input and results in the same Run, with EXEs only for its Code and Agent calls |
-| `.step(name, ask(request), options?)` | A required decision | A persisted question without an EXE |
-| `.map(name, transform)` | Pure synchronous JSON conversion | An independent history entry and commit without an EXE |
+| `.step(name, component, options?)` | Code or Agent | One Execution per invocation |
+| `.step(name, child, options?)` | A built Workflow | Independent input and results in the same Run, with Executions only for its Code and Agent calls |
+| `.step(name, ask(request), options?)` | A required decision | A persisted question without an Execution |
+| `.map(name, transform)` | Pure synchronous JSON conversion | An independent history entry and commit without an Execution |
 
 Use technical names matching `^[A-Za-z][A-Za-z0-9]*$`. Names are unique among siblings and cannot hide visible outer results. Use `label` for display. A component Step processes data in this order:
 
@@ -322,7 +322,7 @@ Omitting `route` continues in order. Otherwise select exactly one destination af
 
 Declare all possible cases. Unknown keys fail the Step. Backward jumps and jumps across scopes are invalid. `.build()` checks the types of all normal exits. At the entry, the validated terminal value becomes `RunOutcome.value`.
 
-Run `intloom dev inspect [DIR] [--entry ID] [--json]` to check the source and preview schemas, nodes, routes, model purposes and tools. `documents.review.check` identifies an Agent for `--step-effort`. Runtime paths include indexes, such as `documents[16].review.check`.
+Run `intloom loom inspect [DIR] [--entry ID] [--json]` to check the source and preview schemas, nodes, routes, model purposes and tools. `documents.review.check` identifies an Agent for `--step-effort`. Runtime paths include indexes, such as `documents[16].review.check`.
 
 ### Sequential loops
 
@@ -346,4 +346,4 @@ Sequential groups can be chained or nested. Return a nonempty body builder. Its 
 
 `repeat` passes each final state into the next round. Keep the initial and resulting state types compatible. `until(state)` runs before the total round limit `max` (available as `step.loop.max`). `[CONTINUE]` consumes a round and checks `until`; `[BREAK]` exits immediately with the state. At the limit, `onLimit` can name a later Step to receive that state. Omitting it makes exhaustion a terminal failure. Resume preserves the count. Keep `map`, `reduce` and `until` pure and synchronous.
 
-Resume uses the original Run ID, entry, pinned build, working directory and committed inputs. A recorded successful EXE or child return can be reused after a mapping or routing failure. A committed Map is skipped. A failed loop `map`, `reduce` or `until` retries the end of that round without repeating the body. Effects performed before a result was recorded can repeat; use idempotent writes or business keys.
+Resume uses the original Run ID, entry, pinned build, working directory and committed inputs. A recorded successful Execution or child return can be reused after a mapping or routing failure. A committed Map is skipped. A failed loop `map`, `reduce` or `until` retries the end of that round without repeating the body. Effects performed before a result was recorded can repeat; use idempotent writes or business keys.

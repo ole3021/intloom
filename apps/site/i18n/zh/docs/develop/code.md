@@ -4,7 +4,7 @@ Code 适合实现可以明确写出、反复验证的规则。函数接收已经
 
 ## 从一条可检验的规则开始 {#rule}
 
-前面设想的审稿 Loom 要核对调查比例。把「同意人数不能超过调查总人数」写在输入校验中，把计算放进普通函数。在一个独立项目中，`main.ts` 可以这样写：
+前面设想的审稿 Loom 要核对调查比例。把「同意人数不能超过调查总人数」写在输入校验中，把计算放进普通函数。新建一个 Loom，`main.ts` 可以这样写：
 
 ```ts
 import { code, entry } from "@intloom/loom-sdk";
@@ -30,7 +30,7 @@ const calculate = code({
   },
 });
 
-export default entry({ inputSchema: counts, exec: calculate });
+export default entry({ inputSchema: counts, component: calculate });
 ```
 
 构建后用 `--input '{"agreed":8,"total":10}'` 运行，结果是数字 `80`。再试试总人数为 `0` 或同意人数为 `11` 的情况。比例计算只证明数字关系，无法判断调查对象能否代表全部用户。

@@ -7,8 +7,8 @@ Keys depend on the current view and focus. While searching or editing, letters g
 | Key | Action |
 | --- | --- |
 | Space | Find actions, runs, questions, Looms, and drafts while browsing |
-| `↑`, `↓` or `k`, `j` | Move through lists such as Run Session |
-| `PgUp`, `PgDn`, `Home`, `End` | Page through Run Session or jump to its first or last row |
+| `↑`, `↓` or `k`, `j` | Move through lists such as Runs |
+| `PgUp`, `PgDn`, `Home`, `End` | Page through Runs or jump to its first or last row |
 | `Enter`, `Tab`, `Esc` | Select, switch regions, go back one level |
 | `/`, `.`, `u` | Search, show more actions, refresh where supported |
 | `Ctrl+C` | Exit the workspace and discard unsubmitted session drafts |
@@ -17,12 +17,12 @@ Keys depend on the current view and focus. While searching or editing, letters g
 
 | View | Common keys |
 | --- | --- |
-| Run Session | `n` browse Looms; `s` service; `f` filters; `l` by Loom; `p` by project; `i` unreadable records; `[`, `]` change groups |
-| Loom Explorer | `↓` enter list; `Tab` details; `Enter` prepare or start; `v` standalone versions |
+| Runs | `n` browse Looms; `s` service; `f` filters; `l` by Loom; `p` by project; `i` unreadable records; `[`, `]` change groups |
+| Looms | `↓` enter list; `Tab` details; `Enter` prepare or start; `v` standalone versions |
 | Versions | `i` install; `g` import; `d` set default; `u` upgrade default; `x` remove; `r` refresh; `Enter` open or review a migration |
 | Run Setup | `←`, `→` input method; `p` path picker; `m` models; `f` effort; `x` discard draft |
 | Model purposes | `v` change scope; `g` apply to several; `e` effort; `r` inherit or clear |
-| Providers | `n` new; `a` authorize; `m` enabled models; `g` assign purposes; `x` remove |
+| Connections | `n` new; `a` authorize; `m` enabled models; `g` assign purposes; `x` remove |
 
 ## Inspect and Manage Runs {#tasks}
 

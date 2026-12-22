@@ -6,7 +6,7 @@
 
 两个 Zod Schema 都必须声明。首个节点收到解析后的输入。所有正常出口都必须满足 `outputSchema`，包括从循环内提前返回的路径。`WorkflowInput<typeof flow>` 表示调用方提交的输入，`WorkflowOutput<typeof flow>` 表示经过校验的返回值。构建完成后的类型仅依赖这两个 Schema。
 
-需要 [LoomInput](/zh/docs/reference/loom-input) 的标准路径解析和权限检查时，使用 `loomInputSchema`。公开入口可以直接导出定义，也可以用 [entry](/zh/docs/reference/entry) 指定 `exec` 并按需增加 `inputDescription`。输入输出契约由 Workflow 统一声明。数据适配放在流程内部；重复声明入口 Schema、设置入口适配器或 YAML 适配器都会被拒绝。
+需要 [LoomInput](/zh/docs/reference/loom-input) 的标准路径解析和权限检查时，使用 `loomInputSchema`。公开入口可以直接导出定义，也可以用 [entry](/zh/docs/reference/entry) 指定 `component` 并按需增加 `inputHints`。输入输出契约由 Workflow 统一声明。数据适配放在流程内部；重复声明入口 Schema、设置入口适配器或 YAML 适配器都会被拒绝。
 
 可用 JSON 基本类型、字面量、枚举、数组、元组、`z.strictObject()`、字符串键记录、联合类型、可空值和只读值。可选字段限于对象内部。可投影长度和数值范围、简单正则表达式（无标志或仅 `u`）、标题和描述。需要可读结果时用 `outcomeSchema()` 或 `outcomeSchema(dataSchema)`。
 
@@ -39,7 +39,7 @@ export default workflow({
 
 输入 `["Planning\nReview", "Follow up"]` 时，两次调用分别返回 `2` 和 `1`，外层 Workflow 返回 `3`。子流程接收自己的输入，开始时没有历史结果。父流程通过 `count` 取得返回的数字。双方共享同一个 Run、构建、工作目录、Store、模型设置和文件回执。不支持递归和跨 Loom 调用。
 
-用 [`.step(name, component, options?)`](/zh/docs/reference/step) 调用 Code、Agent、`ask(...)` 或已构建的 Workflow。`.map(name, transform)` 在同样的只读视图上执行同步纯转换。它有独立的历史和提交位置，不创建 EXE。每个数据节点都必须返回 JSON。没有业务内容时显式返回 `null`。
+用 [`.step(name, component, options?)`](/zh/docs/reference/step) 调用 Code、Agent、`ask(...)` 或已构建的 Workflow。`.map(name, transform)` 在同样的只读视图上执行同步纯转换。它有独立的历史和提交位置，不创建组件执行。每个数据节点都必须返回 JSON。没有业务内容时显式返回 `null`。
 
 技术名必须符合 `^[A-Za-z][A-Za-z0-9]*$`。同级名称唯一，循环体不能遮蔽可见的外层名称。同一组件可在不同位置复用，展示文案放在 `label` 中。
 
@@ -56,4 +56,4 @@ export default workflow({
 
 ## 预览与续跑 {#preview}
 
-`intloom dev inspect` 展示静态路径 `documents.count.measure`。历史中则用 `documents[0].count.measure` 和 `documents[1].count.measure` 区分两次执行。续跑复用已提交的 Map、已完成的调用和之前的轮次。聚合失败时从已提交的循环体结果重试。外部写入在完成记录落盘前可能重复，应保证可以安全重试。
+`intloom loom inspect` 展示静态路径 `documents.count.measure`。历史中则用 `documents[0].count.measure` 和 `documents[1].count.measure` 区分两次执行。续跑复用已提交的 Map、已完成的调用和之前的轮次。聚合失败时从已提交的循环体结果重试。外部写入在完成记录落盘前可能重复，应保证可以安全重试。

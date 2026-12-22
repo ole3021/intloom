@@ -17,7 +17,7 @@ intloom run ./dist --prompt Ada --json
 intloom wait RUN_ID --timeout 30 --json
 ```
 
-结果就绪后，`result.outcome.value` 应为 `"Hello, Ada!"`。如果还是 `not-ready`，查看 `result.reason`，用 `intloom state RUN_ID` 查看进度。初始项目读取 `prompt`，官网的 Hello Loom 使用 `nickname`，两者的输入不同。
+结果就绪后，`result.outcome.value` 应为 `"Hello, Ada!"`。如果还是 `not-ready`，查看 `result.reason`，用 `intloom state RUN_ID` 查看进度。新建的 Loom 读取 `prompt`，官网的 Hello Loom 使用 `nickname`，两者的输入不同。
 
 ## 查看运行环境 {#environment}
 
@@ -25,14 +25,14 @@ intloom wait RUN_ID --timeout 30 --json
 
 原位置重新构建可能沿用这个 Loom 之前保存的数据。要验证全新的使用环境，可以为测试选用单独的 `--data-dir DIR`，后续所有查询也用这个目录。
 
-## 试用项目构建 {#project}
+## 测试项目专用 Loom {#project}
 
-如果用 `intloom dev init . --project --name @example/notes` 创建了初始包，在源码目录安装依赖并完成构建。用单独的工作目录验证：
+用 `intloom loom init . --usage project --name @example/notes` 创建源码工程。安装依赖，把 `main.ts` 中的占位代码替换为[问候示例](/zh/docs/develop/first-loom#init)，然后构建。用单独的 Intloom 项目验证：
 
 ```sh
 intloom loom info ./dist --json
 mkdir ../playground
-intloom init ../playground
+intloom project init ../playground
 intloom project add ./dist --project ../playground
 intloom project status --project ../playground
 intloom run --package @example/notes --project ../playground --prompt Ada --json

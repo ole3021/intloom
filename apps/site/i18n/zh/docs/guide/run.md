@@ -1,10 +1,10 @@
 # 运行 Loom {#run}
 
-用 Meeting Notes 整理纪要时，先准备一份会议文字记录。如果已经打开了启动表单，可以直接[填写会议原文](#input)。
+用 Meeting Notes 整理纪要时，先准备一份会议文字记录。如果已经打开了运行设置，可以直接[填写会议原文](#input)。
 
 ## 选择 Loom {#select}
 
-在终端输入 `intloom`。从运行列表按 `n`，搜索 `Meeting Notes`，按 `↓` 选中它。按 `Tab` 可以先看使用说明，按 `Enter` 进入启动表单。
+在终端输入 `intloom`。从运行列表按 `n`，搜索 `Meeting Notes`，按 `↓` 选中它。按 `Tab` 可以先看使用说明，按 `Enter` 进入运行设置。
 
 如果找不到，请先[安装 Meeting Notes](/zh/docs/guide/find-looms#install)。如果提示缺少模型，按 `m` [完成设置](/zh/docs/guide/models)，然后回到原来的表单。
 

@@ -10,7 +10,7 @@ Write user-facing package descriptions and a README. Keep author tooling and fra
 
 ## 2. Prepare metadata and dependencies
 
-`intloom dev init [DIR]` creates a minimal Code entry. Replace the placeholder in `main.ts` before running it; the placeholder builds but reports that the Loom is unimplemented. Add `--project` for a project Loom.
+`intloom loom init [DIR]` creates a minimal Code entry. Replace the placeholder in `main.ts` before running it; the placeholder builds but reports that the Loom is unimplemented. Add `--usage project` for a project-only Loom.
 
 Omit the directory or use `.` in an existing repository. The CLI preserves existing files, including README and license. It can reuse a compatible `package.json` with a matching name and an SDK version range in `dependencies` that accepts the CLI's SDK. A conflict there or an existing `main.ts`, `loom.yaml` or `loom.json` stops initialization. Review the files before resolving conflicts. The CLI installs nothing.
 
@@ -20,13 +20,13 @@ Merge these fields into `my-loom/package.json`. Keep the generated name, version
 {
   "description": "Enter a nickname to receive a personal welcome to Intloom.",
   "scripts": {
-    "build": "intloom dev build",
+    "build": "intloom loom build",
     "start": "intloom run ./dist"
   }
 }
 ```
 
-Keep `@intloom/loom-sdk` in `dependencies`. If the project supplies its own CLI, add a compatible `@intloom/cli` to `devDependencies`. Install dependencies from inside `my-loom`, for example with `npm install`. See the [recommended layout and dependency rules](package.md#source-package). You don't need to install TypeScript separately or supply a `tsconfig.json`.
+Keep `@intloom/loom-sdk` in `dependencies`. To pin the CLI in the source project, add a compatible `@intloom/cli` to `devDependencies`. Install dependencies from inside `my-loom`, for example with `npm install`. See the [recommended layout and dependency rules](package.md#source-package). You don't need to install TypeScript separately or supply a `tsconfig.json`.
 
 ## 3. Define a minimal Code
 
@@ -49,7 +49,7 @@ const greet = code({
   outputSchema: z.string(),
 });
 
-export default entry({ inputSchema, exec: greet });
+export default entry({ inputSchema, component: greet });
 ```
 
 Update `my-loom/loom.yaml`:
@@ -69,7 +69,7 @@ The repository's `examples/hello-loom/` source demonstrates this shape with weat
 
 ## 4. Check and build
 
-With compatible CLI tools installed as a development dependency, run the scripts above from the author project:
+With compatible CLI tools installed as a development dependency, run the scripts above from the Loom source project:
 
 ```sh
 bun run build
@@ -78,13 +78,13 @@ bun run build
 If `intloom` is on your shell's `PATH`, you can also run these commands from the parent directory of `my-loom`:
 
 ```sh
-intloom dev inspect ./my-loom --json
-intloom dev build ./my-loom
+intloom loom inspect ./my-loom --json
+intloom loom build ./my-loom
 ```
 
 Paths resolve from the caller's current directory. The [CLI guide](../../../apps/cli/README.md#check-and-build) covers help, JSON diagnostics, paths beginning with `-` and exit codes.
 
-`intloom dev inspect` performs the same preparation as `intloom dev build`. Inspect the public schemas, routes and nested Agent paths in `result.entries`. Use `--entry ID` to filter the display after the entire package passes. Only a successful build replaces `dist/`. Neither command creates a Run.
+`intloom loom inspect` performs the same preparation as `intloom loom build`. Inspect the public schemas, routes and nested Agent paths in `result.entries`. Use `--entry ID` to filter the display after the entire package passes. Only a successful build replaces `dist/`. Neither command creates a Run.
 
 The preparation sequence is:
 
@@ -97,7 +97,7 @@ The preparation sequence is:
 
 These are two definition-loading processes per preparation, separate from the TypeScript compiler process. They do not invoke task functions, dynamic business instructions, Step transforms or business-schema callbacks. The final pass does not reuse an ESM cache from the discovery pass. The temporary location and eventual `dist/` location are still different; local Kernel use remains separate.
 
-**Definition loading is not a sandbox.** Module top-level code runs during **both passes**, with each process's permissions, and can cause side effects; starting or closing a process does not undo filesystem/network activity. Only check trusted source and keep business I/O in execution functions. Neither pass is a Kernel RUN or proof of arbitrary runtime values, business correctness, future dependency environments or model reliability.
+**Definition loading is not a sandbox.** Module top-level code runs during **both passes**, with each process's permissions, and can cause side effects; starting or closing a process does not undo filesystem/network activity. Only check trusted source and keep business I/O in execution functions. Neither pass is a Kernel Run or proof of arbitrary runtime values, business correctness, future dependency environments or model reliability.
 
 Compiler stops at loading and reading the prepared output in the current environment. It does not install independently or call Kernel. After a successful build, run the following from the parent directory of `my-loom`:
 
@@ -107,13 +107,13 @@ intloom run ./my-loom/dist --input '{"nickname":"Ada"}'
 
 Use the returned Run ID in `intloom wait RUN_ID --timeout 60 --json`. The greeting in `result.outcome.value` should read `Hello, Ada! Welcome to Intloom.` Use `intloom result RUN_ID --value` for a single read.
 
-For a project-local executable, the `start` script above runs it with `bun run start --input '{"nickname":"Ada"}'` from that project. Run is an explicit business operation; it does not automatically rebuild. Follow the [CLI guide](../../../apps/cli/README.md#run-a-loom) for input files, models, working directories and questions. The [Kernel library](../../../packages/kernel/README.md#code-runs) remains available for hosts. Rebuilding the same Loom at that path reuses its data. Desktop run integration is not implemented; see [status](status.md).
+To use a locally installed CLI, invoke the `start` script above with `bun run start --input '{"nickname":"Ada"}'` in the Loom source directory. This runs the existing build. Follow the [CLI guide](../../../apps/cli/README.md#run-a-loom) for input files, models, working directories and questions. The [Kernel library](../../../packages/kernel/README.md#code-runs) remains available for hosts. Rebuilding the same Loom at that path reuses its data. Desktop run integration is not implemented; see [status](status.md).
 
 State reset is an explicit user management action, not part of build or reload. A manual per-Loom data-clearing command is planned, but its deletion scope and syntax are not finalized. Do not invent a command or delete Store, run history, generated output, package files or business working directories on the basis of that plan.
 
-### Test a project Loom
+### Test a project-only Loom
 
-This two-operation example needs only the SDK and CLI. In a separate source directory, run `intloom dev init . --project --name @example/notes`, then `npm install`. Replace the starter `loom.yaml` with:
+This two-operation example needs only the SDK and CLI. In a separate source directory, run `intloom loom init . --usage project --name @example/notes`, then `npm install`. Replace the starter `loom.yaml` with:
 
 ```yaml
 loomProtocol: "0.8"
@@ -132,9 +132,9 @@ import { z } from "@intloom/loom-sdk/zod";
 
 export const save = entry({
   inputSchema: z.strictObject({ note: z.string().trim().min(1) }),
-  inputDescription: { fields: { note: { label: "New note" } } },
-  fromEntryInput: ({ note }) => note,
-  exec: code({
+  inputHints: { fields: { note: { label: "New note" } } },
+  mapInput: ({ note }) => note,
+  component: code({
     async fn(note: string, context) {
       await context.storage.set("latest", { note }, { scope: "loom" });
       return context.entryId;
@@ -152,11 +152,11 @@ export const read = code({
 Update the description and README. Use a fresh sibling directory for business data. Run each command after the previous one succeeds, substituting the `runId` from each receipt:
 
 ```sh
-intloom dev build
+intloom loom build
 intloom loom info ./dist --json
 intloom loom info ./dist --entry save --inputs
 mkdir ../playground
-intloom init ../playground
+intloom project init ../playground
 intloom project add ./dist --project ../playground
 intloom project status --project ../playground --json
 intloom run --package @example/notes --project ../playground --entry save --field note=Coffee --json
@@ -166,7 +166,7 @@ intloom wait READ_RUN_ID --timeout 60 --json
 intloom runs --loom @example/notes --entry read --json
 ```
 
-Expect `save` and then `{"note":"Coffee"}` in `result.outcome.value`. The two Runs have different IDs and share one project Store. Repeat the same write and check the value again. Decide explicitly how real operations handle duplicates, conflicts, invalid input and interrupted writes. A missing or unknown entry in a scripted submission fails before a Run is created.
+Expect `save` and then `{"note":"Coffee"}` in `result.outcome.value`. The two Runs have different IDs and share the same Loom Store in this project. Repeat the same write and check the value again. Decide explicitly how real operations handle duplicates, conflicts, invalid input and interrupted writes. A missing or unknown entry in a scripted submission fails before a Run is created.
 
 `wait` exits `0` for completion, `1` for failure, cancellation or a missing Run, `2` for invalid arguments and `3` for a question, pause, interruption or timeout. Inspect `result.reason`. Read `intloom state RUN_ID --questions --json` and use `intloom answer QUESTION_ID` or `intloom resume RUN_ID` as appropriate. A timeout or `Ctrl+C` (exit `130`) leaves the Run intact. For a failure inspect `intloom history RUN_ID --failures --json`, `result.outcome.error` and any `failedStep`. Check the actual files as well as `result.outcome.files`.
 
@@ -182,8 +182,8 @@ Keep evidence separate:
 4. **Independent consumption:** install the packed output away from the author's dependency tree, import it and consume its public declarations using only published dependencies.
 5. **Runtime execution:** run that package through a compatible Kernel, verifying actual input/result handling, directories, cancellation and runtime facts. Raw function tests are not Kernel evidence.
 
-Use `npm pack ./dist --json`. Compare the returned files with `artifact.files` plus `loom.json`. In an empty directory outside the author tree, run `npm init -y` and `npm install /absolute/path/to/package.tgz`. For the example, import `import { save, read } from "@example/notes"` in a consumer module and check its types with strict NodeNext resolution. Run `intloom init` and `intloom project add @example/notes` there, then repeat the submissions with `--project .`. Verify every operation you intend to deliver. No publication is needed for these checks.
+Use `npm pack ./dist --json`. Compare the returned files with `artifact.files` plus `loom.json`. In an empty directory outside the author tree, run `npm init -y` and `npm install /absolute/path/to/package.tgz`. For the example, import `import { save, read } from "@example/notes"` in a consumer module and check its types with strict NodeNext resolution. Run `intloom project init` and `intloom project add @example/notes` there, then repeat the submissions with `--project .`. Verify every operation you intend to deliver. No publication is needed for these checks.
 
 When working inside this repository, follow its root package scripts and maintainer documentation for the pinned toolchain and CI matrix. A local build or cached task result is not full platform or release verification.
 
-The agreed future CLI publishing operation uses the author project as its operation context and publishes that project's build contents, not the development directory. Publishing policy remains in the source project; the build retains consumption metadata, public package information and the source `private` setting. `private: true` prohibits publication and is never automatically removed. Exact publishing options remain future work; the current CLI has no publish command. Publication, account changes, version changes, commits and pushes require explicit user authorization; this guide cannot supply it.
+The current CLI has no publish command. The planned command would read publishing policy from the Loom source project and publish only the build. The build retains consumption metadata, public package information and the source `private` setting. `private: true` prohibits publication and is never automatically removed. Exact publishing options remain undecided. Publication, account changes, version changes, commits and pushes require explicit user authorization; this guide cannot supply it.

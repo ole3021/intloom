@@ -1,6 +1,6 @@
 # Filling Out Run Setup {#setup}
 
-Select Meeting Notes in Loom Explorer and press `Enter`. Run Setup shows inputs, the working directory, and model settings. The primary action changes according to what's still required.
+Select Meeting Notes in Looms and press `Enter`. Run Setup shows inputs, the working directory, and model settings. The primary action changes according to what's still required.
 
 ## Enter and Edit Values {#fields}
 
@@ -27,4 +27,4 @@ If the primary action asks you to configure models, authorize an account, or adj
 
 Use `Esc` to back out, then Space to find the draft later in this session. To discard a saved draft, leave the field editor in Run Setup, press `x`, check the prompt, and press `y`.
 
-If the submission is unconfirmed, check Run Session before deciding whether to try again.
+If the submission is unconfirmed, check Runs before deciding whether to try again.

@@ -4,7 +4,7 @@ The entry defines what users supply and what the first component receives. These
 
 ## Make the Name Required {#schema}
 
-In the [greeting project](first-loom.md), replace `main.ts` with the following. The change affects callers, so update the user instructions at the same time:
+In the [greeting example](first-loom.md), replace `main.ts` with the following. The change affects callers, so update the user instructions at the same time:
 
 ```ts
 import { code, entry } from "@intloom/loom-sdk";
@@ -16,18 +16,18 @@ const inputSchema = z.strictObject({
 
 export default entry({
   inputSchema,
-  inputDescription: { fields: { nickname: { placeholder: "Ada" } } },
-  fromEntryInput: ({ nickname }) => nickname,
-  exec: code({ fn: (name: string) => `Hello, ${name}!` }),
+  inputHints: { fields: { nickname: { placeholder: "Ada" } } },
+  mapInput: ({ nickname }) => nickname,
+  component: code({ fn: (name: string) => `Hello, ${name}!` }),
 });
 ```
 
-`inputSchema` replaces the default `LoomInput`. After validation, `fromEntryInput` extracts `nickname`, so `fn` receives a string. The placeholder `Ada` suggests what to type. Leaving the field empty won't use it as a default.
+`inputSchema` replaces the default `LoomInput`. After validation, `mapInput` extracts `nickname`, so `fn` receives a string. The placeholder `Ada` suggests what to type. Leaving the field empty won't use it as a default.
 
 ## Verify the Caller's Experience {#verify}
 
 ```sh
-intloom dev build
+intloom loom build
 intloom loom info ./dist --inputs
 intloom run ./dist --field nickname=Ada --json
 intloom run ./dist --input '{"nickname":" "}' --json
@@ -39,9 +39,9 @@ Check [result](../cli/commands/result.md) for both runs. The first should return
 
 Meeting Notes accepts `{ prompt }` or `{ files }`. It uses a union of strict objects, with exactly one absolute path in the file branch. This rules out both missing and simultaneous sources, avoiding silent loss of material.
 
-For a [Workflow](../reference/workflow.md#input), declare both schemas on `workflow({ inputSchema, outputSchema })`. The entry inherits them. Meeting Notes adds form hints with `entry({ exec: minutes, inputDescription })` and trims the text in `prepare`. Keep conversions inside the Workflow so a child call follows the same rules as a public Run.
+For a [Workflow](../reference/workflow.md#input), declare both schemas on `workflow({ inputSchema, outputSchema })`. The entry inherits them. Meeting Notes adds form hints with `entry({ component: minutes, inputHints })` and trims the text in `prepare`. Keep conversions inside the Workflow so a child call follows the same rules as a public Run.
 
-Leave file reading to Code. Give the workspace [input descriptions](../reference/input-description.md) for a multiline editor or file picker. For the timing of validation and adaptation, see the [Entry reference](../reference/entry.md).
+Leave file reading to Code. Use [input hints](../reference/input-description.md) to request a multiline editor or file picker in the workspace. For the timing of validation and adaptation, see the [Entry reference](../reference/entry.md).
 
 ## Offer Independent Operations {#operations}
 
@@ -50,7 +50,7 @@ Suppose a caller wants to check a nickname without producing a greeting. Keep th
 ```ts
 export const check = entry({
   inputSchema,
-  exec: code({
+  component: code({
     fn({ nickname }: z.output<typeof inputSchema>, context) {
       return { operation: context.entryId, nickname };
     },
@@ -69,10 +69,10 @@ entries:
 ```
 
 ```sh
-intloom dev build
+intloom loom build
 intloom loom info ./dist
 intloom run ./dist --entry check --field nickname=Ada --json
 intloom wait RUN_ID --json
 ```
 
-Use the returned ID in the last command. Expect `{"operation":"check","nickname":"Ada"}` in `result.outcome.value`. Test `--entry greet` separately. Here both entries reuse the same schema; each can define its own. See [named entries](../reference/loom-yaml.md#entries) and [testing a project build](../cli/dev/run.md#project).
+Use the returned ID in the last command. Expect `{"operation":"check","nickname":"Ada"}` in `result.outcome.value`. Test `--entry greet` separately. Here both entries reuse the same schema; each can define its own. See [named entries](../reference/loom-yaml.md#entries) and [testing a project-only Loom](../cli/dev/run.md#project).

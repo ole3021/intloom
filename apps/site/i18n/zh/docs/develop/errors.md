@@ -23,6 +23,6 @@
 
 考虑一个具体时间点：带 `deliver: true` 的 `fs.write` 已经成功，Kernel 尚未记录 Code 调用成功，进程就中断了。文件回执可以保留，而再次执行这一步仍可能产生第二份文件。一旦成功调用已记录，步骤输出转换失败时就能复用该结果。
 
-在有外部影响的步骤中，先决定重复操作是否可接受。若外部服务支持幂等键，可用 `runId`、完整[步骤路径](/zh/docs/reference/context#info)和业务操作编号标识同一次写入。重试会产生新的 `exeId`，不适合单独用作这个键。
+在有外部影响的步骤中，先决定重复操作是否可接受。若外部服务支持幂等键，可用 `runId`、完整[步骤路径](/zh/docs/reference/context#info)和业务操作编号标识同一次写入。重试会产生新的 `executionId`，不适合单独用作这个键。
 
 只有符合条件的 Workflow 支持[显式续跑](/zh/docs/cli/commands/cancel-resume#resume)。恢复前先读执行记录和文件回执。错误字段见[错误参考](/zh/docs/reference/errors)，中断和步骤提交见[恢复原理](/zh/docs/internals/recovery)。

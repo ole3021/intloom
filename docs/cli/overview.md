@@ -10,7 +10,7 @@ If you haven't installed Intloom yet, follow the [Quick Start](../guide/quick-st
 intloom
 ```
 
-The workspace opens in Run Session. Press `n` to browse Looms, Space to find actions, and `Esc` to go back. See the [workspace overview](workspace/start.md) and [navigation guide](workspace/navigation.md) to move between lists, forms, and details.
+The workspace opens in Runs. Press `n` to browse Looms, Space to find actions, and `Esc` to go back. See the [workspace overview](workspace/start.md) and [navigation guide](workspace/navigation.md) to move between lists, forms, and details.
 
 ## When Should I Use Commands? {#commands}
 
@@ -36,4 +36,4 @@ You can also start a run with a command and read its result in the workspace. Fo
 
 ## Develop Your Own Loom {#development}
 
-Use `intloom dev` for [creating a source package](dev/init.md) and [building it](dev/build.md). Then [run the local build](dev/run.md). For guidance on design and implementation, see the [Loom Developer Guide](../develop/setup.md).
+Use `intloom loom` for [creating a source package](dev/init.md) and [building it](dev/build.md). Then [run the local build](dev/run.md). For guidance on design and implementation, see the [Loom Developer Guide](../develop/setup.md).

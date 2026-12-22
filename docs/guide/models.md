@@ -6,7 +6,7 @@ You can skip this step for Hello Loom. For your first Meeting Notes run, tell In
 
 In Run Setup for Meeting Notes, press `m`. If models are missing, you can also use `Tab` to select **Configure models** and press `Enter`.
 
-If the form isn't open yet, press `n` in Run Session and search for `Meeting Notes`. Press `↓` to select it, then `Enter` to open the form.
+If the form isn't open yet, press `n` in Runs and search for `Meeting Notes`. Press `↓` to select it, then `Enter` to open the form.
 
 Check that you're allowed to send the meeting content to the service and that you understand any costs. Try fictional meeting notes first.
 

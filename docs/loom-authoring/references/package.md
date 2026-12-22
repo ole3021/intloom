@@ -33,7 +33,7 @@ Put Agent definitions in `agents/` and Code definitions in `codes/`. A Code can 
 
 Compiler uses fixed strict TypeScript settings and ignores `tsconfig.json`. No compiler setup is needed. Use `.ts` or `.mts` implementations. Relative imports can name the source file or use the corresponding `.js` or `.mjs` extension. Compiler generates declarations; local JavaScript modules and handwritten declaration inputs are unsupported. JSON data is supported with the appropriate import attribute. An explicit resource may include a JavaScript tool script.
 
-Use regular files inside the project for code, resources and Skills. Do not link them or use the root `dist/` as input. The project itself and installed dependencies can be linked. List needed resources in `loom.yaml`, even when they live in `resources/`. Every listed path must exist, including children of listed directories. Selected Skills require the exact filename `SKILL.md`.
+Use regular files inside the Loom source project for code, resources and Skills. Do not link them or use the root `dist/` as input. The source directory itself and installed dependencies can be linked. List needed resources in `loom.yaml`, even when they live in `resources/`. Every listed path must exist, including children of listed directories. Selected Skills require the exact filename `SKILL.md`.
 
 Import JSON data from a dedicated file, such as `import settings from "./settings.json" with { type: "json" }`. The root `package.json` and `loom.json` are reserved for package and build metadata. To expose a data type in a declaration, use `export type Settings = typeof import("./settings.json")`. Compiler checks the generated declarations from a consumer's perspective.
 
@@ -43,7 +43,7 @@ Import JSON data from a dedicated file, such as `import settings from "./setting
 - `type` is `"module"`.
 - `description` is a short explanation of the capability for users, not its framework implementation.
 - `dependencies` contains packages required by emitted JavaScript **or public declarations**, including the SDK and any business libraries they reference.
-- `devDependencies` contains author tools. When using the CLI, declare `@intloom/cli` here if the project supplies its own CLI. The CLI owns its Compiler dependency; the Loom does not need to declare Compiler as well.
+- `devDependencies` contains author tools. To pin a local CLI version, declare `@intloom/cli` here. The CLI brings its own Compiler dependency.
 - A centrally or globally supplied CLI can replace that local tool dependency. It cannot replace an SDK dependency needed to resolve imports in the author's source or published declarations.
 - Use installable package versions or URLs for distributable dependencies, not workspace-only paths.
 - Loom packages accept `dependencies` and `devDependencies`. Remove `optionalDependencies`, `peerDependencies` and `peerDependenciesMeta`. Compiler checks installed versions of directly imported runtime packages against declared versions, ranges and npm aliases. Install the declared versions before building.
@@ -67,7 +67,7 @@ Do not add Kernel, a model framework or a Compiler to a Loom's runtime dependenc
 | `name` | Yes | User-facing display name, not the npm identity |
 | `entry` or `entries` | Exactly one | Select one module export or, in `"0.8"`, a nonempty map of public Code, Agent or Workflow entries |
 | `description` | No | User-facing capability summary |
-| `fromEntryInput` | No | Adapter reference for a bare Code or Agent export only |
+| `mapInput` | No | Adapter reference for a bare Code or Agent export only |
 | `agent` | No | Optional conversational Agent definition; runtime availability is covered by the status reference |
 | `usage` | No | `standalone` (default), or `project` to require an enabled [Intloom project](runtime.md#package-discovery-and-dependencies) even when the package is installed globally |
 | `requireWorkDir` | No | Boolean; omission/`false` does not require the user to select a working directory |
@@ -80,7 +80,7 @@ Neither declaration supports the `0.5` fields `execution.scope` and YAML `input`
 
 ### Module references
 
-In `loom.yaml`, `entry`, `agent`, `fromEntryInput` and each value in `migrations` must start with `./` and point to a `.ts` or `.mts` implementation relative to the package root. Append `#exportName` to select a named export, as in `./main.ts#run`. The example below selects the default export.
+In `loom.yaml`, `entry`, `agent`, `mapInput` and each value in `migrations` must start with `./` and point to a `.ts` or `.mts` implementation relative to the package root. Append `#exportName` to select a named export, as in `./main.ts#run`. The example below selects the default export.
 
 ```yaml
 loomProtocol: "0.8"
@@ -112,7 +112,7 @@ entries:
 
 Each key is the CLI ID and a TypeScript named export. Match `^[A-Za-z_$][\w$]*$`, excluding `default` and `__proto__`. Renaming an ID affects scripts, imports and history-based drafts. A display `name` defaults to the ID. A single `entry` uses the ID `main`.
 
-A string selects a module export. An object requires `entry` and can add `name`, `description`, `fromEntryInput` and `output`. With `entries`, declare input adapters and output checks on the corresponding operation. Put an adapter on `entry()` when using a wrapper. Each entry owns its schema, input hints, result, Workflow graph and Agent tools. Step names may repeat across Workflows. A single operation is selected automatically. There is no `defaultEntry`.
+A string selects a module export. An object requires `entry` and can add `name`, `description`, `mapInput` and `output`. With `entries`, declare input adapters and output checks on the corresponding operation. Put an adapter on `entry()` when using a wrapper. Each entry owns its schema, input hints, result, Workflow graph and Agent tools. Step names may repeat across Workflows. A single operation is selected automatically. There is no `defaultEntry`.
 
 Entries share the package, project, resources, permissions, settings, Loom Store and migrations. Use `context.entryId` in Code, tools and dynamic Agent instructions. Before accepting a Run or resuming it, Kernel checks every model purpose on the selected entry, including conditional branches and loop Steps. A Code-only entry needs no model. Missing purposes are reported together.
 
@@ -167,50 +167,50 @@ import { z } from "@intloom/loom-sdk/zod";
 
 export default entry({
   inputSchema: z.object({ title: z.string().trim().min(1) }),
-  fromEntryInput: async ({ title }) => title,
-  exec: code({ fn: (title: string) => title.toUpperCase() }),
+  mapInput: async ({ title }) => title,
+  component: code({ fn: (title: string) => title.toUpperCase() }),
 });
 ```
 
-The caller submits `z.input<typeof schema>`. Kernel parses it once and awaits the adapter's JSON result. Without an adapter, Code receives the parsed value directly. The Code definition's own `inputSchema` applies to Steps and tools. An Agent expects a string or `{ prompt, instructions? }`, with default prompt handling described in [Agent invocation](components.md#agent). A bare Code or Agent export can use a module-level `inputSchema` and `fromEntryInput: ./src/adapt.ts#adapt` in YAML. Compiler checks the adapter's parameter and awaited result without invoking it.
+The caller submits `z.input<typeof schema>`. Kernel parses it once and awaits the adapter's JSON result. Without an adapter, Code receives the parsed value directly. The Code definition's own `inputSchema` applies to Steps and tools. An Agent expects a string or `{ prompt, instructions? }`, with default prompt handling described in [Agent invocation](components.md#agent). A bare Code or Agent export can use a module-level `inputSchema` and `mapInput: ./src/adapt.ts#adapt` in YAML. Compiler checks the adapter's parameter and awaited result without invoking it.
 
-A [Workflow](components.md#workflow-and-step) declares `workflow({ inputSchema, outputSchema })`. Use `loomInputSchema` explicitly for standard file selection, path resolution and `input.read`. Export a built Workflow directly or use `entry({ exec, inputDescription })`. The entry inherits both schemas. It rejects `inputSchema`, `fromEntryInput` and `toEntryOutput` overrides, including YAML adapters. A bare Workflow module may re-export the identical input schema. The first node and `step.input` receive the parsed input. Adapt it with a Step transform or Map.
+A [Workflow](components.md#workflow-and-step) declares `workflow({ inputSchema, outputSchema })`. Use `loomInputSchema` explicitly for standard file selection, path resolution and `input.read`. Export a built Workflow directly or use `entry({ component, inputHints })`. The entry inherits both schemas. It rejects `inputSchema`, `mapInput` and `mapOutput` overrides, including YAML adapters. A bare Workflow module may re-export the identical input schema. The first node and `step.input` receive the parsed input. Adapt it with a Step transform or Map.
 
 Clients use the Loom's public input contract. The planned cross-Loom call would use that same contract. Cross-Loom execution is unavailable; avoid relying on another Loom's internal functions or inventing a private input protocol.
 
 ### Describe the input and deliver a result
 
-Use `inputDescription` for static text and controls. This example sends the model only the task and returns the caller's reference alongside the reply. The business reference is independent of the `requestId` used to look up a submission receipt.
+Use `inputHints` for static text and controls. This example sends the model only the task and returns the caller's reference alongside the reply. The business reference is independent of the `requestId` used to look up a submission receipt.
 
 ```ts
-import { agent, entry, type InputDescription } from "@intloom/loom-sdk";
+import { agent, entry, type InputHints } from "@intloom/loom-sdk";
 import { z } from "@intloom/loom-sdk/zod";
 
 const inputSchema = z.object({
   reference: z.string().trim(),
   task: z.string().trim().min(1),
 });
-const inputDescription = {
+const inputHints = {
   fields: {
     reference: { label: "Case number", placeholder: "A-12" },
     task: { control: "multiline", description: "Describe the decision." },
   },
-} satisfies InputDescription<typeof inputSchema>;
+} satisfies InputHints<typeof inputSchema>;
 
 export default entry({
-  exec: agent({ instructions: "Summarize the decision in one sentence." }),
+  component: agent({ instructions: "Summarize the decision in one sentence." }),
   inputSchema,
-  inputDescription,
-  fromEntryInput: ({ task }) => task,
-  toEntryOutput: (reply, input) => ({ reference: input.reference, reply }),
+  inputHints,
+  mapInput: ({ task }) => task,
+  mapOutput: (reply, input) => ({ reference: input.reference, reply }),
 });
 ```
 
-An inline description infers the submitted shape from `z.input`, including a Workflow's input schema. With no schema, `InputDescription` describes `LoomInput`. Use `label` and `description` at any node, `fields` for original object keys, and `items` for array elements or a single-element tuple. A field description takes precedence over Zod's `.describe()`. Use `placeholder` for free text or numbers, and `enumLabels` to label some or all existing string choices. Labels never change the values sent to the Loom.
+An inline description infers the submitted shape from `z.input`, including a Workflow's input schema. With no schema, `InputHints` describes `LoomInput`. Use `label` and `description` at any node, `fields` for original object keys, and `items` for array elements or a single-element tuple. A field description takes precedence over Zod's `.describe()`. Use `placeholder` for free text or numbers, and `enumLabels` to label some or all existing string choices. Labels never change the values sent to the Loom.
 
 `control` can be `text`, `multiline`, `file` or `folder`. Path controls work with a string, a string array or a one-element string tuple. The original schema determines shape, count, defaults and validation. Selecting a path grants no access. A shared hint must work in each union branch containing that field. Clients can use JSON for complex inputs. Build-time hints omit default, prefault and catch values. Object getters can describe recursion. A `z.lazy()` anywhere in the schema, including `z.json()` or a pipe's output, prevents static projection of public input and tool parameters.
 
-Code and Agent entries can map their successful, validated value with `toEntryOutput(value, input)`. The second argument is the parsed public input before `fromEntryInput`. Return a business value or `outcome(...)` directly, synchronously or asynchronously. Keys such as `data`, `error` and `next` remain ordinary business keys. The component's EXE retains its own result. Failed or interrupted delivery never publishes that result as a fallback. Reusing a component as a Step or tool bypasses both entry adapters. A Workflow always delivers the result of its actual terminal Step.
+Code and Agent entries can map their successful, validated value with `mapOutput(value, input)`. The second argument is the parsed public input before `mapInput`. Return a business value or `outcome(...)` directly, synchronously or asynchronously. Keys such as `data`, `error` and `next` remain ordinary business keys. The component's Execution retains its own result. Failed or interrupted delivery never publishes that result as a fallback. Reusing a component as a Step or tool bypasses both entry adapters. A Workflow always delivers the result of its actual terminal Step.
 
 ## User-facing README
 
@@ -253,11 +253,11 @@ Compiler emits separate JavaScript source maps with the corresponding TypeScript
 
 The optional `fileOperations` list in `loom.json` describes recognizable relative paths in direct file tool calls. Each entry lists `action` (`write`, `mkdir`, `remove`), `path` and `kind` (`file`, `directory`, `path`). A fixed directory prefix can be shown for a dynamic filename. The list participates in `buildId`. Do not duplicate it in YAML. [Project enablement](../../reference/intloom-json.md#init) checks existing paths without executing business code. This preview cannot predict all dynamic paths or enforce access restrictions.
 
-The compiled Loom manifest preserves the declaration version and the package's actual name/version. Its public entry has an explicit package-relative `module`, `export` and `kind` (`code`, `agent` or `workflow`). A custom public `inputSchema` and optional `fromEntryInput` use module/export references. For a wrapped entry, both references point at the entry export. An unwrapped Workflow schema reference additionally selects the entry's `inputSchema` property. Kernel consumes these compiled references directly.
+The compiled Loom manifest preserves the declaration version and the package's actual name/version. Its public entry has an explicit package-relative `module`, `export` and `kind` (`code`, `agent` or `workflow`). A custom public `inputSchema` and optional `mapInput` use module/export references. For a wrapped entry, both references point at the entry export. An unwrapped Workflow schema reference additionally selects the entry's `inputSchema` property. Kernel consumes these compiled references directly.
 
-Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact format `4`. A single `entry` becomes `entries.main`. For each operation, `entries[ID]` contains the entry reference, `definition`, `output`, optional adapters and tools. A Workflow records both `definition.input.schema` and `definition.result.schema`. `output` describes file checks. Nested calls and loops have their own `steps` arrays. Executable callbacks stay in the modules.
+Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact format `5`. A single `entry` becomes `entries.main`. For each operation, `entries[ID]` contains the entry reference, `definition`, `output`, optional adapters and tools. A Workflow records both `definition.input.schema` and `definition.result.schema`. `output` describes file checks. Nested calls and loops have their own `steps` arrays. Executable callbacks stay in the modules.
 
-`requiredModels` covers all branches and child calls. A client can read the compiled definition without loading modules. Source inspection imports modules during preparation. Code and Agent input hints omit defaults and catch values and may be absent for lazy schemas. Tool parameters must project to an object. Workflow contracts require a static projection.
+`requiredPurposes` covers all branches and child Workflows. A client can read the compiled definition without loading modules. Source inspection imports modules during preparation. The JSON Schema for Code and Agent input omits defaults and fallback values and may be absent for lazy schemas. Tool parameters must project to an object. Workflow contracts require a static projection.
 
 Agent positions record their model purpose and any reasoning effort suggestion from the Agent or Step.
 
@@ -269,17 +269,17 @@ The optional compiled `tools` metadata contains model-facing parameter projectio
 
 Omit absent `inputSchema` and conversational `agent` references rather than writing `null` or placeholder modules. Omitted public input still means the SDK's default `LoomInput`. Normalize `usage` to `standalone`, `requireWorkDir` to `false` and absent resource/Skill collections to empty arrays in output. Files written by a Workflow are runtime facts, not compiled paths in `output`.
 
-The SDK manifest schema owns those defaults. Resource preparation uses common containment, de-duplication and collision rules for default package documents, explicit resources and discovered Skills. A missing optional default README is not an error, but an explicitly declared missing resource is. Do not put absolute author paths, live runtime instances or Kernel execution facts in this manifest.
+The SDK defines these defaults in the Loom declaration and manifest schemas. Resource preparation uses common containment, de-duplication and collision rules for default package documents, explicit resources and discovered Skills. A missing optional default README is not an error, but an explicitly declared missing resource is. Keep absolute author paths, live runtime instances and Kernel execution records out of the Loom manifest.
 
 ### Source, build and publishing metadata
 
-The source `package.json` is the author-maintained owner of package identity, dependency declarations, development tools, public package information and any future publishing policy. The generated build manifest has the same package name/version but different responsibilities and paths; do not copy the whole source manifest into it.
+The developer maintains the source npm package manifest, `package.json`. It defines the package identity, dependencies, development tools, public information and publishing policy. Compiler generates a separate `dist/package.json` with the same name and version and paths relative to the build. The Loom manifest, `dist/loom.json`, describes what Kernel can run.
 
 - Compiler generates consumption fields such as `loom` and package exports relative to the build root. It preserves required JavaScript/public-declaration dependencies and supplied public information such as description, license, repository, homepage, keywords, author and bugs. User-facing README and license material belong with the package, not with development-only tooling.
 - Development dependencies, author scripts and private project configuration stay in the source project. Compiler does not infer a smaller dependency set by deleting declared runtime dependencies merely because a particular import looks unused.
-- Publishing policy such as `publishConfig` stays in the source project, not in the build package. Future CLI publishing starts from that project, reads its policy and publishes its build contents. npm does not automatically borrow the source manifest's publishing settings when another directory is submitted. The exact supported settings and CLI behavior remain future design work; Compiler is not a publishing-config interpreter.
-- No separate, stricter runtime-only package and publication-specific manifest are required. The build remains a consumable package with its public information, rather than a second minimal artifact that the CLI must reconstruct for publication.
+- Publishing policy such as `publishConfig` stays in the source project. When you submit a different directory, npm does not inherit settings from the source package manifest. The planned CLI publishing command would read that policy from the source project and publish the build. Its options are still undecided.
+- The build is an installable package with its public information. It needs no extra package manifest for publication.
 
-Preserve the source `private` setting in the build manifest. Following npm's convention, `private: true` prevents publication; it is not a request for a restricted-access npm package. The future CLI must respect it and must not remove it or change it to `false` to publish. A missing/false flag does not grant registry access or authorize publication. Publishing also never implies permission to change the name, version, access, registry or account, or copy authentication files into the output.
+Compiler preserves the source `private` setting in `dist/package.json`. Following npm's convention, `private: true` prevents publication. Restricted access is a separate npm setting. Do not remove the flag or change it to `false` to publish. A missing or false flag grants no registry access or publication rights. Publishing also never implies permission to change the name, version, access, registry or account, or copy authentication files into the output.
 
 See the [shared readers](runtime.md#shared-definition-reading), [preparation sequence](authoring.md#4-check-and-build) and [implementation status](status.md) for details and limits. Richer file-artifact semantics and CLI publishing are still pending.

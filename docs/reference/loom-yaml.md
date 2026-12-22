@@ -20,7 +20,7 @@ permissions:
 | `name` | Nonblank display name, trimmed |
 | `entry` or `entries` | Exactly one. A module reference for one entry, or a nonempty map of named operations in `"0.8"` |
 | `description?` | User-facing description |
-| `fromEntryInput?` | Input adapter for a bare Code or Agent. For a wrapped Code or Agent, declare it on `entry()`. Workflows reject entry adapters |
+| `mapInput?` | Input adapter for a bare Code or Agent. For a wrapped Code or Agent, declare it on `entry()`. Workflows reject entry adapters |
 | `agent?` | Optional main Agent reference. Conversational execution remains unavailable |
 | `usage?` | `standalone` by default, or `project` for a Loom that must be enabled in a project |
 | `requireWorkDir?` | Boolean, default `false`. A standalone Loom setting this to `true` needs a usable requested or saved directory |
@@ -48,11 +48,11 @@ entries:
 
 Each key is a stable ID and the package's named export. Use an ASCII letter, `_` or `$` first, then letters, digits, `_` or `$`. Avoid the reserved IDs `default` and `__proto__`. If `name` is absent, the interface displays the ID. A single `entry` has ID `main`.
 
-Each value selects a module directly or supplies an object with `entry`, optional `name`, `description`, `fromEntryInput` and `output`. With `entries`, put adapters and outputs on the relevant entry. Each operation can have its own input, tools and Step names. Settings, permissions, resources, migrations and shared data belong to the package. See [a working example](../develop/entry.md#operations).
+Each value selects a module directly or supplies an object with `entry`, optional `name`, `description`, `mapInput` and `output`. With `entries`, put adapters and outputs on the relevant entry. Each operation can have its own input, tools and Step names. Settings, permissions, resources, migrations and shared data belong to the package. See [a working example](../develop/entry.md#operations).
 
 ## Module References {#modules}
 
-References start with `./` and select a `.ts` or `.mts` implementation inside the package. `./main.ts` selects the default export. `./main.ts#review` selects the named export `review`. Package names, URLs, declaration files, and paths outside the package are invalid. The values selected by `entry`, `agent`, and `fromEntryInput` must match their respective types.
+References start with `./` and select a `.ts` or `.mts` implementation inside the package. `./main.ts` selects the default export. `./main.ts#review` selects the named export `review`. Package names, URLs, declaration files, and paths outside the package are invalid. The values selected by `entry`, `agent`, and `mapInput` must match their respective types.
 
 ## Resources and Permission Summary {#resources}
 

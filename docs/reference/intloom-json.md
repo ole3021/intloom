@@ -7,7 +7,7 @@
 Run these commands in an existing directory. It can be empty, a source repository, or a collection of documents.
 
 ```sh
-intloom init
+intloom project init
 intloom project add '@example/project-loom@^1.2'
 intloom project list
 intloom project status
@@ -22,7 +22,7 @@ intloom project remove @example/project-loom
 
 ## File Structure {#fields}
 
-This assumes `@example/project-loom` is an installed project-only package. Substitute your actual name and acceptable version range.
+This assumes `@example/project-loom` is an installed project-only Loom. Substitute your actual name and acceptable version range.
 
 ```json
 {
@@ -38,13 +38,13 @@ This assumes `@example/project-loom` is an installed project-only package. Subst
 | `schemaVersion` | Required string `"0.6"` |
 | `looms` | Required map of package names to exact versions, npm semantic version ranges, `*` or relative `file:` sources |
 | `models?` | Project selections by purpose, overriding the same global purposes. See [model selection](models.md#selection) |
-| `providers?` | Project connections keyed by provider type and instance ID |
+| `providers?` | Project connections keyed by provider type and connection ID (`instance`) |
 
 `*` doesn't opt into prereleases. `latest`, paths, and URLs can't serve as version ranges here. Only the explicitly selected root is checked. Ancestor configuration and `package.json` can't substitute for its `intloom.json`.
 
 ## Use a Local Build {#file}
 
-From the working project, run `intloom project add ../notes/dist`. From the Loom source directory, use `intloom project add ./dist --project ../playground`. Keep the `./` prefix: a bare `dist` is a package name and may trigger a global npm install. Both commands resolve the directory from the caller and save its path relative to the real project root:
+From the Intloom project, run `intloom project add ../notes/dist`. From the Loom source directory, use `intloom project add ./dist --project ../playground`. Keep the `./` prefix: a bare `dist` is a package name and may trigger a global npm install. Both commands resolve the directory from the caller and save its path relative to the real project root:
 
 ```json
 {
@@ -57,7 +57,7 @@ From the working project, run `intloom project add ../notes/dist`. From the Loom
 
 The directory must contain a complete build with `usage: project`, a matching package name and resolvable dependencies. A version range for that name in `package.json` still applies. `project status --json` reports `project-file` as the source. Fix a moved, damaged or incompatible build at its source or bind a new directory. Intloom never builds it, installs it or falls back to npm.
 
-Use `intloom run --package @example/notes --project . --entry read` from the working project for an operation named `read`. Each new Run checks the current build; continuations keep their original copy. Changing entries, versions or sources preserves the Store for the same real project root and package name. Check existing paths and migrations again after a change. `project remove` leaves the build and its data intact.
+Use `intloom run --package @example/notes --project . --entry read` from the Intloom project for an operation named `read`. Each new Run checks the current build; continuations keep their original copy. Changing entries, versions or sources preserves the Store for the same real project root and package name. Check existing paths and migrations again after a change. `project remove` leaves the build and its data intact.
 
 ## Installation Resolution {#resolve}
 
@@ -68,7 +68,7 @@ For npm sources, resolution proceeds in this order:
 3. If absent, Kernel checks the npm global installation. Both the project range and any npm version requirement apply. Resolve an incompatible global version manually or install a compatible copy in the project.
 4. When both installations are absent, `project add` runs `npm install -g` with lifecycle scripts disabled, then verifies the installed Loom before enabling it. This changes the npm global prefix and can make the package available to other projects. It leaves the project's dependencies, lockfiles and `node_modules` untouched. A custom global directory must match `npm root -g` for automatic installation. If you decline path confirmation, the global package remains installed.
 
-## Project Providers {#providers}
+## Model Connections for a Project {#providers}
 
 For example, add these fields to the root configuration, replacing the sample endpoint and model ID with a trusted connection:
 

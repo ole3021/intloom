@@ -17,7 +17,7 @@ The service probes for remaining processes without terminating them. Insufficien
 
 ## Settling from Records {#settle}
 
-An accepted cancellation takes priority. Otherwise a recorded entry delivery or a committed terminal step can supply the result. For an entry with an output adapter, a successful EXE alone doesn't establish delivery. An unfinished invocation can be finalized as failed. If required finalization information is missing, the result can remain pending.
+An accepted cancellation takes priority. Otherwise a recorded entry delivery or a committed terminal step can supply the result. For an entry with an output adapter, a successful Execution alone doesn't establish delivery. An unfinished invocation can be finalized as failed. If required finalization information is missing, the result can remain pending.
 
 No additional model reply is needed to settle a committed review decision. Cleanup and declared output checks can still affect the reported outcome. See [delivery](delivery.md).
 
@@ -29,9 +29,9 @@ For 0.8, finish older Runs with the original CLI, stop that service and back up 
 
 ## Retrying an Uncommitted Step {#resume}
 
-Suppose the review reply in Meeting Notes is malformed. `prepare`, `analyze`, and `draft` have committed. `review` has a failed EXE and no step commit. After an explicit [resume](../cli/commands/cancel-resume.md#resume), the same Run reopens and starts a new `review` attempt. It reuses the committed draft and gets a new EXE ID. The earlier failure remains in history.
+Suppose the review reply in Meeting Notes is malformed. `prepare`, `analyze`, and `draft` have committed. `review` has a failed Execution and no step commit. After an explicit [resume](../cli/commands/cancel-resume.md#resume), the same Run reopens and starts a new `review` attempt. It reuses the committed draft and gets a new Execution ID. The earlier failure remains in history.
 
-Resume uses the original Run ID, entry, pinned build, working directory and committed inputs. Kernel restores the [execution stack](execution.md#scope) from records and resolves references to committed values. If a successful EXE or child return is already recorded, the caller can retry output conversion and routing with that value. A committed Map is skipped.
+Resume uses the original Run ID, entry, pinned build, working directory and committed inputs. Kernel restores the [execution stack](execution.md#scope) from records and resolves references to committed values. If a successful Execution or child return is already recorded, the caller can retry output conversion and routing with that value. A committed Map is skipped.
 
 If a loop's `map`, `reduce` or `until` fails, continuation retries the end of the round with the committed body result. For nested loops, Kernel collects only the items belonging to the active loop instance. For example, the inner loop at `batches[1].documents` starts without the items from `batches[0].documents`.
 

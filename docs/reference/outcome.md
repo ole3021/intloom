@@ -28,7 +28,7 @@ The helper adds `format: "intloom.loom-outcome/v1"` and preserves the inferred t
 
 ## Delivering from a Component {#delivery}
 
-- Code can return `outcome(...)` directly. A Code or Agent entry can also use [toEntryOutput](entry.md#order).
+- Code can return `outcome(...)` directly. A Code or Agent entry can also use [mapOutput](entry.md#order).
 - A structured Agent can transform its validated reply with `resultSchema.transform(...)`. Keep presentation metadata out of the model's required reply.
 - A Workflow can return `outcome(...)` directly. Declare `outputSchema: outcomeSchema()` for a summary and optional items. `outcomeSchema(dataSchema)` also validates a `data` field using the supplied schema. The caller receives the full object.
 

@@ -1,20 +1,20 @@
 # 执行模型 {#execution-model}
 
-本页记录已确认的运行时职责。当前实现尚未覆盖完整模型，尝试启动 RUN 前请先查阅[实现状态](/zh/docs/loom-authoring/references/status)。
+本页记录已确认的运行时职责。当前实现尚未覆盖完整模型，尝试启动 Run 前请先查阅[实现状态](/zh/docs/loom-authoring/references/status)。
 
 ## 边界与职责归属 {#boundaries-and-ownership}
 
-- Kernel 协调 RUN 的生命周期、实际包绑定、能力、资源、取消和执行事实。
-- 每次受理 Loom 调用时都会为选中的一个入口创建一个 RUN。Workflow 的所有步骤共用这个 RUN，按顺序执行。不同 Run 的执行时间可以重叠。
-- 入口或 Workflow 步骤每执行一次 Code 或 Agent，就会创建一条 EXE。Agent 调用的 Code 工具共用该 Agent 的 EXE。Workflow 的编排和步骤之间的数据转换不会单独创建 EXE。
-- 跨 Loom 调用尚未实现。按照目前的设计，调用另一个 Loom 的公开入口时，将创建子 RUN。子 RUN 负责自己的进度、结束状态和文件产物，父 RUN 保存依赖引用。
-- Code 的辅助函数在已有执行中按普通函数调用，不会动态调度子 EXE。提供给作者的上下文中没有 `context.exec`。
+- Kernel 协调 Run 的生命周期、实际包绑定、能力、资源、取消和执行事实。
+- 每次受理 Loom 调用时都会为选中的一个入口创建一个 Run。Workflow 的所有步骤共用这个 Run，按顺序执行。不同 Run 的执行时间可以重叠。
+- 入口或 Workflow 步骤每执行一次 Code 或 Agent，就会记录一次组件执行。Agent 调用的 Code 工具共用该 Agent 的组件执行。Workflow 的编排和步骤之间的数据转换不会单独创建组件执行。
+- 跨 Loom 调用尚未实现。按照目前的设计，调用另一个 Loom 的公开入口时，将创建子 Run。子 Run 负责自己的进度、结束状态和文件产物，父 Run 保存依赖引用。
+- Code 的辅助函数在已有执行中按普通函数调用，不会动态调度子组件执行。提供给作者的上下文中没有 `context.exec`。
 
 ## 包发现与依赖 {#package-discovery-and-dependencies}
 
-`package.json` 定义包标识。npm 分发包、解析依赖。Intloom 在数据目录里管理独立版本。只有当 Loom 必须在项目中运行时，才需要声明 `usage: project`。Kernel 仍会从宿主指定的目录读取 npm 全局元数据，并检查明确选中的项目目录里的项目包。发现阶段不加载作者模块。
+`package.json` 定义包标识。npm 分发包、解析依赖。Intloom 在数据目录里管理独立 Loom 的版本。只有当 Loom 必须在项目中运行时，才需要声明 `usage: project`。Kernel 从宿主指定的目录读取 npm 全局元数据，并检查所选 Intloom 项目中启用的 Loom。发现阶段不加载作者模块。
 
-项目由目录自身的 `intloom.json` 标识。上级目录的配置、`package.json` 或选作输出位置的目录都不能确定项目身份。配置中的 `looms` 映射用于启用项目 Loom 并限定运行时可用的版本。
+项目由目录自身的 `intloom.json` 标识。上级目录的配置、`package.json` 或选作输出位置的目录都不能确定项目身份。配置中的 `looms` 映射用于启用项目专用 Loom 并限定运行时可用的版本。
 
 ```json
 {
@@ -29,7 +29,7 @@ npm 来源使用确切版本、语义化版本范围或 `*`（默认不含预发
 
 npm 来源的实际版本必须满足 `looms` 以及所有可比较的 npm 版本要求。本地安装损坏或不兼容时会报错，不会改用全局版本。如果 npm 指定的来源无法用版本描述，必须使用实际安装的本地依赖。
 
-要测试项目构建，使用 `intloom project add ../notes/dist`。CLI 从调用目录解析路径，再相对真实项目根目录保存为 `file:../notes/dist` 等值。`project-file` 来源必须是完整的项目 Loom，包名和依赖版本范围须匹配。构建无效时直接报错，不回退 npm，也不会自动构建。`project add NAME` 复检已有来源，`project add NAME@RANGE` 切换到 npm，`project remove NAME` 停用该包并保留构建和数据。
+要测试项目专用 Loom，使用 `intloom project add ../notes/dist`。CLI 从调用目录解析路径，再相对真实项目根目录保存为 `file:../notes/dist` 等值。`project-file` 来源必须是完整的项目专用 Loom，包名和依赖版本范围须匹配。构建无效时直接报错，不回退 npm，也不会自动构建。`project add NAME` 复检已有来源，`project add NAME@RANGE` 切换到 npm，`project remove NAME` 停用该包并保留构建和数据。
 
 在普通 Run 中准备业务目录和文件。启用时可针对 Compiler 识别的已有路径提示用户，不会执行 Loom 或授予覆盖权限。真实根目录和包名标识共享 Store，切换版本或安装来源时保持一致。项目文件应保留足够的业务信息，支持克隆或移动后从全新 Store 开始使用。
 
@@ -57,21 +57,21 @@ readEntryTransform(namespace, exportName);
 
 除了检查声明、类型和资源，Compiler 的产物验收还能证明准备好的输出在**当前环境**下可以加载和解析。它不会独立安装该包、启动 Kernel 或调用业务函数及模型。准备阶段先在一个新进程中发现定义，再补全清单和资源，随后用生成的引用在另一个新进程中加载准备完毕的包。完整的检查和构建流程见[编写与验证](/zh/docs/loom-authoring/references/authoring#4-check-and-build)。
 
-`openKernel()` 创建的嵌入式宿主和本地服务客户端使用相同的操作。`kernel.call("loadLoom", { directory })` 选择已构建的独立包。选择受管默认版本或全局包时传入 `{ name }`，选择确切版本时传入 `{ name, version }`，选择项目 Loom 时传入 `{ name, projectDir }`。响应中的 `loom` 给出绑定信息，响应还包括展示信息和所选入口的输入提示。预览只读取清单，不导入业务模块。调用方负责收集输入。Run 进程在准备阶段将加载的结构与清单比对，并执行输入校验。详见 [Kernel API](/zh/packages/kernel/README#code-runs)。
+`openKernel()` 创建的嵌入式宿主和本地服务客户端使用相同的操作。`kernel.call("resolveLoom", { directory })` 选择已构建的独立包。选择受管默认版本或全局包时传入 `{ name }`，选择确切版本时传入 `{ name, version }`，选择项目专用 Loom 时传入 `{ name, projectDir }`。响应中的 `loom` 给出绑定信息，响应还包括展示信息和所选入口的输入提示。预览只读取清单，不导入业务模块。调用方负责收集输入。Run 进程在准备阶段将加载的结构与清单比对，并执行输入校验。详见 [Kernel API](/zh/packages/kernel/README#code-runs)。
 
-有多个入口时，初次响应列出 `entries`。传入 `entryId` 选中一项，获取对应的 `input` 和 `entryKind`。调用 `startRun` 时传入同一个 ID。未选择或指定未知入口时在受理前失败。还可向 `loadLoom` 传入 `{ directory, inspectOnly: true }` 预览项目包，无须启用、打开 Store 或检查项目设置。启动时使用项目绑定。
+有多个入口时，初次响应列出 `entries`。传入 `entryId` 选中一项，获取对应的 `input` 和 `entryKind`。调用 `startRun` 时传入同一个 ID。未选择或指定未知入口时在受理前失败。还可向 `resolveLoom` 传入 `{ directory, inspectOnly: true }` 预览项目专用 Loom，无须启用、打开 Store 或检查项目设置。启动时使用项目绑定。
 
 独立 Loom 的本地构建通过构建目录的真实路径和 Loom 包名标识来源。在同一路径重新构建时保留 Store。不同目录或受管 npm 安装各自保存数据，即使包版本相同。
 
-源码、构建元数据和 `context.loom` 中都应保留原始包名和版本。由宿主在来源标识中注明本地来源，不要改写 npm 包。RUN 会记录本次调用实际使用的包、版本、位置和来源。即使版本未变，重新构建后构建 ID 也可能变化。续跑时，Kernel 会核验为原 RUN 保留的副本。如果副本缺失或已被修改，Kernel 会拒绝续跑。
+源码、构建元数据和 `context.loom` 中都应保留原始包名和版本。由宿主在来源标识中注明本地来源，不要改写 npm 包。Run 会记录本次调用实际使用的包、版本、位置和来源。即使版本未变，重新构建后构建 ID 也可能变化。续跑时，Kernel 会核验为原 Run 保留的副本。如果副本缺失或已被修改，Kernel 会拒绝续跑。
 
-[CLI](/zh/apps/cli/README#run-a-loom) 能够运行本地构建产物或已安装的包、收集 JSON 输入、回答问题、读取 History，并显式续跑符合条件的 Workflow。它采用常规的 Kernel 服务、数据根目录和结果契约。App 尚未接入运行功能，也尚不支持手动清除单个 Loom 的数据。重新构建不会清除数据。使用客户端或恢复功能前，请查阅[实现状态](/zh/docs/loom-authoring/references/status)。
+[CLI](/zh/apps/cli/README#run-a-loom) 能够运行本地构建产物或已安装的包、收集 JSON 输入、回答问题、读取 History，并显式续跑符合条件的 Workflow。它采用常规的 Kernel 服务、数据根目录和结果契约。Studio 尚未接入运行功能，也尚不支持手动清除单个 Loom 的数据。重新构建不会清除数据。使用客户端或恢复功能前，请查阅[实现状态](/zh/docs/loom-authoring/references/status)。
 
 ## 目录与本地访问 {#directories-and-local-access}
 
 包来源、项目目录、业务工作目录 `workDir` 和 Kernel 数据目录 `dataDir` 各有用途。全局 npm 安装目录永远不会成为默认的业务工作目录。服务进程的当前目录也不会被隐式当作客户端请求的目录。
 
-- 项目 Loom 无论安装在哪里，都绑定到所选项目的真实根目录。传入不同的工作目录会报错，不会因此切换项目或退回全局版本。
+- 项目专用 Loom 无论安装在哪里，都绑定到所选项目的真实根目录。传入不同的工作目录会报错，不会因此切换项目或退回全局版本。
 - 独立 Run 优先使用为本次 Run 选择的工作目录，其次使用为此 Loom 保存的目录。如果两者均未设置且允许自动分配，Kernel 会使用所绑定 Loom 的 `runs/<runId>/` 目录。选择某个项目作为输出目录不会改变包绑定。
 - 设置 `requireWorkDir: true` 后，必须提供项目根目录或明确选择的目录。自动分配的目录不符合要求。
 - 每个 Run 都有独立的 `tempDir`。未来子 Loom 的目录选项尚未确定。
@@ -86,7 +86,7 @@ Code 和 Workflow 入口收到的标准文件和目录输入是真实绝对路�
 
 ### 执行时的运行环境信息 {#execution-runtime-information}
 
-目前已实现两组来自不同进程的信息。**`context.runtime` 描述 Kernel 进程的环境**，**EXE 诊断元数据描述实际调用 Code 或 Agent 的进程**。两者都只提供只读信息，不包含 Kernel 服务、客户端计算机配置档案、`local-build` 标记或原始环境变量字典。当前运行时支持的执行能力见[实现状态](/zh/docs/loom-authoring/references/status)。
+目前已实现两组来自不同进程的信息。**`context.runtime` 描述 Kernel 进程的环境**，**组件执行诊断元数据描述实际调用 Code 或 Agent 的进程**。两者都只提供只读信息，不包含 Kernel 服务、客户端计算机配置档案、`local-build` 标记或原始环境变量字典。当前运行时支持的执行能力见[实现状态](/zh/docs/loom-authoring/references/status)。
 
 | 字段 | 含义 |
 | --- | --- |
@@ -99,7 +99,7 @@ Code 和 Workflow 入口收到的标准文件和目录输入是真实绝对路�
 两组信息共用以下包含五个字段的类型。
 
 ```ts
-interface ExecutionRuntimeInfo {
+interface RuntimeInfo {
   readonly locale: string;
   readonly timeZone: string;
   readonly platform: string;
@@ -108,38 +108,38 @@ interface ExecutionRuntimeInfo {
 }
 
 // On CodeContext:
-// readonly runtime: ExecutionRuntimeInfo;
+// readonly runtime: RuntimeInfo;
 ```
 
 SDK 负责公开类型和只读契约。Kernel 通过专用模块只采集这些字段，形成不含敏感信息的视图。组装 Context 时只需调用简单的信息读取函数，编排代码无需了解底层采集细节。采集器不管理任务状态、权限、存储或业务工作。
 
-启动或续跑 RUN 时，Kernel 记录自身环境，通过 `context.runtime` 提供给 Code。Code 执行器在实际可执行文件及其配置生效后，另行记录工作进程的环境信息。Agent EXE 记录适配器所在的 Kernel 宿主进程的运行环境。内置适配器将与模型服务的通信交给独立进程处理。比较这两组信息可以解释 `nodePath`、架构或执行设置造成的差异，二者不能相互替代。后续读取使用已记录的快照，不会重新探测环境或调用时钟 API。
+启动或续跑 Run 时，Kernel 记录自身环境，通过 `context.runtime` 提供给 Code。Code 执行器在实际可执行文件及其配置生效后，另行记录工作进程的环境信息。Agent 执行记录适配器所在的 Kernel 宿主进程的运行环境。内置适配器将与模型服务的通信交给独立进程处理。比较这两组信息可以解释 `nodePath`、架构或执行设置造成的差异，二者不能相互替代。后续读取使用已记录的快照，不会重新探测环境或调用时钟 API。
 
-EXE 的诊断上下文只保留明确指定的必要信息，包括提供给执行方的 Kernel 和 Loom 信息、Kernel 运行环境快照，以及一份单独的实际执行环境快照。它们持久化在 `ExeRecord.metadata` 中，分为 `context: { kernel, loom, runtime }` 和记录实际环境的独立字段 `runtime`。既有的执行关联和输入数据仍由原模块负责。目录信息从关联的 RUN 读取，不复制到运行环境信息中。请勿序列化整个 CodeContext、取消信号、方法、资源句柄或原始环境。诊断元数据与作者的业务 `value` 及输出 schema 分开处理。
+组件执行的诊断上下文只保留明确指定的必要信息，包括提供给执行方的 Kernel 和 Loom 信息、Kernel 运行环境快照，以及一份单独的实际执行环境快照。它们持久化在 `ExecutionRecord.metadata` 中，分为 `context: { kernel, loom, runtime }` 和记录实际环境的独立字段 `runtime`。既有的执行关联和输入数据仍由原模块负责。目录信息从关联的 Run 读取，不复制到运行环境信息中。请勿序列化整个 CodeContext、取消信号、方法、资源句柄或原始环境。诊断元数据与作者的业务 `value` 及输出 schema 分开处理。
 
-Kernel 在创建 EXE 时便记录元数据，此时还未调用作者的 Code 或 Agent 适配器，无需等到执行成功。即使执行失败、取消或进程崩溃，已知的元数据仍会保留。如果输入准备阶段没有创建 EXE，系统也不会为了诊断而补建一条。缺少元数据的历史记录仍可读取，不会用后来的环境信息补齐缺失字段。
+Kernel 在创建组件执行时便记录元数据，此时还未调用作者的 Code 或 Agent 适配器，无需等到执行成功。即使执行失败、取消或进程崩溃，已知的元数据仍会保留。如果输入准备阶段没有创建组件执行，系统也不会为了诊断而补建一条。缺少元数据的历史记录仍可读取，不会用后来的环境信息补齐缺失字段。
 
 这份信息中不得包含用户名、主机名、用户主目录路径、IP、PID、凭据、令牌、原始 `process.env` 或完整的 `process.versions` 对象。既有的执行标识、目录、Kernel 和 Loom 版本、能力及运行时观测信息各自遵循原有契约，不在此处重复记录。
 
-执行设置决定环境。Kernel 和 Code 分别报告各自实际生效的环境值，无法通过这些信息修改环境。该契约本身不会改变环境变量的继承方式，也没有规定自动转发宿主区域设置的策略。服务超时和 Kernel 调度同样不受影响。等待期间的反馈由 CLI 或 App 负责。
+执行设置决定环境。Kernel 和 Code 分别报告各自实际生效的环境值，无法通过这些信息修改环境。该契约本身不会改变环境变量的继承方式，也没有规定自动转发宿主区域设置的策略。服务超时和 Kernel 调度同样不受影响。等待期间的反馈由 CLI 负责。
 
-每个进程在相应边界使用专用的运行环境信息采集器。Code 收到冻结的 Kernel 运行环境快照，SDK 将其字段和引用都声明为只读。Hello 使用其中的区域设置和时区。Code 工作进程配置的时区仍可能不同，EXE 诊断信息中可以看到这一差异。
+每个进程在相应边界使用专用的运行环境信息采集器。Code 收到冻结的 Kernel 运行环境快照，SDK 将其字段和引用都声明为只读。Hello 使用其中的区域设置和时区。Code 工作进程配置的时区仍可能不同，组件执行诊断信息中可以看到这一差异。
 
-作者通过 CodeContext 接入这些信息。Workflow 编排不会创建自己的 EXE，模型提示词也不会收到内部诊断封装。上述行为不能证明 CLI 或 App 的运行界面或某个发布版本已经通过验证。
+作者通过 CodeContext 接入这些信息。Workflow 编排不会创建自己的组件执行，模型提示词也不会收到内部诊断封装。上述行为不能证明 CLI 或 Studio 的运行界面或某个发布版本已经通过验证。
 
-### 内部 EXE 结果封装 {#internal-exe-result-envelope}
+### 内部组件执行结果封装 {#internal-execution-result-envelope}
 
-Kernel 将 Code 和 Agent 的实际调用统一封装为内部结果 `{ result, value?, metadata, agent? }`。`result` 记录技术层面的成功、失败或取消。存在业务返回值时，`value` 保存经过校验的值。`metadata` 提供诊断信息。可选的 `agent` 包含 Kernel 采集到的模型及用量信息。RUN 受理后，准备阶段可能在任何调用发生前就失败。此时失败信息记录在 RUN 上，不会创建 EXE。
+Kernel 将 Code 和 Agent 的实际调用统一封装为内部结果 `{ result, value?, metadata, agent? }`。`result` 记录技术层面的成功、失败或取消。存在业务返回值时，`value` 保存经过校验的值。`metadata` 提供诊断信息。可选的 `agent` 包含 Kernel 采集到的模型及用量信息。Run 受理后，准备阶段可能在任何调用发生前就失败。此时失败信息记录在 Run 上，不会创建组件执行。
 
 Loom 作者无需返回、导入、解包或校验这层封装。`fn` 直接返回业务值或抛出普通错误。它的输出 schema 只看到业务值。Workflow 的输出转换同样只收到业务值，不接收 Kernel 元数据。没有返回值与返回 `null`、`false`、零或空文本含义不同。失败或取消的结果封装不会把迟到或未经校验的数据当成业务值。
 
-运行时只在创建 EXE 时持久化一次元数据。完成记录保留技术结果、可选的业务值和 Agent 执行信息。用 `kernel.call("historyDetail", { runId, exeId })` 查看一次调用。状态为 `found` 时，响应中的 `execution` 包含已记录的 `metadata`，调用结束后还会包含 `completion`。Executor 负责调用准备好的函数，Kernel 负责选择 schema、管理 RUN 状态和采集元数据。
+运行时只在创建组件执行时持久化一次元数据。完成记录保留技术结果、可选的业务值和 Agent 执行信息。用 `kernel.call("historyDetail", { runId, executionId })` 查看一次调用。状态为 `found` 时，响应中的 `execution` 包含已记录的 `metadata`，调用结束后还会包含 `completion`。Kernel 负责选择 schema、管理 Run 状态和采集元数据。
 
-一个 Agent EXE 可以包含多轮模型交互和多次 Code 工具调用。宿主侧的适配器请求受管执行进程在本次 Run 的 Context 中调用已声明的工具。如有调用记录，可在 `execution.toolCalls` 中查看。History 和 Run 订阅会报告每次调用的开始和结果，不保留完整的参数或工具返回值。中断时仍未结束的活动不会被标记为成功。只有适配器取得模型用量时才会报告相应数据。
+一次 Agent 执行可以包含多轮模型交互和多次 Code 工具调用。宿主侧的适配器请求受管执行进程在本次 Run 的 Context 中调用已声明的工具。如有调用记录，可在 `execution.toolCalls` 中查看。History 和 Run 订阅会报告每次调用的开始和结果，不保留完整的参数或工具返回值。中断时仍未结束的活动不会被标记为成功。只有适配器取得模型用量时才会报告相应数据。
 
-### RUN 状态、更新与结果 {#run-state-updates-and-results}
+### Run 状态、更新与结果 {#run-state-updates-and-results}
 
-Kernel 通过 `{ kind: "open" }` 或 `{ kind: "ended", reason: "completed" | "failed" | "cancelled" }` 表示本次执行是否已经提交最终结论。尚未结束的 RUN 可能处于准备、等待回答、暂停中、已暂停、取消中或中断状态。执行阶段、待回答问题和文件情况是单独记录的事实。Loom 代码不会收到或设置自身 RUN 的技术结论。
+Kernel 通过 `{ kind: "open" }` 或 `{ kind: "ended", reason: "completed" | "failed" | "cancelled" }` 表示本次执行是否已经提交最终结论。尚未结束的 Run 可能处于准备、等待回答、暂停中、已暂停、取消中或中断状态。执行阶段、待回答问题和文件情况是单独记录的事实。Loom 代码不会收到或设置自身 Run 的技术结论。
 
 | 操作 | 职责 |
 | --- | --- |
@@ -152,9 +152,9 @@ Kernel 通过 `{ kind: "open" }` 或 `{ kind: "ended", reason: "completed" | "fa
 
 Kernel 持久化 RunState 及续跑需要的事实，包括准备好的输入、已提交的步骤结果和已接受的答案。客户端的 `state` 视图包含生命周期、标识、进度、交互、诊断信息和结果可用性。快照与游标对应同一个一致的读取时点。客户端从该游标之后继续接收更新，并根据变更类型更新本地视图。Kernel 连接、执行进程句柄和凭据不写入记录。
 
-业务结果正文不通过状态流传输。重新连接时，可以按 ID 读取当前 Outcome，也可以从最后应用的游标处继续。如果回放存在缺口，需要重新获取快照。使用相同 ID 续跑失败的 Workflow 时，RUN 会重新变为 `open`，当前 Outcome 变为 `not-ready`。此前已提交的最终结论仍保留在 History 中。
+业务结果正文不通过状态流传输。重新连接时，可以按 ID 读取当前 Outcome，也可以从最后应用的游标处继续。如果回放存在缺口，需要重新获取快照。使用相同 ID 续跑失败的 Workflow 时，Run 会重新变为 `open`，当前 Outcome 变为 `not-ready`。此前已提交的最终结论仍保留在 History 中。
 
-结果就绪后，`snapshot.state.elapsedMs` 是 `updatedAt` 与 `createdAt` 相差的毫秒数，包括等待和中断的时间。执行期间，`updatedAt` 表示最后一次更新的时刻，显示实时耗时应使用当前观察时间。EXE 的 `createdAt` 和 `completedAt` 记录一次调用的起止时间，其中也包括等待时间。
+结果就绪后，`snapshot.state.elapsedMs` 是 `updatedAt` 与 `createdAt` 相差的毫秒数，包括等待和中断的时间。执行期间，`updatedAt` 表示最后一次更新的时刻，显示实时耗时应使用当前观察时间。组件执行的 `createdAt` 和 `completedAt` 记录一次调用的起止时间，其中也包括等待时间。
 
 ### 业务值与观测信息 {#business-values-and-observations}
 
@@ -164,7 +164,7 @@ Kernel 持久化 RunState 及续跑需要的事实，包括准备好的输入、
 
 Kernel 分别报告 Run 的技术 `status`、可能出现的技术 `error`、已确认的 `files`（包括失败或取消之前写入的文件），以及检查声明路径得到的 `outputs`。声明的文件缺失属于一项检查结果。文件缺失或业务拒绝都不会将正常完成的执行改判为技术失败。
 
-文件回执标识路径，不保留文件内容的历史副本。当前尚不支持跨 Loom 执行，也没有 `step.childRun` 视图。按照目前的规划，子 RUN 完成收尾后，父 RUN 才能取得它的业务结果。
+文件回执标识路径，不保留文件内容的历史副本。当前尚不支持跨 Loom 执行，也没有 `step.childRun` 视图。按照目前的规划，子 Run 完成收尾后，父 Run 才能取得它的业务结果。
 
 ## Code 调用前的准备 {#code-invocation-preparation}
 
@@ -172,28 +172,28 @@ Kernel 分别报告 Run 的技术 `status`、可能出现的技术 `error`、已
 
 Kernel 在受理和续跑前检查选中入口的全部模型用途，包括条件分支和循环内的步骤。纯 Code 入口无需配置模型。缺少的用途会一次列出。
 
-实际调用 Code 前，Kernel 会校验公开输入。输入校验失败时，准备失败信息保留在 RUN 上，不会调用 `fn` 或虚构 Code EXE。准备成功后创建 Code EXE 并调用 Exec。Kernel 先校验返回的输出，再执行转换或继续后续流程。EXE 和 RUN 的结论及收尾由 Kernel 负责。Exec 不决定业务 schema 策略，也不会因为 `fn` 返回了结果就认定任务成功。
+调用 `fn` 前，Kernel 会校验 Code 的公开输入。校验失败时，Kernel 将准备失败信息记在 Run 上，不创建组件执行。校验成功后，Kernel 创建一次组件执行，调用 `fn` 并校验返回值，再进入后续转换。即使组件执行成功，Run 仍可能在路由选择或收尾时失败。
 
-Agent 入口在准备公开输入和 Agent 请求期间也保持 `preparing` 状态。准备成功后启动一个 Agent EXE，不会启动 Workflow。Kernel 调用配置好的模型，校验结果后再结束 RUN。即使 RUN 已受理，不可用的输入、结果 schema 或工具声明仍可能使其在发出模型请求或创建 EXE 之前失败。
+Agent 入口在准备公开输入和 Agent 请求期间也保持 `preparing` 状态。准备成功后启动一次 Agent 执行，不会启动 Workflow。Kernel 调用配置好的模型，校验结果后再结束 Run。即使 Run 已受理，不可用的输入、结果 schema 或工具声明仍可能使其在发出模型请求或创建组件执行之前失败。
 
-业务数据跨越进程或持久化边界时必须是兼容 JSON 的普通值，包括为 Exec 准备的输入及其原始返回结果。没有业务返回值时还允许使用 `void`。`null`、`false`、零和空文本仍是实际值。这一契约不提供对任意 JavaScript 实例的有损自动转换，也不允许先返回实例再依赖后续 schema 修复。
+业务数据跨越进程或持久化边界时必须兼容 JSON，包括准备好的输入和原始返回结果。在允许使用 `void` 的场景中，它表示没有业务返回值。`null`、`false`、零和空文本仍是实际值。请在返回前将 JavaScript 实例转换为兼容 JSON 的数据。
 
-Kernel 在同一个受管执行环境中编排调用，先用选定的输入 schema 解析数据，再调用无需了解业务 schema 的轻量 Executor，最后用选定的输出 schema 解析结果。连接、能力和执行事实仍由 Kernel 主进程负责。整个过程无需第二个 Kernel 服务，也不会为每个 schema 单独启动工作进程。
+Kernel 在同一个受管执行环境中解析输入、调用 Code 函数并解析输出。Kernel 主进程管理连接、接口访问和执行记录。
 
 ## 取消、错误与恢复 {#cancellation-errors-and-recovery}
 
 作者使用普通错误报告失败，并通过收到的信号配合取消。运行时会忽略可能推动已取消 Run 继续执行的迟到结果。业务拒绝用领域值表达，可以正常完成。
 
-准备阶段、等待 schema 解析和实际执行都受同一次 RUN 取消操作控制。异步解析本身无法中断任意回调。取消宽限期结束后，宿主可以终止受管进程。关闭观测迭代器只会停止观测，不会停止任务。系统没有针对 schema 单独设置超时或重试策略。
+准备阶段、等待 schema 解析和实际执行都受同一次 Run 取消操作控制。异步解析本身无法中断任意回调。取消宽限期结束后，宿主可以终止受管进程。关闭观测迭代器只会停止观测，不会停止任务。系统没有针对 schema 单独设置超时或重试策略。
 
 使用 `pause` 停止 Workflow 的当前尝试，任务仍未结束。Kernel 等待工作进程和受管命令停止，保留临时材料。取消优先。独立 `ask` 步骤保留待答问题和原步骤尝试。已终止的 Code 或 Agent 调用中的提问需要重新尝试。独立的 Code 和 Agent 入口无法暂停或续跑。
 
-续跑沿用原 Run ID、入口、固定构建、工作目录和已提交的输入。Kernel 按完整路径恢复活动调用和循环。转换失败后可复用已记录的成功 EXE 或子流程返回值。已提交的 Map 不会重复执行。循环的 `map`、`reduce` 或 `until` 失败时只重做本轮末尾计算。结果落盘前已经发生的副作用仍可能重复。存在路径时，可在业务键中使用 `formatStepPath(context.stepPath)` 区分不同轮次。
+续跑沿用原 Run ID、入口、固定构建、工作目录和已提交的输入。Kernel 按完整路径恢复活动调用和循环。转换失败后可复用已记录的成功组件执行或子流程返回值。已提交的 Map 不会重复执行。循环的 `map`、`reduce` 或 `until` 失败时只重做本轮末尾计算。结果落盘前已经发生的副作用仍可能重复。存在路径时，可在业务键中使用 `formatStepPath(context.stepPath)` 区分不同轮次。
 
-暂停和等待中的 Workflow 保留模型引用。Kernel 只记录环境变量名，重启后请重新提供值。若回答已保存但未能继续执行，请续跑原 RUN，无需再次提交答案。
+暂停和等待中的 Workflow 保留模型引用。Kernel 只记录环境变量名，重启后请重新提供值。若回答已保存但未能继续执行，请续跑原 Run，无需再次提交答案。
 
-续跑加载的是 Kernel 为原 RUN 保留并核验过的构建和依赖副本。重新构建或移除原目录不会替换这份副本。如果保留的副本缺失或已被修改，Kernel 会拒绝续跑。外部输入和工作目录中的文件仍可能发生变化。
+续跑加载的是 Kernel 为原 Run 保留并核验过的构建和依赖副本。重新构建或移除原目录不会替换这份副本。如果保留的副本缺失或已被修改，Kernel 会拒绝续跑。外部输入和工作目录中的文件仍可能发生变化。
 
-宿主崩溃后，本地 Kernel 服务会检查之前的工作进程和受管命令进程组。确认它们停止后，即可根据已记录的事实完成 RUN 收尾，无需加载原始构建产物或调用 Step。如果无法充分确认它们已停止，结果会保持 `not-ready`。只有显式续跑才会再次执行 Step。
+宿主崩溃后，本地 Kernel 服务会检查之前的工作进程和受管命令进程组。确认它们停止后，即可根据已记录的事实完成 Run 收尾，无需加载原始构建产物或调用 Step。如果无法充分确认它们已停止，结果会保持 `not-ready`。只有显式续跑才会再次执行 Step。
 
 切换到 0.8 前，请用原版 CLI 完成旧任务、停止服务并备份整个数据目录。为 0.8 指定新的 `--data-dir DIR`，重新配置所需模型。保留旧目录，以便用对应版本访问原有数据。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。

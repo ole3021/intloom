@@ -9,20 +9,20 @@ intloom history RUN_ID
 intloom history RUN_ID --json
 intloom history RUN_ID --failures
 intloom history RUN_ID --entry HISTORY_ID --json
-intloom history RUN_ID --exe EXE_ID --json
+intloom history RUN_ID --execution EXECUTION_ID --json
 ```
 
 Text highlights key events. JSON lists ordered summaries under `result.entries`. Choose at most one of these options:
 
 - `--failures` keeps entries with `status` equal to `failed`. A negative review can be a normal business decision and may be absent here.
 - `--entry` takes a positive integer `historyId` from a summary and returns the recorded `result.entry.data`.
-- `--exe` takes an `exeId` and returns `result.execution`. Each invocation of a Code or Agent step receives a new ID. Code tools called during an Agent execution appear under that Agent's `toolCalls`.
+- `--execution` takes an `executionId` and returns `result.execution`. Each invocation of a Code or Agent step receives a new ID. Code tools called during an Agent execution appear under that Agent's `toolCalls`.
 
-In a nested Workflow, `stepPath` identifies the call and loop indexes. `documents[0].review.check` and `documents[1].review.check` refer to two separate items. Maps, loops and child calls have their own commits. Only the Code and Agent invocations inside them create EXEs.
+In a nested Workflow, `stepPath` identifies the call and loop indexes. `documents[0].review.check` and `documents[1].review.check` refer to two separate items. Maps, loops and child calls have their own commits. Only the Code and Agent invocations inside them create Executions.
 
 A step can fail while transforming data or choosing the next step after the component has returned. Check the surrounding events, especially after a continuation. A successful retry leaves the earlier failure in history.
 
-A dedicated question step records the step attempt and question without an `exeId`. Code and Agent questions belong to their invocation. A record of type `unavailable` marks an entry this version cannot read. The other entries remain accessible even if the original Loom has been removed.
+A dedicated question step records the step attempt and question without an `executionId`. Code and Agent questions belong to their invocation. A record of type `unavailable` marks an entry this version cannot read. The other entries remain accessible even if the original Loom has been removed.
 
 ## Check Model Usage {#usage}
 

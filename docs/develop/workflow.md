@@ -4,7 +4,7 @@ A Workflow can enforce a rule such as “save only after review passes.” Start
 
 ## Enforce One Rule First {#review}
 
-This two-step example accepts a source and draft. It either returns issues or saves the reviewed draft. Use it as `main.ts` in a separate project with `permissions: [storage.create]` in `loom.yaml` and a configured `reasoning` model.
+This two-step example accepts a source and draft. It either returns issues or saves the reviewed draft. Use it as `main.ts` in a separate Loom with `permissions: [storage.create]` in `loom.yaml` and a configured `reasoning` model.
 
 ```ts
 import { agent, code, workflow } from "@intloom/loom-sdk";
@@ -51,7 +51,7 @@ The reviewer returns only issues. The output transform takes the original draft 
 
 The first step receives the parsed input. Each later step receives the business value from the last position that ran. Use `input` and `output` for conversions at a component boundary. Use `.map(name, transform)` for a separate conversion that needs its own history and resume position.
 
-Run `intloom dev inspect` to check the graph before running the Loom. Try a faithful draft, an unsupported claim and a write to an existing `minutes.md`. The first two can finish normally. A failed write is a technical failure; inspect file receipts before retrying.
+Run `intloom loom inspect` to check the graph before running the Loom. Try a faithful draft, an unsupported claim and a write to an existing `minutes.md`. The first two can finish normally. A failed write is a technical failure; inspect file receipts before retrying.
 
 ## Allow One Revision {#revision}
 

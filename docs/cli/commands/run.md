@@ -18,7 +18,7 @@ When you put the target directly after `run`, the CLI checks for a matching path
 
 | Form | Selection rule |
 | --- | --- |
-| `--package NAME` | Use only an existing installation. For standalone Looms you can specify `--package NAME@VERSION`. For project packages use the bare name and `--project DIR` |
+| `--package NAME` | Use only an existing installation. For standalone Looms you can specify `--package NAME@VERSION`. For project-only Looms use the bare name and `--project DIR` |
 | `./path` | Explicitly select a local build directory |
 | `NAME` with no matching path | Use the default, import a complete global installation, or install from npm using its configured tag, in that order |
 | `NAME@VERSION` with no matching path | Use or acquire that exact version alongside the others. This leaves the default unchanged, even on the first run |
@@ -61,7 +61,7 @@ In a terminal, the CLI can prompt for missing simple fields. A noninteractive ru
 
 ## Override Reasoning Effort {#effort}
 
-`--effort LEVEL` applies to all Agents in this run. `--step-effort STEP=LEVEL` takes priority for one static Agent path. Repeat it for different positions. Use `--step-effort documents.review.check=high` for all iterations of a nested Agent. Find the path with [dev inspect](../dev/inspect.md) or `loom info`. `@author` uses supported author suggestions. `@service` omits the effort parameter. `none` is a literal level supported by some models.
+`--effort LEVEL` applies to all Agents in this run. `--step-effort STEP=LEVEL` takes priority for one static Agent path. Repeat it for different positions. Use `--step-effort documents.review.check=high` for all iterations of a nested Agent. Find the path with [loom inspect](../dev/inspect.md) or `loom info`. `@author` uses supported author suggestions. `@service` omits the effort parameter. `none` is a literal level supported by some models.
 
 Before accepting a Run or resuming it, Kernel checks every model purpose on the selected entry, including conditional branches and loop Steps. A Code-only entry needs no model. Missing purposes are reported together.
 

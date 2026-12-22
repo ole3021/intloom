@@ -4,7 +4,7 @@ The workspace and individual commands use the same local service to manage tasks
 
 ## Inspect the Current Service {#status}
 
-Press `s` in Run Session or press Space and select **Kernel service**. A running service shows its instance ID, versions, data directory, and active runs. Press `u` to refresh. Checking status alone won't start the service.
+Press `s` in Runs or press Space and select **Kernel service**. A running service shows its instance ID, versions, data directory, and active runs. Press `u` to refresh. Checking status alone won't start the service.
 
 If you have several workspaces, check the data directory first. Stopping or restarting the service affects every workspace using it.
 
@@ -20,4 +20,4 @@ After restarting, check the original run details. The service checks interruptio
 
 ## After a Disconnect {#disconnected}
 
-You may still see the last known information. Press `u` to check again. If you just submitted a task, return to Run Session to look for it first. If the workspace won't open, check status with the [kernel command](../commands/kernel.md).
+You may still see the last known information. Press `u` to check again. If you just submitted a task, return to Runs to look for it first. If the workspace won't open, check status with the [kernel command](../commands/kernel.md).

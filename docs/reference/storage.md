@@ -35,6 +35,6 @@ Managed versions of a standalone Loom share one Loom Store. An import preserves 
 
 Run data survives finalization and is available on continuation. A fresh Run starts with a separate Run store. Rebuilding a local Loom at the same canonical path retains its Loom store.
 
-For a project Loom the real project root and package name identify the shared Store. Changing versions or installation sources keeps that identity. A different root or a new Kernel data directory starts fresh at the selected build's migration baseline. Keep durable business data in project files so the Loom can rebuild internal state after a move or clone. Existing data still requires explicit migration.
+For a project-only Loom the real project root and package name identify the shared Store. Changing versions or installation sources keeps that identity. A different root or a new Kernel data directory starts fresh at the selected build's migration baseline. Keep durable business data in project files so the Loom can rebuild internal state after a move or clone. Existing data still requires explicit migration.
 
 Keep credentials out of both stores. Keep transient files in [tempDir](context.md#info) and use [fs.write with deliver](fs.md#save) for deliverables. The CLI has no command to clear all data for a single Loom.

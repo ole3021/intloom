@@ -22,7 +22,7 @@ Signing in gives Intloom access to the account. You still need to choose models 
 
 ## Did My Submission Go Through Before I Closed the Terminal? {#submission}
 
-Reopen the workspace and check the names and times in Run Session. If you have a Run ID, open its details. If you only have a request ID, [look up the receipt](../cli/commands/receipt.md). A request may still be in progress if you disconnected just after submitting it.
+Reopen the workspace and check the names and times in Runs. If you have a Run ID, open its details. If you only have a request ID, [look up the receipt](../cli/commands/receipt.md). A request may still be in progress if you disconnected just after submitting it.
 
 ## Why Did the Task Complete Without a File? {#files}
 

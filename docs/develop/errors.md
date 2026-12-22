@@ -23,6 +23,6 @@ Check `context.signal.throwIfAborted()` before starting expensive work. Pass the
 
 Consider a process interruption after `fs.write` with `deliver: true` succeeds but before Kernel records the successful Code invocation. The file receipt can survive even though executing the step again may create another file. Once the invocation succeeds on record, a failure in the step's output mapping can reuse that result.
 
-Decide whether repeated external effects are acceptable. If an external service supports idempotency keys, combine `runId`, the full [step path](../reference/context.md#info) and a business operation identifier to identify the same write. A retry gets a new `exeId`, so it can't serve as that key on its own.
+Decide whether repeated external effects are acceptable. If an external service supports idempotency keys, combine `runId`, the full [step path](../reference/context.md#info) and a business operation identifier to identify the same write. A retry gets a new `executionId`, so it can't serve as that key on its own.
 
 Only eligible Workflows support [explicit continuation](../cli/commands/cancel-resume.md#resume). Read history and file receipts first. See the [error reference](../reference/errors.md) for fields and [recovery internals](../internals/recovery.md) for interruptions and step commits.

@@ -1,6 +1,6 @@
 # Finding and Filtering Runs {#runs}
 
-Each row in Run Session represents one task. If you use Meeting Notes frequently, the time, ID, and highlights in the preview can help you find a particular meeting.
+Each row in Runs represents one task. If you use Meeting Notes frequently, the time, ID, and highlights in the preview can help you find a particular meeting.
 
 ## Group by Status {#groups}
 

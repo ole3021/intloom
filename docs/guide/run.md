@@ -4,7 +4,7 @@ To prepare minutes with Meeting Notes, start with the original text or a transcr
 
 ## Choose a Loom {#select}
 
-Enter `intloom` in your terminal. From Run Session, press `n`, search for `Meeting Notes`, and press `↓` to select it. Use `Tab` to read the instructions and `Enter` to open Run Setup.
+Enter `intloom` in your terminal. From Runs, press `n`, search for `Meeting Notes`, and press `↓` to select it. Use `Tab` to read the instructions and `Enter` to open Run Setup.
 
 If it's missing, [install Meeting Notes](find-looms.md#install). If the workspace reports missing models, press `m` to [set them up](models.md), then return to the same form.
 

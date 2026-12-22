@@ -36,15 +36,15 @@ type RunStatus =
 | `pause?` | `{ type: "user" }` 或 `{ type: "upgrade", upgradeId }`。只有对应的升级流程能自动继续暂停的任务 |
 | `resumeAbandonedAt?` | 用户放弃续跑失败 Workflow 的时间 |
 | `questions`、`recordedQuestions?` | 待处理或暂缓的问题；后者还包含已经关闭的问题 |
-| `exes` | 实际调用的 Code 和 Agent，包括编号和已有结论 |
+| `executions` | 实际调用的 Code 和 Agent，包括编号和已有结论 |
 | `interruption?` | 检测时间、阶段和原因 |
 | `files`、`outputStatus?`、`cleanupFailures` | 文件回执、声明输出检查和清理问题 |
-| `agentExes`、`usage` | Agent 执行次数和已报告的 token 用量小计 |
+| `agentExecutionCount`、`usage` | Agent 执行次数和已报告的 token 用量小计 |
 
-`usage` 可以包含 `inputTokens`、`outputTokens`、`reasoningTokens` 和 `totalTokens`。每一项的 `known` 是已报告用量的合计，`reportedBy` 是报告了该项的 Agent 执行次数，报告用量为零也算一次。对照 `agentExes` 可以判断统计是否完整。推理 token 已计入输出 token，不能重复相加。
+`usage` 可以包含 `inputTokens`、`outputTokens`、`reasoningTokens` 和 `totalTokens`。每一项的 `known` 是已报告用量的合计，`reportedBy` 是报告了该项的 Agent 执行次数，报告用量为零也算一次。对照 `agentExecutionCount` 可以判断统计是否完整。推理 token 已计入输出 token，不能重复相加。
 
 ## 读取结果 {#result}
 
-`result` 可能返回 `not-found`、`not-ready` 或 `ready`。就绪后先看 `outcome.status.reason`，再解释 `value` 和 `files`。某次 EXE 即使是 `succeeded`，后续步骤转换仍可能失败。重试前先看[历史](/zh/docs/cli/commands/history)和[续跑条件](/zh/docs/cli/commands/cancel-resume#resume)。
+`result` 可能返回 `not-found`、`not-ready` 或 `ready`。就绪后先看 `outcome.status.reason`，再解释 `value` 和 `files`。某次组件执行即使是 `succeeded`，后续步骤转换仍可能失败。重试前先看[历史](/zh/docs/cli/commands/history)和[续跑条件](/zh/docs/cli/commands/cancel-resume#resume)。
 
-`state` 区分当前轮和已完成轮数：`index: 7`、`completed: 7`、`total: 19` 表示正在处理第 8 批，已完成 7/19。限次循环显示 `max`。查看 `resumeReason` 判断可续跑的原因。Run 分别统计 Agent EXE、生成、修正、模型请求、工具调用及已知 Token 数；缺失总量时标记用量不完整。结算时 `elapsedMs` 包含执行、等待和暂停时间，模型耗时在执行期间单独统计。
+`state` 区分当前轮和已完成轮数：`index: 7`、`completed: 7`、`total: 19` 表示正在处理第 8 批，已完成 7/19。限次循环显示 `max`。查看 `resumeReason` 判断可续跑的原因。Run 分别统计 Agent 执行、生成、修正、模型请求、工具调用及已知 Token 数；缺失总量时标记用量不完整。结算时 `elapsedMs` 包含执行、等待和暂停时间，模型耗时在执行期间单独统计。

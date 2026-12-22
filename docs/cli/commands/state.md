@@ -39,8 +39,8 @@ For `not-found`, check the data directory and ID. If you only have a request ID,
 
 ## Check How Much Usage Was Reported {#usage}
 
-In the full [snapshot](../../reference/state.md#snapshot), look at `agentExes` and `usage` under `result.snapshot.state`. For example, if `agentExes` is `3` and `usage.reasoningTokens.reportedBy` is `2`, `usage.reasoningTokens.known` covers two Agent executions. The third count is unknown.
+In the full [snapshot](../../reference/state.md#snapshot), look at `agentExecutionCount` and `usage` under `result.snapshot.state`. For example, if `agentExecutionCount` is `3` and `usage.reasoningTokens.reportedBy` is `2`, `usage.reasoningTokens.known` covers two Agent executions. The third count is unknown.
 
 If `reasoningTokens` is missing entirely, no execution reported it. Use [history](history.md#usage) to check individual steps.
 
-`state` distinguishes the current round from committed rounds: `index: 7` with `completed: 7` and `total: 19` means batch 8 is in progress. A bounded repeat shows `max`. Check `resumeReason` for the available continuation. The Run tracks Agent EXEs, generations, corrections, model requests, tool calls and known token counts. Missing totals mark usage incomplete. At settlement `elapsedMs` includes execution, waiting and paused time. Model time is a separate measurement within execution.
+`state` distinguishes the current round from committed rounds: `index: 7` with `completed: 7` and `total: 19` means batch 8 is in progress. A bounded repeat shows `max`. Check `resumeReason` for the available continuation. The Run tracks Agent Executions, generations, corrections, model requests, tool calls and known token counts. Missing totals mark usage incomplete. At settlement `elapsedMs` includes execution, waiting and paused time. Model time is a separate measurement within execution.

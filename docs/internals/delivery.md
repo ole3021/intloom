@@ -11,7 +11,7 @@ Kernel records business values, confirmed file writes, and declared-output check
 
 ## Choosing the Business Value {#value}
 
-Code and Agent entries may adapt a successful return with `toEntryOutput`. The component record keeps its own value. If the adapter fails, the internal value isn't delivered as a fallback. A Workflow validates every normal exit against `outputSchema` before committing the return. Its caller receives the entire value, including `null` or business fields named `data`, `error` or `next`.
+Code and Agent entries may adapt a successful return with `mapOutput`. The component record keeps its own value. If the adapter fails, the internal value isn't delivered as a fallback. A Workflow validates every normal exit against `outputSchema` before committing the return. Its caller receives the entire value, including `null` or business fields named `data`, `error` or `next`.
 
 For Meeting Notes, a second failed review ends the Workflow with review feedback. `status.reason` is `completed`. The user can read the issues in `value`, and `files` is empty because `save` never ran.
 
