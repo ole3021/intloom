@@ -3,9 +3,9 @@ import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { build, check } from "../src/index.ts";
-import { fixture } from "./fixtures/project.ts";
+import { fixture } from "./fixtures/source.ts";
 
-async function project(t: TestContext) {
+async function sourceWithZod(t: TestContext) {
   const root = await fixture(t);
   const file = join(root, "package.json");
   const metadata = JSON.parse(await readFile(file, "utf8"));
@@ -20,21 +20,21 @@ const imports = `
   const increment = code({fn: (n: number) => n + 1});
 `;
 
-test("entry metadata follows the raw schema and checks names even on untyped descriptions", async (t) => {
-  const root = await project(t);
+test("entry metadata follows the raw schema and checks field names even on untyped input hints", async (t) => {
+  const root = await sourceWithZod(t);
   const file = join(root, "src/main.ts");
   const source = `${imports}
     const schema=z.object({count:z.string().transform(Number),mode:z.enum(["new","old"])});
     const description={fields:{count:{control:"text",label:"How many"},mode:{enumLabels:{new:"New task"}}}} as const;
-    export default entry({exec:increment,inputSchema:schema,inputDescription:description,
-      fromEntryInput:({count})=>count,toEntryOutput:(value,{mode})=>({mode,value:value.toFixed()})});`;
+    export default entry({component:increment,inputSchema:schema,inputHints:description,
+      mapInput:({count})=>count,mapOutput:(value,{mode})=>({mode,value:value.toFixed()})});`;
   await writeFile(file, source);
   const built = await build(root);
   assert.ok(built.built, JSON.stringify(built));
-  assert.ok("entries" in built.loomJson);
-  assert.equal(built.loomJson.entries.main?.definition.toEntryOutput, true);
+  assert.ok("entries" in built.manifest);
+  assert.equal(built.manifest.entries.main?.definition.mapOutput, true);
   assert.equal(
-    built.loomJson.entries.main?.definition.input.display?.fields?.count?.label,
+    built.manifest.entries.main?.definition.input.display?.fields?.count?.label,
     "How many",
   );
   for (const fields of [
@@ -45,8 +45,8 @@ test("entry metadata follows the raw schema and checks names even on untyped des
     await writeFile(
       file,
       source.replace(
-        "inputDescription:description",
-        `inputDescription:JSON.parse('${JSON.stringify({ fields })}')`,
+        "inputHints:description",
+        `inputHints:JSON.parse('${JSON.stringify({ fields })}')`,
       ),
     );
     const invalid = await check(root);
@@ -59,16 +59,16 @@ test("entry metadata follows the raw schema and checks names even on untyped des
 });
 
 test("one exported entry binds the public schema and adapter without running them", async (t) => {
-  const root = await project(t);
+  const root = await sourceWithZod(t);
   for (const [kind, declaration] of [
-    ["code", "entry({ inputSchema: schema, fromEntryInput, exec: increment })"],
+    ["code", "entry({ inputSchema: schema, mapInput, component: increment })"],
     [
       "workflow",
-      'entry({ exec: workflow({inputSchema:z.string(),outputSchema:z.number()}).step("increment", increment, {input:fromEntryInput}).build() })',
+      'entry({ component: workflow({inputSchema:z.string(),outputSchema:z.number()}).step("increment", increment, {input:mapInput}).build() })',
     ],
     [
       "agent",
-      'entry({ inputSchema: schema, exec: agent({ instructions: "Report" }), fromEntryInput: async (text) => ({prompt:text}) })',
+      'entry({ inputSchema: schema, component: agent({ instructions: "Report" }), mapInput: async (text) => ({prompt:text}) })',
     ],
   ]) {
     await writeFile(
@@ -78,7 +78,7 @@ test("one exported entry binds the public schema and adapter without running the
         if(value) throw new Error("must not parse");
         return value.trim();
       });
-      async function fromEntryInput(text: string): Promise<number> {
+      async function mapInput(text: string): Promise<number> {
         throw new Error("must not call " + text);
       }
       export default ${declaration};
@@ -86,15 +86,15 @@ test("one exported entry binds the public schema and adapter without running the
     );
     const result = await build(root);
     assert.equal(result.built, true, JSON.stringify(result));
-    assert.ok("entries" in result.loomJson);
-    assert.equal(result.loomJson.entries.main?.entry.kind, kind);
+    assert.ok("entries" in result.manifest);
+    assert.equal(result.manifest.entries.main?.entry.kind, kind);
     const target = { module: "./src/main.js", export: "default" };
-    assert.deepEqual(result.loomJson.entries.main?.inputSchema, target);
+    assert.deepEqual(result.manifest.entries.main?.inputSchema, target);
     assert.deepEqual(
-      result.loomJson.entries.main?.fromEntryInput,
+      result.manifest.entries.main?.mapInput,
       kind === "workflow" ? undefined : target,
     );
-    assert.equal(result.loomJson.entries.main?.definition.input.kind, "custom");
+    assert.equal(result.manifest.entries.main?.definition.input.kind, "custom");
   }
   await appendFile(
     join(root, "src/main.ts"),
@@ -105,8 +105,8 @@ test("one exported entry binds the public schema and adapter without running the
   assert.ok(conflict.issues.some(({ code }) => code === "CONFLICTING_ENTRY"));
 });
 
-test("project switches cannot relax the Workflow, adapter or nullable input contracts", async (t) => {
-  const root = await project(t);
+test("tsconfig options cannot relax the Workflow, adapter or nullable input contracts", async (t) => {
+  const root = await sourceWithZod(t);
   const main = join(root, "src/main.ts");
   for (const override of [false, true]) {
     if (override) {
@@ -129,7 +129,7 @@ test("project switches cannot relax the Workflow, adapter or nullable input cont
       'export default workflow({inputSchema:z.number(),outputSchema:z.number()}).step("one",code({fn:() => 1}),{output:{ schema: z.string() }}).build();',
       "export const inputSchema = z.number().nullable(); export default increment;",
       'export const inputSchema = z.number(); export default agent({instructions:"Report"});',
-      "export default entry({inputSchema:z.string(),exec:increment,fromEntryInput: async value => value.trim()});",
+      "export default entry({inputSchema:z.string(),component:increment,mapInput: async value => value.trim()});",
     ]) {
       await writeFile(main, imports + declaration);
       const result = await check(root);
@@ -140,10 +140,7 @@ test("project switches cannot relax the Workflow, adapter or nullable input cont
       );
     }
   }
-  await appendFile(
-    join(root, "loom.yaml"),
-    "fromEntryInput: ./src/main.ts#adapt\n",
-  );
+  await appendFile(join(root, "loom.yaml"), "mapInput: ./src/main.ts#adapt\n");
   await writeFile(
     main,
     imports +
@@ -153,7 +150,5 @@ test("project switches cannot relax the Workflow, adapter or nullable input cont
   );
   const result = await build(root);
   assert.equal(result.built, false, JSON.stringify(result));
-  assert.ok(
-    result.issues.some((issue) => issue.path?.includes("fromEntryInput")),
-  );
+  assert.ok(result.issues.some((issue) => issue.path?.includes("mapInput")));
 });

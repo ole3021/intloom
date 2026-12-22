@@ -22,7 +22,7 @@ import {
   readEntryTransform,
   readSchema,
   loomInputSchema,
-  loomManifestSchema,
+  loomDeclarationSchema,
   skillMetadataSchema,
   formatStepPath,
   walkWorkflow,
@@ -32,7 +32,7 @@ import {
 import { agentDefinitionSchema } from "../dist/exec/agent.js";
 import { workflowDefinitionSchema } from "../dist/exec/workflow/definition.js";
 
-const manifest = {
+const declaration = {
   loomProtocol: "0.8",
   name: "Report",
   entry: "./src/main.ts",
@@ -212,9 +212,12 @@ test("describing a question never evaluates or converts its answer schema", asyn
 
 test("source references select local TypeScript implementations", () => {
   for (const entry of ["./main.ts", "./src/main.mts#run"]) {
-    assert.equal(loomManifestSchema.parse({ ...manifest, entry }).entry, entry);
+    assert.equal(
+      loomDeclarationSchema.parse({ ...declaration, entry }).entry,
+      entry,
+    );
   }
-  for (const field of ["entry", "agent", "fromEntryInput"]) {
+  for (const field of ["entry", "agent", "mapInput"]) {
     for (const reference of [
       "main.ts",
       "src/main.ts#run",
@@ -227,8 +230,8 @@ test("source references select local TypeScript implementations", () => {
       "./main.d.mts#run",
       "./main.cts",
     ]) {
-      const result = loomManifestSchema.safeParse({
-        ...manifest,
+      const result = loomDeclarationSchema.safeParse({
+        ...declaration,
         [field]: reference,
       });
       assert.equal(result.success, false, `${field} = ${reference}`);
@@ -242,7 +245,7 @@ test("named entries require a nonempty 0.8 map and own their adapters and output
     add: "./main.ts#add",
     inspect: { name: "Inspect notes", entry: "./inspect.ts" },
   };
-  const parsed = loomManifestSchema.parse({ ...base, entries });
+  const parsed = loomDeclarationSchema.parse({ ...base, entries });
   assert.equal(parsed.entries.add, entries.add);
   assert.deepEqual(parsed.entries.inspect.output, {});
   for (const fields of [
@@ -250,30 +253,31 @@ test("named entries require a nonempty 0.8 map and own their adapters and output
     { entries: {} },
     { entries, loomProtocol: "0.7" },
     { entries, entry: "./main.ts" },
-    { entries, fromEntryInput: "./transform.ts" },
+    { entries, mapInput: "./transform.ts" },
     { entries, output: { file: { type: "file", path: "test.txt" } } },
     { entries: { "bad-name": "./main.ts" } },
     { entries: { default: "./main.ts" } },
     { entries: { bad: { entry: "./main.ts", name: " " } } },
+    { entries: { bad: { entry: "./main.ts", fromEntryInput: "./adapt.ts" } } },
   ])
     assert.equal(
-      loomManifestSchema.safeParse({ ...base, ...fields }).success,
+      loomDeclarationSchema.safeParse({ ...base, ...fields }).success,
       false,
       JSON.stringify(fields),
     );
 });
 
 test("author declarations normalize defaults while preserving missing and empty inputs", () => {
-  assert.deepEqual(loomManifestSchema.parse(manifest).output, {});
-  assert.equal(loomManifestSchema.parse(manifest).usage, "standalone");
+  assert.deepEqual(loomDeclarationSchema.parse(declaration).output, {});
+  assert.equal(loomDeclarationSchema.parse(declaration).usage, "standalone");
   assert.equal(
-    loomManifestSchema.parse({ ...manifest, usage: "project" }).usage,
+    loomDeclarationSchema.parse({ ...declaration, usage: "project" }).usage,
     "project",
   );
   assert.deepEqual(loomInputSchema.parse({}), {});
   assert.deepEqual(loomInputSchema.parse({ files: [] }), { files: [] });
   const compiled = unsealedLoomSchema.parse({
-    ...manifest,
+    ...declaration,
     package: { name: "report", version: "1.0.0" },
     entry: { module: "./src/main.js", export: "default", kind: "code" },
   });
@@ -283,11 +287,19 @@ test("author declarations normalize defaults while preserving missing and empty 
   assert.deepEqual(compiled.skills, []);
   assert.equal(Object.hasOwn(compiled, "inputSchema"), false);
   assert.equal(
-    loomManifestSchema.safeParse({ ...manifest, schemaVersion: "0.5" }).success,
+    loomDeclarationSchema.safeParse({ ...declaration, schemaVersion: "0.5" })
+      .success,
     false,
   );
   assert.equal(
-    loomManifestSchema.safeParse({ ...manifest, input: {} }).success,
+    loomDeclarationSchema.safeParse({ ...declaration, input: {} }).success,
+    false,
+  );
+  assert.equal(
+    loomDeclarationSchema.safeParse({
+      ...declaration,
+      fromEntryInput: "./adapt.ts",
+    }).success,
     false,
   );
   assert.equal(
@@ -307,8 +319,8 @@ test("author declarations normalize defaults while preserving missing and empty 
     ".",
   ]) {
     assert.equal(
-      loomManifestSchema.safeParse({
-        ...manifest,
+      loomDeclarationSchema.safeParse({
+        ...declaration,
         output: { report: { type: "file", path } },
       }).success,
       false,
@@ -316,19 +328,20 @@ test("author declarations normalize defaults while preserving missing and empty 
     );
   }
   assert.equal(
-    loomManifestSchema.safeParse({
-      ...manifest,
+    loomDeclarationSchema.safeParse({
+      ...declaration,
       output: { summary: { type: "file", path: "a.txt" } },
     }).success,
     false,
   );
   assert.equal(
-    loomManifestSchema.safeParse({ ...manifest, schemaVersion: 0.5 }).success,
+    loomDeclarationSchema.safeParse({ ...declaration, schemaVersion: 0.5 })
+      .success,
     false,
   );
   assert.equal(
-    loomManifestSchema.safeParse({
-      ...manifest,
+    loomDeclarationSchema.safeParse({
+      ...declaration,
       output: { data: { type: "stream" } },
     }).success,
     false,
@@ -388,7 +401,7 @@ test("Agent definitions retain callbacks and schemas without invoking them", () 
 });
 
 test("Workflow declarations preserve functions and validate control graphs without executing", () => {
-  const exec = code({
+  const component = code({
     fn: async () => {
       throw new Error("Must not execute");
     },
@@ -397,35 +410,39 @@ test("Workflow declarations preserve functions and validate control graphs witho
     throw new Error("Must not map");
   };
   const input = { transform };
-  const first = { name: "first", exec, input };
+  const first = { name: "first", component, input };
   const start = workflow({
     inputSchema: loomInputSchema,
     outputSchema: z.null(),
   });
   const flow = start
-    .step(first.name, exec, { input: transform })
-    .step("branch", exec, {
+    .step(first.name, component, { input: transform })
+    .step("branch", component, {
       input,
       route: {
         select: transform,
         cases: { accept: "finish", stop: "[END_WORKFLOW]" },
       },
     })
-    .step("finish", exec, { input, output: transform })
+    .step("finish", component, { input, output: transform })
     .build();
   assert.equal(flow.steps[0].input.transform, transform);
   assert.equal(flow.steps[2].output.transform, transform);
   assert.equal(workflowDefinitionSchema.safeParse(flow).success, true);
   for (const step of [
     first,
-    { name: "retry", exec, route: "first" },
-    { name: "missing", exec, route: { by: "status", cases: { go: "absent" } } },
-    { name: "empty", exec, route: { select: transform, cases: {} } },
-    { name: "control", exec, route: "[BREAK]" },
-    { name: "fallback", exec, next: null },
-    { name: "legacy", exec, when: () => true },
-    { name: "_reserved_", exec },
-    { name: "async", exec, input: async () => "x" },
+    { name: "retry", component, route: "first" },
+    {
+      name: "missing",
+      component,
+      route: { by: "status", cases: { go: "absent" } },
+    },
+    { name: "empty", component, route: { select: transform, cases: {} } },
+    { name: "control", component, route: "[BREAK]" },
+    { name: "fallback", component, next: null },
+    { name: "legacy", component, when: () => true },
+    { name: "_reserved_", component },
+    { name: "async", component, input: async () => "x" },
   ])
     assert.equal(
       workflowDefinitionSchema.safeParse({ ...flow, steps: [first, step] })
@@ -434,7 +451,7 @@ test("Workflow declarations preserve functions and validate control graphs witho
     );
   for (const name of ["X.y", "a/b", "a_b", "a-b", "a[b]", "17a", "a b", "审核"])
     assert.equal(
-      workflowDefinitionSchema.safeParse(start.step(name, exec).build())
+      workflowDefinitionSchema.safeParse(start.step(name, component).build())
         .success,
       false,
       name,
@@ -520,9 +537,9 @@ test("Workflow schemas describe JSON without implicit changes or executable chec
 test("nested Workflow traversal preserves call sites, loop scopes and forward-only control", () => {
   const schema = z.number();
   const root = workflow({ inputSchema: schema, outputSchema: schema });
-  const exec = code({ fn: (n) => n });
+  const component = code({ fn: (n) => n });
   const child = root
-    .step("check", exec, {
+    .step("check", component, {
       route: { by: "reason", cases: { review_failed: "[END_WORKFLOW]" } },
     })
     .build();
@@ -556,31 +573,31 @@ test("nested Workflow traversal preserves call sites, loop scopes and forward-on
   assert.equal(formatStepPath(path, "static"), "docs.audit.check");
   assert.equal(workflowNodeAt(main.steps, path), child.steps[0]);
   const cycle = root.step("self", child).build();
-  cycle.steps[0].exec = cycle;
+  cycle.steps[0].component = cycle;
   assert.match(
     readDefinition({ cycle }, "cycle").issues[0].message,
     /Recursive/,
   );
-  const local = root.forEach("rows", (b) => b.step("rows", exec)).build();
+  const local = root.forEach("rows", (b) => b.step("rows", component)).build();
   assert.ok(readDefinition({ local }, "local").ok);
   for (const invalid of [
     root
-      .step("a", exec)
-      .forEach("docs", (b) => b.step("a", exec))
+      .step("a", component)
+      .forEach("docs", (b) => b.step("a", component))
       .build(),
     root
-      .forEach("docs", (b) => b.step("a", exec, { route: "done" }))
-      .step("done", exec)
+      .forEach("docs", (b) => b.step("a", component, { route: "done" }))
+      .step("done", component)
       .build(),
     root
-      .step("a", exec, { route: "inner" })
-      .forEach("docs", (b) => b.step("inner", exec))
+      .step("a", component, { route: "inner" })
+      .forEach("docs", (b) => b.step("inner", component))
       .build(),
     root
       .forEach("docs", (b) =>
         b.step(
           "child",
-          root.step("first", exec, { route: "[CONTINUE]" }).build(),
+          root.step("first", component, { route: "[CONTINUE]" }).build(),
         ),
       )
       .build(),
@@ -614,20 +631,15 @@ test("Skills use standard frontmatter metadata limits", () => {
 
 test("an entry selects its own schema, adapter and component without executing them", () => {
   const inputSchema = z.string().transform(() => assert.fail("parsed"));
-  const fromEntryInput = () => assert.fail("adapted");
+  const mapInput = () => assert.fail("adapted");
   const target = code({ fn: () => assert.fail("executed") });
-  for (const wrapped of [
-    entry({ inputSchema, fromEntryInput, exec: target }),
-  ]) {
+  for (const wrapped of [entry({ inputSchema, mapInput, component: target })]) {
     const namespace = { default: wrapped };
     const definition = readDefinition(namespace, "default");
-    assert.equal(definition.value, wrapped.exec);
+    assert.equal(definition.value, wrapped.component);
     assert.equal(definition.entry.inputSchema, inputSchema);
     assert.equal(readSchema(namespace, "default").value, inputSchema);
-    assert.equal(
-      readEntryTransform(namespace, "default").value,
-      fromEntryInput,
-    );
+    assert.equal(readEntryTransform(namespace, "default").value, mapInput);
   }
   const flow = workflow({
     inputSchema: loomInputSchema,
@@ -635,14 +647,18 @@ test("an entry selects its own schema, adapter and component without executing t
   })
     .step("hello", target)
     .build();
-  const main = entry({ exec: flow });
+  const main = entry({ component: flow });
   assert.equal(readSchema({ main }, "main").value, loomInputSchema);
   for (const invalid of [
-    entry({ exec: target, fromEntryInput: false }),
-    entry({ exec: target, inputSchema: false }),
-    entry({ inputSchema: loomInputSchema, exec: flow }),
-    entry({ fromEntryInput, exec: flow }),
-    entry({ toEntryOutput: fromEntryInput, exec: flow }),
+    entry({ exec: target }),
+    entry({ component: target, inputDescription: {} }),
+    entry({ component: target, fromEntryInput: mapInput }),
+    entry({ component: target, toEntryOutput: mapInput }),
+    entry({ component: target, mapInput: false }),
+    entry({ component: target, inputSchema: false }),
+    entry({ inputSchema: loomInputSchema, component: flow }),
+    entry({ mapInput, component: flow }),
+    entry({ mapOutput: mapInput, component: flow }),
     agent({ instructions: "Report", model: "unmanaged" }),
   ])
     assert.equal(readDefinition({ invalid }, "invalid").ok, false);

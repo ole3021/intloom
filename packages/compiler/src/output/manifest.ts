@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import {
   artifactIdentity,
+  artifactSchema,
   type CompiledEntry,
   type CompiledLoom,
   type LoomArtifact,
@@ -9,27 +10,27 @@ import {
   singleEntryId,
 } from "@intloom/loom-sdk/framework";
 import type { SourceAnalysis } from "../analyze-source.ts";
-import type { SourcePackage } from "../project/source.ts";
+import type { SourcePackage } from "../source/package.ts";
 
 export function createManifest(
-  project: SourcePackage,
+  sourcePackage: SourcePackage,
   inspected: SourceAnalysis,
   skills: CompiledLoom["skills"],
   resources: string[],
   files: LoomArtifact["files"],
 ): CompiledLoom {
-  const { agent } = project;
+  const { agent } = sourcePackage;
   const {
     entry: _entry,
     entries: _entries,
     output: _output,
     agent: _agent,
-    fromEntryInput: _fromEntryInput,
+    mapInput: _mapInput,
     migrations: _migrations,
     ...declaration
-  } = project.manifest;
+  } = sourcePackage.declaration;
   const entries: Record<string, CompiledEntry> = Object.create(null);
-  for (const [id, source] of Object.entries(project.entries)) {
+  for (const [id, source] of Object.entries(sourcePackage.entries)) {
     const {
       entry: { module, export: name },
       output,
@@ -38,14 +39,14 @@ export function createManifest(
     } = source;
     const info = inspected.entries[id];
     if (!info) throw new Error(`Missing inspection for '${id}'`);
-    const { inputSchema, fromEntryInput, entryKind, tools, definition } = info;
+    const { inputSchema, mapInput, entryKind, tools, definition } = info;
     entries[id] = {
       ...(label && { name: label }),
       ...(description !== undefined && { description }),
       entry: { module, export: name, kind: entryKind },
       output,
       ...(inputSchema && { inputSchema }),
-      ...(fromEntryInput && { fromEntryInput }),
+      ...(mapInput && { mapInput }),
       ...(tools && { tools }),
       definition,
     };
@@ -65,7 +66,10 @@ export function createManifest(
       ),
     ],
     resources,
-    package: { name: project.package.name, version: project.package.version },
+    package: {
+      name: sourcePackage.package.name,
+      version: sourcePackage.package.version,
+    },
     ...(agent
       ? {
           agent: {
@@ -75,9 +79,9 @@ export function createManifest(
           },
         }
       : {}),
-    ...(Object.keys(project.migrations).length && {
+    ...(Object.keys(sourcePackage.migrations).length && {
       migrations: Object.fromEntries(
-        Object.entries(project.migrations).map(
+        Object.entries(sourcePackage.migrations).map(
           ([version, { module, export: name }]) => [
             version,
             { module, export: name },
@@ -90,7 +94,10 @@ export function createManifest(
   const manifest = {
     ...shared,
     entries,
-    artifact: { formatVersion: 4 as const, files },
+    artifact: {
+      formatVersion: artifactSchema.shape.formatVersion.value,
+      files,
+    },
   };
   const buildId = createHash("sha256")
     .update(artifactIdentity(manifest))
@@ -101,13 +108,13 @@ export function createManifest(
   });
 }
 
-export function createPackage(project: SourcePackage) {
-  const module = project.manifest.entries
+export function createPackage(sourcePackage: SourcePackage) {
+  const module = sourcePackage.declaration.entries
     ? "./intloom-entries.js"
-    : project.entries[singleEntryId]?.entry.module;
+    : sourcePackage.entries[singleEntryId]?.entry.module;
   if (!module) throw new Error("Missing entry module");
   return {
-    ...project.package,
+    ...sourcePackage.package,
     loom: "./loom.json",
     exports: {
       ".": {

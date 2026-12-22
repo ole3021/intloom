@@ -1,11 +1,11 @@
-import type { ProviderInstance } from "@intloom/kernel/protocol";
+import type { ProviderConfig } from "@intloom/kernel/protocol";
 
 // The two clients preserve per-model edits when switching between a catalog
 // and an explicit list. A manual connection has no catalog to annotate.
 export function selectProviderModels(
-  config: ProviderInstance,
+  config: ProviderConfig,
   selection: ReadonlySet<string> | readonly string[] | "follow" | "manual",
-): ProviderInstance {
+): ProviderConfig {
   const { models, modelHints, ...connection } = config;
   const edits = models ?? modelHints ?? {};
   if (selection === "manual") return connection;

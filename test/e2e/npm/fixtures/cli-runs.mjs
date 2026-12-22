@@ -160,7 +160,7 @@ export async function verifyCliRuns({
     result: global.output.result,
     kind: "code",
     source: "npm-global",
-    exes: ["code"],
+    executions: ["code"],
   });
 
   const projectName = "@intloom-fixture/project-loom";
@@ -221,7 +221,7 @@ export async function verifyCliRuns({
     result: project.output.result,
     kind: "code",
     source: "npm-project",
-    exes: ["code"],
+    executions: ["code"],
   });
 
   const sdk = JSON.parse(
@@ -231,7 +231,7 @@ export async function verifyCliRuns({
     ),
   );
   const build = (project) => {
-    const result = spawnSync(cli, ["dev", "build", project], {
+    const result = spawnSync(cli, ["loom", "build", project], {
       cwd: tools,
       env,
       encoding: "utf8",
@@ -288,7 +288,7 @@ export async function verifyCliRuns({
     result: thinkingRun.output.result,
     kind: "agent",
     source: "local-build",
-    exes: ["agent"],
+    executions: ["agent"],
   });
   const controls = join(author, "cli-controls");
   mkdirSync(join(controls, "src"), { recursive: true });
@@ -390,7 +390,7 @@ export async function verifyCliRuns({
     result: answerOutcome,
     kind: "code",
     source: "local-build",
-    exes: ["code"],
+    executions: ["code"],
   });
 
   if (process.platform !== "win32") {
@@ -463,7 +463,7 @@ export async function verifyCliRuns({
         result,
         kind: "code",
         source: "local-build",
-        exes: ["code"],
+        executions: ["code"],
       });
     } finally {
       clearTimeout(timeout);
@@ -507,15 +507,15 @@ export async function verifyCliRuns({
       assert.equal(run.entryKind,item.kind);assert.equal(run.phase,"finished");assert.equal(run.loom.source,item.source);
       assert.deepEqual((await kernel.getRunState(run.runId)).state.status,result.status);assert.deepEqual(run.processes,[]);assert.deepEqual(run.cleanupFailures,[]);
       if(item.input)assert.deepEqual(run.input,item.input);
-      const {entries:exes}=await kernel.listExes({runId:result.runId});
-      assert.deepEqual(exes.map(exe=>exe.kind),item.exes);
-      for(const exe of exes){assert.ok(exe.completion);if(exe.kind==="agent")assert.equal(exe.completion.agent.usage.totalTokens,item.tokens ?? 15);}
+      const {entries:executions}=await kernel.listExecutions({runId:result.runId});
+      assert.deepEqual(executions.map(execution=>execution.kind),item.executions);
+      for(const execution of executions){assert.ok(execution.completion);if(execution.kind==="agent")assert.equal(execution.completion.agent.usage.totalTokens,item.tokens ?? 15);}
       if(item.steps)assert.deepEqual(Object.keys(run.workflow.steps),item.steps);
       const history=await kernel.listHistory(result.runId);assert.equal(history.at(-1).type,"finished");
       assert.deepEqual((await kernel.getHistoryEntry(history.at(-1).historyId)).data,run.result);
       for(const file of result.files)assert.match(await readFile(file.path,"utf8"),/Ada will confirm the rollout on Friday/);
     }}finally{await kernel.stop();}
-    console.log("Archived CLI Run, EXE, source binding, Step and file records passed.");`,
+    console.log("Archived CLI Run, Execution, source binding, Step and file records passed.");`,
   );
   const persisted = spawnSync(process.execPath, [readback, dataDir, expected], {
     cwd: runtime,

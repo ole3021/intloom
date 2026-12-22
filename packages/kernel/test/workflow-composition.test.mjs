@@ -76,7 +76,7 @@ test("nested questions restore only the collections belonging to each loop insta
       [["A", "skipped"], [], ["C", "D"]],
       JSON.stringify(result.execution),
     );
-    assert.deepEqual((await host.listExes({ runId })).entries, []);
+    assert.deepEqual((await host.listExecutions({ runId })).entries, []);
     assert.equal(
       (await host.listHistory(runId)).filter(
         (item) => item.boundary === "step.map" && item.status === "started",
@@ -144,7 +144,7 @@ test("a child exits nested loops locally; its null return survives a failed call
     assert.deepEqual(result.value, value, JSON.stringify(result.execution));
     assert.deepEqual((await next.getRunOutcome(runId)).outcome.value, value);
     assert.deepEqual(result.files, failure.files);
-    const { entries } = await next.listExes({ runId });
+    const { entries } = await next.listExecutions({ runId });
     assert.deepEqual(
       entries.map((e) => formatStepPath(e.stepPath)),
       ["nested.rows[0].columns[0].write", "finish"],
@@ -206,7 +206,7 @@ test("nested Agent tools and effort use a static path while executions retain th
   });
   const step = "documents.review.check";
   const choice = { mode: "service_default" };
-  const preview = await kernel.loadLoom({
+  const preview = await kernel.resolveLoom({
     directory,
     reasoningEffort: { steps: { [step]: choice } },
   });
@@ -234,7 +234,7 @@ test("nested Agent tools and effort use a static path while executions retain th
     snapshot: await kernel.getRunState(runId),
   }).snapshot;
   assert.deepEqual(
-    state.exes.map((e) => formatStepPath(e.stepPath)),
+    state.executions.map((e) => formatStepPath(e.stepPath)),
     ["documents[0].review.check", "documents[1].review.check"],
   );
   const receipts = (await kernel.listHistory(runId)).filter(
@@ -246,13 +246,13 @@ test("nested Agent tools and effort use a static path while executions retain th
   );
   assert.deepEqual(
     receipts.map((e) => e.stepPath),
-    state.exes.map((e) => e.stepPath),
+    state.executions.map((e) => e.stepPath),
   );
   await assertHistoryRebuild(kernel, runId);
 });
 
 test("Workflow contracts and JSON boundaries validate untyped definitions at runtime", async (t) => {
-  for (const [body, boundary, exes] of [
+  for (const [body, boundary, executions] of [
     ['.map("empty",()=>undefined)', "step.map", 0],
     ['.step("empty",sdk.code({fn(){}}))', "raw-output.json", 1],
     ['.step("empty",sdk.code({async fn(){}}))', "raw-output.json", 1],
@@ -284,7 +284,10 @@ test("Workflow contracts and JSON boundaries validate untyped definitions at run
       "validation",
       JSON.stringify(result.execution),
     );
-    assert.equal((await kernel.listExes({ runId })).entries.length, exes);
+    assert.equal(
+      (await kernel.listExecutions({ runId })).entries.length,
+      executions,
+    );
     const failed = (await kernel.listHistory(runId)).find(
       (e) => e.type === "boundary" && e.status === "failed",
     );

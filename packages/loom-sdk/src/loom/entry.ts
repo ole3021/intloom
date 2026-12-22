@@ -13,7 +13,7 @@ import type {
   ValidExec,
 } from "../exec/types.ts";
 import type { EffectiveOutput } from "../exec/workflow/connections.ts";
-import type { InputDescription } from "./display.ts";
+import type { InputHints } from "./display.ts";
 import type { WorkflowDefinition } from "../exec/workflow/definition.ts";
 import type { JsonData, JsonResult } from "../json.ts";
 import type { LoomInput } from "./input.ts";
@@ -77,9 +77,7 @@ type CheckedWrapper<E, S, A> = E extends WorkflowDefinition
     ? CheckedComponent<E, z.output<S>, A, false>
     : CheckedComponent<E, PublicInput<E, S>, A, true>;
 
-type Adapter<Options> = Options extends { fromEntryInput: infer A }
-  ? A
-  : undefined;
+type Adapter<Options> = Options extends { mapInput: infer A } ? A : undefined;
 type InputSchema<Options> = Options extends {
   inputSchema: infer S extends z.ZodType;
 }
@@ -111,21 +109,17 @@ export function entry<
   options: Options &
     OnlyKeys<
       Options,
-      | "exec"
-      | "inputSchema"
-      | "inputDescription"
-      | "fromEntryInput"
-      | "toEntryOutput"
+      "component" | "inputSchema" | "inputHints" | "mapInput" | "mapOutput"
     > & {
-      readonly exec: E &
+      readonly component: E &
         KnownSchemas<E, "outputSchema"> &
         ([E] extends [Exec] ? ValidExec<E> : unknown) &
         AgentFields<E, Adapted<Options>>;
       readonly inputSchema?: E extends WorkflowDefinition ? never : S;
-      readonly inputDescription?: NoInfer<InputDescription<PublicSchema<E, S>>>;
-      readonly toEntryOutput?: OutputMapper<E, S, Result> &
+      readonly inputHints?: NoInfer<InputHints<PublicSchema<E, S>>>;
+      readonly mapOutput?: OutputMapper<E, S, Result> &
         ([NoInfer<Result>] extends [JsonResult<Result>] ? unknown : never);
-      readonly fromEntryInput?: [E] extends [Exec]
+      readonly mapInput?: [E] extends [Exec]
         ? (
             this: void,
             input: PublicInput<E, S>,
@@ -133,17 +127,17 @@ export function entry<
         : never;
     } & ([E] extends [CheckedWrapper<E, S, undefined>]
       ? unknown
-      : { fromEntryInput: unknown }),
+      : { mapInput: unknown }),
 ): Options & { readonly kind: "entry" } {
   return { ...options, kind: "entry" };
 }
 
 export type CheckedEntry<E, Input = never, A = undefined> = E extends {
   kind: "entry";
-  exec: infer Target;
+  component: infer Target;
 }
   ? [Target] extends [CheckedWrapper<Target, InputSchema<E>, Adapter<E>>]
-    ? E extends { toEntryOutput: unknown }
+    ? E extends { mapOutput: unknown }
       ? [Target] extends [EntryCode | EntryAgent]
         ? E
         : never

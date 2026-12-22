@@ -1,7 +1,7 @@
-import type { FileTools } from "../tools/fs.ts";
-import type { UserTools } from "../tools/user.ts";
-import type { ProcessTools } from "../tools/process.ts";
-import type { StorageTools } from "../tools/storage.ts";
+import type { FileApi } from "../tools/fs.ts";
+import type { UserApi } from "../tools/user.ts";
+import type { ProcessApi } from "../tools/process.ts";
+import type { StorageApi } from "../tools/storage.ts";
 import type { StepPath } from "./workflow/graph.ts";
 
 export interface ExecutionInfo {
@@ -17,7 +17,7 @@ export interface ExecutionInfo {
 
 export type AgentContext = ExecutionInfo & { readonly prompt: string };
 
-export interface ExecutionRuntimeInfo {
+export interface RuntimeInfo {
   readonly locale: string;
   readonly timeZone: string;
   readonly platform: string;
@@ -35,18 +35,18 @@ export interface LoomInfo {
   readonly loomProtocol: string;
 }
 
-export interface CodeTools {
+export interface CodeApi {
   readonly signal: AbortSignal;
-  readonly fs: FileTools;
-  readonly process: ProcessTools;
-  readonly user: UserTools;
-  readonly storage: StorageTools;
+  readonly fs: FileApi;
+  readonly process: ProcessApi;
+  readonly user: UserApi;
+  readonly storage: StorageApi;
 }
 
 export type CodeContext = ExecutionInfo &
-  CodeTools & {
-    readonly exeId: string;
+  CodeApi & {
+    readonly executionId: string;
     readonly kernel: KernelInfo;
     readonly loom: LoomInfo;
-    readonly runtime: ExecutionRuntimeInfo;
+    readonly runtime: RuntimeInfo;
   };

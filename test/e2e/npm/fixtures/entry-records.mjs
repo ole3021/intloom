@@ -8,30 +8,32 @@ export async function assertEntryRecords(kernel, kind, result) {
   assert.equal(run.workflow, undefined);
   assert.deepEqual(run.result, result);
 
-  const exeRecord = await kernel.getExe(run.entryExeId);
-  assert.equal(exeRecord.kind, kind);
-  assert.equal(exeRecord.runId, runId);
-  assert.equal(exeRecord.parentId, undefined);
-  assert.deepEqual((await kernel.listExes({ runId })).entries, [exeRecord]);
-  assert.deepEqual(exeRecord.completion.result, result.execution);
+  const executionRecord = await kernel.getExecution(run.entryExecutionId);
+  assert.equal(executionRecord.kind, kind);
+  assert.equal(executionRecord.runId, runId);
+  assert.equal(executionRecord.parentId, undefined);
+  assert.deepEqual((await kernel.listExecutions({ runId })).entries, [
+    executionRecord,
+  ]);
+  assert.deepEqual(executionRecord.completion.result, result.execution);
   const { outcome } = await kernel.getRunOutcome(runId);
-  assert.deepEqual(exeRecord.completion.value, outcome.value);
+  assert.deepEqual(executionRecord.completion.value, outcome.value);
 
   const events = await kernel.listHistory(runId);
   assert.equal(events[0].type, "created");
   const { data: created } = await kernel.getHistoryEntry(events[0].historyId);
   assert.equal(created.phase, "preparing");
-  assert.equal(created.entryExeId, undefined);
+  assert.equal(created.entryExecutionId, undefined);
   assert.deepEqual(
     events.filter(({ type }) => type === "phase").map(({ phase }) => phase),
     ["running", "finalizing"],
   );
   assert.deepEqual(
     events
-      .filter(({ type }) => type === "exe")
-      .map(({ exeId, action }) => ({ exeId, action })),
+      .filter(({ type }) => type === "execution")
+      .map(({ executionId, action }) => ({ executionId, action })),
     ["created", "completed"].map((action) => ({
-      exeId: exeRecord.exeId,
+      executionId: executionRecord.executionId,
       action,
     })),
   );
@@ -41,5 +43,5 @@ export async function assertEntryRecords(kernel, kind, result) {
     (await kernel.getHistoryEntry(events.at(-1).historyId)).data,
     result,
   );
-  return exeRecord;
+  return executionRecord;
 }

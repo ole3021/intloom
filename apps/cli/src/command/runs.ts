@@ -237,7 +237,7 @@ const history = buildCommand({
     customUsage: [
       "<RUN_ID> [--failures] [--json]",
       "<RUN_ID> --entry HISTORY_ID",
-      "<RUN_ID> --exe EXE_ID",
+      "<RUN_ID> --execution EXECUTION_ID",
     ],
     fullDescription: m.historyOverview,
   },
@@ -249,18 +249,18 @@ const history = buildCommand({
         ...option("HISTORY_ID", m.entry),
         parse: positiveInteger,
       },
-      exe: option("EXE_ID", m.execution, id),
+      execution: option("EXECUTION_ID", m.execution, id),
     },
     positional: oneRun,
   },
   func(
     this: CommandContext,
-    flags: Common & { failures: boolean; entry?: number; exe?: string },
+    flags: Common & { failures: boolean; entry?: number; execution?: string },
     runId: string,
   ) {
     return perform(this.process, "history", flags, async (signal) => {
-      const { failures, entry, exe } = flags;
-      if ([failures, entry, exe].filter(Boolean).length > 1)
+      const { failures, entry, execution } = flags;
+      if ([failures, entry, execution].filter(Boolean).length > 1)
         throw new UsageError((t) => t.historyConflict);
       const client = await clientFor(flags, signal, "read");
       const read = entry
@@ -269,8 +269,12 @@ const history = buildCommand({
             { runId, historyId: entry },
             signal,
           )
-        : exe
-          ? await client.call("historyDetail", { runId, exeId: exe }, signal)
+        : execution
+          ? await client.call(
+              "historyDetail",
+              { runId, executionId: execution },
+              signal,
+            )
           : await (await import("@intloom/kernel/client")).readRunHistory(
               client,
               runId,
@@ -282,7 +286,7 @@ const history = buildCommand({
           "history",
           read,
           () =>
-            `${entry ? m.noEntry : exe ? m.noExecution : m.runNotFound}  ${entry ?? exe ?? runId}`,
+            `${entry ? m.noEntry : execution ? m.noExecution : m.runNotFound}  ${entry ?? execution ?? runId}`,
           1,
         );
       const value =

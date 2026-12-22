@@ -37,7 +37,7 @@ test("initializing an existing repository preserves its metadata, dependencies a
   await mkdir(join(dir, ".git"));
   for (const [name, data] of Object.entries(original))
     await writeFile(join(dir, name), data);
-  const result = await initLoom(dir, undefined, "0.8.0", true);
+  const result = await initLoom(dir, undefined, "0.8.0", "project");
   assert.deepEqual(result, { name: "@example/notes", sdk: "^0.8.0" });
   assert.match(
     await readFile(join(dir, "loom.yaml"), "utf8"),

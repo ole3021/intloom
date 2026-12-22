@@ -121,7 +121,7 @@ test("Responses commentary is not part of the structured Agent result", {
       assert.equal(result.execution.status, "failed");
       assert.match(result.execution.error.message, /complete final response/);
     } else assert.equal(result.execution.status, "succeeded");
-    const { entries } = await kernel.listExes({ runId });
+    const { entries } = await kernel.listExecutions({ runId });
     assert.equal(entries.length, 1);
     assert.equal(entries[0].completion.agent.usage.reasoningTokens, total);
     assert.equal(entries[0].completion.agent.metrics.requests, 2);

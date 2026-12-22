@@ -174,43 +174,43 @@ try {
     assert.deepEqual(await check("./example"),{passed:true});
     const result = await build("./example");
     assert.ok(result.built, JSON.stringify(result));
-    assert.equal(result.loomJson.entries.main.entry.kind,"code");
-    assert.equal(result.loomJson.artifact.formatVersion,4);
-    assert.equal(result.loomJson.entries.main.definition.input.kind,"default");
+    assert.equal(result.manifest.entries.main.entry.kind,"code");
+    assert.equal(result.manifest.artifact.formatVersion,5);
+    assert.equal(result.manifest.entries.main.definition.input.kind,"default");
     const definition = await import("./example/dist/main.js");
     assert.equal(readDefinition(definition,"default").kind,"code");
     const named = await build("./notes");
     assert.ok(named.built, JSON.stringify(named));
-    assert.equal(named.loomJson.artifact.formatVersion,4);
+    assert.equal(named.manifest.artifact.formatVersion,5);
     const preview = await inspect("./batch");
     assert.ok(preview.passed, JSON.stringify(preview));
     const batch = await build("./batch");
     assert.ok(batch.built, JSON.stringify(batch));
-    assert.deepEqual(preview.loomJson.entries, batch.loomJson.entries);
-    assert.equal(preview.loomJson.entries.batch.definition.result.schema.items.type, "integer");
+    assert.deepEqual(preview.manifest.entries, batch.manifest.entries);
+    assert.equal(preview.manifest.entries.batch.definition.result.schema.items.type, "integer");
     const kernel = await startServer({
       dataDir:"./data", modelOverrides: {reasoning:{id:"fixture/model"}}
     });
     try {
-      const {loom} = await kernel.loadLoom({directory:result.outputDir});
-      assert.equal(loom.buildId,result.loomJson.artifact.buildId);
+      const {loom} = await kernel.resolveLoom({directory:result.outputDir});
+      assert.equal(loom.buildId,result.manifest.artifact.buildId);
       assert.match(loom.installationId,/^[a-f0-9]{64}$/);
       const {runId} = await kernel.startRun({loom,input:{prompt:"Ada"}});
       assert.equal((await kernel.waitRun(runId)).execution.status,"succeeded");
       const read = await kernel.getRunOutcome(runId);
       assert.equal(read.outcome.value,"Hello Ada");
-      assert.equal((await kernel.listExes({runId})).entries.length,1);
-      const loaded = await kernel.loadLoom({directory:batch.outputDir});
+      assert.equal((await kernel.listExecutions({runId})).entries.length,1);
+      const loaded = await kernel.resolveLoom({directory:batch.outputDir});
       const rows = await kernel.startRun({loom:loaded.loom, entryId:"batch", input:["red", "blue sky"]});
       const counted = await kernel.waitRun(rows.runId);
       assert.deepEqual(counted.value, [1,2], JSON.stringify(counted));
-      const {entries} = await kernel.listExes({runId:rows.runId});
+      const {entries} = await kernel.listExecutions({runId:rows.runId});
       assert.deepEqual(entries.map(e=>formatStepPath(e.stepPath)), ["rows[0].measure.count","rows[1].measure.count"]);
       const projectDir = "./playground";
       await kernel.project({action:"init", projectDir});
       const added = await kernel.project({action:"add", projectDir, directory:named.outputDir});
       assert.equal(added.loom.source, "project-file");
-      const info = await kernel.loadLoom({projectDir, name:added.loom.name});
+      const info = await kernel.resolveLoom({projectDir, name:added.loom.name});
       assert.deepEqual(info.entries.map(e=>e.entryId), ["read","save","query","approve"]);
       assert.equal(info.entryId, undefined);
       const save = await kernel.startRun({loom:info.loom, entryId:"save", input:{note:"Tea"}});
@@ -230,7 +230,7 @@ try {
       assert.equal(notes.entries.length,1);
       const saved=await application.call("result",{runId:notes.entries[0].runId});
       assert.equal(saved.outcome.entryId,"save");
-      assert.equal(saved.outcome.buildId,named.loomJson.artifact.buildId);
+      assert.equal(saved.outcome.buildId,named.manifest.artifact.buildId);
     } finally {
       await application.close();
     }
@@ -284,7 +284,7 @@ try {
   assert.ifError(help.error);
   assert.equal(help.status, 2, help.stderr);
   assert.equal(help.stdout, "");
-  assert.match(help.stderr, /IntLoom CLI requires Node\.js 26\.4\.0 or later/);
+  assert.match(help.stderr, /Intloom CLI requires Node\.js 26\.4\.0 or later/);
   console.log(
     process.version,
     "verified the unpacked CLI reports its Node.js requirement",

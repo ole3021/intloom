@@ -45,11 +45,7 @@ function Description({ loaded }: { loaded: Loaded }) {
         {loaded.description ?? loaded.loom.name}
       </text>
       <text fg={color.muted} wrapMode="char">
-        {loaded.loom.name +
-          "  ·  " +
-          loaded.loom.source +
-          "\n" +
-          loaded.loom.directory}
+        {`${loaded.usage === "project" ? t.projectOnly : t.standalone}\n${t.binding}  ${loaded.loom.name}@${loaded.loom.version}  ·  ${loaded.loom.source}\n${loaded.loom.directory}`}
       </text>
       {loaded.loom.buildId && (
         <text
@@ -62,7 +58,7 @@ function Description({ loaded }: { loaded: Loaded }) {
           fg={loaded.store.status === "ready" ? color.muted : color.pending}
           wrapMode="char"
         >
-          {`Store  ${t.packages.status[loaded.store.status]}  ${loaded.store.applied.join(" → ")}`}
+          {`${t.store}  ${t.packages.status[loaded.store.status]}  ${loaded.store.applied.join(" → ")}`}
         </text>
       )}
       <text fg={color.ink} wrapMode="char">
@@ -109,14 +105,17 @@ function Description({ loaded }: { loaded: Loaded }) {
           {`${t.permissions}  ${JSON.stringify(loaded.permissions)}`}
         </text>
       )}
-      {loaded.requiredModels.length > 0 && (
-        <Line>{`${t.models}   ${loaded.requiredModels.join(", ")}`}</Line>
+      {loaded.requiredPurposes.length > 0 && (
+        <text
+          fg={color.ink}
+          wrapMode="char"
+        >{`${t.requiredPurposes}   ${loaded.requiredPurposes.join(", ")}`}</text>
       )}
-      {loaded.missingModels.length > 0 && (
+      {loaded.missingPurposes.length > 0 && (
         <text fg={color.pending} wrapMode="char">
-          {t.missingModels +
+          {t.missingPurposes +
             "  " +
-            loaded.missingModels.join(", ") +
+            loaded.missingPurposes.join(", ") +
             "\n" +
             t.modelsKey}
         </text>
@@ -176,7 +175,7 @@ export function Explorer({
   const page = Math.max(1, Math.floor((height - 8) / 3));
   const offset = slot(index, matches.length, page);
   function load(name: string) {
-    return api.loadLoom({ name, ...(projectDir && { projectDir }) });
+    return api.resolveLoom({ name, ...(projectDir && { projectDir }) });
   }
   const preview = useRead(
     item?.packageName ?? "",
@@ -199,7 +198,7 @@ export function Explorer({
     ...(upgradeName ? [t.packages.upgradeKey] : []),
   ];
   const modelKey = loaded
-    ? !!loaded.requiredModels.length
+    ? !!loaded.requiredPurposes.length
     : item?.status === "available";
   async function launch() {
     if (lock.current) return;

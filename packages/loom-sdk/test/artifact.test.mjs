@@ -9,7 +9,7 @@ import {
   compiledDefinitionSchema,
   describeDefinition,
   readDefinition,
-  projectInputSchema,
+  toJsonSchema,
 } from "../dist/framework.js";
 
 test("input projection preserves recursive fields and descriptions without evaluating defaults", () => {
@@ -23,7 +23,7 @@ test("input projection preserves recursive fields and descriptions without evalu
       },
     })
     .describe("Tree");
-  const shape = projectInputSchema(node);
+  const shape = toJsonSchema(node);
   assert.equal(shape.description, "Tree");
   assert.equal(shape.properties.text.description, "Node text");
   assert.equal(shape.properties.text.minLength, 2);
@@ -31,12 +31,12 @@ test("input projection preserves recursive fields and descriptions without evalu
   assert.equal(calls, 0);
   assert.deepEqual(node.parse({}), { text: "default-1" });
   for (const schema of [z.json(), z.string().pipe(z.json())])
-    assert.throws(() => projectInputSchema(schema), /Lazy/);
+    assert.throws(() => toJsonSchema(schema), /Lazy/);
   for (const schema of [
     z.json(),
     z.lazy(() => z.object({ value: z.string().default(factory) })),
   ]) {
-    const result = projectInputSchema(schema, "draft-07", {
+    const result = toJsonSchema(schema, "draft-07", {
       resolveLazy: true,
     });
     assert.doesNotMatch(JSON.stringify(result), /default-/);
@@ -47,17 +47,17 @@ test("input projection preserves recursive fields and descriptions without evalu
 test("an untyped Workflow cannot override its terminal result", () => {
   const item = {
     kind: "entry",
-    exec: {
+    component: {
       kind: "workflow",
       inputSchema: z.strictObject({}),
       outputSchema: z.null(),
-      steps: [{ name: "run", exec: { kind: "code", fn() {} } }],
+      steps: [{ name: "run", component: { kind: "code", fn() {} } }],
     },
-    toEntryOutput() {},
+    mapOutput() {},
   };
   const result = readDefinition({ item }, "item");
   assert.equal(result.ok, false);
-  assert.deepEqual(result.issues[0].path, ["item", "toEntryOutput"]);
+  assert.deepEqual(result.issues[0].path, ["item", "mapOutput"]);
 });
 
 test("static projection covers all branches without running author logic", () => {
@@ -95,15 +95,18 @@ test("static projection covers all branches without running author logic", () =>
         steps: [
           {
             name: "draft",
-            exec: agent,
+            component: agent,
             route: {
               select: unexpected,
               cases: { accept: "save", revise: "review" },
             },
           },
-          { name: "review", exec: agent },
-          { name: "revise", exec: { kind: "agent", instructions: "Revise" } },
-          { name: "save", exec: { kind: "code", fn: unexpected } },
+          { name: "review", component: agent },
+          {
+            name: "revise",
+            component: { kind: "agent", instructions: "Revise" },
+          },
+          { name: "save", component: { kind: "code", fn: unexpected } },
         ],
       },
     },
@@ -114,7 +117,7 @@ test("static projection covers all branches without running author logic", () =>
   assert.equal(calls, 0);
   assert.equal(definition.input.kind, "custom");
   assert.equal(definition.input.schema.properties.query.type, "string");
-  assert.deepEqual(definition.requiredModels, ["reasoning", "default"]);
+  assert.deepEqual(definition.requiredPurposes, ["reasoning", "default"]);
   const steps = [
     {
       name: "draft",
@@ -148,7 +151,7 @@ test("static projection covers all branches without running author logic", () =>
 test("the document requires a versioned artifact and a canonical package inventory", () => {
   const sha256 = "a".repeat(64);
   const artifact = {
-    formatVersion: 4,
+    formatVersion: 5,
     buildId: sha256,
     files: [
       { path: "main.js", sha256 },
@@ -162,7 +165,7 @@ test("the document requires a versioned artifact and a canonical package invento
     entries: {
       main: {
         entry: { module: "main.js", export: "default", kind: "code" },
-        definition: { input: { kind: "default" }, requiredModels: [] },
+        definition: { input: { kind: "default" }, requiredPurposes: [] },
       },
     },
   };
@@ -181,7 +184,7 @@ test("the document requires a versioned artifact and a canonical package invento
     artifactIdentity({ ...parsed, requireWorkDir: true }),
   );
   assert.equal(
-    artifactSchema.safeParse({ ...artifact, formatVersion: 3 }).success,
+    artifactSchema.safeParse({ ...artifact, formatVersion: 4 }).success,
     false,
   );
   for (const loomProtocol of ["0.6", "0.7", "0.8.0", undefined])
@@ -219,7 +222,7 @@ test("an Agent selects a purpose independently of the provider and effort", () =
   for (const modelPurpose of ["default", "reasoning", "coding"]) {
     const selected = read({ modelPurpose });
     assert.equal(selected.ok, true);
-    assert.deepEqual(describeDefinition(selected).definition.requiredModels, [
+    assert.deepEqual(describeDefinition(selected).definition.requiredPurposes, [
       modelPurpose,
     ]);
   }
@@ -258,8 +261,8 @@ test("a Step overrides the suggestion for one use of a shared Agent", () => {
           inputSchema: z.string(),
           outputSchema: z.string(),
           steps: [
-            { name: "review", exec: reviewer },
-            { name: "recheck", exec: reviewer, ...options },
+            { name: "review", component: reviewer },
+            { name: "recheck", component: reviewer, ...options },
           ],
         },
       },
@@ -268,7 +271,7 @@ test("a Step overrides the suggestion for one use of a shared Agent", () => {
   const workflow = read({ modelOptions: { reasoningEffort: "high" } });
   assert.ok(workflow.ok);
   const { definition } = describeDefinition(workflow);
-  assert.deepEqual(definition.requiredModels, ["reasoning"]);
+  assert.deepEqual(definition.requiredPurposes, ["reasoning"]);
   assert.deepEqual(definition.steps, [
     { name: "review", kind: "agent", agent },
     {
@@ -282,7 +285,7 @@ test("a Step overrides the suggestion for one use of a shared Agent", () => {
   ]);
   assert.deepEqual(reviewer.modelOptions, { reasoningEffort: "medium" });
   const code = read({
-    exec: { kind: "code", fn() {} },
+    component: { kind: "code", fn() {} },
     modelOptions: { reasoningEffort: "low" },
   });
   assert.deepEqual(code.issues[0].path, ["main", "steps", 1, "modelOptions"]);
@@ -295,7 +298,7 @@ test("a Step overrides the suggestion for one use of a shared Agent", () => {
     "reasoningEffort",
   ]);
   for (const invalid of [
-    { requiredModels: ["default"] },
+    { requiredPurposes: ["default"] },
     { steps: [definition.steps[0], { name: "recheck", kind: "agent" }] },
     { steps: [{ name: "save", kind: "code", agent }] },
     { entryAgent: agent },

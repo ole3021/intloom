@@ -29,15 +29,14 @@ export function Context({
     const row = state.usage[name];
     if (row)
       usage.push(
-        `${t.tokens[name]}  ${row.known}  (${row.reportedBy}/${state.agentExes})`,
+        `${t.tokens[name]}  ${row.known}  (${row.reportedBy}/${state.agentExecutionCount})`,
       );
   }
   const workflow = state.workflow;
   const description = [
     state.runId,
-    `${state.loom.name}@${state.loom.version}`,
+    `${t.binding}  ${state.loom.name}@${state.loom.version}  ·  ${state.loom.source}`,
     state.entryId,
-    state.loom.source,
     state.loom.directory,
     state.loom.buildId && `${t.buildId}  ${state.loom.buildId}`,
     project(state),
@@ -60,7 +59,9 @@ export function Context({
         .filter(Boolean)
         .join("  "),
     state.interruption?.reason,
-    state.exes.length ? `${t.executions}  ${state.exes.length}` : "",
+    state.executions.length
+      ? `${t.executions}  ${state.executions.length}`
+      : "",
   ]
     .filter((value) => value !== undefined)
     .join("\n");
@@ -189,7 +190,9 @@ export function RecordDetail({
   return (
     <scrollbox focused flexGrow={1} minHeight={0} scrollX={false}>
       <Line fg={color.focus}>
-        {input.exeId ? t.execution : `${t.history}  #${input.historyId}`}
+        {input.executionId
+          ? t.executionDetail
+          : `${t.history}  #${input.historyId}`}
       </Line>
       {facts && (
         <text fg={color.ink} wrapMode="char" marginBottom={1}>

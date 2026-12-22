@@ -14,8 +14,8 @@ import { toolNameSchema } from "../tools/definition.ts";
 import {
   entryIdSchema,
   exportNameSchema,
-  loomManifestSchema,
-} from "./manifest.ts";
+  loomDeclarationSchema,
+} from "./declaration.ts";
 import { relativePathSchema } from "./output.ts";
 import { packageIdentitySchema, packageVersionSchema } from "./package.ts";
 import { gt } from "semver";
@@ -85,7 +85,7 @@ export const compiledInputSchema = z.strictObject({
   display: inputDisplaySchema.optional(),
 });
 export const artifactSchema = z.strictObject({
-  formatVersion: z.literal(4),
+  formatVersion: z.literal(5),
   buildId: digest,
   files: z
     .array(artifactFileSchema)
@@ -160,40 +160,42 @@ const compiledStepSchema: z.ZodType<CompiledStep> = z.discriminatedUnion(
 export const compiledDefinitionSchema = z
   .strictObject({
     input: compiledInputSchema,
-    toEntryOutput: z.literal(true).optional(),
-    requiredModels: z.array(recordedPurposeSchema),
+    mapOutput: z.literal(true).optional(),
+    requiredPurposes: z.array(recordedPurposeSchema),
     entryAgent: compiledAgentSchema.optional(),
     result: contract.optional(),
     steps: children.steps.optional(),
   })
-  .superRefine(({ steps, input, result, toEntryOutput }, ctx) => {
+  .superRefine(({ steps, input, result, mapOutput }, ctx) => {
     if (steps) checkWorkflowGraph(steps, ctx);
-    if (!!steps !== !!result || (steps && (!input.schema || toEntryOutput)))
+    if (!!steps !== !!result || (steps && (!input.schema || mapOutput)))
       ctx.addIssue({
         code: "custom",
         message: "A Workflow requires its own input and result schemas",
       });
   })
-  .refine(({ entryAgent, steps, requiredModels }) => {
+  .refine(({ entryAgent, steps, requiredPurposes }) => {
     if (entryAgent)
       return (
         !steps &&
         entryAgent.suggestion?.source !== "step" &&
-        requiredModels.length === 1 &&
-        requiredModels[0] === entryAgent.modelPurpose
+        requiredPurposes.length === 1 &&
+        requiredPurposes[0] === entryAgent.modelPurpose
       );
-    if (!steps) return !requiredModels.length;
+    if (!steps) return !requiredPurposes.length;
     const purposes = new Set<RecordedModelPurpose>();
     for (const { node } of walkWorkflow(steps)) {
       if (node.kind === "agent") purposes.add(node.agent.modelPurpose);
     }
     return (
-      requiredModels.length === purposes.size &&
-      [...purposes].every((purpose, index) => requiredModels[index] === purpose)
+      requiredPurposes.length === purposes.size &&
+      [...purposes].every(
+        (purpose, index) => requiredPurposes[index] === purpose,
+      )
     );
   }, "Agent metadata must match the entry, steps and required model purposes");
 
-const shared = loomManifestSchema.shape;
+const shared = loomDeclarationSchema.shape;
 export const unsealedLoomSchema = z.strictObject({
   loomProtocol: shared.loomProtocol,
   name: shared.name,
@@ -220,7 +222,7 @@ export const unsealedLoomSchema = z.strictObject({
   inputSchema: compiledExportSchema
     .extend({ property: z.literal("inputSchema").optional() })
     .optional(),
-  fromEntryInput: compiledExportSchema.optional(),
+  mapInput: compiledExportSchema.optional(),
   migrations: z.record(packageVersionSchema, compiledExportSchema).optional(),
   tools: compiledToolsSchema.optional(),
   skills: z
@@ -241,13 +243,13 @@ const compiledEntrySchema = unsealedLoomSchema
     output: true,
     tools: true,
     inputSchema: true,
-    fromEntryInput: true,
+    mapInput: true,
   })
   .extend({
     name: shared.name.optional(),
     definition: compiledDefinitionSchema,
   })
-  .refine(({ entry, inputSchema, output, definition, fromEntryInput }) => {
+  .refine(({ entry, inputSchema, output, definition, mapInput }) => {
     const { entryAgent, steps, input } = definition;
     return (
       (steps
@@ -257,7 +259,7 @@ const compiledEntrySchema = unsealedLoomSchema
       (entry.kind === "agent") === !!entryAgent &&
       (entry.kind === "workflow") === !!steps &&
       (entry.kind === "code" || !Object.keys(output).length) &&
-      (!steps || !fromEntryInput)
+      (!steps || !mapInput)
     );
   }, "Entry metadata must match the selected component");
 export type CompiledEntry = z.infer<typeof compiledEntrySchema>;
@@ -266,7 +268,7 @@ export const compiledLoomSchema = unsealedLoomSchema
   .omit({
     entry: true,
     inputSchema: true,
-    fromEntryInput: true,
+    mapInput: true,
     tools: true,
     output: true,
   })

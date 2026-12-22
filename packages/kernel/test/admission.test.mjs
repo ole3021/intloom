@@ -31,7 +31,7 @@ test("a shared directory notice and acceptance roll back together", async (t) =>
   });
   const { runId } = await start();
   await kernel.waitRun(runId);
-  const { loom } = await kernel.loadLoom({
+  const { loom } = await kernel.resolveLoom({
     directory: await prepared(root, "2.0.0", "@fixture/other"),
   });
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
@@ -55,7 +55,7 @@ test("the client rejects lossy JSON values before HTTP serialization", async (t)
   const { dataDir, root } = await fixture(t);
   const client = await acquireKernel({ dataDir });
   try {
-    const { loom } = await client.call("loadLoom", {
+    const { loom } = await client.call("resolveLoom", {
       directory: await prepared(root),
     });
     for (const value of [NaN, Infinity, undefined, new Date(), 1n]) {
@@ -82,7 +82,7 @@ test("one durable receipt per request, including concurrent retries and restart"
   const requestId = randomUUID();
   let client = await acquireKernel({ dataDir });
   try {
-    const { loom } = await client.call("loadLoom", {
+    const { loom } = await client.call("resolveLoom", {
       directory: await prepared(root),
     });
     const submit = () =>

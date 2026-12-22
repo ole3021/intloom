@@ -31,11 +31,11 @@ test("entry failure cancels an abandoned question and preserves the original cau
     message: "primary failure",
   });
   const run = await kernel.getRun(runId);
-  const entry = await kernel.getExe(run.entryExeId);
+  const entry = await kernel.getExecution(run.entryExecutionId);
   assert.equal(entry.metadata.runtime.nodeVersion, process.versions.node);
   assert.deepEqual(run.processes, []);
   assert.ok(
-    (await kernel.listExes({ runId })).entries.every(
+    (await kernel.listExecutions({ runId })).entries.every(
       (record) => record.completion,
     ),
   );
@@ -57,7 +57,7 @@ test("cooperative cancellation preserves finally and forced cancellation stops b
   for (const prompt of ["cooperate", "block"]) {
     const { runId } = await start({ prompt });
     await interaction(kernel, runId);
-    const [before] = (await kernel.listExes({ runId })).entries;
+    const [before] = (await kernel.listExecutions({ runId })).entries;
     assert.ok(before.metadata);
     const started = Date.now();
     await kernel.cancelRun(runId, "user stop");
@@ -74,7 +74,7 @@ test("cooperative cancellation preserves finally and forced cancellation stops b
       reason: "cancelled",
     });
     const run = await kernel.getRun(runId);
-    const entry = await kernel.getExe(run.entryExeId);
+    const entry = await kernel.getExecution(run.entryExecutionId);
     assert.equal(run.questions[0].status, "cancelled");
     assert.equal(entry.completion.result.status, "cancelled");
     assert.deepEqual(entry.metadata, before.metadata);
@@ -183,7 +183,7 @@ test("stopping the server cancels an execution that is waiting in module initial
     throw new Error("Inspection did not initialize");
   })();
   await seal(directory);
-  const { loom } = await kernel.loadLoom({ directory });
+  const { loom } = await kernel.resolveLoom({ directory });
   const { runId } = await kernel.startRun({ loom, input: {} });
   const pid = await initialized;
   inspectionPid = pid;
@@ -224,7 +224,7 @@ test("execution crashes preserve failed conclusion and still inspect available o
   assert.match(result.execution.error.message, /17/);
   assert.equal(result.outputs.status, "ready");
   assert.deepEqual(result.outputs.current, {});
-  const [entry] = (await kernel.listExes({ runId })).entries;
+  const [entry] = (await kernel.listExecutions({ runId })).entries;
   assert.equal(entry.metadata.runtime.nodeVersion, process.versions.node);
   assert.equal(entry.completion.result.status, "failed");
 });
@@ -259,7 +259,7 @@ test("host crash preserves the last phase and requires explicit stopped-process 
     assert.equal(run.phase, "running");
     assert.equal(run.interruption.phase, "running");
     assert.equal(run.result, undefined);
-    const entry = await reopened.getExe(run.entryExeId);
+    const entry = await reopened.getExecution(run.entryExecutionId);
     assert.ok(entry.metadata);
     assert.equal(entry.completion, undefined);
     await assert.rejects(reopened.waitRun(run.runId), RunInterruptedError);
@@ -276,7 +276,7 @@ test("host crash preserves the last phase and requires explicit stopped-process 
     assert.equal(finished.questions[0].status, "cancelled");
     assert.deepEqual(await reopened.waitRun(run.runId), result);
     assert.deepEqual(
-      (await reopened.getExe(entry.exeId)).metadata,
+      (await reopened.getExecution(entry.executionId)).metadata,
       entry.metadata,
     );
     await assert.rejects(stat(run.tempDir), { code: "ENOENT" });

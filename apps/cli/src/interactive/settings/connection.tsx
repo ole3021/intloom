@@ -2,7 +2,7 @@ import { useState } from "react";
 import type {
   ProviderCatalog,
   ProviderInfo,
-  ProviderInstance,
+  ProviderConfig,
 } from "@intloom/kernel/protocol";
 import { selectProviderModels } from "../../operations/provider.ts";
 import { color, Line } from "../ui/chrome.tsx";
@@ -56,12 +56,12 @@ export function Connection({
   data?: SettingsData;
   template: Template;
   info: ProviderInfo | undefined;
-  save: (instance: string, config: ProviderInstance) => void;
+  save: (instance: string, config: ProviderConfig) => void;
   back: () => void;
   busy: boolean;
   guide?: { instance?: string; additional: boolean };
 }) {
-  const [config, setConfig] = useState<ProviderInstance>(info?.config ?? {});
+  const [config, setConfig] = useState<ProviderConfig>(info?.config ?? {});
   const [id, setId] = useState(info?.instance ?? guide?.instance ?? "");
   const [firstModel, setFirstModel] = useState("");
   const [editing, setEditing] = useState<Input | "model">();
@@ -322,7 +322,7 @@ export function EnabledModels({
   data?: SettingsData;
   info: ProviderInfo;
   template: Template;
-  save: (config: ProviderInstance) => void;
+  save: (config: ProviderConfig) => void;
   back: () => void;
   busy: boolean;
   requireModel?: boolean;
@@ -341,7 +341,7 @@ export function EnabledModels({
   const [focus, setFocus] = useState("");
   const [review, setReview] = useState<{
     question: string;
-    config: ProviderInstance;
+    config: ProviderConfig;
   }>();
   const [details, setDetails] = useState("");
   const [custom, setCustom] = useState<string[]>(() =>

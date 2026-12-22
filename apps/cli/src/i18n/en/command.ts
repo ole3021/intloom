@@ -3,16 +3,16 @@ export const command = {
 ${name} open [target] [--data-dir DIR]
 ${name} <command> [arguments]
 
-Project      init   project init   project add   project remove
+Project      project init   project add   project remove
              project list   project status
-Develop      dev init   dev inspect   dev build
+Develop      loom init   loom inspect   loom build
 Use a Loom   loom list   loom info   run   receipt
 Manage       loom install   loom versions   loom use   loom remove
              loom upgrade   loom migrate
 Manage Runs  runs   state   answer   wait   result   history
              pause   resume   cancel   abandon
 Settings     config show   config model   config inherit   config set
-Providers    provider catalog   provider list   provider show
+Connections  provider catalog   provider list   provider show
              provider add   provider update   provider remove
              provider login   provider logout   provider models
 Service      kernel status   kernel start   kernel stop   kernel restart
@@ -36,13 +36,16 @@ help <command>  Show usage, e.g. ${name} help run`,
   helpAll: "Include hidden commands.",
   version: "Show the version.",
   escape: "Treat all following values as positional arguments.",
-  develop: "Create, inspect and build Loom packages.",
-  devInitHint: "Use intloom dev init DIR to create a Loom package.",
+  develop: "Compatibility commands for developing Looms.",
+  loomInitHint: ({ name }: { name: string }) =>
+    `Use ${name} loom init DIR to create a Loom source project.`,
+  loomUsageHint: ({ name }: { name: string }) =>
+    `Use ${name} loom init DIR for a standalone Loom or add --usage project for a project-only Loom. Use --project DIR to select an Intloom project in commands such as project add.`,
   projectInit:
-    "Initialize an existing directory (default: current). For a new Loom package use intloom dev init DIR.",
+    "Initialize an Intloom project in an existing directory (default: current).",
   projectAdd:
     "Enable NAME[@RANGE] or a build directory such as ./dist. Missing npm packages install globally with npm install -g.",
-  projectRemove: "Disable a project Loom and keep its files.",
+  projectRemove: "Disable a project-only Loom and keep its files.",
   projectList: "List enabled Looms and their installations.",
   projectStatus: "Check each enabled Loom, its models and existing paths.",
   projectPaths: "File operations",
@@ -107,15 +110,18 @@ help <command>  Show usage, e.g. ${name} help run`,
     "This request ID was already accepted. No new Run was created.",
   runId: "Run ID returned on acceptance.",
   sourceDir: "Loom source directory.",
-  init: "Create a Code Loom in DIR (default: current). Existing files are preserved. Install dependencies separately.",
-  initProject: "Create a Project Loom that runs in an enabled project root.",
+  init: "Create a Loom source project with a Code entry. Existing files are preserved. Install dependencies separately.",
+  initProject:
+    "Create a project-only Loom. Equivalent to loom init --usage project.",
+  loomUsage:
+    "Runs independently by default (standalone). Choose project to require enabling the Loom in each project.",
   nameFlag:
     "npm package name. Defaults to the existing package name or the directory name.",
   created: "Created",
   installNeeded: "Dependency not installed",
   afterInstall: "After installing",
   check: "Check sources without changing dist.",
-  devInspect:
+  loomInspect:
     "Check sources and preview entries and Workflow paths without replacing dist or starting a Run. Use --json for full schemas.",
   inspectLabel: "Inspection",
   build: "Build a distributable npm package.",
@@ -129,11 +135,12 @@ help <command>  Show usage, e.g. ${name} help run`,
     "Static preview. Enable this build in a project before running it.",
   buildId: "Build ID",
   entryId: "Entry",
-  entries: "Entries",
-  chooseEntry: "Select an entry",
+  operation: "Operation",
+  entries: "Operations",
+  chooseEntry: "Choose an operation",
   entryFlag:
-    "Select an entry by ID. Required for multiple entries in scripts, pipes and JSON mode.",
-  requireEntry: "Specify --entry ID. Available entries:",
+    "Choose an operation by entry ID. Required for multiple operations in scripts, pipes and JSON mode.",
+  requireEntry: "Specify --entry ID. Available operations:",
   invalidEntry: "Use a named export identifier for --entry.",
   filterEntry: "Filter by Loom entry ID.",
   failedStep: "Failed Step",
@@ -152,26 +159,29 @@ help <command>  Show usage, e.g. ${name} help run`,
   specified: "this request",
   project: "Project",
   global: "Global",
-  standalone: "Standalone",
+  standalone: "Runs independently",
+  projectOnly: "Requires a project",
+  store: "Data storage",
+  binding: "Selected version and source",
   host: "Host",
-  requiredModels: "Required models",
-  missingModels: "Missing models",
-  loom: "Find, inspect and manage Looms.",
+  requiredPurposes: "Required model purposes",
+  missingPurposes: "Missing model purposes",
+  loom: "Develop, find and manage Looms.",
   loomInstall: "Install a standalone Loom into this Kernel data directory.",
   installOverview:
     "The first explicit install selects the default. Further installs keep the current default. npm install scripts are disabled. Review packages before using them.",
   fromGlobal:
-    "Import the existing global npm installation and keep its settings and Store.",
+    "Import the existing global npm installation and keep its settings and storage.",
   loomVersions:
-    "List managed versions, defaults and shared Store compatibility.",
+    "List managed versions, defaults and shared storage compatibility.",
   loomUse:
-    "Select a default version and apply any pending shared Store migrations.",
+    "Select a default version and apply any pending shared storage migrations.",
   loomRemove:
     "Remove a managed version and keep Run history, settings and data.",
   removedLoom: "Removed",
-  loomMigrate: "Migrate a local or project Loom’s shared Store.",
+  loomMigrate: "Migrate a local build or project-only Loom’s shared storage.",
   migrationOverview:
-    "Runs the pending migrations from this build on a copy. The original Store stays available as a backup. Complete or cancel open Runs before migrating.",
+    "Runs pending migrations on a copy and keeps the original data as a backup. Complete or cancel open Runs before migrating.",
   migrateManaged:
     "Select the installed version with loom use NAME@VERSION to apply its migrations.",
   storeStatus: {
@@ -186,7 +196,7 @@ help <command>  Show usage, e.g. ${name} help run`,
   loomUpgrade: "Upgrade the default standalone Loom to npm’s latest release.",
   upgradeTarget: "Installed standalone npm package name without a version.",
   upgradeOverview:
-    "Checks the latest tag and selects the update after any shared Store migrations succeed. The global npm directory stays unchanged. No Run is created.",
+    "Checks the latest tag and selects the update after any shared storage migrations succeed. The global npm directory stays unchanged. No Run is created.",
   upgraded: "Upgraded",
   currentLoom: "No newer release",
   restartToUpgrade:
@@ -202,7 +212,7 @@ help <command>  Show usage, e.g. ${name} help run`,
   onlyInputs: "Show only the input description and argument examples.",
   lookupTarget: "Installed NAME, NAME@VERSION or built directory.",
   input: "Input",
-  permissions: "Permissions",
+  permissions: "Declared permissions",
   none: "None",
   scopeLoom: "Choose an installed Loom or a local build.",
   scopeError: "Only config show --effective accepts both --project and --loom.",
@@ -298,8 +308,8 @@ help <command>  Show usage, e.g. ${name} help run`,
     "Clear the provider's local authorization for this connection.",
   providerStdin: "Pass piped stdin directly to the API key provider.",
   providerType: "Template ID from provider catalog.",
-  providerInstance: "Stable instance ID from provider list.",
-  providerId: "Instance ID. Generated when omitted.",
+  providerInstance: "Connection ID (instance) from provider list.",
+  providerId: "Connection ID. Generated when omitted.",
   providerName: "Display name. Changing it preserves model references.",
   providerUrl: "API root URL including any version path.",
   providerAuth: "Authentication method allowed by the template.",
@@ -309,7 +319,8 @@ help <command>  Show usage, e.g. ${name} help run`,
   providerModel: "Enable just these model IDs. Repeat for multiple models.",
   providerAllModels: "Follow the template's model catalog.",
   providerNoModels: "Disable every model.",
-  providerFile: "Complete non-secret instance JSON file or - for stdin.",
+  providerFile:
+    "Complete connection settings as JSON without credentials, or - for stdin.",
   providerFileConflict: "Choose --input-file or individual connection options.",
   providerModelConflict: "Choose --model, --all-models or --no-models.",
   providerEditMissing: "Specify a change or supply --input-file.",
@@ -370,7 +381,7 @@ help <command>  Show usage, e.g. ${name} help run`,
   supplyEnv: "Supply the environment again to resume",
   upgradeReport: "Upgrade at startup",
   retryRisk:
-    "Retrying an uncommitted Step can repeat file writes, Store changes, model calls and external operations.",
+    "Retrying an uncommitted Step can repeat file writes, storage changes, model calls and external operations.",
   skip: "Skip",
   defer: "Defer",
   typeText: "Enter text",
@@ -464,7 +475,7 @@ help <command>  Show usage, e.g. ${name} help run`,
   question: "Question",
   submission: "Answer",
   file: "File",
-  component: "Component",
+  component: "Component execution",
   tool: "Tool",
   interruption: "Interruption",
   modelWarning: "Model warning",
@@ -514,15 +525,15 @@ help <command>  Show usage, e.g. ${name} help run`,
   questions: "Show pending and deferred questions without drafts.",
   runNotFound: "Run not found",
   history:
-    "Read the history, a single entry or a component invocation for this Run.",
+    "Read the history, a single history entry or a component execution for this Run.",
   historyOverview:
-    "Text shows key events. --json returns all summaries in order.\nChoose one of --failures, --entry or --exe. Explicit details may contain inputs or answers.",
+    "Text shows key events. --json returns all summaries in order.\nChoose one of --failures, --entry or --execution. Explicit details may contain inputs or answers.",
   filterFailures: "Show only records with failed status.",
   entry: "Read the full record of a single event.",
   execution: "Read a component’s input and return value.",
-  historyConflict: "Choose only one of --failures, --entry or --exe.",
+  historyConflict: "Choose only one of --failures, --entry or --execution.",
   noEntry: "History entry not found for this Run",
-  noExecution: "Component invocation not found for this Run",
+  noExecution: "Component execution not found for this Run",
   fileNotRecorded: "No record of this file in the Run",
   fileOutside: "File outside the working directory",
   fileUnavailable: "File currently unreadable",
@@ -572,7 +583,7 @@ help <command>  Show usage, e.g. ${name} help run`,
     "Choose exactly one of TARGET, --source DIR and --package NAME.",
   projectNeedsPackage: "--project requires --package or --source.",
   sourceBinding:
-    "For a Project Loom, use --project DIR and bind this build with project add first. Omit --project for standalone Looms.",
+    "For a project-only Loom, enable this build with project add first and use --project DIR. Omit --project for standalone Looms.",
   loopProgress: (
     current: number | undefined,
     completed: number,
@@ -585,11 +596,13 @@ help <command>  Show usage, e.g. ${name} help run`,
     max: number,
   ) =>
     `${current ? `Round ${current} · ` : ""}Completed ${completed} · limit ${max}`,
-  modelStats: "Agent EXEs / generations / corrections / requests / tool calls",
+  modelStats:
+    "Agent Executions / generations / corrections / requests / tool calls",
   durations: "Elapsed / execution / waiting / paused / model (ms)",
   knownTokens: "Known tokens (input / output / total)",
   incompleteUsage: "incomplete usage",
-  projectWorkDir: "A project Loom uses its project directory. Omit --work-dir.",
+  projectWorkDir:
+    "A project-only Loom uses its project directory. Omit --work-dir.",
   inputConflict: "Use only one of --input and --input-file.",
   fieldConflict:
     "Do not combine full JSON with --prompt, --field, --file or --folder.",

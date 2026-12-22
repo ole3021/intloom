@@ -15,10 +15,10 @@ export type {
 } from "./exec/code.ts";
 export type {
   ExecutionInfo,
-  ExecutionRuntimeInfo,
+  RuntimeInfo,
   KernelInfo,
   LoomInfo,
-  CodeTools,
+  CodeApi,
   CodeContext,
 } from "./exec/context.ts";
 export type { ExecInput, ExecOutput } from "./exec/types.ts";
@@ -63,7 +63,7 @@ export {
 } from "./loom/compiled.ts";
 export {
   describeDefinition,
-  projectInputSchema,
+  toJsonSchema,
 } from "./loom/describe.ts";
 export { displayIssues, type InputDisplay } from "./loom/display.ts";
 export type { CheckedEntry } from "./loom/entry.ts";
@@ -83,9 +83,9 @@ export {
   loomProtocolSchema,
   type LoomPermission,
   type LoomUsage,
-  loomManifestSchema,
-  type LoomManifest,
-} from "./loom/manifest.ts";
+  loomDeclarationSchema,
+  type LoomDeclaration,
+} from "./loom/declaration.ts";
 export { relativePathSchema } from "./loom/output.ts";
 export {
   loomIdSchema,
@@ -101,12 +101,12 @@ export {
 } from "./loom/read.ts";
 export { skillMetadataSchema, type SkillMetadata } from "./loom/skills.ts";
 export { toolNameSchema, type ToolDefinition } from "./tools/definition.ts";
-export { fileInputs, type FileInfo, type FileTools } from "./tools/fs.ts";
+export { fileInputs, type FileInfo, type FileApi } from "./tools/fs.ts";
 export {
   processInputSchema,
   type ProcessInput,
   type ProcessReceipt,
-  type ProcessTools,
+  type ProcessApi,
 } from "./tools/process.ts";
 
 export type { KeyValueStorage } from "./tools/store.ts";
@@ -117,7 +117,7 @@ export {
   type AskInput,
   type AskRequest,
   type AskResult,
-  type UserTools,
+  type UserApi,
   askSubmissionSchema,
   acceptedAnswerSchema,
   type AskSubmission,

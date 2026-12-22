@@ -192,9 +192,9 @@ test("installed command CLI lifecycle", async (t) => {
       const noData = join(scratch, "never-created");
       const commands = [
         "init",
-        "dev init",
-        "dev inspect",
-        "dev build",
+        "loom init",
+        "loom inspect",
+        "loom build",
         "project init",
         "project add",
         "project remove",
@@ -243,8 +243,8 @@ test("installed command CLI lifecycle", async (t) => {
       assert.equal(help.status, 0);
       assert.equal(help.stdout, raw(["help"]).stdout);
       assert.equal(help.stdout, raw([]).stdout);
-      assert.doesNotMatch(help.stdout, /intloom dev/);
-      assert.match(help.stdout, /dev init +dev inspect +dev build/);
+      assert.doesNotMatch(help.stdout, /dev init/);
+      assert.match(help.stdout, /loom init +loom inspect +loom build/);
       assert.ok(help.stdout.trim().split("\n").length < 24);
       assert.equal(
         raw(["--version"]).stdout.trim(),
@@ -304,7 +304,7 @@ test("installed command CLI lifecycle", async (t) => {
         ["runs", "--status", "waiting", "--json"],
         ["result", unknown, "--value", "--files", "--json"],
         ["dev", "unknown"],
-        ["dev", "init", ".", "extra"],
+        ["loom", "init", ".", "extra"],
         ["help", "run", "--", "oops"],
         ["run", "./missing", "--input", "{}", "--input-file", "-", "--json"],
         ["run", "--project", ".", "./missing", "--json"],
@@ -329,7 +329,7 @@ test("installed command CLI lifecycle", async (t) => {
         ["kernel", "upgrade", "--confirm", "--wait", "--json"],
         ["abandon", unknown, "--json"],
         ["resume", unknown, "--clear-effort", "--effort", "low", "--json"],
-        ["history", unknown, "--entry", "1", "--exe", unknown, "--json"],
+        ["history", unknown, "--entry", "1", "--execution", unknown, "--json"],
         ["kernel", "status", "--force", "--json"],
         ["runs", "--limit", "1001", "--json"],
         ["runs", "--limit", "0", "--json"],
@@ -409,17 +409,17 @@ test("installed command CLI lifecycle", async (t) => {
       });
       writeFileSync(
         join(dir, "loom.yaml"),
-        'loomProtocol: "0.8"\nname: Invalid\nentry: ./missing.ts\nfromEntryInput: ./missing-input.ts\n',
+        'loomProtocol: "0.8"\nname: Invalid\nentry: ./missing.ts\nmapInput: ./missing-input.ts\n',
       );
       {
-        const issues = json(["dev", "build", dir, "--json"], 1).result.issues;
-        const text = raw(["dev", "build", dir]);
+        const issues = json(["loom", "build", dir, "--json"], 1).result.issues;
+        const text = raw(["loom", "build", dir]);
         assert.equal(text.status, 1);
         assert.equal(text.stdout, "");
         assert.match(text.stderr.split("\n")[0], /失败 +2 个问题/);
         assert.deepEqual(
           issues.map((issue) => issue.path),
-          [["entry"], ["fromEntryInput"]],
+          [["entry"], ["mapInput"]],
         );
         let last = 0;
         for (const [i, issue] of issues.entries()) {
@@ -438,15 +438,15 @@ test("installed command CLI lifecycle", async (t) => {
       }
       assert.deepEqual(
         json(
-          ["dev", "init", "--json", "--name", starterName, "--", "-greeting"],
+          ["loom", "init", "--json", "--name", starterName, "--", "-greeting"],
           0,
           {
             cwd: author,
           },
         ),
         {
-          command: "dev init",
-          projectDir: starter,
+          command: "loom init",
+          sourceDir: starter,
           result: { name: starterName },
         },
       );
@@ -459,13 +459,18 @@ test("installed command CLI lifecycle", async (t) => {
         JSON.parse(before).dependencies["@intloom/loom-sdk"],
         sdkVersion,
       );
-      json(["dev", "init", "--json", "--name", starterName, starter], 1);
+      json(["loom", "init", "--json", "--name", starterName, starter], 1);
       assert.equal(readFileSync(join(starter, "package.json"), "utf8"), before);
-      assert.equal(
-        json(["dev", "init", join(author, "other"), "--json"]).command,
-        "dev init",
-      );
-      const created = raw(["dev", "init", join(author, "plain")]);
+      const legacy = json([
+        "dev",
+        "init",
+        join(author, "other"),
+        "--project",
+        "--json",
+      ]);
+      assert.equal(legacy.command, "dev init");
+      assert.equal(legacy.result.usage, "project");
+      const created = raw(["loom", "init", join(author, "plain")]);
       assert.equal(created.status, 0);
       assert.match(created.stdout, /已创建 +plain/);
       assert.ok(created.stdout.includes(join(author, "plain")));
@@ -479,11 +484,18 @@ test("installed command CLI lifecycle", async (t) => {
         `import {code} from "@intloom/loom-sdk";export default code({fn({prompt}){return "Hello, "+(prompt || "world")+"!";}});`,
       );
       const { outputDir } = json(
-        ["dev", "build", "--json", "--", "-greeting"],
+        ["loom", "build", "--json", "--", "-greeting"],
         0,
         { cwd: author },
       ).result;
       assert.equal(outputDir, join(starter, "dist"));
+      const preview = json(["dev", "inspect", starter, "--json"]);
+      assert.equal(preview.command, "dev inspect");
+      assert.equal(preview.result.passed, true);
+      const rebuilt = json(["dev", "build", starter, "--json"]);
+      assert.equal(rebuilt.command, "dev build");
+      assert.equal(rebuilt.result.outputDir, outputDir);
+      assert.deepEqual(preview.result.entries, rebuilt.result.manifest.entries);
       const pack = (dir) => {
         const [file] = JSON.parse(
           npm(dir, env, ["pack", "--json", "--pack-destination", scratch]),
@@ -543,7 +555,7 @@ test("installed command CLI lifecycle", async (t) => {
         "--global-modules-dir",
         modules,
       ]).result;
-      assert.equal(first.protocolVersion, "0.17");
+      assert.equal(first.protocolVersion, "0.18");
       assert.equal(
         call(["kernel", "start"]).result.instanceId,
         first.instanceId,
@@ -564,7 +576,10 @@ test("installed command CLI lifecycle", async (t) => {
       assert.equal(info.input.kind, "default");
       assert.ok(info.permissions);
       const missing = "@fixture/not-enabled-locally";
-      assert.match(call(["project", "list"], 1).error.message, /intloom init/);
+      assert.match(
+        call(["project", "list"], 1).error.message,
+        /intloom project init/,
+      );
       assert.equal(call(["init"]).result.status, "created");
       assert.equal(call(["project", "init", "."]).result.status, "ready");
       assert.deepEqual(call(["project", "list"]).result.looms, []);
@@ -970,7 +985,7 @@ test("installed command CLI lifecycle", async (t) => {
   );
 
   await t.test(
-    "Run-scoped history, EXE detail and fresh per-resume environment",
+    "Run-scoped history, Execution detail and fresh per-resume environment",
     (t) => verifyHistory(t, installation),
   );
   await t.test("typed input, attachments and file delivery", (t) =>

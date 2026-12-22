@@ -71,7 +71,7 @@ const route = routeSchema(sync);
 export interface WorkflowStep {
   readonly name: string;
   readonly label?: string | undefined;
-  readonly exec: Component;
+  readonly component: Component;
   readonly input?: Boundary | undefined;
   readonly output?: Boundary | undefined;
   readonly modelOptions?: ModelOptions | undefined;
@@ -138,7 +138,7 @@ const step = z
   .strictObject({
     ...named,
     kind: z.undefined().optional(),
-    exec: z.discriminatedUnion("kind", [
+    component: z.discriminatedUnion("kind", [
       codeDefinitionSchema,
       agentDefinitionSchema,
       question,
@@ -150,16 +150,16 @@ const step = z
     route: route.optional(),
   })
   .superRefine((node, ctx) => {
-    if (node.modelOptions && node.exec.kind !== "agent")
+    if (node.modelOptions && node.component.kind !== "agent")
       ctx.addIssue({
         code: "custom",
         path: ["modelOptions"],
         message: "Only an Agent Step can suggest model options",
       });
-    if (node.exec.kind === "ask" && (node.input || node.output?.schema))
+    if (node.component.kind === "ask" && (node.input || node.output?.schema))
       ctx.addIssue({
         code: "custom",
-        path: ["exec"],
+        path: ["component"],
         message:
           "An ask Step uses its own answer schema and has no component input",
       });
@@ -206,7 +206,7 @@ function recursive(value: unknown, active = new Set<unknown>()): boolean {
     if (
       item &&
       typeof item === "object" &&
-      recursive(item.exec ?? item, active)
+      recursive(item.component ?? item, active)
     )
       return true;
   active.delete(value);

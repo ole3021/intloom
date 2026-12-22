@@ -79,7 +79,7 @@ export function Overview({
   const canAdjust = canChange && !!model && "type" in model;
   const action = first
     ? t.guide.first
-    : data.loaded?.missingModels.length
+    : data.loaded?.missingPurposes.length
       ? t.guide.fill
       : t.guide.batch;
   const layer = t.applyModels.targets[scope.scope];

@@ -11,7 +11,7 @@ export const singleEntryId = "main";
 export const supportedLoomProtocols = ["0.8"] as const;
 export const loomProtocolSchema = z.enum(supportedLoomProtocols, {
   error: ({ input }) =>
-    `${input === undefined ? "Missing loomProtocol" : `Unsupported Loom protocol '${String(input)}'`}. Supported: ${supportedLoomProtocols.join(", ")}. Upgrade the Loom or IntLoom.`,
+    `${input === undefined ? "Missing loomProtocol" : `Unsupported Loom protocol '${String(input)}'`}. Supported: ${supportedLoomProtocols.join(", ")}. Upgrade the Loom or Intloom.`,
 });
 export const loomPermissionSchema = z.enum(["input.read", "storage.create"]);
 export type LoomPermission = z.infer<typeof loomPermissionSchema>;
@@ -34,11 +34,11 @@ const entryDeclaration = z.strictObject({
   name: z.string().trim().min(1).optional(),
   description: z.string().optional(),
   entry: moduleReferenceSchema,
-  fromEntryInput: moduleReferenceSchema.optional(),
+  mapInput: moduleReferenceSchema.optional(),
   output: outputsSchema.default({}),
 });
 
-export const loomManifestSchema = z
+export const loomDeclarationSchema = z
   .strictObject({
     loomProtocol: loomProtocolSchema,
     name: z.string().trim().min(1),
@@ -52,7 +52,7 @@ export const loomManifestSchema = z
       )
       .optional(),
     agent: moduleReferenceSchema.optional(),
-    fromEntryInput: moduleReferenceSchema.optional(),
+    mapInput: moduleReferenceSchema.optional(),
     migrations: z
       .record(packageVersionSchema, moduleReferenceSchema)
       .optional(),
@@ -62,7 +62,7 @@ export const loomManifestSchema = z
     output: outputsSchema.default({}),
     resources: z.array(relativePathSchema).default([]),
   })
-  .superRefine(({ entry, entries, output, fromEntryInput }, context) => {
+  .superRefine(({ entry, entries, output, mapInput }, context) => {
     if ((entry === undefined) === (entries === undefined))
       context.addIssue({
         code: "custom",
@@ -70,14 +70,14 @@ export const loomManifestSchema = z
         message: "Declare exactly one of entry or entries",
       });
     if (!entries) return;
-    if (fromEntryInput || Object.keys(output).length)
+    if (mapInput || Object.keys(output).length)
       context.addIssue({
         code: "custom",
-        path: [fromEntryInput ? "fromEntryInput" : "output"],
+        path: [mapInput ? "mapInput" : "output"],
         message:
           "Declare input adapters and outputs on the corresponding entry",
       });
   });
 
-export type LoomManifest = z.infer<typeof loomManifestSchema>;
-export type LoomManifestSource = z.input<typeof loomManifestSchema>;
+export type LoomDeclaration = z.infer<typeof loomDeclarationSchema>;
+export type LoomDeclarationSource = z.input<typeof loomDeclarationSchema>;

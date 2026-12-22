@@ -29,7 +29,7 @@ import { verifyCliPackages } from "./fixtures/cli-packages.mjs";
 import { npm } from "./fixtures/npm.mjs";
 import { toolbox, writeToolbox } from "./fixtures/toolbox.mjs";
 
-test("the framework archives run format 4 standalone and installed project Looms", async (t) => {
+test("the framework archives run format 5 standalone and installed project-only Looms", async (t) => {
   const scratch = mkdtempSync(join(tmpdir(), "intloom-authoring-"));
   t.after(() => rmSync(scratch, { recursive: true, force: true }));
   const framework = archiveDependencies(scratch, {
@@ -41,6 +41,7 @@ test("the framework archives run format 4 standalone and installed project Looms
   const cliVersion = sources.get("@intloom/cli").version;
   const env = {
     ...process.env,
+    HOME: scratch,
     INTLOOM_CLI_LANG: "en",
     npm_config_cache:
       process.env.npm_config_cache ?? join(scratch, "npm-cache"),
@@ -201,28 +202,28 @@ test("the framework archives run format 4 standalone and installed project Looms
   );
   writeFileSync(
     join(invalidProject, "loom.yaml"),
-    'loomProtocol: "0.8"\nname: Invalid\nentry: ./missing.ts\nfromEntryInput: ./missing-input.ts\n',
+    'loomProtocol: "0.8"\nname: Invalid\nentry: ./missing.ts\nmapInput: ./missing-input.ts\n',
   );
   {
     const invalid = spawnSync(
       cli,
-      ["dev", "build", "--details"],
+      ["loom", "build", "--details"],
       authorOptions,
     );
     assert.equal(invalid.status, 2);
     assert.equal(invalid.stdout, "");
     const failed = spawnSync(
       cli,
-      ["dev", "build", invalidProject, "--json"],
+      ["loom", "build", invalidProject, "--json"],
       authorOptions,
     );
     assert.equal(failed.status, 1, failed.stderr);
     const receipt = JSON.parse(failed.stdout);
-    assert.equal(receipt.projectDir, invalidProject);
+    assert.equal(receipt.sourceDir, invalidProject);
     const { issues } = receipt.result;
     assert.deepEqual(
       issues.map((issue) => issue.path),
-      [["entry"], ["fromEntryInput"]],
+      [["entry"], ["mapInput"]],
     );
     for (const issue of issues) {
       assert.equal(issue.code, "MISSING_MODULE");
@@ -237,7 +238,7 @@ test("the framework archives run format 4 standalone and installed project Looms
     const destination = join(author, `invalid-${name}`);
     const attempt = spawnSync(
       cli,
-      ["dev", "init", destination, "--name", name, "--json"],
+      ["loom", "init", destination, "--name", name, "--json"],
       authorOptions,
     );
     assert.equal(attempt.status, 2, attempt.stderr);
@@ -251,13 +252,13 @@ test("the framework archives run format 4 standalone and installed project Looms
   const initialized = JSON.parse(
     execFileSync(
       cli,
-      ["dev", "init", "new greeting", "--name", starterName, "--json"],
+      ["loom", "init", "new greeting", "--name", starterName, "--json"],
       authorOptions,
     ),
   );
   assert.deepEqual(initialized, {
-    command: "dev init",
-    projectDir: realpathSync(starter),
+    command: "loom init",
+    sourceDir: realpathSync(starter),
     result: { name: starterName },
   });
   const starterMetadata = JSON.parse(
@@ -275,12 +276,12 @@ test("the framework archives run format 4 standalone and installed project Looms
     join(starter, "main.ts"),
     `import {code} from "@intloom/loom-sdk";export default code({fn({prompt}){return "Hello, "+(prompt || "world")+"!";}});`,
   );
-  execFileSync(cli, ["dev", "build", starter], authorOptions);
+  execFileSync(cli, ["loom", "build", starter], authorOptions);
   const starterManifest = JSON.parse(
     readFileSync(join(starter, "dist/loom.json"), "utf8"),
   );
   assert.equal(starterManifest.loomProtocol, "0.8");
-  assert.equal(starterManifest.artifact.formatVersion, 4);
+  assert.equal(starterManifest.artifact.formatVersion, 5);
   const starterArchive = packLoomArchive(join(starter, "dist"), scratch, env);
   assert.ok(starterArchive.files.some((file) => file.path === "main.d.ts"));
   builtPackages[starterName] = `file:${join(scratch, starterArchive.filename)}`;
@@ -288,11 +289,11 @@ test("the framework archives run format 4 standalone and installed project Looms
   const notes = join(author, "notes");
   execFileSync(
     cli,
-    ["dev", "init", notes, "--project", "--name", toolbox],
+    ["loom", "init", notes, "--usage", "project", "--name", toolbox],
     authorOptions,
   );
   writeToolbox(notes);
-  execFileSync(cli, ["dev", "build", notes], authorOptions);
+  execFileSync(cli, ["loom", "build", notes], authorOptions);
   const toolboxArchive = packLoomArchive(join(notes, "dist"), scratch, env);
   builtPackages[toolbox] = `file:${join(scratch, toolboxArchive.filename)}`;
   rmSync(notes, { recursive: true });
@@ -320,7 +321,7 @@ test("the framework archives run format 4 standalone and installed project Looms
     }
     const dist = join(project, "dist");
     const built = JSON.parse(
-      execFileSync(cli, ["dev", "build", project, "--json"], authorOptions),
+      execFileSync(cli, ["loom", "build", project, "--json"], authorOptions),
     );
     assert.equal(built.result.built, true);
     assert.equal(built.result.outputDir, dist);
@@ -376,7 +377,7 @@ test("the framework archives run format 4 standalone and installed project Looms
       assert.equal(manifest.entries.main.entry.kind, "code");
     const packed = packLoomArchive(dist, scratch, env);
     const files = packed.files.map(({ path }) => path);
-    assert.equal(manifest.artifact.formatVersion, 4);
+    assert.equal(manifest.artifact.formatVersion, 5);
     assert.match(manifest.artifact.buildId, /^[a-f0-9]{64}$/);
     assert.deepEqual(
       [...files].sort(),
@@ -403,13 +404,13 @@ test("the framework archives run format 4 standalone and installed project Looms
       assert.equal(manifest.entries.main.entry.kind, "workflow");
       assert.deepEqual(manifest.permissions, ["input.read", "storage.create"]);
       assert.ok(files.includes("skills/meeting-minutes/SKILL.md"));
-      const { requiredModels, steps } = manifest.entries.main.definition;
+      const { requiredPurposes, steps } = manifest.entries.main.definition;
       assert.equal(
         manifest.entries.main.definition.result.schema.type,
         "object",
       );
       assert.equal(steps.at(-1).kind, "map");
-      assert.deepEqual(requiredModels, ["reasoning", "default"]);
+      assert.deepEqual(requiredPurposes, ["reasoning", "default"]);
       assert.deepEqual(
         steps
           .filter((step) => step.kind === "agent")
@@ -487,7 +488,7 @@ test("the framework archives run format 4 standalone and installed project Looms
   {
     const checked = spawnSync(
       cli,
-      ["dev", "build", hiddenSchema, "--json"],
+      ["loom", "build", hiddenSchema, "--json"],
       authorOptions,
     );
     assert.equal(checked.status, 0, checked.stdout);
@@ -512,7 +513,7 @@ test("the framework archives run format 4 standalone and installed project Looms
   );
   writeFileSync(
     join(projectAuthor, "loom.yaml"),
-    'loomProtocol: "0.8"\nname: Project fixture\nentry: ./src/main.ts\nfromEntryInput: ./src/adapt.ts\nusage: project\n',
+    'loomProtocol: "0.8"\nname: Project fixture\nentry: ./src/main.ts\nmapInput: ./src/adapt.ts\nusage: project\n',
   );
   writeFileSync(
     join(projectAuthor, "tsconfig.json"),
@@ -558,12 +559,12 @@ test("the framework archives run format 4 standalone and installed project Looms
   );
   const brokenTypes = spawnSync(
     cli,
-    ["dev", "build", projectAuthor, "--json"],
+    ["loom", "build", projectAuthor, "--json"],
     authorOptions,
   );
   assert.equal(brokenTypes.status, 1, brokenTypes.stderr);
   const broken = JSON.parse(brokenTypes.stdout);
-  assert.equal(broken.projectDir, projectAuthor);
+  assert.equal(broken.sourceDir, projectAuthor);
   const problem = broken.result.issues.find((issue) => issue.code === "TS2614");
   assert.equal(problem.file, "src/main.ts");
   assert.match(problem.message, /has no exported member 'ProjectInput'/);
@@ -573,7 +574,7 @@ test("the framework archives run format 4 standalone and installed project Looms
     JSON.parse(
       execFileSync(
         cli,
-        ["dev", "build", projectAuthor, "--json"],
+        ["loom", "build", projectAuthor, "--json"],
         authorOptions,
       ),
     ).result.built,

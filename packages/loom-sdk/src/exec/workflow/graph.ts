@@ -63,11 +63,11 @@ interface Node<T> {
   readonly name: string;
   readonly kind?: string;
   readonly steps?: readonly T[];
-  readonly exec?: { readonly kind: string; readonly steps?: readonly T[] };
+  readonly component?: { readonly kind: string; readonly steps?: readonly T[] };
 }
 
 export function stepSegment<T extends Node<T>>(node: T): StepPath[number] {
-  const kind = node.exec?.kind ?? node.kind;
+  const kind = node.component?.kind ?? node.kind;
   return {
     kind:
       kind === "workflow"
@@ -86,7 +86,7 @@ export function* walkWorkflow<T extends Node<T>>(
   for (const node of steps) {
     const path = [...parent, stepSegment(node)];
     yield { node, path };
-    const children = node.exec?.steps ?? node.steps;
+    const children = node.component?.steps ?? node.steps;
     if (children) yield* walkWorkflow(children, path);
   }
 }
@@ -99,7 +99,7 @@ export function workflowNodeAt<T extends Node<T>>(
   for (const part of path) {
     node = steps.find((step) => step.name === part.name);
     if (!node || stepSegment(node).kind !== part.kind) return;
-    steps = node.exec?.steps ?? node.steps ?? [];
+    steps = node.component?.steps ?? node.steps ?? [];
   }
   return node;
 }

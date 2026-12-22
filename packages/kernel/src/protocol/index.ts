@@ -30,7 +30,7 @@ export type { RunHit } from "../runs/contracts.ts";
 export type {
   ProviderCatalog,
   ProviderField,
-  ProviderInstance,
+  ProviderConfig,
   ProviderInfo,
   ModelRef,
   Model,
@@ -75,7 +75,7 @@ export {
   type RunStateEvent,
   type RunStateUpdate,
   type RunStateChange,
-  type ExeState,
+  type ExecutionState,
   type SubscribeRunStateOptions,
 } from "./event.ts";
-export { providerInstanceSchema } from "../providers/contracts.ts";
+export { providerConfigSchema } from "../providers/contracts.ts";

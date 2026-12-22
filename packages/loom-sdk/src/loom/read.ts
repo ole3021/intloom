@@ -17,16 +17,16 @@ export interface ReadIssue {
 
 const entrySchema = z.strictObject({
   kind: z.literal("entry"),
-  exec: z.unknown(),
+  component: z.unknown(),
   inputSchema: z.instanceof(z.ZodType).optional(),
-  inputDescription: inputDisplaySchema.optional(),
-  toEntryOutput: z
+  inputHints: inputDisplaySchema.optional(),
+  mapOutput: z
     .custom<(this: void, value: unknown, input: unknown) => unknown>(
       (value) => typeof value === "function",
       "Expected an entry output adapter",
     )
     .optional(),
-  fromEntryInput: z
+  mapInput: z
     .custom<EntryTransform>(
       (value) => typeof value === "function",
       "Expected an entry adapter",
@@ -36,7 +36,9 @@ const entrySchema = z.strictObject({
 
 type Entry = z.infer<typeof entrySchema>;
 
-function isEntry(value: unknown): value is { kind: "entry"; exec?: unknown } {
+function isEntry(
+  value: unknown,
+): value is { kind: "entry"; component?: unknown } {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -74,7 +76,7 @@ function missingExport(name: string): ReadFailure {
 }
 
 export function getDefinitionKind(value: unknown): DefinitionKind | undefined {
-  if (isEntry(value)) value = value.exec;
+  if (isEntry(value)) value = value.component;
   if (typeof value === "object" && value !== null && "kind" in value)
     return definitionKindSchema.safeParse(value.kind).data;
 }
@@ -107,7 +109,7 @@ export function readDefinition(
     if (!wrapped.success) return invalidDefinition(exportName, wrapped.error);
     entry = wrapped.data;
   }
-  const value = entry ? entry.exec : item;
+  const value = entry ? entry.component : item;
   const schema = {
     code: codeDefinitionSchema,
     agent: agentDefinitionSchema,
@@ -117,9 +119,9 @@ export function readDefinition(
   if (!parsed.success)
     return invalidDefinition(exportName, parsed.error, !!entry);
   if (entry && parsed.data.kind === "workflow") {
-    const override = (
-      ["inputSchema", "fromEntryInput", "toEntryOutput"] as const
-    ).find((field) => entry?.[field] !== undefined);
+    const override = (["inputSchema", "mapInput", "mapOutput"] as const).find(
+      (field) => entry?.[field] !== undefined,
+    );
     if (override)
       return {
         ok: false,
@@ -148,7 +150,7 @@ function invalidDefinition(
       code: "INVALID_DEFINITION",
       path: [
         name,
-        ...(wrapped ? ["exec"] : []),
+        ...(wrapped ? ["component"] : []),
         ...path.map((part) => (typeof part === "symbol" ? String(part) : part)),
       ],
       message,
@@ -192,7 +194,7 @@ export function readEntryTransform(
   if (isEntry(value)) {
     const result = readDefinition(namespace, name);
     if (!result.ok) return result;
-    value = result.entry?.fromEntryInput;
+    value = result.entry?.mapInput;
   }
   if (typeof value === "function")
     return { ok: true, value: value as EntryTransform };
@@ -202,7 +204,7 @@ export function readEntryTransform(
       {
         code: "INVALID_TRANSFORM",
         path: [name],
-        message: "fromEntryInput must reference a function",
+        message: "mapInput must reference a function",
       },
     ],
   };

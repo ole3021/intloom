@@ -1,4 +1,4 @@
-"""Drive an installed IntLoom workspace on a real terminal, including resize and teardown."""
+"""Drive an installed Intloom workspace on a real terminal, including resize and teardown."""
 import fcntl
 import json
 import os

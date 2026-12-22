@@ -302,7 +302,7 @@ require("node:fs").appendFileSync(${JSON.stringify(log)},JSON.stringify(process.
           [60, 18],
           // The empty message may be a partial repaint over "Loading…".
           // Synchronize on the title, then check the empty list through the service.
-          "Run Session",
+          "Runs",
           { keys: " " },
           "Settings",
           { resize: [144, 40] },
@@ -483,7 +483,7 @@ require("node:fs").appendFileSync(${JSON.stringify(log)},JSON.stringify(process.
           "en",
           [],
           [100, 28],
-          "Run Session",
+          "Runs",
           { keys: " " },
           "Settings",
           { keys: "settings" },

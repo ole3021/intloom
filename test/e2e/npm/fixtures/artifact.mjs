@@ -38,8 +38,8 @@ export function sealFixture(scratch, directory, namespace) {
     readFileSync(filename, "utf8"),
   );
   if (raw.entries) {
-    const { entry, inputSchema, fromEntryInput, output } = raw.entries.main;
-    Object.assign(raw, { entry, inputSchema, fromEntryInput, output });
+    const { entry, inputSchema, mapInput, output } = raw.entries.main;
+    Object.assign(raw, { entry, inputSchema, mapInput, output });
     delete raw.entries;
   }
   const manifest = unsealedLoomSchema.parse(raw);
@@ -65,7 +65,7 @@ export function sealFixture(scratch, directory, namespace) {
   const {
     entry: ref,
     inputSchema: input,
-    fromEntryInput,
+    mapInput,
     output,
     ...shared
   } = manifest;
@@ -82,13 +82,13 @@ export function sealFixture(scratch, directory, namespace) {
       main: {
         entry: ref,
         inputSchema: input,
-        fromEntryInput,
+        mapInput,
         output,
         definition,
         tools,
       },
     },
-    artifact: { formatVersion: 4, files },
+    artifact: { formatVersion: 5, files },
   };
   result.artifact.buildId = hash(artifactIdentity(result));
   writeFileSync(filename, JSON.stringify(result));

@@ -6,7 +6,7 @@ import trip from "../main.ts";
 const {
   resultSchema,
   tools: [paceTool],
-} = trip.exec;
+} = trip.component;
 const day = {
   title: "Day 1",
   date: "2028-02-29",

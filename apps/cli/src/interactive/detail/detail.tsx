@@ -156,7 +156,7 @@ function RunDetail({
       ? history
       : history.filter((item) =>
           [
-            "exe",
+            "execution",
             "tool-call",
             "agent-receipt",
             "step",
@@ -170,7 +170,13 @@ function RunDetail({
   const timeline = items.filter(
     (item) =>
       (!filter || item.type === filter) &&
-      [item.type, eventName(item), item.exeId, item.historyId, ...fact(item)]
+      [
+        item.type,
+        eventName(item),
+        item.executionId,
+        item.historyId,
+        ...fact(item),
+      ]
         .join(" ")
         .toLowerCase()
         .includes(query.toLowerCase()),
@@ -437,8 +443,8 @@ function RunDetail({
     }
     if (name === "return" && selected)
       setRecord({ runId, historyId: selected.historyId });
-    if (name === "e" && selected?.exeId)
-      setRecord({ runId, exeId: selected.exeId });
+    if (name === "e" && selected?.executionId)
+      setRecord({ runId, executionId: selected.executionId });
   });
   if (adjusting)
     return preview.data ? (
@@ -472,7 +478,7 @@ function RunDetail({
             ? [
                 t.select,
                 t.details,
-                ...(selected?.exeId ? [t.exeKey] : []),
+                ...(selected?.executionId ? [t.executionKey] : []),
                 t.search,
               ]
             : [t.scroll];
@@ -565,7 +571,7 @@ function RunDetail({
         </box>
         {selected && (
           <Line fg={color.muted}>
-            {`${date(selected.at)}  ${selected.exeId ?? selected.runId}`}
+            {`${date(selected.at)}  ${selected.executionId ?? selected.runId}`}
           </Line>
         )}
       </>

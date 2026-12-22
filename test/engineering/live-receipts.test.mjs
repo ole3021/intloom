@@ -109,7 +109,7 @@ process.on("exit", () => assert.equal(count, replies.length));
   assert.deepEqual(receipt.run.workflow.steps.draft, draft);
   assert.deepEqual(receipt.run.workflow.steps.review, approved);
   assert.deepEqual(
-    receipt.exes.map((exe) => exe.kind),
+    receipt.executions.map((execution) => execution.kind),
     ["code", "agent", "agent", "agent", "code"],
   );
   assert.equal(receipt.files.length, 1);
@@ -142,7 +142,7 @@ process.on("exit", () => assert.equal(count, replies.length));
   ]);
   assert.deepEqual(refused.run.workflow.steps.draft, draft);
   assert.deepEqual(refused.run.workflow.steps.revise, revised);
-  assert.deepEqual(refused.exes.at(-1).completion.value, rejected);
+  assert.deepEqual(refused.executions.at(-1).completion.value, rejected);
   assert.deepEqual(refused.files, []);
 
   const ordinary = run("text", ["上午：园林。下午：画廊。"], false);

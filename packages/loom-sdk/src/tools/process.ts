@@ -26,6 +26,6 @@ export interface ProcessReceipt {
   readonly error?: string;
 }
 
-export interface ProcessTools {
+export interface ProcessApi {
   run(input: ProcessInput): Promise<ProcessReceipt>;
 }

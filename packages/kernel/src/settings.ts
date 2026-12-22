@@ -13,10 +13,10 @@ import {
 import { z } from "zod";
 import { LoomError } from "./errors.ts";
 import {
-  localLoomBindingSchema,
-  npmLoomBindingSchema,
-  type LocalLoomBinding,
-  type NpmLoomBinding,
+  localBuildBindingSchema,
+  namedLoomBindingSchema,
+  type LocalBuildBinding,
+  type NamedLoomBinding,
   type LoomBinding,
 } from "./installations/contracts.ts";
 import {
@@ -51,7 +51,7 @@ export {
   type WorkDirectoryChoice,
 } from "./protocol/settings.ts";
 
-type SelectedLoom = LocalLoomBinding | NpmLoomBinding;
+type SelectedLoom = LocalBuildBinding | NamedLoomBinding;
 
 export function scopeForLoom(loom: LoomBinding): SettingsScope {
   if ("projectDir" in loom && loom.projectDir)
@@ -136,12 +136,12 @@ export async function resolveSettings(
   return { models, effectiveModels, workDir: local.workDir };
 }
 
-export function missingModelsError(missingModels: RecordedModelPurpose[]) {
+export function missingPurposesError(missingPurposes: RecordedModelPurpose[]) {
   return new LoomError(
     "validation",
-    `Missing model configuration: ${missingModels.join(", ")}`,
+    `Missing model configuration: ${missingPurposes.join(", ")}`,
     {
-      details: { missingModels },
+      details: { missingPurposes },
       info: "Configure the listed model purposes for this Loom before running it.",
     },
   );
@@ -189,12 +189,12 @@ export function serverSettings(
     let key: string | undefined;
     if (scope.scope === "loom") {
       const loom = z
-        .union([localLoomBindingSchema, npmLoomBindingSchema])
+        .union([localBuildBindingSchema, namedLoomBindingSchema])
         .parse(scope.loom);
       if ("projectDir" in loom && loom.projectDir !== undefined)
         throw new LoomError(
           "validation",
-          "A project Loom uses project settings",
+          "A project-only Loom uses project settings",
         );
       key = loomDataKey(loom);
     }

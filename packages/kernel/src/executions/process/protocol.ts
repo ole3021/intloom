@@ -17,8 +17,8 @@ import {
   workflowProgressSchema,
 } from "../../runs/contracts.ts";
 import {
-  exeContextInfoSchema,
-  exeMetadataSchema,
+  executionContextInfoSchema,
+  executionMetadataSchema,
   runtimeInfoSchema,
 } from "../contracts.ts";
 import { jsonText } from "../../persistence/json.ts";
@@ -42,7 +42,7 @@ const references = {
   inputSchema: referenceSchema
     .extend({ property: z.literal("inputSchema").optional() })
     .optional(),
-  fromEntryInput: referenceSchema.optional(),
+  mapInput: referenceSchema.optional(),
 };
 export const bindingSchema = z.strictObject({
   mode: z.literal("run"),
@@ -66,13 +66,13 @@ export const bindingSchema = z.strictObject({
     .optional(),
   skills: z.record(z.string(), absolutePathSchema),
   tools: compiledToolsSchema.optional(),
-  ...exeContextInfoSchema.shape,
+  ...executionContextInfoSchema.shape,
 });
 export type RunProcessBinding = z.infer<typeof bindingSchema>;
 export const beginResultSchema = z.strictObject({
-  exeId: z.uuid(),
+  executionId: z.uuid(),
   input: z.json(),
-  metadata: exeMetadataSchema,
+  metadata: executionMetadataSchema,
 });
 export const beginCallSchema = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -93,7 +93,7 @@ const operationSchema = z.enum([
   "ready",
   "begin",
   "history.boundary",
-  "exe.complete",
+  "execution.complete",
   "workflow.input",
   "workflow.ask",
   "question.validated",

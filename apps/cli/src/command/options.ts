@@ -14,7 +14,7 @@ export function text(input: string) {
   if (!input.length) throw new Error(m.nonempty);
   return input;
 }
-// Callers own request IDs. Kernel-generated Run, question and EXE IDs are lowercase.
+// Callers own request IDs. Kernel-generated Run, question and Execution IDs are lowercase.
 export function requestId(input: string) {
   if (!isUuid(input)) throw new Error(m.uuid);
   return input;

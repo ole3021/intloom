@@ -5,7 +5,7 @@ import { join, relative } from "node:path";
 import type { LoomArtifact } from "@intloom/loom-sdk/framework";
 import type { CompilerIssue } from "../contracts.ts";
 import { excludedFromArchive } from "../resources/archive.ts";
-import { packagePath } from "../project/resolve.ts";
+import { packagePath } from "../source/resolve.ts";
 
 export async function inventory(stage: string): Promise<LoomArtifact["files"]> {
   const paths: string[] = [];

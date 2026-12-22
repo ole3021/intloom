@@ -39,12 +39,12 @@ function initialRun(directory, name = "@fixture/records") {
   };
 }
 
-function question(exeId) {
+function question(executionId) {
   const at = new Date().toISOString();
   return {
     questionId: randomUUID(),
     kind: "question",
-    exeId,
+    executionId,
     status: "pending",
     createdAt: at,
     updatedAt: at,
@@ -63,11 +63,11 @@ test("question updates grow linearly, replay in order and match complete snapsho
   let firstBytes;
   for (const count of [50, 100, 1000]) {
     const { runId } = runs.create(initialRun(dir));
-    const { exeId } = runs.createExe(runId, { kind: "code" });
+    const { executionId } = runs.createExecution(runId, { kind: "code" });
     let snapshot = stream.snapshot(runId);
     const ids = [];
     for (let i = 0; i < count; i++) {
-      const pending = question(exeId);
+      const pending = question(executionId);
       const { questionId } = pending;
       ids.push(questionId);
       runs.question(runId, pending);
@@ -184,8 +184,8 @@ test("opening a reader never creates or upgrades a database, including while a w
   await assert.rejects(stat(dataDir), { code: "ENOENT" });
   const { runs, data } = await openDataResources({ dataDir });
   const { runId } = runs.create(initialRun(root));
-  const { exeId } = runs.createExe(runId, { kind: "code" });
-  const pending = question(exeId);
+  const { executionId } = runs.createExecution(runId, { kind: "code" });
+  const pending = question(executionId);
   runs.question(runId, pending);
   await data.close();
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
@@ -194,7 +194,7 @@ test("opening a reader never creates or upgrades a database, including while a w
   await assert.rejects(openKernelData({ dataDir }), /schema version: 13/);
   assert.equal(db.prepare("PRAGMA user_version").get().user_version, 13);
   await assert.rejects(openDataResources({ dataDir }), /schema version: 13/);
-  db.exec("PRAGMA user_version=16");
+  db.exec("PRAGMA user_version=17");
   const host = await openDataResources({ dataDir });
   t.after(() => host.data.close());
   assert.deepEqual(host.runs.findQuestion(pending.questionId), {
@@ -239,8 +239,8 @@ test("question, directory and request lookups use indexes and Run history alone 
     { ...initialRun(root), entryKind: "agent" },
     randomUUID(),
   );
-  const { exeId } = runs.createExe(runId, { kind: "agent" });
-  runs.recordToolCall(exeId, {
+  const { executionId } = runs.createExecution(runId, { kind: "agent" });
+  runs.recordToolCall(executionId, {
     callId: randomUUID(),
     name: "lookup",
     status: "running",
@@ -248,19 +248,24 @@ test("question, directory and request lookups use indexes and Run history alone 
   });
   runs.recordFact(runId, {
     type: "agent-receipt",
-    data: { exeId, facts: { model: "test", usage: { totalTokens: 120 } } },
+    data: {
+      executionId,
+      facts: { model: "test", usage: { totalTokens: 120 } },
+    },
   });
-  runs.completeExe(runId, exeId, { result: { status: "succeeded" } });
+  runs.completeExecution(runId, executionId, {
+    result: { status: "succeeded" },
+  });
   const rebuilt = rebuildRun(db, runId);
   assert.deepEqual(rebuilt.run, await data.getRun(runId));
-  assert.deepEqual(rebuilt.exes, [await data.getExe(exeId)]);
-  assert.equal(rebuilt.exes[0].toolCalls[0].status, "interrupted");
+  assert.deepEqual(rebuilt.executions, [await data.getExecution(executionId)]);
+  assert.equal(rebuilt.executions[0].toolCalls[0].status, "interrupted");
   assert.deepEqual(rebuilt.state, (await data.getRunState(runId)).state);
   for (const query of [
     "SELECT run_id,record FROM run_questions WHERE question_id=?",
     "SELECT DISTINCT loom_id FROM run_directories WHERE work_dir=? AND scope<>?",
     "SELECT run_id FROM run_receipts WHERE request_id=?",
-    "SELECT record FROM run_events WHERE run_id=? AND json_extract(record,'$.type')='exe' AND json_extract(record,'$.data.action')='created' AND json_extract(record,'$.data.exeId')=? ORDER BY sequence DESC LIMIT 1",
+    "SELECT record FROM run_events WHERE run_id=? AND json_extract(record,'$.type')='execution' AND json_extract(record,'$.data.action')='created' AND json_extract(record,'$.data.executionId')=? ORDER BY sequence DESC LIMIT 1",
   ]) {
     const plans = db.prepare(`EXPLAIN QUERY PLAN ${query}`).all();
     assert.ok(
@@ -278,7 +283,7 @@ test("a database with an older live owner is refused before any existing records
   first.runs.claim(run.owner);
   first.runs.create(run);
   const pending = question(
-    first.runs.createExe(run.runId, { kind: "code" }).exeId,
+    first.runs.createExecution(run.runId, { kind: "code" }).executionId,
   );
   first.runs.question(run.runId, pending);
   const path = join(dataDir, "system.sqlite");
@@ -291,7 +296,7 @@ test("a database with an older live owner is refused before any existing records
   assert.equal(db.prepare("PRAGMA user_version").get().user_version, 13);
   first.runs.release(run.owner);
   await first.data.close();
-  db.exec("PRAGMA user_version=16");
+  db.exec("PRAGMA user_version=17");
   const upgraded = await openDataResources({ dataDir });
   t.after(() => upgraded.data.close());
   assert.deepEqual(upgraded.runs.findQuestion(pending.questionId), {

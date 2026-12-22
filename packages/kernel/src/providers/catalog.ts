@@ -5,7 +5,7 @@ import {
   catalogSchema,
   connectionSchema,
   type Model,
-  type ProviderInstance,
+  type ProviderConfig,
   type ProviderConnection,
 } from "./contracts.ts";
 
@@ -24,7 +24,7 @@ export function connectionFor(
   dataDir: string,
   type: string,
   instance: string,
-  config: ProviderInstance,
+  config: ProviderConfig,
 ): ProviderConnection {
   const { fields, catalog } = templateFor(type);
   const values: Record<string, string> = {};
@@ -85,7 +85,7 @@ function mergeModel(base: Model, override?: Partial<Model>): Model {
 
 export function modelDirectory(
   connection: ProviderConnection,
-  config: ProviderInstance,
+  config: ProviderConfig,
   account?: readonly Model[],
 ) {
   const { catalog } = templateFor(connection.type);

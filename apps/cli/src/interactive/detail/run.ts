@@ -131,10 +131,10 @@ function eventFields(item: HistorySummary) {
       return [item.status, item.name];
     case "agent-receipt":
       return receiptLines(item, "list");
-    case "exe":
+    case "execution":
       return [
         item.action === "created" ? t.eventCreated : t.completed,
-        item.exeId,
+        item.executionId,
       ];
     case "boundary":
       return [item.boundary, item.status, item.errorType];

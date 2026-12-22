@@ -1,7 +1,7 @@
 {
   "name": "@intloom/hello-loom",
   "version": "0.8.0",
-  "description": "A personal welcome with local time and a short introduction to IntLoom. Requests nearby weather from wttr.in.",
+  "description": "A personal welcome with local time and a short introduction to Intloom. Requests nearby weather from wttr.in.",
   "private": false,
   "license": "Apache-2.0",
   "repository": {
@@ -14,7 +14,7 @@
   },
   "type": "module",
   "scripts": {
-    "build": "intloom dev build",
+    "build": "intloom loom build",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {

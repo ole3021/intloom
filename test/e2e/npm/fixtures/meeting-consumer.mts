@@ -56,8 +56,8 @@ measure
   })
   .build();
 
-const original: WorkflowInput<typeof meeting.exec> = { prompt: "Source" };
-declare const result: WorkflowOutput<typeof meeting.exec>;
+const original: WorkflowInput<typeof meeting.component> = { prompt: "Source" };
+declare const result: WorkflowOutput<typeof meeting.component>;
 if (result.data.delivered) {
   const reason: "delivered" = result.data.reason;
   void reason;
@@ -78,7 +78,7 @@ export async function consume(
   runtime: KernelServer,
   source: string,
 ): Promise<readonly RunFile[]> {
-  const { loom } = await runtime.loadLoom({ directory: "./build" });
+  const { loom } = await runtime.resolveLoom({ directory: "./build" });
   const { runId } = await runtime.startRun({
     loom,
     input: { files: [source] },

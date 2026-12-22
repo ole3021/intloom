@@ -29,7 +29,7 @@ import {
 } from "./call.ts";
 import { executionContext } from "./context.ts";
 import { observeBoundary } from "./boundary.ts";
-import type { CompleteExe, ExecResult } from "./contracts.ts";
+import type { ExecutionResult, InvocationResult } from "./contracts.ts";
 import { getRuntimeInfo } from "./runtime-info.ts";
 import {
   beginResultSchema,
@@ -60,10 +60,10 @@ function position(
     if (!parent || !frame) throw new Error("Missing Workflow scope");
     if (
       frame.kind === "workflow" &&
-      "exec" in parent &&
-      parent.exec.kind === "workflow"
+      "component" in parent &&
+      parent.component.kind === "workflow"
     ) {
-      workflow = parent.exec;
+      workflow = parent.component;
       depth = i + 1;
       nodes = workflow.steps;
       input = frame.input;
@@ -144,7 +144,7 @@ export async function callWorkflow(
   peer: Peer,
   signal: AbortSignal,
   worker: WorkerBindings,
-): Promise<CompleteExe | undefined> {
+): Promise<ExecutionResult | undefined> {
   let prepared: Awaited<ReturnType<typeof prepareCall>>;
   try {
     prepared = await prepareCall(binding);
@@ -184,7 +184,7 @@ export async function callWorkflow(
     let value: JsonValue;
     let target: string | undefined;
     let finished: Extract<WorkflowCommit, { kind: "value" }>["finished"];
-    if (!("exec" in node) && node.kind !== "map") {
+    if (!("component" in node) && node.kind !== "map") {
       const change = await advanceLoop(
         node,
         path,
@@ -211,7 +211,7 @@ export async function callWorkflow(
         );
       }
       ({ value, target, finished } = change);
-    } else if (!("exec" in node)) {
+    } else if (!("component" in node)) {
       const { transform } = node;
       value = await observeBoundary(peer, "step.map", () => {
         const result = transform(before as never, view as never);
@@ -219,15 +219,15 @@ export async function callWorkflow(
         return result;
       });
     } else {
-      const { exec } = node;
+      const { component } = node;
       let raw: unknown;
-      if (progress.completedExe && binding.completedStep) {
+      if (progress.completedExecution && binding.completedStep) {
         raw = binding.completedStep.value;
-      } else if (exec.kind === "ask") {
+      } else if (component.kind === "ask") {
         if (binding.workflow?.next === name && binding.stepAnswer)
           raw = binding.stepAnswer;
         else {
-          const factory = exec.request;
+          const factory = component.request;
           const request =
             typeof factory === "function"
               ? askInputSchema.parse(await factory(view as never))
@@ -242,7 +242,10 @@ export async function callWorkflow(
           });
           return;
         }
-      } else if (exec.kind === "workflow" && progress.returned !== undefined) {
+      } else if (
+        component.kind === "workflow" &&
+        progress.returned !== undefined
+      ) {
         const returned = progress.returned;
         const schema = node.output?.schema;
         raw = schema
@@ -258,7 +261,7 @@ export async function callWorkflow(
             : before;
           const schema =
             node.input?.schema ??
-            (exec.kind === "code" ? exec.inputSchema : undefined);
+            (component.kind === "code" ? component.inputSchema : undefined);
           const input = schema
             ? await observeBoundary(peer, "step.input.schema", () =>
                 parseBoundary(schema, supplied, "input"),
@@ -267,13 +270,13 @@ export async function callWorkflow(
           parsed = await validateBoundaryData(peer, input, "input");
         }
         signal.throwIfAborted();
-        if (exec.kind === "workflow") {
+        if (component.kind === "workflow") {
           const input = await observeBoundary(
             peer,
             "workflow.input.schema",
-            () => parseBoundary(exec.inputSchema, parsed, "input"),
+            () => parseBoundary(component.inputSchema, parsed, "input"),
           );
-          const first = exec.steps[0];
+          const first = component.steps[0];
           if (!first) throw new Error("Empty child Workflow");
           validateData(input, "input");
           progress = await commit(progress, {
@@ -283,27 +286,27 @@ export async function callWorkflow(
           });
           continue;
         }
-        let completion: ExecResult;
-        let exeId: string;
-        if (exec.kind === "code") {
+        let completion: InvocationResult;
+        let executionId: string;
+        if (component.kind === "code") {
           const ready = beginResultSchema.parse(
             await peer.request("begin", {
-              kind: exec.kind,
+              kind: component.kind,
               input: parsed,
               runtime: getRuntimeInfo(),
             }),
           );
-          exeId = ready.exeId;
+          executionId = ready.executionId;
           const context = executionContext(
             peer,
             binding,
-            exeId,
+            executionId,
             signal,
             freezeView(path),
           );
           worker.bindContext(context);
           completion = await execCode(
-            exec,
+            component,
             ready.input,
             context,
             ready.metadata,
@@ -314,8 +317,8 @@ export async function callWorkflow(
         } else {
           const key = formatStepPath(path, "static");
           const tools = binding.tools?.steps;
-          ({ exeId, completion } = await execAgent(
-            exec,
+          ({ executionId, completion } = await execAgent(
+            component,
             parsed,
             binding,
             peer,
@@ -330,7 +333,7 @@ export async function callWorkflow(
           ));
         }
         signal.throwIfAborted();
-        await peer.request("exe.complete", { exeId, completion });
+        await peer.request("execution.complete", { executionId, completion });
         worker.bindContext(undefined);
         if (completion.result.status !== "succeeded")
           throw fromErrorData(completion.result.error);

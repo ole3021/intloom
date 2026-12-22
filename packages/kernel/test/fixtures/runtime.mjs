@@ -40,8 +40,7 @@ export async function runtimeFixture(t, options = {}) {
   main.output = options.output ?? {};
   if (options.inputSchema)
     main.inputSchema = { module: "main.js", export: "inputSchema" };
-  if (options.fromEntryInput)
-    main.fromEntryInput = { module: "main.js", export: "adapt" };
+  if (options.mapInput) main.mapInput = { module: "main.js", export: "adapt" };
   await writeFile(join(directory, "loom.json"), JSON.stringify(manifest));
   await writeFile(
     join(directory, "main.js"),
@@ -64,7 +63,7 @@ export async function runtimeFixture(t, options = {}) {
   );
   const workspace = join(root, "workspace");
   await mkdir(workspace);
-  const { loom } = await kernel.loadLoom({ directory });
+  const { loom } = await kernel.resolveLoom({ directory });
   return {
     root,
     dataDir,

@@ -58,12 +58,12 @@ test("a new Kernel can run existing project and standalone packages with no prio
       }
       assert.deepEqual((await kernel.listRuns()).entries, []);
       assert.deepEqual(
-        (await kernel.loadLoom({ name, projectDir })).missingModels,
+        (await kernel.resolveLoom({ name, projectDir })).missingPurposes,
         ["default"],
       );
       await kernel.setGlobalSettings({ default: { id: "fixture/test" } });
       for (const selection of [{ name, projectDir }, { directory: plain }]) {
-        const { loom } = await kernel.loadLoom(selection);
+        const { loom } = await kernel.resolveLoom(selection);
         const { runId } = await kernel.startRun({
           loom,
           input: { prompt: "ready" },
@@ -106,7 +106,7 @@ test("file sources keep the project Store across rebuilds and npm switches, with
   const kernel = await open();
   const add = (fields) =>
     kernel.project({ action: "add", projectDir: alias, ...fields });
-  const select = () => kernel.loadLoom({ name, projectDir: alias });
+  const select = () => kernel.resolveLoom({ name, projectDir: alias });
   const count = async (expected) => {
     const { loom } = await select();
     assert.equal(loom.source, expected);
@@ -131,7 +131,7 @@ test("file sources keep the project Store across rebuilds and npm switches, with
   await npmLoom(author, { usage: "project", version: "2.0.0" });
   await assert.rejects(select(), /does not match \^1 in package.json/);
   await npmLoom(author, { usage: "standalone" });
-  await assert.rejects(add({ directory }), /not a project Loom/);
+  await assert.rejects(add({ directory }), /not a project-only Loom/);
   await npmLoom(author, { usage: "project" });
   await writeFile(join(directory, "main.js"), "corrupt");
   await assert.rejects(select(), /Could not inspect/);
@@ -167,12 +167,15 @@ test("a file reference must be relative, point to a complete build, and match it
   ]) {
     await writeProject(projectDir, range);
     await assert.rejects(
-      kernel.loadLoom({ projectDir, name }),
+      kernel.resolveLoom({ projectDir, name }),
       /Invalid configuration/,
     );
   }
   await writeProject(projectDir, "file:../other");
-  await assert.rejects(kernel.loadLoom({ projectDir, name }), /does not match/);
+  await assert.rejects(
+    kernel.resolveLoom({ projectDir, name }),
+    /does not match/,
+  );
   await assert.rejects(
     kernel.project({ action: "add", projectDir, directory: root }),
     /Invalid local/,
@@ -200,11 +203,11 @@ test("initialization alone creates configuration and never searches adjacent roo
         projectDir,
         ...(action !== "status" && { name }),
       }),
-      /intloom init/,
+      /intloom project init/,
     );
   await assert.rejects(
     kernel.setProjectSettings(projectDir, {}),
-    /intloom init/,
+    /intloom project init/,
   );
   assert.deepEqual((await readdir(projectDir)).sort(), ["main.py", "nested"]);
   assert.equal((await init()).status, "created");
@@ -218,7 +221,10 @@ test("initialization alone creates configuration and never searches adjacent roo
     "print(42)",
   );
   await rm(join(nested, "intloom.json"));
-  await assert.rejects(kernel.getProjectSettings(nested), /intloom init/);
+  await assert.rejects(
+    kernel.getProjectSettings(nested),
+    /intloom project init/,
+  );
   for (const invalid of ["{", '{"schemaVersion":"0.6","looms":{"x":""}}']) {
     await writeFile(file, invalid);
     await assert.rejects(init(), /intloom.json/);
@@ -268,7 +274,7 @@ test("project add reviews paths without executing a package and remembers accept
     "node_modules",
     "notes.md",
   ]);
-  const selected = await kernel.loadLoom({ name, projectDir });
+  const selected = await kernel.resolveLoom({ name, projectDir });
   assert.equal(selected.loom.source, "npm-project");
   assert.deepEqual(selected.fileOperations, fileOperations);
   assert.equal(selected.existingPaths, undefined);
@@ -284,7 +290,7 @@ test("project add reviews paths without executing a package and remembers accept
     looms: { [name]: "*" },
   });
   assert.deepEqual(
-    (await kernel.loadLoom({ name, projectDir })).existingPaths,
+    (await kernel.resolveLoom({ name, projectDir })).existingPaths,
     preview.existingPaths,
   );
   await assert.rejects(
@@ -344,9 +350,9 @@ test("project credentials stay inside the provider process and never override in
     providers,
     models: { default: model },
   });
-  const load = () => kernel.loadLoom({ name, projectDir });
+  const load = () => kernel.resolveLoom({ name, projectDir });
   const broken = await load();
-  assert.deepEqual(broken.missingModels, ["default"]);
+  assert.deepEqual(broken.missingPurposes, ["default"]);
   assert.match(broken.effectiveModels.default.issue, /PROJECT_TOKEN/);
   assert.deepEqual(broken.effectiveModels.reasoning, {
     model,
@@ -361,7 +367,7 @@ test("project credentials stay inside the provider process and never override in
   await writeFile(env, `PROJECT_TOKEN="${key}"\n`);
   await kernel.setModel({ scope: "project", projectDir }, "default", model);
   const preview = await load();
-  assert.deepEqual(preview.missingModels, []);
+  assert.deepEqual(preview.missingPurposes, []);
   const { runId } = await start();
   const result = await kernel.waitRun(runId);
   assert.equal(result.execution.status, "succeeded", JSON.stringify(result));

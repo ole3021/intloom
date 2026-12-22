@@ -5,7 +5,7 @@ import {
   workflow,
   type CodeContext,
   type CodeDefinition,
-  type InputDescription,
+  type InputHints,
   type AgentDefinition,
 } from "../../src/index.ts";
 import { z } from "../../src/zod.ts";
@@ -19,7 +19,7 @@ const numericFlow = workflow({
   outputSchema: z.number(),
 });
 // @ts-expect-error The adapter must work for either implementation.
-entry({ exec: maybe, fromEntryInput: () => "12.30" });
+entry({ component: maybe, mapInput: () => "12.30" });
 // @ts-expect-error The mapper could send a string to the numeric implementation.
 numericFlow.step("format", maybe, { input: { transform: () => "12.30" } });
 numericFlow.step("format", maybe, {
@@ -30,7 +30,7 @@ numericFlow.step("either", code({ fn: (v: number | string) => String(v) }), {
   input: { transform: () => 42 },
 });
 const mixed = {
-  exec: Math.random() ? report : text,
+  component: Math.random() ? report : text,
   modelOptions: { reasoningEffort: "low" },
 } as const;
 const mixedOptions = {
@@ -38,13 +38,15 @@ const mixedOptions = {
   modelOptions: mixed.modelOptions,
 };
 // @ts-expect-error A Code candidate cannot consume model options.
-numericFlow.step("mixed", mixed.exec, mixedOptions);
+numericFlow.step("mixed", mixed.component, mixedOptions);
 // @ts-expect-error Unknown boundary keys should point to the author declaration.
 numericFlow.step("wrong", numeric, { input: { tranform: () => 3 } });
 // @ts-expect-error Misspelled schema.
 code({ fn: () => 1, outputShema: z.number() });
 // @ts-expect-error Misspelled adapter.
-entry({ exec: report, fromEntryInputs: () => "hello" });
+entry({ component: report, mapInputs: () => "hello" });
+// @ts-expect-error Earlier 0.8 drafts used exec for the entry component.
+entry({ exec: report });
 const start = numericFlow.step("first", code({ fn: () => 1 }));
 start.step("extra", numeric, {
   output: (value) => ({ data: value, error: true, next: "plain data" }),
@@ -71,7 +73,7 @@ const wide: CodeDefinition<string, string> = text;
 numericFlow.step("indeterminate", wide, { input: String });
 const needsNumber = numericFlow.step("count", numeric).build();
 // @ts-expect-error Workflow contracts cannot be overridden.
-entry({ exec: needsNumber, inputSchema: z.string(), fromEntryInput: () => 1 });
+entry({ component: needsNumber, inputSchema: z.string(), mapInput: () => 1 });
 
 const schema = z.object({
   prompt: z.string(),
@@ -79,37 +81,37 @@ const schema = z.object({
   count: z.string().transform(Number),
   mode: z.enum(["brief", "full"]),
 });
-const inputDescription = {
+const inputHints = {
   fields: {
     prompt: { control: "multiline" },
     count: { placeholder: "2" },
     mode: { enumLabels: { brief: "Summary" } },
   },
-} satisfies InputDescription<typeof schema>;
+} satisfies InputHints<typeof schema>;
 const badHint = {
   // @ts-expect-error A parsed number is a string at the public input boundary.
   fields: { count: { control: "number" } },
-} satisfies InputDescription<typeof schema>;
+} satisfies InputHints<typeof schema>;
 void badHint;
 entry({
-  exec: report,
+  component: report,
   inputSchema: schema,
-  inputDescription,
-  fromEntryInput: ({ prompt }) => prompt,
-  toEntryOutput: (value, input) => ({
+  inputHints,
+  mapInput: ({ prompt }) => prompt,
+  mapOutput: (value, input) => ({
     data: value.trim(),
     error: input.count.toFixed(),
     next: input.language ?? "",
   }),
 });
 entry({
-  exec: code({ fn: () => 1, outputSchema: z.number().transform(String) }),
-  toEntryOutput: async (value) => value.trim(),
+  component: code({ fn: () => 1, outputSchema: z.number().transform(String) }),
+  mapOutput: async (value) => value.trim(),
 });
 // @ts-expect-error Extra Agent fields need an adapter.
-entry({ exec: report, inputSchema: schema });
+entry({ component: report, inputSchema: schema });
 // @ts-expect-error An adapter cannot forward extra Agent fields either.
-entry({ exec: report, inputSchema: schema, fromEntryInput: (input) => input });
+entry({ component: report, inputSchema: schema, mapInput: (input) => input });
 const request = workflow({
   inputSchema: z.strictObject({ prompt: z.string(), extra: z.string() }),
   outputSchema: z.string(),
@@ -126,16 +128,16 @@ const firstAgent = request
   .step("report", report, { input: ({ prompt }) => ({ prompt }) })
   .build();
 entry({
-  exec: firstAgent,
-  inputDescription: { fields: { prompt: { control: "multiline" } } },
+  component: firstAgent,
+  inputHints: { fields: { prompt: { control: "multiline" } } },
 });
 // @ts-expect-error A Workflow already owns its input boundary.
-entry({ exec: firstAgent, fromEntryInput: () => "ignored" });
-const settings = { exec: start.build(), toEntryOutput: () => 1 };
+entry({ component: firstAgent, mapInput: () => "ignored" });
+const settings = { component: start.build(), mapOutput: () => 1 };
 // @ts-expect-error A Workflow uses its terminal Step.
 entry(settings);
 // @ts-expect-error Public results must be JSON.
-entry({ exec: report, toEntryOutput: () => new Date() });
+entry({ component: report, mapOutput: () => new Date() });
 const tool = code({ name: "read", description: "Read", fn: () => 42 });
 agent({
   instructions: "Read.",

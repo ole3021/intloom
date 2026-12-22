@@ -30,15 +30,15 @@ import { npmAcquisition } from "./installations/acquire.ts";
 import {
   listLoomsSchema,
   listInstallationsSchema,
-  localLoomBindingSchema,
-  npmLoomBindingSchema,
+  localBuildBindingSchema,
+  namedLoomBindingSchema,
   type AcquireLoomInput,
   type UpgradeLoomInput,
   type LocalLoomSelection,
   type ListLoomsOptions,
-  type LoadedLocalLoom,
-  type LoadedLoom,
-  type LoadLoomInput,
+  type ResolvedLocalLoom,
+  type ResolvedLoom,
+  type ResolveLoomInput,
   type LoomListEntry,
 } from "./installations/contracts.ts";
 import { LoomError } from "./errors.ts";
@@ -59,7 +59,7 @@ import { answerWorkflowQuestion } from "./runs/questions.ts";
 import { finishPause } from "./runs/finalize.ts";
 import type { SubmissionResult } from "./tools/interactions.ts";
 
-export interface ServerOptions extends DataOptions {
+export interface KernelOptions extends DataOptions {
   readonly globalModulesDir?: string;
   readonly nodePath?: string;
   readonly env?: Readonly<Record<string, string>>;
@@ -73,11 +73,11 @@ export interface KernelServer
   project(input: ProjectRequest): Promise<ProjectResult>;
   listLooms(options?: ListLoomsOptions): Promise<readonly LoomListEntry[]>;
   refreshLooms(): Promise<readonly LoomListEntry[]>;
-  loadLoom(input: LoadLoomInput): Promise<LoadedLoom>;
-  loadLoom(input: LocalLoomSelection): Promise<LoadedLocalLoom>;
-  loadLoom(
-    input: LoadLoomInput | LocalLoomSelection,
-  ): Promise<LoadedLoom | LoadedLocalLoom>;
+  resolveLoom(input: ResolveLoomInput): Promise<ResolvedLoom>;
+  resolveLoom(input: LocalLoomSelection): Promise<ResolvedLocalLoom>;
+  resolveLoom(
+    input: ResolveLoomInput | LocalLoomSelection,
+  ): Promise<ResolvedLoom | ResolvedLocalLoom>;
   startRun(
     input: StartRunInput,
   ): Promise<{ readonly runId: string; readonly requestId: string }>;
@@ -106,13 +106,13 @@ export interface KernelServer
 }
 
 export async function startServer(
-  options: ServerOptions = {},
+  options: KernelOptions = {},
 ): Promise<KernelServer> {
   return openRuntime(options);
 }
 
 export async function openRuntime(
-  options: ServerOptions,
+  options: KernelOptions,
   adapter?: AgentAdapter,
   port?: number,
   release?: KernelRelease,
@@ -312,7 +312,7 @@ export async function openRuntime(
     generations,
     builds,
     nodePath: config.nodePath,
-    load: (input): Promise<LoadedLoom> => admission.loadLoom(input),
+    load: (input): Promise<ResolvedLoom> => admission.resolveLoom(input),
     signal: shutdown.signal,
   });
   const scheduling = {
@@ -381,10 +381,10 @@ export async function openRuntime(
       ensureOpen();
       return trackStarting(npmLooms.refresh());
     },
-    loadLoom: ((input: LoadLoomInput | LocalLoomSelection) => {
+    resolveLoom: ((input: ResolveLoomInput | LocalLoomSelection) => {
       ensureOpen();
-      return trackStarting(admission.loadLoom(input));
-    }) as KernelServer["loadLoom"],
+      return trackStarting(admission.resolveLoom(input));
+    }) as KernelServer["resolveLoom"],
     startRun(input) {
       ensureOpen();
       return trackAdmission(admission.start(input));
@@ -540,7 +540,7 @@ export async function openRuntime(
       ensureOpen();
       const { loom: selected } = z
         .strictObject({
-          loom: z.union([localLoomBindingSchema, npmLoomBindingSchema]),
+          loom: z.union([localBuildBindingSchema, namedLoomBindingSchema]),
         })
         .parse(input);
       if (selected.source === "managed")

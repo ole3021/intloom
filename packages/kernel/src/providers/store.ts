@@ -18,7 +18,7 @@ import {
   type ProviderConnection,
   type ModelRef,
   type ProviderInfo,
-  type ProviderInstance,
+  type ProviderConfig,
 } from "./contracts.ts";
 import { accountModels, providerSession } from "./auth.ts";
 import { requireProject } from "../installations/project.ts";
@@ -122,7 +122,7 @@ export function createProviderStore(
   async function inspect(
     type: string,
     instance: string,
-    config: ProviderInstance,
+    config: ProviderConfig,
     refresh = false,
   ): Promise<ProviderInfo> {
     const connection = connectionFor(dataDir, type, instance, config);
@@ -165,8 +165,8 @@ export function createProviderStore(
   }
 
   function checkPrevious(
-    previous: ProviderInstance | undefined,
-    current: ProviderInstance | undefined,
+    previous: ProviderConfig | undefined,
+    current: ProviderConfig | undefined,
   ) {
     if (!current)
       throw new LoomError("validation", "Provider instance does not exist");
@@ -235,7 +235,7 @@ export function createProviderStore(
       if (projectDir) project ??= requireProject(projectDir);
       const local = project?.providers?.[ref.type]?.[ref.instance];
       let connection: ProviderConnection;
-      let config: ProviderInstance;
+      let config: ProviderConfig;
       if (local && projectDir) {
         const { apiKeyEnv, ...fields } = local;
         config = fields;

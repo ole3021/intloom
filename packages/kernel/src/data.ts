@@ -1,7 +1,10 @@
 import { createProviderStore } from "./providers/store.ts";
 import { setImmediate } from "node:timers/promises";
 import type { KeyValueStorage } from "@intloom/loom-sdk/framework";
-import type { ExeQuery, ExeRecord } from "./executions/contracts.ts";
+import type {
+  ExecutionQuery,
+  ExecutionRecord,
+} from "./executions/contracts.ts";
 import type { Page } from "./persistence/pagination.ts";
 import type { StoreHandle } from "./store/contracts.ts";
 import { realpath } from "node:fs/promises";
@@ -48,8 +51,8 @@ import { serverSettings } from "./settings.ts";
 
 export interface KernelData {
   readonly dataDir: string;
-  getExe(exeId: string): Promise<ExeRecord | undefined>;
-  listExes(options?: ExeQuery): Promise<Page<ExeRecord>>;
+  getExecution(executionId: string): Promise<ExecutionRecord | undefined>;
+  listExecutions(options?: ExecutionQuery): Promise<Page<ExecutionRecord>>;
   getRun(runId: string): Promise<RunRecord | undefined>;
   getRunResult(runId: string): Promise<RunResultRead>;
   getRunOutcome(runId: string): Promise<RunOutcomeRead>;
@@ -99,11 +102,11 @@ function readData(
 
   const data: KernelData = {
     dataDir,
-    async getExe(exeId) {
+    async getExecution(executionId) {
       ensureOpen();
-      return executions.get(exeId);
+      return executions.get(executionId);
     },
-    async listExes(options) {
+    async listExecutions(options) {
       ensureOpen();
       return executions.list(options);
     },

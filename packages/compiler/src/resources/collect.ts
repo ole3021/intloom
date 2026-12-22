@@ -4,10 +4,10 @@ import { dirname, join, relative, resolve } from "node:path";
 
 import { excludedFromArchive } from "./archive.ts";
 import {
-  isPrivateProjectPath,
+  isPrivateSourcePath,
   isWithin,
   packagePath,
-} from "../project/resolve.ts";
+} from "../source/resolve.ts";
 
 export async function collectResources(
   root: string,
@@ -32,7 +32,7 @@ export async function collectResources(
       !isWithin(root, source) ||
       excluded.some((path) => isWithin(path, source)) ||
       local.split("/").includes("node_modules") ||
-      isPrivateProjectPath(local)
+      isPrivateSourcePath(local)
     ) {
       diagnostics.push({
         code: "INVALID_RESOURCE",

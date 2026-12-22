@@ -175,7 +175,7 @@ test("resuming a transform or reducer failure never invokes the committed compon
     await kernel.resumeRun(runId);
     const result = await kernel.waitRun(runId);
     assert.deepEqual(result.value, 6, JSON.stringify(result.execution));
-    assert.equal((await kernel.listExes({ runId })).entries.length, 3);
+    assert.equal((await kernel.listExecutions({ runId })).entries.length, 3);
     assert.equal(existsSync(run.tempDir), false);
     await assertHistoryRebuild(kernel, runId);
   }
@@ -223,7 +223,7 @@ test("repeat retries until on the committed state without resetting the round", 
   await writeFile(join(run.workDir, "ready"), "yes");
   await kernel.resumeRun(runId);
   assert.equal((await kernel.waitRun(runId)).value, 2);
-  assert.equal((await kernel.listExes({ runId })).entries.length, 2);
+  assert.equal((await kernel.listExecutions({ runId })).entries.length, 2);
   await assertHistoryRebuild(kernel, runId);
 });
 
@@ -261,7 +261,7 @@ test("a failed concurrent write preserves successful receipts, abandon removes t
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
     source: `
- export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(),steps:[{name:"write",exec:{kind:"code",async fn(_,c){
+ export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(),steps:[{name:"write",component:{kind:"code",async fn(_,c){
  await c.fs.write({path:"exists",content:"keep"});
  await Promise.all(["exists","a/b/c/new"].map(path=>c.fs.write({path,content:"done",deliver:true})));return null;
  }}}]};`,

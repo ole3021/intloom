@@ -27,7 +27,7 @@ test("installed run and answer inputs", async (t) => {
       const source = join(author, "batches");
       const project = join(scratch, "existing project");
       mkdirSync(project);
-      json(["dev", "init", source, "--project", "--json"]);
+      json(["loom", "init", source, "--usage", "project", "--json"]);
       const path = join(source, "main.ts");
       writeFileSync(
         path,
@@ -40,7 +40,7 @@ test("installed run and answer inputs", async (t) => {
         .forEach("rows",f=>f.step("calculate",calculate),{label:"Batches"})
         .build();`,
       );
-      const inspect = ["dev", "inspect", source, "--entry", "main"];
+      const inspect = ["loom", "inspect", source, "--entry", "main"];
       const preview = json([...inspect, "--json"]);
       assert.equal(preview.result.passed, true);
       assert.equal(
@@ -66,7 +66,7 @@ test("installed run and answer inputs", async (t) => {
       const last = call([
         "state",
         response.runId,
-      ]).result.snapshot.state.exes.at(-1);
+      ]).result.snapshot.state.executions.at(-1);
       assert.deepEqual(last.stepPath, [
         { kind: "loop", name: "rows", index: 2 },
         { kind: "workflow", name: "calculate" },
@@ -81,7 +81,7 @@ test("installed run and answer inputs", async (t) => {
       );
       assert.deepEqual(call(["runs", "--project", author]).result.entries, []);
       const other = join(author, "plain");
-      json(["dev", "init", other, "--json"]);
+      json(["loom", "init", other, "--json"]);
       assert.match(
         JSON.stringify(call(["run", "--source", other, "--wait"], 1)),
         /not implemented/,
@@ -205,7 +205,7 @@ test("installed run and answer inputs", async (t) => {
       writeFileSync(join(cwd, "LICENSE"), "existing license");
       writeFileSync(join(cwd, "README.md"), "existing readme");
       const init = json(
-        ["dev", "init", "--name", toolbox, "--project", "--json"],
+        ["loom", "init", "--name", toolbox, "--usage", "project", "--json"],
         0,
         { cwd },
       );
@@ -224,12 +224,12 @@ test("installed run and answer inputs", async (t) => {
         /usage: project/,
       );
       assert.match(
-        json(["dev", "init", ".", "--json"], 1, { cwd }).error.message,
+        json(["loom", "init", ".", "--json"], 1, { cwd }).error.message,
         /main.ts/,
       );
       writeToolbox(cwd);
       const build = () =>
-        json(["dev", "build", "--json"], 0, { cwd }).result.loomJson.artifact
+        json(["loom", "build", "--json"], 0, { cwd }).result.manifest.artifact
           .buildId;
       const first = build();
       const ids = ["read", "save", "query", "approve"];
@@ -237,7 +237,7 @@ test("installed run and answer inputs", async (t) => {
       assert.equal(info.usage, "project");
       assert.equal(info.store, undefined);
       assert.equal(info.loom.buildId, first);
-      assert.deepEqual(info.requiredModels, ["reasoning"]);
+      assert.deepEqual(info.requiredPurposes, ["reasoning"]);
       assert.deepEqual(
         info.entries.map((item) => item.entryId),
         ids,
@@ -276,7 +276,7 @@ test("installed run and answer inputs", async (t) => {
       );
       assert.deepEqual(
         call(["project", "status", ...scoped], 1).result.looms[0].info
-          .missingModels,
+          .missingPurposes,
         ["reasoning"],
       );
       const run = ["run", "--package", toolbox, ...scoped];

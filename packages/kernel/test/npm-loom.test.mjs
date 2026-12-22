@@ -25,7 +25,7 @@ test("global discovery exposes both uses without importing package code", async 
   const ordinary = await npmLoom(join(root, "builds"), {
     name: "ordinary-loom",
     description: {
-      definition: { input: { kind: "default" }, requiredModels: [] },
+      definition: { input: { kind: "default" }, requiredPurposes: [] },
     },
     source:
       'throw new Error("imported only on selection"); export default { kind: "code", fn() {} };',
@@ -52,22 +52,22 @@ test("global discovery exposes both uses without importing package code", async 
     ],
   );
   await assert.rejects(
-    kernel.loadLoom({ name: projectLoom }),
-    /requires a Loom project/,
+    kernel.resolveLoom({ name: projectLoom }),
+    /requires an Intloom project/,
   );
   await assert.rejects(
-    kernel.loadLoom({ name: "not-installed" }),
+    kernel.resolveLoom({ name: "not-installed" }),
     /No usable global installation of not-installed/,
   );
-  await assert.rejects(kernel.loadLoom({ name: "../tool" }), {
+  await assert.rejects(kernel.resolveLoom({ name: "../tool" }), {
     type: "validation",
   });
   assert.equal(
-    (await kernel.loadLoom({ name: "ordinary-loom" })).entryKind,
+    (await kernel.resolveLoom({ name: "ordinary-loom" })).entryKind,
     "code",
   );
   await assert.rejects(
-    kernel.loadLoom({ directory: global }),
+    kernel.resolveLoom({ directory: global }),
     /requires a project selection/,
   );
   await assert.rejects(
@@ -84,7 +84,7 @@ test("global discovery exposes both uses without importing package code", async 
     /selected Loom has changed/,
   );
   assert.deepEqual((await kernel.listRuns()).entries, []);
-  assert.deepEqual((await kernel.listExes()).entries, []);
+  assert.deepEqual((await kernel.listExecutions()).entries, []);
   await assert.rejects(
     startServer({ dataDir, globalModulesDir: join(root, "absent") }),
     /discover npm global Looms/,
@@ -96,7 +96,7 @@ test("targeted reload updates one package; global refresh discovers the rest wit
   const name = "first-loom";
   await npmLoom(globalModulesDir, { name, schema: "{first:z.string()}" });
   const server = await open();
-  const original = await server.loadLoom({ name });
+  const original = await server.resolveLoom({ name });
   assert.ok(original.input.schema.properties.first);
   await npmLoom(globalModulesDir, {
     name,
@@ -106,11 +106,11 @@ test("targeted reload updates one package; global refresh discovers the rest wit
   await npmLoom(globalModulesDir, {
     name: "second-loom",
     description: {
-      definition: { input: { kind: "default" }, requiredModels: [] },
+      definition: { input: { kind: "default" }, requiredPurposes: [] },
     },
     source: `throw Error("enumeration imported code");`,
   });
-  const refreshed = await server.loadLoom({ name });
+  const refreshed = await server.resolveLoom({ name });
   assert.ok(refreshed.input.schema.properties.second);
   assert.deepEqual(
     (await server.listLooms()).map(({ packageName, version }) => [
@@ -124,7 +124,7 @@ test("targeted reload updates one package; global refresh discovers the rest wit
     [name, "second-loom"],
   );
   assert.deepEqual((await server.listRuns()).entries, []);
-  assert.deepEqual((await server.listExes()).entries, []);
+  assert.deepEqual((await server.listExecutions()).entries, []);
 });
 
 test("the actual npm source owns the input preview and binding; the project owns the Store", {
@@ -145,7 +145,7 @@ test("the actual npm source owns the input preview and binding; the project owns
   });
   const kernel = await open();
   const select = (projectDir = project) =>
-    kernel.loadLoom({ name: projectLoom, projectDir });
+    kernel.resolveLoom({ name: projectLoom, projectDir });
   const first = await select();
   assert.equal(first.input.schema.properties.localCount.type, "number");
   assert.equal(first.loom.source, "npm-project");
@@ -177,7 +177,7 @@ test("the actual npm source owns the input preview and binding; the project owns
     const record = await kernel.getRun(runId);
     assert.deepEqual(record.loom, loaded.loom);
     assert.equal(record.workDir, workDir);
-    const [execution] = (await kernel.listExes({ runId })).entries;
+    const [execution] = (await kernel.listExecutions({ runId })).entries;
     assert.deepEqual(execution.package, {
       name: projectLoom,
       version: loaded.loom.version,
@@ -227,7 +227,7 @@ test("only absent project packages can fall back and both version requirements a
   const local = await npmLoom(modules, { version: "1.3.0", usage: "project" });
   await npmLoom(globalModulesDir, { usage: "project" });
   const kernel = await open();
-  const select = () => kernel.loadLoom({ name: projectLoom, projectDir });
+  const select = () => kernel.resolveLoom({ name: projectLoom, projectDir });
   await assert.rejects(select(), /1.3.0 does not match 1.2.3 in intloom.json/);
   const [unavailable] = await kernel.listLooms({ projectDir });
   assert.equal(unavailable.status, "unavailable");
@@ -251,7 +251,7 @@ test("only absent project packages can fall back and both version requirements a
   await assert.rejects(select(), /Unsupported local dependency declaration/);
   await writeProject(projectDir, "*", "*");
   await npmLoom(modules, { version: "1.2.3" });
-  await assert.rejects(select(), /is not a project Loom/);
+  await assert.rejects(select(), /is not a project-only Loom/);
   await rm(local, { recursive: true });
   await npmLoom(globalModulesDir, { usage: "project", version: "2.0.0-rc.1" });
   await assert.rejects(
@@ -282,14 +282,14 @@ test("project identity stays at the selected root, even for an installed hoisted
   const kernel = await open();
   const alias = join(root, "selected-project");
   await symlink(projectDir, alias);
-  const { loom } = await kernel.loadLoom({
+  const { loom } = await kernel.resolveLoom({
     name: projectLoom,
     projectDir: alias,
   });
   assert.equal(loom.source, "npm-project");
   assert.equal(loom.projectDir, projectDir);
   assert.equal(loom.directory, realBuild);
-  const ordinary = await kernel.loadLoom({ name: projectLoom });
+  const ordinary = await kernel.resolveLoom({ name: projectLoom });
   const { runId } = await kernel.startRun({
     loom: ordinary.loom,
     input: {},
@@ -309,7 +309,7 @@ test("project identity stays at the selected root, even for an installed hoisted
   );
   await assert.rejects(
     kernel.listLooms({ projectDir: dataDir }),
-    /Invalid Loom project directory/,
+    /Invalid Intloom project directory/,
   );
   await writeJson(join(projectDir, "intloom.json"), {
     schemaVersion: "0.6",
@@ -317,7 +317,7 @@ test("project identity stays at the selected root, even for an installed hoisted
   });
   assert.deepEqual(await kernel.listLooms({ projectDir }), []);
   await assert.rejects(
-    kernel.loadLoom({ name: projectLoom, projectDir }),
+    kernel.resolveLoom({ name: projectLoom, projectDir }),
     /not enabled/,
   );
   for (const invalid of [
@@ -368,7 +368,7 @@ test("project Runs use their project root for files and commands without authori
     } };`,
   });
   const kernel = await open();
-  const { loom } = await kernel.loadLoom({ name: projectLoom, projectDir });
+  const { loom } = await kernel.resolveLoom({ name: projectLoom, projectDir });
   const { runId } = await kernel.startRun({ loom, input: { files: [input] } });
   assert.deepEqual((await kernel.getRun(runId)).questions, []);
   const result = await kernel.waitRun(runId);

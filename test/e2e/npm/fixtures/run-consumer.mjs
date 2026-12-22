@@ -18,7 +18,7 @@ import projectManifest from "@intloom-fixture/project-loom/loom.json" with {
 };
 
 const root = await realpath(process.cwd());
-assert.equal(notesManifest.artifact.formatVersion, 4);
+assert.equal(notesManifest.artifact.formatVersion, 5);
 assert.deepEqual(Object.keys(notes), ["approve", "query", "read", "save"]);
 assert.equal(notes.save.inputSchema.parse({ note: " test " }).note, "test");
 assert.equal(notes.query.kind, "agent");
@@ -42,7 +42,7 @@ const hello = await startServer({
   },
 });
 try {
-  const { loom, input } = await hello.loadLoom({
+  const { loom, input } = await hello.resolveLoom({
     directory: directory("hello-loom"),
   });
   assert.equal(loom.version, await loomVersion("hello-loom"));
@@ -51,9 +51,9 @@ try {
   const invalid = await hello.startRun({ loom, input: { nickname: " " } });
   const rejected = await hello.waitRun(invalid.runId);
   assert.equal(rejected.execution.error.type, "validation");
-  assert.equal((await hello.getRun(invalid.runId)).entryExeId, undefined);
+  assert.equal((await hello.getRun(invalid.runId)).entryExecutionId, undefined);
   assert.deepEqual(
-    (await hello.listExes({ runId: invalid.runId })).entries,
+    (await hello.listExecutions({ runId: invalid.runId })).entries,
     [],
   );
 
@@ -153,8 +153,8 @@ try {
     )?.status,
     "available",
   );
-  const local = await planner.loadLoom({ directory: localBuild });
-  const installed = await planner.loadLoom({ name: tripName });
+  const local = await planner.resolveLoom({ directory: localBuild });
+  const installed = await planner.resolveLoom({ name: tripName });
   assert.equal(tripCalls, 0);
   assert.equal(local.loom.source, "local-build");
   assert.equal(installed.loom.source, "npm-global");
@@ -167,7 +167,7 @@ try {
     "validation",
   );
   assert.deepEqual(
-    (await planner.listExes({ runId: invalid.runId })).entries,
+    (await planner.listExecutions({ runId: invalid.runId })).entries,
     [],
   );
   assert.equal(tripCalls, 0);
@@ -223,7 +223,7 @@ const meeting = await startServer({
   modelOverrides: { ...modelOverrides, reasoning: modelOverrides.default },
 });
 try {
-  const { loom, permissions } = await meeting.loadLoom({
+  const { loom, permissions } = await meeting.resolveLoom({
     directory: directory("meeting-notes"),
   });
   assert.equal(loom.version, await loomVersion("meeting-notes"));
@@ -249,11 +249,11 @@ try {
   );
   const run = await meeting.getRun(runId);
   assert.equal(run.entryKind, "workflow");
-  assert.equal(run.entryExeId, undefined);
+  assert.equal(run.entryExecutionId, undefined);
   assert.equal(run.phase, "finished");
   assert.deepEqual(run.result, result);
   assert.equal(run.questions.length, 0);
-  const { entries: executions } = await meeting.listExes({ runId });
+  const { entries: executions } = await meeting.listExecutions({ runId });
   const date = new Intl.DateTimeFormat("en-CA", {
     timeZone: executions[0].metadata.context.runtime.timeZone,
     year: "numeric",
@@ -307,19 +307,19 @@ try {
   );
   const trace = events.flatMap(({ type, data }) => {
     if (type === "step") return [[data.name, data.action]];
-    if (type === "exe") return [[data.exeId, data.action]];
+    if (type === "execution") return [[data.executionId, data.action]];
     if (type === "storage") return [["storage", data]];
     return [];
   });
   assert.deepEqual(
     trace,
     steps.flatMap((step, index) => {
-      const { exeId } = executions[index];
+      const { executionId } = executions[index];
       return [
         [step, "started"],
-        [exeId, "created"],
+        [executionId, "created"],
         ...(step === "save" ? [["storage", result.files[0]]] : []),
-        [exeId, "completed"],
+        [executionId, "completed"],
         [step, "committed"],
       ];
     }),
@@ -377,7 +377,7 @@ try {
         looms: { [projectLoom]: "1.2.3" },
       }),
     );
-    const { loom } = await projectKernel.loadLoom({
+    const { loom } = await projectKernel.resolveLoom({
       name: projectLoom,
       projectDir,
     });
@@ -395,11 +395,14 @@ try {
       source,
     );
     assert.deepEqual(result.files, []);
-    assert.equal((await projectKernel.listExes({ runId })).entries.length, 1);
+    assert.equal(
+      (await projectKernel.listExecutions({ runId })).entries.length,
+      1,
+    );
   }
 } finally {
   await projectKernel.stop();
 }
 console.log(
-  `Kernel ${version}: Hello ${await loomVersion("hello-loom")}, Trip Planner Simple, Meeting Notes ${await loomVersion("meeting-notes")} and project Loom bindings passed. Models were scripted.`,
+  `Kernel ${version}: Hello ${await loomVersion("hello-loom")}, Trip Planner Simple, Meeting Notes ${await loomVersion("meeting-notes")} and project-only Loom bindings passed. Models were scripted.`,
 );

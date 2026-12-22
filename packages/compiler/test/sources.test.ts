@@ -3,7 +3,7 @@ import { appendFile, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { build, check } from "../src/index.ts";
-import { fixture } from "./fixtures/project.ts";
+import { fixture } from "./fixtures/source.ts";
 
 test("only local TypeScript implementations enter the program; scripts can ship as resources", async (t) => {
   const root = await fixture(t);
@@ -50,7 +50,7 @@ test("static and deferred self-imports fail even when a different module would l
   );
   await writeFile(
     join(root, "loom.yaml"),
-    'loomProtocol: "0.8"\nname: Self reference\nentry: ./src/main.ts\nfromEntryInput: ./model.ts#adapt\n',
+    'loomProtocol: "0.8"\nname: Self reference\nentry: ./src/main.ts\nmapInput: ./model.ts#adapt\n',
   );
   await writeFile(
     join(root, "model.ts"),

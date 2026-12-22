@@ -10,7 +10,7 @@ import { fixture } from "./fixtures/data.mjs";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
 
-test("reopening the database preserves Run, answers, history, receipts and EXEs", async (t) => {
+test("reopening the database preserves Run, answers, history, receipts and Executions", async (t) => {
   const { kernel, dataDir, start } = await runtimeFixture(t, {
     source: `export default {kind:"code",async fn(_,ctx){return (await ctx.user.ask({mode:"text",question:"Name?"})).value}}`,
   });
@@ -62,7 +62,7 @@ test("Run phase and event roll back together if an event write fails", {
 });
 
 test("old system databases are refused without modifying user records or schema", async (t) => {
-  for (const version of [1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) {
+  for (const version of [1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]) {
     await t.test(`schema ${version}`, async (t) => {
       const { dataDir } = await fixture(t);
       await mkdir(dataDir);
@@ -167,7 +167,7 @@ test("interruption during finalization retains the committed cancellation and ca
 }, async (t) => {
   const { dataDir, directory, kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(), steps:[{name:"decide",exec:{kind: "code", async fn(_,ctx){ await ctx.user.ask({mode:"confirm",question:"Continue?"});return null; }}}]};`,
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(), steps:[{name:"decide",component:{kind: "code", async fn(_,ctx){ await ctx.user.ask({mode:"confirm",question:"Continue?"});return null; }}}]};`,
   });
   const { runId } = await start();
   const question = await interaction(kernel, runId);
@@ -207,7 +207,7 @@ test("interruption during finalization retains the committed cancellation and ca
       ).status,
       "cancelled",
     );
-    assert.equal((await reopened.listExes({ runId })).entries.length, 1);
+    assert.equal((await reopened.listExecutions({ runId })).entries.length, 1);
     const entries = await reopened.listHistory(runId);
     assert.deepEqual(
       entries.filter((item) => item.type === "step").map((item) => item.action),
@@ -224,7 +224,7 @@ for (const command of ["resumeRun", "finalizeInterruptedRun"]) {
   }, async (t) => {
     const { dataDir, directory, kernel, start } = await runtimeFixture(t, {
       entryKind: "workflow",
-      source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:"end",exec:{kind: "code", async fn(_,ctx){await ctx.user.ask({mode:"confirm",question:"Finish?"});return "approved"}}}]};`,
+      source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:"end",component:{kind: "code", async fn(_,ctx){await ctx.user.ask({mode:"confirm",question:"Finish?"});return "approved"}}}]};`,
     });
     const { runId } = await start();
     const question = await interaction(kernel, runId);

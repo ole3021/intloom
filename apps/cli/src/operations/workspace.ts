@@ -35,7 +35,7 @@ import { common, ServiceError } from "../i18n/common.ts";
 import { stopKernel } from "./kernel.ts";
 import { environment, submitRun, resumeRun } from "./submit.ts";
 
-export type Loaded = KernelOperations["loadLoom"]["result"];
+export type Loaded = KernelOperations["resolveLoom"]["result"];
 export type Row = RunSummary & {
   state?: Pick<
     RunState,
@@ -108,7 +108,7 @@ export interface WorkspaceApi {
   ): Reply<"removeLoom">;
   upgradeLoom(name: string): Reply<"upgradeLoom">;
   migrateLoom(loom: Loaded["loom"]): Reply<"migrateLoom">;
-  loadLoom(selection: LoomSelection): Promise<Loaded>;
+  resolveLoom(selection: LoomSelection): Promise<Loaded>;
   startRun(loaded: Loaded, request: RunRequest): Reply<"startRun">;
   watch(runId: string, signal: AbortSignal): AsyncIterable<RunView>;
   question(questionId: string): Reply<"question">;
@@ -347,7 +347,7 @@ export function workspaceApi(
     removeLoom: (input) => write((c) => c.call("removeLoom", input)),
     upgradeLoom: (name) => write((c) => c.call("upgradeLoom", { name })),
     migrateLoom: (loom) => write((c) => c.call("migrateLoom", { loom })),
-    loadLoom: (selection) => read((c) => c.call("loadLoom", selection)),
+    resolveLoom: (selection) => read((c) => c.call("resolveLoom", selection)),
     async startRun(
       { loom, entryId },
       { input, envNames, workDir, inputResources, reasoningEffort },
@@ -472,5 +472,5 @@ export async function prepareWorkspace(options: {
     );
     if (project?.isFile()) return { api, initialProjectDir: root };
   }
-  return { api, initialLoom: await api.loadLoom(selection) };
+  return { api, initialLoom: await api.resolveLoom(selection) };
 }

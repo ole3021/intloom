@@ -52,11 +52,11 @@ test("developer, discovery, settings and Kernel text from the installed CLI", as
     "developer guidance is executable with quoted paths and a failed rebuild never suggests old output",
     (t) => {
       const dir = "./Ada's project";
-      const init = text(["dev", "init", dir, "--name", "demo"], { env });
+      const init = text(["loom", "init", dir, "--name", "demo"], { env });
       assert.match(init, /依赖未安装/);
       assert.doesNotMatch(init, /SDK_ARCHIVE/);
       assert.ok(!init.includes(installation.sdkArchive));
-      const missing = raw(["dev", "build", dir]);
+      const missing = raw(["loom", "build", dir]);
       assert.equal(missing.status, 1);
       assert.match(missing.stderr, /main.ts:1:22 +TS2307/);
       execFileSync("npm", ["install", "--no-save", installation.sdkArchive], {
@@ -77,13 +77,13 @@ test("developer, discovery, settings and Kernel text from the installed CLI", as
       );
       const main = join(runtime, dir, "main.ts");
       writeFileSync(main, "export default 1 + ;\n");
-      const failed = raw(["dev", "build", dir]);
+      const failed = raw(["loom", "build", dir]);
       assert.equal(failed.status, 1);
       assert.equal(failed.stdout, "");
       assert.match(failed.stderr, /构建失败/);
       assert.match(failed.stderr, /dist.*上次/);
       assert.equal(
-        installation.json(["dev", "build", dir, "--json"], 1).previousBuild,
+        installation.json(["loom", "build", dir, "--json"], 1).previousBuild,
         true,
       );
       assert.match(failed.stderr, /main.ts:1:\d+/);

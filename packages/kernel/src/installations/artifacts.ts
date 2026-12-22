@@ -7,8 +7,8 @@ import { readCompiledLoom, type BoundLoom } from "./compiled.ts";
 import { capture, stamp, unchanged, type Stamp } from "./snapshot.ts";
 import type {
   LoomBinding,
-  LocalLoomBinding,
-  NpmLoomBinding,
+  LocalBuildBinding,
+  NamedLoomBinding,
 } from "./contracts.ts";
 export function openBuilds(dataDir: string, signal: AbortSignal) {
   const base = buildsDirectory(dataDir);
@@ -103,7 +103,7 @@ export function openBuilds(dataDir: string, signal: AbortSignal) {
     }
   }
   const builds = new Map<string, ReturnType<typeof materialize>>();
-  async function pin<T extends LocalLoomBinding | NpmLoomBinding>(
+  async function pin<T extends LocalBuildBinding | NamedLoomBinding>(
     loom: T,
     bound: BoundLoom,
   ) {

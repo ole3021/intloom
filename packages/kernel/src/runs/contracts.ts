@@ -24,14 +24,17 @@ import type {
   SubmissionResult,
 } from "../tools/interactions.ts";
 import {
-  localLoomBindingSchema,
-  npmLoomBindingSchema,
+  localBuildBindingSchema,
+  namedLoomBindingSchema,
   type LoomBinding,
 } from "../installations/contracts.ts";
 import type { RunFile, RunResult } from "./result.ts";
 import type { RunStatus } from "../protocol/status.ts";
 import type { EffectiveModels, WorkDirectoryChoice } from "../settings.ts";
-import type { AgentFacts, ExeResult } from "../executions/contracts.ts";
+import type {
+  AgentFacts,
+  ExecutionConclusion,
+} from "../executions/contracts.ts";
 import { loomErrorDataSchema } from "../errors.ts";
 
 export const runIdSchema = z.uuid();
@@ -67,7 +70,7 @@ export const startRunSchema = z.strictObject({
   entryId: z.string().min(1).optional(),
   reasoningEffort: runEffortSchema.optional(),
   requestId: z.uuid().optional(),
-  loom: z.union([localLoomBindingSchema, npmLoomBindingSchema]),
+  loom: z.union([localBuildBindingSchema, namedLoomBindingSchema]),
   input: z.unknown(),
   inputResources: inputResourcesSchema.optional(),
   workDir: z.string().min(1).optional(),
@@ -146,7 +149,7 @@ export const workflowProgressSchema = z.strictObject({
   stepInputRef: ref.optional(),
   returned: json.optional(),
   returnedRef: ref.optional(),
-  completedExe: z.uuid().optional(),
+  completedExecution: z.uuid().optional(),
   waitingFor: z.uuid().optional(),
   stepInput: json.optional(),
   input: json,
@@ -205,7 +208,7 @@ interface QuestionRecord {
 export interface Question extends QuestionRecord {
   readonly stepPath?: StepPath;
   readonly round?: number;
-  readonly exeId?: string;
+  readonly executionId?: string;
   readonly validation?: "definition";
   readonly questionId: string;
   readonly kind: "question";
@@ -253,10 +256,10 @@ export interface RunRecord {
   readonly phase: RunPhase;
   readonly createdAt: string;
   readonly updatedAt: string;
-  readonly entryExeId?: string;
+  readonly entryExecutionId?: string;
   readonly entryOutput?:
     | "pending"
-    | { readonly result: ExeResult; readonly value?: JsonValue };
+    | { readonly result: ExecutionConclusion; readonly value?: JsonValue };
   readonly processes: readonly RunProcess[];
   readonly questions: readonly Question[];
   readonly files: readonly RunFile[];
@@ -308,7 +311,7 @@ export interface RunSummary
     | "updatedAt"
   > {
   readonly status: RunStatus;
-  readonly conclusion?: ExeResult["status"];
+  readonly conclusion?: ExecutionConclusion["status"];
   readonly hits?: readonly RunHit[];
 }
 export const runReadIssueSchema = z.strictObject({
@@ -338,9 +341,9 @@ export type RunEventInput =
       readonly data: { readonly phase: RunPhase; readonly pause?: PauseReason };
     }
   | {
-      readonly type: "exe";
+      readonly type: "execution";
       readonly data: {
-        readonly exeId: string;
+        readonly executionId: string;
         readonly action: "created" | "completed";
       };
     }
@@ -348,7 +351,7 @@ export type RunEventInput =
   | {
       readonly type: "model-warning";
       readonly data: {
-        readonly exeId: string;
+        readonly executionId: string;
         readonly model: string;
         readonly capability: "json" | "tools" | "toolsWithJson";
       };
@@ -359,7 +362,7 @@ export type RunEventInput =
       readonly data: { readonly name: string } & (
         | { readonly action: "started" }
         | { readonly action: "committed"; readonly next: string | null }
-        | { readonly action: "stopped"; readonly result: ExeResult }
+        | { readonly action: "stopped"; readonly result: ExecutionConclusion }
       );
     }
   | {
@@ -391,7 +394,7 @@ export type RunEventInput =
 export interface HistoryLinks<Attempt = number> {
   readonly stepPath?: StepPath;
   readonly loop?: LoopPosition;
-  readonly exeId?: string;
+  readonly executionId?: string;
   readonly attempt?: Attempt;
   readonly cancellationReason?: string;
   readonly continuation?: {
@@ -437,16 +440,16 @@ export const boundaryFactSchema = z.strictObject({
 export type BoundaryFact = z.infer<typeof boundaryFactSchema>;
 export type BoundaryEntry = {
   readonly type: "boundary";
-  readonly data: BoundaryFact & { readonly exeId?: string };
+  readonly data: BoundaryFact & { readonly executionId?: string };
 };
 export type AgentReceiptEntry = {
   readonly type: "agent-receipt";
-  readonly data: { readonly exeId: string; readonly facts: AgentFacts };
+  readonly data: { readonly executionId: string; readonly facts: AgentFacts };
 };
 export type ToolCallEntry = {
   readonly type: "tool-call";
   readonly data: {
-    readonly exeId: string;
+    readonly executionId: string;
     readonly call: import("../executions/contracts.ts").AgentToolCall;
   };
 };

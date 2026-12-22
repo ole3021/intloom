@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { captureExecResult } from "../dist/executions/result.js";
-import { execResultSchema } from "../dist/executions/contracts.js";
+import { invocationResultSchema } from "../dist/executions/contracts.js";
 import { getRuntimeInfo } from "../dist/executions/runtime-info.js";
 import { LoomError } from "../dist/index.js";
 
@@ -21,7 +21,7 @@ test("one Exec result envelope preserves business values without changing the au
       new AbortController().signal,
       async () => value,
     );
-    assert.equal(execResultSchema.safeParse(result).success, true);
+    assert.equal(invocationResultSchema.safeParse(result).success, true);
     assert.deepEqual(result.result, { status: "succeeded" });
     assert.equal(result.value, value);
     assert.equal(Object.hasOwn(result, "value"), value !== undefined);
@@ -50,7 +50,7 @@ test("the same envelope carries failure or cancellation, never a partial success
       return "late value";
     },
   );
-  assert.equal(execResultSchema.safeParse(cancelled).success, true);
+  assert.equal(invocationResultSchema.safeParse(cancelled).success, true);
   assert.equal(cancelled.result.status, "cancelled");
   assert.equal(cancelled.result.error.message, "user stop");
   assert.equal(cancelled.metadata, metadata);

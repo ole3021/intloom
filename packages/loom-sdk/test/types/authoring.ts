@@ -324,7 +324,7 @@ export async function checkContext(context: CodeContext) {
   await context.user.ask({ mode: "text", content: "Markdown" });
   const mode: "run" = context.mode;
   const path: string = context.workDir;
-  const attempt: string = context.exeId;
+  const attempt: string = context.executionId;
   const step: string | undefined = context.stepName;
   void [mode, path, attempt, step];
   // @ts-expect-error A Run only carries its own execution identity.

@@ -11,7 +11,7 @@ import {
 import { join } from "node:path";
 import { test } from "node:test";
 import { build, check } from "../src/index.ts";
-import { fixture } from "./fixtures/project.ts";
+import { fixture } from "./fixtures/source.ts";
 
 async function failures(dir: string) {
   const checked = await check(dir);
@@ -20,7 +20,7 @@ async function failures(dir: string) {
   return checked.issues;
 }
 
-test("invalid arguments cannot select or replace the current project", async (t) => {
+test("invalid arguments cannot select or replace the current source directory", async (t) => {
   const root = await fixture(t);
   await mkdir(join(root, "dist"));
   await writeFile(join(root, "dist/previous"), "preserve");
@@ -52,7 +52,7 @@ test("invalid arguments cannot select or replace the current project", async (t)
   }
 });
 
-test("project directory errors are distinct from unreadable declarations", async (t) => {
+test("source directory errors are distinct from unreadable declarations", async (t) => {
   const root = await fixture(t);
   for (const path of ["missing", "loom.yaml"]) {
     const issues = await failures(join(root, path));
@@ -75,7 +75,7 @@ test("project directory errors are distinct from unreadable declarations", async
   assert.ok(issues.every((issue) => issue.suggestion));
 });
 
-test("a JSON parse error preserves manifest field errors and the previous build", async (t) => {
+test("a JSON parse error preserves Loom declaration errors and the previous build", async (t) => {
   const root = await fixture(t);
   await mkdir(join(root, "dist"));
   await writeFile(join(root, "dist/previous"), "preserve");
@@ -205,7 +205,7 @@ test("the Loom name must install with npm and resolve to the package in Node", a
     await writeFile(file, JSON.stringify({ ...metadata, name }));
     const result = await build(root);
     assert.ok(result.built, JSON.stringify(result));
-    assert.equal(result.loomJson.package.name, name);
+    assert.equal(result.manifest.package.name, name);
   }
 });
 
@@ -379,21 +379,21 @@ test("YAML parse and alias errors retain package diagnostics without parser exce
   );
 });
 
-test("project dist cannot supply a manifest module or an indirect compile input", async (t) => {
+test("dist cannot supply a declared module or an indirect compile input", async (t) => {
   const root = await fixture(t);
   await mkdir(join(root, "dist"));
   const original = await readFile(join(root, "src/main.ts"), "utf8");
   await writeFile(join(root, "dist/main.ts"), original);
   const yaml = join(root, "loom.yaml");
-  const manifest = await readFile(yaml, "utf8");
-  await writeFile(yaml, manifest.replace("./src/main.ts", "./dist/main.ts"));
+  const declaration = await readFile(yaml, "utf8");
+  await writeFile(yaml, declaration.replace("./src/main.ts", "./dist/main.ts"));
   const [entry] = await failures(root);
   assert.equal(entry.code, "OUTPUT_AS_INPUT");
   assert.equal(entry.file, "loom.yaml");
   assert.deepEqual(entry.path, ["entry"]);
   assert.match(entry.message, /dist\/main.ts/);
   assert.ok(entry.suggestion);
-  await writeFile(yaml, manifest);
+  await writeFile(yaml, declaration);
   await writeFile(join(root, "dist/types.d.ts"), "export type Value = string;");
   await symlink(join(root, "dist"), join(root, "previous"), "junction");
   await writeFile(
@@ -482,25 +482,28 @@ test("linked local modules cannot deliver sources or JSON from outside the Loom"
   }
 });
 
-test("a linked project uses dependencies above its real root and preserves the caller's path", async (t) => {
+test("a linked source directory uses dependencies above its real root and preserves the caller's path", async (t) => {
   const root = await fixture(t);
   const workspace = join(root, "workspace");
-  const project = join(workspace, "looms", "  project  ");
-  await mkdir(project, { recursive: true });
+  const sourceDir = join(workspace, "looms", "  source  ");
+  await mkdir(sourceDir, { recursive: true });
   await rename(join(root, "node_modules"), join(workspace, "node_modules"));
   for (const name of ["src", "loom.yaml", "package.json"])
-    await rename(join(root, name), join(project, name));
+    await rename(join(root, name), join(sourceDir, name));
   const alias = join(root, "shortcut");
-  await symlink(project, alias, "junction");
+  await symlink(sourceDir, alias, "junction");
   assert.deepEqual(await check(alias), { passed: true });
   const result = await build(alias);
   assert.ok(result.built, JSON.stringify(result));
   assert.equal(result.outputDir, join(alias, "dist"));
   assert.deepEqual(
-    JSON.parse(await readFile(join(project, "dist/loom.json"), "utf8")),
-    result.loomJson,
+    JSON.parse(await readFile(join(sourceDir, "dist/loom.json"), "utf8")),
+    result.manifest,
   );
-  await writeFile(join(project, "src/main.ts"), "const value: string = 123;\n");
+  await writeFile(
+    join(sourceDir, "src/main.ts"),
+    "const value: string = 123;\n",
+  );
   const issues = await failures(alias);
   assert.ok(
     issues.some(
@@ -508,7 +511,7 @@ test("a linked project uses dependencies above its real root and preserves the c
         issue.code === "TS2322" && issue.file === join("src", "main.ts"),
     ),
   );
-  await rm(join(project, "src/main.ts"));
+  await rm(join(sourceDir, "src/main.ts"));
   const [missing] = await failures(alias);
   assert.equal(missing.code, "MISSING_MODULE");
   assert.equal(missing.file, "loom.yaml");

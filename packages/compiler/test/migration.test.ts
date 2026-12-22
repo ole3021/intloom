@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { compiledLoomSchema } from "@intloom/loom-sdk/framework";
 import { build, check } from "../src/index.ts";
-import { fixture } from "./fixtures/project.ts";
+import { fixture } from "./fixtures/source.ts";
 
 const header = `loomProtocol: "0.8"
 name: Report
@@ -33,7 +33,7 @@ test("Compiler seals ordered migration roots and checks definitions without runn
   );
   const result = await build(root);
   assert.ok(result.built, JSON.stringify(result));
-  const manifest = result.loomJson;
+  const manifest = result.manifest;
   assert.deepEqual(Object.keys(manifest.migrations ?? {}), [
     "0.2.0",
     "0.10.0",

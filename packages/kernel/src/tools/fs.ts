@@ -17,7 +17,7 @@ import {
   encodeUtf8,
   fileInputs,
   type FileInfo,
-  type FileTools,
+  type FileApi,
 } from "@intloom/loom-sdk/framework";
 import { isWithin, resolvePath } from "../paths.ts";
 import { LoomError } from "../errors.ts";
@@ -90,7 +90,7 @@ export function createFileTools(
     content,
     overwrite,
     deliver,
-  }: Parameters<FileTools["write"]>[0]) {
+  }: Parameters<FileApi["write"]>[0]) {
     signal.throwIfAborted();
     const bytes = encodeUtf8(content);
     let temporary: string | undefined;
@@ -142,7 +142,7 @@ export function createFileTools(
         await rm(file, { force: true }).catch((error) => record(file, error));
     }
   }
-  const tools: FileTools = {
+  const tools: FileApi = {
     read: (input) =>
       track(async () => {
         const { path } = parseToolInput("fs.read", fileInputs.read, input);

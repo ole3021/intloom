@@ -8,10 +8,10 @@ import { runtimeOwnership } from "../persistence/ownership.ts";
 import { runQueries } from "./queries.ts";
 import type { records } from "../executions/records.ts";
 import type {
-  CompleteExe,
-  ExeResult,
+  ExecutionResult,
+  ExecutionConclusion,
   AgentToolCall,
-  ExeRecord,
+  ExecutionRecord,
 } from "../executions/contracts.ts";
 import { recordStateChange } from "./state/projection.ts";
 import { runProcessTracking } from "./processes.ts";
@@ -143,19 +143,19 @@ export function runRecords(
     recordStateChange(database, existing, record, historyId, event);
     return record;
   }
-  function exeLink(runId: string, exeId: string): HistoryLinks {
+  function executionLink(runId: string, executionId: string): HistoryLinks {
     const created = database
       .prepare(`SELECT json_extract(record,'$.history.attempt') AS attempt FROM run_events
-      WHERE run_id=? AND json_extract(record,'$.type')='exe' AND json_extract(record,'$.data.action')='created'
-      AND json_extract(record,'$.data.exeId')=? ORDER BY sequence DESC LIMIT 1`)
-      .get(runId, exeId);
+      WHERE run_id=? AND json_extract(record,'$.type')='execution' AND json_extract(record,'$.data.action')='created'
+      AND json_extract(record,'$.data.executionId')=? ORDER BY sequence DESC LIMIT 1`)
+      .get(runId, executionId);
     return {
-      exeId,
+      executionId,
       ...(typeof created?.attempt === "number" && { attempt: created.attempt }),
     };
   }
   function questionLink(runId: string, question: Question) {
-    if (question.exeId) return exeLink(runId, question.exeId);
+    if (question.executionId) return executionLink(runId, question.executionId);
     if (!question.step || question.origin !== "workflow")
       throw new Error("Missing question origin");
     const attempt = stepAttempt(runId, question.step);
@@ -282,7 +282,7 @@ export function runRecords(
         if (pid !== undefined) changes.emit(runId);
       };
     },
-    stopCurrentStep(runId: string, result: ExeResult) {
+    stopCurrentStep(runId: string, result: ExecutionConclusion) {
       const stopped = transaction(database, () => {
         const run = forUpdate(runId);
         const name = run.workflow?.current;
@@ -333,117 +333,126 @@ export function runRecords(
         const at = new Date().toISOString();
         const historyId = append(run, event, at, history);
         if (event.type === "agent-receipt") {
-          const { exeId, facts } = event.data;
+          const { executionId, facts } = event.data;
           const saved = database
             .prepare("SELECT agent FROM executions WHERE execution_id=?")
-            .get(exeId)?.agent;
+            .get(executionId)?.agent;
           const total = addReceipt(
             saved ? JSON.parse(String(saved)) : undefined,
             facts,
           );
           database
             .prepare("UPDATE executions SET agent=? WHERE execution_id=?")
-            .run(JSON.stringify(total), exeId);
+            .run(JSON.stringify(total), executionId);
           saveProjection(run, event, at, historyId);
         }
       });
       changes.emit(runId);
     },
-    createExe(
+    createExecution(
       runId: string,
-      invocation: Pick<ExeRecord, "kind" | "input" | "metadata">,
+      invocation: Pick<ExecutionRecord, "kind" | "input" | "metadata">,
       paths?: InputResources,
     ) {
-      const exeRecord = transaction(database, () => {
+      const executionRecord = transaction(database, () => {
         const run = unfinishedRun(runId);
-        const exe = executions.prepareCreation(run, invocation);
+        const execution = executions.prepareCreation(run, invocation);
         const name = run.workflow?.current;
         const attempt =
           name === undefined ? undefined : stepAttempt(runId, name);
         const material: HistoryMaterial = {
-          createdExe: exe,
+          createdExecution: execution,
           ...(name && { retainStepInput: true }),
-          ...(run.entryKind !== "workflow" && { entryExeId: exe.exeId }),
+          ...(run.entryKind !== "workflow" && {
+            entryExecutionId: execution.executionId,
+          }),
           ...(paths && { inputResources: paths }),
         };
         const event = {
-          type: "exe",
-          data: { exeId: exe.exeId, action: "created" },
+          type: "execution",
+          data: { executionId: execution.executionId, action: "created" },
         } as const;
         const historyId = append(
           run,
           event,
-          exe.createdAt,
+          execution.createdAt,
           attempt === undefined ? undefined : { attempt },
           material,
         );
-        executions.insert(exe);
-        saveProjection(run, event, exe.createdAt, historyId, material);
-        return exe;
+        executions.insert(execution);
+        saveProjection(run, event, execution.createdAt, historyId, material);
+        return execution;
       });
       changes.emit(runId);
-      return exeRecord;
+      return executionRecord;
     },
-    completeExe(runId: string, exeId: string, completion: CompleteExe) {
+    completeExecution(
+      runId: string,
+      executionId: string,
+      completion: ExecutionResult,
+    ) {
       const completed = transaction(database, () => {
         const run = unfinishedRun(runId);
         const saved = database
           .prepare("SELECT agent FROM executions WHERE execution_id=?")
-          .get(exeId)?.agent;
+          .get(executionId)?.agent;
         if (saved)
           completion = { ...completion, agent: JSON.parse(String(saved)) };
-        const { existing, record: exe } = executions.prepareCompletion(
-          exeId,
+        const { existing, record: execution } = executions.prepareCompletion(
+          executionId,
           completion,
         );
-        if (exe.runId !== runId)
+        if (execution.runId !== runId)
           throw new Error("Execution belongs to another Run");
-        const detail = exeLink(run.runId, exeId);
-        for (const [index, call] of (exe.toolCalls ?? []).entries()) {
+        const detail = executionLink(run.runId, executionId);
+        for (const [index, call] of (execution.toolCalls ?? []).entries()) {
           if (
             call.status === "interrupted" &&
             existing.toolCalls?.[index]?.status === "running"
           )
             append(
               run,
-              { type: "tool-call", data: { exeId, call } },
+              { type: "tool-call", data: { executionId, call } },
               call.endedAt,
               detail,
             );
         }
         const event = {
-          type: "exe",
-          data: { exeId, action: "completed" },
+          type: "execution",
+          data: { executionId, action: "completed" },
         } as const;
-        const at = exe.completion.completedAt;
+        const at = execution.completion.completedAt;
         const historyId = append(run, event, at, detail, {
-          completion: exe.completion,
+          completion: execution.completion,
         });
-        executions.finish(exe);
+        executions.finish(execution);
         saveProjection(run, event, at, historyId, {
-          completion: exe.completion,
+          completion: execution.completion,
         });
-        return exe;
+        return execution;
       });
       changes.emit(runId);
       return completed;
     },
-    recordToolCall(exeId: string, call: AgentToolCall) {
+    recordToolCall(executionId: string, call: AgentToolCall) {
       const runId = transaction(database, () => {
-        const exe = executions.get(exeId);
-        if (!exe) throw new Error("Tool call requires a Run execution");
-        const run = unfinishedRun(exe.runId);
-        const event = { type: "tool-call", data: { exeId, call } } as const;
+        const execution = executions.get(executionId);
+        if (!execution) throw new Error("Tool call requires a Run execution");
+        const run = unfinishedRun(execution.runId);
+        const event = {
+          type: "tool-call",
+          data: { executionId, call },
+        } as const;
         const id = append(
           run,
           event,
           call.status === "running" ? call.startedAt : call.endedAt,
-          exeLink(exe.runId, exeId),
+          executionLink(execution.runId, executionId),
         );
-        executions.recordToolCall(exe, call);
+        executions.recordToolCall(execution, call);
         if (call.status === "running")
           recordStateChange(database, run, run, id, event);
-        return exe.runId;
+        return execution.runId;
       });
       changes.emit(runId);
     },
@@ -562,12 +571,16 @@ export function runRecords(
         questionLink(runId, question),
       );
     },
-    storage(runId: string, exeId: string, file: RunRecord["files"][number]) {
+    storage(
+      runId: string,
+      executionId: string,
+      file: RunRecord["files"][number],
+    ) {
       return update(
         runId,
         { type: "storage", data: file },
         undefined,
-        exeLink(runId, exeId),
+        executionLink(runId, executionId),
       );
     },
     answer(

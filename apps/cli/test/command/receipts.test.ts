@@ -13,7 +13,7 @@ import {
 } from "../../src/command/run-text.ts";
 
 const runId = "10000000-0000-4000-8000-000000000001";
-const exeId = "20000000-0000-4000-8000-000000000002";
+const executionId = "20000000-0000-4000-8000-000000000002";
 const at = "2026-04-11T01:01:01Z";
 const flags = { json: false, failures: false };
 const pkg = { name: "notes", version: "1.0.0" };
@@ -86,7 +86,7 @@ function receiptViews(facts: AgentFacts) {
   const summary = historyText(
     {
       status: "found",
-      entries: [{ ...entry, exeId, ...facts }, ...events],
+      entries: [{ ...entry, executionId, ...facts }, ...events],
     },
     runId,
     flags,
@@ -96,7 +96,7 @@ function receiptViews(facts: AgentFacts) {
   const detail = historyText(
     {
       status: "found",
-      entry: { ...entry, data: { exeId, facts } },
+      entry: { ...entry, data: { executionId, facts } },
     },
     runId,
     flags,
@@ -109,7 +109,7 @@ function receiptViews(facts: AgentFacts) {
         mode: "run",
         stepPath,
         runId,
-        exeId,
+        executionId,
         package: pkg,
         kind: "agent",
         createdAt: at,
@@ -207,11 +207,11 @@ test("state shows committed rounds, elapsed time and partial usage outside the q
     status: { kind: "ended", reason: "completed" },
     phase: "finished",
     resultReady: true,
-    exes: [],
+    executions: [],
     questions: [],
     files: [],
     cleanupFailures: [],
-    agentExes: 3,
+    agentExecutionCount: 3,
     workflow: {
       next: null,
       loop: {

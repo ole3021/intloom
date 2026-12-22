@@ -72,7 +72,7 @@ const description = z.strictObject({
 export const modelSchema = description.extend({ id: modelId });
 export type Model = z.infer<typeof modelSchema>;
 const modelMap = z.record(modelId, description);
-export const providerInstanceSchema = z
+export const providerConfigSchema = z
   .strictObject({
     name: text.optional(),
     authMethod: authMethod.optional(),
@@ -87,12 +87,12 @@ export const providerInstanceSchema = z
     (v) => !(v.models && v.modelHints),
     "Use either models or modelHints",
   );
-export type ProviderInstance = z.infer<typeof providerInstanceSchema>;
+export type ProviderConfig = z.infer<typeof providerConfigSchema>;
 export const projectProvidersSchema = z.record(
   identifier,
   z.record(
     identifier,
-    providerInstanceSchema.safeExtend({
+    providerConfigSchema.safeExtend({
       apiKeyEnv: z
         .string()
         .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/)
@@ -102,7 +102,7 @@ export const projectProvidersSchema = z.record(
 );
 export const providersSchema = z.strictObject({
   schemaVersion: z.literal(1),
-  providers: z.record(identifier, z.record(identifier, providerInstanceSchema)),
+  providers: z.record(identifier, z.record(identifier, providerConfigSchema)),
 });
 const field = z
   .strictObject({
@@ -149,12 +149,12 @@ export const providerQuery = providerKey
   .partial()
   .extend({ refresh: z.boolean().optional() });
 export const removeInput = providerKey.extend({
-  previous: providerInstanceSchema.optional(),
+  previous: providerConfigSchema.optional(),
 });
 export const saveInput = removeInput.extend({
   instance: identifier.optional(),
   create: z.boolean(),
-  config: providerInstanceSchema,
+  config: providerConfigSchema,
 });
 export const connectionSchema = providerKey.extend({
   dataDir: text,
@@ -181,7 +181,7 @@ export const providerInfoSchema = connectionSchema
   })
   .extend({
     name: text,
-    config: providerInstanceSchema,
+    config: providerConfigSchema,
     status: z.enum(["authorized", "required", "none", "unavailable"]),
     models: z.array(modelSchema),
     candidates: z.array(modelSchema),

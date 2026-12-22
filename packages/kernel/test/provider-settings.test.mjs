@@ -259,9 +259,9 @@ for (const purpose of ["reasoning", "coding"]) {
       purpose: purpose === "coding" ? "coding" : "reasoning",
       model: strong,
     });
-    const preview = await kernel.loadLoom({ directory });
-    assert.deepEqual(preview.requiredModels, [purpose]);
-    assert.deepEqual(preview.missingModels, []);
+    const preview = await kernel.resolveLoom({ directory });
+    assert.deepEqual(preview.requiredPurposes, [purpose]);
+    assert.deepEqual(preview.missingPurposes, []);
     assert.equal(requests.length, 0);
     const { runId } = await start({ prompt: "test" });
     const result = await kernel.waitRun(runId);
@@ -290,9 +290,10 @@ for (const purpose of ["reasoning", "coding"]) {
         [purpose]: { ...local, instance: "removed" },
       },
     });
-    assert.deepEqual((await kernel.loadLoom({ directory })).missingModels, [
-      purpose,
-    ]);
+    assert.deepEqual(
+      (await kernel.resolveLoom({ directory })).missingPurposes,
+      [purpose],
+    );
     await assert.rejects(start({ prompt: "test" }), /not found/);
     assert.equal((await kernel.listRuns()).entries.length, 1);
   });

@@ -28,14 +28,14 @@ import { z } from "@intloom/loom-sdk/zod";
 
 export const save = entry({
   inputSchema: z.strictObject({note:z.string().trim().min(1)}),
-  inputDescription:{fields:{note:{label:"New note"}}},
-  fromEntryInput: ({note})=>note,
-  exec:code({async fn(note:string,c){
+  inputHints:{fields:{note:{label:"New note"}}},
+  mapInput: ({note})=>note,
+  component:code({async fn(note:string,c){
     await c.storage.set("latest", {note}, {scope:"loom"});
     await c.fs.write({path:"note.md",content:note,deliver:true});
     return c.entryId;
   }}),
-  toEntryOutput:(id,input)=>[id,input.note],
+  mapOutput:(id,input)=>[id,input.note],
 });
 export const read = code({async fn(_,c) {
   const value=await c.storage.get("latest",{scope:"loom"});

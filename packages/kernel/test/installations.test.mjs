@@ -18,16 +18,16 @@ test("npm Runs use the installed files and keep their history after the package 
   const name = "@fixture/standalone";
   const directory = await npmLoom(globalModulesDir, { name });
   const kernel = await open();
-  const { loom } = await kernel.loadLoom({ name });
+  const { loom } = await kernel.resolveLoom({ name });
   const { runId } = await kernel.startRun({ loom, input: {} });
   const result = await kernel.waitRun(runId);
   assert.equal(result.execution.status, "succeeded");
   assert.equal(loom.directory, directory);
   assert.deepEqual((await kernel.getRun(runId)).loom, loom);
   const { version } = loom;
-  const [exe] = (await kernel.listExes({ runId })).entries;
-  assert.deepEqual(exe.package, { name, version });
-  const local = await kernel.loadLoom({ directory });
+  const [execution] = (await kernel.listExecutions({ runId })).entries;
+  assert.deepEqual(execution.package, { name, version });
+  const local = await kernel.resolveLoom({ directory });
   const other = await kernel.startRun({ loom: local.loom, input: {} });
   assert.equal((await kernel.waitRun(other.runId)).value.count, 1);
   assert.equal(result.value.count, 1);
@@ -55,7 +55,10 @@ test("npm Runs use the installed files and keep their history after the package 
     status: "ready",
     result,
   });
-  assert.deepEqual(await reopened.getExe(exe.exeId), exe);
+  assert.deepEqual(
+    await reopened.getExecution(execution.executionId),
+    execution,
+  );
   assert.ok(
     (await reopened.listHistory(runId)).some(
       (entry) => entry.type === "finished",
@@ -71,6 +74,27 @@ test("npm Runs use the installed files and keep their history after the package 
   assert.equal((await reopened.listRuns()).entries.length, 2);
 });
 
+test("format 4 builds require a rebuild even with the current Loom protocol", async (t) => {
+  const { directory, kernel, start } = await runtimeFixture(t);
+  const path = join(directory, "loom.json");
+  const manifest = JSON.parse(await readFile(path, "utf8"));
+  manifest.artifact.formatVersion = 4;
+  const { definition } = manifest.entries.main;
+  definition.requiredModels = definition.requiredPurposes;
+  delete definition.requiredPurposes;
+  const original = JSON.stringify(manifest);
+  await writeFile(path, original);
+  const error = {
+    type: "load",
+    message: /Rebuild.*format 5/,
+    details: { reason: "unsupported-build-format", supported: [5] },
+  };
+  await assert.rejects(kernel.resolveLoom({ directory }), error);
+  await assert.rejects(start(), error);
+  assert.deepEqual((await kernel.listRuns()).entries, []);
+  assert.equal(await readFile(path, "utf8"), original);
+});
+
 test("loading a local build checks its package identity and referenced resources in place", async (t) => {
   const { root, directory, kernel } = await runtimeFixture(t);
   const manifestPath = join(directory, "loom.json");
@@ -83,7 +107,7 @@ test("loading a local build checks its package identity and referenced resources
     }),
   );
   await seal(directory);
-  await assert.rejects(kernel.loadLoom({ directory }), (error) =>
+  await assert.rejects(kernel.resolveLoom({ directory }), (error) =>
     /identity/.test(error.cause.message),
   );
   await writeFile(join(root, "outside.txt"), "outside");
@@ -93,7 +117,7 @@ test("loading a local build checks its package identity and referenced resources
     JSON.stringify({ ...manifest, resources: ["outside"] }),
   );
   await seal(directory);
-  await assert.rejects(kernel.loadLoom({ directory }), (error) =>
+  await assert.rejects(kernel.resolveLoom({ directory }), (error) =>
     /leaves its package/.test(error.cause.message),
   );
 });

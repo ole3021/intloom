@@ -23,7 +23,7 @@ import {
 export { UsageError };
 export type Format = Common & {
   mark?: Mark;
-  projectDir?: string;
+  sourceDir?: string;
   submissionId?: string;
   question?: { runId: string; questionId: string };
 };
@@ -202,7 +202,7 @@ export async function perform(
           `${m.installDirectory}  ${packagesDir}`,
           "  npm config get cache",
         );
-      } else if (cause?.details?.missingModels) {
+      } else if (cause?.details?.missingPurposes) {
         hint = next(
           m.missingModelHint,
           cli(format, "config", "show", "--effective", "--loom", "TARGET"),
@@ -222,7 +222,7 @@ export async function perform(
     console.log(
       JSON.stringify({
         command,
-        ...(format.projectDir && { projectDir: format.projectDir }),
+        ...(format.sourceDir && { sourceDir: format.sourceDir }),
         ...format.question,
         ...(requestId && { requestId }),
         error: {

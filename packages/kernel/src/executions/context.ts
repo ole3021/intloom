@@ -17,7 +17,7 @@ export function stepContext(stepPath?: StepPath) {
 export function executionContext(
   peer: Peer,
   binding: RunProcessBinding,
-  exeId: string,
+  executionId: string,
   signal: AbortSignal,
   stepPath?: StepPath,
 ) {
@@ -41,7 +41,7 @@ export function executionContext(
   }
   const call = <T>(operation: Operation, input: unknown): Promise<T> => {
     signal.throwIfAborted();
-    const request = peer.request<T>(operation, { exeId, input });
+    const request = peer.request<T>(operation, { executionId, input });
     if (operation === "fs.write") {
       writes.add(request);
       const remove = () => writes.delete(request);
@@ -52,10 +52,11 @@ export function executionContext(
   const questions = createQuestionQueue(
     signal,
     (question) => {
-      void track(peer.request("question.update", { exeId, question }));
+      void track(peer.request("question.update", { executionId, question }));
     },
     stepPath
-      ? (question) => peer.request("question.previous", { exeId, question })
+      ? (question) =>
+          peer.request("question.previous", { executionId, question })
       : undefined,
   );
   const tool = async <T>(
@@ -82,7 +83,7 @@ export function executionContext(
     mode: "run",
     entryId: binding.entryId,
     runId: binding.runId,
-    exeId,
+    executionId,
     ...stepContext(stepPath),
     startedAt: binding.startedAt,
     workDir: binding.workDir,

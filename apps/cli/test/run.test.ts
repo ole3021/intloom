@@ -293,7 +293,7 @@ test("provider connections and individual model overrides work across all three 
     ...project,
   ];
   const missing = await call(selectProjectModel, undefined, 1);
-  assert.match(missing.message, /intloom init/);
+  assert.match(missing.message, /intloom project init/);
   assert.equal((await call(["init", workDir])).status, "created");
   await call(selectProjectModel);
   const projectFile = JSON.parse(
@@ -620,9 +620,9 @@ test("a Workflow uses distinct models for the three purposes", async (t) => {
   const f = await fixture(
     t,
     `export default {kind:"workflow",inputSchema:loomInputSchema,outputSchema:z.string(),steps:[
-      {name:"ordinary",exec:{kind:"agent",instructions:"Reply briefly."}},
+      {name:"ordinary",component:{kind:"agent",instructions:"Reply briefly."}},
       ...["reasoning","coding"].map(modelPurpose=>({
-        name:modelPurpose,exec:{kind:"agent",instructions:"Reply briefly.",modelPurpose},
+        name:modelPurpose,component:{kind:"agent",instructions:"Reply briefly.",modelPurpose},
         input:{transform:()=>({prompt:"Continue."})}
       }))
     ]};`,
@@ -690,7 +690,7 @@ test("Loom settings apply only to that binding and a default model cannot supply
   assert.equal(await f.run({ input }), 0);
   assert.equal(f.result().value, "Selected gpt-4.1-mini");
   const saved = { reasoning: { id: "openai/gpt-4o" } };
-  const { loom } = await client.call("loadLoom", { directory: f.directory });
+  const { loom } = await client.call("resolveLoom", { directory: f.directory });
   await client.call("setSettings", { scope: "global", settings: saved });
   f.stdout.length = 0;
   assert.equal(await f.run({ input }), 0);
@@ -969,7 +969,7 @@ test("run explains missing model configuration without invoking a provider", asy
   assert.match(rejected.err, /intloom config show --effective --loom /);
   assert.equal(
     (await probeKernel({ dataDir: f.dataDir }))?.info.protocolVersion,
-    "0.17",
+    "0.18",
   );
   assert.doesNotMatch(rejected.err, /^Run /m);
 });

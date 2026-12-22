@@ -242,7 +242,7 @@ try {
       http: [],
       candidates: [],
     };
-    const loaded = await kernel.loadLoom({
+    const loaded = await kernel.resolveLoom({
       directory: fileURLToPath(new URL(`${sample.loom}/dist/`, examples)),
     });
     const { runId } = await kernel.startRun({
@@ -260,8 +260,8 @@ try {
     }
     const { outcome } = await kernel.getRunOutcome(runId);
     const run = await kernel.getRun(runId);
-    const exes = (await kernel.listExes({ runId })).entries;
-    const agents = exes.filter((e) => e.kind === "agent");
+    const executions = (await kernel.listExecutions({ runId })).entries;
+    const agents = executions.filter((e) => e.kind === "agent");
     const checks = await businessChecks(
       sample.name,
       outcome,
@@ -297,7 +297,7 @@ try {
         outcome,
         result,
         run,
-        exes,
+        executions,
         files: await Promise.all(
           result.files.map(async (file) => ({
             ...file,

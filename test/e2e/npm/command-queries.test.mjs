@@ -68,7 +68,9 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
         ["runs", "--loom", "pkg@1.0.0"],
         ["runs", "--limit", "1.5"],
         ["history", id, "--failures", "--entry", "2"],
-        ["history", id, "--failures", "--exe", id],
+        ["history", id, "--failures", "--execution", id],
+        ["history", id, "--entry", "2", "--execution", id],
+        ["history", id, "--exe", id],
         ["result", id, "--value", "--files"],
         ["result", id, "--locate", "PRIVATE"],
         ["result", id, "--locate", dataDir, "--outputs"],
@@ -153,7 +155,7 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
       assert.deepEqual(waiting.questions, current.questions);
       assert.match(text("wait", a).stderr, /Railway.*rail/);
       assert.equal(current.questions[0].draft, undefined);
-      assert.equal(current.exes, undefined);
+      assert.equal(current.executions, undefined);
       assert.equal(current.recordedQuestions, undefined);
       assert.equal(
         call(["state", a]).result.snapshot.state.questions[0].draft.value,
@@ -188,7 +190,7 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
       );
       assert.match(
         text("state", b).stdout,
-        /已完成.*入口 main[\s\S]+构建 ID +[\da-f]{64}\n查看结果/,
+        /已完成.*操作 main[\s\S]+构建 ID +[\da-f]{64}\n查看结果/,
       );
       assert.deepEqual(
         call([
@@ -340,8 +342,11 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
         text("history", id, "--entry", String(failed.historyId)).stdout,
         /Formatting failed/,
       );
-      const exe = all.find((e) => e.type === "exe").exeId;
-      assert.match(text("history", id, "--exe", exe).stdout, /返回 {2}1/);
+      const execution = all.find((e) => e.type === "execution").executionId;
+      assert.match(
+        text("history", id, "--execution", execution).stdout,
+        /返回 {2}1/,
+      );
       assert.doesNotMatch(text("history", id).stdout, /sensitive-input/);
     },
   );

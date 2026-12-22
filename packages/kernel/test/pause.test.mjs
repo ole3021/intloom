@@ -6,7 +6,7 @@ import { startServer } from "../dist/diagnostics.js";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 
-const wait = `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(),steps:[{name:"wait",exec:{kind:"code",async fn(_,ctx){
+const wait = `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(),steps:[{name:"wait",component:{kind:"code",async fn(_,ctx){
   await ctx.user.ask({mode:"confirm",question:"Ready?"});
   return null;
 }}}]};`;
@@ -18,12 +18,12 @@ test("pause stops the worker and its command, retains materials and continues th
     entryKind: "workflow",
     source: `import {readFile} from "node:fs/promises";
     export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.tuple([z.string(),z.string(),z.string(),z.number()]),steps:[
-      {name:"first",exec:{kind:"code",async fn(input,c) {
+      {name:"first",component:{kind:"code",async fn(input,c) {
         const path = (await c.fs.mkdtemp({directory:c.tempDir}))+"/saved";
         await c.fs.write({path,content:"retained"});
         return {path, source: input.files[0]};
       }}},
-      {name:"second",input:{transform:prev=>({...prev,token:Math.random()})},exec:{kind:"code",async fn(input,c){
+      {name:"second",input:{transform:prev=>({...prev,token:Math.random()})},component:{kind:"code",async fn(input,c){
         const name = await c.user.ask({mode:"text",key:"name",question:"Name?",schema:z.string().trim()});
         if (!await c.storage.get("started")) {
           await c.storage.set("started",true);
@@ -100,10 +100,10 @@ test("pause stops the worker and its command, retains materials and continues th
       ["Ada", "retained", "updated", token],
       JSON.stringify(result),
     );
-    const { entries } = await next.listExes({ runId });
+    const { entries } = await next.listExecutions({ runId });
     assert.equal(entries.length, 3);
     assert.equal(entries[1].completion.result.status, "cancelled");
-    assert.notEqual(entries[1].exeId, entries[2].exeId);
+    assert.notEqual(entries[1].executionId, entries[2].executionId);
     assert.deepEqual(entries[1].input, entries[2].input);
     const history = await next.listHistory(runId);
     const restart = history.find((e) => e.continuation?.reason === "pause");
@@ -167,7 +167,7 @@ test("a suspended Agent Step aborts promptly and ignores late provider replies",
   let calls = 0;
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:"review",exec:{kind:"agent",instructions:"Summarize"}}]};`,
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:"review",component:{kind:"agent",instructions:"Summarize"}}]};`,
     async agent(request, signal, _tool, receipt) {
       if (++calls === 1) {
         entered.resolve(signal);

@@ -190,7 +190,7 @@ export async function verifyProvider(t, { author, instance }) {
     "--loom",
     loom,
   ]).result;
-  assert.deepEqual(preview.missingModels, [purpose]);
+  assert.deepEqual(preview.missingPurposes, [purpose]);
   assert.equal(preview.models[purpose].source, "global");
   assert.ok(preview.models[purpose].issue);
 }

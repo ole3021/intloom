@@ -11,7 +11,7 @@ import { getRuntimeInfo } from "../src/executions/runtime-info.ts";
 
 test("Code receives the converted default input; adapter failures identify the package export", async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
-    fromEntryInput: true,
+    mapInput: true,
     source: `export async function adapt({prompt}) {
       if (this !== undefined) throw new Error("Unexpected adapter receiver");
       if (prompt === "fail") throw new Error("bad request");
@@ -23,9 +23,9 @@ test("Code receives the converted default input; adapter failures identify the p
   assert.equal((await kernel.waitRun(runId)).value, 5);
   const failed = await start({ prompt: "fail" });
   const error = (await kernel.waitRun(failed.runId)).execution.error;
-  assert.match(error.message, /fromEntryInput.*main\.js#adapt/);
+  assert.match(error.message, /mapInput.*main\.js#adapt/);
   assert.equal(
-    (await kernel.listExes({ runId: failed.runId })).entries.length,
+    (await kernel.listExecutions({ runId: failed.runId })).entries.length,
     0,
   );
 });
@@ -38,13 +38,13 @@ test("an input without a JSON Schema view can still load and run", {
     source: `export const inputSchema = z.custom(value => typeof value === "string");
       export default { kind: "code", fn: (value) => value };`,
   });
-  assert.deepEqual((await kernel.loadLoom({ directory })).input, {
+  assert.deepEqual((await kernel.resolveLoom({ directory })).input, {
     kind: "custom",
   });
   const { runId } = await start("user input");
   assert.equal((await kernel.waitRun(runId)).execution.status, "succeeded");
   assert.equal(
-    (await kernel.listExes({ runId })).entries[0].completion.value,
+    (await kernel.listExecutions({ runId })).entries[0].completion.value,
     "user input",
   );
 });
@@ -64,7 +64,7 @@ test("local inspection projects accepted input, and one Kernel wrapper parses be
         outputSchema: z.string().transform(async (text) => { if (++outputs !== 1) throw new Error("output ran twice"); return text + "!"; }),
       };`,
   });
-  const loaded = await kernel.loadLoom({ directory });
+  const loaded = await kernel.resolveLoom({ directory });
   assert.equal(loaded.loom.source, "local-build");
   assert.equal(loaded.input.kind, "custom");
   assert.deepEqual(loaded.input.schema.required, ["nickname"]);
@@ -73,12 +73,12 @@ test("local inspection projects accepted input, and one Kernel wrapper parses be
     "A nickname.",
   );
   assert.equal((await kernel.listRuns()).entries.length, 0);
-  assert.equal((await kernel.listExes()).entries.length, 0);
+  assert.equal((await kernel.listExecutions()).entries.length, 0);
   const { runId } = await start({ nickname: " Ada " });
   assert.equal((await kernel.waitRun(runId)).execution.status, "succeeded");
   const record = await kernel.getRun(runId);
   assert.deepEqual(record.input, { nickname: " Ada " });
-  const entry = await kernel.getExe(record.entryExeId);
+  const entry = await kernel.getExecution(record.entryExecutionId);
   assert.equal(entry.input, "Ada");
   assert.equal(entry.completion.value, "Hello Ada!");
 });
@@ -111,7 +111,7 @@ test("errors distinguish schema issues, thrown callbacks and rejected output", {
     assert.equal(failure.type, type);
     assert.equal(failure.details.stage, stage);
     assert.equal(
-      (await kernel.listExes({ runId })).entries.length,
+      (await kernel.listExecutions({ runId })).entries.length,
       stage === "input" ? 0 : 1,
     );
     if (type === "validation") {
@@ -126,7 +126,7 @@ test("errors distinguish schema issues, thrown callbacks and rejected output", {
   }
 });
 
-test("Kernel context runtime and early EXE metadata distinguish the host from Code", {
+test("Kernel context runtime and early Execution metadata distinguish the host from Code", {
   timeout: 20_000,
 }, async (t) => {
   const host = getRuntimeInfo();
@@ -148,7 +148,7 @@ test("Kernel context runtime and early EXE metadata distinguish the host from Co
   });
   const { runId } = await start();
   const question = await interaction(kernel, runId);
-  const [started] = (await kernel.listExes({ runId })).entries;
+  const [started] = (await kernel.listExecutions({ runId })).entries;
   assert.equal(started.completion, undefined);
   assert.deepEqual(started.metadata.context.runtime, host);
   assert.equal(started.metadata.runtime.locale, locale);
@@ -163,7 +163,7 @@ test("Kernel context runtime and early EXE metadata distinguish the host from Co
     value: true,
   });
   assert.equal((await kernel.waitRun(runId)).execution.status, "succeeded");
-  const completed = await kernel.getExe(started.exeId);
+  const completed = await kernel.getExecution(started.executionId);
   const value = completed.completion.value;
   assert.deepEqual(completed.metadata, started.metadata);
   assert.deepEqual(value.runtime, host);
@@ -196,7 +196,7 @@ test("cancellation stops a pending Schema in preparing or running without a late
         return value;
       }, outputSchema: z.string().refine(async () => { await fetch(origin + "/output"); return true; }) };`,
   });
-  for (const [stage, phase, exeCount] of [
+  for (const [stage, phase, executionCount] of [
     ["input", "preparing", 0],
     ["output", "running", 1],
     ["answer", "running", 1],
@@ -228,8 +228,8 @@ test("cancellation stops a pending Schema in preparing or running without a late
         (entry) => entry.type === "answer",
       ),
     );
-    const calls = (await kernel.listExes({ runId })).entries;
-    assert.equal(calls.length, exeCount);
+    const calls = (await kernel.listExecutions({ runId })).entries;
+    assert.equal(calls.length, executionCount);
     assert.ok(
       calls.every(
         ({ completion }) =>
@@ -250,7 +250,8 @@ test("void, null, false, zero and empty text remain distinguishable", {
   for (const input of ["void", null, false, 0, ""]) {
     const { runId } = await start(input);
     assert.equal((await kernel.waitRun(runId)).execution.status, "succeeded");
-    const completion = (await kernel.listExes({ runId })).entries[0].completion;
+    const completion = (await kernel.listExecutions({ runId })).entries[0]
+      .completion;
     if (input === "void")
       assert.equal(Object.hasOwn(completion, "value"), false);
     else assert.equal(completion.value, input);
@@ -271,13 +272,13 @@ test("a local Code reuses Loom-scoped storage across rebuilds without mixing bui
   await cp(directory, copy, { recursive: true, verbatimSymlinks: true });
   const alias = join(root, "alias");
   await symlink(directory, alias, "dir");
-  const second = (await kernel.loadLoom({ directory: copy })).loom;
+  const second = (await kernel.resolveLoom({ directory: copy })).loom;
   async function run(reference) {
     const { runId } = await kernel.startRun({ loom: reference, input: {} });
     assert.equal((await kernel.waitRun(runId)).execution.status, "succeeded");
-    return (await kernel.listExes({ runId })).entries[0].completion.value;
+    return (await kernel.listExecutions({ runId })).entries[0].completion.value;
   }
-  assert.deepEqual((await kernel.loadLoom({ directory: alias })).loom, loom);
+  assert.deepEqual((await kernel.resolveLoom({ directory: alias })).loom, loom);
   assert.deepEqual(await run(loom), { code: "original", count: 1 });
   const main = join(directory, "main.js");
   await writeFile(
@@ -287,7 +288,7 @@ test("a local Code reuses Loom-scoped storage across rebuilds without mixing bui
   await assert.rejects(run(loom), { type: "load" });
   await seal(directory);
   await assert.rejects(run(loom), /has changed/);
-  const rebuilt = await kernel.loadLoom({ directory });
+  const rebuilt = await kernel.resolveLoom({ directory });
   assert.notEqual(rebuilt.loom.buildId, loom.buildId);
   assert.deepEqual(await run(rebuilt.loom), { code: "rebuilt", count: 2 });
   assert.deepEqual(await run(second), { code: "original", count: 1 });

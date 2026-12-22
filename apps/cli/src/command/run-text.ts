@@ -74,7 +74,7 @@ export function stateText(
     interrupted ? m.interrupted : label(state),
     `${loom.name}@${loom.version}`,
   ];
-  if (state.entryId) header.push(`${m.entryId} ${state.entryId}`);
+  if (state.entryId) header.push(`${m.operation} ${state.entryId}`);
   const step = stepText(workflow, !!state.pause);
   if (!flags.questions && step) header.push(`${m.step} ${step}`);
   if (questions.length && !interrupted)
@@ -93,7 +93,7 @@ export function stateText(
     );
   if (state.resumeAbandonedAt)
     lines.push(`${m.resumeAbandoned}  ${state.resumeAbandonedAt}`);
-  if (!flags.questions && state.agentExes) {
+  if (!flags.questions && state.agentExecutionCount) {
     const { inputTokens, outputTokens, totalTokens } = state.usage;
     lines.push(
       `${m.knownTokens}  ${[inputTokens, outputTokens, totalTokens].map((tokens) => tokens?.known ?? m.effort.unreported).join(" / ")}`,
@@ -102,7 +102,7 @@ export function stateText(
   const tokens = state.usage.reasoningTokens;
   if (!flags.questions && tokens)
     lines.push(
-      `${m.effort.tokens}  ${tokens.known}  (${m.effort.coverage(tokens.reportedBy, state.agentExes)})`,
+      `${m.effort.tokens}  ${tokens.known}  (${m.effort.coverage(tokens.reportedBy, state.agentExecutionCount)})`,
     );
   if (flags.questions && !questions.length) lines.push(m.noQuestions);
   if (interrupted) lines.push(`${interruption.reason}  ${m.cannotAnswer}`);
@@ -175,7 +175,7 @@ export function outcomeText(
   const { runId, status, error, value, files, outputs } = outcome;
   const lines: Line[] = [`${reasons[status.reason]}  ${runId}`];
   if (!field && outcome.entryId)
-    lines.push(`${m.entryId}  ${outcome.entryId}  ${outcome.entryKind}`);
+    lines.push(`${m.operation}  ${outcome.entryId}  ${outcome.entryKind}`);
   if (!field && outcome.buildId) lines.push(`${m.buildId}  ${outcome.buildId}`);
   if (outcome.failedStep) lines.push(`${m.failedStep}  ${outcome.failedStep}`);
   if (error) lines.push(errorText(error));
@@ -301,8 +301,10 @@ function summary(entry: HistorySummary) {
       return `${entry.name}  ${historyStatus[entry.action === "stopped" ? entry.status : entry.action]}`;
     case "boundary":
       return entry.status === "failed" && `${entry.boundary}  ${m.failed}`;
-    case "exe":
-      return entry.action === "created" && `${m.component}  ${entry.exeId}`;
+    case "execution":
+      return (
+        entry.action === "created" && `${m.component}  ${entry.executionId}`
+      );
     case "tool-call":
       return `${m.tool}  ${entry.name}  ${historyStatus[entry.status]}`;
     case "finished":
@@ -354,9 +356,9 @@ export function historyText(
   formatStepPath: typeof import("@intloom/loom-sdk/framework").formatStepPath,
 ) {
   if ("execution" in read) {
-    const { exeId, kind, input, completion, stepPath } = read.execution;
+    const { executionId, kind, input, completion, stepPath } = read.execution;
     const lines = [
-      `${kind}  ${completion ? historyStatus[completion.result.status] : m.noCompletion}  ${exeId}`,
+      `${kind}  ${completion ? historyStatus[completion.result.status] : m.noCompletion}  ${executionId}`,
     ];
     if (stepPath) lines.push(`${m.step}  ${formatStepPath(stepPath)}`);
     if (completion?.agent) lines.push(receiptText(completion.agent));
@@ -367,7 +369,7 @@ export function historyText(
       lines.push(errorText(completion.result.error));
     return preview(
       lines.join("\n"),
-      cli(flags, "history", runId, "--exe", exeId, "--json"),
+      cli(flags, "history", runId, "--execution", executionId, "--json"),
     );
   }
   if ("entry" in read) {

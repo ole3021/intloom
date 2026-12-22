@@ -35,7 +35,7 @@ entry: ./main.ts
 ## Run the Loom
 
 ```sh
-intloom dev build
+intloom loom build
 intloom run ./dist --prompt Ada
 ```
 
@@ -45,8 +45,10 @@ To offer several operations, replace `entry` with [named entries](../../docs/loo
 
 ## Compatibility and verification
 
+Use `loomDeclarationSchema` and `LoomDeclaration` for the author's `loom.yaml`. The `CompiledLoom` type describes the generated `loom.json`. The `@intloom/loom-sdk/framework` export also provides `toJsonSchema()` for projecting Zod schemas and `WorkflowStep.component` for inspecting a step's target.
+
 `src/loom/` defines source and compiled formats, including `migration()`. `src/exec/` owns component types. `src/tools/user.ts` defines the question and answer shapes. A Workflow uses `.step(name, ask(request))`. Agent `ask: true` enables `askUser`. A Code question can use `key` to identify a decision on retry.
 
 In `src/exec/workflow/`, `builder.ts` normalizes Step options and `connections.ts` checks data flow through routes, loops and exits. A built Workflow exposes only its schema parameters. `definition.ts` validates the node tree, `schema.ts` checks static contracts and `graph.ts` owns paths, traversal and route targets. Compiler and Kernel share these rules through the framework export.
 
-For protocol `0.8` and artifact format `4`, `src/loom/describe.ts` emits recursive `definition.steps` and a Workflow's `definition.result.schema`. `entries[ID].output` describes files. Rebuild earlier drafts. Check author inference with `bun run typecheck` in this package and runtime validation with `bun run build` followed by `bun run test`. The repository's archive tests check declarations from an independent installation.
+For protocol `0.8` and artifact format `5`, `src/loom/describe.ts` emits recursive `definition.steps` and a Workflow's `definition.result.schema`. `entries[ID].output` describes files. Rebuild earlier drafts. Check author inference with `bun run typecheck` in this package and runtime validation with `bun run build` followed by `bun run test`. The repository's archive tests check declarations from an independent installation.

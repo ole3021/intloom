@@ -75,18 +75,18 @@ export const runIndexSchema = `
     record TEXT NOT NULL
   ) STRICT;
   CREATE INDEX questions_run ON run_questions(run_id, position);
-  CREATE INDEX run_exe_start
-    ON run_events(run_id, json_extract(record, '$.data.exeId'), sequence)
-    WHERE json_extract(record, '$.type')='exe' AND json_extract(record, '$.data.action')='created';
+  CREATE INDEX run_execution_start
+    ON run_events(run_id, json_extract(record, '$.data.executionId'), sequence)
+    WHERE json_extract(record, '$.type')='execution' AND json_extract(record, '$.data.action')='created';
   CREATE INDEX run_step_start
     ON run_events(run_id, json_extract(record, '$.data.name'), sequence)
     WHERE json_extract(record, '$.type')='step' AND json_extract(record, '$.data.action')='started';
   CREATE INDEX run_agent_receipt
-    ON run_events(run_id, json_extract(record, '$.data.exeId'), sequence)
+    ON run_events(run_id, json_extract(record, '$.data.executionId'), sequence)
     WHERE json_extract(record, '$.type')='agent-receipt';
 `;
 
-export const systemVersion = 16;
+export const systemVersion = 17;
 export const continuationSchema = `
   CREATE TABLE runtime_release (
     singleton INTEGER PRIMARY KEY CHECK (singleton=1),

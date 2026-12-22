@@ -42,8 +42,9 @@ type Editor<T> = [T] extends [never]
 type Display<T> = { label?: string; description?: string } & (unknown extends T
   ? unknown
   : Editor<NonNullable<T>>);
-export type InputDescription<S extends z.ZodType | undefined = undefined> =
-  Display<S extends z.ZodType ? z.input<S> : LoomInput>;
+export type InputHints<S extends z.ZodType | undefined = undefined> = Display<
+  S extends z.ZodType ? z.input<S> : LoomInput
+>;
 
 export interface InputDisplay {
   label?: string;
@@ -91,7 +92,7 @@ export function displayIssues(
     const issue = (key: string, message: string) =>
       issues.push({
         code: "INVALID_INPUT_DESCRIPTION",
-        path: ["inputDescription", ...path, key],
+        path: ["inputHints", ...path, key],
         message,
       });
     const typed = nodes.filter((node) => typeof node.type === "string");

@@ -49,7 +49,7 @@ test("concurrent Runs have distinct processes and cancellation does not stop a s
   );
 });
 
-test("loading errors retain the preparing Run without recording an EXE", {
+test("loading errors retain the preparing Run without recording an Execution", {
   timeout: 20_000,
 }, async (t) => {
   const { kernel, directory } = await runtimeFixture(t);
@@ -59,7 +59,7 @@ test("loading errors retain the preparing Run without recording an EXE", {
   );
   await seal(directory);
   const { runId } = await kernel.startRun({
-    loom: (await kernel.loadLoom({ directory })).loom,
+    loom: (await kernel.resolveLoom({ directory })).loom,
     input: {},
   });
   const result = await kernel.waitRun(runId);
@@ -68,12 +68,12 @@ test("loading errors retain the preparing Run without recording an EXE", {
   assert.equal(result.execution.error.type, "load");
   assert.equal(result.execution.error.cause.message, "module binding failure");
   const run = await kernel.getRun(runId);
-  assert.equal(run.entryExeId, undefined);
-  assert.deepEqual((await kernel.listExes({ runId })).entries, []);
+  assert.equal(run.entryExecutionId, undefined);
+  assert.deepEqual((await kernel.listExecutions({ runId })).entries, []);
   await assert.rejects(stat(run.tempDir), { code: "ENOENT" });
 });
 
-test("ordinary helpers share one Code EXE with context, Store and replayable events", {
+test("ordinary helpers share one Code Execution with context, Store and replayable events", {
   timeout: 20_000,
 }, async (t) => {
   const { kernel, start, dataDir } = await runtimeFixture(t, {
@@ -100,7 +100,7 @@ test("ordinary helpers share one Code EXE with context, Store and replayable eve
   assert.equal(await readFile(join(run.workDir, "summary.md"), "utf8"), "7");
   await assert.rejects(stat(run.tempDir), { code: "ENOENT" });
   assert.equal("getStore" in kernel, false);
-  const executions = (await kernel.listExes({ runId })).entries;
+  const executions = (await kernel.listExecutions({ runId })).entries;
   assert.equal(executions.length, 1);
   assert.equal(executions[0].completion.value, 7);
   const history = await kernel.listHistory(runId);
@@ -135,7 +135,7 @@ test("selected inputs resolve once and Storage records an exported file in an ex
   const run = await kernel.getRun(runId);
   assert.equal(run.workDir, workspace);
   assert.deepEqual(run.input, { files: [link], folders: [] });
-  assert.deepEqual((await kernel.getExe(run.entryExeId)).input, {
+  assert.deepEqual((await kernel.getExecution(run.entryExecutionId)).input, {
     files: [source],
     folders: [],
   });
@@ -238,7 +238,7 @@ test("output checks are independent of conclusion and include partial files and 
   assert.deepEqual(result.outputs.current, {});
 });
 
-test("request failures precede Runs, invalid business input has no EXE, and raw Date cannot reach output parsing", {
+test("request failures precede Runs, invalid business input has no Execution, and raw Date cannot reach output parsing", {
   timeout: 20_000,
 }, async (t) => {
   const { kernel, loom, start } = await runtimeFixture(t, {
@@ -258,14 +258,14 @@ test("request failures precede Runs, invalid business input has no EXE, and raw 
   assert.equal(failure.error.type, "validation");
   assert.deepEqual(failure.error.details.issues[0].path, ["prompt"]);
   assert.equal(
-    (await kernel.listExes({ runId: rejected.runId })).entries.length,
+    (await kernel.listExecutions({ runId: rejected.runId })).entries.length,
     0,
   );
   const invoked = await start({ prompt: "ok" });
   const result = await kernel.waitRun(invoked.runId);
   assert.equal(result.execution.error.details.stage, "raw-output");
   assert.equal(
-    (await kernel.listExes({ runId: invoked.runId })).entries.length,
+    (await kernel.listExecutions({ runId: invoked.runId })).entries.length,
     1,
   );
 });

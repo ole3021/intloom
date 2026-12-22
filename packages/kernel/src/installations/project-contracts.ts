@@ -7,7 +7,7 @@ import { validRange } from "semver";
 import { z } from "zod";
 import { modelSettingsSchema } from "../protocol/settings.ts";
 import { projectProvidersSchema } from "../providers/contracts.ts";
-import { npmLoomBindingSchema } from "./contracts.ts";
+import { namedLoomBindingSchema } from "./contracts.ts";
 
 const versionRange = z
   .string()
@@ -57,7 +57,7 @@ export const projectResultSchema = root.extend({
     "confirmation-required",
   ]),
   config: projectConfigSchema,
-  loom: npmLoomBindingSchema.optional(),
+  loom: namedLoomBindingSchema.optional(),
   existingPaths: z.array(z.string()).optional(),
   fileOperations: unsealedLoomSchema.shape.fileOperations,
 });

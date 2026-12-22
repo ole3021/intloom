@@ -150,7 +150,7 @@ export async function signIn(
     authorize.search = new URLSearchParams({
       client_id: prior?.clientId ?? dynamic,
       ext_agent_host_id: host,
-      ...(!prior && { agent_name_hint: "IntLoom" }),
+      ...(!prior && { agent_name_hint: "Intloom" }),
       response_type: "code",
       redirect_uri: redirect.href,
       scope: `openid profile email offline_access resource.invoke ${direct}`,
@@ -194,7 +194,7 @@ export async function signIn(
           ) {
             res
               .writeHead(400)
-              .end("Sign-in was not completed. Return to IntLoom.");
+              .end("Sign-in was not completed. Return to Intloom.");
             reject(
               new LoomError(
                 "authorization",
@@ -203,7 +203,7 @@ export async function signIn(
             );
             return;
           }
-          res.end("Return to IntLoom to finish signing in.");
+          res.end("Return to Intloom to finish signing in.");
           resolve({ code, clientId });
         });
         openBrowser(authorize).catch(reject);

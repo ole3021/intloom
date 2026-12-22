@@ -1,4 +1,4 @@
 loomProtocol: "0.8"
 name: Hello Loom
-description: A personal welcome with local time and a short introduction to IntLoom. Requests nearby weather from wttr.in.
+description: A personal welcome with local time and a short introduction to Intloom. Requests nearby weather from wttr.in.
 entry: ./main.ts

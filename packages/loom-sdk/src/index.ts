@@ -26,31 +26,31 @@ export {
   type MigrationDefinition,
 } from "./loom/migration.ts";
 export type { KeyValueStorage } from "./tools/store.ts";
-export type { InputDescription } from "./loom/display.ts";
+export type { InputHints } from "./loom/display.ts";
 export type {
   AgentContext,
   CodeContext,
-  CodeTools,
+  CodeApi,
   ExecutionInfo,
-  ExecutionRuntimeInfo,
+  RuntimeInfo,
   KernelInfo,
   LoomInfo,
 } from "./exec/context.ts";
 export { loomInputSchema, type LoomInput } from "./loom/input.ts";
 export type { JsonValue } from "./json.ts";
-export type { FileTools, FileInfo, DirectoryEntry } from "./tools/fs.ts";
+export type { FileApi, FileInfo, DirectoryEntry } from "./tools/fs.ts";
 export type {
-  ProcessTools,
+  ProcessApi,
   ProcessInput,
   ProcessReceipt,
 } from "./tools/process.ts";
 export type {
-  StorageTools,
+  StorageApi,
   StorageOptions,
   StorageSet,
 } from "./tools/storage.ts";
 export type {
-  UserTools,
+  UserApi,
   AskRequest,
   AskInput,
   AskAnswer,

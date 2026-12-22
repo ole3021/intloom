@@ -140,7 +140,7 @@ test("legacy discovery recognizes the old declaration and ignores ordinary SDK c
     });
     await assert.rejects(
       client.call("upgradeLoom", { name: "project-example" }),
-      /requires a Loom project/,
+      /requires an Intloom project/,
     );
     const project = join(root, "project");
     await mkdir(join(project, "node_modules"), { recursive: true });
@@ -156,7 +156,7 @@ test("legacy discovery recognizes the old declaration and ignores ordinary SDK c
       join(project, "node_modules", "@fixture"),
     );
     await assert.rejects(
-      client.call("loadLoom", { name, projectDir: project }),
+      client.call("resolveLoom", { name, projectDir: project }),
       (e) => e.type === "load" && e.details?.reason !== "incompatible-loom",
     );
     assert.deepEqual((await client.call("runs", {})).entries, []);

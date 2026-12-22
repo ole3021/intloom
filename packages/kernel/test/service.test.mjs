@@ -50,7 +50,7 @@ test("only recorded readable files inside the Run directory are offered, includi
   await seal(directory);
   const client = await acquireKernel({ dataDir: join(root, "data") });
   try {
-    const { loom } = await client.call("loadLoom", { directory });
+    const { loom } = await client.call("resolveLoom", { directory });
     const { runId } = await client.call("startRun", {
       loom,
       input: {},
@@ -116,7 +116,7 @@ test("two cold starters share one directory owner; HTTP answers, replay and shut
     ]);
     assert.deepEqual(first.info, second.info);
     const { port, instanceId, protocolVersion } = first.info;
-    assert.equal(kernelProtocolVersion, "0.17");
+    assert.equal(kernelProtocolVersion, "0.18");
     assert.equal(protocolVersion, kernelProtocolVersion);
     const raw = (op, input, headers = {}) =>
       fetch(`http://127.0.0.1:${port}/v${protocolVersion}/${op}`, {
@@ -124,7 +124,7 @@ test("two cold starters share one directory owner; HTTP answers, replay and shut
         headers: { "content-type": "application/json", ...headers },
         body: JSON.stringify(input),
       });
-    for (const version of ["1", "0.6", "0.6-command-lab"]) {
+    for (const version of ["1", "0.6", "0.6-command-lab", "0.17"]) {
       const legacy = await fetch(`http://127.0.0.1:${port}/v${version}/stop`, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -138,14 +138,15 @@ test("two cold starters share one directory owner; HTTP answers, replay and shut
       ["runs", { search: "unsupported" }],
       ...[
         {},
-        { historyId: 1, exeId: randomUUID() },
+        { historyId: 1, executionId: randomUUID() },
         { historyId: 0 },
         { historyId: -1 },
         { historyId: 1.5 },
         { historyId: Number.MAX_SAFE_INTEGER + 1 },
         { historyId: "1" },
         { historyId: 1, other: true },
-        { exeId: "invalid" },
+        { exeId: randomUUID() },
+        { executionId: "invalid" },
         { runId: "invalid", historyId: 1 },
       ].map((selector) => ["historyDetail", { ...absent, ...selector }]),
       ...[
@@ -189,7 +190,7 @@ test("two cold starters share one directory owner; HTTP answers, replay and shut
     assert.equal(invalidEncoding.status, 400);
     assert.equal((await invalidEncoding.json()).error.type, "validation");
     assert.deepEqual(await first.call("getSettings", { scope: "global" }), {});
-    const { loom } = await first.call("loadLoom", { directory });
+    const { loom } = await first.call("resolveLoom", { directory });
     const older = await first.call("startRun", { loom, input: {} });
     const newer = await second.call("startRun", { loom, input: {} });
     assert.equal(
@@ -343,11 +344,12 @@ test("an embedded owner or an incompatible HTTP protocol is reported before any 
       "0.14",
       "0.15",
       "0.16",
-      "0.18",
+      "0.17",
+      "0.19",
     ]) {
       requests.length = 0;
       await assert.rejects(connectKernel(http.address().port), {
-        message: `Kernel 0.6.0 uses protocol ${advertised}; this client supports 0.17`,
+        message: `Kernel 0.6.0 uses protocol ${advertised}; this client supports 0.18`,
       });
       assert.deepEqual(requests, ["GET /service"]);
     }

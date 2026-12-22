@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { registeredCommands, runCommand } from "../../src/command/app.ts";
@@ -15,9 +18,9 @@ const commands = [
   "project remove",
   "project list",
   "project status",
-  "dev init",
-  "dev inspect",
-  "dev build",
+  "loom init",
+  "loom inspect",
+  "loom build",
   "loom list",
   "loom info",
   "loom install",
@@ -64,6 +67,7 @@ test("routing and contextual help cover all commands in the active locale", asyn
   for (const text of [english, chinese]) {
     const overview = text.overview({ name: "intloom-dev" });
     assert.ok(overview.includes("intloom-dev open"));
+    assert.ok(overview.includes(text === english ? "Connections" : "模型连接"));
     assert.match(text.modelPurpose, /default.*reasoning.*coding/);
     assert.doesNotMatch(text.modelPurpose, /reasoning_|thinking/);
     for (const command of commands)
@@ -74,7 +78,7 @@ test("routing and contextual help cover all commands in the active locale", asyn
     output += chunk;
     return true;
   });
-  for (const command of commands) {
+  for (const command of [...commands, "dev init", "dev inspect", "dev build"]) {
     const args = command.split(" ");
     output = "";
     assert.equal(await runCommand(["help", ...args]), 0);
@@ -103,10 +107,100 @@ function invoke(lang: "en" | "zh-CN", ...args: string[]) {
   );
 }
 
+test("source and project guidance keeps the active launcher in both languages", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "intloom-guidance-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const lang of ["en", "zh-CN"] as const) {
+    const help = invoke(lang, "help", "project", "init");
+    assert.equal(help.status, 0);
+    assert.match(help.stdout, /intloom-dev loom init DIR/);
+    assert.doesNotMatch(help.stdout, /\bintloom (dev|loom) init/);
+    const sourceHelp = invoke(lang, "loom", "init", "--help");
+    assert.match(sourceHelp.stdout, /--usage standalone\|project/);
+    assert.doesNotMatch(sourceHelp.stdout, /--project/);
+    const modelHelp = invoke(lang, "config", "model", "--help");
+    assert.match(modelHelp.stdout, lang === "en" ? /Connection ID/ : /连接 ID/);
+    assert.match(modelHelp.stdout, /<INSTANCE>/);
+    const historyHelp = invoke(lang, "history", "--help");
+    assert.match(historyHelp.stdout, /--execution EXECUTION_ID/);
+    assert.doesNotMatch(historyHelp.stdout, /--exe\b/);
+    const wrong = invoke(lang, "loom", "dev", "--help");
+    assert.equal(wrong.status, 2);
+    assert.match(
+      wrong.stderr,
+      /intloom-dev loom init.*loom inspect.*loom build/,
+    );
+    assert.doesNotMatch(wrong.stderr, /remove/);
+    const dir = join(root, lang.toLowerCase());
+    const mixed = invoke(lang, "loom", "init", dir, "--project", root);
+    assert.equal(mixed.status, 2);
+    assert.match(
+      mixed.stderr,
+      /intloom-dev loom init DIR.*--usage project.*--project DIR/,
+    );
+    assert.ok(!existsSync(dir));
+    for (const args of [
+      ["loom", "init", dir, "--project"],
+      ["loom", "init", dir, "--usage", "project", "--project", root],
+      ["dev", "init", dir, "--project", "--usage=standalone"],
+      ["loom", "init", dir, "--usage", "private-input"],
+      ["loom", "init", dir, "--usage", "standalone", "--usage", "project"],
+      ["init", dir, "--name", "notes"],
+    ]) {
+      const invalid = invoke(lang, ...args, "--json");
+      assert.equal(invalid.status, 2, invalid.stdout);
+      assert.doesNotMatch(invalid.stdout, /private-input/);
+      assert.equal(JSON.parse(invalid.stdout).error.code, "USAGE_ERROR");
+      assert.ok(!existsSync(dir));
+    }
+    const created = invoke(lang, "loom", "init", dir, "--usage", "standalone");
+    assert.equal(created.status, 0, created.stderr);
+    assert.match(created.stdout, /intloom-dev loom build/);
+    assert.doesNotMatch(
+      readFileSync(join(dir, "loom.yaml"), "utf8"),
+      /usage: project/,
+    );
+  }
+});
+
+test("project-only source creation and legacy dev init return the requested command", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "intloom-routes-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const group of ["loom", "dev"]) {
+    const dir = join(root, group);
+    const flags = group === "loom" ? ["--usage", "project"] : ["--project"];
+    const init = invoke(
+      "en",
+      group,
+      "init",
+      dir,
+      ...flags,
+      "--name",
+      "notes",
+      "--json",
+    );
+    assert.equal(init.status, 0, init.stdout);
+    assert.deepEqual(JSON.parse(init.stdout), {
+      command: `${group} init`,
+      sourceDir: dir,
+      result: { name: "notes", usage: "project" },
+    });
+    assert.match(
+      readFileSync(join(dir, "loom.yaml"), "utf8"),
+      /usage: project/,
+    );
+    assert.ok(!existsSync(join(dir, "intloom.json")));
+    const repeated = invoke("en", group, "init", dir, "--json");
+    assert.equal(repeated.status, 1);
+    assert.equal(JSON.parse(repeated.stdout).sourceDir, dir);
+  }
+});
+
 test("human diagnostics are localized, JSON receipts stay in English and exclude raw input", () => {
   const id = randomUUID();
   for (const args of [
     ["dev", "inspect", "--entry", "private-input"],
+    ["loom", "inspect", "--entry", "private-input"],
     ["answer", id, "--choice", "private-input", "--skip"],
     ["history", id, "--entry", "private-input"],
     ["wait", id, "--timeout", "private-input"],
@@ -181,7 +275,10 @@ test("human diagnostics are localized, JSON receipts stay in English and exclude
       assert.ok(!child.stdout.includes("\x1b"));
       assert.match(child.stdout, /^\{.*\}\n$/);
       const parsed = JSON.parse(child.stdout);
-      assert.equal(parsed.command, args[0] === "dev" ? "dev inspect" : args[0]);
+      assert.equal(
+        parsed.command,
+        args[1] === "inspect" ? `${args[0]} inspect` : args[0],
+      );
       assert.ok(["USAGE_ERROR", "INPUT_ERROR"].includes(parsed.error.code));
       return parsed;
     };
@@ -238,11 +335,11 @@ test("run lets admission refresh an account model required only by a different e
     export const acquireKernel = () => ({
       call(operation, {entryId, requestId}) {
         if (entryId !== "read") throw Error("Unexpected entry");
-        if (operation === "loadLoom") return {
+        if (operation === "resolveLoom") return {
           loom: {name: "notes", version: "1.0.0", source: "local-build"},
-          entries: [{entryId}, {entryId: "query", requiredModels: ["reasoning"]}],
+          entries: [{entryId}, {entryId: "query", requiredPurposes: ["reasoning"]}],
           entryId, entryKind: "code", input: {}, workDir: {source: "run"},
-          missingModels: ["reasoning"],
+          missingPurposes: ["reasoning"],
           effectiveModels: {
             reasoning: {source: "global", issue: "Model is not available", catalogStatus: "stale"}
           }

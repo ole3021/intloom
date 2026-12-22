@@ -1,6 +1,9 @@
 import { rm } from "node:fs/promises";
 import type { KernelData } from "../data.ts";
-import type { CompleteExe, ExeResult } from "../executions/contracts.ts";
+import type {
+  ExecutionResult,
+  ExecutionConclusion,
+} from "../executions/contracts.ts";
 import { errorMessage } from "../executions/process/protocol.ts";
 import { LoomError, toErrorData } from "../errors.ts";
 import type { CleanupFailure } from "../tools/fs.ts";
@@ -23,10 +26,10 @@ export async function finalizeInterrupted(
         details: { runId: run.runId, stage: "finalization" },
       },
     );
-  // An EXE is the delivery only for an entry without an output adapter.
-  let delivered: CompleteExe | undefined;
-  if (run.entryOutput === undefined && run.entryExeId)
-    delivered = (await data.getExe(run.entryExeId))?.completion;
+  // An Execution is the delivery only for an entry without an output adapter.
+  let delivered: ExecutionResult | undefined;
+  if (run.entryOutput === undefined && run.entryExecutionId)
+    delivered = (await data.getExecution(run.entryExecutionId))?.completion;
   else if (run.entryOutput !== "pending") delivered = run.entryOutput;
   const reason = records.cancellationReason(run);
   const workflow = run.workflow;
@@ -34,7 +37,7 @@ export async function finalizeInterrupted(
     workflow?.next === null &&
     !workflow.exhausted &&
     workflow.returned !== undefined;
-  const conclusion: ExeResult =
+  const conclusion: ExecutionConclusion =
     reason !== undefined
       ? {
           status: "cancelled",
@@ -106,12 +109,12 @@ export async function finalizeRun(
     declaredOutputs,
     completion,
     failures,
-    activeExeId,
+    activeExecutionId,
   }: {
     declaredOutputs: RunRecord["declaredOutputs"];
-    completion: CompleteExe;
+    completion: ExecutionResult;
     failures: readonly CleanupFailure[];
-    activeExeId?: string | undefined;
+    activeExecutionId?: string | undefined;
   },
 ): Promise<RunResult> {
   const run = records.require(runId);
@@ -129,14 +132,15 @@ export async function finalizeRun(
         }
       : undefined,
   );
-  if (activeExeId) records.completeExe(runId, activeExeId, completion);
+  if (activeExecutionId)
+    records.completeExecution(runId, activeExecutionId, completion);
   if (conclusion.status !== "failed" || !canContinue(run))
     try {
       await rm(run.tempDir, { recursive: true, force: true });
     } catch (error) {
       cleanupFailures.push({ path: run.tempDir, message: errorMessage(error) });
     }
-  const execution: ExeResult =
+  const execution: ExecutionConclusion =
     conclusion.status === "succeeded" && cleanupFailures.length
       ? {
           status: "failed",
@@ -177,19 +181,19 @@ async function closeAttempt(
   data: KernelData,
   records: RunRecords,
   runId: string,
-  execution: ExeResult,
+  execution: ExecutionConclusion,
   pausing: boolean,
 ) {
   let cursor: string | undefined;
   do {
-    const page = await data.listExes({
+    const page = await data.listExecutions({
       runId,
       mode: "run",
       ...(cursor ? { cursor } : {}),
     });
     for (const record of page.entries) {
       if (!record.completion) {
-        const unfinished: CompleteExe = {
+        const unfinished: ExecutionResult = {
           result:
             execution.status === "succeeded"
               ? {
@@ -203,7 +207,7 @@ async function closeAttempt(
                 }
               : execution,
         };
-        records.completeExe(runId, record.exeId, unfinished);
+        records.completeExecution(runId, record.executionId, unfinished);
       }
     }
     cursor = page.nextCursor;

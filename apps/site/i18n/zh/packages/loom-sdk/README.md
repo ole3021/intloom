@@ -35,7 +35,7 @@ entry: ./main.ts
 ## 运行 Loom {#run-the-loom}
 
 ```sh
-intloom dev build
+intloom loom build
 intloom run ./dist --prompt Ada
 ```
 
@@ -45,8 +45,10 @@ intloom run ./dist --prompt Ada
 
 ## 兼容性与验证 {#compatibility-and-verification}
 
+作者编写的 `loom.yaml` 对应 `loomDeclarationSchema` 和 `LoomDeclaration`，生成的 `loom.json` 对应 `CompiledLoom`。`@intloom/loom-sdk/framework` 还提供 `toJsonSchema()`，用于将 Zod schema 转为 JSON Schema。通过 `WorkflowStep.component` 可以查看步骤的调用目标。
+
 `src/loom/` 定义源码和构建格式，包括 `migration()`。`src/exec/` 负责组件类型。`src/tools/user.ts` 定义问题和回答结构。Workflow 使用 `.step(name, ask(request))`。Agent 通过 `ask: true` 启用 `askUser`。Code 问题可用 `key` 标识重试时的同一个决定。
 
 在 `src/exec/workflow/` 中，`builder.ts` 规范化 Step 选项，`connections.ts` 检查路由、循环和出口的数据流。构建后的 Workflow 类型只保留两个 Schema 参数。`definition.ts` 校验节点树，`schema.ts` 检查静态契约，`graph.ts` 负责路径、遍历和路由目标。Compiler 和 Kernel 通过框架导出共用这些规则。
 
-协议 `0.8` 和产物格式 `4` 下，`src/loom/describe.ts` 生成递归的 `definition.steps` 和 Workflow 的 `definition.result.schema`。`entries[ID].output` 描述文件。早期草案需要重建。在包内用 `bun run typecheck` 检查作者类型推断，用 `bun run build` 和 `bun run test` 验证运行时校验。仓库的归档测试通过独立安装检查声明。
+协议 `0.8` 和产物格式 `5` 下，`src/loom/describe.ts` 生成递归的 `definition.steps` 和 Workflow 的 `definition.result.schema`。`entries[ID].output` 描述文件。早期草案需要重建。在包内用 `bun run typecheck` 检查作者类型推断，用 `bun run build` 和 `bun run test` 验证运行时校验。仓库的归档测试通过独立安装检查声明。

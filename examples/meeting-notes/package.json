@@ -14,7 +14,7 @@
   },
   "type": "module",
   "scripts": {
-    "build": "intloom dev build",
+    "build": "intloom loom build",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {

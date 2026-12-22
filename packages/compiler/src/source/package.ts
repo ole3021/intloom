@@ -1,4 +1,4 @@
-import { readProject, type Project } from "./read.ts";
+import { readSource, type SourceMetadata } from "./read.ts";
 import { resolveReference, type ResolvedReference } from "./resolve.ts";
 import type { CompilerIssue } from "../contracts.ts";
 import { gt, compare } from "semver";
@@ -7,48 +7,46 @@ import { singleEntryId, type CompiledEntry } from "@intloom/loom-sdk/framework";
 export interface SourceEntry
   extends Pick<CompiledEntry, "name" | "description" | "output"> {
   entry: ResolvedReference;
-  fromEntryInput?: ResolvedReference;
+  mapInput?: ResolvedReference;
 }
-export interface SourcePackage extends Project {
+export interface SourcePackage extends SourceMetadata {
   entries: Record<string, SourceEntry>;
   agent: ResolvedReference | undefined;
   migrations: Record<string, ResolvedReference>;
 }
 export async function resolveSource(
   root: string,
-): Promise<{ project: SourcePackage } | { issues: CompilerIssue[] }> {
+): Promise<{ source: SourcePackage } | { issues: CompilerIssue[] }> {
   const diagnostics: CompilerIssue[] = [];
-  const project = await readProject(root, diagnostics);
-  if (!project || diagnostics.length) return { issues: diagnostics };
+  const metadata = await readSource(root, diagnostics);
+  if (!metadata || diagnostics.length) return { issues: diagnostics };
   const entries: Record<string, SourceEntry> = Object.create(null);
-  const { manifest } = project;
-  const declared = manifest.entries ?? {
+  const { declaration } = metadata;
+  const declared = declaration.entries ?? {
     [singleEntryId]: {
-      entry: manifest.entry,
-      fromEntryInput: manifest.fromEntryInput,
-      output: manifest.output,
+      entry: declaration.entry,
+      mapInput: declaration.mapInput,
+      output: declaration.output,
     },
   };
   for (const [id, raw] of Object.entries(declared)) {
     const {
       entry: path,
-      fromEntryInput: adapter,
+      mapInput: adapter,
       ...fields
     } = typeof raw === "string" ? { entry: raw, output: {} } : raw;
     if (!path) continue;
     const entry = await resolveReference(
       root,
       path,
-      manifest.entries ? ["entries", id] : "entry",
+      declaration.entries ? ["entries", id] : "entry",
       diagnostics,
     );
-    const fromEntryInput = adapter
+    const mapInput = adapter
       ? await resolveReference(
           root,
           adapter,
-          manifest.entries
-            ? ["entries", id, "fromEntryInput"]
-            : "fromEntryInput",
+          declaration.entries ? ["entries", id, "mapInput"] : "mapInput",
           diagnostics,
         )
       : undefined;
@@ -56,23 +54,23 @@ export async function resolveSource(
       entries[id] = {
         ...fields,
         entry,
-        ...(fromEntryInput && { fromEntryInput }),
+        ...(mapInput && { mapInput }),
       };
   }
-  const agent = project.manifest.agent
-    ? await resolveReference(root, project.manifest.agent, "agent", diagnostics)
+  const agent = declaration.agent
+    ? await resolveReference(root, declaration.agent, "agent", diagnostics)
     : undefined;
   const migrations: Record<string, ResolvedReference> = {};
-  const declarations = project.manifest.migrations ?? {};
+  const declarations = declaration.migrations ?? {};
   for (const [version, path] of Object.entries(declarations).sort(([a], [b]) =>
     compare(a, b),
   )) {
-    if (gt(version, project.package.version)) {
+    if (gt(version, metadata.package.version)) {
       diagnostics.push({
         code: "INVALID_DECLARATION",
         file: "loom.yaml",
         path: ["migrations", version],
-        message: `Migration ${version} exceeds the package version ${project.package.version}`,
+        message: `Migration ${version} exceeds the package version ${metadata.package.version}`,
       });
       continue;
     }
@@ -85,5 +83,5 @@ export async function resolveSource(
     if (reference) migrations[version] = reference;
   }
   if (diagnostics.length) return { issues: diagnostics };
-  return { project: { ...project, entries, agent, migrations } };
+  return { source: { ...metadata, entries, agent, migrations } };
 }

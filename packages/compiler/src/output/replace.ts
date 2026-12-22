@@ -20,7 +20,7 @@ export async function cleanup(
   }
 }
 
-export async function publish(
+export async function replaceOutput(
   packageDir: string,
   root: string,
   warnings: CompilerIssue[],

@@ -36,7 +36,7 @@ export type FileInput<Name extends keyof typeof fileInputs> = Readonly<
   z.input<(typeof fileInputs)[Name]>
 >;
 
-export interface FileTools {
+export interface FileApi {
   read(input: FileInput<"read">): Promise<string>;
   write(input: FileInput<"write">): Promise<void>;
   mkdir(input: FileInput<"mkdir">): Promise<void>;

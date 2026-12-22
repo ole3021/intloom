@@ -296,7 +296,7 @@ export class WorkflowBuilder<
       {
         ...options,
         name,
-        exec: component,
+        component,
         ...(typeof input === "function" && { input: { transform: input } }),
         ...(typeof output === "function" && { output: { transform: output } }),
       },

@@ -68,7 +68,7 @@ export async function verifyIsolation(t, { scratch, env, json, instance }) {
   assert.deepEqual(readFileSync(database), original);
   const { call } = instance(t, "fresh");
   const info = call(["kernel", "start"]).result;
-  assert.equal(info.protocolVersion, "0.17");
+  assert.equal(info.protocolVersion, "0.18");
   assert.deepEqual(info.supportedLoomProtocols, ["0.8"]);
   assert.ok(call(["run", outputDir], 1).error);
   assert.deepEqual(call(["runs"]).result.entries, []);

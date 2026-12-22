@@ -69,11 +69,11 @@ async function open(context, providers = [personal, work], width = 106) {
         },
       },
     }),
-    loadLoom: async () => ({
+    resolveLoom: async () => ({
       loom,
       name: "Notes",
-      missingModels: [],
-      requiredModels: ["default", "reasoning"],
+      missingPurposes: [],
+      requiredPurposes: ["default", "reasoning"],
       effectiveModels: {
         default: { source: "global", model: global.default },
         reasoning: { source: "loom", model: saved.reasoning },

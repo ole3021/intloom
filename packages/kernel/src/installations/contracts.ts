@@ -31,14 +31,14 @@ const bindingFields = {
   loomProtocol: unsealedLoomSchema.shape.loomProtocol,
 };
 
-export const localLoomBindingSchema = packageIdentitySchema.extend({
+export const localBuildBindingSchema = packageIdentitySchema.extend({
   ...bindingFields,
   source: z.literal("local-build"),
 });
 
-export type LocalLoomBinding = z.infer<typeof localLoomBindingSchema>;
+export type LocalBuildBinding = z.infer<typeof localBuildBindingSchema>;
 
-export const npmLoomBindingSchema = z.discriminatedUnion("source", [
+export const namedLoomBindingSchema = z.discriminatedUnion("source", [
   packageIdentitySchema.extend({
     ...bindingFields,
     source: z.literal("managed"),
@@ -56,8 +56,11 @@ export const npmLoomBindingSchema = z.discriminatedUnion("source", [
     projectDir: absolutePathSchema.optional(),
   }),
 ]);
-export type NpmLoomBinding = z.infer<typeof npmLoomBindingSchema>;
-export type ManagedLoomBinding = Extract<NpmLoomBinding, { source: "managed" }>;
+export type NamedLoomBinding = z.infer<typeof namedLoomBindingSchema>;
+export type ManagedLoomBinding = Extract<
+  NamedLoomBinding,
+  { source: "managed" }
+>;
 
 // History describes the package that ran, including versions no longer executable.
 export const recordedPackageSchema = z.strictObject({
@@ -92,7 +95,7 @@ export type LoomBinding = z.infer<typeof recordedLoomSchema>;
 export const listLoomsSchema = z.strictObject({
   projectDir: z.string().min(1).optional(),
 });
-export const loadLoomSchema = listLoomsSchema.extend({
+export const resolveLoomSchema = listLoomsSchema.extend({
   entryId: z.string().min(1).optional(),
   name: loomIdSchema,
   version: packageIdentitySchema.shape.version.optional(),
@@ -100,7 +103,7 @@ export const loadLoomSchema = listLoomsSchema.extend({
   reasoningEffort: runEffortSchema.optional(),
 });
 export const localSelectionSchema = z.strictObject({
-  entryId: loadLoomSchema.shape.entryId,
+  entryId: resolveLoomSchema.shape.entryId,
   inspectOnly: z.literal(true).optional(),
   directory: z.string().min(1),
   workDir: z.string().min(1).optional(),
@@ -111,7 +114,7 @@ export const acquireLoomSchema = packageIdentitySchema
     version: true,
   })
   .extend({
-    entryId: loadLoomSchema.shape.entryId,
+    entryId: resolveLoomSchema.shape.entryId,
     reasoningEffort: runEffortSchema.optional(),
   });
 export type AcquireLoomInput = z.input<typeof acquireLoomSchema>;
@@ -145,7 +148,7 @@ export const loomUpgradeSchema = packageIdentitySchema.extend({
 export type LoomUpgrade = z.infer<typeof loomUpgradeSchema>;
 export type LocalLoomSelection = z.input<typeof localSelectionSchema>;
 export type ListLoomsOptions = z.input<typeof listLoomsSchema>;
-export type LoadLoomInput = z.input<typeof loadLoomSchema>;
+export type ResolveLoomInput = z.input<typeof resolveLoomSchema>;
 
 export type LoomListEntry = { readonly packageName: string } & (
   | {
@@ -153,7 +156,7 @@ export type LoomListEntry = { readonly packageName: string } & (
       readonly name: string;
       readonly description?: string;
       readonly version: string;
-      readonly source: NpmLoomBinding["source"];
+      readonly source: NamedLoomBinding["source"];
       readonly usage: LoomUsage;
     }
   | { readonly status: "unavailable"; readonly error: LoomErrorData }
@@ -169,7 +172,7 @@ export interface LoomEntryPreview {
   readonly description?: string;
   readonly entryKind: DefinitionKind;
   readonly input: LoomInputDescription;
-  readonly requiredModels: readonly RecordedModelPurpose[];
+  readonly requiredPurposes: readonly RecordedModelPurpose[];
   readonly steps?: CompiledEntry["definition"]["steps"];
   readonly result?: CompiledEntry["definition"]["result"];
   readonly output: CompiledEntry["output"];
@@ -187,19 +190,19 @@ interface LoomPreview {
   readonly requireWorkDir: boolean;
   readonly permissions: readonly LoomPermission[];
   readonly input?: LoomInputDescription;
-  readonly requiredModels: readonly RecordedModelPurpose[];
-  readonly missingModels: readonly RecordedModelPurpose[];
+  readonly requiredPurposes: readonly RecordedModelPurpose[];
+  readonly missingPurposes: readonly RecordedModelPurpose[];
   readonly effortPlan?: EffortPlanEntry[];
   readonly effectiveModels: EffectiveModels;
   readonly workDir: WorkDirectoryChoice;
 }
 
-export interface LoadedLocalLoom extends LoomPreview {
-  readonly loom: LocalLoomBinding;
+export interface ResolvedLocalLoom extends LoomPreview {
+  readonly loom: LocalBuildBinding;
   readonly usage?: "project";
 }
 
-export interface LoadedLoom extends LoomPreview {
-  readonly loom: NpmLoomBinding;
+export interface ResolvedLoom extends LoomPreview {
+  readonly loom: NamedLoomBinding;
   readonly usage: LoomUsage;
 }

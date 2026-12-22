@@ -52,7 +52,7 @@ export type AgentFields<E, T> = [Extract<E, AgentDefinition>] extends [never]
   ? unknown
   : [ExtraAgentKeys<T>] extends [never]
     ? unknown
-    : DefinitionIssue<`Unexpected Agent field '${ExtraAgentKeys<T> & string}'. Select prompt and optional instructions in fromEntryInput or input.transform.`>;
+    : DefinitionIssue<`Unexpected Agent field '${ExtraAgentKeys<T> & string}'. Select prompt and optional instructions in mapInput or input.transform.`>;
 
 export type ValidExec<E> =
   E extends AgentDefinition<infer R>

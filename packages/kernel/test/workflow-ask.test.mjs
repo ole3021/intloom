@@ -40,7 +40,7 @@ test("enabling Agent ask rejects a conflicting author tool", async (t) => {
     runtimeFixture(t, {
       ...workflow,
       source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[
-    {name:"review",exec:{kind:"agent",instructions:"Review.",ask:true,tools:[
+    {name:"review",component:{kind:"agent",instructions:"Review.",ask:true,tools:[
       {kind:"code",name:"askUser",description:"Conflict",fn:()=>null}
     ]}}
   ]}`,
@@ -64,7 +64,7 @@ test("an ask Step waits without a live host, keeps one attempt and runs its outp
   const { data: question, cursor } = await interaction(kernel, runId);
   assert.equal(question.origin, "workflow");
   assert.equal(question.step, "decision");
-  assert.equal(question.exeId, undefined);
+  assert.equal(question.executionId, undefined);
   assert.equal(question.question.context, "Draft");
   await kernel.stop();
   await rm(directory, { recursive: true });
@@ -118,7 +118,7 @@ test("an ask Step waits without a live host, keeps one attempt and runs its outp
       status: "answered",
       value: "Ada",
     });
-    assert.equal((await next.listExes({ runId })).entries.length, 2);
+    assert.equal((await next.listExecutions({ runId })).entries.length, 2);
     const entries = await next.listHistory(runId);
     const attempts = entries.filter(
       (e) => e.action === "started" && e.name === "decision",
@@ -176,7 +176,7 @@ test("a static Zod validator loads from the pinned definition only for a submitt
       status: "answered",
       value: "ADA",
     });
-    assert.equal((await next.listExes({ runId })).entries.length, 0);
+    assert.equal((await next.listExecutions({ runId })).entries.length, 0);
     await assertHistoryRebuild(next, runId);
   } finally {
     await next.stop();
@@ -257,8 +257,8 @@ test("Agent ask is opt-in, validates choices and supplies confirmed answers only
   const { kernel, start } = await runtimeFixture(t, {
     ...workflow,
     source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[
-      {name:"plan",exec:{kind:"agent",ask:true,instructions:"Plan."}},
-      {name:"write",exec:{kind:"agent",instructions:"Write."}}
+      {name:"plan",component:{kind:"agent",ask:true,instructions:"Plan."}},
+      {name:"write",component:{kind:"agent",instructions:"Write."}}
     ]}`,
     async agent(request, _signal, invoke) {
       if (++calls === 1) {

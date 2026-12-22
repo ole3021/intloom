@@ -30,9 +30,9 @@ export function progressText(state: RunState) {
   const lines: string[] = [];
   const loop = loopText(state);
   if (loop) lines.push(loop);
-  if (metrics && state.agentExes)
+  if (metrics && state.agentExecutionCount)
     lines.push(
-      `${m.modelStats}  ${[state.agentExes, metrics.generations, metrics.corrections, metrics.requests, metrics.toolCalls].join(" / ")}${metrics.incomplete ? `  ${m.incompleteUsage}` : ""}`,
+      `${m.modelStats}  ${[state.agentExecutionCount, metrics.generations, metrics.corrections, metrics.requests, metrics.toolCalls].join(" / ")}${metrics.incomplete ? `  ${m.incompleteUsage}` : ""}`,
     );
   if (timing)
     lines.push(

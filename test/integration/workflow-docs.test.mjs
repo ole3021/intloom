@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { inspect } from "../../packages/compiler/dist/index.js";
-import { fixture } from "../../packages/compiler/test/fixtures/project.ts";
+import { fixture } from "../../packages/compiler/test/fixtures/source.ts";
 
 test("the documented Workflow examples compile as public entries", async (t) => {
   const project = await fixture(t);
@@ -40,7 +40,7 @@ test("the documented Workflow examples compile as public entries", async (t) => 
   const result = await inspect(project);
   assert.ok(result.passed, JSON.stringify(result.issues));
   for (const id of Object.keys(entries)) {
-    const { entry, definition } = result.loomJson.entries[id];
+    const { entry, definition } = result.manifest.entries[id];
     assert.equal(entry.kind, "workflow");
     assert.ok(definition.input.schema);
     assert.ok(definition.result.schema);

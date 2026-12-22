@@ -16,8 +16,8 @@ export async function assertHistoryRebuild(kernel, runId) {
     assert.deepEqual(rebuilt.run, await kernel.getRun(runId));
     assert.deepEqual(rebuilt.state, (await kernel.getRunState(runId)).state);
     assert.deepEqual(
-      rebuilt.exes,
-      (await kernel.listExes({ runId, mode: "run" })).entries,
+      rebuilt.executions,
+      (await kernel.listExecutions({ runId, mode: "run" })).entries,
     );
   } finally {
     db.close();

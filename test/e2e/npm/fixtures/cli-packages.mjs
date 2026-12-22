@@ -224,7 +224,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     const service = (await call(["kernel", "status"])).result;
     assert.equal(service.globalModulesDir, modules);
     assert.equal(service.supportsLoomUpgrade, true);
-    assert.equal(service.protocolVersion, "0.17");
+    assert.equal(service.protocolVersion, "0.18");
     function post(operation, input) {
       return fetch(
         `http://127.0.0.1:${service.port}/v${service.protocolVersion}/${operation}`,
@@ -250,7 +250,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     assert.deepEqual(requests, []);
     assert.equal(existsSync(prefix), false);
     const first = await call(["run", name], 1);
-    assert.deepEqual(first.error.details.missingModels, [
+    assert.deepEqual(first.error.details.missingPurposes, [
       "default",
       "reasoning",
     ]);
@@ -272,7 +272,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     requests.length = 0;
     await save(global);
     const unconfigured = await inspect();
-    assert.deepEqual(unconfigured.missingModels, ["reasoning"]);
+    assert.deepEqual(unconfigured.missingPurposes, ["reasoning"]);
     assert.deepEqual(unconfigured.workDir, { source: "run" });
     await save(local, "--loom", name);
     const firstSelection = await inspect();
@@ -286,7 +286,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       path: root,
     });
     await save({});
-    assert.deepEqual((await submit(firstSelection)).details.missingModels, [
+    assert.deepEqual((await submit(firstSelection)).details.missingPurposes, [
       "default",
     ]);
     assert.deepEqual((await call(["runs"])).result.entries, []);

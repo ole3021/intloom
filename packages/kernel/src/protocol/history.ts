@@ -2,7 +2,7 @@ import {
   absolutePathSchema,
   askSubmissionSchema,
   definitionKindSchema,
-  loomManifestSchema,
+  loomDeclarationSchema,
   stepPathSchema,
 } from "@intloom/loom-sdk/framework";
 import { recordedPackageSchema } from "../installations/contracts.ts";
@@ -10,9 +10,9 @@ import { z } from "zod";
 import { errorType } from "../errors.ts";
 import {
   agentFactsSchema,
-  completeExeSchema,
-  exeMetadataSchema,
-  exeResultSchema,
+  executionResultSchema,
+  executionMetadataSchema,
+  executionConclusionSchema,
 } from "../executions/contracts.ts";
 import {
   boundaryFactSchema,
@@ -30,7 +30,7 @@ import {
   interruption,
   runIdentity,
   conclusion,
-  exeFields,
+  executionFields,
 } from "./state.ts";
 
 const id = z.uuid();
@@ -46,13 +46,13 @@ const toolStatus = z.enum([
 ]);
 const toolCall = z.strictObject({ callId: text, name: text, startedAt: text });
 export const execution = z.strictObject({
-  ...exeFields,
+  ...executionFields,
   mode: z.literal("run"),
   runId: id,
   package: recordedPackageSchema,
   input: z.json().optional(),
   parentId: id.optional(),
-  metadata: exeMetadataSchema.optional(),
+  metadata: executionMetadataSchema.optional(),
   toolCalls: z
     .array(
       z.discriminatedUnion("status", [
@@ -61,7 +61,7 @@ export const execution = z.strictObject({
       ]),
     )
     .optional(),
-  completion: completeExeSchema.extend({ completedAt: text }).optional(),
+  completion: executionResultSchema.extend({ completedAt: text }).optional(),
 });
 const link = {
   stepPath: stepPathSchema.optional(),
@@ -70,7 +70,7 @@ const link = {
   runId: id,
   at: text,
   attempt: position.optional(),
-  exeId: id.optional(),
+  executionId: id.optional(),
   continuation: z
     .strictObject({
       reason: z.enum(["failure", "interruption", "pause"]),
@@ -82,7 +82,10 @@ const link = {
     .optional(),
 };
 const phase = { phase: runPhaseSchema, pause: pauseReasonSchema.optional() };
-const exe = { exeId: id, action: z.enum(["created", "completed"]) };
+const executionEvent = {
+  executionId: id,
+  action: z.enum(["created", "completed"]),
+};
 const processFact = {
   process: z.strictObject({
     pid: position,
@@ -91,7 +94,7 @@ const processFact = {
   active: z.boolean(),
 };
 const warning = {
-  exeId: id,
+  executionId: id,
   model: z.string(),
   capability: z.enum(["json", "tools", "toolsWithJson"]),
 };
@@ -107,17 +110,17 @@ export const history = z.discriminatedUnion("type", [
     entryKind: definitionKindSchema,
   }),
   z.strictObject({ ...link, type: z.enum(["phase", "interrupted"]), ...phase }),
-  z.strictObject({ ...link, type: z.literal("exe"), ...exe }),
+  z.strictObject({ ...link, type: z.literal("execution"), ...executionEvent }),
   z.strictObject({
     ...link,
     type: z.literal("agent-receipt"),
-    exeId: id,
+    executionId: id,
     ...agentFactsSchema.shape,
   }),
   z.strictObject({
     ...link,
     type: z.literal("tool-call"),
-    exeId: id,
+    executionId: id,
     callId: text,
     name: text,
     status: toolStatus.or(z.literal("running")),
@@ -125,7 +128,7 @@ export const history = z.discriminatedUnion("type", [
   z.strictObject({
     ...link,
     type: z.literal("question"),
-    exeId: id.optional(),
+    executionId: id.optional(),
     questionId: id,
     status: questionStatus,
   }),
@@ -188,7 +191,7 @@ export const historyDetail = z.discriminatedUnion("type", [
       ...runIdentity,
       input: z.json(),
       inputResources: startRunSchema.shape.inputResources,
-      declaredOutputs: loomManifestSchema.shape.output
+      declaredOutputs: loomDeclarationSchema.shape.output
         .removeDefault()
         .optional(),
       workDir: absolutePathSchema,
@@ -197,15 +200,15 @@ export const historyDetail = z.discriminatedUnion("type", [
   ),
   detail("phase", z.strictObject(phase)),
   detail("resume-abandoned", z.strictObject({ step: text })),
-  detail("exe", z.strictObject(exe)),
+  detail("execution", z.strictObject(executionEvent)),
   detail(
     "agent-receipt",
-    z.strictObject({ exeId: id, facts: agentFactsSchema }),
+    z.strictObject({ executionId: id, facts: agentFactsSchema }),
   ),
   detail(
     "tool-call",
     z.strictObject({
-      exeId: id,
+      executionId: id,
       call: execution.shape.toolCalls.unwrap().element,
     }),
   ),
@@ -232,7 +235,7 @@ export const historyDetail = z.discriminatedUnion("type", [
       z.strictObject({
         name: text,
         action: z.literal("stopped"),
-        result: exeResultSchema,
+        result: executionConclusionSchema,
       }),
       z.strictObject({
         name: text,
@@ -244,5 +247,5 @@ export const historyDetail = z.discriminatedUnion("type", [
   detail("process", z.strictObject(processFact)),
   detail("interrupted", interruption),
   detail("finished", runResultSchema),
-  detail("boundary", boundaryFactSchema.extend({ exeId: id.optional() })),
+  detail("boundary", boundaryFactSchema.extend({ executionId: id.optional() })),
 ]);

@@ -84,7 +84,7 @@ test("imports preserve Store and settings identity, default changes activate a c
   });
   const server = await open();
   const call = client(server);
-  const global = await call("loadLoom", { name });
+  const global = await call("resolveLoom", { name });
   const { runId, result } = await execute(server, global.loom, "seed");
   await server.setLoomSettings(global.loom, { workDir: root });
   const imported = await call("installLoom", { name, fromGlobal: true });
@@ -115,7 +115,7 @@ test("imports preserve Store and settings identity, default changes activate a c
     call("useLoom", { name, version: failed }),
     reason("migration-failed"),
   );
-  assert.deepEqual((await call("loadLoom", { name })).loom, old);
+  assert.deepEqual((await call("resolveLoom", { name })).loom, old);
   assert.deepEqual((await execute(server, old)).result.value, result.value);
   assert.deepEqual(
     (await readdir(shared)).filter((p) => p.endsWith(".sqlite")),
@@ -125,10 +125,10 @@ test("imports preserve Store and settings identity, default changes activate a c
   const nodes = { "2.10.0": second, "2.2.0": first };
   await packageWithMigrations(globalModulesDir, version, nodes);
   await call("installLoom", { name, fromGlobal: true });
-  assert.equal((await call("loadLoom", { name })).loom.version, old.version);
+  assert.equal((await call("resolveLoom", { name })).loom.version, old.version);
   const active = await call("useLoom", { name, version });
   assert.deepEqual(active.store.applied, ["2.2.0", "2.10.0"]);
-  const newer = await call("loadLoom", { name });
+  const newer = await call("resolveLoom", { name });
   assert.equal(newer.loom.version, version);
   assert.equal(newer.workDir.path, root);
   assert.deepEqual((await execute(server, newer.loom)).result.value, [
@@ -148,7 +148,7 @@ test("imports preserve Store and settings identity, default changes activate a c
   );
   const exact = await call("acquireLoom", { name, version: old.version });
   assert.equal(exact.store.status, "incompatible");
-  assert.equal((await call("loadLoom", { name })).loom.version, version);
+  assert.equal((await call("resolveLoom", { name })).loom.version, version);
   await assert.rejects(
     call("startRun", { loom: old, input: {} }),
     reason("incompatible"),
@@ -163,7 +163,7 @@ test("imports preserve Store and settings identity, default changes activate a c
   await mkdir(prefix);
   const restarted = await open({ globalModulesDir: prefix });
   const again = client(restarted);
-  assert.deepEqual((await again("loadLoom", { name })).loom, newer.loom);
+  assert.deepEqual((await again("resolveLoom", { name })).loom, newer.loom);
   assert.deepEqual((await execute(restarted, newer.loom)).result.value, [
     { key: "price", value: 1200 },
   ]);
@@ -193,7 +193,7 @@ test("an open, paused or resumable Workflow blocks migration until cancellation 
     version: "1.0.0",
     entryKind: "workflow",
     source: `export default {kind:"workflow",inputSchema:z.strictObject({prompt:z.string().optional()}),outputSchema:z.string(),steps:[{
-    name:"review",exec:{kind:"code",async fn(input,ctx){
+    name:"review",component:{kind:"code",async fn(input,ctx){
       await ctx.storage.set("legacy",{price:12},{scope:"loom"});
       if(input.prompt==="fail") throw Error("failed");
       await ctx.user.ask({mode:"confirm",question:"Ready?"});
@@ -268,11 +268,11 @@ test("a fresh project starts at the current Store baseline without running histo
     const selection = { name: projectLoom, projectDir };
     if (dir === "original")
       await call("project", { action: "add", ...selection });
-    const { loom, store } = await call("loadLoom", selection);
+    const { loom, store } = await call("resolveLoom", selection);
     assert.equal(store.status, "ready");
     assert.deepEqual(store.applied, dir === "original" ? ["2.0.0"] : []);
     assert.deepEqual((await execute(server, loom)).result.value, []);
-    assert.deepEqual((await call("loadLoom", selection)).store.applied, [
+    assert.deepEqual((await call("resolveLoom", selection)).store.applied, [
       "2.0.0",
     ]);
   }
@@ -298,10 +298,10 @@ test("project and local builds must explicitly migrate their own scope, and fail
     const target = useProject
       ? { name: projectLoom, projectDir: project }
       : { directory };
-    const old = await call("loadLoom", target);
+    const old = await call("resolveLoom", target);
     await execute(server, old.loom, "seed");
     await packageWithMigrations(modules, "2.0.0", { "2.0.0": first }, options);
-    const { loom } = await call("loadLoom", target);
+    const { loom } = await call("resolveLoom", target);
     await assert.rejects(
       server.startRun({ loom, input: {} }),
       reason("migration-required"),
@@ -328,7 +328,7 @@ test("project and local builds must explicitly migrate their own scope, and fail
       { "1.5.0": first, "2.0.0": first },
       options,
     );
-    const changed = await call("loadLoom", target);
+    const changed = await call("resolveLoom", target);
     await assert.rejects(
       call("migrateLoom", { loom: changed.loom }),
       reason("incompatible"),
@@ -357,7 +357,7 @@ test("a new Store starts at the installed schema; new nodes apply exactly once a
   });
   const installed = await call("installLoom", { name, fromGlobal: true });
   assert.deepEqual(installed.store.applied, [version]);
-  const { loom } = await call("loadLoom", { name });
+  const { loom } = await call("resolveLoom", { name });
   assert.deepEqual((await execute(server, loom)).result.value, []);
   await execute(server, loom, "seed");
   await packageWithMigrations(globalModulesDir, "2.1.0", {
@@ -367,7 +367,7 @@ test("a new Store starts at the installed schema; new nodes apply exactly once a
   const newer = await call("installLoom", { name, fromGlobal: true });
   await call("useLoom", { name, version: newer.version });
   assert.deepEqual(
-    (await execute(server, (await call("loadLoom", { name })).loom)).result
+    (await execute(server, (await call("resolveLoom", { name })).loom)).result
       .value,
     [{ key: "price", value: 12 }],
   );
@@ -379,7 +379,7 @@ test("a new Store starts at the installed schema; new nodes apply exactly once a
   );
   await chmod(join(installed.directory, "main.js"), 0o644);
   await writeFile(join(installed.directory, "main.js"), "invalid");
-  await assert.rejects(call("loadLoom", { name, version }));
+  await assert.rejects(call("resolveLoom", { name, version }));
 });
 
 test("a migration blocks only its own Store and a worker exit discards staged writes", {
@@ -395,7 +395,7 @@ test("a migration blocks only its own Store and a worker exit discards staged wr
     name: "other-inventory",
     source,
   });
-  const { loom: other } = await call("loadLoom", { directory: unrelated });
+  const { loom: other } = await call("resolveLoom", { directory: unrelated });
   const marker = join(root, "started");
   const release = join(root, "release");
   const version = "2.0.0";
@@ -417,7 +417,7 @@ test("a migration blocks only its own Store and a worker exit discards staged wr
   try {
     await t.waitFor(() => readFile(marker), { timeout: 10000 });
     assert.equal(kernel.upgrades.impact().busy, true);
-    assert.deepEqual((await call("loadLoom", { name })).loom, original);
+    assert.deepEqual((await call("resolveLoom", { name })).loom, original);
     await assert.rejects(
       call("startRun", { loom: original, input: {} }),
       reason("migration-in-progress"),
@@ -438,7 +438,7 @@ test("a migration blocks only its own Store and a worker exit discards staged wr
   );
   await kernel.stop();
   const reopened = await open();
-  assert.deepEqual((await reopened.loadLoom({ name })).loom, original);
+  assert.deepEqual((await reopened.resolveLoom({ name })).loom, original);
   assert.deepEqual(
     (await execute(reopened, original)).result.value,
     seeded.result.value,

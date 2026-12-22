@@ -15,47 +15,47 @@ const invalidCode: CheckedEntry<typeof wrongContext> = wrongContext;
 void [malformed, invalidCode];
 const reporter = agent({ instructions: "Report." });
 const inputSchema = z.string().transform((value) => ({ text: value }));
-entry({ exec: reporter });
+entry({ component: reporter });
 const adapted = entry({
-  exec: increment,
+  component: increment,
   inputSchema,
-  fromEntryInput: async ({ text }) => text.length,
+  mapInput: async ({ text }) => text.length,
 });
 entry({
-  exec: reporter,
+  component: reporter,
   inputSchema,
-  fromEntryInput: ({ text }) => ({ prompt: text }),
+  mapInput: ({ text }) => ({ prompt: text }),
 });
 // @ts-expect-error An entry cannot hand a string to a numeric Code.
 entry({
-  exec: increment,
+  component: increment,
   inputSchema: z.string(),
 });
 entry({
-  exec: increment,
+  component: increment,
   inputSchema,
   // @ts-expect-error An adapter must return the target's required input.
-  fromEntryInput: ({ text }) => text,
+  mapInput: ({ text }) => text,
 });
 entry({
-  exec: increment,
+  component: increment,
   inputSchema,
   // @ts-expect-error The adapter receives the public schema's parsed value.
-  fromEntryInput: (text: string) => text.length,
+  mapInput: (text: string) => text.length,
 });
 // @ts-expect-error An Agent accepts a prompt, not an arbitrary object.
 entry({
-  exec: reporter,
+  component: reporter,
   inputSchema,
 });
 
 const numbers = { inputSchema: z.number(), outputSchema: z.number() };
 const numbered = workflow(numbers).step("first", increment).build();
-entry({ exec: numbered });
+entry({ component: numbered });
 // @ts-expect-error A Workflow cannot be adapted by an entry.
-entry({ exec: numbered, fromEntryInput: async () => 3 });
+entry({ component: numbered, mapInput: async () => 3 });
 // @ts-expect-error An entry and its Workflow cannot both own a schema.
-entry({ exec: numbered, inputSchema: z.number() });
+entry({ component: numbered, inputSchema: z.number() });
 const ok: CheckedEntry<typeof numbered> = numbered;
 // @ts-expect-error Workflow inputs may not be adapted by the manifest.
 const invalid: CheckedEntry<

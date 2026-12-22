@@ -46,7 +46,7 @@ export async function verify(
       ["inputSchema", "Public input schema"],
       ["inputSchemaOwner", "Public input schema location"],
       ["definition", "Entry definition"],
-      ["fromEntryInput", "Input adapter"],
+      ["mapInput", "Input adapter"],
       ["tools", "Agent tool parameters"],
     ] as const) {
       if (isDeepStrictEqual(after?.[field], before[field])) continue;

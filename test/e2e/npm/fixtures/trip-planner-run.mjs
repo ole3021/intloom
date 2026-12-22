@@ -57,14 +57,14 @@ globalThis.fetch = (input, init) =>
     toolResults++;
     const {
       entries: [active],
-    } = await kernel.listExes({ status: "recorded" });
-    afterTool = await kernel.getExe(active.exeId);
+    } = await kernel.listExecutions({ status: "recorded" });
+    afterTool = await kernel.getExecution(active.executionId);
     return { value: itinerary };
   });
 try {
   assert.ok(process.argv[2]);
-  const local = await kernel.loadLoom({ directory: process.argv[2] });
-  const installed = await kernel.loadLoom({ name });
+  const local = await kernel.resolveLoom({ directory: process.argv[2] });
+  const installed = await kernel.resolveLoom({ name });
   for (const { loom } of [local, installed]) {
     const { runId } = await kernel.startRun({
       loom,
@@ -86,7 +86,7 @@ try {
       if (snapshot.revision === finished.revision) break;
     }
     assert.deepEqual(snapshot, finished);
-    assert.equal(snapshot.state.agentExes, 1);
+    assert.equal(snapshot.state.agentExecutionCount, 1);
     assert.deepEqual(snapshot.state.usage.totalTokens, {
       known: 30,
       reportedBy: 1,
@@ -107,7 +107,7 @@ try {
     assert.deepEqual(result.files, []);
     const execution = await assertEntryRecords(kernel, "agent", result);
     const facts = (await kernel.listHistory(runId)).filter(
-      (item) => item.exeId === execution.exeId,
+      (item) => item.executionId === execution.executionId,
     );
     assert.deepEqual(
       facts
@@ -115,7 +115,7 @@ try {
         .map((fact) => fact.usage.totalTokens),
       [15, 15],
     );
-    assert.equal(afterTool.exeId, execution.exeId);
+    assert.equal(afterTool.executionId, execution.executionId);
     assert.equal(afterTool.completion, undefined);
     assert.deepEqual(afterTool.toolCalls, execution.toolCalls);
     assert.equal(execution.toolCalls.length, 1);
@@ -166,7 +166,7 @@ try {
   );
   assert.equal(Object.hasOwn(invalid, "value"), false);
   assert.deepEqual(invalid.files, []);
-  const { entries } = await kernel.listExes({ runId: invalid.runId });
+  const { entries } = await kernel.listExecutions({ runId: invalid.runId });
   assert.equal(entries.length, 1);
   assert.equal(entries[0].toolCalls, undefined);
   assert.equal(Object.hasOwn(entries[0].completion, "value"), false);
@@ -176,5 +176,5 @@ try {
   await kernel.stop();
 }
 console.log(
-  "Trip Planner passed: installed Skill, managed Code tool, validated itinerary, and one Agent EXE per RUN.",
+  "Trip Planner passed: installed Skill, managed Code tool, validated itinerary, and one Agent Execution per Run.",
 );

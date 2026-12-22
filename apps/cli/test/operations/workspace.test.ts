@@ -331,7 +331,7 @@ test("pause, uninstall, restart and resume the original question Step across bot
 test("a lost submission receipt never replays a write", async (t) => {
   const { directory, dataDir } = await setup(t);
   const client = await acquireKernel({ dataDir });
-  const loaded = await client.call("loadLoom", { directory });
+  const loaded = await client.call("resolveLoom", { directory });
   let writes = 0;
   const api = workspaceApi({
     ...client,
@@ -477,6 +477,6 @@ test("list reports the first page, finds a later question and discards unrelated
   const state = rows[1]?.state;
   assert.ok(state);
   assert.equal(state.questions[0]?.questionId, questionId);
-  assert.ok(!("exes" in state || "recordedQuestions" in state));
+  assert.ok(!("executions" in state || "recordedQuestions" in state));
   assert.ok(!("draft" in (state.questions[0] ?? {})));
 });

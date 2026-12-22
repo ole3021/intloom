@@ -24,7 +24,7 @@ import { workflowSchemaShape } from "../exec/workflow/schema.ts";
 
 // Zod projects defaults and catch values by invoking their factories. For
 // structural metadata only the wrapped input shape and optionality matter.
-export function projectInputSchema(
+export function toJsonSchema(
   schema: z.ZodType,
   target: "draft-07" | "draft-2020-12" = "draft-07",
   { resolveLazy = false } = {},
@@ -88,7 +88,7 @@ function describeInput(
 ): CompiledEntry["definition"]["input"] {
   const kind = schema ? "custom" : "default";
   try {
-    const hint = projectInputSchema(schema ?? loomInputSchema, "draft-2020-12");
+    const hint = toJsonSchema(schema ?? loomInputSchema, "draft-2020-12");
     return { kind, schema: z.record(z.string(), z.json()).parse(hint) };
   } catch {
     // A valid executable schema may have no JSON Schema representation.
@@ -116,7 +116,7 @@ export function describeDefinition(
           compiledToolSchema.parse({
             name: tool.name,
             parameters: tool.inputSchema
-              ? projectInputSchema(tool.inputSchema)
+              ? toJsonSchema(tool.inputSchema)
               : { type: "object", properties: {}, additionalProperties: false },
           }),
         );
@@ -169,7 +169,7 @@ export function describeDefinition(
         name: node.name,
         ...(node.label && { label: node.label }),
       };
-      if (!("exec" in node)) {
+      if (!("component" in node)) {
         if (node.kind === "map") return { ...named, kind: node.kind };
         const steps = describeSteps(node.steps, path);
         return node.kind === "forEach"
@@ -188,7 +188,7 @@ export function describeDefinition(
               ...(node.onLimit && { onLimit: node.onLimit }),
             };
       }
-      const { exec, route } = node;
+      const { component, route } = node;
       const mapped = {
         ...named,
         ...(node.input?.transform && { inputTransform: true as const }),
@@ -200,21 +200,25 @@ export function describeDefinition(
               : { select: true as const, cases: route.cases },
         }),
       };
-      if (exec.kind === "workflow")
+      if (component.kind === "workflow")
         return {
           ...mapped,
-          kind: exec.kind,
-          input: { schema: workflowSchemaShape(exec.inputSchema) },
-          result: { schema: workflowSchemaShape(exec.outputSchema) },
-          steps: describeSteps(exec.steps, path),
+          kind: component.kind,
+          input: { schema: workflowSchemaShape(component.inputSchema) },
+          result: { schema: workflowSchemaShape(component.outputSchema) },
+          steps: describeSteps(component.steps, path),
         };
-      if (exec.kind === "agent")
+      if (component.kind === "agent")
         return {
           ...mapped,
-          kind: exec.kind,
-          agent: describeAgent(exec, formatStepPath(path), node.modelOptions),
+          kind: component.kind,
+          agent: describeAgent(
+            component,
+            formatStepPath(path),
+            node.modelOptions,
+          ),
         };
-      return { ...mapped, kind: exec.kind };
+      return { ...mapped, kind: component.kind };
     });
   }
   const flow = entry.kind === "workflow" ? entry.value : undefined;
@@ -230,12 +234,12 @@ export function describeDefinition(
               schema: workflowSchemaShape(flow.inputSchema),
             }
           : describeInput(inputSchema)),
-        ...(entry.entry?.inputDescription && {
-          display: entry.entry.inputDescription,
+        ...(entry.entry?.inputHints && {
+          display: entry.entry.inputHints,
         }),
       },
-      ...(entry.entry?.toEntryOutput && { toEntryOutput: true }),
-      requiredModels: [...models],
+      ...(entry.entry?.mapOutput && { mapOutput: true }),
+      requiredPurposes: [...models],
       ...(entryAgent && { entryAgent }),
       ...(steps && { steps }),
       ...(flow && {

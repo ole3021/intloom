@@ -18,7 +18,7 @@ import {
   kernelProtocolVersion,
   type KernelServiceInfo,
 } from "../protocol/service.ts";
-import { openRuntime, type ServerOptions } from "../runtime.ts";
+import { openRuntime, type KernelOptions } from "../runtime.ts";
 import { applicationOperations } from "../operations.ts";
 import { kernelBuild } from "./release.ts";
 import {
@@ -64,7 +64,7 @@ function failure(error: unknown) {
 }
 
 export async function listenKernel(
-  options: ServerOptions,
+  options: KernelOptions,
   release?: KernelRelease,
 ) {
   const http = createServer((request, response) => {

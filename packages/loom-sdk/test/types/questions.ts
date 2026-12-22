@@ -41,7 +41,7 @@ start.step(
 agent({ instructions: "Ask for missing information.", ask: true });
 const question = ask({ mode: "confirm", question: "OK?" });
 // @ts-expect-error A Step has exactly one action.
-start.step("both", { ask: question, exec: code({ fn: () => true }) });
+start.step("both", { ask: question, component: code({ fn: () => true }) });
 // @ts-expect-error A question has no component input.
 start.step("ask", question, { input: () => 1 });
 // @ts-expect-error A question uses its own answer schema.

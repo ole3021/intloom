@@ -26,7 +26,7 @@ test("Run-scoped History on both sides of a restart and explicit Workflow contin
     `
     import { createHash } from "node:crypto";
     import { z } from ${JSON.stringify(import.meta.resolve("zod"))};
-    export default {kind:"workflow",inputSchema:z.strictObject({prompt:z.string()}),outputSchema:z.string(),steps:[{name:"format",exec:{kind:"code",async fn(_, c) {
+    export default {kind:"workflow",inputSchema:z.strictObject({prompt:z.string()}),outputSchema:z.string(),steps:[{name:"format",component:{kind:"code",async fn(_, c) {
       const attempt = (await c.storage.get("attempt") ?? 0) + 1;
       const value = createHash("sha256").update(process.env.FORMAT_KEY ?? "").digest("hex");
       if (value !== (attempt === 1 ? "${digest(first)}" : "${digest(second)}") ||
@@ -62,7 +62,7 @@ test("Run-scoped History on both sides of a restart and explicit Workflow contin
     return (await client.call("result", run)).outcome;
   }
   try {
-    const preview = await client.call("loadLoom", { directory });
+    const preview = await client.call("resolveLoom", { directory });
     assert.equal(preview.entryKind, "workflow");
     const input = { prompt: "private launch input" };
     const start = () =>
@@ -103,11 +103,11 @@ test("Run-scoped History on both sides of a restart and explicit Workflow contin
     assert.deepEqual(creation.input, input);
     assert.equal(creation.workDirSource, "run");
     assert.equal(creation.displayName, preview.name);
-    const exes = entries.filter(
-      (e) => e.type === "exe" && e.action === "created",
+    const executions = entries.filter(
+      (e) => e.type === "execution" && e.action === "created",
     );
     const calls = await Promise.all(
-      exes.map((e) => detail({ exeId: e.exeId })),
+      executions.map((e) => detail({ executionId: e.executionId })),
     );
     assert.deepEqual(
       calls.map((c) => c.execution.completion.value),
@@ -142,9 +142,9 @@ test("Run-scoped History on both sides of a restart and explicit Workflow contin
     );
     for (const selector of [
       { historyId: created.historyId },
-      { exeId: exes[0].exeId },
+      { executionId: executions[0].executionId },
       { historyId: Number.MAX_SAFE_INTEGER },
-      { exeId: randomUUID() },
+      { executionId: randomUUID() },
     ]) {
       assert.deepEqual(
         await client.call("historyDetail", { ...other, ...selector }),
@@ -169,8 +169,11 @@ test("Execution detail preserves absent values, null, false and zero", async (t)
       value === undefined ? {} : { prompt: JSON.stringify(value) },
     );
     await kernel.waitRun(runId);
-    const [{ exeId }] = (await kernel.listExes({ runId })).entries;
-    const { execution } = await dispatch("historyDetail", { runId, exeId });
+    const [{ executionId }] = (await kernel.listExecutions({ runId })).entries;
+    const { execution } = await dispatch("historyDetail", {
+      runId,
+      executionId,
+    });
     assert.equal(execution.completion.value, value);
     assert.equal(
       Object.hasOwn(execution.completion, "value"),
@@ -193,7 +196,7 @@ test("Recovery material stays private and unrelated chat and patch executions st
   const { dispatch } = applicationOperations(kernel, () => {});
   const entries = await kernel.listHistory(runId);
   const { historyId } = entries.find((e) => e.type === "created");
-  const exe = (await kernel.listExes({ runId })).entries[0];
+  const execution = (await kernel.listExecutions({ runId })).entries[0];
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
   const marker = "private-material";
   try {
@@ -201,23 +204,26 @@ test("Recovery material stays private and unrelated chat and patch executions st
       "UPDATE run_events SET material=json_set(COALESCE(material,'{}'), '$.marker', ?) WHERE sequence=?",
     ).run(marker, historyId);
     for (const mode of ["chat", "patch"]) {
-      const exeId = randomUUID();
-      const stored = { ...exe, exeId, mode, patchId: "PCH-0123" };
+      const executionId = randomUUID();
+      const stored = { ...execution, executionId, mode, patchId: "PCH-0123" };
       if (mode === "chat") delete stored.runId;
       db.prepare(
         "INSERT INTO executions (execution_id,mode,run_id,loom_id,version,status,record) VALUES (?,?,?,?,?,?,?)",
       ).run(
-        exeId,
+        executionId,
         mode,
         stored.runId ?? null,
-        exe.package.name,
-        exe.package.version,
+        execution.package.name,
+        execution.package.version,
         "succeeded",
         JSON.stringify(stored),
       );
-      assert.deepEqual(await dispatch("historyDetail", { runId, exeId }), {
-        status: "not-found",
-      });
+      assert.deepEqual(
+        await dispatch("historyDetail", { runId, executionId }),
+        {
+          status: "not-found",
+        },
+      );
     }
   } finally {
     db.close();

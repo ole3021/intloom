@@ -8,7 +8,7 @@ import {
   formatStepPath,
   stepSegment,
   workflowNodeAt,
-  type ExecutionRuntimeInfo,
+  type RuntimeInfo,
   type KeyValueStorage,
   type JsonValue,
   type LoomInput,
@@ -18,15 +18,15 @@ import type { KernelData } from "../data.ts";
 import {
   agentRequestSchema,
   agentToolResultSchema,
-  completeExeSchema,
-  execResultSchema,
+  executionResultSchema,
+  invocationResultSchema,
   type AgentAdapter,
   type AgentFacts,
   type AgentObservation,
   type AgentToolCall,
   type AgentToolInvoker,
-  type CompleteExe,
-  type ExeContextInfo,
+  type ExecutionResult,
+  type ExecutionContextInfo,
 } from "../executions/contracts.ts";
 import {
   launchExecution,
@@ -50,7 +50,7 @@ import type { EffortPlanEntry } from "../protocol/effort.ts";
 import type { RecordedModelPurpose } from "../protocol/settings.ts";
 import { createProviderAdapter } from "../providers/adapter.ts";
 import { createAgentAdapter } from "../executions/agent/model.ts";
-import { missingModelsError, type ResolvedModel } from "../settings.ts";
+import { missingPurposesError, type ResolvedModel } from "../settings.ts";
 import { createBoundToolScope, type ToolScope } from "../tools/scope.ts";
 import type {
   AcceptedAnswer,
@@ -91,7 +91,7 @@ export class RunLifecycle {
   readonly #controller = new AbortController();
   #invocation:
     | {
-        exeId: string;
+        executionId: string;
         kind: "code" | "agent";
         adapter?: AgentAdapter;
         model?: ResolvedModel;
@@ -107,11 +107,11 @@ export class RunLifecycle {
     (result: SubmissionResult, accepted?: AcceptedAnswer) => void
   >();
   #process: ExecutionProcess | undefined;
-  #completion: CompleteExe | undefined;
+  #completion: ExecutionResult | undefined;
   #cancelReason: string | undefined;
   #pausing = false;
   #waiting = false;
-  readonly #contextInfo: ExeContextInfo;
+  readonly #contextInfo: ExecutionContextInfo;
   readonly #entry: BoundEntry;
 
   constructor(
@@ -126,7 +126,7 @@ export class RunLifecycle {
       plan: ExecutionPlan;
       closeRunStore: () => Promise<void>;
       kernelVersion: string;
-      kernelRuntime: ExecutionRuntimeInfo;
+      kernelRuntime: RuntimeInfo;
       getStore: (scope: "run" | "loom") => Promise<KeyValueStorage>;
       agent?: AgentAdapter;
     },
@@ -237,7 +237,7 @@ export class RunLifecycle {
           row.modelPurpose === purpose &&
           (row.step === undefined || row.step === step),
       );
-      if (!base || !effort) throw missingModelsError([purpose]);
+      if (!base || !effort) throw missingPurposesError([purpose]);
       model = invocationModel(base, effort);
       adapter =
         this.options.agent ??
@@ -260,13 +260,13 @@ export class RunLifecycle {
       runtime: kind === "code" ? requested.runtime : getRuntimeInfo(),
     };
     signal.throwIfAborted();
-    const { exeId } = this.records.createExe(
+    const { executionId } = this.records.createExecution(
       runId,
       { kind, input, metadata },
       prepared?.paths,
     );
     this.#invocation = {
-      exeId,
+      executionId,
       kind,
       ...(adapter && { adapter }),
       ...(model && purpose && effort && { model, purpose, effort }),
@@ -281,7 +281,7 @@ export class RunLifecycle {
         if (needs[capability] && model.capabilities[capability] === false)
           this.records.update(runId, {
             type: "model-warning",
-            data: { exeId, model: model.id, capability },
+            data: { executionId, model: model.id, capability },
           });
       }
     }
@@ -289,7 +289,7 @@ export class RunLifecycle {
     if (entryKind !== "workflow" && !signal.aborted) {
       this.records.update(runId, { type: "phase", data: { phase: "running" } });
     }
-    return { exeId, input, metadata };
+    return { executionId, input, metadata };
   }
 
   private bindToolScope() {
@@ -305,7 +305,7 @@ export class RunLifecycle {
           isWithin(workDir, file.path) &&
           !isWithin(tempDir, file.path)
         )
-          this.records.storage(runId, this.#invocation.exeId, file);
+          this.records.storage(runId, this.#invocation.executionId, file);
       },
       registerProcess: () =>
         this.records.registerProcess(this.initial.runId, "command"),
@@ -313,7 +313,7 @@ export class RunLifecycle {
   }
 
   private toolInvoker(
-    exeId: string,
+    executionId: string,
     names: ReadonlySet<string>,
     toolTime: (elapsed: number) => void,
   ): AgentToolInvoker {
@@ -324,7 +324,7 @@ export class RunLifecycle {
     return (name, input) => {
       const call = tail.then(async () => {
         signal.throwIfAborted();
-        if (this.#invocation?.exeId !== exeId)
+        if (this.#invocation?.executionId !== executionId)
           throw new LoomError(
             "execution",
             "Agent execution is no longer active",
@@ -346,7 +346,7 @@ export class RunLifecycle {
           name,
           startedAt: new Date().toISOString(),
         };
-        this.records.recordToolCall(exeId, {
+        this.records.recordToolCall(executionId, {
           ...fact,
           status: "running",
         });
@@ -358,7 +358,7 @@ export class RunLifecycle {
           this.#callingTool = true;
           const result = agentToolResultSchema.parse(
             await this.#process.peer.request("agent.tool", {
-              exeId,
+              executionId,
               name,
               input,
             }),
@@ -377,7 +377,7 @@ export class RunLifecycle {
         } finally {
           this.#callingTool = false;
           toolTime(Date.now() - Date.parse(fact.startedAt));
-          this.records.recordToolCall(exeId, {
+          this.records.recordToolCall(executionId, {
             ...fact,
             status,
             endedAt: new Date().toISOString(),
@@ -466,10 +466,14 @@ export class RunLifecycle {
     this.#process?.cancel(reason, this.options.cancellationGraceMs);
   }
 
-  private completeInvocation(completion: CompleteExe) {
+  private completeInvocation(completion: ExecutionResult) {
     const invocation = this.#invocation;
     if (!invocation) throw new Error("No active execution");
-    this.records.completeExe(this.initial.runId, invocation.exeId, completion);
+    this.records.completeExecution(
+      this.initial.runId,
+      invocation.executionId,
+      completion,
+    );
     this.#invocation = undefined;
   }
 
@@ -497,11 +501,12 @@ export class RunLifecycle {
         this.bound.skills,
         this.#contextInfo,
       );
-      const saved = progress?.completedExe
-        ? (await this.data.getExe(progress.completedExe))?.completion
+      const saved = progress?.completedExecution
+        ? (await this.data.getExecution(progress.completedExecution))
+            ?.completion
         : undefined;
       if (
-        progress?.completedExe &&
+        progress?.completedExecution &&
         (saved?.result.status !== "succeeded" || saved.value === undefined)
       )
         throw new Error("Missing successful Workflow execution");
@@ -533,12 +538,12 @@ export class RunLifecycle {
       const fact = boundaryFactSchema.parse(raw);
       if (fact.outcome.status === "started")
         this.#controller.signal.throwIfAborted();
-      const exeId = this.#invocation?.exeId;
+      const executionId = this.#invocation?.executionId;
       this.records.recordFact(runId, {
         type: "boundary",
         data: {
           ...fact,
-          ...(exeId === undefined ? {} : { exeId }),
+          ...(executionId === undefined ? {} : { executionId }),
         },
       });
       return;
@@ -656,20 +661,20 @@ export class RunLifecycle {
       }
       return;
     }
-    if (operation === "exe.complete") {
+    if (operation === "execution.complete") {
       this.#controller.signal.throwIfAborted();
       const {
-        exeId,
+        executionId,
         completion: { result, value },
       } = z
         .strictObject({
-          exeId: z.uuid(),
-          completion: execResultSchema,
+          executionId: z.uuid(),
+          completion: invocationResultSchema,
         })
         .parse(raw);
       if (
         (this.initial.entryKind !== "workflow" && !this.initial.entryOutput) ||
-        exeId !== this.#invocation?.exeId
+        executionId !== this.#invocation?.executionId
       )
         throw new Error("Unknown execution");
       this.completeInvocation({
@@ -684,11 +689,11 @@ export class RunLifecycle {
         const mapped =
           this.initial.entryOutput &&
           !this.#invocation &&
-          this.records.progress(runId).entryExeId;
+          this.records.progress(runId).entryExecutionId;
         const { result, value } = (
           !workflow && (this.#invocation || mapped)
-            ? execResultSchema
-            : completeExeSchema
+            ? invocationResultSchema
+            : executionResultSchema
         ).parse(raw);
         if (
           result.status === "succeeded" &&
@@ -716,10 +721,10 @@ export class RunLifecycle {
     const invocation = this.#invocation;
     if (!invocation) throw new Error("Execution has not started");
     if (operation === "agent.generate") {
-      const { exeId, input } = callSchema.parse(raw);
+      const { executionId, input } = callSchema.parse(raw);
       if (
         invocation.kind !== "agent" ||
-        exeId !== invocation.exeId ||
+        executionId !== invocation.executionId ||
         !invocation.adapter
       )
         throw new Error("Unknown Agent execution");
@@ -767,7 +772,7 @@ export class RunLifecycle {
         }
         this.records.recordFact(runId, {
           type: "agent-receipt",
-          data: { exeId, facts },
+          data: { executionId, facts },
         });
       };
       const current = this.records.progress(runId).workflow;
@@ -794,7 +799,7 @@ export class RunLifecycle {
         signal,
         request.tools?.length
           ? this.toolInvoker(
-              exeId,
+              executionId,
               new Set(request.tools.map(({ name }) => name)),
               (elapsed) => {
                 last += elapsed;
@@ -832,10 +837,11 @@ export class RunLifecycle {
     if ((invocation.kind !== "code" && !this.#callingTool) || !scope)
       throw new Error("Code tools are not available");
     if (operation === "question.previous") {
-      const { exeId, question } = z
-        .strictObject({ exeId: z.uuid(), question: askInputSchema })
+      const { executionId, question } = z
+        .strictObject({ executionId: z.uuid(), question: askInputSchema })
         .parse(raw);
-      if (exeId !== invocation.exeId) throw new Error("Unknown execution");
+      if (executionId !== invocation.executionId)
+        throw new Error("Unknown execution");
       scope.signal.throwIfAborted();
       if (invocation.kind !== "code" || !question.key) return;
       const step = this.records.progress(runId).workflow?.current;
@@ -857,10 +863,14 @@ export class RunLifecycle {
       return;
     }
     if (operation === "question.update") {
-      const { exeId, question } = z
-        .strictObject({ exeId: z.uuid(), question: pendingQuestionSchema })
+      const { executionId, question } = z
+        .strictObject({
+          executionId: z.uuid(),
+          question: pendingQuestionSchema,
+        })
         .parse(raw);
-      if (exeId !== invocation.exeId) throw new Error("Unknown execution");
+      if (executionId !== invocation.executionId)
+        throw new Error("Unknown execution");
       scope.signal.throwIfAborted();
       const previous = this.records.findQuestion(question.questionId)?.question;
       const at = new Date().toISOString();
@@ -869,7 +879,7 @@ export class RunLifecycle {
       const record: Question = {
         ...question,
         kind: "question",
-        exeId,
+        executionId,
         origin: invocation.kind,
         ...(progress?.current && { step: progress.current }),
         ...(progress?.stepPath && { stepPath: progress.stepPath }),
@@ -883,14 +893,14 @@ export class RunLifecycle {
     return handleToolRequest(
       operation,
       raw,
-      invocation.exeId,
+      invocation.executionId,
       scope,
       this.options.getStore,
     );
   }
   private async execute(): Promise<RunResult | undefined> {
     const { runId, entryKind, inputResources } = this.initial;
-    let completion: CompleteExe;
+    let completion: ExecutionResult;
     try {
       if (
         entryKind === "agent" &&
@@ -1013,7 +1023,7 @@ export class RunLifecycle {
       declaredOutputs: this.initial.declaredOutputs,
       completion,
       failures: [...this.initial.cleanupFailures, ...failures],
-      activeExeId: this.#invocation?.exeId,
+      activeExecutionId: this.#invocation?.executionId,
     });
   }
 }

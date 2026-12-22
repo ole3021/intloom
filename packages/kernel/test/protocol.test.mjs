@@ -66,7 +66,7 @@ test("responses validate identities and operation-specific alternatives before r
     execution: {
       mode: "run",
       kind: "code",
-      exeId: randomUUID(),
+      executionId: randomUUID(),
       createdAt: new Date().toISOString(),
       runId,
       package: { name: "example", version: "1.0.0" },
@@ -78,8 +78,12 @@ test("responses validate identities and operation-specific alternatives before r
     opaque,
   );
   assert.throws(
-    () => decodeResult("historyDetail", detail, { runId, exeId: randomUUID() }),
-    /exeId/,
+    () =>
+      decodeResult("historyDetail", detail, {
+        runId,
+        executionId: randomUUID(),
+      }),
+    /executionId/,
   );
   assert.throws(() => decodeResult("runs", { entries: [{ runId }] }));
   assert.throws(() => decodeResult("stop", { status: "already-requested" }));
@@ -100,7 +104,7 @@ test("responses validate identities and operation-specific alternatives before r
 
 test("event decoding rejects foreign facts, malformed deltas and inconsistent cursors", () => {
   const runId = randomUUID(),
-    exeId = randomUUID(),
+    executionId = randomUUID(),
     questionId = randomUUID();
   const at = new Date().toISOString();
   const entry = {
@@ -108,13 +112,13 @@ test("event decoding rejects foreign facts, malformed deltas and inconsistent cu
     runId,
     at,
     type: "question",
-    exeId,
+    executionId,
     questionId,
     status: "pending",
   };
   const question = {
     questionId,
-    exeId,
+    executionId,
     createdAt: at,
     updatedAt: at,
     kind: "question",
@@ -154,7 +158,7 @@ test("event decoding rejects foreign facts, malformed deltas and inconsistent cu
     { removed: ["runId"] },
     { set: { phase: "missing" } },
     { question: { ...question, issues: 42 } },
-    { exe: { exeId, kind: "code", createdAt: at } },
+    { execution: { executionId, kind: "code", createdAt: at } },
     { set: { files: [{ path: "relative" }] } },
   ]) {
     assert.throws(() =>
@@ -174,7 +178,7 @@ test("real snapshots, summaries, details and event envelopes survive JSON decodi
     assert.deepEqual(decodeResult(operation, value, input), value);
     return value;
   }
-  await roundTrip("loadLoom", { directory });
+  await roundTrip("resolveLoom", { directory });
   const { runId, requestId } = await start();
   const selector = { runId };
   const initial = await kernel.getRunState(runId);
@@ -208,8 +212,8 @@ test("real snapshots, summaries, details and event envelopes survive JSON decodi
       /historyId/,
     );
   }
-  for (const { exeId } of snapshot.state.exes)
-    await roundTrip("historyDetail", { runId, exeId });
+  for (const { executionId } of snapshot.state.executions)
+    await roundTrip("historyDetail", { runId, executionId });
   for await (const item of kernel.subscribeRunState(runId, {
     cursor: initial.cursor,
     signal: AbortSignal.timeout(10000),

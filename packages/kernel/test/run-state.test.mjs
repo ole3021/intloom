@@ -45,7 +45,7 @@ test("a snapshot follows the same Workflow across failure, continuation, disconn
   const replies = ["not JSON", '"done"'];
   const { kernel, dataDir, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(), steps:[{name:"draft", input:{transform:()=>"draft"}, exec:{kind:"agent", instructions:"draft", resultRetries:0,resultSchema:z.string()}}]};`,
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(), steps:[{name:"draft", input:{transform:()=>"draft"}, component:{kind:"agent", instructions:"draft", resultRetries:0,resultSchema:z.string()}}]};`,
     agent: async () => ({
       text: replies.shift(),
       facts: {
@@ -104,7 +104,7 @@ test("a snapshot follows the same Workflow across failure, continuation, disconn
   }
   assert.deepEqual(local, ready);
   decodeResult("state", { status: "found", snapshot: ready }, { runId });
-  assert.equal(local.state.exes.length, 2);
+  assert.equal(local.state.executions.length, 2);
   assert.deepEqual(local.state.usage, {
     outputTokens: { known: 300, reportedBy: 2 },
     reasoningTokens: { known: 58, reportedBy: 2 },
@@ -141,13 +141,13 @@ test("a snapshot follows the same Workflow across failure, continuation, disconn
   assert.equal((await pending).done, true);
 });
 
-test("replay after another RUN and a continuation counts only the reported usage of this RUN", {
+test("replay after another Run and a continuation counts only the reported usage of this Run", {
   timeout: 15_000,
 }, async (t) => {
   const responses = [
     { text: "not JSON", facts: { model: "fixture" } },
     {
-      text: '"another RUN"',
+      text: '"another Run"',
       facts: { model: "fixture", usage: { totalTokens: 900 } },
     },
     {
@@ -160,13 +160,13 @@ test("replay after another RUN and a continuation counts only the reported usage
   ];
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:"draft",input:{transform:()=>"draft"},exec:{kind:"agent",instructions:"draft",resultRetries:false,resultSchema:z.string()}}]};`,
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:"draft",input:{transform:()=>"draft"},component:{kind:"agent",instructions:"draft",resultRetries:false,resultSchema:z.string()}}]};`,
     agent: async () => responses.shift(),
   });
   const { runId } = await start();
   assert.equal((await kernel.waitRun(runId)).execution.status, "failed");
   let snapshot = await kernel.getRunState(runId);
-  assert.equal(snapshot.state.agentExes, 1);
+  assert.equal(snapshot.state.agentExecutionCount, 1);
   assert.deepEqual(snapshot.state.usage, {});
   const stream = kernel.subscribeRunState(runId, {
     cursor: snapshot.cursor,
@@ -196,7 +196,7 @@ test("replay after another RUN and a continuation counts only the reported usage
       assert.equal(mergeRunStateUpdate(snapshot, value.updateState), snapshot);
     }
     assert.deepEqual(snapshot, finished);
-    assert.equal(snapshot.state.agentExes, 2);
+    assert.equal(snapshot.state.agentExecutionCount, 2);
     assert.deepEqual(snapshot.state.usage, {
       totalTokens: { known: 600, reportedBy: 1 },
       reasoningTokens: { known: 0, reportedBy: 1 },
@@ -250,13 +250,13 @@ test("file deliveries replay incrementally across a restart", {
     useWorkDir: true,
     entryKind: "workflow",
     source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(), steps:[
-      {name:"deliver", exec:{kind:"code", async fn(_, ctx) {
+      {name:"deliver", component:{kind:"code", async fn(_, ctx) {
         await ctx.user.ask({mode:"confirm", question:"Start delivery?"});
         await ctx.fs.write({deliver:true,path:"a", content:"a"});
         await ctx.fs.write({deliver:true,path:"b", content:"b"});
         return null;
       }}},
-      {name:"revise", exec:{kind:"code", async fn(_, ctx) {
+      {name:"revise", component:{kind:"code", async fn(_, ctx) {
         if (!await ctx.storage.get("attempted")) {
           await ctx.storage.set("attempted", true);
           throw Error("Retry this step after upgrade");
@@ -302,7 +302,7 @@ test("file deliveries replay incrementally across a restart", {
       (await host.call("result", { runId })).outcome.files,
       lists[3],
     );
-    assert.equal(db.prepare("PRAGMA user_version").get().user_version, 16);
+    assert.equal(db.prepare("PRAGMA user_version").get().user_version, 17);
     const compact = db
       .prepare(`SELECT change FROM run_state_updates
       WHERE run_id=? AND json_type(change,'$.file') IS NOT NULL ORDER BY revision`)
@@ -341,10 +341,10 @@ test("file deliveries replay incrementally across a restart", {
   }
 });
 
-test("active RUN EXE writes commit History, record and incremental state together", async (t) => {
+test("active Run Execution writes commit History, record and incremental state together", async (t) => {
   const { kernel, dataDir, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(), steps:[{name:"wait",exec:{kind:"code",
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(), steps:[{name:"wait",component:{kind:"code",
       async fn(_,ctx){await ctx.user.ask({mode:"confirm",question:"wait"});return null;}
     }}]};`,
   });
@@ -367,7 +367,7 @@ test("active RUN EXE writes commit History, record and incremental state togethe
     ),
     [runId],
   );
-  const exe = runs.createExe(runId, { kind: "agent" });
+  const execution = runs.createExecution(runId, { kind: "agent" });
   const created = await reader.getRunState(runId);
   db.exec(
     "CREATE TRIGGER reject_delta BEFORE INSERT ON run_state_updates BEGIN SELECT RAISE(FAIL, 'delta rejected'); END",
@@ -377,21 +377,21 @@ test("active RUN EXE writes commit History, record and incremental state togethe
     agent: { model: "test", usage: { inputTokens: 0 } },
   };
   assert.throws(
-    () => runs.completeExe(runId, exe.exeId, completion),
+    () => runs.completeExecution(runId, execution.executionId, completion),
     /delta rejected/,
   );
   assert.deepEqual(await reader.getRunState(runId), created);
   assert.deepEqual(
     (await reader.listHistory(runId))
-      .filter((item) => item.exeId === exe.exeId)
+      .filter((item) => item.executionId === execution.executionId)
       .map((x) => x.action),
     ["created"],
   );
   db.exec("DROP TRIGGER reject_delta");
-  runs.completeExe(runId, exe.exeId, completion);
+  runs.completeExecution(runId, execution.executionId, completion);
   assert.deepEqual(
     (await reader.listHistory(runId))
-      .filter((item) => item.exeId === exe.exeId)
+      .filter((item) => item.executionId === execution.executionId)
       .map((x) => x.action),
     ["created", "completed"],
   );
@@ -419,7 +419,7 @@ test("active RUN EXE writes commit History, record and incremental state togethe
     signal: AbortSignal.timeout(10_000),
   });
   try {
-    runs.createExe(runId, { kind: "code" });
+    runs.createExecution(runId, { kind: "code" });
     assert.deepEqual(
       mergeRunStateUpdate(
         replacement,

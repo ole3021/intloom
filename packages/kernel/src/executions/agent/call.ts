@@ -3,7 +3,7 @@ import { join } from "node:path";
 import {
   agentCallSchema,
   agentTools,
-  projectInputSchema,
+  toJsonSchema,
   decodeUtf8,
   type AgentDefinition,
   type CompiledTool,
@@ -75,9 +75,9 @@ export async function callAgent(
       },
     );
   let supplied: unknown = standard === undefined ? input : standard.prompt;
-  if (binding.fromEntryInput)
-    supplied = await transformEntryInput(binding.fromEntryInput, input, peer);
-  const { exeId, completion } = await execAgent(
+  if (binding.mapInput)
+    supplied = await transformEntryInput(binding.mapInput, input, peer);
+  const { executionId, completion } = await execAgent(
     prepared.entry.value,
     supplied,
     binding,
@@ -91,7 +91,7 @@ export async function callAgent(
   return deliverEntry(
     prepared.entry.entry,
     input,
-    exeId,
+    executionId,
     completion,
     signal,
     peer,
@@ -156,7 +156,7 @@ export async function execAgent(
             details: { stage: "input" },
             info: stepPath
               ? "Select prompt and optional instructions in the Step input transform."
-              : "Select prompt and optional instructions in fromEntryInput.",
+              : "Select prompt and optional instructions in mapInput.",
           },
         );
       }
@@ -212,7 +212,7 @@ export async function execAgent(
   const modelInstructions = [resolved, ...skills];
   if (agent.resultSchema) {
     try {
-      const shape = projectInputSchema(agent.resultSchema, "draft-07", {
+      const shape = toJsonSchema(agent.resultSchema, "draft-07", {
         resolveLazy: true,
       });
       validateData(shape, "input");
@@ -236,7 +236,7 @@ export async function execAgent(
     }
   }
   signal.throwIfAborted();
-  const { exeId, metadata } = beginResultSchema.parse(
+  const { executionId, metadata } = beginResultSchema.parse(
     await peer.request("begin", {
       kind: "agent",
       ...(agent.modelPurpose !== undefined && {
@@ -257,7 +257,7 @@ export async function execAgent(
         signal.throwIfAborted();
         const call = agentToolInvocationSchema.parse(raw);
         const tool = byName.get(call.name);
-        if (!tool || call.exeId !== exeId)
+        if (!tool || call.executionId !== executionId)
           throw new LoomError("execution", "Unknown Agent tool invocation");
         const args = call.input;
         if (typeof args !== "object" || args === null || Array.isArray(args))
@@ -280,7 +280,7 @@ export async function execAgent(
         const context = executionContext(
           peer,
           binding,
-          exeId,
+          executionId,
           signal,
           stepPath,
         );
@@ -314,7 +314,7 @@ export async function execAgent(
       try {
         candidate = await observeBoundary(peer, "agent.generate", () =>
           peer.request("agent.generate", {
-            exeId,
+            executionId,
             input: {
               prompt: correction ?? prompt,
               instructions: modelInstructions.join("\n\n"),
@@ -381,5 +381,5 @@ export async function execAgent(
       );
     return validateBoundaryData(peer, value, "output");
   });
-  return { exeId, completion };
+  return { executionId, completion };
 }

@@ -108,7 +108,7 @@ function settings(io: StricliProcess, flags: Config) {
       flags.change || replacement ? "auto" : "read",
     );
     const selected = target
-      ? await client.call("loadLoom", target, signal)
+      ? await client.call("resolveLoom", target, signal)
       : undefined;
     const scope: SettingsScope = flags.project
       ? { scope: "project", projectDir: flags.project }
@@ -154,9 +154,9 @@ function settings(io: StricliProcess, flags: Config) {
         ? {
             loom: selected.loom,
             models,
-            requiredModels: selected.requiredModels,
+            requiredPurposes: selected.requiredPurposes,
             ...(selected.effortPlan && { effortPlan: selected.effortPlan }),
-            missingModels: selected.missingModels,
+            missingPurposes: selected.missingPurposes,
             workDir: selected.workDir,
           }
         : { models };

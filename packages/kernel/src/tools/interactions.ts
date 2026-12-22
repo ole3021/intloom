@@ -10,7 +10,7 @@ import {
   type AskResult,
   type AskSubmission,
   type JsonValue,
-  type UserTools,
+  type UserApi,
 } from "@intloom/loom-sdk/framework";
 import { LoomError } from "../errors.ts";
 
@@ -116,7 +116,7 @@ export function createQuestionQueue(
     },
     { once: true },
   );
-  const user: UserTools = {
+  const user: UserApi = {
     ask: async <const Q extends AskRequest>(
       input: Q,
     ): Promise<AskResult<Q>> => {
@@ -202,7 +202,7 @@ export function createQuestionQueue(
 
 export class Interactions {
   readonly #queue: ReturnType<typeof createQuestionQueue>;
-  readonly user: UserTools;
+  readonly user: UserApi;
 
   constructor(
     signal: AbortSignal,

@@ -34,7 +34,7 @@ export async function fixture(
   t: TestContext,
   kind: "code" | "agent" | "workflow" = "code",
 ) {
-  const root = await mkdtemp(join(tmpdir(), "intloom-project-"));
+  const root = await mkdtemp(join(tmpdir(), "intloom-source-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const { version: sdkVersion } = JSON.parse(
     await readFile(
@@ -50,7 +50,7 @@ export async function fixture(
       type: "module",
       private: true,
       dependencies: { "@intloom/loom-sdk": sdkVersion },
-      scripts: { build: "intloom dev build" },
+      scripts: { build: "intloom loom build" },
       publishConfig: { access: "public" },
       keywords: ["fixture"],
     }),

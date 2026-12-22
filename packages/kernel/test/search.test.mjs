@@ -37,7 +37,7 @@ test("search keeps all matching questions, accepted receipts and labels, excludi
   const answer = (q, answer) => kernel.submitAnswer(q.questionId, answer);
   const { execution } = await dispatch("historyDetail", {
     runId,
-    exeId: date.exeId,
+    executionId: date.executionId,
   });
   assert.equal(Object.hasOwn(execution, "completion"), false);
   assert.equal(

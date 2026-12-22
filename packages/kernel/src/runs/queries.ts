@@ -3,7 +3,7 @@ import { summary } from "../protocol/state.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { LoomError } from "../errors.ts";
 import type { LoomBinding } from "../installations/contracts.ts";
-import type { ExeResult } from "../executions/contracts.ts";
+import type { ExecutionConclusion } from "../executions/contracts.ts";
 import {
   cursorPosition,
   cursorScope,
@@ -83,7 +83,9 @@ export function runQueries(database: DatabaseSync, dataDir: string) {
         progress.input = prepared.input;
       }
       if (progress.stepInputRef)
-        progress.stepInput = load(progress.stepInputRef).createdExe?.input;
+        progress.stepInput = load(
+          progress.stepInputRef,
+        ).createdExecution?.input;
       const valueAt = (id: number) => {
         const commit = load(id).commit;
         if (commit?.kind !== "value")
@@ -235,10 +237,12 @@ export function runQueries(database: DatabaseSync, dataDir: string) {
           createdAt: row.createdAt as string,
           updatedAt: row.updatedAt as string,
           status: runStatus(
-            (row.conclusion ?? undefined) as ExeResult["status"] | undefined,
+            (row.conclusion ?? undefined) as
+              | ExecutionConclusion["status"]
+              | undefined,
           ),
           ...(row.conclusion !== null && {
-            conclusion: row.conclusion as ExeResult["status"],
+            conclusion: row.conclusion as ExecutionConclusion["status"],
           }),
         };
         if (summary.safeParse(item).success) entries.push(item);

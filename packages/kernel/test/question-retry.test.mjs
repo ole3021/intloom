@@ -9,7 +9,7 @@ test("a keyed answer survives an uncommitted Step, a worker exit and a new host"
 }, async (t) => {
   const { kernel, dataDir, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:"edit",exec:{kind:"code",async fn(_,c){
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:"edit",component:{kind:"code",async fn(_,c){
       const answer = await c.user.ask({key:"name",mode:"text",question:"Name?",context:"report-1",
         schema:z.string().trim().toUpperCase()});
       if (!await c.storage.get("attempted")) {
@@ -50,7 +50,7 @@ test("changed business context or validation and unkeyed questions require a fre
 }, async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.array(z.string()), steps:[{name:"review",exec:{kind:"code",async fn(_,c) {
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.array(z.string()), steps:[{name:"review",component:{kind:"code",async fn(_,c) {
       const retry = await c.storage.get("retry");
       const values = [];
       for (const options of [

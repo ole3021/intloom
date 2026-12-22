@@ -3,7 +3,7 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   compiledLoomSchema,
-  loomProtocolSchema,
+  artifactSchema,
   supportedLoomProtocols,
   artifactIdentity,
   decodeUtf8,
@@ -43,22 +43,35 @@ export async function readCompiledLoom(
   const raw: unknown = JSON.parse(
     decodeUtf8(await readFile(await packageFile(directory, metadata.loom))),
   );
-  const protocol = z
-    .object({ loomProtocol: loomProtocolSchema })
-    .safeParse(raw);
-  if (!protocol.success)
-    throw new LoomError(
-      "load",
-      protocol.error.issues[0]?.message ?? "Invalid Loom protocol",
-      {
+  const parsed = compiledLoomSchema.safeParse(raw);
+  if (!parsed.success) {
+    const { issues } = parsed.error;
+    const protocol = issues.find(({ path }) => path[0] === "loomProtocol");
+    if (protocol)
+      throw new LoomError("load", protocol.message, {
         details: {
           reason: "unsupported-loom-protocol",
           supported: [...supportedLoomProtocols],
         },
-        info: "Install a compatible Loom or upgrade IntLoom.",
-      },
-    );
-  const manifest = compiledLoomSchema.parse(raw);
+        info: "Install a compatible Loom or upgrade Intloom.",
+      });
+    if (
+      issues.some(
+        ({ path }) => path[0] === "artifact" && path[1] === "formatVersion",
+      )
+    ) {
+      const version = artifactSchema.shape.formatVersion.value;
+      throw new LoomError(
+        "load",
+        `Unsupported Loom build format. Rebuild with the matching SDK and Compiler for format ${version}.`,
+        {
+          details: { reason: "unsupported-build-format", supported: [version] },
+        },
+      );
+    }
+    throw parsed.error;
+  }
+  const manifest = parsed.data;
   if (
     join(metadata.loom) !== "loom.json" ||
     createHash("sha256").update(artifactIdentity(manifest)).digest("hex") !==
@@ -84,15 +97,15 @@ export async function readCompiledLoom(
   }
   const entries = [];
   for (const [entryId, item] of Object.entries(manifest.entries)) {
-    const { entry, inputSchema, fromEntryInput, ...metadata } = item;
+    const { entry, inputSchema, mapInput, ...metadata } = item;
     entries.push({
       entryId,
       ...metadata,
       references: {
         entry: await resolveExport(entry),
         ...(inputSchema && { inputSchema: await resolveExport(inputSchema) }),
-        ...(fromEntryInput && {
-          fromEntryInput: await resolveExport(fromEntryInput),
+        ...(mapInput && {
+          mapInput: await resolveExport(mapInput),
         }),
       },
     });
@@ -121,9 +134,9 @@ export async function readCompiledLoom(
     manifest,
     migrations,
     entries,
-    requiredModels: [
+    requiredPurposes: [
       ...new Set(
-        entries.flatMap(({ definition }) => definition.requiredModels),
+        entries.flatMap(({ definition }) => definition.requiredPurposes),
       ),
     ],
     skills,

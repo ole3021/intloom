@@ -3,7 +3,7 @@ import { useRenderer } from "@opentui/react";
 import {
   LoomError,
   type ProviderInfo,
-  type ProviderInstance,
+  type ProviderConfig,
 } from "@intloom/kernel/protocol";
 import { describeError } from "../../i18n/common.ts";
 import type { WorkspaceApi } from "../../operations/workspace.ts";
@@ -35,8 +35,8 @@ export type ConnectionTarget = {
 };
 
 type Action =
-  | { kind: "create"; instance: string; config: ProviderInstance }
-  | { kind: "enable"; config: ProviderInstance }
+  | { kind: "create"; instance: string; config: ProviderConfig }
+  | { kind: "enable"; config: ProviderConfig }
   | { kind: "login" | "check" };
 type Recovery = "check" | "review" | "retry";
 

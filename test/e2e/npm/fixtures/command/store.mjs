@@ -12,13 +12,13 @@ export function verifyStoreUpgrade(t, installation) {
   const dir = join(author, "inventory");
   const dist = join(dir, "dist");
   const pkg = join(dir, "package.json");
-  json(["dev", "init", dir, "--name", "@fixture/inventory", "--json"]);
+  json(["loom", "init", dir, "--name", "@fixture/inventory", "--json"]);
   const metadata = readJson(pkg);
   const build = (version) => {
     jsonFile(pkg, { ...metadata, version });
-    assert.ok(json(["dev", "build", dir, "--json"]).result.built);
+    assert.ok(json(["loom", "build", dir, "--json"]).result.built);
     const manifest = readJson(join(dist, "loom.json"));
-    assert.equal(manifest.artifact.formatVersion, 4);
+    assert.equal(manifest.artifact.formatVersion, 5);
     return manifest;
   };
   const entry = join(dir, "main.ts");

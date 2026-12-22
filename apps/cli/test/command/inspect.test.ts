@@ -4,15 +4,15 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { fixture } from "../../../../packages/compiler/test/fixtures/project.ts";
+import { fixture } from "../../../../packages/compiler/test/fixtures/source.ts";
 
-test("dev inspect shows static call paths, filters entries and leaves existing output untouched", async (t) => {
+test("loom inspect shows static call paths, filters entries and leaves existing output untouched", async (t) => {
   const cwd = await fixture(t);
   const cli = fileURLToPath(new URL("../../dist/bin.js", import.meta.url));
   const inspect = (status: number, ...args: string[]) => {
     const child = spawnSync(
       process.execPath,
-      [cli, "dev", "inspect", ...args],
+      [cli, "loom", "inspect", ...args],
       {
         cwd,
         encoding: "utf8",
@@ -62,7 +62,8 @@ entries:
   assert.match(text, /copy {2}map/);
   assert.match(text, /Entry {2}read {2}code/);
   const preview = JSON.parse(inspect(0, cwd, "--entry", "summarize", "--json"));
-  assert.equal(preview.command, "dev inspect");
+  assert.equal(preview.command, "loom inspect");
+  assert.equal(preview.sourceDir, cwd);
   assert.equal(preview.result.passed, true);
   assert.deepEqual(Object.keys(preview.result.entries), ["summarize"]);
   const { definition, tools } = preview.result.entries.summarize;

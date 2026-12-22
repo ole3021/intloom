@@ -56,7 +56,7 @@ async function fixture(t) {
   const protocol = join(next, "dist/protocol/service.js");
   await writeFile(
     protocol,
-    (await readFile(protocol, "utf8")).replace('"0.17"', '"0.18"'),
+    (await readFile(protocol, "utf8")).replace('"0.18"', '"0.19"'),
   );
   const candidate = await import(
     pathToFileURL(join(next, "dist/client/index.js"))
@@ -66,8 +66,8 @@ async function fixture(t) {
     name: "@fixture/workflow",
     entryKind: "workflow",
     source: `export default {kind:"workflow",inputSchema:z.strictObject({}),outputSchema:z.array(z.string()),steps:[
-      {name:"committed",exec:{kind:"code",fn(_,c){return c.kernel.version}}},
-      {name:"approve",exec:{kind:"code",async fn(input,c){
+      {name:"committed",component:{kind:"code",fn(_,c){return c.kernel.version}}},
+      {name:"approve",component:{kind:"code",async fn(input,c){
         if(!await c.storage.get("started")){
           await c.storage.set("started",true);
           await c.user.ask({mode:"confirm",question:"Ready?"});
@@ -83,7 +83,7 @@ async function fixture(t) {
   }}`,
   });
   async function start(directory = workflow, options = {}) {
-    const { loom } = await old.call("loadLoom", { directory });
+    const { loom } = await old.call("resolveLoom", { directory });
     const { runId } = await old.call("startRun", {
       loom,
       input: {},
@@ -194,7 +194,7 @@ test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and
   });
   assert.equal(prompts, 1);
   const { upgrade, runtimeId, protocolVersion } = current.info;
-  assert.equal(protocolVersion, "0.18");
+  assert.equal(protocolVersion, "0.19");
   assert.notEqual(runtimeId, old.info.runtimeId);
   assert.deepEqual(upgrade.resumed, [active.runId]);
   assert.equal(upgrade.paused[0].runId, env.runId);
@@ -230,8 +230,8 @@ test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and
       (e) => e.phase === "paused" && e.pause?.upgradeId === upgrade.upgradeId,
     ),
   );
-  await assert.rejects(probeKernel(options), /protocol 0.18/);
-  await assert.rejects(acquireKernel(options), /protocol 0.18/);
+  await assert.rejects(probeKernel(options), /protocol 0.19/);
+  await assert.rejects(acquireKernel(options), /protocol 0.19/);
   assert.equal(
     (await discoverKernel(options)).instanceId,
     current.info.instanceId,
@@ -352,7 +352,10 @@ test("an approved handoff survives the initiating client exiting after stop", {
   await requestKernelStop(current.info, false);
   const again = await candidate.acquireKernel({ dataDir });
   assert.equal(again.info.upgrade, undefined);
-  assert.equal((await again.call("state", run)).snapshot.state.exes.length, 3);
+  assert.equal(
+    (await again.call("state", run)).snapshot.state.executions.length,
+    3,
+  );
 });
 
 test("waiting for active work does not stop admission or terminate a Run", {

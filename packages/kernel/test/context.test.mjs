@@ -99,7 +99,7 @@ test("invalid file and process options fail validation before any request reache
       },
     },
     { workDir: process.cwd() },
-    "exe",
+    "execution",
     new AbortController().signal,
   );
   const file = { path: "draft.md", content: "" };

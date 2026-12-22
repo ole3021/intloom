@@ -6,8 +6,8 @@ import {
 } from "../providers/contracts.ts";
 import { z } from "zod";
 import {
-  localLoomBindingSchema,
-  npmLoomBindingSchema,
+  localBuildBindingSchema,
+  namedLoomBindingSchema,
 } from "../installations/contracts.ts";
 
 export const llmModelSchema = z.strictObject({
@@ -45,7 +45,7 @@ export const settingsScopeSchema = z.discriminatedUnion("scope", [
   }),
   z.strictObject({
     scope: z.literal("loom"),
-    loom: z.union([localLoomBindingSchema, npmLoomBindingSchema]),
+    loom: z.union([localBuildBindingSchema, namedLoomBindingSchema]),
   }),
 ]);
 export type SettingsScope = z.infer<typeof settingsScopeSchema>;

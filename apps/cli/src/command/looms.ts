@@ -10,6 +10,7 @@ import { command as english } from "../i18n/en/command.ts";
 import { entryLabel, hasEntry } from "../operations/entries.ts";
 import { loomTarget, packageTarget } from "../selection.ts";
 import { clientFor } from "./client.ts";
+import { sourceCommands } from "./developer.ts";
 import {
   type EffortFlags,
   effortOptions,
@@ -59,14 +60,14 @@ function directoryText(workDir: WorkDirectoryChoice) {
 
 export function operationLines(
   operations: NonNullable<
-    KernelOperations["loadLoom"]["result"]["fileOperations"]
+    KernelOperations["resolveLoom"]["result"]["fileOperations"]
   >,
 ) {
   return operations.map((op) => `  ${op.action}  ${op.kind}  ${op.path}`);
 }
 
 export async function requirements(
-  info: KernelOperations["loadLoom"]["result"],
+  info: KernelOperations["resolveLoom"]["result"],
 ) {
   const lines = [
     info.loom.directory,
@@ -78,12 +79,14 @@ export async function requirements(
     lines.push(`${m.existingPaths}  ${info.existingPaths.join(m.listSep)}`);
   if (info.store)
     lines.push(
-      `Store  ${m.storeStatus[info.store.status]}  ${info.store.applied.join(" → ") || m.none}`,
+      `${m.store}  ${m.storeStatus[info.store.status]}  ${info.store.applied.join(" → ") || m.none}`,
     );
-  if (info.requiredModels.length)
-    lines.push(`${m.requiredModels}  ${info.requiredModels.join(m.listSep)}`);
-  if (info.missingModels.length)
-    lines.push(`${m.missingModels}  ${info.missingModels.join(m.listSep)}`);
+  if (info.requiredPurposes.length)
+    lines.push(
+      `${m.requiredPurposes}  ${info.requiredPurposes.join(m.listSep)}`,
+    );
+  if (info.missingPurposes.length)
+    lines.push(`${m.missingPurposes}  ${info.missingPurposes.join(m.listSep)}`);
   if (info.effortPlan?.length) {
     lines.push(m.effort.preview);
     for (const entry of info.effortPlan) {
@@ -107,7 +110,7 @@ function projectArgs(flags: { project?: string }) {
 }
 
 function installationText(item: LoomInstallation) {
-  return `${item.name}@${item.version}  ${item.default ? `${m.byDefault}  ` : ""}Store: ${m.storeStatus[item.store.status]}`;
+  return `${item.name}@${item.version}  ${item.default ? `${m.byDefault}  ` : ""}${m.store}: ${m.storeStatus[item.store.status]}`;
 }
 
 function manage(operation: "use" | "remove") {
@@ -155,6 +158,7 @@ function manage(operation: "use" | "remove") {
 export const loom = buildRouteMap({
   docs: { brief: m.loom },
   routes: {
+    ...sourceCommands("loom"),
     list: buildCommand({
       docs: {
         brief: m.loomList,
@@ -194,7 +198,7 @@ export const loom = buildRouteMap({
                 continue;
               }
               const usage =
-                entry.usage === "project" ? m.project : m.standalone;
+                entry.usage === "project" ? m.projectOnly : m.standalone;
               lines.push(
                 `${entry.packageName}@${entry.version}  ${usage}  ${entry.name}`,
               );
@@ -320,7 +324,7 @@ export const loom = buildRouteMap({
         return perform(this.process, "loom migrate", flags, async (signal) => {
           const selection = await readSelection(target, flags);
           const client = await clientFor(flags, signal);
-          const { loom } = await client.call("loadLoom", selection, signal);
+          const { loom } = await client.call("resolveLoom", selection, signal);
           if (loom.source === "managed")
             throw new UsageError((t) => t.migrateManaged);
           const store = await client.call("migrateLoom", { loom }, signal);
@@ -329,7 +333,7 @@ export const loom = buildRouteMap({
             "loom migrate",
             store,
             () => [
-              `${loom.name}@${loom.version}  Store: ${m.storeStatus[store.status]}`,
+              `${loom.name}@${loom.version}  ${m.store}: ${m.storeStatus[store.status]}`,
               store.applied.join(" → ") || m.none,
             ],
           );
@@ -419,8 +423,8 @@ export const loom = buildRouteMap({
             ...effort,
           };
           const client = await clientFor(flags, signal, "read");
-          const info = await client.call("loadLoom", selection, signal);
-          const { loom, input, missingModels, workDir } = info;
+          const info = await client.call("resolveLoom", selection, signal);
+          const { loom, input, missingPurposes, workDir } = info;
           const details =
             flags.json || flags.inputs ? [] : await requirements(info);
           return report(
@@ -445,7 +449,7 @@ export const loom = buildRouteMap({
                   }
               : info,
             () => {
-              const heading = `${loom.name}@${loom.version}  ${loom.source}`;
+              const heading = `${m.binding}  ${loom.name}@${loom.version}  ${loom.source}`;
               const inputs = info.entries
                 ? [
                     m.entries,
@@ -459,9 +463,9 @@ export const loom = buildRouteMap({
                         ...(item.description
                           ? [`    ${item.description}`]
                           : []),
-                        ...(!flags.inputs && item.requiredModels.length
+                        ...(!flags.inputs && item.requiredPurposes.length
                           ? [
-                              `    ${m.requiredModels}  ${item.requiredModels.join(m.listSep)}`,
+                              `    ${m.requiredPurposes}  ${item.requiredPurposes.join(m.listSep)}`,
                             ]
                           : []),
                         `    ${m.input}\n      ${describeInputs(item).replaceAll("\n", "\n      ")}`,
@@ -525,7 +529,7 @@ export const loom = buildRouteMap({
                 return lines;
               }
               const next =
-                missingModels.length || workDir.source === "required"
+                missingPurposes.length || workDir.source === "required"
                   ? ["config", "show", "--effective", "--loom", selected]
                   : loom.source === "local-build"
                     ? ["run", selected]

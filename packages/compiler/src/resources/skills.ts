@@ -7,8 +7,8 @@ import {
 } from "@intloom/loom-sdk/framework";
 import { parseDocument } from "yaml";
 import type { Inspection } from "../components/inspect.ts";
-import { schemaDiagnostics } from "../project/read.ts";
-import { isWithin, packagePath } from "../project/resolve.ts";
+import { schemaDiagnostics } from "../source/read.ts";
+import { isWithin, packagePath } from "../source/resolve.ts";
 
 export async function collectSkills(
   root: string,

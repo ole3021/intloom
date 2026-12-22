@@ -5,7 +5,7 @@ import {
   entryIdSchema,
   compiledDefinitionSchema,
   definitionKindSchema,
-  loomManifestSchema,
+  loomDeclarationSchema,
   recordedPurposeSchema,
   singleEntryId,
   packageIdentitySchema,
@@ -16,11 +16,11 @@ import { stopResultSchema } from "./control.ts";
 import { z } from "zod";
 import { loomErrorDataSchema } from "../errors.ts";
 import {
-  localLoomBindingSchema,
+  localBuildBindingSchema,
   storeStatusSchema,
   installationSchema,
   loomUpgradeSchema,
-  npmLoomBindingSchema,
+  namedLoomBindingSchema,
 } from "../installations/contracts.ts";
 import type { RunStateEvent } from "./event.ts";
 import { execution, history, historyDetail } from "./history.ts";
@@ -42,7 +42,7 @@ const missing = z.strictObject({ status: z.literal("not-found") });
 const found = z.literal("found");
 const runId = z.strictObject({ runId: id });
 const receipt = runId.extend({ requestId: id });
-const usage = loomManifestSchema.shape.usage.removeDefault();
+const usage = loomDeclarationSchema.shape.usage.removeDefault();
 const preview = z.strictObject({
   fileOperations: unsealedLoomSchema.shape.fileOperations,
   existingPaths: z.array(text).optional(),
@@ -56,10 +56,10 @@ const preview = z.strictObject({
         description: z.string().optional(),
         entryKind: definitionKindSchema,
         input: compiledInputSchema,
-        requiredModels: z.array(recordedPurposeSchema),
+        requiredPurposes: z.array(recordedPurposeSchema),
         steps: compiledDefinitionSchema.shape.steps,
         result: compiledDefinitionSchema.shape.result,
-        output: loomManifestSchema.shape.output.removeDefault(),
+        output: loomDeclarationSchema.shape.output.removeDefault(),
       }),
     )
     .min(1)
@@ -68,10 +68,10 @@ const preview = z.strictObject({
   entryKind: definitionKindSchema.optional(),
   description: z.string().optional(),
   requireWorkDir: z.boolean(),
-  permissions: loomManifestSchema.shape.permissions.removeDefault(),
+  permissions: loomDeclarationSchema.shape.permissions.removeDefault(),
   input: compiledInputSchema.optional(),
-  requiredModels: z.array(recordedPurposeSchema),
-  missingModels: z.array(recordedPurposeSchema),
+  requiredPurposes: z.array(recordedPurposeSchema),
+  missingPurposes: z.array(recordedPurposeSchema),
   effortPlan: z.array(effortPlanEntrySchema).optional(),
   effectiveModels: effectiveModelsSchema,
   workDir: workDirectoryChoiceSchema,
@@ -92,7 +92,7 @@ function validEntrySelection({
     : entryId === singleEntryId;
 }
 const installedPreview = preview
-  .extend({ loom: npmLoomBindingSchema, usage })
+  .extend({ loom: namedLoomBindingSchema, usage })
   .refine(validEntrySelection);
 const listed = z.discriminatedUnion("status", [
   z.strictObject({
@@ -124,10 +124,10 @@ const schemas = {
   saveProvider: providerInfoSchema,
   removeProvider: z.strictObject({ status: z.literal("removed") }),
   setModel: z.strictObject({ status: z.literal("saved") }),
-  loadLoom: z.union([
+  resolveLoom: z.union([
     preview
       .extend({
-        loom: localLoomBindingSchema,
+        loom: localBuildBindingSchema,
         usage: z.literal("project").optional(),
       })
       .refine(validEntrySelection),
@@ -226,7 +226,7 @@ export function decodeResult<K extends keyof KernelOperations>(
     }
     if ("requestId" in request && "requestId" in result)
       match(request.requestId, result.requestId, "requestId");
-    if ("entryId" in request && "requiredModels" in result)
+    if ("entryId" in request && "requiredPurposes" in result)
       match(request.entryId, result.entryId, "entryId");
     if ("questionId" in request && "question" in result)
       match(request.questionId, result.question.questionId, "questionId");
@@ -252,8 +252,13 @@ export function decodeResult<K extends keyof KernelOperations>(
             match(request.runId, result.entry.data.runId, "runId");
         } else {
           match(request.runId, result.execution.runId, "runId");
-          if (!("exeId" in request)) throw new Error("Expected history detail");
-          match(request.exeId, result.execution.exeId, "exeId");
+          if (!("executionId" in request))
+            throw new Error("Expected history detail");
+          match(
+            request.executionId,
+            result.execution.executionId,
+            "executionId",
+          );
         }
       }
     }
@@ -269,18 +274,18 @@ export function decodeEvent(value: unknown, runId?: string): RunStateEvent {
   if (updateState) {
     match(entry.runId, updateState.runId, "runId");
     match(decoded.cursor, updateState.cursor, "cursor");
-    const { question, exe, file } = updateState.change;
+    const { question, execution, file } = updateState.change;
     if (question) {
       if (entry.type !== "question")
         throw new Error("Unexpected question delta");
       match(entry.questionId, question.questionId, "questionId");
-      match(entry.exeId, question.exeId, "exeId");
+      match(entry.executionId, question.executionId, "executionId");
       match(entry.status, question.status, "status");
     }
-    if (exe) {
-      if (entry.type !== "exe" && entry.type !== "agent-receipt")
+    if (execution) {
+      if (entry.type !== "execution" && entry.type !== "agent-receipt")
         throw new Error("Unexpected execution delta");
-      match(entry.exeId, exe.exeId, "exeId");
+      match(entry.executionId, execution.executionId, "executionId");
     }
     if (file) {
       if (entry.type !== "storage") throw new Error("Unexpected file delta");

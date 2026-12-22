@@ -95,8 +95,8 @@ const minutes = workflow({ inputSchema, outputSchema })
 export type MeetingInput = WorkflowInput<typeof minutes>;
 
 export default entry({
-  exec: minutes,
-  inputDescription: {
+  component: minutes,
+  inputHints: {
     fields: { prompt: { control: "multiline" }, files: { control: "file" } },
   },
 });

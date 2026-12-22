@@ -29,7 +29,7 @@ export function purposeSteps(
           steps.push(`${entry.entryId}/${formatStepPath(path, "static")}`);
       }
       if (steps.length) return steps;
-      return entry.requiredModels.some((key) => key === purpose)
+      return entry.requiredPurposes.some((key) => key === purpose)
         ? [entry.entryId]
         : [];
     });
@@ -57,9 +57,9 @@ export function pendingProvider(
   );
 }
 
-function requiredReferences({ requiredModels, effectiveModels }: Loaded) {
+function requiredReferences({ requiredPurposes, effectiveModels }: Loaded) {
   const refs = new Map<string, ModelRef>();
-  for (const key of requiredModels) {
+  for (const key of requiredPurposes) {
     const ref = effectiveModels?.[key]?.model;
     if (ref && "type" in ref) refs.set(`${ref.type}/${ref.instance}`, ref);
   }
@@ -82,7 +82,7 @@ export function useModelStatus(
   const preview = useRead(
     JSON.stringify([loaded?.loom, loaded?.entryId, draft, revision]),
     loaded &&
-      (loaded.requiredModels.length ||
+      (loaded.requiredPurposes.length ||
         loaded.store?.status === "migration-required")
       ? async () => {
           const current = await loadTarget(api, {
@@ -107,7 +107,8 @@ export function useModelStatus(
     loaded: preview.data?.loaded ?? loaded,
     pending: preview.data?.pending,
     error: preview.error,
-    loading: !!loaded?.requiredModels.length && !preview.data && !preview.error,
+    loading:
+      !!loaded?.requiredPurposes.length && !preview.data && !preview.error,
     // Discard the previous preview before leaving Setup. Activity restores its state on return.
     invalidate: () => setRevision((value) => value + 1),
   };
@@ -147,7 +148,7 @@ export async function readSettings(
     editGlobal: editGlobal && local,
     effective,
     scope,
-    required: new Set(loaded?.requiredModels.map((key) => key)),
+    required: new Set(loaded?.requiredPurposes.map((key) => key)),
   };
 }
 export type SettingsData = Awaited<ReturnType<typeof readSettings>>;

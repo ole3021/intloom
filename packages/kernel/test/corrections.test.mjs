@@ -66,7 +66,7 @@ test("a failed correction preserves both the first charge and the unknown reques
 });
 
 for (const first of ["not JSON", '{"ok":"false"}']) {
-  test(`a single Agent EXE corrects ${first} without tools and accumulates receipts`, async (t) => {
+  test(`a single Agent Execution corrects ${first} without tools and accumulates receipts`, async (t) => {
     const requests = [];
     const { kernel, start } = await runtimeFixture(t, {
       entryKind: "agent",
@@ -95,13 +95,13 @@ for (const first of ["not JSON", '{"ok":"false"}']) {
     assert.equal(requests[1][1], false);
     assert.equal(requests[1][0].tools, undefined);
     const { state } = await kernel.getRunState(runId);
-    assert.equal(state.agentExes, 1);
+    assert.equal(state.agentExecutionCount, 1);
     assert.equal(state.metrics.corrections, 1);
     assert.equal(state.metrics.generations, 2);
     assert.equal(state.metrics.requests, 2);
     assert.equal(state.usage.totalTokens.known, 150);
     assert.equal(
-      (await kernel.listExes({ runId })).entries[0].completion.agent.usage
+      (await kernel.listExecutions({ runId })).entries[0].completion.agent.usage
         .totalTokens,
       150,
     );

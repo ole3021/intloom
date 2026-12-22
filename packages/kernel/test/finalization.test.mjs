@@ -99,7 +99,7 @@ for (const scenario of ["changed", "removed", "empty", "unrecorded"]) {
     await assertHistoryRebuild(server, runId);
     if (scenario === "changed") {
       await seal(directory);
-      const { loom } = await server.loadLoom({ directory });
+      const { loom } = await server.resolveLoom({ directory });
       const next = await server.startRun({ loom, input: {} });
       const { outputs } = await server.waitRun(next.runId);
       assert.equal(outputs.status, "incomplete");
@@ -112,7 +112,7 @@ for (const scenario of ["changed", "removed", "empty", "unrecorded"]) {
 }
 
 for (const completed of [false, true]) {
-  test(`an interrupted Agent finalizes without its package or model (EXE completion saved: ${completed})`, async (t) => {
+  test(`an interrupted Agent finalizes without its package or model (Execution completion saved: ${completed})`, async (t) => {
     let server;
     t.after(() => server?.stop());
     const facts = { model: "fixture", usage: { outputTokens: 0 } };

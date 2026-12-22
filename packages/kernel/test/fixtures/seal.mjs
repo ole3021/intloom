@@ -18,9 +18,9 @@ export async function seal(directory, description, omitTools = false) {
   const raw = JSON.parse(await readFile(path, "utf8"));
   delete raw.artifact;
   if (raw.entries) {
-    const { entry, inputSchema, fromEntryInput, output } = raw.entries.main;
+    const { entry, inputSchema, mapInput, output } = raw.entries.main;
     delete raw.entries;
-    Object.assign(raw, { entry, inputSchema, fromEntryInput, output });
+    Object.assign(raw, { entry, inputSchema, mapInput, output });
   }
   const manifest = unsealedLoomSchema.parse(raw);
   if (manifest.entry.kind === "workflow") {
@@ -68,8 +68,7 @@ export async function seal(directory, description, omitTools = false) {
     description = describeDefinition(entry, input);
   }
   if (description.tools && !omitTools) manifest.tools = description.tools;
-  const { entry, output, inputSchema, fromEntryInput, tools, ...shared } =
-    manifest;
+  const { entry, output, inputSchema, mapInput, tools, ...shared } = manifest;
   const result = {
     ...shared,
     entries: {
@@ -77,13 +76,13 @@ export async function seal(directory, description, omitTools = false) {
         entry,
         output,
         inputSchema,
-        fromEntryInput,
+        mapInput,
         tools,
         definition: description.definition,
       },
     },
     artifact: {
-      formatVersion: 4,
+      formatVersion: 5,
       files,
     },
   };

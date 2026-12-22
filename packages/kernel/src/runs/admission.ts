@@ -16,12 +16,12 @@ import { checkProjectPaths, requireProject } from "../installations/project.ts";
 import { writeConfig } from "../persistence/config.ts";
 import { projectConfigFile } from "../paths.ts";
 import {
-  loadLoomSchema,
+  resolveLoomSchema,
   localSelectionSchema,
-  type LoadLoomInput,
+  type ResolveLoomInput,
   type LocalLoomSelection,
-  type LoadedLoom,
-  type LoadedLocalLoom,
+  type ResolvedLoom,
+  type ResolvedLocalLoom,
 } from "../installations/contracts.ts";
 import {
   selectEntry,
@@ -31,7 +31,7 @@ import {
 import type { openNpmLooms } from "../installations/npm.ts";
 import type { openBuilds } from "../installations/artifacts.ts";
 import {
-  missingModelsError,
+  missingPurposesError,
   resolveSettings,
   scopeForLoom,
   type ModelSettings,
@@ -85,14 +85,14 @@ export function createAdmissions({
     execute = false,
     recorded?: RunRecord["executionSettings"],
   ) {
-    const requiredModels =
-      selected?.definition.requiredModels ?? bound.requiredModels;
+    const requiredPurposes =
+      selected?.definition.requiredPurposes ?? bound.requiredPurposes;
     const resolved = await resolveSettings(
       settings,
       scopeForLoom(loom),
       providers,
       modelOverrides,
-      execute ? requiredModels : undefined,
+      execute ? requiredPurposes : undefined,
       true,
       recorded?.models,
     );
@@ -106,7 +106,7 @@ export function createAdmissions({
             effort,
           )
         : [],
-      missingModels: requiredModels.filter(
+      missingPurposes: requiredPurposes.filter(
         (purpose) => resolved.models[purpose] === undefined,
       ),
     };
@@ -126,7 +126,7 @@ export function createAdmissions({
       if (path !== undefined && path !== loom.projectDir)
         throw new LoomError(
           "validation",
-          "A project Loom uses its project root as workDir",
+          "A project-only Loom uses its project root as workDir",
           {
             details: { projectDir: loom.projectDir, workDir: path },
           },
@@ -157,7 +157,7 @@ export function createAdmissions({
           ...(description !== undefined && { description }),
           entryKind: references.entry.kind,
           input: definition.input,
-          requiredModels: definition.requiredModels,
+          requiredPurposes: definition.requiredPurposes,
           ...(definition.steps && { steps: definition.steps }),
           ...(definition.result && { result: definition.result }),
           output,
@@ -168,8 +168,8 @@ export function createAdmissions({
         entryKind: selected.references.entry.kind,
         input: selected.definition.input,
       }),
-      requiredModels:
-        selected?.definition.requiredModels ?? bound.requiredModels,
+      requiredPurposes:
+        selected?.definition.requiredPurposes ?? bound.requiredPurposes,
     };
     const pinned = await builds.pin(loom, bound);
     const { name, description, requireWorkDir, permissions } = bound.manifest;
@@ -189,11 +189,11 @@ export function createAdmissions({
         ...preview,
         usage: "project" as const,
         effectiveModels: {},
-        missingModels: [],
+        missingPurposes: [],
         workDir: { source: "required" as const },
       };
     }
-    const { missingModels, effectiveModels, effortPlan, workDir } =
+    const { missingPurposes, effectiveModels, effortPlan, workDir } =
       await settingsFor(loom, bound, selected, effort);
     const paths =
       "projectDir" in loom && loom.projectDir && fileOperations
@@ -213,7 +213,7 @@ export function createAdmissions({
         existingPaths: paths.existingPaths,
       }),
       ...(store.declared.length || store.applied.length ? { store } : {}),
-      missingModels,
+      missingPurposes,
       ...(effortPlan.length && { effortPlan }),
       effectiveModels,
       workDir: choice,
@@ -249,8 +249,8 @@ export function createAdmissions({
       true,
       recorded,
     );
-    if (settings.missingModels.length)
-      throw missingModelsError(settings.missingModels);
+    if (settings.missingPurposes.length)
+      throw missingPurposesError(settings.missingPurposes);
     const invalid = settings.effortPlan.filter((row) => row.issue);
     if (invalid.length)
       throw new LoomError(
@@ -368,7 +368,7 @@ export function createAdmissions({
           environmentNames: Object.keys(env ?? {}),
         },
       }),
-      ...(entry.definition.toEntryOutput && {
+      ...(entry.definition.mapOutput && {
         entryOutput: "pending" as const,
       }),
       owner,
@@ -392,14 +392,14 @@ export function createAdmissions({
     launch(run, bound, settings, env);
     return { runId, requestId };
   }
-  function loadLoom(input: LoadLoomInput): Promise<LoadedLoom>;
-  function loadLoom(input: LocalLoomSelection): Promise<LoadedLocalLoom>;
-  function loadLoom(
-    input: LoadLoomInput | LocalLoomSelection,
-  ): Promise<LoadedLoom | LoadedLocalLoom>;
-  function loadLoom(
-    input: LoadLoomInput | LocalLoomSelection,
-  ): Promise<LoadedLoom | LoadedLocalLoom> {
+  function resolveLoom(input: ResolveLoomInput): Promise<ResolvedLoom>;
+  function resolveLoom(input: LocalLoomSelection): Promise<ResolvedLocalLoom>;
+  function resolveLoom(
+    input: ResolveLoomInput | LocalLoomSelection,
+  ): Promise<ResolvedLoom | ResolvedLocalLoom>;
+  function resolveLoom(
+    input: ResolveLoomInput | LocalLoomSelection,
+  ): Promise<ResolvedLoom | ResolvedLocalLoom> {
     ensureOpen();
     return (async () => {
       if (input && typeof input === "object" && "directory" in input) {
@@ -410,7 +410,7 @@ export function createAdmissions({
           if (bound.manifest.usage === "project" && !inspectOnly)
             throw new LoomError(
               "load",
-              "A project Loom requires a project selection",
+              "A project-only Loom requires a project selection",
               {
                 info: "Enable the build with intloom project add and select it by package name and project directory.",
               },
@@ -431,7 +431,7 @@ export function createAdmissions({
           });
         }
       }
-      const request = loadLoomSchema.safeParse(input);
+      const request = resolveLoomSchema.safeParse(input);
       if (!request.success)
         throw new LoomError("validation", "Invalid Loom selection", {
           cause: request.error,
@@ -463,7 +463,7 @@ export function createAdmissions({
           details: { name, source: loom.source, directory: loom.directory },
           info:
             loom.source === "project-file"
-              ? "Rebuild the Project Loom and check its dependencies."
+              ? "Rebuild the project-only Loom and check its dependencies."
               : "Check the installed Loom's modules and dependencies.",
         });
       }
@@ -507,5 +507,5 @@ export function createAdmissions({
       effectiveModels,
     };
   }
-  return { start, loadLoom, settingsForExecution, previewResume };
+  return { start, resolveLoom, settingsForExecution, previewResume };
 }

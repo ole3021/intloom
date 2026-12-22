@@ -1,4 +1,4 @@
-import { openRuntime, type ServerOptions } from "./runtime.ts";
+import { openRuntime, type KernelOptions } from "./runtime.ts";
 import { applicationOperations } from "./operations.ts";
 import type {
   KernelOperations,
@@ -22,7 +22,7 @@ export interface Kernel {
   ): Promise<void>;
   close(): Promise<void>;
 }
-export async function openKernel(options: ServerOptions = {}): Promise<Kernel> {
+export async function openKernel(options: KernelOptions = {}): Promise<Kernel> {
   const runtime = await openRuntime(options);
   const { call } = applicationOperations(runtime, () => {});
   return {

@@ -22,7 +22,7 @@ const resumeSelection = z.strictObject({
 });
 const historyDetailSchema = z.union([
   z.strictObject({ runId: z.uuid(), historyId: z.int().positive() }),
-  z.strictObject({ runId: z.uuid(), exeId: z.uuid() }),
+  z.strictObject({ runId: z.uuid(), executionId: z.uuid() }),
 ]);
 
 export function applicationOperations(
@@ -75,7 +75,7 @@ export function applicationOperations(
       await kernel.setModel(scope, purpose, model);
       return { status: "saved" };
     },
-    loadLoom: (selection) => kernel.loadLoom(selection),
+    resolveLoom: (selection) => kernel.resolveLoom(selection),
     acquireLoom: (input) => kernel.acquireLoom(input),
     installLoom: kernel.installLoom,
     useLoom: kernel.useLoom,
@@ -131,7 +131,7 @@ export function applicationOperations(
           );
         return { status: "found", entry: detail };
       }
-      const execution = await kernel.getExe(selector.exeId);
+      const execution = await kernel.getExecution(selector.executionId);
       return execution?.mode === "run" && execution.runId === selector.runId
         ? { status: "found", execution }
         : { status: "not-found" };

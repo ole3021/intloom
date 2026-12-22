@@ -6,13 +6,13 @@ import { artifactChange, inventory } from "./inventory.ts";
 import { collectResources } from "../resources/collect.ts";
 import { collectSkills } from "../resources/skills.ts";
 import type { SourceAnalysis } from "../analyze-source.ts";
-import type { SourcePackage } from "../project/source.ts";
+import type { SourcePackage } from "../source/package.ts";
 export async function assemble(
-  project: SourcePackage,
+  sourcePackage: SourcePackage,
   inspected: SourceAnalysis,
   scratch: string,
 ) {
-  const { root } = project;
+  const { root } = sourcePackage;
   const { resources, copied, sourceFiles } = inspected;
   const stage = join(scratch, "package");
   const excluded = [scratch, join(root, "dist")];
@@ -40,7 +40,7 @@ export async function assemble(
   );
   if (change) return { issues: [change] } as const;
   const manifest = createManifest(
-    project,
+    sourcePackage,
     inspected,
     skills,
     [...new Set([...resources, ...skillResources])].sort(),
@@ -50,5 +50,5 @@ export async function assemble(
     join(stage, "loom.json"),
     `${JSON.stringify(manifest, null, 2)}\n`,
   );
-  return { packageDir: stage, loomJson: manifest } as const;
+  return { packageDir: stage, manifest } as const;
 }

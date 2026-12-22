@@ -35,7 +35,7 @@ export function typeScriptIssues(
         code: "TS2688",
         file: "package.json",
         message: "Cannot resolve the declared Node.js types.",
-        suggestion: "Install @types/node in this project.",
+        suggestion: "Install @types/node in the Loom source directory.",
       });
     else if (/^error TS\d+:/.test(diagnostic))
       issues.push({ code: "TYPESCRIPT", message: diagnostic });

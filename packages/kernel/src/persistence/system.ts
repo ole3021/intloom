@@ -9,7 +9,7 @@ export function openSystemDatabase(dataDir: string) {
     systemVersion,
     (_, version) => {
       throw new Error(
-        `Unsupported database schema version: ${version}. Keep the original data and choose a new --data-dir for IntLoom 0.8.`,
+        `Unsupported database schema version: ${version}. Keep the original data and choose a new --data-dir for Intloom 0.8.`,
       );
     },
   );

@@ -1,5 +1,6 @@
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import type { LoomUsage } from "@intloom/loom-sdk/framework";
 import { InputError } from "./input.ts";
 
 export class DestinationExists extends Error {}
@@ -8,7 +9,7 @@ export async function initLoom(
   directory: string,
   requestedName: string | undefined,
   sdkVersion: string,
-  project = false,
+  usage: LoomUsage = "standalone",
 ) {
   const { checkPackageForInit, packageNameIssue } = await import(
     "@intloom/compiler"
@@ -65,7 +66,7 @@ export async function initLoom(
     "loom.yaml",
     `loomProtocol: "0.8"
 name: ${JSON.stringify(name)}
-${project ? "usage: project\n" : ""}entry: ./main.ts
+${usage === "project" ? "usage: project\n" : ""}entry: ./main.ts
 `,
   );
   files.set(

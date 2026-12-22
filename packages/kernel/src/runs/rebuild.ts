@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { addReceipt } from "../executions/usage.ts";
-import type { AgentFacts, ExeRecord } from "../executions/contracts.ts";
+import type { AgentFacts, ExecutionRecord } from "../executions/contracts.ts";
 import { withCompletion, withToolCall } from "../executions/records.ts";
 import { transaction } from "../persistence/database.ts";
 import type { RunFact, RunRecord } from "./contracts.ts";
@@ -13,7 +13,7 @@ export function rebuildRun(database: DatabaseSync, runId: string) {
     database,
     () => {
       let run: RunRecord | undefined;
-      const calls = new Map<string, ExeRecord>();
+      const calls = new Map<string, ExecutionRecord>();
       const receipts = new Map<string, AgentFacts>();
       const rows = database
         .prepare(
@@ -26,20 +26,21 @@ export function rebuildRun(database: DatabaseSync, runId: string) {
         };
         if (fact.type === "agent-receipt")
           receipts.set(
-            fact.data.exeId,
-            addReceipt(receipts.get(fact.data.exeId), fact.data.facts),
+            fact.data.executionId,
+            addReceipt(receipts.get(fact.data.executionId), fact.data.facts),
           );
         const material: HistoryMaterial =
           row.material === null ? {} : JSON.parse(row.material as string);
         if (fact.type === "created") run = fact.data;
         if (!run) throw new Error("History is missing its Run creation");
         run = projectRun(run, fact, fact.at, material, Number(row.sequence));
-        if (fact.type === "exe" || fact.type === "tool-call") {
-          const id = fact.data.exeId;
+        if (fact.type === "execution" || fact.type === "tool-call") {
+          const id = fact.data.executionId;
           const existing = calls.get(id);
           if (fact.type === "tool-call" && existing)
             calls.set(id, withToolCall(existing, fact.data.call));
-          else if (material.createdExe) calls.set(id, material.createdExe);
+          else if (material.createdExecution)
+            calls.set(id, material.createdExecution);
           else if (material.completion && existing)
             calls.set(id, withCompletion(existing, material.completion));
           else throw new Error("History is missing execution material");
@@ -49,24 +50,27 @@ export function rebuildRun(database: DatabaseSync, runId: string) {
       const executions = [...calls.values()];
       const state = projectRunState(
         run,
-        executions.map((exe) => {
-          const agent = receipts.get(exe.exeId) ?? exe.completion?.agent;
+        executions.map((execution) => {
+          const agent =
+            receipts.get(execution.executionId) ?? execution.completion?.agent;
           return {
-            exeId: exe.exeId,
-            kind: exe.kind,
-            ...(exe.stepPath && { stepPath: exe.stepPath }),
-            createdAt: exe.createdAt,
-            ...(exe.completion && {
-              completedAt: exe.completion.completedAt,
-              result: exe.completion.result,
+            executionId: execution.executionId,
+            kind: execution.kind,
+            ...(execution.stepPath && { stepPath: execution.stepPath }),
+            createdAt: execution.createdAt,
+            ...(execution.completion && {
+              completedAt: execution.completion.completedAt,
+              result: execution.completion.result,
             }),
             ...(agent?.usage && { usage: agent.usage }),
             ...(agent?.metrics && { metrics: agent.metrics }),
-            ...(exe.toolCalls?.length && { toolCalls: exe.toolCalls.length }),
+            ...(execution.toolCalls?.length && {
+              toolCalls: execution.toolCalls.length,
+            }),
           };
         }),
       );
-      return { run, exes: executions, state };
+      return { run, executions, state };
     },
     "read",
   );

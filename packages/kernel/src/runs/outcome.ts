@@ -1,11 +1,17 @@
-import type { ExeResult } from "../executions/contracts.ts";
+import type { ExecutionConclusion } from "../executions/contracts.ts";
 import type { RunOutcome } from "../protocol/outcome.ts";
 import type { EndedRunStatus, RunStatus } from "../protocol/status.ts";
 import type { RunRecord } from "./contracts.ts";
 
-export function runStatus(conclusion: ExeResult["status"]): EndedRunStatus;
-export function runStatus(conclusion?: ExeResult["status"]): RunStatus;
-export function runStatus(conclusion?: ExeResult["status"]): RunStatus {
+export function runStatus(
+  conclusion: ExecutionConclusion["status"],
+): EndedRunStatus;
+export function runStatus(
+  conclusion?: ExecutionConclusion["status"],
+): RunStatus;
+export function runStatus(
+  conclusion?: ExecutionConclusion["status"],
+): RunStatus {
   if (conclusion === undefined) return { kind: "open" };
   return {
     kind: "ended",

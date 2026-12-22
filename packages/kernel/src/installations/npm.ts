@@ -19,12 +19,12 @@ import {
   readPackageMetadata,
   type BoundLoom,
 } from "./compiled.ts";
-import type { LoomListEntry, NpmLoomBinding } from "./contracts.ts";
+import type { LoomListEntry, NamedLoomBinding } from "./contracts.ts";
 import { installedPackageManifest } from "./dependencies.ts";
 import {
   projectDependency,
-  readLoomProject,
-  type LoomProject,
+  readIntloomProject,
+  type IntloomProject,
 } from "./project.ts";
 
 function verifyPackage(bound: BoundLoom, name: string) {
@@ -74,7 +74,7 @@ function legacyInstallation(
 function listed(
   packageName: string,
   { manifest }: BoundLoom,
-  source: NpmLoomBinding["source"],
+  source: NamedLoomBinding["source"],
 ): LoomListEntry {
   const { name, description, usage } = manifest;
   return {
@@ -147,7 +147,7 @@ async function discoverGlobal(root: string) {
 }
 
 async function projectPackageDirectory(
-  project: LoomProject,
+  project: IntloomProject,
   name: string,
   declared: boolean,
 ) {
@@ -182,7 +182,7 @@ async function projectPackageDirectory(
 }
 
 function projectRange(
-  project: LoomProject,
+  project: IntloomProject,
   name: string,
   npmRange: string | null,
 ) {
@@ -247,14 +247,14 @@ export async function openNpmLooms(
 
   async function select(
     name: string,
-    project: LoomProject | undefined,
+    project: IntloomProject | undefined,
     exact?: string,
     globalOnly = false,
   ) {
     if (project && exact)
       throw new LoomError(
         "validation",
-        "Project Loom versions are selected by the project",
+        "Project-only Loom versions are selected by the project",
       );
     if (project && !Object.hasOwn(project.looms, name))
       throw new LoomError("load", `${name} is not enabled in intloom.json`, {
@@ -281,7 +281,7 @@ export async function openNpmLooms(
             "The managed Loom installation has changed",
             { details: { directory: managed.directory } },
           );
-        const loom: NpmLoomBinding = {
+        const loom: NamedLoomBinding = {
           ...bound.manifest.package,
           loomProtocol: bound.manifest.loomProtocol,
           ...catalog.location(managed, managed.importedFrom),
@@ -377,11 +377,11 @@ export async function openNpmLooms(
       verifyPackage(bound, name);
       const { usage, loomProtocol, package: identity } = bound.manifest;
       if (projectDir === undefined && usage === "project")
-        throw new LoomError("load", `${name} requires a Loom project`, {
+        throw new LoomError("load", `${name} requires an Intloom project`, {
           info: "Select a project root that enables this Loom in intloom.json.",
         });
       if (projectDir !== undefined && usage !== "project")
-        throw new LoomError("load", `${name} is not a project Loom`, {
+        throw new LoomError("load", `${name} is not a project-only Loom`, {
           details: { name, usage, directory },
         });
 
@@ -411,14 +411,14 @@ export async function openNpmLooms(
           );
       }
 
-      const loom: NpmLoomBinding = { ...identity, loomProtocol, ...location };
+      const loom: NamedLoomBinding = { ...identity, loomProtocol, ...location };
       return { loom, bound };
     } catch (cause) {
       if (cause instanceof LoomError) throw cause;
       throw new LoomError(
         "load",
         file
-          ? `Could not load Project Loom ${name} from ${source}`
+          ? `Could not load project-only Loom ${name} from ${source}`
           : `Could not load npm Loom ${name}`,
         {
           ...(cause instanceof z.ZodError ? {} : { cause }),
@@ -470,7 +470,7 @@ export async function openNpmLooms(
   return {
     globalRoot,
     async projectCandidate(
-      project: LoomProject,
+      project: IntloomProject,
       name: string,
       signal: AbortSignal,
     ) {
@@ -510,7 +510,7 @@ export async function openNpmLooms(
     },
     async list(projectDir: string | undefined, dataDir: string) {
       if (projectDir === undefined) return listAvailable();
-      const project = await readLoomProject(projectDir, dataDir);
+      const project = await readIntloomProject(projectDir, dataDir);
       return Promise.all(
         Object.keys(project.looms)
           .sort()
@@ -539,7 +539,7 @@ export async function openNpmLooms(
         name,
         projectDir === undefined
           ? undefined
-          : await readLoomProject(projectDir, dataDir),
+          : await readIntloomProject(projectDir, dataDir),
         version,
       );
     },

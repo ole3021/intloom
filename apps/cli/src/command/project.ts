@@ -10,6 +10,7 @@ import { installedName, operationLines, requirements } from "./looms.ts";
 import { messages as m } from "./messages.ts";
 import {
   argument,
+  cliName,
   type Common,
   common,
   flag,
@@ -24,7 +25,7 @@ const flags = { ...common, project };
 
 export function projectInit(command: "init" | "project init") {
   return buildCommand({
-    docs: { brief: m.projectInit },
+    docs: { brief: `${m.projectInit} ${m.loomInitHint({ name: cliName })}` },
     parameters: {
       flags,
       positional: {
@@ -94,12 +95,12 @@ function inspect(action: "list" | "status") {
           }
           try {
             const info = await client.call(
-              "loadLoom",
+              "resolveLoom",
               { name, projectDir },
               signal,
             );
             const ready =
-              !info.missingModels.length &&
+              !info.missingPurposes.length &&
               !info.existingPaths?.length &&
               (!info.store || info.store.status === "ready") &&
               !info.effortPlan?.some((item) => item.issue);
@@ -110,7 +111,7 @@ function inspect(action: "list" | "status") {
                 `${installed}  ${ready ? m.available : m.unavailable}`,
                 ...(await requirements(info)).map((line) => `  ${line}`),
               );
-              for (const purpose of info.requiredModels) {
+              for (const purpose of info.requiredPurposes) {
                 const binding = info.effectiveModels[purpose];
                 if (!binding) continue;
                 const { model, source, issue } = binding;

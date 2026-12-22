@@ -28,28 +28,28 @@ async function toolbox(root, ids, revision = 1) {
       import {z} from ${JSON.stringify(import.meta.resolve("zod"))};
       export default {kind:"code",fn(){throw new Error("not selected")}};
       export const save = {kind:"entry",inputSchema:z.strictObject({note:z.string()}),
-        fromEntryInput: ({note}) => note,
-        exec:{kind:"code",async fn(text,c) {
+        mapInput: ({note}) => note,
+        component:{kind:"code",async fn(text,c) {
           await c.storage.set("note",text,{scope:"loom"});
           await c.fs.write({path:"note.md",content:text,deliver:true});
           return c.entryId;
         }},
-        toEntryOutput: (id,input) => [id,input.note]};
+        mapOutput: (id,input) => [id,input.note]};
       export const read = {kind:"code",async fn(_,c){
         return [c.entryId,await c.storage.get("note",{scope:"loom"})??null,${revision}];
       }};
       export const query = {kind:"agent",instructions:({entryId})=>"Selected "+entryId};
       const inputSchema=z.strictObject({prompt:z.string()});
       export const compose = {kind:"workflow",inputSchema,outputSchema:z.string(),steps:[
-        {name:"draft",exec:query},
-        {name:"review",exec:{kind:"agent",modelPurpose:"reasoning",instructions:"Review"}},
+        {name:"draft",component:query},
+        {name:"review",component:{kind:"agent",modelPurpose:"reasoning",instructions:"Review"}},
       ]};
       export const inspect = {kind:"workflow",inputSchema,outputSchema:z.string(),steps:[
-        {name:"draft",exec:{kind:"agent",modelPurpose:"reasoning",instructions:"Inspect"}},
+        {name:"draft",component:{kind:"agent",modelPurpose:"reasoning",instructions:"Inspect"}},
       ]};
       export const approve = {kind:"workflow",inputSchema:z.strictObject({}),outputSchema:z.tuple([z.string(),z.string(),z.number()]),steps:[
-        {name:"draft",exec:{kind:"ask",request:{mode:"text",question:"Name?",schema:z.string().trim().min(2).toUpperCase()}}},
-        {name:"finish",exec:{kind:"code",fn:(answer,c)=>[c.entryId,answer.value,${revision}]}},
+        {name:"draft",component:{kind:"ask",request:{mode:"text",question:"Name?",schema:z.string().trim().min(2).toUpperCase()}}},
+        {name:"finish",component:{kind:"code",fn:(answer,c)=>[c.entryId,answer.value,${revision}]}},
       ]};
     `,
   });
@@ -78,7 +78,7 @@ async function toolbox(root, ids, revision = 1) {
       ...(id === "save" && {
         name: "Save note",
         inputSchema: ref,
-        fromEntryInput: ref,
+        mapInput: ref,
         output: { note: { type: "markdown", path: "note.md" } },
       }),
       ...describeDefinition(selected, selected.entry?.inputSchema),
@@ -88,7 +88,7 @@ async function toolbox(root, ids, revision = 1) {
     ...base,
     loomProtocol: "0.8",
     entries,
-    artifact: { formatVersion: 4, files: artifact.files },
+    artifact: { formatVersion: 5, files: artifact.files },
   };
   manifest.artifact.buildId = createHash("sha256")
     .update(artifactIdentity(manifest))
@@ -112,20 +112,20 @@ test("a package preflights the selected entry and only binds the selected entry'
   const ops = applicationOperations(kernel, () => {});
   const call = async (op, request) =>
     decodeResult(op, await ops.call(op, request), request);
-  const preview = await call("loadLoom", { directory, inspectOnly: true });
+  const preview = await call("resolveLoom", { directory, inspectOnly: true });
   assert.equal(preview.usage, "project");
   assert.equal(preview.store, undefined);
   assert.throws(() =>
-    decodeResult("loadLoom", { ...preview, entryKind: "code" }),
+    decodeResult("resolveLoom", { ...preview, entryKind: "code" }),
   );
   assert.throws(() =>
-    decodeResult("loadLoom", { ...preview, entries: undefined }),
+    decodeResult("resolveLoom", { ...preview, entries: undefined }),
   );
   assert.deepEqual(
     preview.entries.map((e) => e.entryId),
     ids,
   );
-  assert.deepEqual(preview.requiredModels, ["default", "reasoning"]);
+  assert.deepEqual(preview.requiredPurposes, ["default", "reasoning"]);
   await assert.rejects(
     kernel.startRun({ loom: preview.loom, entryId: "read", input: {} }),
     /project selection/,
@@ -138,12 +138,12 @@ test("a package preflights the selected entry and only binds the selected entry'
   await call("project", { action: "init", projectDir });
   await call("project", { action: "add", projectDir, directory });
   const select = { name, projectDir };
-  const info = await call("loadLoom", select);
+  const info = await call("resolveLoom", select);
   const { loom } = info;
   assert.equal(info.entryKind, undefined);
   assert.equal(info.input, undefined);
   assert.equal(loom.source, "project-file");
-  assert.deepEqual(info.missingModels, ["default", "reasoning"]);
+  assert.deepEqual(info.missingPurposes, ["default", "reasoning"]);
   for (const entryId of [undefined, "missing", "default", "toString"]) {
     await assert.rejects(
       kernel.startRun({ loom, input: {}, entryId }),
@@ -154,13 +154,13 @@ test("a package preflights the selected entry and only binds the selected entry'
     );
   }
   await assert.rejects(
-    call("loadLoom", { ...select, entryId: "unknown" }),
+    call("resolveLoom", { ...select, entryId: "unknown" }),
     /Unknown Loom entry/,
   );
   const start = (entryId, input = {}) =>
     call("startRun", { loom, entryId, input });
   assert.deepEqual(
-    (await call("loadLoom", { ...select, entryId: "read" })).missingModels,
+    (await call("resolveLoom", { ...select, entryId: "read" })).missingPurposes,
     [],
   );
   assert.equal(
@@ -186,7 +186,7 @@ test("a package preflights the selected entry and only binds the selected entry'
     ["compose", "default"],
     ["inspect", "reasoning"],
   ]) {
-    const selected = await call("loadLoom", {
+    const selected = await call("resolveLoom", {
       ...select,
       entryId,
       reasoningEffort,
@@ -195,7 +195,7 @@ test("a package preflights the selected entry and only binds the selected entry'
     assert.equal(selected.effortPlan[0].choice.source, "step");
   }
   await assert.rejects(
-    call("loadLoom", {
+    call("resolveLoom", {
       ...select,
       entryId: "inspect",
       reasoningEffort: { steps: { review: { mode: "author" } } },
@@ -275,7 +275,7 @@ test("a waiting Workflow validates and continues its original entry after restar
   await first.stop();
   await toolbox(root, ["read"], 2);
   const second = await open();
-  const selected = await second.loadLoom({ projectDir, name });
+  const selected = await second.resolveLoom({ projectDir, name });
   assert.notEqual(selected.loom.buildId, loom.buildId);
   assert.equal(selected.entryId, "read");
   await assert.rejects(

@@ -7,7 +7,7 @@ import {
 import { z } from "zod";
 import {
   agentFactsSchema,
-  exeResultSchema,
+  executionConclusionSchema,
   metricsSchema,
 } from "../executions/contracts.ts";
 import { recordedLoomSchema } from "../installations/contracts.ts";
@@ -32,7 +32,7 @@ export const questionStatus = z.enum([
   "cancelled",
 ]);
 export const questionRecord = {
-  exeId: id,
+  executionId: id,
   createdAt: text,
   updatedAt: text,
   status: questionStatus,
@@ -41,7 +41,7 @@ export const question = pendingQuestionSchema.extend({
   stepPath: stepPathSchema.optional(),
   round: count.optional(),
   ...questionRecord,
-  exeId: id.optional(),
+  executionId: id.optional(),
   validation: z.literal("definition").optional(),
   kind: z.literal("question"),
   step: text.optional(),
@@ -101,16 +101,16 @@ export const summary = z.strictObject({
 });
 
 const executable = z.enum(["code", "agent"]);
-export const exeFields = {
-  exeId: id,
+export const executionFields = {
+  executionId: id,
   kind: executable,
   createdAt: text,
   stepPath: stepPathSchema.optional(),
 };
-const exeState = z.strictObject({
-  ...exeFields,
+const executionState = z.strictObject({
+  ...executionFields,
   completedAt: text.optional(),
-  result: exeResultSchema.optional(),
+  result: executionConclusionSchema.optional(),
   usage: agentFactsSchema.shape.usage,
   metrics: metricsSchema.optional(),
   toolCalls: count.optional(),
@@ -150,9 +150,9 @@ const stateFields = z.strictObject({
   timing: z
     .strictObject({ executionMs: count, waitingMs: count, pausedMs: count })
     .optional(),
-  conclusion: exeResultSchema.optional(),
+  conclusion: executionConclusionSchema.optional(),
   outputStatus: z.enum(["none", "ready", "incomplete"]).optional(),
-  agentExes: count,
+  agentExecutionCount: count,
   metrics: metricsSchema.extend({ toolCalls: count }).optional(),
   usage: z.strictObject({
     inputTokens: tokens,
@@ -164,7 +164,10 @@ const stateFields = z.strictObject({
 export const snapshot = z.strictObject({
   revision: count,
   cursor: text,
-  state: stateFields.extend({ ...runIdentity, exes: exeState.array() }),
+  state: stateFields.extend({
+    ...runIdentity,
+    executions: executionState.array(),
+  }),
 });
 export const update = z.strictObject({
   runId: id,
@@ -185,7 +188,7 @@ export const update = z.strictObject({
         "pause",
       ]),
     ),
-    exe: exeState.optional(),
+    execution: executionState.optional(),
     question: question.optional(),
     file: runFileSchema.optional(),
   }),

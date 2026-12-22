@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { build, check, inspect } from "../src/index.ts";
-import { fixture } from "./fixtures/project.ts";
+import { fixture } from "./fixtures/source.ts";
 
 const yaml = `loomProtocol: "0.8"
 name: Notes
@@ -33,7 +33,7 @@ test("inspection validates nested contracts and all call sites without replacing
     const text=z.string().regex(/\\\\S/);
     const review=workflow({inputSchema:text,outputSchema:z.string()})
       .step("check",researcher).build();
-    export const one=entry({exec:review});
+    export const one=entry({component:review});
     export const batch=workflow({inputSchema:z.array(text),outputSchema:z.array(z.string())})
       .forEach("docs",doc=>doc.step("first",review).repeat("passes",pass=>pass
         .step("second",review).map("copy",s=>{if(s)throw Error("runtime only");return s}),
@@ -44,8 +44,8 @@ test("inspection validates nested contracts and all call sites without replacing
   await writeFile(join(dist, "unrelated"), "keep");
   const result = await inspect(root);
   assert.ok(result.passed, JSON.stringify(result));
-  const { batch, one } = result.loomJson.entries;
-  assert.deepEqual(batch?.definition.requiredModels, ["default"]);
+  const { batch, one } = result.manifest.entries;
+  assert.deepEqual(batch?.definition.requiredPurposes, ["default"]);
   assert.deepEqual(Object.keys(batch?.tools?.steps ?? {}), [
     "docs.first.check",
     "docs.passes.second.check",
@@ -53,7 +53,7 @@ test("inspection validates nested contracts and all call sites without replacing
   assert.equal(one?.definition.result?.schema.type, "string");
   assert.equal(batch?.definition.result?.schema.type, "array");
   assert.deepEqual(
-    result.loomJson.skills.map((skill) => skill.metadata.name),
+    result.manifest.skills.map((skill) => skill.metadata.name),
     ["research"],
   );
   assert.deepEqual(await readdir(dist), ["unrelated"]);
@@ -91,7 +91,7 @@ entry: ./src/main.ts
   await writeFile(path, source);
   const result = await build(root);
   assert.ok(result.built, JSON.stringify(result));
-  const main = result.loomJson.entries.main;
+  const main = result.manifest.entries.main;
   assert.ok(main);
   const loop = main.definition.steps?.[1];
   assert.ok(loop?.kind === "forEach");
@@ -111,7 +111,7 @@ entry: ./src/main.ts
     map: true,
     reduce: true,
   });
-  assert.deepEqual(main.definition.requiredModels, ["reasoning"]);
+  assert.deepEqual(main.definition.requiredPurposes, ["reasoning"]);
   assert.equal(main.definition.result?.schema.type, "number");
   await writeFile(path, source.replace('"OCR"', '"rows"'));
   assert.deepEqual(await check(root), { passed: true });
@@ -149,7 +149,7 @@ test("loop routes stay in scope and callbacks are synchronous", async (t) => {
   }
 });
 
-test("format 4 delivers every named export with its own schema, tools, models and outputs", async (t) => {
+test("format 5 delivers every named export with its own schema, tools, models and outputs", async (t) => {
   const root = await fixture(t);
   await writeFile(join(root, "loom.yaml"), yaml);
   await writeFile(
@@ -159,13 +159,13 @@ test("format 4 delivers every named export with its own schema, tools, models an
     import { z } from "@intloom/loom-sdk/zod";
     export const add = entry({
       inputSchema: z.strictObject({note:z.string()}),
-      inputDescription: {fields:{note:{label:"Note"}}},
-      fromEntryInput: ({note}) => note,
-      exec: code({async fn(content:string, ctx) {
+      inputHints: {fields:{note:{label:"Note"}}},
+      mapInput: ({note}) => note,
+      component: code({async fn(content:string, ctx) {
         await ctx.fs.write({path:"note.md", content, deliver:true});
         return content;
       }}),
-      toEntryOutput: text => text.length,
+      mapOutput: text => text.length,
     });
     export const summarize = workflow({inputSchema:z.string(), outputSchema:z.string()}).step("draft",
       agent({instructions:"Prepare a summary", ask:true, modelPurpose:"reasoning"}),{
@@ -182,9 +182,9 @@ test("format 4 delivers every named export with its own schema, tools, models an
   );
   const result = await build(root);
   assert.ok(result.built, JSON.stringify(result));
-  const manifest = result.loomJson;
+  const manifest = result.manifest;
   assert.ok("entries" in manifest);
-  assert.equal(manifest.artifact.formatVersion, 4);
+  assert.equal(manifest.artifact.formatVersion, 5);
   assert.ok(!("entry" in manifest));
   assert.deepEqual(manifest.permissions, ["input.read"]);
   assert.deepEqual(
@@ -195,13 +195,13 @@ test("format 4 delivers every named export with its own schema, tools, models an
   assert.equal(add?.name, "Save a note");
   assert.equal(add?.output.note?.type, "markdown");
   assert.equal(add?.definition.input.display?.fields?.note?.label, "Note");
-  assert.equal(add?.definition.toEntryOutput, true);
-  assert.equal(add?.fromEntryInput?.export, "add");
-  assert.deepEqual(summarize?.definition.requiredModels, ["reasoning"]);
+  assert.equal(add?.definition.mapOutput, true);
+  assert.equal(add?.mapInput?.export, "add");
+  assert.deepEqual(summarize?.definition.requiredPurposes, ["reasoning"]);
   assert.equal(summarize?.tools?.steps?.draft?.[0]?.name, "askUser");
   assert.equal(query?.entry.kind, "agent");
   assert.equal(query?.entry.module, "./src/search.mjs");
-  assert.deepEqual(query?.definition.requiredModels, ["default"]);
+  assert.deepEqual(query?.definition.requiredPurposes, ["default"]);
   assert.deepEqual(query?.output, {});
   const directory = result.outputDir;
   const metadata = JSON.parse(
@@ -230,9 +230,9 @@ test("a single named entry keeps its ID; invalid keys, declarations and output o
   await writeFile(file, source);
   const built = await build(root);
   assert.ok(built.built, JSON.stringify(built));
-  assert.ok("entries" in built.loomJson);
-  assert.deepEqual(Object.keys(built.loomJson.entries), ["lookup"]);
-  assert.equal(built.loomJson.skills.length, 1);
+  assert.ok("entries" in built.manifest);
+  assert.deepEqual(Object.keys(built.manifest.entries), ["lookup"]);
+  assert.equal(built.manifest.skills.length, 1);
   for (const text of [
     `${source}    output: {note: {type: markdown, path: note.md}}\n`,
     `${source}  another: ./missing.ts\n`,

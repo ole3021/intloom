@@ -48,7 +48,7 @@ void result;
 // @ts-expect-error The Workflow publishes its declared output.
 const bad: Out = "42";
 void bad;
-entry({ exec: child });
+entry({ component: child });
 workflow(count).step("call", child).step("another", child).build();
 workflow(count)
   .map("text", (n) => String(n))

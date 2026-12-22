@@ -33,14 +33,16 @@ export function inspectionText({
 }: Pick<CompiledLoom, "name" | "entries" | "package">) {
   const lines = [`${name}  ${pkg.name}@${pkg.version}`];
   for (const [id, { entry, definition, tools }] of Object.entries(entries)) {
-    const { input, result, steps, requiredModels } = definition;
+    const { input, result, steps, requiredPurposes } = definition;
     lines.push("", `${m.entryId}  ${id}  ${entry.kind}`);
     lines.push(
       `  ${m.input}  ${input.schema ? shape(input.schema) : input.kind}`,
     );
     if (result) lines.push(`  ${m.returned}  ${shape(result.schema)}`);
-    if (requiredModels.length)
-      lines.push(`  ${m.requiredModels}  ${requiredModels.join(m.listSep)}`);
+    if (requiredPurposes.length)
+      lines.push(
+        `  ${m.requiredPurposes}  ${requiredPurposes.join(m.listSep)}`,
+      );
     if (tools?.entry)
       lines.push(
         `  ${m.tool}  ${tools.entry.map((tool) => tool.name).join(m.listSep)}`,

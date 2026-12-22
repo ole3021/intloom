@@ -4,13 +4,13 @@ import type { ToolScope } from "../../tools/scope.ts";
 import type { Operation } from "./protocol.ts";
 import type { RunRecord } from "../../runs/contracts.ts";
 import type { BoundEntry, BoundLoom } from "../../installations/compiled.ts";
-import type { ExeContextInfo } from "../contracts.ts";
+import type { ExecutionContextInfo } from "../contracts.ts";
 
 export function processBinding(
   run: RunRecord,
   { entryId, references, definition, tools }: BoundEntry,
   skills: BoundLoom["skills"],
-  context: ExeContextInfo,
+  context: ExecutionContextInfo,
 ) {
   const { workDir, tempDir, input, runId, workflow } = run;
   const stepAnswer =
@@ -39,19 +39,19 @@ export function processBinding(
   };
 }
 export const callSchema = z.strictObject({
-  exeId: z.uuid(),
+  executionId: z.uuid(),
   input: z.unknown(),
 });
 
 export async function handleToolRequest(
   operation: Operation,
   raw: unknown,
-  activeExeId: string,
+  activeExecutionId: string,
   scope: ToolScope,
   getStore: (scope: "run" | "loom") => Promise<KeyValueStorage>,
 ): Promise<unknown> {
-  const { exeId, input } = callSchema.parse(raw);
-  if (exeId !== activeExeId) throw new Error("Unknown execution");
+  const { executionId, input } = callSchema.parse(raw);
+  if (executionId !== activeExecutionId) throw new Error("Unknown execution");
   scope.signal.throwIfAborted();
   if (operation.startsWith("fs.")) {
     const name = operation.slice(3) as keyof ToolScope["fs"];

@@ -89,9 +89,11 @@ export function verifyHistory(t, installation) {
     entry(runId, failure.historyId).data.outcome.error.cause.message,
     "Formatting failed",
   );
-  const exes = call(["state", runId]).result.snapshot.state.exes;
-  const details = exes.map(
-    (exe) => call(["history", runId, "--exe", exe.exeId]).result.execution,
+  const executions = call(["state", runId]).result.snapshot.state.executions;
+  const details = executions.map(
+    (execution) =>
+      call(["history", runId, "--execution", execution.executionId]).result
+        .execution,
   );
   assert.deepEqual(
     details.map((e) => e.completion.value),
@@ -107,9 +109,9 @@ export function verifyHistory(t, installation) {
   outcome(other, 1);
   for (const [flag, key] of [
     ["--entry", created.historyId],
-    ["--exe", exes[0].exeId],
+    ["--execution", executions[0].executionId],
     ["--entry", Number.MAX_SAFE_INTEGER],
-    ["--exe", randomUUID()],
+    ["--execution", randomUUID()],
   ]) {
     assert.deepEqual(call(["history", other, flag, String(key)], 1).result, {
       status: "not-found",

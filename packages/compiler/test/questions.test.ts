@@ -3,7 +3,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { build, check } from "../src/index.ts";
-import { fixture } from "./fixtures/project.ts";
+import { fixture } from "./fixtures/source.ts";
 
 test("Workflow questions and Agent ask metadata never invoke a question factory during inspection", async (t) => {
   const root = await fixture(t, "workflow");
@@ -19,14 +19,14 @@ test("Workflow questions and Agent ask metadata never invoke a question factory 
   assert.ok((await check(root)).passed);
   const result = await build(root);
   assert.ok(result.built, JSON.stringify(result));
-  assert.ok("entries" in result.loomJson);
-  assert.equal(result.loomJson.artifact.formatVersion, 4);
+  assert.ok("entries" in result.manifest);
+  assert.equal(result.manifest.artifact.formatVersion, 5);
   assert.equal(
-    result.loomJson.entries.main?.definition.steps?.[0]?.kind,
+    result.manifest.entries.main?.definition.steps?.[0]?.kind,
     "ask",
   );
   assert.equal(
-    result.loomJson.entries.main?.tools?.steps?.plan?.[0]?.name,
+    result.manifest.entries.main?.tools?.steps?.plan?.[0]?.name,
     "askUser",
   );
 });

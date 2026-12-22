@@ -1,5 +1,8 @@
 import { formatStepPath } from "@intloom/loom-sdk/framework";
-import type { ExeCompletion, ExeRecord } from "../executions/contracts.ts";
+import type {
+  ExecutionCompletion,
+  ExecutionRecord,
+} from "../executions/contracts.ts";
 import { withRunFile } from "../protocol/outcome.ts";
 import type {
   RunFact,
@@ -17,13 +20,13 @@ export interface HistoryMaterial {
   readonly continuedQuestion?: boolean;
   readonly reasoningEffort?: RunRecord["reasoningEffort"];
   readonly executionSettings?: RunRecord["executionSettings"];
-  readonly entryExeId?: string;
+  readonly entryExecutionId?: string;
   readonly entryOutput?: RunRecord["entryOutput"];
   readonly inputResources?: RunRecord["inputResources"];
   readonly cleanupFailures?: RunRecord["cleanupFailures"];
-  readonly createdExe?: ExeRecord;
+  readonly createdExecution?: ExecutionRecord;
   readonly retainStepInput?: boolean;
-  readonly completion?: ExeCompletion;
+  readonly completion?: ExecutionCompletion;
 }
 
 export function advanceWorkflow(
@@ -237,24 +240,27 @@ export function projectRun(
         processes: data.active ? [...others, data.process] : others,
       };
     }
-    case "exe":
+    case "execution":
       return {
         ...record,
         ...(material.completion?.result.status === "succeeded" &&
           before.workflow?.current && {
-            workflow: { ...before.workflow, completedExe: data.exeId },
+            workflow: {
+              ...before.workflow,
+              completedExecution: data.executionId,
+            },
           }),
         ...(material.retainStepInput &&
           before.workflow &&
-          material.createdExe?.input !== undefined && {
+          material.createdExecution?.input !== undefined && {
             workflow: {
               ...before.workflow,
-              stepInput: material.createdExe.input,
+              stepInput: material.createdExecution.input,
               stepInputRef: historyId,
             },
           }),
-        ...(material.entryExeId && {
-          entryExeId: material.entryExeId,
+        ...(material.entryExecutionId && {
+          entryExecutionId: material.entryExecutionId,
         }),
         ...(material.inputResources && {
           inputResources: material.inputResources,

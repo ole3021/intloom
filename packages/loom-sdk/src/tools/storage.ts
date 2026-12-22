@@ -11,7 +11,7 @@ export type StorageSet = <Data>(
   options?: StorageOptions,
 ) => Promise<void>;
 
-export interface StorageTools {
+export interface StorageApi {
   get(key: string, options?: StorageOptions): Promise<JsonValue | undefined>;
   set: StorageSet;
   delete(key: string, options?: StorageOptions): Promise<void>;

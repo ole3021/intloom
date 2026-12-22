@@ -156,11 +156,11 @@ export function runCommand(
             1,
           );
         }
-        if (built && (built.loomJson.usage === "project") !== !!flags.project)
+        if (built && (built.manifest.usage === "project") !== !!flags.project)
           throw new UsageError((t) => t.sourceBinding);
         const selection = built
           ? flags.project
-            ? { name: built.loomJson.package.name }
+            ? { name: built.manifest.package.name }
             : { directory: built.outputDir }
           : target
             ? await loomTarget(target, process.cwd())
@@ -185,7 +185,7 @@ export function runCommand(
             { action: "status", projectDir: flags.project },
             signal,
           );
-          const binding = config.looms[built.loomJson.package.name];
+          const binding = config.looms[built.manifest.package.name];
           if (
             !binding?.startsWith("file:") ||
             (await realpath(resolve(projectDir, binding.slice(5)))) !==
@@ -201,7 +201,7 @@ export function runCommand(
                 signal,
               )
             : client.call(
-                "loadLoom",
+                "resolveLoom",
                 {
                   ...selection,
                   ...(entryId && { entryId, ...effort }),
@@ -235,15 +235,15 @@ export function runCommand(
         const { loom, effectiveModels } = selected;
         if (
           built &&
-          (loom.buildId !== built.loomJson.artifact.buildId ||
+          (loom.buildId !== built.manifest.artifact.buildId ||
             loom.directory !== (await realpath(built.outputDir)))
         )
           throw new UsageError((t) => t.sourceBinding);
         // Admission refreshes account visibility for every entry.
-        const missingModels = selected.missingModels.filter(
+        const missingPurposes = selected.missingPurposes.filter(
           (purpose) => !effectiveModels[purpose]?.catalogStatus,
         );
-        if (!flags.json && missingModels.length) {
+        if (!flags.json && missingPurposes.length) {
           const scope = flags.project ? ["--project", flags.project] : [];
           const target =
             loom.source === "local-build"
@@ -256,7 +256,7 @@ export function runCommand(
             "run",
             undefined,
             () => [
-              `run  ${m.missingModelConfig}  ${missingModels.join(m.listSep)}`,
+              `run  ${m.missingModelConfig}  ${missingPurposes.join(m.listSep)}`,
               action(
                 m.configure,
                 cli(
