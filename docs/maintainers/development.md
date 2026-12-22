@@ -32,7 +32,7 @@ CI runs on PRs targeting `main` and on pushes to `main`. A newer revision supers
 
 Repository metadata and npm publishing changes can run `verify:automation` alone. Website deployment changes also run `verify:site`. Documentation and website changes alone run `verify:site`. Product verification includes the automation tests. Shared build inputs and package files used by the website trigger both product and website verification.
 
-The Linux and macOS product jobs build and test their workspaces and pack archives. Consumer jobs can start when the Linux archives are ready. The install rehearsal waits for the two platforms’ checksums to match.
+The Linux and macOS product jobs build and test their workspaces and pack archives. The macOS build and consumer checks use standard Intel runners (`macos-15-intel`). Verify Apple silicon separately on an arm64 Mac. Consumer jobs can start when the Linux archives are ready. The install rehearsal waits for the two platforms’ checksums to match.
 
 On a fresh checkout, prepare the workspace authoring binaries and Chromium after the first frozen install:
 
@@ -98,7 +98,7 @@ To run the focused consumer after building the CLI, its dependencies and Kernel:
 node --test test/e2e/npm/authoring.test.mjs
 ```
 
-`bun run --cwd packages/kernel test` builds Kernel and exercises loading, Run/Execution boundaries, model and directory settings, KV isolation, file conflicts and overwrites, questions, cancellation and cleanup. Fault injection tests restart the server after an interruption with the original package changed or removed. Persistence tests cover rollback, migration of historical questions and authorizations, and History reconstruction. The state tests apply `test/fixtures/run-state-merge.json`, including continued, repeated and missing revisions. Permission-based cleanup-failure tests require a non-root user.
+`bun run --cwd packages/kernel test` builds Kernel and exercises loading, Run/Execution boundaries, model and directory settings, KV isolation, file conflicts and overwrites, questions, cancellation and cleanup. Fault injection tests restart the server after an interruption with the original package changed or removed. Persistence tests cover rollback, History reconstruction and rejection of older system databases without modifying their contents. The state tests apply `test/fixtures/run-state-merge.json`, including continued, repeated and missing revisions. Permission-based cleanup-failure tests require a non-root user.
 
 `bun run test:e2e` packs the five framework and CLI packages once. Each test file installs into an isolated directory. Set `INTLOOM_ARCHIVES_DIR` to retain the packages (`packages.json`) and the Hello and Meeting Notes builds (`looms.json`). Set `INTLOOM_REQUIRE_ARCHIVES=1` with that directory to consume the same archives without Bun or a workspace build. The npm suite checks SHA-256 and npm integrity before installation and compares each official Loom's manifest, including `buildId`, with a fresh build. The Trip Planners remain private examples. `TURBO_FORCE=true` reruns build and type tasks.
 

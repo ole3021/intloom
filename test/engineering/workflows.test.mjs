@@ -86,7 +86,8 @@ test("CI gates the three npm publishers and website deployment", () => {
         automation,
       } = workflow.jobs;
       assert.equal(verify["runs-on"], "ubuntu-24.04");
-      assert.equal(mac["runs-on"], "macos-15");
+      assert.equal(mac["runs-on"], "macos-15-intel");
+      assert.equal(mac.name, `Verify product · ${mac["runs-on"]}`);
       assert.equal(mac.if, verify.if);
       assert.deepEqual(mac.steps, verify.steps);
       assert.ok(
@@ -96,7 +97,10 @@ test("CI gates the three npm publishers and website deployment", () => {
       for (const id of ["npm-consumers", "library-consumers"]) {
         const job = workflow.jobs[id];
         assert.equal(job.needs, "verify");
-        assert.deepEqual(job.strategy.matrix.os, ["ubuntu-24.04", "macos-15"]);
+        assert.deepEqual(job.strategy.matrix.os, [
+          verify["runs-on"],
+          mac["runs-on"],
+        ]);
         assert.ok(
           job.env?.INTLOOM_REQUIRE_ARCHIVES === "1" ||
             job.steps.some(

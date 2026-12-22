@@ -32,7 +32,7 @@ CI 只在目标为 `main` 的 PR 和向 `main` 的推送上运行。同一 PR �
 
 仓库管理文件和 npm 发布流程的改动可以单独运行 `verify:automation`。网站部署流程的改动还会运行 `verify:site`。只改文档或网站时运行 `verify:site`。产品验证已包含自动化测试。共享构建输入和网站读取的包文件会同时触发产品与网站验证。
 
-Linux 和 macOS 产品作业分别构建和测试工作区并打包。Linux 归档准备好后即可启动消费者作业。安装演练等待两个平台的校验和一致。
+Linux 和 macOS 产品作业分别构建和测试工作区并打包。macOS 构建和归档消费检查使用标准 Intel 运行器（`macos-15-intel`）。Apple 芯片的验证在 arm64 Mac 上单独进行。Linux 归档准备好后即可启动消费者作业。安装演练等待两个平台的校验和一致。
 
 首次检出仓库并按锁文件完成第一次安装后，请准备工作区中编写 Loom 所需的可执行文件和 Chromium。
 
@@ -98,7 +98,7 @@ SDK 测试覆盖组件契约、路由和出口的类型、嵌套循环及静态 
 node --test test/e2e/npm/authoring.test.mjs
 ```
 
-`bun run --cwd packages/kernel test` 会构建 Kernel 并测试加载、Run 与组件执行的边界、模型和目录设置、KV 隔离、文件冲突与覆盖、提问、取消和清理。故障注入测试在运行中断且原包已被修改或移除后重启服务。持久化测试覆盖回滚、历史问题和授权记录的迁移，以及 History 重建。状态测试使用 `test/fixtures/run-state-merge.json`，涵盖修订号连续、重复和缺失的情况。依赖权限限制来模拟清理失败的测试需要使用非 root 用户。
+`bun run --cwd packages/kernel test` 会构建 Kernel 并测试加载、Run 与组件执行的边界、模型和目录设置、KV 隔离、文件冲突与覆盖、提问、取消和清理。故障注入测试在运行中断且原包已被修改或移除后重启服务。持久化测试覆盖回滚、History 重建，并验证拒绝旧版系统数据库时原文件保持不变。状态测试使用 `test/fixtures/run-state-merge.json`，涵盖修订号连续、重复和缺失的情况。依赖权限限制来模拟清理失败的测试需要使用非 root 用户。
 
 `bun run test:e2e` 只对五个框架和 CLI 包打包一次，各测试文件在独立目录中安装。设置 `INTLOOM_ARCHIVES_DIR` 可保留这些归档（`packages.json`），以及 Hello 和 Meeting Notes 的构建包（`looms.json`）。指定该目录并设置 `INTLOOM_REQUIRE_ARCHIVES=1` 后，可直接使用同一批归档，无需 Bun 或工作区构建。npm 套件在安装前核对 SHA-256 和 npm integrity，并将两份正式 Loom 的清单及 `buildId` 与新构建比对。两个 Trip Planner 保留为私有示例。`TURBO_FORCE=true` 会重新执行构建和类型检查任务。
 

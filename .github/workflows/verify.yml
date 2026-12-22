@@ -152,11 +152,12 @@ jobs:
           retention-days: 30
           if-no-files-found: error
   verify-macos:
-    name: Verify product · macos-15
+    name: Verify product · macos-15-intel
     timeout-minutes: 20
     needs: [scope, main-candidate]
     if: *verify-product
-    runs-on: macos-15
+    # Use the standard Intel pool for all macOS checks to avoid arm64 capacity limits.
+    runs-on: &macos macos-15-intel
     env: *product-env
     steps: *product-steps
   rehearse:
@@ -188,7 +189,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os: [ubuntu-24.04, *macos]
         node: ["26.4.0", "26.13.0"]
     runs-on: ${{ matrix.os }}
     steps:
@@ -210,7 +211,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os: [ubuntu-24.04, *macos]
     runs-on: ${{ matrix.os }}
     env:
       INTLOOM_ARCHIVES_DIR: ${{ github.workspace }}/.release/npm-candidate
