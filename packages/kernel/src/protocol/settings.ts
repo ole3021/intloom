@@ -1,3 +1,7 @@
+import {
+  type ModelPurpose,
+  modelPurposeSchema,
+} from "@intloom/loom-sdk/framework";
 import { effortPlanEntrySchema, runEffortSchema } from "./effort.ts";
 import {
   catalogStatusSchema,
@@ -28,13 +32,12 @@ export const modelSettingsSchema = z.strictObject({
   default: selectionSchema.optional(),
   reasoning: selectionSchema.optional(),
   coding: selectionSchema.optional(),
-});
+} satisfies Record<ModelPurpose, z.ZodType>);
 export const loomSettingsSchema = modelSettingsSchema.safeExtend({
   workDir: z.string().min(1).optional(),
 });
 export type ModelSettings = z.infer<typeof modelSettingsSchema>;
-export type { ModelPurpose } from "@intloom/loom-sdk/framework";
-export type RecordedModelPurpose = keyof ModelSettings;
+export type { ModelPurpose };
 
 export type LoomSettings = z.infer<typeof loomSettingsSchema>;
 export const settingsScopeSchema = z.discriminatedUnion("scope", [
@@ -52,7 +55,7 @@ export type SettingsScope = z.infer<typeof settingsScopeSchema>;
 
 export type EffectiveModels = Partial<
   Record<
-    RecordedModelPurpose,
+    ModelPurpose,
     {
       readonly model: ModelSelection;
       readonly issue?: string | undefined;
@@ -62,7 +65,7 @@ export type EffectiveModels = Partial<
   >
 >;
 export const effectiveModelsSchema = z.partialRecord(
-  modelSettingsSchema.keyof(),
+  modelPurposeSchema,
   z.strictObject({
     model: selectionSchema,
     issue: z.string().optional(),

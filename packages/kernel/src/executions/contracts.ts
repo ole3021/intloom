@@ -1,5 +1,5 @@
 import {
-  agentPurposeSchema,
+  modelPurposeSchema,
   loomIdSchema,
   packageIdentitySchema,
   compiledToolSchema,
@@ -127,7 +127,7 @@ export const agentFactsSchema = z.strictObject({
     })
     .optional(),
   modelRef: modelRefSchema.optional(),
-  modelPurpose: agentPurposeSchema.optional(),
+  modelPurpose: modelPurposeSchema.optional(),
   model: z.string(),
   usage: z
     .strictObject({

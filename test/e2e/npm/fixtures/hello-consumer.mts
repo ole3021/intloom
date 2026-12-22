@@ -22,6 +22,7 @@ import {
   type StorageApi,
   type UserApi,
   type InputHints,
+  type ModelPurpose,
 } from "@intloom/loom-sdk";
 import type { KernelClient } from "@intloom/kernel/client";
 import type {
@@ -35,17 +36,20 @@ import type {
 } from "@intloom/loom-sdk/framework";
 import {
   loomDeclarationSchema,
+  modelPurposeSchema,
   toJsonSchema,
 } from "@intloom/loom-sdk/framework";
 
-for (const modelPurpose of ["default", "reasoning", "coding"] as const) {
+const purposes: readonly ModelPurpose[] = modelPurposeSchema.options;
+for (const modelPurpose of purposes) {
+  const purpose: kernel.ModelPurpose = modelPurpose;
   agent({
     instructions: "Review",
-    modelPurpose,
+    modelPurpose: purpose,
     modelOptions: { reasoningEffort: "medium" },
   });
 }
-// @ts-expect-error Older purposes remain readable only for compatibility.
+// @ts-expect-error Reasoning effort is separate from the model purpose.
 agent({ instructions: "Review", modelPurpose: "reasoning_high" });
 
 agent({

@@ -1,6 +1,6 @@
 import {
-  purposeSchema,
-  agentPurposeSchema,
+  modelPurposeSchema,
+  type ModelPurpose,
   suggestedEffortSchema,
 } from "../exec/agent.ts";
 import { z } from "zod";
@@ -48,15 +48,10 @@ export const compiledToolsSchema = z.strictObject({
   steps: z.record(z.string(), z.array(compiledToolSchema)).optional(),
 });
 
-export const modelPurposeSchema = purposeSchema;
-export const recordedPurposeSchema = agentPurposeSchema;
-export type RecordedModelPurpose = z.infer<typeof recordedPurposeSchema>;
-export type ModelPurpose = z.infer<typeof modelPurposeSchema>;
-
 export const compiledAgentSchema = z.strictObject({
   resultRetries: z.int().min(0).max(5).optional(),
   ask: z.literal(true).optional(),
-  modelPurpose: recordedPurposeSchema,
+  modelPurpose: modelPurposeSchema,
   suggestion: z
     .strictObject({
       source: z.enum(["agent", "step"]),
@@ -161,7 +156,7 @@ export const compiledDefinitionSchema = z
   .strictObject({
     input: compiledInputSchema,
     mapOutput: z.literal(true).optional(),
-    requiredPurposes: z.array(recordedPurposeSchema),
+    requiredPurposes: z.array(modelPurposeSchema),
     entryAgent: compiledAgentSchema.optional(),
     result: contract.optional(),
     steps: children.steps.optional(),
@@ -183,7 +178,7 @@ export const compiledDefinitionSchema = z
         requiredPurposes[0] === entryAgent.modelPurpose
       );
     if (!steps) return !requiredPurposes.length;
-    const purposes = new Set<RecordedModelPurpose>();
+    const purposes = new Set<ModelPurpose>();
     for (const { node } of walkWorkflow(steps)) {
       if (node.kind === "agent") purposes.add(node.agent.modelPurpose);
     }

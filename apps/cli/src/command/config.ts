@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import type {
   EffectiveModels,
   KernelOperations,
+  ModelPurpose,
   ModelSelection,
   SettingsScope,
 } from "@intloom/kernel/protocol";
@@ -58,12 +59,11 @@ type Config = ScopeFlags & {
   effort?: string;
   change?: Pick<KernelOperations["setModel"]["input"], "purpose" | "model">;
 };
-type Purpose = KernelOperations["setModel"]["input"]["purpose"];
 const purposeArgument = {
   ...argument("PURPOSE", m.modelPurpose),
-  async parse(input: string): Promise<Purpose> {
-    const { purposeSchema } = await import("@intloom/loom-sdk/framework");
-    const purpose = purposeSchema.safeParse(input);
+  async parse(input: string): Promise<ModelPurpose> {
+    const { modelPurposeSchema } = await import("@intloom/loom-sdk/framework");
+    const purpose = modelPurposeSchema.safeParse(input);
     if (!purpose.success) throw new UsageError((t) => t.modelPurpose);
     return purpose.data;
   },
@@ -238,7 +238,7 @@ export const config = buildRouteMap({
       func(
         this: CommandContext,
         flags: ScopeFlags & { effort?: string },
-        purpose: Purpose,
+        purpose: ModelPurpose,
         type: string,
         instance: string,
         model: string,
@@ -262,7 +262,7 @@ export const config = buildRouteMap({
         flags: scopes,
         positional: { kind: "tuple", parameters: [purposeArgument] },
       },
-      func(this: CommandContext, flags: ScopeFlags, purpose: Purpose) {
+      func(this: CommandContext, flags: ScopeFlags, purpose: ModelPurpose) {
         return settings(this.process, {
           ...flags,
           change: { purpose, model: null },

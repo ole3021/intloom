@@ -3,10 +3,10 @@ export {
   agent,
   type AgentInput,
   type AgentDefinition,
+  type ModelPurpose,
   type SuggestedEffort,
   type ModelOptions,
 } from "./exec/agent.ts";
-export type { ModelPurpose } from "./loom/compiled.ts";
 export {
   ask,
   workflow,

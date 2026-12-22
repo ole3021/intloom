@@ -1,10 +1,13 @@
 import { isDeepStrictEqual } from "node:util";
-import { formatStepPath, walkWorkflow } from "@intloom/loom-sdk/framework";
+import {
+  formatStepPath,
+  modelPurposeSchema,
+  walkWorkflow,
+} from "@intloom/loom-sdk/framework";
 import type {
   ModelPurpose,
   ModelRef,
   ModelSelection,
-  RecordedModelPurpose,
   RunEffort,
   ProviderInfo,
   SettingsScope,
@@ -15,11 +18,11 @@ import { loadTarget, type ModelTarget } from "../navigation.ts";
 import { useRead } from "../read.ts";
 import { t } from "../ui/messages.ts";
 
-export const purposes: ModelPurpose[] = ["default", "reasoning", "coding"];
+export const purposes = modelPurposeSchema.options;
 
 export function purposeSteps(
   loaded: Loaded | undefined,
-  purpose: RecordedModelPurpose,
+  purpose: ModelPurpose,
 ) {
   if (loaded?.entries && !loaded.entryId)
     return loaded.entries.flatMap((entry) => {
@@ -29,9 +32,7 @@ export function purposeSteps(
           steps.push(`${entry.entryId}/${formatStepPath(path, "static")}`);
       }
       if (steps.length) return steps;
-      return entry.requiredPurposes.some((key) => key === purpose)
-        ? [entry.entryId]
-        : [];
+      return entry.requiredPurposes.includes(purpose) ? [entry.entryId] : [];
     });
   return (loaded?.effortPlan ?? []).flatMap((entry) =>
     entry.step && entry.modelPurpose === purpose ? [entry.step] : [],
@@ -148,7 +149,7 @@ export async function readSettings(
     editGlobal: editGlobal && local,
     effective,
     scope,
-    required: new Set(loaded?.requiredPurposes.map((key) => key)),
+    required: new Set(loaded?.requiredPurposes),
   };
 }
 export type SettingsData = Awaited<ReturnType<typeof readSettings>>;

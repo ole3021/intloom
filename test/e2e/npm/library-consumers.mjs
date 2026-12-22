@@ -151,8 +151,11 @@ try {
     import { openKernel } from "@intloom/kernel";
     import { startServer } from "@intloom/kernel/diagnostics";
     import { formatStepPath } from "@intloom/loom-sdk";
-    import { readDefinition } from "@intloom/loom-sdk/framework";
-    for (const run of [check, build]) {
+    import { modelSettingsSchema } from "@intloom/kernel/protocol";
+    import { modelPurposeSchema, readDefinition } from "@intloom/loom-sdk/framework";
+    assert.deepEqual(modelSettingsSchema.keyof().options, modelPurposeSchema.options);
+    assert.equal(modelSettingsSchema.safeParse({reasoning_high:{id:"old"}}).success,false);
+    for (const run of [check, inspect, build]) {
       assert.equal((await run("")).issues[0].code, "INVALID_PROJECT_DIR");
       assert.equal((await run("./example", {})).issues[0].code, "UNSUPPORTED_OPTIONS");
       const { issues } = await run("./duplicate");

@@ -41,7 +41,6 @@ export {
 } from "./settings.ts";
 export type {
   ModelPurpose,
-  RecordedModelPurpose,
   ModelSelection,
   ModelSettings,
   LoomSettings,

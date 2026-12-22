@@ -10,7 +10,7 @@ import {
 } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
-import { build, check } from "../src/index.ts";
+import { build, check, inspect } from "../src/index.ts";
 import { fixture } from "./fixtures/source.ts";
 
 async function failures(dir: string) {
@@ -27,7 +27,7 @@ test("invalid arguments cannot select or replace the current source directory", 
   const previous = process.cwd();
   process.chdir(root);
   try {
-    for (const run of [check, build]) {
+    for (const run of [check, inspect, build]) {
       // @ts-expect-error JavaScript callers may omit the required directory.
       const missing = await run();
       assert.ok("issues" in missing);

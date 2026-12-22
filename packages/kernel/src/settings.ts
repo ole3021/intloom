@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { requireProject } from "./installations/project.ts";
 import { readConfig, writeConfig } from "./persistence/config.ts";
 import type { ProviderStore } from "./providers/store.ts";
-import { purposeSchema } from "@intloom/loom-sdk/framework";
+import { modelPurposeSchema } from "@intloom/loom-sdk/framework";
 import {
   modelRefSchema,
   type ModelRef,
@@ -35,7 +35,6 @@ import {
   type SettingsScope,
   type ModelSettings,
   type ModelPurpose,
-  type RecordedModelPurpose,
   type EffectiveModels,
 } from "./protocol/settings.ts";
 export {
@@ -44,7 +43,6 @@ export {
   type LlmModel,
   type ModelSettings,
   type ModelPurpose,
-  type RecordedModelPurpose,
   type LoomSettings,
   type SettingsScope,
   type EffectiveModels,
@@ -68,16 +66,14 @@ export type ResolvedModel =
       ref: ModelRef;
       catalogStatus?: ProviderInfo["catalogStatus"];
     });
-export type ExecutionModels = Partial<
-  Record<RecordedModelPurpose, ResolvedModel>
->;
+export type ExecutionModels = Partial<Record<ModelPurpose, ResolvedModel>>;
 
 export async function resolveSettings(
   settings: ServerSettings,
   scope: SettingsScope,
   providers: ProviderStore,
   host: ModelSettings = {},
-  execute?: readonly RecordedModelPurpose[],
+  execute?: readonly ModelPurpose[],
   deferEffort = false,
   recorded?: EffectiveModels,
 ) {
@@ -104,13 +100,13 @@ export async function resolveSettings(
     [scope.scope, local],
     ["host", recorded ? {} : host],
   ] as const) {
-    for (const purpose of modelSettingsSchema.keyof().options) {
+    for (const purpose of modelPurposeSchema.options) {
       const model = layer[purpose];
       if (!model) continue;
       effectiveModels[purpose] = { model, source };
     }
   }
-  for (const purpose of execute ?? modelSettingsSchema.keyof().options) {
+  for (const purpose of execute ?? modelPurposeSchema.options) {
     const binding = effectiveModels[purpose];
     if (!binding || binding.issue) continue;
     try {
@@ -136,7 +132,7 @@ export async function resolveSettings(
   return { models, effectiveModels, workDir: local.workDir };
 }
 
-export function missingPurposesError(missingPurposes: RecordedModelPurpose[]) {
+export function missingPurposesError(missingPurposes: ModelPurpose[]) {
   return new LoomError(
     "validation",
     `Missing model configuration: ${missingPurposes.join(", ")}`,
@@ -241,7 +237,7 @@ export function serverSettings(
         : modelSettingsSchema.parse(next);
     if (scope.scope === "loom" && next.workDir !== undefined)
       value.workDir = await resolveWorkDirectory(next.workDir, dataDir);
-    for (const purpose of modelSettingsSchema.keyof().options) {
+    for (const purpose of modelPurposeSchema.options) {
       const m = value[purpose];
       if (
         m &&
@@ -261,7 +257,7 @@ export function serverSettings(
   return {
     async setModel(raw, requested, selection) {
       const target = settingsScopeSchema.parse(raw);
-      const purpose = purposeSchema.parse(requested);
+      const purpose = modelPurposeSchema.parse(requested);
       const model = modelRefSchema.nullable().parse(selection);
       const scope =
         target.scope === "project" ? await project(target.projectDir) : target;

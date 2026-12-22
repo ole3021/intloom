@@ -4,7 +4,7 @@ import type {
   ProjectResult,
 } from "../installations/project-contracts.ts";
 import type {
-  purposeSchema,
+  ModelPurpose,
   PackageIdentity,
 } from "@intloom/loom-sdk/framework";
 import type {
@@ -103,7 +103,7 @@ export interface KernelOperations {
   removeProvider: Call<z.input<typeof removeInput>, { status: "removed" }>;
   setModel: Call<
     SettingsScope & {
-      purpose: z.infer<typeof purposeSchema>;
+      purpose: ModelPurpose;
       model: ModelRef | null;
     },
     { status: "saved" }

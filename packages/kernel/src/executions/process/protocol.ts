@@ -8,7 +8,7 @@ import {
   definitionKindSchema,
   entryIdSchema,
   exportNameSchema,
-  agentPurposeSchema,
+  modelPurposeSchema,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 
@@ -84,7 +84,7 @@ export const beginCallSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("agent"),
     input: z.json(),
-    modelPurpose: agentPurposeSchema.optional(),
+    modelPurpose: modelPurposeSchema.optional(),
     json: z.boolean(),
     tools: z.boolean(),
   }),

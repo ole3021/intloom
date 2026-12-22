@@ -123,7 +123,7 @@ Describe completion, the business decision and delivery separately. For example:
 | Provider Connection | 模型连接 | One configured connection to a provider. Use “Connection” within model settings. `ProviderConfig` holds the saved settings. Kernel resolves them into an internal `ProviderConnection` at runtime. |
 | Model | 模型 | A specific model available through a connection. |
 | Model Reference | 模型引用 | A `ModelRef` identifies a connection by template `type` and connection ID `instance`, then selects a `model`. |
-| Model Purpose | 模型用途 | A role such as `default`, `reasoning` or `coding`. The same model can serve several purposes. |
+| Model Purpose | 模型用途 | `ModelPurpose` is `default`, `reasoning` or `coding`. An Agent selects one with `modelPurpose`. The same model can serve several purposes. |
 | Reasoning Effort | 推理强度 | `reasoningEffort` controls how much reasoning to request, independently of the purpose. |
 
 For example, in `intloom config model reasoning openai_api_key work gpt-5.4`, `reasoning` is the purpose, `openai_api_key` is the template type, `work` is the connection ID (`INSTANCE` in help) and `gpt-5.4` is the model ID. When you [preview an installed standalone Loom](../cli/commands/loom.md#preview), `requiredPurposes` lists the purposes the Loom needs and `missingPurposes` lists those without a usable model.

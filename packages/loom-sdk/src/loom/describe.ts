@@ -3,13 +3,13 @@ import {
   agentTools,
   type AgentDefinition,
   type ModelOptions,
+  type ModelPurpose,
 } from "../exec/agent.ts";
 import {
   type CompiledEntry,
   type CompiledAgent,
   type CompiledTool,
   type CompiledStep,
-  type RecordedModelPurpose,
   compiledToolSchema,
 } from "./compiled.ts";
 import { isLoomInputSchema, loomInputSchema } from "./input.ts";
@@ -104,7 +104,7 @@ export function describeDefinition(
   definition: CompiledEntry["definition"];
   tools?: NonNullable<CompiledEntry["tools"]>;
 } {
-  const models = new Set<RecordedModelPurpose>();
+  const purposes = new Set<ModelPurpose>();
   const tools: NonNullable<CompiledEntry["tools"]> = {};
   function describeTools(agent: AgentDefinition, step?: string) {
     const declared = agentTools(agent);
@@ -143,7 +143,7 @@ export function describeDefinition(
   ): CompiledAgent {
     describeTools(agent, step);
     const purpose = agent.modelPurpose ?? "default";
-    models.add(purpose);
+    purposes.add(purpose);
     const value =
       options?.reasoningEffort ?? agent.modelOptions?.reasoningEffort;
     return {
@@ -239,7 +239,7 @@ export function describeDefinition(
         }),
       },
       ...(entry.entry?.mapOutput && { mapOutput: true }),
-      requiredPurposes: [...models],
+      requiredPurposes: [...purposes],
       ...(entryAgent && { entryAgent }),
       ...(steps && { steps }),
       ...(flow && {

@@ -12,6 +12,7 @@ import {
   type KeyValueStorage,
   type JsonValue,
   type LoomInput,
+  type ModelPurpose,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import type { KernelData } from "../data.ts";
@@ -47,7 +48,6 @@ import { isWithin, resolveInputPaths } from "../paths.ts";
 
 import { invocationModel, type ExecutionPlan } from "./effort.ts";
 import type { EffortPlanEntry } from "../protocol/effort.ts";
-import type { RecordedModelPurpose } from "../protocol/settings.ts";
 import { createProviderAdapter } from "../providers/adapter.ts";
 import { createAgentAdapter } from "../executions/agent/model.ts";
 import { missingPurposesError, type ResolvedModel } from "../settings.ts";
@@ -96,7 +96,7 @@ export class RunLifecycle {
         adapter?: AgentAdapter;
         model?: ResolvedModel;
         effort?: EffortPlanEntry;
-        purpose?: RecordedModelPurpose;
+        purpose?: ModelPurpose;
       }
     | undefined;
   #callingTool = false;
@@ -225,7 +225,7 @@ export class RunLifecycle {
     )
       throw new Error("No matching execution position");
     let model: ResolvedModel | undefined;
-    let purpose: RecordedModelPurpose | undefined;
+    let purpose: ModelPurpose | undefined;
     let effort: EffortPlanEntry | undefined;
     let adapter: AgentAdapter | undefined;
     if (requested.kind === "agent") {

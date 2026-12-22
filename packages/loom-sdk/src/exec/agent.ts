@@ -16,8 +16,8 @@ export const agentCallSchema = z.strictObject({
 });
 
 export type AgentInput = string | z.infer<typeof agentCallSchema>;
-export const purposeSchema = z.enum(["default", "reasoning", "coding"]);
-export const agentPurposeSchema = purposeSchema;
+export const modelPurposeSchema = z.enum(["default", "reasoning", "coding"]);
+export type ModelPurpose = z.infer<typeof modelPurposeSchema>;
 export const suggestedEffortSchema = z.enum(["low", "medium", "high"]);
 export type SuggestedEffort = z.infer<typeof suggestedEffortSchema>;
 export const modelOptionsSchema = z.strictObject({
@@ -34,7 +34,7 @@ type AgentInstructions = (
 export interface AgentDefinition<Result = unknown> {
   readonly kind: "agent";
   readonly instructions: string | AgentInstructions;
-  readonly modelPurpose?: z.infer<typeof agentPurposeSchema>;
+  readonly modelPurpose?: ModelPurpose;
   readonly modelOptions?: ModelOptions;
   readonly resultRetries?: z.infer<typeof retries>;
   readonly tools?: readonly ToolDefinition[];
@@ -53,7 +53,7 @@ export const agentDefinitionSchema = z
         "Expected instructions text or a function",
       ),
     ]),
-    modelPurpose: agentPurposeSchema.optional(),
+    modelPurpose: modelPurposeSchema.optional(),
     modelOptions: modelOptionsSchema.optional(),
     resultRetries: retries.optional(),
     ask: z.boolean().optional(),

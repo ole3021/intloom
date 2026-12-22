@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { z } from "zod";
 import {
-  purposeSchema,
+  modelPurposeSchema,
   artifactIdentity,
   artifactSchema,
   compiledLoomSchema,
@@ -218,8 +218,12 @@ test("an Agent selects a purpose independently of the provider and effort", () =
       { main: { kind: "agent", instructions: "Review", ...extra } },
       "main",
     );
-  assert.deepEqual(purposeSchema.options, ["default", "reasoning", "coding"]);
-  for (const modelPurpose of ["default", "reasoning", "coding"]) {
+  assert.deepEqual(modelPurposeSchema.options, [
+    "default",
+    "reasoning",
+    "coding",
+  ]);
+  for (const modelPurpose of modelPurposeSchema.options) {
     const selected = read({ modelPurpose });
     assert.equal(selected.ok, true);
     assert.deepEqual(describeDefinition(selected).definition.requiredPurposes, [
@@ -228,7 +232,8 @@ test("an Agent selects a purpose independently of the provider and effort", () =
   }
   for (const extra of [
     { modelPurpose: "high" },
-    { modelPurpose: "reasoning_high", thinking: "low" },
+    { modelPurpose: "reasoning_high" },
+    { thinking: "low" },
     { modelPurpose: "default", model: "my-model" },
     { modelOptions: { reasoningEffort: "none" } },
     { modelOptions: { reasoningEffort: null } },

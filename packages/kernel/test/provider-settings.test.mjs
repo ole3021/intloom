@@ -261,7 +261,7 @@ for (const purpose of ["reasoning", "coding"]) {
     });
     await call("setModel", {
       ...globalScope,
-      purpose: purpose === "coding" ? "coding" : "reasoning",
+      purpose,
       model: strong,
     });
     const preview = await kernel.resolveLoom({ directory });

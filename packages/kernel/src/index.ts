@@ -35,7 +35,6 @@ export type { KernelOptions } from "./runtime.ts";
 export type {
   LlmModel,
   ModelPurpose,
-  RecordedModelPurpose,
   ModelSettings,
   LoomSettings,
 } from "./settings.ts";

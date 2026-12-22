@@ -9,14 +9,11 @@ import {
   packageIdentitySchema,
   type LoomPermission,
   type LoomUsage,
+  type ModelPurpose,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import type { LoomErrorData } from "../errors.ts";
-import type {
-  EffectiveModels,
-  RecordedModelPurpose,
-  WorkDirectoryChoice,
-} from "../settings.ts";
+import type { EffectiveModels, WorkDirectoryChoice } from "../settings.ts";
 
 const bindingFields = {
   buildId: z
@@ -172,7 +169,7 @@ export interface LoomEntryPreview {
   readonly description?: string;
   readonly entryKind: DefinitionKind;
   readonly input: LoomInputDescription;
-  readonly requiredPurposes: readonly RecordedModelPurpose[];
+  readonly requiredPurposes: readonly ModelPurpose[];
   readonly steps?: CompiledEntry["definition"]["steps"];
   readonly result?: CompiledEntry["definition"]["result"];
   readonly output: CompiledEntry["output"];
@@ -190,8 +187,8 @@ interface LoomPreview {
   readonly requireWorkDir: boolean;
   readonly permissions: readonly LoomPermission[];
   readonly input?: LoomInputDescription;
-  readonly requiredPurposes: readonly RecordedModelPurpose[];
-  readonly missingPurposes: readonly RecordedModelPurpose[];
+  readonly requiredPurposes: readonly ModelPurpose[];
+  readonly missingPurposes: readonly ModelPurpose[];
   readonly effortPlan?: EffortPlanEntry[];
   readonly effectiveModels: EffectiveModels;
   readonly workDir: WorkDirectoryChoice;
