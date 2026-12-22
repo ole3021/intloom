@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
-import { readCandidate } from "./npm-candidate.mjs";
+import { publisherPaths, readCandidate } from "./npm-candidate.mjs";
 import { waitForReleases } from "./wait-for-releases.mjs";
 import {
   lookupRegistry,
@@ -90,14 +90,9 @@ export function checkProvenance(pkg, sha, attestations) {
   );
   const definition = statement.predicate.buildDefinition;
   const workflow = definition.externalParameters.workflow;
-  const filename = {
-    libraries: "release.yml",
-    looms: "loom-release.yml",
-    cli: "cli-release.yml",
-  }[pkg.group];
   assert.equal(workflow.repository, "https://github.com/ole3021/intloom");
   assert.equal(workflow.ref, "refs/heads/main");
-  assert.equal(workflow.path, `.github/workflows/${filename}`);
+  assert.equal(workflow.path, publisherPaths[pkg.group]);
   assert.ok(
     definition.resolvedDependencies.some((d) => d.digest.gitCommit === sha),
     "Provenance commit mismatch",

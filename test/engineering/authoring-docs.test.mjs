@@ -28,13 +28,14 @@ test("the Loom authoring skill follows Agent Skills metadata and references the 
   }
 });
 
-test("authoring entry points and references have resolvable public documentation links", () => {
+test("authoring references and maintainer guides have resolvable public documentation links", () => {
   const files = [
     new URL("README.md", authoring),
     skillFile,
     ...referenceFiles.map((file) => new URL(`references/${file}`, authoring)),
     ...[
       "README.md",
+      "apps/app/README.md",
       "docs/README.md",
       "docs/maintainers/development.md",
       "examples/README.md",
@@ -42,6 +43,7 @@ test("authoring entry points and references have resolvable public documentation
       "packages/loom-sdk/README.md",
       "packages/compiler/README.md",
       "packages/kernel/README.md",
+      "releases/README.md",
     ].map((file) => new URL(`../../${file}`, import.meta.url)),
   ];
   for (const file of files) {

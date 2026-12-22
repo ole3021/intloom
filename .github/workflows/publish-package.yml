@@ -1,4 +1,4 @@
-name: Publish one npm package
+name: Shared · Publish npm package
 on:
   workflow_call:
     inputs:
@@ -67,6 +67,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
+        # Recovery can check out an older candidate whose script still expects the npm argument.
         run: |
           node .github/scripts/publish-github-release.mjs npm "$PACKAGE@$VERSION" "$VERSION" "$SHA" "$RUNNER_TEMP/candidate"
           echo "Verified [$PACKAGE@$VERSION](https://www.npmjs.com/package/$PACKAGE/v/$VERSION) · [GitHub Release]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$PACKAGE@$VERSION) · $SHA" >> "$GITHUB_STEP_SUMMARY"

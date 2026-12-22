@@ -3,6 +3,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { inspectPackage, packageSources } from "../../scripts/npm-packages.mjs";
 
+export const publisherPaths = {
+  libraries: ".github/workflows/release.yml",
+  looms: ".github/workflows/loom-release.yml",
+  cli: ".github/workflows/cli-release.yml",
+};
+
 export function readCandidate(directory, commit) {
   const { packages, commit: recorded } = JSON.parse(
     readFileSync(join(directory, "candidate.json"), "utf8"),
