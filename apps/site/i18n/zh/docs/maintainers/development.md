@@ -2,7 +2,7 @@
 
 使用 Node 26.13.0 和 Bun 1.4.4。Bun 管理依赖并执行工作区脚本。库和 CLI 构建会生成供 Node 使用的 ESM JavaScript 和类型声明。
 
-请阅读 [Loom 实现状态](/zh/docs/loom-authoring/references/status)，了解当前支持的 Code、Agent 和扁平 Workflow 执行路径。核心检查通过不代表整个工作区验证通过。
+请阅读 [Loom 实现状态](/zh/docs/loom-authoring/references/status)，了解当前支持的 Code、Agent 和Workflow 执行路径。核心检查通过不代表整个工作区验证通过。
 
 ## 命令 {#commands}
 
@@ -54,7 +54,6 @@ bun run verify
 ```sh
 intloom-dev --help
 intloom-dev --version
-intloom-dev dev check examples/hello-loom
 intloom-dev dev build examples/hello-loom
 intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 ```
@@ -71,7 +70,7 @@ Studio 目前是尚未接入 Kernel 的外壳。首页、Loom 目录和文档均
 
 ## 测试范围 {#test-scope}
 
-SDK 测试覆盖 Code、Agent 和扁平 Workflow 契约、共用的定义读取逻辑以及有类型的用户答案。Compiler 测试覆盖只声明 schema 的根入口、独立加载定义、元数据、资源、诊断以及失败时保留已有产物。
+SDK 测试覆盖 Code、Agent 和Workflow 契约、共用的定义读取逻辑以及有类型的用户答案。Compiler 测试覆盖只声明 schema 的根入口、独立加载定义、元数据、资源、诊断以及失败时保留已有产物。
 
 示例的单元测试与源码放在一起。构建工作区依赖后，使用 `bun run --cwd examples/hello-loom test`、`bun run --cwd examples/meeting-notes test` 或 `bun run --cwd examples/trip-planner test` 运行。测试包括昵称与问候规则、天气请求取消、会议输入与 Markdown、行程的不同形式及包内的出行节奏指南。Trip Planner Simple 没有单独的业务转换逻辑。安装后的测试会检查它的输入和文本响应。
 
@@ -83,9 +82,9 @@ SDK 测试覆盖 Code、Agent 和扁平 Workflow 契约、共用的定义读取�
 
 隔离的本机回环 npm 注册表用于验证按包名安装、指定确切版本时保留默认值、拒绝损坏的安装，以及已安装 CLI 显示的模型和工作目录来源。编写检查还会初始化一个 Code Loom，将构建产物打包，并在源码树之外使用类型声明和可执行入口。文件查找检查会确认已移动和重定向的交付物仍保留在结果记录中，并确认不能通过指向工作目录外部的符号链接定位文件。伪终端测试覆盖命令提示以及单条命令和交互工作台之间的交接。
 
-`test/e2e/npm/fixtures/toolbox.mjs` 提供格式 `3` 的项目 Loom。归档检查覆盖具名导入和声明、`file:` 绑定、整包模型检查、独立输入、共享存储、单个文件交付和相同版本重新构建后的续跑。`wait` 的测试包括超时、中断、问题及已完成或失败的 Run。
+`test/e2e/npm/fixtures/toolbox.mjs` 提供格式 `4` 的项目 Loom。归档检查覆盖具名导入和声明、`file:` 绑定、整包模型检查、独立输入、共享存储、单个文件交付和相同版本重新构建后的续跑。`wait` 的测试包括超时、中断、问题及已完成或失败的 Run。
 
-`test/e2e/npm/fixtures/command/upgrade.mjs` 通过 npm 安装已发布的 `@intloom/cli@0.6.1`，分别在旧服务空闲、等待任务结束和明确终止任务后切换，重启再检查历史和共享数据。还用 `@intloom/cli@0.7.1` 启动一个等待回答的 Workflow，删除源码后升级，核对固定构建、已提交的步骤和共享 Store。`store.mjs` 用格式 `2` 的构建验证独立提问、暂停、保存答案、恢复环境、迁移阻塞和放弃续跑。升级与恢复测试运行期间请完整保留 Kernel 数据目录。
+`test/e2e/npm/fixtures/command/upgrade.mjs` 用已发布的 0.7.1 CLI 和候选版验证隔离：0.8 拒绝旧服务与数据库，原 Workflow 可使用原 Store 完成，新数据目录可独立启动。
 
 数据消费测试会对同一个数据目录启动和停止归档中的服务端两次。项目 Loom 在第一次 Run 时向两个存储作用域写入键，第二次 Run 时再读取。消费方重新打开后会检查原有的 Run、EXE 和 History，并确认已移除的宿主方法不再存在。第三方依赖来自 npm。测试夹具不会发布包，也不会更改用户的全局 npm 安装前缀。
 

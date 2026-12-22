@@ -8,6 +8,11 @@ export const entryIdSchema = exportNameSchema.refine(
   "Use a named export identifier other than 'default' or '__proto__'",
 );
 export const singleEntryId = "main";
+export const supportedLoomProtocols = ["0.8"] as const;
+export const loomProtocolSchema = z.enum(supportedLoomProtocols, {
+  error: ({ input }) =>
+    `${input === undefined ? "Missing loomProtocol" : `Unsupported Loom protocol '${String(input)}'`}. Supported: ${supportedLoomProtocols.join(", ")}. Upgrade the Loom or IntLoom.`,
+});
 export const loomPermissionSchema = z.enum(["input.read", "storage.create"]);
 export type LoomPermission = z.infer<typeof loomPermissionSchema>;
 export const loomUsageSchema = z.enum(["standalone", "project"]);
@@ -35,7 +40,7 @@ const entryDeclaration = z.strictObject({
 
 export const loomManifestSchema = z
   .strictObject({
-    schemaVersion: z.enum(["0.6", "0.7"]),
+    loomProtocol: loomProtocolSchema,
     name: z.string().trim().min(1),
     description: z.string().optional(),
     entry: moduleReferenceSchema.optional(),
@@ -57,37 +62,22 @@ export const loomManifestSchema = z
     output: outputsSchema.default({}),
     resources: z.array(relativePathSchema).default([]),
   })
-  .superRefine(
-    ({ entry, entries, schemaVersion, output, fromEntryInput }, context) => {
-      if ((entry === undefined) === (entries === undefined))
-        context.addIssue({
-          code: "custom",
-          path: ["entry"],
-          message: "Declare exactly one of entry or entries",
-        });
-      if (!entries) return;
-      if (schemaVersion !== "0.7")
-        context.addIssue({
-          code: "custom",
-          path: ["entries"],
-          message: "Named entries require schemaVersion 0.7",
-        });
-      if (fromEntryInput || Object.keys(output).length)
-        context.addIssue({
-          code: "custom",
-          path: [fromEntryInput ? "fromEntryInput" : "output"],
-          message:
-            "Declare input adapters and outputs on the corresponding entry",
-        });
-    },
-  )
-  .refine(
-    ({ schemaVersion, migrations }) => !migrations || schemaVersion === "0.7",
-    {
-      path: ["migrations"],
-      message: "Shared Store migrations require schemaVersion 0.7",
-    },
-  );
+  .superRefine(({ entry, entries, output, fromEntryInput }, context) => {
+    if ((entry === undefined) === (entries === undefined))
+      context.addIssue({
+        code: "custom",
+        path: ["entry"],
+        message: "Declare exactly one of entry or entries",
+      });
+    if (!entries) return;
+    if (fromEntryInput || Object.keys(output).length)
+      context.addIssue({
+        code: "custom",
+        path: [fromEntryInput ? "fromEntryInput" : "output"],
+        message:
+          "Declare input adapters and outputs on the corresponding entry",
+      });
+  });
 
 export type LoomManifest = z.infer<typeof loomManifestSchema>;
 export type LoomManifestSource = z.input<typeof loomManifestSchema>;

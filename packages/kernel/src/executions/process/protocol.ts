@@ -4,11 +4,10 @@ import {
   acceptedAnswerSchema,
   askSubmissionSchema,
   compiledToolsSchema,
-  artifactSchema,
+  compiledDefinitionSchema,
   definitionKindSchema,
   entryIdSchema,
   exportNameSchema,
-  thinkingSchema,
   agentPurposeSchema,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
@@ -48,7 +47,7 @@ const references = {
 export const bindingSchema = z.strictObject({
   mode: z.literal("run"),
   entryId: entryIdSchema,
-  definition: artifactSchema.shape.definition,
+  definition: compiledDefinitionSchema,
   ...references,
   runId: z.uuid(),
   startedAt: z.iso.datetime(),
@@ -56,6 +55,8 @@ export const bindingSchema = z.strictObject({
   tempDir: absolutePathSchema,
   input: z.json(),
   workflow: workflowProgressSchema.optional(),
+  collected: z.json().array().optional(),
+  completedStep: z.strictObject({ value: z.json().optional() }).optional(),
   stepAnswer: acceptedAnswerSchema.optional(),
   validation: z
     .strictObject({
@@ -84,7 +85,6 @@ export const beginCallSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("agent"),
     input: z.json(),
-    thinking: thinkingSchema.optional(),
     modelPurpose: agentPurposeSchema.optional(),
     json: z.boolean(),
     tools: z.boolean(),
@@ -103,14 +103,12 @@ const operationSchema = z.enum([
   "step.commit",
   "agent.generate",
   "agent.tool",
-  "storage.save",
   "done",
   "answer",
   "answer.confirm",
   "stop",
   "question.update",
   "question.previous",
-  "fs.save",
   "fs.read",
   "fs.write",
   "fs.mkdir",

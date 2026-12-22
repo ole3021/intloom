@@ -3,7 +3,8 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   compiledLoomSchema,
-  compiledEntries,
+  loomProtocolSchema,
+  supportedLoomProtocols,
   artifactIdentity,
   decodeUtf8,
   packageIdentitySchema,
@@ -13,7 +14,6 @@ import {
 import { z } from "zod";
 import { isWithin } from "../paths.ts";
 import { LoomError } from "../errors.ts";
-import { canonicalPurpose } from "../protocol/settings.ts";
 
 const metadataSchema = packageIdentitySchema.strip().extend({
   type: z.literal("module"),
@@ -40,11 +40,25 @@ export async function readCompiledLoom(
   const metadata = metadataSchema.parse(
     packageMetadata ?? (await readPackageMetadata(directory)),
   );
-  const manifest = compiledLoomSchema.parse(
-    JSON.parse(
-      decodeUtf8(await readFile(await packageFile(directory, metadata.loom))),
-    ),
+  const raw: unknown = JSON.parse(
+    decodeUtf8(await readFile(await packageFile(directory, metadata.loom))),
   );
+  const protocol = z
+    .object({ loomProtocol: loomProtocolSchema })
+    .safeParse(raw);
+  if (!protocol.success)
+    throw new LoomError(
+      "load",
+      protocol.error.issues[0]?.message ?? "Invalid Loom protocol",
+      {
+        details: {
+          reason: "unsupported-loom-protocol",
+          supported: [...supportedLoomProtocols],
+        },
+        info: "Install a compatible Loom or upgrade IntLoom.",
+      },
+    );
+  const manifest = compiledLoomSchema.parse(raw);
   if (
     join(metadata.loom) !== "loom.json" ||
     createHash("sha256").update(artifactIdentity(manifest)).digest("hex") !==
@@ -69,7 +83,7 @@ export async function readCompiledLoom(
     return { ...reference, module };
   }
   const entries = [];
-  for (const [entryId, item] of Object.entries(compiledEntries(manifest))) {
+  for (const [entryId, item] of Object.entries(manifest.entries)) {
     const { entry, inputSchema, fromEntryInput, ...metadata } = item;
     entries.push({
       entryId,
@@ -108,13 +122,9 @@ export async function readCompiledLoom(
     migrations,
     entries,
     requiredModels: [
-      ...new Map(
-        entries.flatMap(({ definition }) =>
-          definition.requiredModels.map(
-            (purpose) => [canonicalPurpose(purpose), purpose] as const,
-          ),
-        ),
-      ).values(),
+      ...new Set(
+        entries.flatMap(({ definition }) => definition.requiredModels),
+      ),
     ],
     skills,
   };

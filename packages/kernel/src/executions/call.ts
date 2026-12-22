@@ -7,7 +7,7 @@ import {
   type ReadIssue,
   type LoomSchema,
   loomInputSchema,
-  describeBoundDefinition,
+  describeDefinition,
   readDefinition,
   readEntryTransform,
   readSchema,
@@ -97,10 +97,9 @@ async function loadDefinition(
 
 export async function prepareCall(binding: RunProcessBinding) {
   const loaded = await loadDefinition(binding);
-  const actual = describeBoundDefinition(
+  const actual = describeDefinition(
     loaded.entry,
     binding.inputSchema ? loaded.inputSchema : undefined,
-    binding.definition,
   );
   if (
     !isDeepStrictEqual(binding.definition, actual.definition) ||
@@ -282,6 +281,7 @@ export async function execCode(
         ),
       );
     } catch (cause) {
+      await execution.drainWrites();
       throw cause instanceof LoomError && cause.type !== "cancelled"
         ? cause
         : new LoomError("execution", "Code execution failed", {
@@ -289,6 +289,7 @@ export async function execCode(
             details: { stage: "fn" },
           });
     }
+    await execution.drain();
     signal.throwIfAborted();
     let value =
       raw === undefined
@@ -306,7 +307,6 @@ export async function execCode(
           ? undefined
           : await validateBoundaryData(peer, parsedOutput, "output");
     }
-    await execution.drain();
     return value;
   });
 }

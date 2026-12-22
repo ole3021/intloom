@@ -16,8 +16,8 @@ intloom loom list --project ./my-project --json
 ```sh
 intloom loom install @intloom/hello-loom
 intloom loom versions @intloom/hello-loom --json
-intloom loom install @intloom/hello-loom@0.6.1
-intloom loom use @intloom/hello-loom@0.6.1
+intloom loom install @intloom/hello-loom@0.8.0
+intloom loom use @intloom/hello-loom@0.8.0
 ```
 
 `loom install NAME[@VERSION]` 通过 npm 获取包，禁用安装脚本，将验证后的副本保存在数据目录的 `packages/` 下。首次明确安装时设置默认版本，之后安装其他版本会保留原默认值。加 `--from-global` 可复制已有的 npm 全局安装及依赖，沿用原设置和共享数据，保留全局文件。

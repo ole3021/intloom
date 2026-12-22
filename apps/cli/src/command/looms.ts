@@ -80,14 +80,8 @@ export async function requirements(
     lines.push(
       `Store  ${m.storeStatus[info.store.status]}  ${info.store.applied.join(" → ") || m.none}`,
     );
-  if (info.requiredModels.length) {
-    const { selectPurpose } = await import("@intloom/kernel/protocol");
-    const purposes = info.requiredModels.map((name) => {
-      const selected = selectPurpose(name, info.effectiveModels);
-      return name === selected ? name : `${name} → ${selected}`;
-    });
-    lines.push(`${m.requiredModels}  ${purposes.join(m.listSep)}`);
-  }
+  if (info.requiredModels.length)
+    lines.push(`${m.requiredModels}  ${info.requiredModels.join(m.listSep)}`);
   if (info.missingModels.length)
     lines.push(`${m.missingModels}  ${info.missingModels.join(m.listSep)}`);
   if (info.effortPlan?.length) {

@@ -1,4 +1,4 @@
-schemaVersion: "0.6"
+loomProtocol: "0.8"
 name: Trip Planner Simple
 description: Get two short activity suggestions for one day at a destination.
 entry: ./main.ts

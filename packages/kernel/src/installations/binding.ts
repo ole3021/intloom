@@ -12,7 +12,7 @@ export async function resolveLocal(directory: string) {
   const bound = await readCompiledLoom(root);
   const loom: LocalLoomBinding = {
     ...bound.manifest.package,
-    schemaVersion: bound.manifest.schemaVersion,
+    loomProtocol: bound.manifest.loomProtocol,
     source: "local-build",
     directory: root,
   };

@@ -98,7 +98,6 @@ export const interactive = {
     reasoning: "Reasoning",
     coding: "Coding",
   },
-  legacyModel: "Legacy setting in use",
   modelSource: {
     global: "Global",
     project: "Project",
@@ -437,8 +436,6 @@ export const interactive = {
   phase: "Phase",
   exe: "Execution",
   storage: "File",
-  authorization: "Authorization",
-  "authorization-answer": "Authorization reply",
   "model-warning": "Model warning",
   "shared-work-dir": "Shared directory",
   process: "Process",

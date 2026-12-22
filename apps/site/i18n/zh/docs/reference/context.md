@@ -22,7 +22,7 @@ Kernel 将 `CodeContext` 作为 `fn` 的第二个参数，将 `AgentContext` 传
 | --- | --- |
 | `exeId` | 本次调用的编号，重试时会新建。工具共用对应 Agent 的编号 |
 | `kernel` | `KernelInfo`，包含框架版本 `version` |
-| `loom` | `LoomInfo`，包含实际软件包的 `name`、`version` 和声明格式 `schemaVersion` |
+| `loom` | `LoomInfo`，包含实际软件包的 `name`、`version` 和声明格式 `loomProtocol` |
 | `runtime` | `ExecutionRuntimeInfo`，包含字符串字段 `locale`、`timeZone`、`platform`、`arch`、`nodeVersion` |
 | `signal` | 用于响应取消的 `AbortSignal` |
 | `fs`、`process` | [文件操作](/zh/docs/reference/fs)和[受管理的命令](/zh/docs/reference/process) |
@@ -35,3 +35,7 @@ Kernel 将 `CodeContext` 作为 `fn` 的第二个参数，将 `AgentContext` 传
 `AgentContext` 在 `ExecutionInfo` 基础上增加最终的 `prompt: string`。指令在 EXE 开始前确定，所以这个回调没有 `exeId`，也没有 Code 工具接口。需要让模型按需发起操作时，请声明 [Code 工具](/zh/docs/reference/tools)。
 
 入口适配器、Step 转换和 Zod 回调各自接收约定的参数，都不会收到这里的 Context。目录和日期的选择见[用 Context 访问运行环境](/zh/docs/develop/context)。
+
+暂停、等待回答、可恢复失败及等待处理的中断都会保留 `tempDir`。正常完成、取消、无法恢复的失败或显式 `abandon` 后会清理临时目录。需长期保留的文件应写入工作目录。
+
+Code 和 Workflow 入口收到的标准文件和目录输入是真实绝对路径。Kernel 保留外部文件引用。执行和续跑期间请保持原件可用。自定义 JSON 中的字符串仍由业务解释。

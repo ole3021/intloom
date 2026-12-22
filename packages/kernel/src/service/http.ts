@@ -5,7 +5,10 @@ import {
   type ServerResponse,
 } from "node:http";
 import { z } from "zod";
-import { decodeUtf8 } from "@intloom/loom-sdk/framework";
+import {
+  decodeUtf8,
+  supportedLoomProtocols,
+} from "@intloom/loom-sdk/framework";
 import { LoomError, toErrorData } from "../errors.ts";
 import { busyError, isSqliteBusy } from "../persistence/busy.ts";
 import { RunStateGapError } from "../protocol/event.ts";
@@ -104,6 +107,7 @@ export async function listenKernel(
     controlVersion: kernelControlVersion,
     ...(kernel.upgrade && { upgrade: kernel.upgrade }),
     protocolVersion: kernelProtocolVersion,
+    supportedLoomProtocols: [...supportedLoomProtocols],
     supportsLoomUpgrade: true,
     ...(kernel.globalModulesDir && {
       globalModulesDir: kernel.globalModulesDir,

@@ -1,9 +1,9 @@
 # loom.yaml: Loom Declaration {#manifest}
 
-The source package's root `loom.yaml` selects the public entry and declares usage, working directory requirements, and resources. New packages use `0.7`. Meeting Notes illustrates the supported `0.6` declaration:
+Declare the protocol, entry, usage, working directory and resources in the package root. Meeting Notes uses:
 
 ```yaml
-schemaVersion: "0.6"
+loomProtocol: "0.8"
 name: Meeting Notes
 description: Turn meeting text into reviewed Markdown minutes and a short summary.
 entry: ./main.ts
@@ -16,9 +16,9 @@ permissions:
 
 | Name | Type, default, and purpose |
 | --- | --- |
-| `schemaVersion` | String `"0.7"` or `"0.6"`. Keep the quotes |
+| `loomProtocol` | Required string `"0.8"`; keep the quotes |
 | `name` | Nonblank display name, trimmed |
-| `entry` or `entries` | Exactly one. A module reference for one entry, or a nonempty map of named operations in `"0.7"` |
+| `entry` or `entries` | Exactly one. A module reference for one entry, or a nonempty map of named operations in `"0.8"` |
 | `description?` | User-facing description |
 | `fromEntryInput?` | Input adapter reference for a bare component. With `entry()`, declare it in code |
 | `agent?` | Optional main Agent reference. Conversational execution remains unavailable |
@@ -27,14 +27,14 @@ permissions:
 | `permissions?` | Array of `input.read` and `storage.create`, default `[]` in source |
 | `output?` | Static output declarations for Code, default `{}`. See [file delivery](files.md#declared) |
 | `resources?` | Array of relative file or directory paths, default `[]` |
-| `migrations?` | In `"0.7"`, map complete package versions to [shared Store migration modules](../loom-authoring/references/package.md#shared-store-migrations). Append changes in SemVer order |
+| `migrations?` | In `"0.8"`, map complete package versions to [shared Store migration modules](../loom-authoring/references/package.md#shared-store-migrations). Append changes in SemVer order |
 
 Omit YAML `input`, `inputSchema`, and legacy `execution.scope`. Declare public input in the [entry module](entry.md).
 
 ## Named Entries {#entries}
 
 ```yaml
-schemaVersion: "0.7"
+loomProtocol: "0.8"
 name: Notes
 usage: project
 entries:

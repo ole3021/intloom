@@ -50,7 +50,7 @@ export async function fixture(
       type: "module",
       private: true,
       dependencies: { "@intloom/loom-sdk": sdkVersion },
-      scripts: { build: "intloom build" },
+      scripts: { build: "intloom dev build" },
       publishConfig: { access: "public" },
       keywords: ["fixture"],
     }),
@@ -69,7 +69,7 @@ export async function fixture(
         : "./src/main.ts";
   await writeFile(
     join(root, "loom.yaml"),
-    `schemaVersion: "0.6"\nname: Fixture\nentry: ${entry}\n${kind === "agent" ? `agent: ${entry}\nresources: [./assets/report-template.md]\n` : ""}`,
+    `loomProtocol: "0.8"\nname: Fixture\nentry: ${entry}\n${kind === "agent" ? `agent: ${entry}\nresources: [./assets/report-template.md]\n` : ""}`,
   );
   if (kind === "agent") {
     await mkdir(join(root, "skills/research/references"), { recursive: true });

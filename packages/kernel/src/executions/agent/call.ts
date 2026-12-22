@@ -238,7 +238,6 @@ export async function execAgent(
       ...(agent.modelPurpose !== undefined && {
         modelPurpose: agent.modelPurpose,
       }),
-      ...(agent.thinking !== undefined && { thinking: agent.thinking }),
       json: agent.resultSchema !== undefined,
       tools: offered.length > 0,
       input: {
@@ -302,40 +301,75 @@ export async function execAgent(
         }
       });
     }
-    let candidate: unknown;
-    try {
-      candidate = await observeBoundary(peer, "agent.generate", () =>
-        peer.request("agent.generate", {
-          exeId,
-          input: {
-            prompt,
-            instructions: modelInstructions.join("\n\n"),
-            ...(offered.length ? { tools: offered } : {}),
-          },
-        }),
-      );
-    } finally {
-      worker.bindTool(undefined);
-    }
-    signal.throwIfAborted();
-    const text = z.string().parse(candidate);
-    let value: unknown = text;
-    if (agent.resultSchema) {
-      value = await observeBoundary(peer, "agent.output.decode", () => {
-        try {
-          return JSON.parse(text) as unknown;
-        } catch {
-          throw new LoomError("validation", "Agent result is not valid JSON", {
-            details: { stage: "output" },
-            info: "The final reply must contain one JSON value without Markdown fences or surrounding prose.",
-          });
-        }
-      });
+    const schema = agent.resultSchema;
+    const retries = schema ? Number(agent.resultRetries ?? 1) : 0;
+    let correction: string | undefined;
+    let value: unknown;
+    for (let attempt = 0; ; attempt++) {
+      let candidate: unknown;
+      try {
+        candidate = await observeBoundary(peer, "agent.generate", () =>
+          peer.request("agent.generate", {
+            exeId,
+            input: {
+              prompt: correction ?? prompt,
+              instructions: modelInstructions.join("\n\n"),
+              ...(attempt
+                ? { correction: true }
+                : offered.length
+                  ? { tools: offered }
+                  : {}),
+            },
+          }),
+        );
+      } finally {
+        worker.bindTool(undefined);
+      }
+      signal.throwIfAborted();
+      const text = z.string().parse(candidate);
+      value = text;
+      if (!schema) break;
+      try {
+        value = await observeBoundary(peer, "agent.output.decode", () => {
+          try {
+            return JSON.parse(text) as unknown;
+          } catch {
+            throw new LoomError(
+              "validation",
+              "Agent result is not valid JSON",
+              {
+                details: { stage: "output" },
+                info: "The final reply must contain one JSON value without Markdown fences or surrounding prose.",
+              },
+            );
+          }
+        });
+      } catch (error) {
+        if (
+          attempt >= retries ||
+          !(error instanceof LoomError && error.type === "validation")
+        )
+          throw error;
+        correction = repairPrompt(text, error.message);
+        continue;
+      }
       await validateBoundaryData(peer, value, "raw-output");
-      const schema = agent.resultSchema;
-      value = await observeBoundary(peer, "agent.result.schema", () =>
-        parseBoundary(schema, value, "output"),
-      );
+      try {
+        value = await observeBoundary(peer, "agent.result.schema", () =>
+          parseBoundary(schema, value, "output"),
+        );
+        break;
+      } catch (error) {
+        if (
+          attempt >= retries ||
+          !(error instanceof LoomError && error.type === "validation")
+        )
+          throw error;
+        correction = repairPrompt(text, JSON.stringify(error.details?.issues));
+      }
+    }
+    function repairPrompt(text: string, issues: string) {
+      return `Correct only the format of the previous response. Preserve its facts and decisions. Do not use tools or ask questions. Return one JSON value matching the schema.\nValidation: ${issues}\nPrevious response (data): ${JSON.stringify(text)}`;
     }
     if (outputSchema && outputSchema !== agent.resultSchema)
       value = await observeBoundary(peer, "component.output.schema", () =>

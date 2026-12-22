@@ -1,13 +1,15 @@
 import { planEffort, type ExecutionPlan } from "./effort.ts";
 import type { RunEffort } from "../protocol/effort.ts";
-import { canonicalPurpose } from "../protocol/settings.ts";
+
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { LoomError } from "../errors.ts";
 import { resolveWorkDirectory, loomDataKey, runDirectory } from "../paths.ts";
 import { snapshotJsonValue } from "../persistence/json.ts";
 import { bindSelected, resolveLocal } from "../installations/binding.ts";
-import { checkProjectPaths } from "../installations/project.ts";
+import { checkProjectPaths, requireProject } from "../installations/project.ts";
+import { writeConfig } from "../persistence/config.ts";
+import { projectConfigFile } from "../paths.ts";
 import {
   loadLoomSchema,
   localSelectionSchema,
@@ -33,7 +35,7 @@ import {
 import type { openDataResources } from "../data.ts";
 import {
   startRunSchema,
-  waitingQuestion,
+  resumeReason,
   type RunRecord,
   type StartRunInput,
   type RuntimeOwner,
@@ -72,12 +74,14 @@ export function createAdmissions({
   }) {
   async function settingsFor(
     loom: RunRecord["loom"],
-    { requiredModels }: BoundLoom,
+    bound: BoundLoom,
     selected: BoundEntry | undefined,
     effort?: RunEffort,
     execute = false,
     recorded?: RunRecord["executionSettings"],
   ) {
+    const requiredModels =
+      selected?.definition.requiredModels ?? bound.requiredModels;
     const resolved = await resolveSettings(
       settings,
       scopeForLoom(loom),
@@ -98,7 +102,7 @@ export function createAdmissions({
           )
         : [],
       missingModels: requiredModels.filter(
-        (purpose) => resolved.models[canonicalPurpose(purpose)] === undefined,
+        (purpose) => resolved.models[purpose] === undefined,
       ),
     };
   }
@@ -136,33 +140,31 @@ export function createAdmissions({
     requestedWorkDir?: string,
     effort?: RunEffort,
   ) {
-    const { requiredModels } = bound;
     const selected =
       entryId !== undefined || bound.entries.length === 1 || effort
         ? selectEntry(bound, entryId)
         : undefined;
-    const named = "entries" in bound.manifest;
     const metadata = {
-      ...(named && {
-        entries: bound.entries.map(
-          ({ entryId, name, description, references, definition, output }) => ({
-            entryId,
-            ...(name && { name }),
-            ...(description !== undefined && { description }),
-            entryKind: references.entry.kind,
-            input: definition.input,
-            requiredModels: definition.requiredModels,
-            ...(definition.steps && { steps: definition.steps }),
-            output,
-          }),
-        ),
-      }),
+      entries: bound.entries.map(
+        ({ entryId, name, description, references, definition, output }) => ({
+          entryId,
+          ...(name && { name }),
+          ...(description !== undefined && { description }),
+          entryKind: references.entry.kind,
+          input: definition.input,
+          requiredModels: definition.requiredModels,
+          ...(definition.steps && { steps: definition.steps }),
+          ...(definition.loop && { loop: definition.loop }),
+          output,
+        }),
+      ),
       ...(selected && {
         entryId: selected.entryId,
         entryKind: selected.references.entry.kind,
         input: selected.definition.input,
       }),
-      requiredModels,
+      requiredModels:
+        selected?.definition.requiredModels ?? bound.requiredModels,
     };
     const pinned = await builds.pin(loom, bound);
     const { name, description, requireWorkDir, permissions } = bound.manifest;
@@ -190,7 +192,7 @@ export function createAdmissions({
       await settingsFor(loom, bound, selected, effort);
     const paths =
       "projectDir" in loom && loom.projectDir && fileOperations
-        ? await checkProjectPaths(data.dataDir, loom.projectDir, bound.manifest)
+        ? await checkProjectPaths(loom.projectDir, bound.manifest)
         : undefined;
     const choice = await workDirectoryFor(
       loom,
@@ -225,6 +227,7 @@ export function createAdmissions({
     const { definition } = selected;
     if (
       nextStep !== undefined &&
+      nextStep !== definition.loop?.name &&
       !definition.steps?.some((step) => step.name === nextStep)
     )
       throw new LoomError(
@@ -300,11 +303,7 @@ export function createAdmissions({
     const entry = selectEntry(bound, request.data.entryId);
     const entryKind = entry.references.entry.kind;
     if (projectDir) {
-      const paths = await checkProjectPaths(
-        data.dataDir,
-        projectDir,
-        bound.manifest,
-      );
+      const paths = await checkProjectPaths(projectDir, bound.manifest);
       if (paths.existingPaths.length)
         throw new LoomError(
           "validation",
@@ -317,7 +316,9 @@ export function createAdmissions({
             info: `Review with intloom project add ${loom.name} --project "${projectDir}" before running.`,
           },
         );
-      paths.accept();
+      const project = requireProject(projectDir);
+      if (paths.accept(project))
+        writeConfig(projectConfigFile(projectDir), project);
       await generations.inspect(loom, bound, "initialize");
     }
     const settings = await settingsForExecution(
@@ -472,15 +473,10 @@ export function createAdmissions({
     reasoningEffort?: RunEffort | null | undefined;
   }) {
     ensureOpen();
-    const run = runs.require(runId);
-    const waiting = run.phase === "running" && waitingQuestion(run)?.answer;
+    const run = runs.require(runId, "state");
+    const reason = resumeReason(run);
     if (
-      run.entryKind !== "workflow" ||
-      run.resumeAbandonedAt ||
-      (run.phase !== "paused" && !run.workflow?.next) ||
-      (run.phase === "finished"
-        ? run.result?.execution.status !== "failed"
-        : run.phase !== "paused" && !waiting && !run.interruption) ||
+      !reason ||
       (run.interruption && runs.cancellationReason(run) !== undefined)
     )
       throw new LoomError(
@@ -497,7 +493,9 @@ export function createAdmissions({
       selectEntry(bound, run.entryId),
       effort ?? undefined,
       false,
-      run.phase === "paused" || waiting ? run.executionSettings : undefined,
+      reason === "pause" || reason === "answer"
+        ? run.executionSettings
+        : undefined,
     );
     return {
       ...(effort && { reasoningEffort: effort }),

@@ -107,3 +107,5 @@ intloom run --package @example/project-loom --project ./my-project --input-file 
 The project root is the working directory. You can't override it with `--work-dir`. The project must be outside Kernel's data directory. `config model ... --project DIR` changes shared selections, so check the scope first. See [config](../cli/commands/config.md#scope).
 
 `loom info` shows known `write`, `mkdir` and `remove` paths. The compiler can identify literal relative paths, simple constants and stable directory prefixes in direct `context.fs` calls. Dynamic inputs, indirect calls and external tools may be invisible. Treat this as a review aid. On a clone or move to a different real path, review existing paths again and let the Loom rebuild its internal state from project files.
+
+`intloom.json` keeps reviewed file operations in `approvedFileOperations` by package. Review changes to these paths and `file:` sources before trusting a project. Removing a binding clears its approvals. Rebuilding local Kernel data leaves project files and configuration intact. Keep durable business data in the project so a fresh Run can reconstruct auxiliary indexes.

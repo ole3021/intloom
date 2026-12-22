@@ -8,7 +8,7 @@
 intloom dev build --json
 ```
 
-From the parent directory, use `intloom dev build ./my-greeting`. A build repeats the preparation and verification used by [check](check.md), including loading top-level module code. There's no need to emit JavaScript in advance.
+`intloom dev build` checks declarations, TypeScript, dependencies, components and resources before replacing `dist/`. Failed preparation leaves previous output in place. From the parent directory, run `intloom dev build ./my-greeting`. Only build trusted source: inspection imports modules with local privileges.
 
 ## Inspect the Output {#output}
 

@@ -16,7 +16,6 @@ const commands = [
   "project list",
   "project status",
   "dev init",
-  "dev check",
   "dev build",
   "loom list",
   "loom info",
@@ -74,7 +73,7 @@ test("routing and contextual help cover all commands in the active locale", asyn
     output += chunk;
     return true;
   });
-  for (const command of [...commands, "check", "build"]) {
+  for (const command of commands) {
     const args = command.split(" ");
     output = "";
     assert.equal(await runCommand(["help", ...args]), 0);

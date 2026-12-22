@@ -7,6 +7,8 @@ import { withRunFile, type RunFile, type RunOutcome } from "./outcome.ts";
 import type { RunStatus } from "./status.ts";
 
 export interface ExeState {
+  readonly metrics?: NonNullable<AgentFacts["metrics"]>;
+  readonly toolCalls?: number;
   readonly exeId: string;
   readonly kind: "code" | "agent";
   readonly createdAt: string;
@@ -16,6 +18,12 @@ export interface ExeState {
 }
 
 export interface RunStateFields {
+  readonly resumeReason?: "failure" | "pause" | "answer" | "interruption";
+  readonly timing?: {
+    readonly executionMs: number;
+    readonly waitingMs: number;
+    readonly pausedMs: number;
+  };
   readonly resumeAbandonedAt?: string;
   readonly phase: RunPhase;
   readonly pause?: PauseReason;
@@ -35,6 +43,8 @@ export interface RunStateFields {
   /** Includes closed questions. `questions` remains the pending/deferred list. */
   readonly recordedQuestions?: readonly Question[];
   readonly workflow?: {
+    readonly loop?: import("../runs/contracts.ts").LoopPosition;
+    readonly label?: string;
     readonly waitingFor?: string;
     readonly previous?: string | undefined;
     readonly current?: string | undefined;
@@ -56,6 +66,7 @@ export interface RunState extends RunStateFields {
   readonly createdAt: string;
   readonly exes: readonly ExeState[];
   readonly agentExes: number;
+  readonly metrics?: NonNullable<AgentFacts["metrics"]> & { toolCalls: number };
   readonly usage: Partial<
     Record<
       keyof NonNullable<AgentFacts["usage"]>,
@@ -82,6 +93,8 @@ export interface RunStateChange {
   readonly removed: readonly (
     | "workflow"
     | "elapsedMs"
+    | "timing"
+    | "resumeReason"
     | "conclusion"
     | "outputStatus"
     | "interruption"
@@ -120,9 +133,27 @@ export class RunStateGapError extends Error {
 export function summarizeExes(exes: readonly ExeState[]) {
   const usage: RunState["usage"] = {};
   let agentExes = 0;
+  const metrics = {
+    generations: 0,
+    corrections: 0,
+    requests: 0,
+    toolCalls: 0,
+    modelMs: 0,
+    incomplete: false,
+  };
   for (const exe of exes) {
     if (exe.kind !== "agent") continue;
     agentExes++;
+    metrics.toolCalls += exe.toolCalls ?? 0;
+    for (const key of [
+      "generations",
+      "corrections",
+      "requests",
+      "modelMs",
+    ] as const)
+      metrics[key] += exe.metrics?.[key] ?? 0;
+    metrics.incomplete ||=
+      exe.metrics?.incomplete ?? exe.usage?.totalTokens === undefined;
     for (const field of [
       "inputTokens",
       "outputTokens",
@@ -138,7 +169,12 @@ export function summarizeExes(exes: readonly ExeState[]) {
       };
     }
   }
-  return { exes, agentExes, usage };
+  return {
+    exes,
+    agentExes,
+    usage,
+    ...(exes.some((e) => e.metrics || e.toolCalls) && { metrics }),
+  };
 }
 
 export function mergeRunStateUpdate(

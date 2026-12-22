@@ -1,7 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { isDeepStrictEqual } from "node:util";
-import { satisfies } from "semver";
-import { z } from "zod";
 import { LoomError } from "../errors.ts";
 import { snapshotJsonValue } from "../persistence/json.ts";
 import { preventDowngrade } from "../persistence/release.ts";
@@ -13,7 +10,6 @@ import {
   upgradeResultSchema,
   type KernelRelease,
   type KernelUpgradePlan,
-  type AffectedRun,
 } from "../protocol/control.ts";
 import type { KernelEndpoint } from "../protocol/service.ts";
 import { kernelBuild } from "../service/release.ts";
@@ -21,12 +17,6 @@ import { post } from "./http.ts";
 
 function prefix(info: KernelEndpoint) {
   if (info.controlVersion === kernelControlVersion) return controlPrefix;
-  if (
-    info.controlVersion === undefined &&
-    info.protocolVersion === "0.13" &&
-    satisfies(info.kernelVersion, "0.6.x")
-  )
-    return "/v0.13/";
   throw new LoomError(
     "validation",
     `Kernel ${info.kernelVersion} does not support lifecycle control ${kernelControlVersion}`,
@@ -50,43 +40,10 @@ export async function requestKernelStop(
   );
 }
 
-const legacyPage = z.object({
-  entries: z.array(
-    z.object({
-      runId: z.uuid(),
-      loom: z.object({ name: z.string().min(1) }),
-      entryKind: z.enum(["code", "agent", "workflow"]),
-    }),
-  ),
-  nextCursor: z.string().min(1).optional(),
-});
-
 export async function kernelImpact(info: KernelEndpoint, signal?: AbortSignal) {
-  const route = prefix(info);
-  if (route === controlPrefix)
-    return impactSchema.parse(await post(info, `${route}impact`, "{}", signal));
-  // These are the only two 0.13 calls the upgrade bridge needs: runs and stop.
-  const runs: AffectedRun[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = legacyPage.parse(
-      await post(
-        info,
-        `${route}runs`,
-        JSON.stringify({ active: true, cursor }),
-        signal,
-      ),
-    );
-    for (const { runId, loom, entryKind } of page.entries)
-      runs.push({
-        runId,
-        name: loom.name,
-        kind: entryKind,
-        action: "terminate",
-      });
-    cursor = page.nextCursor;
-  } while (cursor);
-  return { runs, busy: false };
+  return impactSchema.parse(
+    await post(info, `${prefix(info)}impact`, "{}", signal),
+  );
 }
 
 export function needsUpgrade(info: KernelEndpoint, build = kernelBuild()) {
@@ -106,7 +63,6 @@ export async function planKernelUpgrade(
     instanceId: info.instanceId,
     fromVersion: info.kernelVersion,
     toVersion: build.kernelVersion,
-    legacy: info.controlVersion === undefined,
     ...(await kernelImpact(info, signal)),
   };
 }
@@ -117,9 +73,7 @@ export class KernelUpgradeRequiredError extends LoomError {
       "execution",
       plan.busy
         ? "Kernel has operations in progress. Retry after they finish."
-        : plan.legacy
-          ? "Wait for active Runs to finish or explicitly confirm terminating them before upgrading this Kernel."
-          : "Review the active Runs before upgrading the Kernel. Retrying an uncommitted Step may repeat file, Store, model and external operations.",
+        : "Review the active Runs before upgrading the Kernel. Retrying an uncommitted Step may repeat file, Store, model and external operations.",
       {
         details: {
           reason: "kernel-upgrade-required",
@@ -135,23 +89,6 @@ export async function handoff(
   target: KernelRelease,
   plan: KernelUpgradePlan,
 ) {
-  if (plan.legacy) {
-    const current = await kernelImpact(info);
-    if (
-      current.runs.some(
-        (item) => !plan.runs.some((run) => isDeepStrictEqual(run, item)),
-      )
-    )
-      throw new KernelUpgradeRequiredError({ ...plan, ...current });
-    const stopped = await requestKernelStop(info, current.runs.length > 0);
-    if (stopped.status !== "stopped")
-      throw new KernelUpgradeRequiredError({
-        ...plan,
-        ...(await kernelImpact(info)),
-        busy: true,
-      });
-    return;
-  }
   const upgradeId = randomUUID();
   const result = upgradeResultSchema.parse(
     await post(

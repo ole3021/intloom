@@ -1,6 +1,6 @@
 # Intloom CLI {#intloom-cli}
 
-在 macOS 或 Linux 上使用 Node.js **26.4.0 或更高版本**。在终端运行 `intloom` 可打开工作台，也可以在脚本中逐条调用命令。两种模式共用本地 Kernel、数据目录和 Run ID。当前 CLI 支持 Loom 声明格式 `0.6` 和 `0.7`、本地业务协议 `0.16` 和控制协议 `1`。选择包版本前，请先查看[实现状态](/zh/docs/loom-authoring/references/status)。
+在 macOS 或 Linux 上使用 Node.js **26.4.0 或更高版本**。运行 `intloom` 打开工作台，脚本中可直接使用命令。
 
 **只使用可信的 Loom 及其依赖。** 检查和构建都会加载作者代码。运行中的 Loom 可以用当前账户的权限访问文件和执行命令。权限摘要说明预期用途，Kernel 不提供安全沙箱，也不会逐项请求批准。
 
@@ -84,13 +84,13 @@ npm 来源在本地和全局都缺包时，`add` 通过 `npm install -g --ignore
 
 ## 检查与构建 {#check-and-build}
 
-使用已安装的 CLI 创建一个独立的 Code Loom。
+`intloom dev init [DIR]` 创建最小 Code 入口。运行前请替换 `main.ts` 中的占位逻辑；占位入口可以构建，执行时会提示尚未实现。创建项目 Loom 时加 `--project`。
 
 ```sh
 intloom dev init ./my-greeting --name @example/my-greeting
 cd my-greeting
 npm install
-intloom dev check
+# Implement main.ts before running.
 intloom dev build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
@@ -98,16 +98,15 @@ intloom run ./dist --input '{"prompt":"Ada"}'
 `dev init [DIR]` 默认使用当前目录。加 `--project` 创建项目 Loom。新包默认为私有包，包名取自 `--name` 或目录名。已有的兼容 `package.json` 提供包名，且须已声明适用的 SDK 依赖。CLI 会保留 README 等已有文件。包配置不兼容或已存在 `loom.yaml`、`loom.json`、`main.ts` 时会停止初始化。该命令不会安装依赖或启动 Kernel。使用 `--json` 时，成功结果包含 `projectDir` 和 `result.name`。要测试打包后的构建产物，请参阅[独立验证包](/zh/docs/loom-authoring/references/authoring#5-verify-what-will-be-delivered)。
 
 ```sh
-intloom dev check ./my-loom
 intloom dev build ./my-loom
-intloom dev check ./my-loom --json
+intloom run --source ./my-loom --wait --json
 ```
 
-默认使用当前工作目录。相对路径从执行命令的位置解析。路径含空格时要加引号。请在目录前加 `--` 来处理以 `-` 开头的目录名，例如 `intloom dev check --json -- '-my-loom'`。
+默认使用当前工作目录。相对路径从执行命令的位置解析。路径含空格时要加引号。请在目录前加 `--` 来处理以 `-` 开头的目录名，例如 `intloom dev build --json -- '-my-loom'`。
 
-检查不会改动 `dist/`。构建成功后，该目录的内容会替换为一个可安装的 npm 包。有关检查行为和产物布局，请参阅 [Compiler 契约](/zh/packages/compiler/README)。如果 CLI 是项目本地依赖，请使用包内脚本，例如 `bun run typecheck` 和 `bun run build`。要直接运行 `intloom` 命令，可执行文件必须在 `PATH` 中。
+`intloom dev build` 检查声明、TypeScript、依赖、组件和资源，成功后替换 `dist/`。准备失败时保留原有构建。
 
-模板使用包根目录的 `main.ts`，无须提供编译选项或 `tsconfig.json`。使用 `--json` 可查看 `result.passed`、`result.built`、`result.outputDir` 和按顺序排列的 `result.issues`。成功时如有清理警告，`result.warnings` 会列出详情，退出码仍为 0。旧产物恢复失败时，`OUTPUT_RESTORE_FAILED` 会指出备份位置。失败后请勿运行遗留的旧产物。
+`intloom run --source DIR --wait` 先构建源码，再等待完成或需要处理的情况。构建失败即停止提交，即使已有 `dist/`。`usage: project` 需要加 `--project ROOT`，并事先用 `project add` 绑定同一份 `dist/`。运行不会初始化项目或更改绑定。`--wait` 与 `wait RUN_ID` 使用相同的原因和退出码。`intloom runs --project ROOT` 按真实项目目录筛选。
 
 ## 运行 Loom {#run-a-loom}
 
@@ -133,7 +132,7 @@ intloom run @intloom/hello-loom --input '{"nickname":"Ada"}'
 ```sh
 intloom loom install @intloom/hello-loom
 intloom loom versions @intloom/hello-loom
-intloom loom use @intloom/hello-loom@0.6.1
+intloom loom use @intloom/hello-loom@0.8.0
 intloom loom upgrade @intloom/hello-loom --json
 ```
 
@@ -174,7 +173,7 @@ intloom run --package @example/project-loom --project ./my-project --input-file 
 
 对于 Code 和 Workflow 入口，Kernel 会单独检查并记录 `--attach-file PATH` 和 `--attach-dir PATH` 指定的路径。SDK 的执行上下文不提供附件列表。要把路径传给 Loom，请用 `--file` 填写 `files`，用 `--folder` 填写 `folders`，或按要求填写 Loom 自己定义的输入字段。Agent 入口不接受附件。
 
-Kernel 在受理 Run 前会检查所有入口和条件分支所需的模型用途，即使选中的入口只执行 Code。缺少配置时会一起列出，不生成 Run ID。仅包含 Code 的 Loom 无需模型。
+Kernel 在受理和续跑前检查选中入口的全部模型用途，包括条件分支和循环内的步骤。纯 Code 入口无需配置模型。缺少的用途会一次列出。
 
 如果独立 Loom 保存的工作目录已移动，可用 `--work-dir DIR` 为本次 Run 指定新目录。要修复保存的路径，先用 `config show --loom TARGET --json` 读取设置，修改 `result` 对象里的 `workDir`，再将该对象完整写入文件，交给 `config set --loom TARGET --input-file FILE`。未指定新目录时，保存的目录不可用会阻止 Run 启动。
 
@@ -269,7 +268,6 @@ Kernel 会检查每一个可能执行的 Agent 位置，包括条件分支。推
 
 临时选择不会改写设置。Agent 运行期间修改设置不会改变本次执行。`resume RUN_ID` 沿用原临时选择并检查模型访问权限。暂停的 Workflow 保留原模型引用。可用 `--clear-effort` 清除全部临时选择，或用新的强度选项整体替换。已提交步骤保持原记录。用 `history RUN_ID --json` 查看新增的 `agent-receipt` 中的 `effort`。请求档位无法直接反映实际算力消耗和成本。
 
-旧设置、旧构建和历史回执保留原有的用途名称。旧构建请求 `reasoning_low`、`reasoning_medium` 或 `reasoning_high` 时，先使用对应的已保存配置，也兼容原来的 `thinkingLow`、`thinkingMedium` 和 `thinkingHigh` 写法。该项未配置时，可使用 `reasoning`。三个旧用途仍然独立，系统不会从后缀推断强度。`config model` 和 `config inherit` 只接受新用途名称。
 
 `config show` 读取已保存的全局设置。可用 `--project DIR` 或 `--loom TARGET` 选择要查看或修改的作用域。全局设置在数据目录中的 `settings.json`，项目设置在项目中的 `intloom.json`，独立 Loom 设置在数据目录中的 `looms/<key>/settings.json`。三个文件都在 `models` 下保存模型选择。有关设置继承和工作目录的规则，请参阅 [Kernel 设置](/zh/packages/kernel/README#settings-and-directories)。
 
@@ -334,16 +332,16 @@ intloom receipt "$request_id" --json
 
 工作台复用当前连接刷新状态，断开后会重新发现服务。每条新命令都会检查本地服务端点。如果端点不可用，客户端会检查该目录的调度记录。遇到繁忙的查询时可按 Ctrl-C 中断。如果查询超时，`--json` 会报告 `error.details.stage` 为 `discovery`、`error.details.sqliteCode` 为 `SQLITE_BUSY`，并提供 `waitedMs` 和 `attempts`。其他 SQLite 繁忙错误会在详情中标明是 `startup`、`operation` 还是 `store`。重试前请检查 `kernel status` 和对应的 Run。回执丢失时，CLI 不会自动重新发送提交请求。
 
-使用 `intloom kernel upgrade --plan` 检查切换到当前 CLI 所带 Kernel 的影响。服务空闲时可自动切换。若仍有活动任务，使用 `intloom kernel upgrade --wait` 等待，或者核对计划后用 `intloom kernel upgrade --confirm` 确认。`0.6.x` 的服务无法暂停，此时确认会取消全部活动任务。
+切换到 0.8 前，请用原版 CLI 完成旧任务、停止服务并备份整个数据目录。为 0.8 指定新的 `--data-dir DIR`，重新配置所需模型。保留旧目录，以便用对应版本访问原有数据。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
 
 服务支持暂停时，确认后将终止独立的 Code 和 Agent 任务，暂停符合条件的 Workflow。只有本次升级暂停的 Workflow 才会尝试自动续跑。查看 `result.upgrade` 确认是否有任务仍在暂停。旧客户端无法自动降级新版 Kernel。如需备份，请先停服再复制整个数据目录。
 
 ## JSON、帮助和退出码 {#json-help-and-exit-codes}
 
-对于有效的 `dev check` 或 `dev build` 操作，`--json` 会向标准输出写入一个对象。
+运行 `dev build --json` 后检查 `result.built` 和 `result.issues`。以下为构建失败的回执示意：
 
 ```json
-{"command":"dev check","projectDir":"/absolute/my-loom","result":{"passed":true}}
+{"command":"dev build","projectDir":"/absolute/my-loom","result":{"built":false,"issues":[{"message":"Missing loom.yaml"}]}}
 ```
 
 检查或构建失败时，`result` 包含按顺序排列的 Compiler 问题列表。问题中 `file` 的相对路径以 `projectDir` 为基准。命令意外失败时，返回值中会用 `error: { "code": "CLI_ERROR", "message": "..." }` 替代 `result`。
@@ -360,7 +358,7 @@ intloom receipt "$request_id" --json
 | `3` | `result` 尚未就绪，或 `wait` 因问题、暂停、中断或超时返回 |
 | `130` / `143` | CLI 被 SIGINT / SIGTERM 中断 |
 
-使用 `intloom --help`、`intloom help run`、`intloom dev check --help` 或 `intloom --version`。帮助和版本命令不会加载 Compiler 或 Kernel。
+使用 `intloom --help`、`intloom help run`、`intloom dev build --help` 或 `intloom --version`。帮助和版本命令不会加载 Compiler 或 Kernel。
 
 ## 开发与维护 {#development-and-maintenance}
 
@@ -369,7 +367,6 @@ intloom receipt "$request_id" --json
 ```sh
 bun run build:dev
 intloom-dev --help
-intloom-dev dev check examples/hello-loom
 intloom-dev dev build examples/hello-loom
 intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 ```

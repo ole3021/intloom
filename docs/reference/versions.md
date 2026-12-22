@@ -1,32 +1,25 @@
 # Version Compatibility and Limits {#versions}
 
-Intloom `0.7.2` reads builds from both supported declaration formats. The existing example Looms use `0.6`. New Looms use `0.7` for named entries, Workflow questions, Agent questions and shared Store migrations. A Loom's npm version is independent of its declaration format.
+Intloom 0.8 checks `loomProtocol` against `supportedLoomProtocols: ["0.8"]` before loading code, migrating a Store or running a Loom. Package versions, the artifact format, service protocol, database schema and project configuration have independent versions.
 
 ## Environment and Format Requirements {#matrix}
 
 | Component | Requirement |
 | --- | --- |
 | CLI environment | macOS or Linux, Node.js 26.4.0 or later |
-| `loom.yaml` and compiled `schemaVersion` | `"0.6"` or `"0.7"` |
-| `loom.json` → `artifact.formatVersion` | `1` for `"0.6"`, `2` for `"0.7"` with `entry`, `3` for `"0.7"` with `entries` |
+| `loom.yaml` / `loom.json` → `loomProtocol` | `"0.8"` |
+| `loom.json` → `artifact.formatVersion` | `4` |
 | Project `intloom.json` | `"0.6"` |
-| CLI–Kernel operations / lifecycle control | `0.16` / `1` |
-| System SQLite schema | `15` |
+| CLI–Kernel operations / lifecycle control | `0.17` / `1` |
+| SQLite | `16` |
 | `@intloom/hello-loom` | No model required |
 | `@intloom/meeting-notes` | Configure `default` and `reasoning` |
 
-## Updating to 0.7.2 {#update}
+## Updating to 0.8.0 {#update}
 
-- Update the CLI and inspect `intloom kernel upgrade --plan` before replacing a running `0.7.1` Kernel. The new business protocol carries entry selection and local project sources. Existing single-entry packages still work. Use `main` to find their Runs, including older records without an entry ID.
-- For a package with several operations, update the SDK and build tools together. Specify `--entry ID` in scripts. Use `intloom wait RUN_ID --json` to wait for completion or a request for attention.
-- To try a project build, use `intloom project add ./dist --project DIR`. The project records a `file:` source. Review that path before sharing the configuration.
+For 0.8, finish older Runs with the original CLI, stop that service and back up its entire data directory. Use a new `--data-dir DIR` for 0.8 and configure the required models again. Keep the old directory for access through the matching version. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.
 
-When upgrading from an earlier release, also check these changes introduced in `0.7.1`:
-
-- Use `intloom dev init DIR` to scaffold a Loom. `intloom init` now [enables projects](intloom-json.md#init) in existing directories.
-- Review every [file write](fs.md). `fs.write` now refuses existing targets by default, including calls from older builds. Set `overwrite: true` where replacement is intended. Replace `fs.save` with `fs.write` and `deliver: true` in new source. Older packaged calls to `fs.save` still require an existing parent directory.
-- Use a matching Kernel for builds containing `fileOperations`. Older builds may have no path preview.
-- Project Looms now share one Store per real root and package name. The former global-installation-specific project Store stays on disk and is not merged. Finish pending Runs before upgrading and retain project files and backups.
+Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact format `4`. A single `entry` becomes `entries.main`. For each operation, `entries[ID]` contains the entry reference, `definition`, `output`, optional adapters and tools. The static definition includes labels, routes, the optional loop descriptor and required model purposes. Executable callbacks stay in the modules.
 
 ## Diagnose a Mismatch {#diagnose}
 
@@ -41,10 +34,10 @@ To update an installed standalone Loom, use [loom upgrade](../cli/commands/loom.
 
 In a source project, check `npm ls @intloom/loom-sdk` and the declarations in `loom.yaml`. Compiler doesn't implicitly upgrade older declarations. Review the [current fields](loom-yaml.md) and [entry contracts](entry.md) before rebuilding. Changing the version string alone can't migrate old components.
 
-Use `intloom kernel upgrade --plan` to [check the service before upgrading](../guide/install.md#update). A `0.6.x` service on protocol `0.13` can finish or terminate its active tasks. It cannot pause them. For older artifacts lacking Agent position metadata, rebuild to enable Step effort overrides. Existing Runs keep their pinned builds.
+Rebuild older Looms with the current SDK and Compiler. Review file delivery, model purposes and control targets before running them.
 
 ## Implemented Scope {#scope}
 
-Each Run uses one public Code, Agent or flat Workflow entry. Steps run sequentially. The CLI supports same-package Code tools, selected Skills, questions, file delivery and eligible Workflow continuation. Project packages require explicit [project configuration](intloom-json.md). The Trip Planner projects are private development examples.
+Each Run uses one public Code, Agent or Workflow entry. Steps run sequentially. The CLI supports same-package Code tools, selected Skills, questions, file delivery and eligible Workflow continuation. Project packages require explicit [project configuration](intloom-json.md). The Trip Planner projects are private development examples.
 
 Nested Workflows, cross-Loom invocation, conversational execution, Studio Run integration, a CLI publish command, and manual clearing of one Loom's data are unavailable in this version. Local execution has no security sandbox or per-operation permission prompt. See [implementation status](../loom-authoring/references/status.md) and [local security](../guide/security.md).

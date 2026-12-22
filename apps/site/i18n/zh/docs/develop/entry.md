@@ -56,7 +56,7 @@ export const check = entry({
 });
 ```
 
-在 `loom.yaml` 中保留 `schemaVersion: "0.7"`，把 `entry: ./main.ts` 换成：
+在 `loom.yaml` 中保留 `loomProtocol: "0.8"`，把 `entry: ./main.ts` 换成：
 
 ```yaml
 entries:
@@ -67,7 +67,6 @@ entries:
 ```
 
 ```sh
-intloom dev check
 intloom dev build
 intloom loom info ./dist
 intloom run ./dist --entry check --field nickname=Ada --json

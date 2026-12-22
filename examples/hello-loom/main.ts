@@ -35,7 +35,7 @@ const welcome = code({
       weather,
       versions: {
         loom: loom.version,
-        declaration: loom.schemaVersion,
+        declaration: loom.loomProtocol,
       },
     });
   },

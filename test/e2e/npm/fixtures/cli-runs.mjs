@@ -103,6 +103,7 @@ export async function verifyCliRuns({
     if (status === 0)
       assert.deepEqual(Object.keys(output).sort(), [
         "command",
+        "entryId",
         "requestId",
         "runId",
       ]);
@@ -230,7 +231,7 @@ export async function verifyCliRuns({
     ),
   );
   const build = (project) => {
-    const result = spawnSync(cli, ["build", project], {
+    const result = spawnSync(cli, ["dev", "build", project], {
       cwd: tools,
       env,
       encoding: "utf8",
@@ -253,19 +254,19 @@ export async function verifyCliRuns({
   );
   writeFileSync(
     join(thinking, "loom.yaml"),
-    'schemaVersion: "0.6"\nname: Thinking model selection\nentry: ./main.ts\n',
+    'loomProtocol: "0.8"\nname: Thinking model selection\nentry: ./main.ts\n',
   );
   writeFileSync(
     join(thinking, "main.ts"),
     `import {agent} from "@intloom/loom-sdk";
     const rule = "Reply briefly";
-    export default agent({ thinking: "high", tools: [], instructions({prompt}) {
+    export default agent({ modelPurpose: "reasoning", tools: [], instructions({prompt}) {
       if (this !== undefined) throw new Error("Unexpected instructions receiver");
       return rule + ": " + prompt;
     }});`,
   );
   build(thinking);
-  configure({ thinkingHigh: { id: "openai/gpt-4o" } });
+  configure({ reasoning: { id: "openai/gpt-4o" } });
   const thinkingRun = invocation(
     "thinking-agent",
     [
@@ -303,7 +304,7 @@ export async function verifyCliRuns({
   );
   writeFileSync(
     join(controls, "loom.yaml"),
-    'schemaVersion: "0.6"\nname: CLI controls\nentry: ./src/main.ts\n',
+    'loomProtocol: "0.8"\nname: CLI controls\nentry: ./src/main.ts\n',
   );
   const commandScript =
     'require("node:fs").writeFileSync("command.pid.tmp",String(process.pid));require("node:fs").renameSync("command.pid.tmp","command.pid");setInterval(()=>{},1000);';

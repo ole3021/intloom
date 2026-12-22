@@ -7,7 +7,6 @@ import {
   type CompiledLoom,
   loomIdSchema,
   packageIdentitySchema,
-  type LoomArtifact,
   type LoomPermission,
   type LoomUsage,
 } from "@intloom/loom-sdk/framework";
@@ -29,7 +28,7 @@ const bindingFields = {
     .regex(/^[0-9a-f]{64}$/)
     .optional(),
   directory: absolutePathSchema,
-  schemaVersion: unsealedLoomSchema.shape.schemaVersion,
+  loomProtocol: unsealedLoomSchema.shape.loomProtocol,
 };
 
 export const localLoomBindingSchema = packageIdentitySchema.extend({
@@ -66,7 +65,7 @@ export const recordedPackageSchema = z.strictObject({
   version: z.string().min(1),
 });
 const recordedBinding = recordedPackageSchema.extend({
-  schemaVersion: z.string().min(1),
+  loomProtocol: z.string().min(1),
   directory: absolutePathSchema,
   installationId: z.string().min(1).optional(),
   buildId: z.string().min(1).optional(),
@@ -161,7 +160,7 @@ export type LoomListEntry = { readonly packageName: string } & (
 );
 
 export type LoomInputDescription = Readonly<
-  LoomArtifact["definition"]["input"]
+  CompiledEntry["definition"]["input"]
 >;
 
 export interface LoomEntryPreview {
@@ -172,6 +171,7 @@ export interface LoomEntryPreview {
   readonly input: LoomInputDescription;
   readonly requiredModels: readonly RecordedModelPurpose[];
   readonly steps?: CompiledEntry["definition"]["steps"];
+  readonly loop?: CompiledEntry["definition"]["loop"];
   readonly output: CompiledEntry["output"];
 }
 

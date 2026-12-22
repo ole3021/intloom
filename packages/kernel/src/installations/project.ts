@@ -1,7 +1,6 @@
-import { lstat, readFile, rm, writeFile } from "node:fs/promises";
+import { lstat, readFile, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import {
-  unsealedLoomSchema,
   packageIdentitySchema,
   decodeUtf8,
   type CompiledLoom,
@@ -11,7 +10,6 @@ import { LoomError } from "../errors.ts";
 import { readConfig, writeConfig } from "../persistence/config.ts";
 import {
   projectConfigFile,
-  projectPathsFile,
   resolveDirectory,
   resolveWorkDirectory,
 } from "../paths.ts";
@@ -91,13 +89,12 @@ export async function readLoomProject(
 export type LoomProject = Awaited<ReturnType<typeof readLoomProject>>;
 
 export async function checkProjectPaths(
-  dataDir: string,
   projectDir: string,
   manifest: CompiledLoom,
 ) {
-  const file = projectPathsFile(dataDir, manifest.package.name, projectDir);
+  const { name } = manifest.package;
   const previous =
-    readConfig(file, unsealedLoomSchema.shape.fileOperations) ?? [];
+    requireProject(projectDir).approvedFileOperations?.[name] ?? [];
   const operations = manifest.fileOperations ?? [];
   const added = operations.filter(
     (op) =>
@@ -122,9 +119,11 @@ export async function checkProjectPaths(
   }
   return {
     existingPaths,
-    accept() {
-      if (added.length || previous.length !== operations.length)
-        writeConfig(file, operations);
+    accept(current = requireProject(projectDir)) {
+      if (!added.length && previous.length === operations.length) return false;
+      current.approvedFileOperations ??= {};
+      current.approvedFileOperations[name] = operations;
+      return true;
     },
   };
 }
@@ -158,8 +157,12 @@ export async function manageProject(
         `${name} is not enabled in intloom.json`,
       );
     delete config.looms[name];
+    if (config.approvedFileOperations) {
+      delete config.approvedFileOperations[name];
+      if (!Object.keys(config.approvedFileOperations).length)
+        delete config.approvedFileOperations;
+    }
     writeConfig(file, config);
-    await rm(projectPathsFile(dataDir, name, projectDir), { force: true });
     return { projectDir, config, status: "removed" };
   }
   let name: string;
@@ -194,7 +197,6 @@ export async function manageProject(
     candidate.bound,
   );
   const { existingPaths, accept } = await checkProjectPaths(
-    dataDir,
     projectDir,
     bound.manifest,
   );
@@ -211,11 +213,10 @@ export async function manageProject(
   check();
   const selected = range ?? bound.manifest.package.version;
   const current = requireProject(projectDir);
-  if (selected !== current.looms[name]) {
+  if (accept(current) || selected !== current.looms[name]) {
     current.looms[name] = selected;
     writeConfig(file, current);
   }
-  accept();
   return { ...result, config: current, status: "added" };
 }
 

@@ -8,6 +8,7 @@ export const executionSchema = `
     loom_id TEXT NOT NULL,
     version TEXT NOT NULL,
     status TEXT NOT NULL,
+    agent TEXT,
     record TEXT NOT NULL
   ) STRICT;
   CREATE INDEX executions_loom ON executions(loom_id, position);
@@ -31,6 +32,7 @@ export const runSchema = `
   CREATE TABLE run_events (
     sequence INTEGER PRIMARY KEY,
     run_id TEXT NOT NULL REFERENCES runs(run_id),
+    material TEXT,
     record TEXT NOT NULL
   ) STRICT;
   CREATE INDEX run_events_run ON run_events(run_id, sequence);
@@ -45,23 +47,7 @@ export const stateUpdatesSchema = `
   ) STRICT;
 `;
 
-// The baseline is immutable recovery material, not a reconstructed pre-upgrade history.
-export const historyMaterialsSchema = `
-  ALTER TABLE run_events ADD COLUMN material TEXT;
-  CREATE TABLE run_journal_baselines (
-    run_id TEXT PRIMARY KEY, through_sequence INTEGER NOT NULL,
-    record TEXT NOT NULL, executions TEXT NOT NULL
-  ) STRICT;
-`;
-export const captureHistoryBaselines = `
-  INSERT INTO run_journal_baselines
-  SELECT r.run_id, COALESCE((SELECT MAX(sequence) FROM run_events WHERE run_id=r.run_id),0),
-    r.record, (SELECT json_group_array(json(record) ORDER BY position)
-      FROM executions WHERE run_id=r.run_id AND mode='run') FROM runs r;
-`;
-
 export const serverSchema = `
-  CREATE TABLE settings (owner TEXT PRIMARY KEY, settings TEXT NOT NULL) STRICT;
   ALTER TABLE run_state_updates ADD COLUMN history_id INTEGER;
   CREATE UNIQUE INDEX state_update_fact ON run_state_updates(history_id);
 `;
@@ -100,8 +86,7 @@ export const runIndexSchema = `
     WHERE json_extract(record, '$.type')='agent-receipt';
 `;
 
-export const systemVersion = 15;
-export const minimumSystemVersion = 6;
+export const systemVersion = 16;
 export const continuationSchema = `
   CREATE TABLE runtime_release (
     singleton INTEGER PRIMARY KEY CHECK (singleton=1),
@@ -141,7 +126,6 @@ export const systemSchema = `
   ${executionSchema}
   ${runSchema}
   ${stateUpdatesSchema}
-  ${historyMaterialsSchema}
   ${serverSchema}
   ${processTrackingSchema}
   ${runIndexSchema}

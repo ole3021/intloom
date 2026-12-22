@@ -81,8 +81,8 @@ test("ordinary helpers share one Code EXE with context, Store and replayable eve
     source: `export default { kind: "code", async fn(_, context) {
       const add = 4;
       async function helper(value) {
-        await context.store.set("helper", value + add);
-        return context.store.get("helper");
+        await context.storage.set("helper", value + add,{scope:"loom"});
+        return context.storage.get("helper",{scope:"loom"});
       }
       const answer = await helper(3);
       await context.fs.write({ path: "summary.md", content: String(answer) });
@@ -122,7 +122,7 @@ test("selected inputs resolve once and Storage records an exported file in an ex
     permissions: ["storage.create"],
     source: `export default { kind: "code", async fn(input, context) {
       if (process.cwd() !== context.workDir) throw new Error("cwd");
-      await context.storage.save({ filename: "summary.md", content: await context.fs.read({ path: input.files[0] }) });
+      await context.fs.write({deliver:true,path: "summary.md", content: await context.fs.read({ path: input.files[0] }) });
       throw new Error("business failed after writing");
     } };`,
   });
@@ -159,7 +159,7 @@ test("questions preserve executable refinements, retry, defer and skip through I
         question: "Evidence?", mode: "text", allowDefer: true,
         schema: z.string().refine(value => value === secret, "Use the precise answer"),
       });
-      await context.store.set("answer", response);
+      await context.storage.set("answer", response,{scope:"loom"});
       await context.user.ask({ question: "Optional?", mode: "confirm", allowSkip: true });
       const answer = await context.user.ask({ question: "Continue?", mode: "confirm" });
       if (answer.value !== false) throw new Error("expected false without rejecting");

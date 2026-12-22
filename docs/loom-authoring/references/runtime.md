@@ -5,7 +5,7 @@ This page records agreed runtime responsibilities. The current implementation do
 ## Boundaries and ownership
 
 - Kernel coordinates RUN lifecycle, actual package binding, capabilities, resources, cancellation and execution facts.
-- Each accepted Loom invocation creates a RUN for one entry. All Steps of its flat Workflow share that RUN and execute sequentially. Separate Runs can overlap.
+- Each accepted Loom invocation creates a RUN for one entry. All Steps of its Workflow share that RUN and execute sequentially. Separate Runs can overlap.
 - Each Code or Agent invocation at an entry or Workflow Step creates an EXE. An Agent's Code tools share that Agent's EXE. Workflow coordination and Step transformations have no EXEs of their own.
 - Cross-Loom calls are not implemented. In the proposed model, a call to another Loom's public entry would create a child RUN. The child would own its progress, terminal facts and file artifacts; the parent would hold a dependency reference.
 - Code helpers are ordinary function calls within the existing execution, not dynamically scheduled child EXEs. The author context has no `context.exec`.
@@ -76,11 +76,11 @@ Package source, project directory, business `workDir` and Kernel `dataDir` are d
 - With `requireWorkDir: true`, a project root or selected directory is required; automatic allocation cannot satisfy it.
 - Each Run has a separate `tempDir`. A future child Loom's directory options are not yet finalized.
 
-Relative delivery paths start in the Run's working directory. Kernel cleans up `tempDir` when the Run closes and retains the working directory. Keep files needed after completion out of `tempDir`.
+`tempDir` survives a pause, a pending question, a recoverable failure and an interruption awaiting recovery. Kernel removes it after completion, cancellation, permanent failure or explicit `abandon`. Keep durable files in the working directory.
 
 Trusted local Looms have the user's filesystem and command access. File and command operations run without a Kernel approval prompt and can still fail for ordinary OS reasons. Selected inputs identify resources for the task. A declared permission summary is descriptive. The internal data root and its subdirectories cannot be selected as an external `workDir`. Kernel records when different Looms use the same external working directory.
 
-Workflow preparation resolves standard `LoomInput.files` and file attachments. Files inside `workDir` or a selected folder stay at their original paths. Kernel copies other selected files into the Run and passes the corresponding paths for standard file inputs. Keep referenced folders and files available. Standalone Code retains direct file access. A path in custom JSON stays business data; Kernel cannot infer what to preserve from an arbitrary string.
+Code and Workflow entries receive real absolute paths for standard file and folder inputs. Kernel keeps references to external files. Keep the originals accessible through completion and any continuation. Custom JSON strings retain their business meaning.
 
 ## Business results and runtime facts
 
@@ -170,7 +170,7 @@ File receipts identify paths. They do not preserve a historical copy of the cont
 
 A submission can carry a client-generated request UUID. The [CLI receipt command](../../../apps/cli/README.md#recover-a-submission-receipt) looks up the accepted Run after a lost reply. An absent receipt can appear later. The request ID prevents duplicate acceptance. Repeating an uncommitted Workflow Step can still repeat external effects.
 
-Before creating a RUN, Kernel validates the request, resolves its source and required directories, and checks model purposes across all executable entries and conditional Agent Steps. Missing purposes are returned together without a RUN ID. The effort plan and execution apply only to the selected entry. An accepted RUN starts in `preparing` and can be observed and cancelled while the public input schema is evaluated.
+Before accepting a Run or resuming it, Kernel checks every model purpose on the selected entry, including conditional branches and loop Steps. A Code-only entry needs no model. Missing purposes are reported together.
 
 Kernel validates public Code input before starting the actual Code invocation; input failure leaves the preparation failure on the RUN without invoking `fn` or inventing a Code EXE. Successful preparation creates the Code EXE and calls Exec. Kernel validates the returned output before proceeding with transformations or later flow. Kernel owns EXE/RUN conclusions and finalization; Exec does not own business-schema policy or decide task success just because `fn` returned.
 
@@ -188,7 +188,7 @@ Preparation, schema waiting and actual execution share RUN cancellation. Asynchr
 
 Use `pause` on a Workflow to stop its current attempt while keeping the Run open. Kernel waits for the worker and managed commands to stop and preserves temporary material. Cancellation takes priority. A dedicated `ask` Step keeps its question and attempt while waiting. A Code or Agent question inside a terminated invocation needs a new attempt. Standalone Code and Agent entries cannot pause or resume.
 
-Continuation keeps the RUN and verifies the original build, shared data, working directory, inputs and model access. Kernel records the Step position before execution. Only `step.commit` advances the Workflow. An unfinished Code or Agent Step starts another attempt with a new EXE ID and reuses the prepared input when available. Earlier committed results stay in place. JavaScript state and model sessions are lost. File writes, Store changes, charges and external calls can repeat. Use a business idempotency key for effects that must happen once.
+Resume uses the original Run ID, entry, pinned build, working directory and committed inputs. A successful recorded EXE resumes at output conversion. After a Step commit, execution continues at the next position. A failed `map`, `reduce` or `until` retries the end of that round without repeating the body. Effects performed before a result was durably recorded can repeat; use idempotent writes or business keys.
 
 Kernel retains model references for paused and waiting Workflows. It records environment variable names only. Supply values again after a restart. If an answer was saved but continuation could not start, resume the original RUN. Do not submit the answer a second time.
 
@@ -196,4 +196,4 @@ Continuation loads the verified copy of the original build and its dependencies 
 
 After a host crash the local Kernel service checks its old worker and managed command groups. Once it confirms they stopped, it can settle the RUN from recorded facts without loading the original build or invoking a Step. Incomplete stop evidence leaves the result `not-ready`; only an explicit continuation can execute another Step.
 
-During a confirmed upgrade the old Kernel pauses eligible Workflows and terminates standalone Code and Agent executions. The replacement attempts to continue only Workflows paused for this `upgradeId`. A user pause survives the upgrade. A `0.6.x` service can wait for active Runs or terminate them with confirmation.
+For 0.8, finish older Runs with the original CLI, stop that service and back up its entire data directory. Use a new `--data-dir DIR` for 0.8 and configure the required models again. Keep the old directory for access through the matching version. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.

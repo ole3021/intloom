@@ -49,7 +49,7 @@ export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
   writeFileSync(
     join(directory, "loom.json"),
     JSON.stringify({
-      schemaVersion: "0.6",
+      loomProtocol: "0.8",
       name: "Recovery",
       package: pkg,
       entry: { kind: "workflow", module: "main.js", export: "default" },

@@ -4,10 +4,8 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { runtimeFixture } from "./fixtures/runtime.mjs";
-import { writeProject, writeJson } from "./fixtures/npm.mjs";
-import { resolveSettings } from "../dist/settings.js";
+import { npmFixture, writeProject, writeJson } from "./fixtures/npm.mjs";
 import { createProviderStore } from "../dist/providers/store.js";
 import { applicationOperations } from "../dist/operations.js";
 import { loomDataKey, settingsFile } from "../dist/paths.js";
@@ -216,7 +214,7 @@ test("per-purpose scope overrides replace the whole reference and never fall thr
   );
   assert.equal(await readFile(file, "utf8"), "malformed");
 });
-for (const purpose of ["reasoning", "coding", "reasoning_low"]) {
+for (const purpose of ["reasoning", "coding"]) {
   test(`admission resolves the current provider for ${purpose} and records the chosen reference`, async (t) => {
     const requests = [];
     const server = createServer(async (req, res) => {
@@ -299,33 +297,6 @@ for (const purpose of ["reasoning", "coding", "reasoning_low"]) {
     assert.equal((await kernel.listRuns()).entries.length, 1);
   });
 }
-test("older SQLite rows survive upgrade until explicit file edits and clear does not restore them", async (t) => {
-  const { dataDir, call } = await app(t);
-  const db = new DatabaseSync(join(dataDir, "system.sqlite"));
-  try {
-    const model = { thinkingLow: { id: "old/default" } };
-    db.prepare("INSERT INTO settings(owner,settings) VALUES(?,?)").run(
-      "global",
-      JSON.stringify(model),
-    );
-    assert.deepEqual(await call("getSettings", globalScope), model);
-    await call("setModel", {
-      ...globalScope,
-      purpose: "reasoning",
-      model: null,
-    });
-    assert.deepEqual(await call("getSettings", globalScope), model);
-    await call("setSettings", { ...globalScope, settings: {} });
-    assert.deepEqual(await call("getSettings", globalScope), {});
-    assert.equal(
-      db.prepare("SELECT * FROM settings WHERE owner='global'").get(),
-      undefined,
-    );
-  } finally {
-    db.close();
-  }
-});
-
 test("a single admission pins the provider selection only for the current lookup", async (t) => {
   const { dataDir, call } = await app(t);
   await call("saveProvider", { ...id, config, create: true });
@@ -345,88 +316,19 @@ test("a single admission pins the provider selection only for the current lookup
   );
 });
 
-test("reading an older project never writes it and editing a single purpose preserves its other selections", async (t) => {
-  const { dataDir, kernel, workspace } = await runtimeFixture(t);
-  const { call } = applicationOperations(kernel, () => {});
-  const scope = { scope: "project", projectDir: await writeProject(workspace) };
-  const file = join(workspace, "intloom.json");
-  const old = await readFile(file, "utf8");
-  const legacy = { thinkingHigh: { id: "legacy/expert" } };
-  const db = new DatabaseSync(join(dataDir, "system.sqlite"));
-  try {
-    const owner = `project:${workspace}`;
-    db.prepare("INSERT INTO settings(owner,settings) VALUES(?,?)").run(
-      owner,
-      JSON.stringify(legacy),
-    );
-    assert.deepEqual(await call("getSettings", scope), legacy);
-    assert.equal(await readFile(file, "utf8"), old);
-    await call("saveProvider", { ...id, config, create: true });
-    await call("setModel", { ...scope, purpose: "default", model: local });
-    assert.deepEqual(await read(file), {
-      ...JSON.parse(old),
-      models: { ...legacy, default: local },
-    });
-    assert.equal(
-      db.prepare("SELECT * FROM settings WHERE owner=?").get(owner),
-      undefined,
-    );
-    await call("setModel", {
-      ...scope,
-      purpose: "coding",
-      model: strong,
-    });
-    assert.deepEqual(await call("getSettings", scope), {
-      ...legacy,
-      default: local,
-      coding: strong,
-    });
-    await assert.rejects(
-      call("setSettings", {
-        ...scope,
-        settings: { ...legacy, reasoning_high: strong },
-      }),
-    );
-  } finally {
-    db.close();
-  }
-});
-
-test("legacy bindings keep separate accounts and never assign a new purpose by inference", async (t) => {
-  const { dataDir, kernel } = await runtimeFixture(t);
-  const { call } = applicationOperations(kernel, () => {});
-  const providers = createProviderStore(dataDir);
-  const old = {
-    thinkingLow: { id: "old/light" },
-    reasoning_high: { id: "old/heavy" },
-  };
-  await call("setSettings", { ...globalScope, settings: old });
-  await assert.rejects(
-    call("setModel", { ...globalScope, purpose: "reasoning_low", model: null }),
-  );
-  const initial = await resolveSettings(kernel, globalScope, providers);
-  assert.deepEqual(initial.effectiveModels.thinkingLow.model, old.thinkingLow);
-  assert.equal(initial.models.reasoning, undefined);
-  await call("saveProvider", { ...id, config, create: true });
-  await call("setModel", {
-    ...globalScope,
-    purpose: "reasoning",
-    model: local,
+test("removed model purposes cannot silently change a project's settings", async (t) => {
+  const { root, open } = await npmFixture(t);
+  const kernel = await open();
+  const projectDir = await writeProject(join(root, "old"));
+  const file = join(projectDir, "intloom.json");
+  const original = JSON.stringify({
+    schemaVersion: "0.6",
+    looms: {},
+    models: { thinkingHigh: { id: "old" } },
   });
-  const current = await resolveSettings(kernel, globalScope, providers, {}, [
-    "reasoning_low",
-    "reasoning_medium",
-    "thinkingHigh",
-    "coding",
-  ]);
-  assert.equal(current.models.reasoning_low.id, "old/light");
-  assert.equal(current.models.reasoning_high.id, "old/heavy");
-  assert.deepEqual(current.models.reasoning_medium.ref, local);
-  assert.equal(current.models.coding, undefined);
-  assert.deepEqual(await call("getSettings", globalScope), {
-    ...old,
-    reasoning: local,
-  });
+  await writeFile(file, original);
+  await assert.rejects(kernel.listLooms({ projectDir }));
+  assert.equal(await readFile(file, "utf8"), original);
 });
 
 test("subscription models only inherit verified capabilities from their own template", () => {

@@ -16,8 +16,8 @@ The first command lists managed defaults and global installations. A managed def
 ```sh
 intloom loom install @intloom/hello-loom
 intloom loom versions @intloom/hello-loom --json
-intloom loom install @intloom/hello-loom@0.6.1
-intloom loom use @intloom/hello-loom@0.6.1
+intloom loom install @intloom/hello-loom@0.8.0
+intloom loom use @intloom/hello-loom@0.8.0
 ```
 
 `loom install NAME[@VERSION]` uses npm with install scripts disabled and stores a verified copy under `packages/` in the data directory. The first explicit installation sets a default. Later installations keep that default. Use `--from-global` to copy an existing npm installation with its dependencies and keep its settings and shared data. The global files stay in place.

@@ -6,10 +6,13 @@ import {
   type AskInput,
   workflowStepResultSchema,
   type JsonValue,
+  type WorkflowStepResult,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import { fromErrorData, LoomError } from "../errors.ts";
 import { workflowProgressSchema } from "../runs/contracts.ts";
+import { advanceWorkflow } from "../runs/projection.ts";
+import { advanceLoop, business, freezeView, iteration } from "./loop.ts";
 import { execAgent, type WorkerBindings } from "./agent/call.ts";
 import {
   execCode,
@@ -29,12 +32,6 @@ import {
   type RunProcessBinding,
 } from "./process/protocol.ts";
 
-function freezeView<T>(value: T): T {
-  if (typeof value !== "object" || value === null) return value;
-  for (const nested of Object.values(value)) freezeView(nested);
-  return Object.freeze(value);
-}
-
 export async function callWorkflow(
   binding: RunProcessBinding,
   peer: Peer,
@@ -51,7 +48,10 @@ export async function callWorkflow(
   }
   if (prepared.entry.kind !== "workflow")
     throw new LoomError("load", "Expected a Workflow entry");
-  const nodes = prepared.entry.value.steps;
+  const { steps: nodes, loop } = prepared.entry.value;
+  const collected = binding.collected ?? [];
+  const at = (i: number) =>
+    loop?.start === i ? loop.name : (nodes[i]?.name ?? null);
   let progress = binding.workflow;
   if (!progress) {
     const input = await observeBoundary(peer, "entry.input.schema", () =>
@@ -67,7 +67,7 @@ export async function callWorkflow(
     signal.throwIfAborted();
     progress = workflowProgressSchema.parse(
       await peer.request("workflow.prepare", {
-        first: nodes[0]?.name,
+        first: at(0),
         ...(firstInput === undefined ? {} : { firstInput }),
       }),
     );
@@ -75,6 +75,22 @@ export async function callWorkflow(
   while (progress.next !== null) {
     signal.throwIfAborted();
     const name: string = progress.next;
+    if (progress.current !== name) await peer.request("step.start", { name });
+    if (loop && name === loop.name) {
+      const change = await advanceLoop(loop, nodes, progress, collected, peer);
+      signal.throwIfAborted();
+      await peer.request("step.commit", { name, ...change });
+      if (change.loop.exhausted)
+        throw new LoomError(
+          "execution",
+          `Loop '${name}' reached its limit of ${loop.kind === "repeat" ? loop.max : 0} iterations`,
+        );
+      progress = advanceWorkflow(progress, name, change.next, {
+        loop: change.loop,
+        ...(change.result && { stepValue: change.result }),
+      });
+      continue;
+    }
     const index = nodes.findIndex((node) => node.name === name);
     const node = nodes[index];
     if (!node)
@@ -82,20 +98,25 @@ export async function callWorkflow(
         "load",
         `Workflow Step '${name}' is not in this build`,
       );
-    if (progress.current !== name) await peer.request("step.start", { name });
-    const view = freezeView(
-      structuredClone({
-        name,
-        input: progress.input,
-        steps: progress.steps,
-        ...(progress.previous === undefined
-          ? {}
-          : { previous: { name: progress.previous } }),
-      }),
-    );
+    const round = iteration(progress);
+    const view = freezeView({
+      loop: round,
+      name,
+      input: progress.input,
+      steps: progress.steps,
+      ...(progress.previous === undefined
+        ? {}
+        : { previous: { name: progress.previous } }),
+    });
     let value: JsonValue | undefined;
-    if (node.ask) {
-      if (binding.workflow?.next === name && binding.stepAnswer) {
+    if (progress.completedExe && binding.completedStep) {
+      value = binding.completedStep.value;
+    } else if (node.ask) {
+      if (
+        binding.workflow?.next === name &&
+        binding.workflow.loop?.index === round?.index &&
+        binding.stepAnswer
+      ) {
         value = binding.stepAnswer;
       } else {
         const request =
@@ -121,10 +142,14 @@ export async function callWorkflow(
     } else {
       const before =
         view.previous === undefined
-          ? progress.firstInput === undefined
-            ? view.input
-            : freezeView(progress.firstInput)
-          : view.steps[view.previous.name];
+          ? round
+            ? round.input
+            : progress.firstInput === undefined
+              ? view.input
+              : freezeView(progress.firstInput)
+          : node.simple
+            ? business(view.steps[view.previous.name])
+            : view.steps[view.previous.name];
       const transform = node.input?.transform as
         | ((value: unknown, step: typeof view) => unknown)
         | undefined;
@@ -231,29 +256,41 @@ export async function callWorkflow(
       : value === undefined
         ? {}
         : { data: value };
-    const result = await observeBoundary(peer, "step.output.validate", () => {
-      const checked = workflowStepResultSchema.safeParse(
-        raw === undefined ? {} : raw,
+    const result: WorkflowStepResult =
+      await observeBoundary<WorkflowStepResult>(
+        peer,
+        "step.output.validate",
+        () => {
+          const checked = workflowStepResultSchema.safeParse(
+            raw === undefined ? {} : raw,
+          );
+          if (!checked.success)
+            throw new LoomError(
+              "validation",
+              `Step '${name}' did not return a Workflow result`,
+              { details: { stage: "step-output" } },
+            );
+          validateData(checked.data, "output");
+          return checked.data;
+        },
       );
-      if (!checked.success)
-        throw new LoomError(
-          "validation",
-          `Step '${name}' did not return a Workflow result`,
-          { details: { stage: "step-output" } },
-        );
-      validateData(checked.data, "output");
-      return checked.data;
-    });
-    const next: string | null = await observeBoundary(
+    const destination: string | null = await observeBoundary(
       peer,
       "step.route",
       () => {
         const route = result.next;
-        if (route === undefined) return nodes[index + 1]?.name ?? null;
-        if (route === "_completed_") return null;
+        if (route === undefined)
+          return loop && round && index + 1 === loop.start + loop.size
+            ? loop.name
+            : at(index + 1);
+        if (route === "[END_WORKFLOW]") return null;
+        if (round && (route === "[BREAK]" || route === "[CONTINUE]"))
+          return route;
         if (node.next && Object.hasOwn(node.next, route)) {
           const destination = node.next[route];
-          return destination === "_completed_" ? null : (destination ?? null);
+          return destination === "[END_WORKFLOW]"
+            ? null
+            : (destination ?? null);
         }
         throw new LoomError(
           "validation",
@@ -262,13 +299,12 @@ export async function callWorkflow(
       },
     );
     signal.throwIfAborted();
-    await peer.request("step.commit", { name, next, result });
-    progress = {
-      input: progress.input,
-      next,
-      previous: name,
-      steps: { ...progress.steps, [name]: result },
-    };
+    const control =
+      loop && (destination === "[CONTINUE]" || destination === "[BREAK]");
+    const next = control ? loop.name : destination;
+    const stepValue = control ? { ...result, next: destination } : result;
+    await peer.request("step.commit", { name, next, result: stepValue });
+    progress = advanceWorkflow(progress, name, next, { stepValue });
   }
   return { result: { status: "succeeded" } };
 }

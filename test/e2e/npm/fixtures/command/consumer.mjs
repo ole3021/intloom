@@ -104,6 +104,7 @@ export function consumer(t) {
       const receipt = call(["run", target, ...opts]);
       assert.deepEqual(Object.keys(receipt).sort(), [
         "command",
+        "entryId",
         "requestId",
         "runId",
       ]);
@@ -192,7 +193,7 @@ export function built(
     }),
   });
   jsonFile(join(dir, "loom.json"), {
-    schemaVersion: "0.6",
+    loomProtocol: "0.8",
     name,
     package: pkg,
     entry: { module: "main.js", export: "default", kind },

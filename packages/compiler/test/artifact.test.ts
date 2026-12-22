@@ -11,7 +11,7 @@ import { enableNodeTypes, fixture } from "./fixtures/project.ts";
 async function compiled(root: string) {
   const result = await build(root);
   assert.equal(result.built, true, JSON.stringify(result));
-  assert.ok("entry" in result.loomJson);
+  assert.ok("entries" in result.loomJson);
   return result.loomJson;
 }
 
@@ -58,16 +58,18 @@ test("build identity includes compiled declarations, resources and normalized me
   const b = await fixture(t, "agent");
   const initial = await compiled(a);
   const { artifact } = initial;
-  assert.equal(artifact.formatVersion, 1);
+  assert.equal(artifact.formatVersion, 4);
   assert.equal(
     artifact.buildId,
     createHash("sha256").update(artifactIdentity(initial)).digest("hex"),
   );
   assert.deepEqual(artifact, (await compiled(b)).artifact);
-  assert.deepEqual(artifact.definition.requiredModels, ["default"]);
-  assert.deepEqual(artifact.definition.entryAgent, { modelPurpose: "default" });
-  assert.equal(artifact.definition.input.kind, "default");
-  assert.equal(artifact.definition.input.schema?.type, "object");
+  assert.ok(initial.entries.main);
+  const { definition } = initial.entries.main;
+  assert.deepEqual(definition.requiredModels, ["default"]);
+  assert.deepEqual(definition.entryAgent, { modelPurpose: "default" });
+  assert.equal(definition.input.kind, "default");
+  assert.equal(definition.input.schema?.type, "object");
   const directory = join(a, "dist");
   const [packed] = JSON.parse(
     execFileSync(
@@ -149,7 +151,7 @@ test("second load detects changing model purpose before output replacement", asy
     `
     import {agent} from "@intloom/loom-sdk";
     const completed = await import(new URL("../loom.json", import.meta.url).href, { with: { type: "json" } }).then(() => true, () => false);
-    export default agent({ instructions: "Work",thinking:completed?"high":"low" });
+    export default agent({ instructions: "Work",modelPurpose:completed?"reasoning":"coding" });
   `,
   );
   const result = await build(root);
@@ -175,7 +177,8 @@ test("a Workflow retains each use of an Agent and detects changing effort even w
   `;
   await writeFile(file, source);
   const initial = await compiled(root);
-  const { steps, requiredModels } = initial.artifact.definition;
+  assert.ok(initial.entries.main);
+  const { steps, requiredModels } = initial.entries.main.definition;
   assert.deepEqual(requiredModels, ["reasoning"]);
   assert.deepEqual(
     steps?.map((step) => step.agent),

@@ -14,17 +14,16 @@ import {
   exeResultSchema,
 } from "../executions/contracts.ts";
 import {
-  authorizationAnswerSchema,
   boundaryFactSchema,
   pauseReasonSchema,
   runPhaseSchema,
+  loopPositionSchema,
   startRunSchema,
 } from "../runs/contracts.ts";
 import { runResultSchema } from "../runs/result.ts";
 import { runFileSchema } from "./outcome.ts";
 import {
   questionStatus,
-  questionRecord,
   question,
   submission,
   interruption,
@@ -64,6 +63,7 @@ export const execution = z.strictObject({
   completion: completeExeSchema.extend({ completedAt: text }).optional(),
 });
 const link = {
+  loop: loopPositionSchema.optional(),
   historyId: position,
   runId: id,
   at: text,
@@ -133,20 +133,6 @@ export const history = z.discriminatedUnion("type", [
     questionId: id,
     submission: z.enum(["answered", "skipped", "deferred"]),
     status: z.enum(["pending", "accepted"]),
-  }),
-  z.strictObject({
-    ...link,
-    type: z.literal("authorization"),
-    id,
-    exeId: id,
-    status: questionStatus,
-  }),
-  z.strictObject({
-    ...link,
-    type: z.literal("authorization-answer"),
-    id,
-    submission: authorizationAnswerSchema,
-    status: z.literal("accepted"),
   }),
   z.strictObject({ ...link, type: z.literal("model-warning"), ...warning }),
   z.strictObject({
@@ -229,29 +215,6 @@ export const historyDetail = z.discriminatedUnion("type", [
       answer: askSubmissionSchema,
       accepted: question.shape.answer,
       result: submission,
-    }),
-  ),
-  detail(
-    "authorization",
-    z.strictObject({
-      ...questionRecord,
-      id,
-      kind: z.literal("authorization"),
-      request: z.discriminatedUnion("kind", [
-        z.strictObject({ kind: z.literal("command") }),
-        z.strictObject({
-          kind: z.literal("path"),
-          operation: z.enum(["read", "write", "remove"]),
-        }),
-      ]),
-    }),
-  ),
-  detail(
-    "authorization-answer",
-    z.strictObject({
-      id,
-      answer: authorizationAnswerSchema,
-      result: z.strictObject({ status: z.literal("accepted") }),
     }),
   ),
   detail("model-warning", z.strictObject(warning)),

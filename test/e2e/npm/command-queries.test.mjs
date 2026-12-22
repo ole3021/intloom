@@ -297,17 +297,25 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
         "repeat-step",
         "workflow",
         `
+      import {existsSync} from "node:fs";
       export default {kind:"workflow",steps:[{name:"format",exec:{kind:"code",async fn(_,c){
         const count=(await c.storage.get("count")??0)+1;
         await c.storage.set("count",count);
         return count;
       }},output:{transform(value){
-        if(value===1)throw new Error("Formatting failed");
+        if(!existsSync("ready"))throw new Error("Formatting failed");
         return {data:"formatted"};
       }}}]};`,
       );
-      const id = submit(workflow, "--prompt", "sensitive-input");
+      const id = submit(
+        workflow,
+        "--prompt",
+        "sensitive-input",
+        "--work-dir",
+        installation.runtime,
+      );
       outcome(id, 1);
+      writeFileSync(join(installation.runtime, "ready"), "yes");
       assert.ok(text("resume", id).stdout.includes(`state ${id}`));
       assert.equal(outcome(id).value, "formatted");
       const all = call(["history", id]).result.entries;

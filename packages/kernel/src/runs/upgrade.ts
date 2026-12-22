@@ -8,6 +8,7 @@ import type {
 } from "../protocol/control.ts";
 import type { RunLifecycle } from "./lifecycle.ts";
 import type { RunRecords } from "./records.ts";
+import { canContinue } from "./contracts.ts";
 
 export function workflowHandoff(
   runs: RunRecords,
@@ -18,11 +19,11 @@ export function workflowHandoff(
   function impact() {
     const affected: AffectedRun[] = [];
     for (const runId of active.keys()) {
-      const { loom, entryKind, phase, workflow, executionSettings } =
-        runs.require(runId);
+      const run = runs.progress(runId);
+      const { loom, entryKind, phase, workflow, executionSettings } = run;
       const wait =
         (phase !== "running" && phase !== "preparing") ||
-        workflow?.next === null ||
+        (workflow && !canContinue(run)) ||
         !!workflow?.waitingFor;
       const step = workflow?.current ?? workflow?.next;
       affected.push({

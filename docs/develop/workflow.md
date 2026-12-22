@@ -26,7 +26,7 @@ export default workflow(input)
     output: {
       transform: ({ issues }) =>
         issues.length
-          ? { error: { issues }, next: "_completed_" }
+          ? { error: { issues }, next: "[END_WORKFLOW]" }
           : { data: "approved" },
     },
   })
@@ -48,7 +48,7 @@ export default workflow(input)
 
 The first step receives the value prepared by the entry. Later steps normally receive the complete result of the last step that ran, such as `{ data: "approved" }`. Use `input.transform` to supply a string or another shape.
 
-`output.transform` chooses what to commit and where to go next. In the example, `error` carries review feedback and `_completed_` ends the Workflow normally. Omitting `next` continues in declaration order.
+`output.transform` chooses what to commit and where to go next. In the example, `error` carries review feedback and `[END_WORKFLOW]` ends the Workflow normally. Omitting `next` continues in declaration order.
 
 ## Allow One Revision {#revision}
 

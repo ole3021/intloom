@@ -45,7 +45,7 @@ async function setup(t: TestContext) {
   await writeFile(
     join(directory, "loom.json"),
     JSON.stringify({
-      schemaVersion: "0.6",
+      loomProtocol: "0.8",
       package: pkg,
       name: "Workspace Bridge",
       entry: { kind: "code", module: "main.js", export: "default" },
@@ -57,7 +57,7 @@ async function setup(t: TestContext) {
     join(directory, "main.js"),
     `export default {kind:"code", async fn(input, c){
    const answer=await c.user.ask({mode:"confirm",question:"Proceed?",allowDefer:true});
-   if(answer.value)await c.fs.save({path:"report.txt",content:input.prompt});
+   if(answer.value)await c.fs.write({deliver:true,path:"report.txt",content:input.prompt});
    return answer.value;
  }};`,
   );
@@ -260,7 +260,7 @@ test("pause, uninstall, restart and resume the original question Step across bot
   await writeFile(
     join(directory, "loom.json"),
     JSON.stringify({
-      schemaVersion: "0.7",
+      loomProtocol: "0.8",
       package: pkg,
       name: "Handoff",
       entry: { kind: "workflow", module: "main.js", export: "default" },

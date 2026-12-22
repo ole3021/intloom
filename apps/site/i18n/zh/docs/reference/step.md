@@ -1,18 +1,19 @@
 # Step 参数与数据流 {#step}
 
-`.step(name, options)` 将组件返回值或已接受的回答转换为 [Workflow 步骤结果](/zh/docs/reference/routing)。`exec` 和 `ask` 二选一。调用组件时，输入转换在输入校验前执行，输出转换在输出校验后执行。
+用 `.step(name, component, options?)` 直接传递上一步的业务值。`label` 和 Agent 的 `modelOptions` 不会改变连接方式。需要完整结果、转换或路由时用 `.step(name, { exec, ... })`。技术名在同一入口内唯一，标签可重复。允许 `OCR`、`PDF` 等名称，方括号保留给控制目标。
 
 ## 参数 {#options}
 
 | 字段 | 行为 |
 | --- | --- |
 | `exec` | Code 或 Agent 定义 |
-| `ask` | 在 `0.7` 中可提供静态[问题](/zh/docs/reference/ask)，或提供工厂函数，接收步骤视图并同步或异步返回可序列化的问题 |
+| `ask` | 在 `0.8` 中可提供静态[问题](/zh/docs/reference/ask)，或提供工厂函数，接收步骤视图并同步或异步返回可序列化的问题 |
 | `input.transform?` | `(value, step) => supplied`，选出要校验的输入值 |
 | `input.schema?` | Zod Schema，解析后得到 `exec` 能接收的输入 |
 | `output.schema?` | Zod Schema，接受组件返回值或已经解析的 Agent 结果 |
 | `output.transform?` | `(value, step) => result`，返回 `WorkflowStepResult` 或 `undefined` |
-| `next?` | 从路由标识到后续步骤名或 `_completed_` 的静态映射 |
+| `next?` | 从路由标识到后续步骤名或 `[END_WORKFLOW]` 的静态映射 |
+| `label?` | 进度文案。引用和路由使用技术名 `name` |
 | `modelOptions?` | 仅限 Agent 步骤，覆盖该 Agent 在此处的[强度建议](/zh/docs/reference/models#effort) |
 
 两个转换函数都可以返回 Promise，都不会收到 `CodeContext`。对外部资源的操作放在组件中完成。
@@ -29,6 +30,7 @@
 | `step.previous?.name` | 上一个实际执行的步骤名，第一步没有这一项 |
 | `step.input` | 经过解析、尚未经过入口适配的公开输入 |
 | `step.steps` | 按步骤名保存的已提交结果，被跳过的步骤不在其中 |
+| `step.loop` | 循环内可读原始 `input`、从 0 开始的 `index` 以及 `total` 或 `max` |
 
 第一步的 `input.transform` 收到适配后的值，没有适配器时收到解析后的公开输入。因为外部适配器可以改变类型，第一个参数会推断为 `unknown`。后续步骤收到实际前一步的完整结果。多个分支汇合时，这个参数可能是多种结果的联合类型。
 

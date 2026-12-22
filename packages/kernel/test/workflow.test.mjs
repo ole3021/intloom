@@ -58,7 +58,7 @@ test("package conversion feeds only the first Step and survives a failed first a
       export function adapt(input) { input.city = "changed"; return null; }
       export default {kind: "workflow", steps: [
         {name:"first", input:{transform:(value, step) => [value, step.input.city]}, exec:{kind:"code", async fn(value, context) {
-          if (!await context.store.get("retried")) { await context.store.set("retried", true); throw new Error("retry"); }
+          if (!await context.storage.get("retried",{scope:"loom"})) { await context.storage.set("retried", true,{scope:"loom"}); throw new Error("retry"); }
           return value;
         }}},
         {name:"second", input:{transform:(prev, step) => ({prev, city:step.input.city})}, exec:{kind:"code",fn:value=>value}}
@@ -121,7 +121,11 @@ test("a failed Step output transform preserves the execution error and can be re
   );
   assert.deepEqual((await kernel.getRun(runId)).workflow.steps, {});
   await kernel.resumeRun(runId);
-  assert.deepEqual((await kernel.waitRun(runId)).value, { data: "formatted" });
+  assert.equal(
+    (await kernel.waitRun(runId)).execution.error.cause.message,
+    "Formatting failed",
+  );
+  assert.equal((await kernel.listExes({ runId })).entries.length, 1);
   await assertHistoryRebuild(kernel, runId);
 });
 
@@ -134,8 +138,8 @@ test("continuing a failed Step preserves committed data and earlier writes", {
     source: `export default { kind: "workflow", steps: [
       { name: "prepare", exec: { kind: "code", fn: input => input.prompt } },
       { name: "save", exec: { kind: "code", async fn(input, context) {
-        if (await context.storage.save({ filename: "notes.md", content: input.data }) === "saved") throw new Error("stop after writing");
-        await context.storage.save({ filename: "notes-2.md", content: input.data });
+        if (!await context.fs.stat({path:"notes.md"}) && (await context.fs.write({path:"notes.md",content:input.data,deliver:true}))===undefined) throw new Error("stop after writing");
+        await context.fs.write({deliver:true,path: "notes-2.md", content: input.data });
         return input.data;
       } } }
     ] };`,
@@ -214,7 +218,7 @@ test("cancel after Storage keeps the receipt, stops the Step, and does not conti
     permissions: ["storage.create"],
     source: `export default { kind: "workflow", steps: [
       { name: "save", exec: { kind: "code", async fn(_, context) {
-        await context.storage.save({ filename: "notes.md", content: "saved", description: "Minutes" });
+        await context.fs.write({deliver:true,path: "notes.md", content: "saved" });
         await context.user.ask({ question: "Wait", mode: "confirm" });
       } } },
       { name: "next", exec: { kind: "code", fn: () => { throw new Error("must not run"); } } }
@@ -257,7 +261,6 @@ test("cancel after Storage keeps the receipt, stops the Step, and does not conti
     {
       path: join(run.workDir, "notes.md"),
       change: "created",
-      description: "Minutes",
     },
   ]);
   assert.deepEqual(run.workflow.steps, {});
@@ -328,7 +331,7 @@ test("Agent JSON guidance is data and an identical Step schema never repeats the
   const result = await kernel.waitRun(runId);
   assert.deepEqual(result.value, { data: { checks: 1, text: "draft" } });
   const [record] = (await kernel.listExes({ runId })).entries;
-  assert.deepEqual(record.completion.agent, { model: "fixture" });
+  assert.equal(record.completion.agent.model, "fixture");
   assert.deepEqual(record.metadata.context.runtime, hostRuntime);
   assert.deepEqual(record.metadata.runtime, hostRuntime);
 });
@@ -344,11 +347,11 @@ test("reopening Kernel can continue the interrupted Step from durable progress",
       { name: "save", exec: { kind: "code", async fn({ data }, context) {
         const answer = await context.user.ask({question:"Save?",mode:"confirm"});
         if (!answer.value) throw new Error("not confirmed");
-        if (await context.storage.save({ filename: "notes.md", content: data }) === "saved")
+        if (!await context.fs.stat({path:"notes.md"}) && (await context.fs.write({path:"notes.md",content:data,deliver:true}))===undefined)
           await context.user.ask({ question: "Pause after saving", mode: "confirm" });
-         else await context.storage.save({ filename: "notes-2.md", content: data });
+         else await context.fs.write({deliver:true,path: "notes-2.md", content: data });
          return data;
-      } }, output: { transform: data => ({ data, next: "_completed_" }) } },
+      } }, output: { transform: data => ({ data, next: "[END_WORKFLOW]" }) } },
       { name: "review", exec: { kind: "agent", instructions: "Review notes" } }
     ] };`,
   });

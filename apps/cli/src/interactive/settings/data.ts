@@ -1,13 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
-import {
-  selectPurpose,
-  type ModelPurpose,
-  type ModelRef,
-  type ModelSelection,
-  type RecordedModelPurpose,
-  type RunEffort,
-  type ProviderInfo,
-  type SettingsScope,
+import type {
+  ModelPurpose,
+  ModelRef,
+  ModelSelection,
+  RecordedModelPurpose,
+  RunEffort,
+  ProviderInfo,
+  SettingsScope,
 } from "@intloom/kernel/protocol";
 import { useState } from "react";
 import type { Loaded, WorkspaceApi } from "../../operations/workspace.ts";
@@ -20,27 +19,20 @@ export const purposes: ModelPurpose[] = ["default", "reasoning", "coding"];
 export function purposeSteps(
   loaded: Loaded | undefined,
   purpose: RecordedModelPurpose,
-  effective = loaded?.effectiveModels ?? {},
 ) {
-  if (loaded?.entries)
+  if (loaded?.entries && !loaded.entryId)
     return loaded.entries.flatMap((entry) => {
       const steps = entry.steps?.filter(
-        (step) =>
-          step.agent &&
-          selectPurpose(step.agent.modelPurpose, effective) === purpose,
+        (step) => step.agent && step.agent.modelPurpose === purpose,
       );
       if (steps?.length)
         return steps.map((step) => `${entry.entryId}/${step.name}`);
-      return entry.requiredModels.some(
-        (key) => selectPurpose(key, effective) === purpose,
-      )
+      return entry.requiredModels.some((key) => key === purpose)
         ? [entry.entryId]
         : [];
     });
   return (loaded?.effortPlan ?? []).flatMap((entry) =>
-    entry.step && selectPurpose(entry.modelPurpose, effective) === purpose
-      ? [entry.step]
-      : [],
+    entry.step && entry.modelPurpose === purpose ? [entry.step] : [],
   );
 }
 
@@ -66,7 +58,7 @@ export function pendingProvider(
 function requiredReferences({ requiredModels, effectiveModels }: Loaded) {
   const refs = new Map<string, ModelRef>();
   for (const key of requiredModels) {
-    const ref = effectiveModels?.[selectPurpose(key, effectiveModels)]?.model;
+    const ref = effectiveModels?.[key]?.model;
     if (ref && "type" in ref) refs.set(`${ref.type}/${ref.instance}`, ref);
   }
   return refs.values();
@@ -153,9 +145,7 @@ export async function readSettings(
     editGlobal: editGlobal && local,
     effective,
     scope,
-    required: new Set(
-      loaded?.requiredModels.map((key) => selectPurpose(key, effective)),
-    ),
+    required: new Set(loaded?.requiredModels.map((key) => key)),
   };
 }
 export type SettingsData = Awaited<ReturnType<typeof readSettings>>;

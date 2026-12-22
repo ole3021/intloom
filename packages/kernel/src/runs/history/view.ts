@@ -10,9 +10,6 @@ import type {
   ToolCallEntry,
   RunRecord,
   Question,
-  AuthorizationAnswer,
-  HistoricalAuthorization,
-  AuthorizationRequest,
 } from "../contracts.ts";
 import type { AskSubmission } from "@intloom/loom-sdk/framework";
 import { history } from "../../protocol/history.ts";
@@ -23,6 +20,7 @@ export interface HistoryPageOptions extends PageOptions {
 }
 
 interface HistoryIdentity {
+  readonly loop?: import("../contracts.ts").LoopPosition;
   readonly exeId?: string;
   readonly historyId: number;
   readonly runId: string;
@@ -51,25 +49,14 @@ type PublicCreation = Pick<
   | "displayName"
   | "workDirSource"
 >;
-type PublicAuthorization = Pick<
-  HistoricalAuthorization,
-  "id" | "exeId" | "status" | "createdAt" | "updatedAt" | "kind"
-> & {
-  readonly request:
-    | { readonly kind: "command" }
-    | Pick<
-        Extract<AuthorizationRequest, { kind: "path" }>,
-        "kind" | "operation"
-      >;
-};
 export type RunHistoryEntry =
-  | Exclude<HistoryEntry, { type: "created" | "authorization" }>
-  | (HistoryIdentity & { readonly cancellationReason?: string } & (
-        | { readonly type: "created"; readonly data: PublicCreation }
-        | { readonly type: "authorization"; readonly data: PublicAuthorization }
-      ));
+  | Exclude<HistoryEntry, { type: "created" }>
+  | (HistoryIdentity & {
+      readonly type: "created";
+      readonly data: PublicCreation;
+    });
 
-/** The local service exposes recorded business data without the host's launch or authorization material. */
+/** The local service exposes business data without the host's launch material. */
 export function runHistoryEntry(entry: HistoryEntry): RunHistoryEntry {
   switch (entry.type) {
     case "created": {
@@ -105,30 +92,10 @@ export function runHistoryEntry(entry: HistoryEntry): RunHistoryEntry {
         },
       };
     }
-    case "authorization": {
-      const { id, exeId, status, createdAt, updatedAt, kind, request } =
-        entry.data;
-      return {
-        ...entry,
-        data: {
-          id,
-          exeId,
-          status,
-          createdAt,
-          updatedAt,
-          kind,
-          request:
-            request.kind === "path"
-              ? { kind: request.kind, operation: request.operation }
-              : { kind: request.kind },
-        },
-      };
-    }
     case "resume-abandoned":
     case "phase":
     case "exe":
     case "question":
-    case "authorization-answer":
     case "model-warning":
     case "storage":
     case "step":
@@ -175,18 +142,6 @@ type HistoryFact =
       change: RunRecord["files"][number]["change"];
       path: string;
     }
-  | {
-      type: "authorization";
-      id: string;
-      exeId: string;
-      status: Question["status"];
-    }
-  | {
-      type: "authorization-answer";
-      id: string;
-      submission: AuthorizationAnswer;
-      status: "accepted";
-    }
   | ({ type: "model-warning" } & Extract<
       RunEventInput,
       { type: "model-warning" }
@@ -228,6 +183,7 @@ type HistoryFact =
       type: "agent-receipt";
       exeId: string;
       model: string;
+      metrics?: AgentFacts["metrics"];
       usage?: AgentFacts["usage"];
       effort?: AgentFacts["effort"];
       modelRef?: AgentFacts["modelRef"];
@@ -272,15 +228,6 @@ function fact(detail: HistoryEntry): HistoryFact {
         exeId: data.exeId,
         action: data.action,
       } as const;
-    case "authorization":
-      return { type, id: data.id, exeId: data.exeId, status: data.status };
-    case "authorization-answer":
-      return {
-        type,
-        id: data.id,
-        submission: data.answer,
-        status: data.result.status,
-      };
     case "model-warning":
       return { type, ...data };
     case "question":
@@ -339,6 +286,7 @@ export function historySummary(detail: HistoryEntry): HistorySummary {
   try {
     const entry = {
       historyId,
+      ...(detail.loop && { loop: detail.loop }),
       ...(exeId && { exeId }),
       runId,
       at,
@@ -348,7 +296,7 @@ export function historySummary(detail: HistoryEntry): HistorySummary {
     };
     if (history.safeParse(entry).success) return entry;
   } catch {
-    // A legacy fact may be missing a field used by the current projection.
+    // An unreadable fact must not hide the rest of the page.
   }
   return { historyId, runId, at, type: "unavailable" };
 }

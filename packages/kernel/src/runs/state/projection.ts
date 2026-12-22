@@ -1,7 +1,12 @@
 import type { DatabaseSync } from "node:sqlite";
 import { isDeepStrictEqual } from "node:util";
 import type { AgentFacts, ExeResult } from "../../executions/contracts.ts";
-import type { RunFact, RunRecord } from "../contracts.ts";
+import {
+  loopPosition,
+  resumeReason,
+  type RunFact,
+  type RunRecord,
+} from "../contracts.ts";
 import { runStatus } from "../outcome.ts";
 import type {
   ExeState,
@@ -20,11 +25,8 @@ function exeStates(database: DatabaseSync, runId: string, only?: string) {
       json_extract(e.record, '$.createdAt') AS createdAt,
       json_extract(e.record, '$.completion.completedAt') AS completedAt,
       json_extract(e.record, '$.completion.result') AS result,
-      COALESCE((SELECT json_extract(record, '$.data.facts') FROM run_events
-        WHERE run_id=e.run_id AND json_extract(record, '$.type')='agent-receipt'
-          AND json_extract(record, '$.data.exeId')=e.execution_id
-        ORDER BY sequence DESC LIMIT 1),
-        json_extract(e.record, '$.completion.agent')) AS agent
+      json_array_length(e.record,'$.toolCalls') AS tools,
+      COALESCE(e.agent,json_extract(e.record, '$.completion.agent')) AS agent
      FROM executions e WHERE e.run_id = ? AND e.mode = 'run'
      ${only === undefined ? "" : "AND e.execution_id=?"} ORDER BY e.position`,
     )
@@ -37,6 +39,8 @@ function exeStates(database: DatabaseSync, runId: string, only?: string) {
       exeId: row.execution_id as string,
       kind: row.kind as ExeState["kind"],
       ...(facts?.usage && { usage: facts.usage }),
+      ...(facts?.metrics && { metrics: facts.metrics }),
+      ...(row.tools && { toolCalls: Number(row.tools) }),
       createdAt: row.createdAt as string,
       ...(row.completedAt === null
         ? {}
@@ -51,16 +55,31 @@ function exeStates(database: DatabaseSync, runId: string, only?: string) {
 
 function stateFields(run: RunRecord): Omit<RunStateFields, "status"> {
   const { workflow, result } = run;
+  const resume = resumeReason(run);
+  const elapsedMs = Math.max(
+    0,
+    Date.parse(run.updatedAt) - Date.parse(run.createdAt),
+  );
+  const { waitingMs, pausedMs } = run.timing ?? { waitingMs: 0, pausedMs: 0 };
   return {
     phase: run.phase,
+    ...(resume && { resumeReason: resume }),
     ...(run.resumeAbandonedAt && { resumeAbandonedAt: run.resumeAbandonedAt }),
     ...(run.pause && { pause: run.pause }),
     updatedAt: run.updatedAt,
     ...(result && {
-      elapsedMs: Date.parse(run.updatedAt) - Date.parse(run.createdAt),
+      elapsedMs,
+      timing: {
+        waitingMs,
+        pausedMs,
+        executionMs: Math.max(0, elapsedMs - waitingMs - pausedMs),
+      },
     }),
     ...(workflow && {
       workflow: {
+        ...(workflow.loop && { loop: loopPosition(workflow.loop) }),
+        ...(workflow.finishedLoop && { loop: workflow.finishedLoop }),
+        ...(workflow.label && { label: workflow.label }),
         ...(workflow.waitingFor && { waitingFor: workflow.waitingFor }),
         ...(workflow.previous !== undefined && { previous: workflow.previous }),
         ...(workflow.current !== undefined && { current: workflow.current }),
@@ -133,6 +152,8 @@ export function recordStateChange(
     for (const key of [
       "workflow",
       "elapsedMs",
+      "timing",
+      "resumeReason",
       "conclusion",
       "outputStatus",
       "interruption",
@@ -141,7 +162,9 @@ export function recordStateChange(
       if (key in previous && !(key in current)) removed.push(key);
   }
   const exeId =
-    event.type === "exe" || event.type === "agent-receipt"
+    event.type === "exe" ||
+    event.type === "agent-receipt" ||
+    event.type === "tool-call"
       ? event.data.exeId
       : undefined;
   const exe =

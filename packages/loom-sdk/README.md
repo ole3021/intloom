@@ -27,7 +27,7 @@ export default code({
 Select the entry in `loom.yaml`:
 
 ```yaml
-schemaVersion: "0.7"
+loomProtocol: "0.8"
 name: Greeting
 entry: ./main.ts
 ```
@@ -35,7 +35,6 @@ entry: ./main.ts
 ## Run the Loom
 
 ```sh
-intloom dev check
 intloom dev build
 intloom run ./dist --prompt Ada
 ```
@@ -48,4 +47,6 @@ To offer several operations, replace `entry` with [named entries](../../docs/loo
 
 `src/loom/` defines source and compiled formats, including `migration()`. `src/exec/` owns Code, Agent and Workflow types. `src/tools/user.ts` defines the question and answer shapes. A Workflow Step selects either `exec` or `ask`. Agent `ask: true` enables `askUser`. A Code question can use `key` to identify a decision on retry.
 
-Keep `0.6` format `1` and `0.7` format `2` readable alongside format `3` for named entries. `compiledEntries()` in `@intloom/loom-sdk/framework` gives hosts the same entry map for all three formats. Run `bun run typecheck`, `bun run build` and `bun run test` here. Check installed declarations and earlier SDK consumers with `bun run verify:product` from the workspace root.
+Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact format `4`. A single `entry` becomes `entries.main`. For each operation, `entries[ID]` contains the entry reference, `definition`, `output`, optional adapters and tools. The static definition includes labels, routes, the optional loop descriptor and required model purposes. Executable callbacks stay in the modules.
+
+Use `.step(name, component, options?)` to pass the preceding business value directly. `label` and Agent `modelOptions` leave this connection intact. Use `.step(name, { exec, ... })` for complete Step results, transforms and routes. Technical names are unique within an entry; labels can repeat. `OCR` and `PDF` are valid. Square brackets are reserved for control targets.

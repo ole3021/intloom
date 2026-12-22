@@ -16,7 +16,7 @@ test("Run-scoped History on both sides of a restart and explicit Workflow contin
   const directory = await prepared(root);
   const manifest = join(directory, "loom.json");
   const declaration = JSON.parse(await readFile(manifest, "utf8"));
-  declaration.entry.kind = "workflow";
+  declaration.entries.main.entry.kind = "workflow";
   await writeFile(manifest, JSON.stringify(declaration));
   const first = randomUUID();
   const second = randomUUID();
@@ -33,7 +33,9 @@ test("Run-scoped History on both sides of a restart and explicit Workflow contin
       await c.storage.set("attempt",attempt);
       return attempt;
     }}, output:{transform(value) {
-      if (value === 1) throw Error("Formatting failed");
+      const key=createHash("sha256").update(process.env.FORMAT_KEY ?? "").digest("hex");
+      if (key === "${digest(first)}") throw Error("Formatting failed");
+      if (value!==1 || process.env.EMPTY!=="" || key!=="${digest(second)}") throw Error("Invalid worker environment");
       return {data:"formatted"};
     }}}]};
   `,
@@ -108,7 +110,7 @@ test("Run-scoped History on both sides of a restart and explicit Workflow contin
     );
     assert.deepEqual(
       calls.map((c) => c.execution.completion.value),
-      [1, 2],
+      [1],
     );
     assert.ok(
       calls.every((c) => c.execution.completion.result.status === "succeeded"),
@@ -177,7 +179,7 @@ test("Execution detail preserves absent values, null, false and zero", async (t)
   }
 });
 
-test("Legacy authorizations stay private and unrelated chat and patch executions stay unavailable", async (t) => {
+test("Recovery material stays private and unrelated chat and patch executions stay unavailable", async (t) => {
   const { kernel, start, dataDir } = await runtimeFixture(t, {
     inputSchema: true,
     source:
@@ -188,60 +190,15 @@ test("Legacy authorizations stay private and unrelated chat and patch executions
   const { runId } = await start(input);
   await kernel.waitRun(runId);
   const { dispatch } = applicationOperations(kernel, () => {});
-  const { cursor } = await kernel.getRunState(runId);
   const entries = await kernel.listHistory(runId);
   const { historyId } = entries.find((e) => e.type === "created");
   const exe = (await kernel.listExes({ runId })).entries[0];
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
-  const marker = "legacy-secret";
-  const auth = {
-    kind: "authorization",
-    id: randomUUID(),
-    exeId: exe.exeId,
-    status: "answered",
-    createdAt: exe.createdAt,
-    updatedAt: exe.createdAt,
-    request: {
-      kind: "command",
-      command: marker,
-      args: [marker],
-      cwd: marker,
-      env: { SECRET: marker },
-    },
-  };
+  const marker = "private-material";
   try {
     db.prepare(
-      "UPDATE run_events SET record=json_set(record, '$.data.authorizations', json(?)) WHERE sequence=?",
-    ).run(JSON.stringify([auth]), historyId);
-    const append = db.prepare(
-      "INSERT INTO run_events (run_id, record, material) VALUES (?, ?, ?)",
-    );
-    for (const request of [
-      auth.request,
-      { kind: "path", path: marker, operation: "write" },
-    ]) {
-      const { lastInsertRowid } = append.run(
-        runId,
-        JSON.stringify({
-          runId,
-          at: auth.createdAt,
-          type: "authorization",
-          data: { ...auth, request },
-        }),
-        JSON.stringify({ marker }),
-      );
-      const { entry } = await dispatch("historyDetail", {
-        runId,
-        historyId: lastInsertRowid,
-      });
-      assert.deepEqual(
-        entry.data.request,
-        request.kind === "path"
-          ? { kind: "path", operation: "write" }
-          : { kind: "command" },
-      );
-      assert.ok(!JSON.stringify(entry).includes(marker));
-    }
+      "UPDATE run_events SET material=json_set(COALESCE(material,'{}'), '$.marker', ?) WHERE sequence=?",
+    ).run(marker, historyId);
     for (const mode of ["chat", "patch"]) {
       const exeId = randomUUID();
       const stored = { ...exe, exeId, mode, patchId: "PCH-0123" };
@@ -267,26 +224,14 @@ test("Legacy authorizations stay private and unrelated chat and patch executions
   const { entry } = await dispatch("historyDetail", { runId, historyId });
   assert.deepEqual(entry.data.input, input);
   assert.equal(entry.data.workDirSource, "request");
-  for (const key of [
-    "owner",
-    "tempDir",
-    "authorizations",
-    "workflow",
-    "processes",
-  ]) {
+  for (const key of ["owner", "tempDir", "material", "workflow", "processes"]) {
     assert.ok(!Object.hasOwn(entry.data, key));
   }
-  const stream = kernel.subscribeRunState(runId, {
-    cursor,
-    signal: AbortSignal.timeout(5000),
-  });
   const exposed = [
     entry,
     await dispatch("history", { runId }),
-    await stream.next(),
-    await stream.next(),
+    await kernel.getRunState(runId),
   ];
-  await stream.return();
   assert.ok(!JSON.stringify(exposed).includes(marker));
   for (const text of [marker, input.env])
     assert.deepEqual(await dispatch("runs", { text }), { entries: [] });

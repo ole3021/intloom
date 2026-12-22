@@ -92,7 +92,7 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
     "junction",
   );
   const { result: build } = JSON.parse(
-    execFileSync(process.execPath, [cli, "build", project, "--json"], {
+    execFileSync(process.execPath, [cli, "dev", "build", project, "--json"], {
       encoding: "utf8",
     }),
   );
@@ -111,7 +111,8 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
     supportedUrls: {},
     async doGenerate(request) {
       const user = request.prompt.find(({ role }) => role === "user");
-      calls.push(JSON.parse(user.content[0].text));
+      const text = user.content[0].text;
+      calls.push(text.startsWith("Correct only") ? text : JSON.parse(text));
       assert.notEqual(request.responseFormat?.type, "json");
       assert.match(JSON.stringify(request.prompt), /matching this JSON Schema/);
       const scripted = replies.shift();
@@ -549,18 +550,22 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
     assert.equal(calls.length, 0);
   });
   await t.test("resume retries only the failed draft", async () => {
-    replies = [analysis, { ...minutes, bullets: 42 }];
+    replies = [
+      analysis,
+      { ...minutes, bullets: 42 },
+      { ...minutes, bullets: 42 },
+    ];
     const { runId } = await start();
     const failed = await kernel.waitRun(runId);
     assert.equal(failed.execution.error.type, "validation");
     assert.deepEqual(failed.files, []);
     assert.equal((await kernel.getRun(runId)).workflow.next, "draft");
-    assert.equal(calls.length, 2);
+    assert.equal(calls.length, 3);
     replies = [minutes, passed];
     await kernel.resumeRun(runId);
     const continued = await kernel.waitRun(runId);
     assert.equal(continued.execution.status, "succeeded");
-    assert.equal(calls.length, 4);
+    assert.equal(calls.length, 5);
     assert.equal(
       (await kernel.getRun(runId)).workflow.steps.prepare.data.source,
       prompt,
@@ -590,6 +595,7 @@ test("Meeting Notes builds and runs through the real Kernel using a scripted mod
       minutes,
       async () => {
         await rmdir(workDir);
+        await writeFile(workDir, "a file blocks the output directory");
         return passed;
       },
     ];

@@ -4,10 +4,15 @@ import {
   entryIdSchema,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
-import { agentFactsSchema, exeResultSchema } from "../executions/contracts.ts";
+import {
+  agentFactsSchema,
+  exeResultSchema,
+  metricsSchema,
+} from "../executions/contracts.ts";
 import { recordedLoomSchema } from "../installations/contracts.ts";
 import {
   pauseReasonSchema,
+  loopPositionSchema,
   pendingQuestionSchema,
   runPhaseSchema,
 } from "../runs/contracts.ts";
@@ -32,6 +37,7 @@ export const questionRecord = {
   status: questionStatus,
 };
 export const question = pendingQuestionSchema.extend({
+  round: count.optional(),
   ...questionRecord,
   exeId: id.optional(),
   validation: z.literal("definition").optional(),
@@ -99,9 +105,14 @@ const exeState = z.strictObject({
   completedAt: text.optional(),
   result: exeResultSchema.optional(),
   usage: agentFactsSchema.shape.usage,
+  metrics: metricsSchema.optional(),
+  toolCalls: count.optional(),
 });
 const tokens = z.strictObject({ known: count, reportedBy: count }).optional();
 const stateFields = z.strictObject({
+  resumeReason: z
+    .enum(["failure", "pause", "answer", "interruption"])
+    .optional(),
   resumeAbandonedAt: z.iso.datetime().optional(),
   phase: runPhaseSchema,
   pause: pauseReasonSchema.optional(),
@@ -110,6 +121,8 @@ const stateFields = z.strictObject({
   workflow: z
     .strictObject({
       previous: text.optional(),
+      label: text.optional(),
+      loop: loopPositionSchema.optional(),
       current: text.optional(),
       waitingFor: id.optional(),
       next: text.nullable(),
@@ -126,9 +139,13 @@ const stateFields = z.strictObject({
   files: runFileSchema.array(),
   resultReady: z.boolean(),
   elapsedMs: z.number().optional(),
+  timing: z
+    .strictObject({ executionMs: count, waitingMs: count, pausedMs: count })
+    .optional(),
   conclusion: exeResultSchema.optional(),
   outputStatus: z.enum(["none", "ready", "incomplete"]).optional(),
   agentExes: count,
+  metrics: metricsSchema.extend({ toolCalls: count }).optional(),
   usage: z.strictObject({
     inputTokens: tokens,
     outputTokens: tokens,
@@ -152,6 +169,8 @@ export const update = z.strictObject({
       z.enum([
         "workflow",
         "elapsedMs",
+        "timing",
+        "resumeReason",
         "conclusion",
         "outputStatus",
         "interruption",

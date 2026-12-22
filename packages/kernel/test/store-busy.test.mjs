@@ -10,14 +10,14 @@ test("Code receives a store-stage LoomError when a Loom KV write is blocked", {
 }, async (t) => {
   const { kernel, start, dataDir, loom } = await runtimeFixture(t, {
     source: `export default { kind: "code", async fn(_, c) {
-      await c.store.set("count", 1);
+      await c.storage.set("count", 1,{scope:"loom"});
       await c.user.ask({ mode: "confirm", question: "Update count?" });
       try {
-        await c.store.set("count", 2);
+        await c.storage.set("count", 2,{scope:"loom"});
       } catch (error) {
         return {
           name: error.name, type: error.type, details: error.details,
-          count: await c.store.get("count")
+          count: await c.storage.get("count",{scope:"loom"})
         };
       }
     } };`,

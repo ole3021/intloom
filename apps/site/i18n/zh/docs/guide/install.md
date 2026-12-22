@@ -40,13 +40,13 @@ intloom --version
 intloom runs --active
 ```
 
-如需备份，请等活动任务结束，退出工作台，执行 `intloom kernel stop`，再复制[本地数据目录](/zh/docs/guide/security#where)和另行保存的文件。按上方安装命令更新 CLI。用新版 CLI 查看计划，等待安全切换：
+**从旧版本切换到 0.8：** 用原版 CLI 完成旧任务，退出工作台，执行 `intloom kernel stop`，备份完整的[本地数据目录](/zh/docs/guide/security#where)和另行保存的文件。保留旧目录，以便用对应版本访问原有数据。安装新版 CLI 后，每条命令都指定新的 `--data-dir DIR`，重新配置所需模型，使用按 `0.8` 协议构建的 Loom。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
+
+在兼容版本之间更新时，先备份数据，再按上方命令安装新版 CLI，查看计划并等待安全切换：
 
 ```sh
 intloom kernel upgrade --plan
 intloom kernel upgrade --wait
 ```
-
-空闲的 Kernel 可以自动切换。若正在运行的服务是 `0.6.x`，用旧 CLI 先处理待答问题。确认终止会取消全部活动任务。新版服务可以暂停 Workflow，之后重试未完成的步骤。确认前请[查看具体影响](/zh/docs/cli/commands/kernel#upgrade)。
 
 更新 Intloom 和更新某个 Loom 是两件事。如果出现版本不兼容的提示，先查看[常见问题](/zh/docs/guide/faq#version)。

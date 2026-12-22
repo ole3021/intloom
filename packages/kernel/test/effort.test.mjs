@@ -1,11 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { readFile, writeFile, rm } from "node:fs/promises";
+import { writeFile, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
-import { seal } from "./fixtures/seal.mjs";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
 import { openRuntime } from "../dist/runtime.js";
 import { applicationOperations } from "../dist/operations.js";
@@ -351,39 +350,6 @@ test("an Agent entry accepts only a Run choice, including raw model-specific lev
   assert.deepEqual(sent(received), ["max"]);
 });
 
-test("old artifacts remain executable and do not invent Step assignments", async (t) => {
-  const { directory, kernel, received, call } = await project(t, {
-    source: `export default {kind:"workflow",steps:[
-    {name:"legacy",exec:{kind:"agent",instructions:"review",modelPurpose:"reasoning_low"}}
-  ]}`,
-  });
-  const { artifact } = JSON.parse(
-    await readFile(join(directory, "loom.json"), "utf8"),
-  );
-  delete artifact.definition.steps[0].agent;
-  await seal(directory, { definition: artifact.definition });
-  const { loom, effortPlan } = await call("loadLoom", { directory });
-  assert.deepEqual(
-    effortPlan.map((e) => e.modelPurpose),
-    ["reasoning_low"],
-  );
-  assert.equal(effortPlan[0].step, undefined);
-  await assert.rejects(
-    call("loadLoom", {
-      directory,
-      reasoningEffort: { steps: { legacy: author } },
-    }),
-    /Rebuild/,
-  );
-  const { runId } = await kernel.startRun({
-    loom,
-    input: request,
-    reasoningEffort: { all: fixed("high") },
-  });
-  assert.equal((await kernel.waitRun(runId)).execution.status, "succeeded");
-  assert.deepEqual(sent(received), ["high"]);
-});
-
 test("effort cannot select a Code Step, revive a removed model or force an unsupported host adapter", async (t) => {
   const { start, kernel, directory, loom } = await runtimeFixture(t, {
     entryKind: "workflow",
@@ -462,7 +428,7 @@ test("a skipped branch is validated before admission but never records a request
   const { kernel, start, received, run } = await project(t, {
     source: `${suggested}
     export default {kind:"workflow",steps:[
-      {name:"review",exec:agent,output:{transform: data=>({data,next:"_completed_"})}},
+      {name:"review",exec:agent,output:{transform: data=>({data,next:"[END_WORKFLOW]"})}},
       {name:"recheck",exec:agent,input:{transform:({data})=>data}}
     ]}`,
   });

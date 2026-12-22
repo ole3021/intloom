@@ -106,16 +106,12 @@ function inspect(action: "list" | "status") {
             blocked ||= !ready;
             looms.push({ ...entry, range, ready, info });
             if (!flags.json) {
-              const { selectPurpose } = await import(
-                "@intloom/kernel/protocol"
-              );
               lines.push(
                 `${installed}  ${ready ? m.available : m.unavailable}`,
                 ...(await requirements(info)).map((line) => `  ${line}`),
               );
               for (const purpose of info.requiredModels) {
-                const selected = selectPurpose(purpose, info.effectiveModels);
-                const binding = info.effectiveModels[selected];
+                const binding = info.effectiveModels[purpose];
                 if (!binding) continue;
                 const { model, source, issue } = binding;
                 const value =

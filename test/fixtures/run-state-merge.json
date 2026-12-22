@@ -7,7 +7,7 @@
         "loom": {
           "name": "@fixture/report",
           "version": "1.0.0",
-          "schemaVersion": "0.6",
+          "loomProtocol": "0.8",
           "source": "local-build",
           "directory": "/examples/fixture/dist"
         },
@@ -37,7 +37,7 @@
         "loom": {
           "name": "@fixture/report",
           "version": "1.0.0",
-          "schemaVersion": "0.6",
+          "loomProtocol": "0.8",
           "source": "local-build",
           "directory": "/examples/fixture/dist"
         },
@@ -73,7 +73,7 @@
         "loom": {
           "name": "@fixture/report",
           "version": "1.0.0",
-          "schemaVersion": "0.6",
+          "loomProtocol": "0.8",
           "source": "local-build",
           "directory": "/examples/fixture/dist"
         },
@@ -134,7 +134,7 @@
         "loom": {
           "name": "@fixture/report",
           "version": "1.0.0",
-          "schemaVersion": "0.6",
+          "loomProtocol": "0.8",
           "source": "local-build",
           "directory": "/examples/fixture/dist"
         },
@@ -181,7 +181,7 @@
         "loom": {
           "name": "@fixture/report",
           "version": "1.0.0",
-          "schemaVersion": "0.6",
+          "loomProtocol": "0.8",
           "source": "local-build",
           "directory": "/examples/fixture/dist"
         },
@@ -234,7 +234,7 @@
         "loom": {
           "name": "@fixture/report",
           "version": "1.0.0",
-          "schemaVersion": "0.6",
+          "loomProtocol": "0.8",
           "source": "local-build",
           "directory": "/examples/fixture/dist"
         },

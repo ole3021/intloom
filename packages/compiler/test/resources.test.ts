@@ -62,7 +62,7 @@ test("a declared child must exist before its parent can cover it; Skill names ar
   const yaml = join(root, "loom.yaml");
   await writeFile(
     yaml,
-    'schemaVersion: "0.6"\nname: Agent\nentry: ./src/assistant.ts#researcher\nresources: [./assets, ./assets/detail.txt]\n',
+    'loomProtocol: "0.8"\nname: Agent\nentry: ./src/assistant.ts#researcher\nresources: [./assets, ./assets/detail.txt]\n',
   );
   const missing = await check(root);
   assert.ok(!missing.passed);

@@ -1,10 +1,9 @@
 import { useState } from "react";
-import {
-  selectPurpose,
-  type EffectiveModels,
-  type EffortChoice,
-  type EffortPlanEntry,
-  type RunEffort,
+import type {
+  EffectiveModels,
+  EffortChoice,
+  EffortPlanEntry,
+  RunEffort,
 } from "@intloom/kernel/protocol";
 import { t } from "../ui/messages.ts";
 import { List, type Option } from "../settings/controls.tsx";
@@ -67,7 +66,7 @@ export function forecast(
 
 function detail(entry: EffortPlanEntry, models?: EffectiveModels) {
   const { modelPurpose, suggestion, setting } = entry;
-  const model = models?.[selectPurpose(modelPurpose, models)]?.model;
+  const model = models?.[modelPurpose]?.model;
   return [
     modelPurpose,
     model &&

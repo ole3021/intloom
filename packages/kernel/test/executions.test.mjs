@@ -1,4 +1,3 @@
-import { downgradeToV13 } from "./fixtures/legacy-data.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -6,80 +5,8 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { openDataResources } from "../dist/data.js";
-import { fixture, kernelUrl } from "./fixtures/data.mjs";
+import { kernelUrl } from "./fixtures/data.mjs";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
-
-test("opening v8 records renames EXE identities without renaming Loom data or inventing Runs", async (t) => {
-  const { dataDir } = await fixture(t);
-  const { data: initial } = await openDataResources({ dataDir });
-  await initial.close();
-  const exeId = randomUUID();
-  const input = { executionId: "business ID", journal: { execution: 42 } };
-  const legacy = {
-    executionId: exeId,
-    mode: "chat",
-    package: { name: "@fixture/report", version: "1.0.0" },
-    kind: "code",
-    input,
-    createdAt: new Date().toISOString(),
-  };
-  const patch = {
-    ...legacy,
-    executionId: randomUUID(),
-    mode: "patch",
-    patchId: "PCH-0001",
-    runId: randomUUID(),
-  };
-  const db = new DatabaseSync(join(dataDir, "system.sqlite"));
-  try {
-    downgradeToV13(db);
-    const insert =
-      db.prepare(`INSERT INTO executions (execution_id, mode, run_id, loom_id, version, status, record)
-      VALUES (?, ?, ?, '@fixture/report', '1.0.0', 'recorded', ?)`);
-    insert.run(exeId, "chat", null, JSON.stringify(legacy));
-    insert.run(patch.executionId, "patch", patch.runId, JSON.stringify(patch));
-    db.prepare("INSERT INTO events (execution_id, record) VALUES (?, ?)").run(
-      exeId,
-      JSON.stringify({
-        type: "recorded",
-        at: legacy.createdAt,
-        executionId: exeId,
-        data: legacy,
-      }),
-    );
-    db.exec(
-      "ALTER TABLE runs DROP COLUMN process_tracking; DROP TABLE settings; DROP INDEX state_update_fact; ALTER TABLE run_state_updates DROP COLUMN history_id; PRAGMA user_version = 8",
-    );
-  } finally {
-    db.close();
-  }
-  const { data: kernel } = await openDataResources({ dataDir });
-  t.after(() => kernel.close());
-  const migrated = new DatabaseSync(join(dataDir, "system.sqlite"));
-  t.after(() => migrated.close());
-  const read = migrated.prepare(
-    "SELECT record FROM executions WHERE execution_id=?",
-  );
-  const exeRecord = JSON.parse(read.get(exeId).record);
-  assert.equal(exeRecord.exeId, exeId);
-  assert.equal(Object.hasOwn(exeRecord, "executionId"), false);
-  assert.deepEqual(exeRecord.input, input);
-  const event = JSON.parse(
-    migrated
-      .prepare("SELECT record FROM events WHERE execution_id=?")
-      .get(exeId).record,
-  );
-  assert.equal(event.exeId, exeId);
-  assert.deepEqual(event.data, exeRecord);
-  assert.equal(await kernel.getExe(exeId), undefined);
-  assert.deepEqual((await kernel.listExes()).entries, []);
-  await assert.rejects(kernel.listExes({ mode: "patch" }));
-  const stored = JSON.parse(read.get(patch.executionId).record);
-  assert.equal(stored.exeId, patch.executionId);
-  assert.equal(stored.patchId, patch.patchId);
-  assert.equal(stored.runId, patch.runId);
-  assert.deepEqual((await kernel.listRuns()).entries, []);
-});
 
 test("real invocations, filtered pagination and event positions survive process reopening", async (t) => {
   const { kernel, dataDir, loom, start } = await runtimeFixture(t, {

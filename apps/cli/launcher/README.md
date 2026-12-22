@@ -8,6 +8,6 @@ For a Loom with several operations, list them with `intloom loom info NAME` and 
 
 Use `intloom loom install NAME` to install a trusted standalone Loom, or add `--from-global` to import an existing npm installation. `intloom loom versions` shows installed versions and defaults. `intloom run NAME@VERSION` leaves the default unchanged. Review the author's data migration instructions before `intloom loom upgrade NAME`.
 
-After updating the CLI, inspect `intloom kernel upgrade --plan`. Use `intloom kernel upgrade --wait` to let active work finish. A running 0.6.x Kernel cannot pause Workflows. Confirming termination cancels all active tasks.
+For 0.8, finish older Runs with the original CLI, stop that service and back up its entire data directory. Use a new `--data-dir DIR` for 0.8 and configure the required models again. Keep the old directory for access through the matching version. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.
 
 The launcher includes `@intloom/cli`. Both packages expose the `intloom` command. If you installed `@intloom/cli` globally with npm, let active Runs finish, stop the Kernel, then run `npm uninstall -g @intloom/cli` before installing `intloom`. Keep project-local development dependencies.

@@ -117,7 +117,7 @@ function readData(
     },
     async getRunResult(runId) {
       ensureOpen();
-      const run = runs.get(runId);
+      const run = runs.get(runId, "result");
       if (!run) return { status: "not-found" };
       return run.result
         ? { status: "ready", result: run.result }
@@ -125,7 +125,7 @@ function readData(
     },
     async getRunOutcome(runId) {
       ensureOpen();
-      const run = runs.get(runId);
+      const run = runs.get(runId, "result");
       if (!run) return { status: "not-found" };
       const outcome = runOutcome(run);
       return outcome ? { status: "ready", outcome } : { status: "not-ready" };
@@ -176,12 +176,6 @@ export async function openDataResources(options: DataOptions = {}) {
   const executions = records(database, dataDir);
   const runs = runRecords(database, dataDir, executions);
   const stores = new Map<string, Promise<StoreHandle>>();
-  const storedSettings = database.prepare(
-    "SELECT settings FROM settings WHERE owner = ?",
-  );
-  const retireSettings = database.prepare(
-    "DELETE FROM settings WHERE owner = ?",
-  );
   const { data, ensureOpen } = readData(
     database,
     dataDir,
@@ -233,18 +227,7 @@ export async function openDataResources(options: DataOptions = {}) {
     data,
     runs,
     providers,
-    settings: serverSettings(
-      dataDir,
-      providers,
-      ensureOpen,
-      (owner) => {
-        const row = storedSettings.get(owner);
-        return row ? JSON.parse(String(row.settings)) : undefined;
-      },
-      (owner) => {
-        retireSettings.run(owner);
-      },
-    ),
+    settings: serverSettings(dataDir, providers, ensureOpen),
     getStore,
     catalog,
     generations,

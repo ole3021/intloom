@@ -5,7 +5,7 @@ export const toolbox = "@intloom-fixture/notes";
 export function writeToolbox(dir, revision = 1) {
   writeFileSync(
     join(dir, "loom.yaml"),
-    `schemaVersion: "0.7"
+    `loomProtocol: "0.8"
 name: Notes
 usage: project
 entries:

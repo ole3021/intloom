@@ -13,7 +13,7 @@ Did the material fail a business rule, or was the program unable to complete the
 | Filename already exists | Try the next name in the conflict handler |
 | Read-only directory or disk failure | Propagate the error and avoid claiming the minutes were saved |
 
-A Workflow can use `{ error, next: "_completed_" }` for a business conclusion. Throw an ordinary `Error` for a technical failure. Catch an error in a component when you can recover, apply a defined fallback, or clean up resources.
+A Workflow can use `{ error, next: "[END_WORKFLOW]" }` for a business conclusion. Throw an ordinary `Error` for a technical failure. Catch an error in a component when you can recover, apply a defined fallback, or clean up resources.
 
 ## Respond to Cancellation {#cancel}
 

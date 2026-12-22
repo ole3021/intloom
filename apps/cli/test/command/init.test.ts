@@ -30,15 +30,15 @@ test("initializing an existing repository preserves its metadata, dependencies a
       version: "1.0.0",
       type: "module",
       scripts: { test: "node --test" },
-      dependencies: { "@intloom/loom-sdk": "^0.7.0", extra: "1" },
+      dependencies: { "@intloom/loom-sdk": "^0.8.0", extra: "1" },
     }),
     "package-lock.json": "locked",
   };
   await mkdir(join(dir, ".git"));
   for (const [name, data] of Object.entries(original))
     await writeFile(join(dir, name), data);
-  const result = await initLoom(dir, undefined, "0.7.2", true);
-  assert.deepEqual(result, { name: "@example/notes", sdk: "^0.7.0" });
+  const result = await initLoom(dir, undefined, "0.8.0", true);
+  assert.deepEqual(result, { name: "@example/notes", sdk: "^0.8.0" });
   assert.match(
     await readFile(join(dir, "loom.yaml"), "utf8"),
     /usage: project\nentry: \.\/main.ts/,
@@ -57,7 +57,7 @@ test("all starter conflicts fail before creating a file or changing a declaratio
     name: "example",
     version: "1.0.0",
     type: "module",
-    dependencies: { "@intloom/loom-sdk": "0.7.2" },
+    dependencies: { "@intloom/loom-sdk": "0.8.0" },
   };
   const pkg = join(dir, "package.json");
   for (const contents of [
@@ -75,7 +75,7 @@ test("all starter conflicts fail before creating a file or changing a declaratio
     ].map((fields) => JSON.stringify({ ...valid, ...fields })),
   ]) {
     await writeFile(pkg, contents);
-    await assert.rejects(initLoom(dir, "example", "0.7.2"), DestinationExists);
+    await assert.rejects(initLoom(dir, "example", "0.8.0"), DestinationExists);
     assert.deepEqual(await readdir(dir), ["package.json"]);
     assert.equal(await readFile(pkg, "utf8"), contents);
   }
@@ -83,7 +83,7 @@ test("all starter conflicts fail before creating a file or changing a declaratio
   await symlink("missing", join(dir, "main.ts"));
   await writeFile(join(dir, "loom.yaml"), "original");
   await assert.rejects(
-    initLoom(dir, "example", "0.7.2"),
+    initLoom(dir, "example", "0.8.0"),
     /loom\.yaml.*main\.ts/,
   );
   assert.deepEqual((await readdir(dir)).sort(), ["loom.yaml", "main.ts"]);

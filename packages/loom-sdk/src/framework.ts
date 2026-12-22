@@ -1,7 +1,6 @@
 export {
   agentCallSchema,
   agentTools,
-  thinkingSchema,
   purposeSchema,
   agentPurposeSchema,
   suggestedEffortSchema,
@@ -31,7 +30,7 @@ export {
 export type { JsonValue } from "./json.ts";
 export {
   artifactIdentity,
-  requiresFormat2,
+  compiledDefinitionSchema,
   artifactSchema,
   compiledInputSchema,
   type LoomArtifact,
@@ -47,7 +46,6 @@ export {
   compiledAgentSchema,
   compiledToolsSchema,
   compiledLoomSchema,
-  compiledEntries,
   type CompiledEntry,
   unsealedLoomSchema,
   type CompiledExport,
@@ -56,8 +54,6 @@ export {
 export {
   describeDefinition,
   projectInputSchema,
-  describeBoundDefinition,
-  modelPurpose,
 } from "./loom/describe.ts";
 export { displayIssues, type InputDisplay } from "./loom/display.ts";
 export type { CheckedEntry } from "./loom/entry.ts";
@@ -73,6 +69,8 @@ export {
   exportNameSchema,
   entryIdSchema,
   singleEntryId,
+  supportedLoomProtocols,
+  loomProtocolSchema,
   type LoomPermission,
   type LoomUsage,
   loomManifestSchema,
@@ -100,7 +98,7 @@ export {
   type ProcessReceipt,
   type ProcessTools,
 } from "./tools/process.ts";
-export { storageSaveSchema } from "./tools/storage.ts";
+
 export type { KeyValueStorage } from "./tools/store.ts";
 export { TextEncodingError, decodeUtf8, encodeUtf8 } from "./tools/text.ts";
 export {

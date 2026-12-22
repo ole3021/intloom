@@ -36,7 +36,6 @@ export type {
   Model,
 } from "../providers/contracts.ts";
 export {
-  selectPurpose,
   modelSettingsSchema,
   loomSettingsSchema,
 } from "./settings.ts";

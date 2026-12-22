@@ -17,6 +17,11 @@ export async function seal(directory, description, omitTools = false) {
   const path = join(directory, "loom.json");
   const raw = JSON.parse(await readFile(path, "utf8"));
   delete raw.artifact;
+  if (raw.entries) {
+    const { entry, inputSchema, fromEntryInput, output } = raw.entries.main;
+    delete raw.entries;
+    Object.assign(raw, { entry, inputSchema, fromEntryInput, output });
+  }
   const manifest = unsealedLoomSchema.parse(raw);
   const files = [];
   async function scan(folder) {
@@ -59,12 +64,26 @@ export async function seal(directory, description, omitTools = false) {
     description = describeDefinition(entry, input);
   }
   if (description.tools && !omitTools) manifest.tools = description.tools;
-  manifest.artifact = {
-    formatVersion: manifest.schemaVersion === "0.7" ? 2 : 1,
-    files,
-    definition: description.definition,
+  const { entry, output, inputSchema, fromEntryInput, tools, ...shared } =
+    manifest;
+  const result = {
+    ...shared,
+    entries: {
+      main: {
+        entry,
+        output,
+        inputSchema,
+        fromEntryInput,
+        tools,
+        definition: description.definition,
+      },
+    },
+    artifact: {
+      formatVersion: 4,
+      files,
+    },
   };
-  manifest.artifact.buildId = hash(artifactIdentity(manifest));
-  await writeFile(path, JSON.stringify(manifest));
+  result.artifact.buildId = hash(artifactIdentity(result));
+  await writeFile(path, JSON.stringify(result));
   return directory;
 }

@@ -1,11 +1,10 @@
 // biome-ignore-all lint/suspicious/noUndeclaredEnvVars: Runs independently against packaged CLI archives.
 import assert from "node:assert/strict";
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import {
   chmodSync,
-  cpSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -194,15 +193,12 @@ test("installed command CLI lifecycle", async (t) => {
       const commands = [
         "init",
         "dev init",
-        "dev check",
         "dev build",
         "project init",
         "project add",
         "project remove",
         "project list",
         "project status",
-        "check",
-        "build",
         "loom list",
         "loom info",
         "loom install",
@@ -247,7 +243,7 @@ test("installed command CLI lifecycle", async (t) => {
       assert.equal(help.stdout, raw(["help"]).stdout);
       assert.equal(help.stdout, raw([]).stdout);
       assert.doesNotMatch(help.stdout, /intloom dev/);
-      assert.match(help.stdout, /dev init +dev check +dev build/);
+      assert.match(help.stdout, /dev init +dev build/);
       assert.ok(help.stdout.trim().split("\n").length < 24);
       assert.equal(
         raw(["--version"]).stdout.trim(),
@@ -412,11 +408,11 @@ test("installed command CLI lifecycle", async (t) => {
       });
       writeFileSync(
         join(dir, "loom.yaml"),
-        'schemaVersion: "0.6"\nname: Invalid\nentry: ./missing.ts\nfromEntryInput: ./missing-input.ts\n',
+        'loomProtocol: "0.8"\nname: Invalid\nentry: ./missing.ts\nfromEntryInput: ./missing-input.ts\n',
       );
-      for (const command of ["check", "build"]) {
-        const issues = json([command, dir, "--json"], 1).result.issues;
-        const text = raw([command, dir]);
+      {
+        const issues = json(["dev", "build", dir, "--json"], 1).result.issues;
+        const text = raw(["dev", "build", dir]);
         assert.equal(text.status, 1);
         assert.equal(text.stdout, "");
         assert.match(text.stderr.split("\n")[0], /失败 +2 个问题/);
@@ -477,18 +473,16 @@ test("installed command CLI lifecycle", async (t) => {
       npm(starter, env, ["install", "--no-save", installation.sdkArchive]);
       assert.ok(existsSync(join(starter, "node_modules/@intloom/loom-sdk")));
       assert.equal(readFileSync(join(starter, "package.json"), "utf8"), before);
-      assert.deepEqual(
-        json(["check", "--json", "--", "-greeting"], 0, { cwd: author }).result,
-        { passed: true },
+      writeFileSync(
+        join(starter, "main.ts"),
+        `import {code} from "@intloom/loom-sdk";export default code({fn({prompt}){return "Hello, "+(prompt || "world")+"!";}});`,
       );
-      assert.equal(existsSync(join(starter, "dist")), false);
-      const { outputDir } = json(["build", "--json"], 0, {
-        cwd: starter,
-      }).result;
+      const { outputDir } = json(
+        ["dev", "build", "--json", "--", "-greeting"],
+        0,
+        { cwd: author },
+      ).result;
       assert.equal(outputDir, join(starter, "dist"));
-      const checked = raw(["check"], { cwd: starter });
-      assert.match(checked.stdout, /检查通过.*未写入 dist/);
-      assert.match(checked.stdout, /intloom dev build/);
       const pack = (dir) => {
         const [file] = JSON.parse(
           npm(dir, env, ["pack", "--json", "--pack-destination", scratch]),
@@ -548,7 +542,7 @@ test("installed command CLI lifecycle", async (t) => {
         "--global-modules-dir",
         modules,
       ]).result;
-      assert.equal(first.protocolVersion, "0.16");
+      assert.equal(first.protocolVersion, "0.17");
       assert.equal(
         call(["kernel", "start"]).result.instanceId,
         first.instanceId,
@@ -989,128 +983,4 @@ test("installed command CLI lifecycle", async (t) => {
     "registry acquisition, installed-only reads and exact-version switching",
     (t) => verifySelection(t, installation),
   );
-  if (process.env.INTLOOM_LEGACY_CLI)
-    await t.test(
-      "protocol isolation and readback of a stopped 0.6 instance",
-      async (t) => {
-        const { args, call, dataDir } = instance(t, "legacy");
-        const old = (...words) =>
-          JSON.parse(
-            execFileSync(
-              process.execPath,
-              [process.env.INTLOOM_LEGACY_CLI, ...args(words)],
-              { cwd: runtime, env, encoding: "utf8", timeout: 25_000 },
-            ),
-          );
-        const dir = built(
-          author,
-          "legacy-workflow",
-          "workflow",
-          `
-      export default {kind:"workflow",steps:[{name:"once",exec:{kind:"code",async fn(input,c){
-        if (!await c.storage.get("attempted")) {
-          await c.storage.set("attempted",true); throw new Error("Old attempt failed");
-        }
-        return input.prompt;
-      }}}]};`,
-        );
-        const legacyManifest = join(dir, "loom.json");
-        const bare = JSON.parse(readFileSync(legacyManifest, "utf8"));
-        delete bare.artifact;
-        jsonFile(legacyManifest, bare);
-        const input = { prompt: "from 0.6" };
-        const before = old("kernel", "start").result;
-        let runId;
-        try {
-          assert.equal(before.protocolVersion, "0.6");
-          ({ runId } = old("run", dir, "--input", JSON.stringify(input)));
-          await t.waitFor(
-            () =>
-              assert.equal(
-                old("state", runId).result.snapshot.state.status.reason,
-                "failed",
-              ),
-            { timeout: 15_000 },
-          );
-          const mismatch = call(["kernel", "stop", "--force"], 1);
-          assert.match(mismatch.error.message, /protocol 0\.6/);
-          assert.equal(
-            old("kernel", "status").result.instanceId,
-            before.instanceId,
-          );
-        } finally {
-          old("kernel", "stop", "--force");
-        }
-        const backup = join(scratch, "stopped-backup");
-        cpSync(dataDir, backup, { recursive: true });
-        const entries = call(["history", runId]).result.entries;
-        const creation = entries.find((e) => e.type === "created");
-        assert.deepEqual(
-          call(["history", runId, "--entry", String(creation.historyId)]).result
-            .entry.data.input,
-          input,
-        );
-        const [exe] = call(["state", runId]).result.snapshot.state.exes;
-        const failure = call(["history", runId, "--exe", exe.exeId]).result
-          .execution;
-        assert.equal(
-          failure.completion.result.error.cause.message,
-          "Old attempt failed",
-        );
-        assert.equal(call(["resume", runId], 1).error.type, "load");
-        assert.deepEqual(call(["history", runId]).result.entries, entries);
-        const replacement = call(["kernel", "status"]).result;
-        assert.equal(replacement.protocolVersion, "0.16");
-        const oldStop = spawnSync(
-          process.execPath,
-          [
-            process.env.INTLOOM_LEGACY_CLI,
-            ...args(["kernel", "stop", "--force"]),
-          ],
-          { cwd: runtime, env, encoding: "utf8" },
-        );
-        assert.equal(oldStop.status, 1);
-        assert.match(oldStop.stdout, /protocol 0\.15/);
-        assert.equal(
-          call(["kernel", "status"]).result.instanceId,
-          replacement.instanceId,
-        );
-        call(["kernel", "stop"]);
-        const restored = join(scratch, "isolated-restore");
-        cpSync(backup, restored, { recursive: true });
-        const previous = (...words) =>
-          JSON.parse(
-            execFileSync(
-              process.execPath,
-              [
-                process.env.INTLOOM_LEGACY_CLI,
-                ...words,
-                "--data-dir",
-                restored,
-                "--json",
-              ],
-              { cwd: runtime, env, encoding: "utf8", timeout: 25000 },
-            ),
-          );
-        try {
-          assert.equal(
-            previous("state", runId).result.snapshot.state.status.reason,
-            "failed",
-          );
-          assert.equal(
-            previous("kernel", "status").result.protocolVersion,
-            "0.6",
-          );
-        } finally {
-          previous("kernel", "stop", "--force");
-        }
-        assert.equal(
-          call(["state", runId]).result.snapshot.state.status.reason,
-          "failed",
-        );
-        t.diagnostic(
-          `Restored old failed Run ${runId} separately, retained historical records`,
-        );
-      },
-    );
 });

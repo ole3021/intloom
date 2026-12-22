@@ -147,7 +147,14 @@ test("Provider subprocess runs a stateless Responses tool round and reports only
       },
     },
   });
-  assert.deepEqual(receipts, [result.facts]);
+  assert.deepEqual(
+    receipts.map((r) => r.usage.totalTokens),
+    [5, 5],
+  );
+  assert.deepEqual(
+    receipts.map((r) => r.usage.reasoningTokens),
+    [1, 2],
+  );
 });
 
 test("a tool sequence needs complete counts and a consistent reported level", async (t) => {
@@ -199,7 +206,7 @@ test("a tool sequence needs complete counts and a consistent reported level", as
     [[["not a level", -2]], {}],
     [[["none", 0]], { reportedEffort: "none", usage: { reasoningTokens: 0 } }],
   ]) {
-    rounds = sequence;
+    rounds = [...sequence];
     const receipts = [];
     const result = await adapter(
       { ...request, tools: [tool] },
@@ -208,7 +215,7 @@ test("a tool sequence needs complete counts and a consistent reported level", as
       (receipt) => receipts.push(receipt),
     );
     assert.deepEqual(result.facts, { model: ref.model, ...expected });
-    assert.deepEqual(receipts, [result.facts]);
+    assert.equal(receipts.length, sequence.length);
   }
 });
 
@@ -298,9 +305,11 @@ test("No secret-bearing provider failure details or redirected requests reach th
     adapter(request, signal, undefined, (facts) => receipts.push(facts)),
     /response did not complete/,
   );
-  assert.deepEqual(receipts, [
-    { model: ref.model, usage: { inputTokens: 10 } },
-  ]);
+  assert.ok(Number.isInteger(receipts[0].modelMs));
+  assert.deepEqual(
+    receipts.map(({ modelMs: _, ...rest }) => rest),
+    [{ model: ref.model, usage: { inputTokens: 10 } }],
+  );
   assert.equal(requests.length, 3);
   assert.ok(
     requests.every((r) => r.path === "/v1/responses" && !r.body.reasoning),
@@ -336,7 +345,10 @@ test("Aborting a Provider kills the pending HTTP request and keeps prior receipt
   controller.abort(new Error("cancel test"));
   await assert.rejects(result, /cancel test/);
   await closed.promise;
-  assert.deepEqual(receipts, [{ model: ref.model, usage: { inputTokens: 6 } }]);
+  assert.deepEqual(
+    receipts.map(({ modelMs: _, ...rest }) => rest),
+    [{ model: ref.model, usage: { inputTokens: 6 } }],
+  );
 });
 
 test("Provider API keys are bound to one root, instance, endpoint and billing scope", async () => {

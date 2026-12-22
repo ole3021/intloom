@@ -67,7 +67,7 @@ const history = [
 const info = {
   instanceId: "live-instance",
   kernelVersion: "1",
-  protocolVersion: "0.16",
+  protocolVersion: "0.17",
   dataDir: "/tmp/data",
 };
 const base = {
@@ -720,8 +720,8 @@ test("Explorer m edits a standalone Loom without submitting the existing Setup d
   const calls = [];
   const target = {
     ...loaded,
-    requiredModels: ["reasoning_low"],
-    missingModels: ["reasoning_low"],
+    requiredModels: ["reasoning"],
+    missingModels: ["reasoning"],
   };
   const { press, frame } = await render(
     context,
@@ -758,68 +758,6 @@ test("Explorer m edits a standalone Loom without submitting the existing Setup d
   assert.equal(calls.length, 0);
   await press("TAB", "RETURN");
   assert.equal(calls[0][1].input.topic, "draft m x[] ");
-});
-test("a new reasoning requirement ignores a configured legacy level", async (context) => {
-  const writes = [];
-  const target = { ...loaded, requiredModels: ["reasoning"] };
-  const { press, frame } = await render(
-    context,
-    {
-      ...settings,
-      loadLoom: async () => ({
-        ...target,
-        missingModels: writes.length ? [] : ["reasoning"],
-        effectiveModels: {
-          thinkingHigh: { source: "loom", model },
-          ...(writes.length && { reasoning: { source: "loom", model } }),
-        },
-      }),
-      listProviders: async () => [{ ...instance, status: "authorized" }],
-      getSettings: async () => ({ thinkingHigh: model }),
-      setModel: async (input) => writes.push(input),
-    },
-    { initialLoom: target },
-  );
-  assert.ok(frame().includes(t.missingModels), frame());
-  await press("m");
-  assert.ok(frame().includes(`› ${t.purposes.reasoning} *`), frame());
-  assert.doesNotMatch(frame(), /Reviewer/);
-  await press("RETURN");
-  assert.ok(!frame().includes(t.restore), frame());
-  await press("RETURN", "y", "ESCAPE");
-  assert.deepEqual(writes, [
-    { scope: "loom", loom, purpose: "reasoning", model },
-  ]);
-  assert.ok(!frame().includes(t.missingModels), frame());
-});
-test("a broken legacy setting keeps priority over reasoning until repaired", async (context) => {
-  const target = { ...loaded, requiredModels: ["thinkingHigh"] };
-  const { press, frame } = await render(
-    context,
-    {
-      ...settings,
-      listProviders: async () => [{ ...instance, status: "authorized" }],
-      loadLoom: async () => ({
-        ...target,
-        missingModels: ["thinkingHigh"],
-        effectiveModels: {
-          reasoning_high: {
-            source: "global",
-            model,
-            issue: "Missing legacy model",
-          },
-          reasoning: { source: "loom", model },
-        },
-      }),
-    },
-    { initialLoom: target },
-  );
-  await press("RETURN");
-  assert.ok(frame().includes(t.missingModels), frame());
-  await press("m");
-  assert.ok(frame().includes(t.legacyModel), frame());
-  assert.match(frame(), /reasoning_high · Missing legacy model/);
-  assert.ok(!frame().includes(`${t.purposes.reasoning} *`), frame());
 });
 test("project Run model shortcut restores inherited settings without editing a same-name package", async (context) => {
   const projectDir = "/tmp/project";
@@ -1051,12 +989,46 @@ test("a completed Run keeps false and opens only the selected recorded file", as
     ["open", runId, result.files[0].path],
   ]);
 });
+test("Workflow details distinguish the current round from committed work", async (context) => {
+  const { frame } = await render(
+    context,
+    {
+      async *watch() {
+        yield {
+          state: {
+            ...state,
+            entryKind: "workflow",
+            workflow: {
+              current: "extract",
+              label: "Read",
+              next: "extract",
+              loop: {
+                name: "batches",
+                label: "Import",
+                index: 7,
+                total: 19,
+                completed: 7,
+              },
+            },
+          },
+          history,
+        };
+      },
+    },
+    { initialRunId: runId },
+    160,
+    40,
+  );
+  assert.match(frame(), /Import\s+.*8.*7\/19/);
+  assert.match(frame(), /Read/);
+});
 test("a failed Workflow can request explicit resume of the same ID with names only", async (context) => {
   const failed = {
     ...ended,
     entryKind: "workflow",
     status: { kind: "ended", reason: "failed" },
     workflow: { next: "format" },
+    resumeReason: "failure",
   };
   const calls = [];
   const { press, frame } = await render(
@@ -1102,7 +1074,12 @@ test("Workflow controls keep paused Runs open and require confirmation to give u
       },
       async pause(id) {
         calls.push(["pause", id]);
-        current = { ...current, phase: "paused", pause: { type: "user" } };
+        current = {
+          ...current,
+          phase: "paused",
+          pause: { type: "user" },
+          resumeReason: "pause",
+        };
       },
       async previewResume() {
         return { effortPlan: [] };
@@ -1113,12 +1090,17 @@ test("Workflow controls keep paused Runs open and require confirmation to give u
           ...ended,
           entryKind: "workflow",
           workflow: { next: "review" },
+          resumeReason: "failure",
           status: { kind: "ended", reason: "failed" },
         };
       },
       async abandon(id) {
         calls.push(["abandon", id]);
-        current = { ...current, resumeAbandonedAt: at };
+        current = {
+          ...current,
+          resumeAbandonedAt: at,
+          resumeReason: undefined,
+        };
       },
     },
     { initialRunId: runId },
@@ -1708,7 +1690,7 @@ const low = { mode: "fixed", value: "low" };
 const high = { mode: "fixed", value: "high" };
 
 test("Setup groups missing purposes by Step, falling back to a compact list", async (context) => {
-  const requirements = ["default", "reasoning_low", "reasoning"];
+  const requirements = ["default", "reasoning", "reasoning"];
   const target = {
     ...withReview,
     requiredModels: requirements,
@@ -1743,7 +1725,7 @@ test("Setup groups missing purposes by Step, falling back to a compact list", as
 test("Setup checks only referenced connections once and never fetches the live catalog", async (context) => {
   const target = {
     ...withReview,
-    requiredModels: ["default", "reasoning_low"],
+    requiredModels: ["default", "reasoning"],
     effectiveModels: {
       default: { source: "global", model: { ...model, model: "writer" } },
       reasoning: { source: "loom", model },
@@ -2031,6 +2013,7 @@ test("resume reads the pinned Run preview and only confirms replacement or clear
     entryKind: "workflow",
     status: { kind: "ended", reason: "failed" },
     workflow: { next: "recheck" },
+    resumeReason: "failure",
   };
   const calls = [],
     previews = [];

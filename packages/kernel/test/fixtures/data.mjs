@@ -35,7 +35,7 @@ export async function prepared(
   await writeFile(
     join(directory, "loom.json"),
     JSON.stringify({
-      schemaVersion: "0.6",
+      loomProtocol: "0.8",
       package: { name, version },
       name: "Display name",
       entry: { module: "main.js", export: "default", kind: "code" },

@@ -54,7 +54,6 @@ export async function initLoom(
           version: "0.1.0",
           private: true,
           type: "module",
-          description: "Receive a greeting using the name you supply.",
           dependencies: { "@intloom/loom-sdk": sdkVersion },
         },
         null,
@@ -64,9 +63,8 @@ export async function initLoom(
   }
   files.set(
     "loom.yaml",
-    `schemaVersion: "0.7"
-name: Personal greeting
-description: Receive a greeting using the name you supply.
+    `loomProtocol: "0.8"
+name: ${JSON.stringify(name)}
 ${project ? "usage: project\n" : ""}entry: ./main.ts
 `,
   );
@@ -75,20 +73,14 @@ ${project ? "usage: project\n" : ""}entry: ./main.ts
     `import { code } from "@intloom/loom-sdk";
 
 export default code({
-  fn({ prompt }) {
-    return \`Hello, \${prompt?.trim() || "world"}!\`;
+  fn(): void {
+    throw new Error("This Loom is not implemented yet. Edit main.ts and rebuild.");
   },
 });
 `,
   );
   if (!existing.some((path) => /^readme(?:\.|$)/i.test(path)))
-    files.set(
-      "README.md",
-      `# Personal greeting
-
-Supply a name in the \`prompt\` field, for example \`{"prompt":"Ada"}\`, to receive \`Hello, Ada!\`. An empty input returns \`Hello, world!\`. No model or network service is required.
-`,
-    );
+    files.set("README.md", `# ${name}\n`);
   await mkdir(directory, { recursive: true });
   const created: string[] = [];
   try {

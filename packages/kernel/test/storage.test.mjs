@@ -12,7 +12,6 @@ import { runRecords } from "../dist/runs/records.js";
 import { rebuildRun } from "../dist/runs/rebuild.js";
 import { runStateStream } from "../dist/runs/state/stream.js";
 import { fixture } from "./fixtures/data.mjs";
-import { downgradeToV13 } from "./fixtures/legacy-data.mjs";
 
 function initialRun(directory, name = "@fixture/records") {
   const at = new Date().toISOString();
@@ -23,7 +22,7 @@ function initialRun(directory, name = "@fixture/records") {
       source: "local-build",
       directory,
       version: "1.0.0",
-      schemaVersion: "0.6",
+      loomProtocol: "0.8",
     },
     owner: { id: randomUUID(), pid: process.pid },
     workDir: directory,
@@ -191,9 +190,11 @@ test("opening a reader never creates or upgrades a database, including while a w
   await data.close();
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
   t.after(() => db.close());
-  downgradeToV13(db);
+  db.exec("PRAGMA user_version=13");
   await assert.rejects(openKernelData({ dataDir }), /schema version: 13/);
   assert.equal(db.prepare("PRAGMA user_version").get().user_version, 13);
+  await assert.rejects(openDataResources({ dataDir }), /schema version: 13/);
+  db.exec("PRAGMA user_version=16");
   const host = await openDataResources({ dataDir });
   t.after(() => host.data.close());
   assert.deepEqual(host.runs.findQuestion(pending.questionId), {
@@ -269,7 +270,7 @@ test("question, directory and request lookups use indexes and Run history alone 
   }
 });
 
-test("a live owner prevents migration before any existing records or schema change", async (t) => {
+test("a database with an older live owner is refused before any existing records or schema change", async (t) => {
   const { root, dataDir } = await fixture(t);
   const first = await openDataResources({ dataDir });
   t.after(() => first.data.close());
@@ -283,13 +284,14 @@ test("a live owner prevents migration before any existing records or schema chan
   const path = join(dataDir, "system.sqlite");
   const db = new DatabaseSync(path);
   t.after(() => db.close());
-  downgradeToV13(db);
+  db.exec("PRAGMA user_version=13");
   const before = await readFile(path);
-  await assert.rejects(openDataResources({ dataDir }), /runtime already owns/);
+  await assert.rejects(openDataResources({ dataDir }), /schema version: 13/);
   assert.deepEqual(await readFile(path), before);
   assert.equal(db.prepare("PRAGMA user_version").get().user_version, 13);
   first.runs.release(run.owner);
   await first.data.close();
+  db.exec("PRAGMA user_version=16");
   const upgraded = await openDataResources({ dataDir });
   t.after(() => upgraded.data.close());
   assert.deepEqual(upgraded.runs.findQuestion(pending.questionId), {

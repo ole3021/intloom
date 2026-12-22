@@ -133,9 +133,6 @@ export function fact(item: HistorySummary) {
       return [item.boundary, item.status, item.errorType];
     case "shared-work-dir":
       return [item.path];
-    case "authorization":
-    case "authorization-answer":
-      return [item.status, item.id];
     case "process":
       return [item.process.kind, item.process.pid];
     case "model-warning":

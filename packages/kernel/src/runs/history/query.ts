@@ -23,6 +23,7 @@ export function historyDetail(sequence: number, record: string): HistoryEntry {
   return {
     ...event,
     historyId: sequence,
+    ...(history?.loop && { loop: history.loop }),
     ...(exeId && { exeId }),
     ...(attempt !== undefined && {
       attempt: attempt === "self" ? sequence : attempt,

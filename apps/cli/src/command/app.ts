@@ -30,8 +30,6 @@ const root = buildRouteMap({
   routes: {
     init: projectInit("init"),
     project: projectCommands,
-    check: compile("check"),
-    build: compile("build"),
     loom,
     ...runCommands,
     provider,
@@ -41,12 +39,11 @@ const root = buildRouteMap({
       docs: { brief: m.develop },
       routes: {
         init: init(),
-        check: compile("check", true),
-        build: compile("build", true),
+        build: compile(),
       },
     }),
   },
-  docs: { brief: m.description, hideRoute: { check: true, build: true } },
+  docs: { brief: m.description },
 });
 
 export const registeredCommands = [

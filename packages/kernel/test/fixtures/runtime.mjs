@@ -32,15 +32,16 @@ export async function runtimeFixture(t, options = {}) {
     await readFile(join(directory, "loom.json"), "utf8"),
   );
   if (options.requireWorkDir) manifest.requireWorkDir = true;
-  if (options.entryKind) manifest.entry.kind = options.entryKind;
-  if (options.schemaVersion) manifest.schemaVersion = options.schemaVersion;
+  const main = manifest.entries.main;
+  if (options.entryKind) main.entry.kind = options.entryKind;
+  if (options.loomProtocol) manifest.loomProtocol = options.loomProtocol;
   if (options.permissions) manifest.permissions = options.permissions;
   if (options.tools) manifest.tools = options.tools;
-  manifest.output = options.output ?? {};
+  main.output = options.output ?? {};
   if (options.inputSchema)
-    manifest.inputSchema = { module: "main.js", export: "inputSchema" };
+    main.inputSchema = { module: "main.js", export: "inputSchema" };
   if (options.fromEntryInput)
-    manifest.fromEntryInput = { module: "main.js", export: "adapt" };
+    main.fromEntryInput = { module: "main.js", export: "adapt" };
   await writeFile(join(directory, "loom.json"), JSON.stringify(manifest));
   await writeFile(
     join(directory, "main.js"),

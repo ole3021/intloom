@@ -6,7 +6,7 @@ import { decodeResult, decodeEvent } from "../dist/protocol/decode.js";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 
-const workflow = { entryKind: "workflow", schemaVersion: "0.7" };
+const workflow = { entryKind: "workflow", loomProtocol: "0.8" };
 
 test("resuming a waiting Workflow retains supplied environment values in memory only", async (t) => {
   const { kernel, start, dataDir } = await runtimeFixture(t, {

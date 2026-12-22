@@ -1,6 +1,6 @@
 # 编写与验证 {#authoring-and-verification}
 
-先阅读[实现状态](/zh/docs/loom-authoring/references/status)。下方示例采用当前 CLI 生成的 `0.7` 声明。构建前请核实已安装工具链的兼容性。
+先阅读[实现状态](/zh/docs/loom-authoring/references/status)。下方示例采用当前 CLI 生成的 `0.8` 声明。构建前请核实已安装工具链的兼容性。
 
 ## 1. 定义面向用户的契约 {#1-define-the-user-contract}
 
@@ -10,7 +10,7 @@
 
 ## 2. 准备元数据和依赖 {#2-prepare-metadata-and-dependencies}
 
-用 `intloom dev init ./my-loom --name @your-scope/my-loom` 在新目录中创建源码包。初始项目使用默认的 `LoomInput`，无需模型。下例将 `prompt` 改为必填的 `nickname`。
+`intloom dev init [DIR]` 创建最小 Code 入口。运行前请替换 `main.ts` 中的占位逻辑；占位入口可以构建，执行时会提示尚未实现。创建项目 Loom 时加 `--project`。
 
 在已有仓库中可以省略目录或写 `.`。CLI 保留已有文件，包括 README 和许可证。若已有 `package.json` 符合要求、包名一致，且 `dependencies` 中的 SDK 版本范围接受 CLI 所用的 SDK，则原样复用。包配置冲突或已存在 `main.ts`、`loom.yaml`、`loom.json` 时会停止初始化。先核对文件再处理冲突。CLI 不会自行安装依赖。
 
@@ -20,7 +20,6 @@
 {
   "description": "Enter a nickname to receive a personal welcome to Intloom.",
   "scripts": {
-    "typecheck": "intloom dev check",
     "build": "intloom dev build",
     "start": "intloom run ./dist"
   }
@@ -56,7 +55,7 @@ export default entry({ inputSchema, exec: greet });
 更新 `my-loom/loom.yaml`：
 
 ```yaml
-schemaVersion: "0.7"
+loomProtocol: "0.8"
 name: Personal welcome
 description: Enter a nickname to receive a personal welcome to Intloom.
 entry: ./main.ts
@@ -73,20 +72,18 @@ entry: ./main.ts
 将兼容的 CLI 工具安装为开发依赖后，在编写 Loom 的项目中运行上面的脚本。
 
 ```sh
-bun run typecheck
 bun run build
 ```
 
 如果 `intloom` 已加入 `PATH`，也可以在 `my-loom` 的上一级目录运行以下命令：
 
 ```sh
-intloom dev check ./my-loom
 intloom dev build ./my-loom
 ```
 
 路径从调用方的当前目录解析。[CLI 指南](/zh/apps/cli/README#check-and-build)介绍了帮助、JSON 诊断、以 `-` 开头的路径和退出码。
 
-`check` 和 `build` 共用准备流程。检查会校验定义、类型和资源，不写入 `dist/`。准备失败时保留已有产物。准备成功后，构建会替换 `dist/` 的全部内容。Compiler 不会主动调用任务函数、schema 的细化校验或转换函数，也不会调用模型来验证业务行为。
+`intloom dev build` 检查声明、TypeScript、依赖、组件和资源，成功后替换 `dist/`。准备失败时保留原有构建。
 
 准备工作按以下顺序进行。
 
@@ -95,7 +92,7 @@ intloom dev build ./my-loom
 3. 在新进程中加载生成的模块，检查每个声明的入口、可选主 Agent 及它们组合的组件。未选中的导出不会带入 Skill。
 4. 校验并复制其余 Skill 材料。将[产物清单和构建 ID](/zh/docs/loom-authoring/references/package#distribution) 写入 `loom.json`，检查文件、引用和依赖。
 5. 启动**第二个全新的检查进程**，将声明的结构与准备好的包中的实际定义和 schema 比对。结构发生变化会导致准备失败。
-6. 每次加载须在 30 秒内完成，且不能改变临时包中的文件。成功后，检查命令移除临时包，构建命令用准备好的内容替换 `dist/`。清理警告不影响构建成功。失败时请按提示的文件、字段和修正建议处理。
+6. 每次加载必须在 30 秒内完成，且不能改动准备好的文件。构建成功后检查清理警告。
 
 每次准备都会使用两个独立于 TypeScript 编译器进程的定义加载进程。它们不调用任务函数、动态业务指令、Step 转换或业务 schema 回调。最终加载不会复用发现阶段的 ESM 缓存。临时目录与最终的 `dist/` 目录仍然不同，使用本地 Kernel 需要另外进行。
 
@@ -118,7 +115,7 @@ intloom run ./my-loom/dist --input '{"nickname":"Ada"}'
 这个示例有两项操作，只需要 SDK 和 CLI。在单独的源码目录中执行 `intloom dev init . --project --name @example/notes`，再执行 `npm install`。用以下内容替换初始的 `loom.yaml`：
 
 ```yaml
-schemaVersion: "0.7"
+loomProtocol: "0.8"
 name: Notes
 usage: project
 entries:
@@ -154,7 +151,6 @@ export const read = code({
 更新包描述和 README。新建一个同级目录放业务数据。每一步成功后再执行下一步，把两次回执中的 `runId` 分别填入等待命令：
 
 ```sh
-intloom dev check
 intloom dev build
 intloom loom info ./dist --json
 intloom loom info ./dist --entry save --inputs
@@ -173,7 +169,7 @@ intloom runs --loom @example/notes --entry read --json
 
 `wait` 的退出码：完成为 `0`，失败、取消或找不到任务为 `1`，参数错误为 `2`，遇到问题、暂停、中断或超时为 `3`。查看 `result.reason`。用 `intloom state RUN_ID --questions --json` 了解情况，按需执行 `intloom answer QUESTION_ID` 或 `intloom resume RUN_ID`。超时或按 `Ctrl+C`（退出码 `130`）均保留任务。失败时检查 `intloom history RUN_ID --failures --json`、`result.outcome.error` 和可能存在的 `failedStep`。对照 `result.outcome.files` 核查实际文件。
 
-修改后显式重新构建。构建失败可能保留旧的 `dist/`，请检查退出码。对照 `intloom dev build --json` 返回的 `result.loomJson.artifact.buildId`、下次预览的 `result.loom.buildId` 和新任务的 `result.outcome.buildId`。已有任务续跑时使用原先固定的构建。若要隔离测试历史和设置，在运行相关命令中始终使用同一个单独的 `--data-dir DIR`。
+`intloom run --source DIR --wait` 先构建源码，再等待完成或需要处理的情况。构建失败即停止提交，即使已有 `dist/`。`usage: project` 需要加 `--project ROOT`，并事先用 `project add` 绑定同一份 `dist/`。运行不会初始化项目或更改绑定。`--wait` 与 `wait RUN_ID` 使用相同的原因和退出码。`intloom runs --project ROOT` 按真实项目目录筛选。
 
 ## 5. 验证将要交付的内容 {#5-verify-what-will-be-delivered}
 

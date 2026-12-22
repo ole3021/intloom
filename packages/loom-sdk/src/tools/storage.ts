@@ -1,18 +1,5 @@
-import { z } from "zod";
 import type { JsonValue, JsonData } from "../json.ts";
 import type { KeyValueStorage } from "./store.ts";
-
-export const storageSaveSchema = z.strictObject({
-  filename: z
-    .string()
-    .min(1)
-    .refine(
-      (name) => name !== "." && name !== ".." && !/[\\/\0<>:"|?*]/.test(name),
-      "Expected a single filename without directory separators",
-    ),
-  content: z.string(),
-  description: z.string().optional(),
-});
 
 export interface StorageOptions {
   readonly scope?: "run" | "loom";

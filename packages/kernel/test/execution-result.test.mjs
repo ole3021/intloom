@@ -8,7 +8,7 @@ import { LoomError } from "../dist/index.js";
 const metadata = {
   context: {
     kernel: { version: "0.6.0" },
-    loom: { name: "@fixture/result", version: "1.0.0", schemaVersion: "0.6" },
+    loom: { name: "@fixture/result", version: "1.0.0", loomProtocol: "0.8" },
     runtime: getRuntimeInfo(),
   },
   runtime: getRuntimeInfo(),

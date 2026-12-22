@@ -1,6 +1,6 @@
 # Package and declaration
 
-This page describes `0.7` declarations and the supported `0.6` subset. Check [implementation status](status.md) against your installed toolchain.
+Use the [implementation status](status.md) to check toolchain support for protocol 0.8.
 
 ## Source package
 
@@ -63,9 +63,9 @@ Do not add Kernel, a model framework or a Compiler to a Loom's runtime dependenc
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `schemaVersion` | Yes | Use `"0.7"` for new packages. `"0.6"` continues to build in the original format |
+| `loomProtocol` | Yes | The exact string `"0.8"` |
 | `name` | Yes | User-facing display name, not the npm identity |
-| `entry` or `entries` | Exactly one | Select one module export or, in `"0.7"`, a nonempty map of public Code, Agent or Workflow entries |
+| `entry` or `entries` | Exactly one | Select one module export or, in `"0.8"`, a nonempty map of public Code, Agent or Workflow entries |
 | `description` | No | User-facing capability summary |
 | `fromEntryInput` | No | Adapter reference for a bare component export. Omit this when using `entry(...)` |
 | `agent` | No | Optional conversational Agent definition; runtime availability is covered by the status reference |
@@ -74,7 +74,7 @@ Do not add Kernel, a model framework or a Compiler to a Loom's runtime dependenc
 | `permissions` | No | Capability summary; currently `input.read` and `storage.create`. Declared needs are not runtime grants. |
 | `output` | No | Static output checks for Code, saved with the Run when accepted. `context.fs.write` with `deliver: true` needs no path declaration here. |
 | `resources` | No | Additional package-local files or directories needed at runtime |
-| `migrations` | No | In `"0.7"`, map package versions to shared Store migration modules |
+| `migrations` | No | In `"0.8"`, map package versions to shared Store migration modules |
 
 Neither declaration supports the `0.5` fields `execution.scope` and YAML `input`. The project file `intloom.json` has its own version.
 
@@ -83,7 +83,7 @@ Neither declaration supports the `0.5` fields `execution.scope` and YAML `input`
 In `loom.yaml`, `entry`, `agent`, `fromEntryInput` and each value in `migrations` must start with `./` and point to a `.ts` or `.mts` implementation relative to the package root. Append `#exportName` to select a named export, as in `./main.ts#run`. The example below selects the default export.
 
 ```yaml
-schemaVersion: "0.7"
+loomProtocol: "0.8"
 name: Personal welcome
 description: Enter a nickname to receive a personal welcome to Intloom.
 entry: ./main.ts
@@ -98,7 +98,7 @@ The compiled `loom.json` includes the permission summary for inspection before e
 Use stable IDs for operations a user can start separately. For example:
 
 ```yaml
-schemaVersion: "0.7"
+loomProtocol: "0.8"
 name: Notes
 usage: project
 entries:
@@ -114,13 +114,13 @@ Each key is the CLI ID and a TypeScript named export. Match `^[A-Za-z_$][\w$]*$`
 
 A string selects a module export. An object requires `entry` and can add `name`, `description`, `fromEntryInput` and `output`. With `entries`, declare input adapters and output checks on the corresponding operation. Put an adapter on `entry()` when using a wrapper. Each entry owns its schema, input hints, result, Workflow graph and Agent tools. Step names may repeat across Workflows. A single operation is selected automatically. There is no `defaultEntry`.
 
-Share the package, version, project, resources, permissions, settings, Loom Store and migrations. Use `context.entryId` inside Code, tools and dynamic Agent instructions. Each Run executes only the chosen entry. Kernel checks the combined model requirements of all executable entries, including conditional branches. `--step-effort` addresses only the selected Workflow.
+Entries share the package, project, resources, permissions, settings, Loom Store and migrations. Use `context.entryId` in Code, tools and dynamic Agent instructions. Before accepting a Run or resuming it, Kernel checks every model purpose on the selected entry, including conditional branches and loop Steps. A Code-only entry needs no model. Missing purposes are reported together.
 
 ### Shared Store migrations
 
 Versions of the same installation share the Loom Store. Keep new releases compatible with existing data whenever possible. For example, a new optional preference can have a default when the key is missing. Declare a migration when you need to convert existing values before the new code runs.
 
-Suppose package version `2.0.0` renames a preference. Add this section to a `0.7` declaration:
+Suppose package version `2.0.0` renames a preference. Add this section to a `0.8` declaration:
 
 ```yaml
 migrations:
@@ -255,11 +255,11 @@ The optional `fileOperations` list in `loom.json` describes recognizable relativ
 
 The compiled Loom manifest preserves the declaration version and the package's actual name/version. Its public entry has an explicit package-relative `module`, `export` and `kind` (`code`, `agent` or `workflow`). A custom public `inputSchema` and optional `fromEntryInput` use module/export references. For a wrapped entry, both references point at the entry export. An unwrapped Workflow schema reference additionally selects the entry's `inputSchema` property. Kernel consumes these compiled references directly.
 
-For a single `entry`, Compiler writes `artifact.formatVersion` `1` for `0.6` and `2` for `0.7`, with `artifact.definition`. With `entries`, `0.7` uses format `3` and puts each operation's references, `definition`, `output` and optional `tools` in `entries[ID]`. Both `0.7` forms support Workflow question Steps, opt-in Agent questions and `migrations`.
+Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact format `4`. A single `entry` becomes `entries.main`. For each operation, `entries[ID]` contains the entry reference, `definition`, `output`, optional adapters and tools. The static definition includes labels, routes, the optional loop descriptor and required model purposes. Executable callbacks stay in the modules.
 
 Each `definition` describes the public input, an optional JSON Schema hint, the Steps and routes, and `requiredModels` across branches. Preview reads it without importing business code. The executable schema still validates input. Projection omits default and catch values and skips hints for lazy schemas. Tool inputs require an object projection, so keep them free of lazy schemas.
 
-Each Agent position in `entryAgent` or `steps[].agent` records its model purpose. The optional `suggestion` records the [reasoning effort](components.md#reasoning-effort) and whether the Agent or Step supplied it. Older builds without these fields retain their original model requirements. Rebuild a Workflow to enable per-Step effort selection.
+Agent positions record their model purpose and any reasoning effort suggestion from the Agent or Step.
 
 `artifact.files` lists each delivered file by normalized relative path and SHA-256 digest. It includes `package.json`, module code, declarations, source maps and resources. Compiler hashes the normalized manifest, including that sorted inventory and excluding `artifact.buildId` itself, to produce `buildId`. This covers `loom.json` without making its file digest depend on itself. Dependencies are resolved separately at installation. Rebuild to change packaged content.
 

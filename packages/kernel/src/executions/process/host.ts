@@ -1,11 +1,6 @@
 import { z } from "zod";
-import { join } from "node:path";
-import {
-  storageSaveSchema,
-  type KeyValueStorage,
-} from "@intloom/loom-sdk/framework";
+import type { KeyValueStorage } from "@intloom/loom-sdk/framework";
 import type { ToolScope } from "../../tools/scope.ts";
-import { LoomError } from "../../errors.ts";
 import type { Operation } from "./protocol.ts";
 import type { RunRecord } from "../../runs/contracts.ts";
 import type { BoundEntry, BoundLoom } from "../../installations/compiled.ts";
@@ -24,6 +19,7 @@ export function processBinding(
       (item) =>
         item.origin === "workflow" &&
         item.step === workflow.next &&
+        item.round === workflow.loop?.index &&
         item.answer,
     )?.answer;
   return {
@@ -53,27 +49,11 @@ export async function handleToolRequest(
   raw: unknown,
   activeExeId: string,
   scope: ToolScope,
-  workDir: string,
   getStore: (scope: "run" | "loom") => Promise<KeyValueStorage>,
 ): Promise<unknown> {
   const { exeId, input } = callSchema.parse(raw);
   if (exeId !== activeExeId) throw new Error("Unknown execution");
   scope.signal.throwIfAborted();
-  if (operation === "storage.save") {
-    const { filename, content, description } = storageSaveSchema.parse(input);
-    try {
-      await scope.fs.save({
-        path: join(workDir, filename),
-        content,
-        description,
-      });
-      return "saved";
-    } catch (error) {
-      if (error instanceof LoomError && error.details?.code === "EEXIST")
-        return "exists";
-      throw error;
-    }
-  }
   if (operation.startsWith("fs.")) {
     const name = operation.slice(3) as keyof ToolScope["fs"];
     return scope.fs[name](input as never);

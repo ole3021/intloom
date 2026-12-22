@@ -1,4 +1,3 @@
-export { modelPurpose } from "@intloom/loom-sdk/framework";
 import { isDeepStrictEqual } from "node:util";
 import { requireProject } from "./installations/project.ts";
 import { readConfig, writeConfig } from "./persistence/config.ts";
@@ -29,10 +28,7 @@ import {
 
 import {
   settingsScopeSchema,
-  canonicalPurpose,
-  selectPurpose,
   type LlmModel,
-  type ModelSelection,
   modelSettingsSchema,
   loomSettingsSchema,
   type LoomSettings,
@@ -103,14 +99,6 @@ export async function resolveSettings(
     scope.scope === "project"
       ? providers.createModelResolver(mode, scope.projectDir)
       : resolveModel;
-  const winning = new Map<
-    ReturnType<typeof canonicalPurpose>,
-    {
-      purpose: RecordedModelPurpose;
-      model: ModelSelection;
-      source: SettingsScope["scope"] | "host";
-    }
-  >();
   for (const [source, layer] of [
     ["global", global],
     [scope.scope, local],
@@ -119,27 +107,20 @@ export async function resolveSettings(
     for (const purpose of modelSettingsSchema.keyof().options) {
       const model = layer[purpose];
       if (!model) continue;
-      winning.set(canonicalPurpose(purpose), { purpose, model, source });
+      effectiveModels[purpose] = { model, source };
     }
   }
-  for (const { purpose, model, source } of winning.values())
-    effectiveModels[purpose] = { model, source };
-  for (const requested of execute ?? modelSettingsSchema.keyof().options) {
-    const purpose = selectPurpose(requested, effectiveModels);
+  for (const purpose of execute ?? modelSettingsSchema.keyof().options) {
     const binding = effectiveModels[purpose];
     if (!binding || binding.issue) continue;
-    const key = canonicalPurpose(purpose);
     try {
       const { model } = binding;
-      const resolved =
-        models[key] ??
-        ("model" in model
+      models[purpose] =
+        "model" in model
           ? await (binding.source === "project"
               ? resolveProjectModel
               : resolveModel)(model, deferEffort)
-          : model);
-      models[key] = resolved;
-      models[canonicalPurpose(requested)] = resolved;
+          : model;
     } catch (error) {
       if (execute || !(error instanceof LoomError)) throw error;
       const status = error.details?.catalogStatus;
@@ -193,20 +174,16 @@ export function serverSettings(
   dataDir: string,
   providers: ProviderStore,
   ensureOpen: () => void,
-  legacy: (owner: string) => unknown,
-  retire: (owner: string) => void,
 ): ServerSettings {
   function snapshot(scope: SettingsScope) {
     ensureOpen();
     if (scope.scope === "project") {
-      const owner = `project:${scope.projectDir}`;
       const file = projectConfigFile(scope.projectDir);
       const { models, ...project } = requireProject(scope.projectDir);
       return {
         file,
-        owner,
         header: project,
-        settings: models ?? modelSettingsSchema.parse(legacy(owner) ?? {}),
+        settings: models ?? {},
       };
     }
     let key: string | undefined;
@@ -221,7 +198,6 @@ export function serverSettings(
         );
       key = loomDataKey(loom);
     }
-    const owner = key ? `loom:${key}` : "global";
     const file = settingsFile(dataDir, key);
     const saved =
       scope.scope === "global"
@@ -233,11 +209,8 @@ export function serverSettings(
           ...("workDir" in saved &&
             typeof saved.workDir === "string" && { workDir: saved.workDir }),
         }
-      : (scope.scope === "global"
-          ? modelSettingsSchema
-          : loomSettingsSchema
-        ).parse(legacy(owner) ?? {});
-    return { owner, file, header: { schemaVersion: 1 }, settings };
+      : {};
+    return { file, header: { schemaVersion: 1 }, settings };
   }
 
   function write(current: ReturnType<typeof snapshot>, settings: LoomSettings) {
@@ -247,7 +220,6 @@ export function serverSettings(
       ...(Object.keys(models).length && { models }),
       ...(workDir && { workDir }),
     });
-    retire(current.owner);
   }
 
   async function project(directory: string): Promise<SettingsScope> {

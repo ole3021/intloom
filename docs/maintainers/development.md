@@ -2,7 +2,7 @@
 
 Use Node 26.13.0 and Bun 1.4.4. Bun manages dependencies and runs workspace scripts; library and CLI builds produce Node ESM JavaScript and declarations.
 
-Read [Loom implementation status](../loom-authoring/references/status.md) for the supported Code, Agent and flat Workflow paths. Core checks do not imply that full workspace verification passes.
+Read [Loom implementation status](../loom-authoring/references/status.md) for the supported Code, Agent and Workflow paths. Core checks do not imply that full workspace verification passes.
 
 ## Commands
 
@@ -54,7 +54,6 @@ The workspace and single-command modes share one binary. The CLI requires Node 2
 ```sh
 intloom-dev --help
 intloom-dev --version
-intloom-dev dev check examples/hello-loom
 intloom-dev dev build examples/hello-loom
 intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 ```
@@ -71,7 +70,7 @@ Studio is a shell without Kernel integration. The website provides the homepage,
 
 ## Test scope
 
-SDK tests cover Code, Agent and flat Workflow contracts, shared definition reading and typed user answers. Compiler tests cover schema-only roots, independent definition loads, metadata, resources, diagnostics and output preservation on failure.
+SDK tests cover Code, Agent and Workflow contracts, shared definition reading and typed user answers. Compiler tests cover schema-only roots, independent definition loads, metadata, resources, diagnostics and output preservation on failure.
 
 Example unit tests live next to the source. Run them after building the workspace dependencies with `bun run --cwd examples/hello-loom test`, `bun run --cwd examples/meeting-notes test` or `bun run --cwd examples/trip-planner test`. They check nickname and greeting rules, weather cancellation, meeting input and Markdown, itinerary variants and packaged pace guidance. Trip Planner Simple has no separate business transformation. The installed tests check its input and text response.
 
@@ -83,9 +82,9 @@ The recovery fixture kills that installation's scheduling host while a Workflow 
 
 An isolated loopback npm registry verifies bare-name installation, exact selection without changing the default, refusal of broken installations, and the model and working-directory sources shown by the installed CLI. The authoring check also initializes a Code Loom, packs its build, and consumes its declarations and executable entry outside the source tree. File lookup checks that moved and redirected deliveries remain in the recorded result and that a symlink outside the working directory cannot be used to locate the file. Pseudo-terminal tests cover command prompts and handoffs between commands and the interactive workspace.
 
-`test/e2e/npm/fixtures/toolbox.mjs` supplies a format `3` project Loom. The archive checks exercise named imports and declarations, a `file:` binding, package-wide model checks, independent inputs, shared storage, a delivered file and continuation after rebuilding at the same version. Tests for `wait` include timeout, interruption, questions and completed or failed Runs.
+`test/e2e/npm/fixtures/toolbox.mjs` supplies a format `4` project Loom. The archive checks exercise named imports and declarations, a `file:` binding, package-wide model checks, independent inputs, shared storage, a delivered file and continuation after rebuilding at the same version. Tests for `wait` include timeout, interruption, questions and completed or failed Runs.
 
-`test/e2e/npm/fixtures/command/upgrade.mjs` installs the published `@intloom/cli@0.6.1` from npm, switches idle hosts, waits for work or confirms termination, then checks history and shared data after restart. It also upgrades a waiting Workflow from `@intloom/cli@0.7.1` after removing its source, checking the pinned build, committed Step and shared Store. `store.mjs` uses a format `2` build to test dedicated questions, pauses, saved answers, restoring the environment, migration blockers and giving up continuation. Keep the Kernel data directory intact during upgrade and recovery tests.
+`test/e2e/npm/fixtures/command/upgrade.mjs` runs a published 0.7.1 CLI alongside the candidate. It checks that 0.8 refuses the old service and database, the original Workflow can finish with its own Store, and a new data directory starts independently.
 
 The data consumer starts and stops the archived server twice against one data directory. A project Loom writes keys in both storage scopes on its first Run and reads them on its second. The consumer checks the old Run, EXE and History after reopening and verifies that removed host methods are absent. Third-party dependencies come from npm; the fixture does not publish or alter the user's global npm prefix.
 

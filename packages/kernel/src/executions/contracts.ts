@@ -40,7 +40,7 @@ export const runtimeInfoSchema = z.strictObject({
 
 export const exeContextInfoSchema = z.strictObject({
   kernel: z.strictObject({ version: z.string() }),
-  loom: packageIdentitySchema.extend({ schemaVersion: z.string() }),
+  loom: packageIdentitySchema.extend({ loomProtocol: z.string() }),
   runtime: runtimeInfoSchema,
 });
 export interface ExeContextInfo {
@@ -59,6 +59,7 @@ export interface ExeMetadata {
 }
 
 export const agentRequestSchema = z.strictObject({
+  correction: z.literal(true).optional(),
   prompt: z.string(),
   instructions: z.string(),
   tools: z
@@ -109,7 +110,15 @@ export type AgentToolCall = {
 );
 
 const count = z.number().int().nonnegative().optional();
+export const metricsSchema = z.strictObject({
+  generations: z.int().nonnegative(),
+  corrections: z.int().nonnegative(),
+  requests: z.int().nonnegative(),
+  modelMs: z.int().nonnegative(),
+  incomplete: z.boolean(),
+});
 export const agentFactsSchema = z.strictObject({
+  metrics: metricsSchema.optional(),
   effort: effortPlanEntrySchema
     .extend({
       requested: effortSchema.optional(),
@@ -130,6 +139,7 @@ export const agentFactsSchema = z.strictObject({
 });
 export type AgentFacts = z.infer<typeof agentFactsSchema>;
 export type AgentObservation = Pick<AgentFacts, "model" | "usage"> & {
+  modelMs?: number;
   reportedEffort?: string;
 };
 export type AgentAdapter = (
@@ -137,6 +147,7 @@ export type AgentAdapter = (
   signal: AbortSignal,
   invokeTool?: AgentToolInvoker,
   recordReceipt?: (facts: AgentObservation) => void,
+  requestStarted?: () => void,
 ) => Promise<{ text: string; facts: AgentObservation }>;
 
 export type ExeAssociation = { mode: "run"; runId: string };

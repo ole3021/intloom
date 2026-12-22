@@ -7,7 +7,7 @@ ${name} <命令> [参数]
 
 项目         init   project init   project add   project remove
              project list   project status
-开发 Loom    dev init   dev check   dev build
+开发 Loom    dev init   dev build
 选用 Loom    loom list   loom info   run   receipt
 管理版本     loom install   loom versions   loom use   loom remove
              loom upgrade   loom migrate
@@ -317,13 +317,11 @@ help <命令>  查看用法，例如 ${name} help run`,
   kernelRestart: "重启本机服务。客户端携带更新的 Kernel 时按升级流程切换。",
   kernelUpgrade: "切换到当前客户端自带的 Kernel。",
   kernelUpgradeOverview:
-    "--plan 仅查看受影响的任务。--wait 等待服务空闲。--confirm 暂停正在执行的 Workflow，终止独立 Code 和 Agent 任务。0.6 的 Kernel 只能等待或终止全部活动任务。未提交的步骤可能重复执行外部操作。",
+    "--plan 仅查看受影响的任务。--wait 等待服务空闲。--confirm 暂停正在执行的 Workflow，终止独立 Code 和 Agent 任务。未提交的步骤可能重复执行外部操作。",
   kernelDraining: "Kernel 正在停止",
   upgradePlan: "仅查看升级影响，不切换服务。",
   upgradeFlagConflict: "--plan、--wait 和 --confirm 只能选一项。",
   upgradeBusy: "Kernel 正在处理请求，请等待服务空闲。",
-  legacyKernel:
-    "Kernel 0.6 无法暂停任务。请等待任务结束，或明确确认终止全部活动任务。",
   upgradeAction: { pause: "暂停后重试", terminate: "终止", wait: "等待" },
   upgradeChoice: "请核对 Kernel 升级影响",
   waitForRuns: "等待任务结束",
@@ -521,8 +519,18 @@ help <命令>  查看用法，例如 ${name} help run`,
   attachFile: "为 Code 或 Workflow 入口另附文件，可重复。",
   attachDir: "为 Code 或 Workflow 入口另附目录，可重复。",
   target: "成品目录或 npm 包名，可带 @精确版本。",
-  targetConflict: "请选择 TARGET 或 --package NAME 其中一种。",
-  projectNeedsPackage: "--project 需要配合 --package 使用。",
+  targetConflict: "请选择 TARGET、--source DIR 或 --package NAME 其中一种。",
+  projectNeedsPackage: "--project 需要配合 --package 或 --source 使用。",
+  sourceBinding:
+    "项目 Loom 需要指定 --project DIR，并先用 project add 绑定当前构建。独立 Loom 请省略 --project。",
+  loopProgress: (current, completed, total) =>
+    `${current ? `当前第 ${current} 轮 · ` : ""}已完成 ${completed}/${total}`,
+  repeatProgress: (current, completed, max) =>
+    `${current ? `第 ${current} 轮 · ` : ""}已完成 ${completed} 轮 · 上限 ${max} 轮`,
+  modelStats: "Agent 执行 / 生成 / 修正 / 请求 / 工具调用",
+  durations: "总经过 / 执行 / 等待 / 暂停 / 模型（毫秒）",
+  knownTokens: "已知 Token（输入 / 输出 / 总计）",
+  incompleteUsage: "用量不完整",
   projectWorkDir: "项目 Loom 使用项目根目录，请省略 --work-dir。",
   inputConflict: "--input 和 --input-file 只能选择一个。",
   fieldConflict:

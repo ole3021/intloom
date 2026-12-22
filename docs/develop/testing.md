@@ -48,7 +48,6 @@ Record omissions and invented commitments separately. Compare how often each app
 First, create `input.json` in the project root. Use `{"prompt":"Ada"}` for the [starter greeting](first-loom.md) or `{"nickname":"Ada"}` if you [made the nickname required](entry.md).
 
 ```sh
-intloom dev check
 intloom dev build
 intloom loom info ./dist --inputs
 intloom run ./dist --input-file input.json --json

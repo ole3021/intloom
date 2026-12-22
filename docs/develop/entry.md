@@ -56,7 +56,7 @@ export const check = entry({
 });
 ```
 
-In `loom.yaml`, keep `schemaVersion: "0.7"` and replace `entry: ./main.ts` with:
+In `loom.yaml`, keep `loomProtocol: "0.8"` and replace `entry: ./main.ts` with:
 
 ```yaml
 entries:
@@ -67,7 +67,6 @@ entries:
 ```
 
 ```sh
-intloom dev check
 intloom dev build
 intloom loom info ./dist
 intloom run ./dist --entry check --field nickname=Ada --json

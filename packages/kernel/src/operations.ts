@@ -164,7 +164,7 @@ export function applicationOperations(
       const { runId } = z
         .strictObject({ runId: z.uuid(), confirmed: z.literal(true) })
         .parse(input);
-      kernel.abandonResume(runId);
+      await kernel.abandonResume(runId);
       return { runId };
     },
     previewResume: (input) =>

@@ -12,7 +12,7 @@ intloom runs --status open --phase running --json
 intloom runs --active
 ```
 
-`runs --entry ID` 按操作筛选。`main` 也包含没有记录入口 ID 的旧单入口任务。在 `history RUN_ID --entry HISTORY_ID` 中，该选项仍按数字编号读取一条历史记录。
+用 `runs --entry ID` 按入口筛选（单入口为 `main`），或用 `runs --project DIR` 按项目筛选。两者可组合使用。
 
 列表按创建时间从新到旧排列。`--loom` 使用不带版本号的包名。`--status` 区分尚未结束的 `open` 和已结束的 `ended`。`--active` 只列出当前服务正在调度的任务。已经中断、仍需确认停止情况的任务可能是 `open`，却不在活动列表里。
 
@@ -42,3 +42,5 @@ intloom state RUN_ID --questions --json
 在完整[快照](/zh/docs/reference/state#snapshot)中，查看 `result.snapshot.state` 下的 `agentExes` 和 `usage`。例如，`agentExes` 为 `3`，`usage.reasoningTokens.reportedBy` 为 `2`，表示三次 Agent 执行中，只有两次报告了推理用量。`usage.reasoningTokens.known` 是这两次的合计，第三次用量未知。
 
 如果连 `reasoningTokens` 这一项都没有，说明没有一次执行报告过这项用量。要逐步核对，可以查看 [history](/zh/docs/cli/commands/history#usage)。
+
+`state` 区分当前轮和已完成轮数：`index: 7`、`completed: 7`、`total: 19` 表示正在处理第 8 批，已完成 7/19。限次循环显示 `max`。查看 `resumeReason` 判断可续跑的原因。Run 分别统计 Agent EXE、生成、修正、模型请求、工具调用及已知 Token 数；缺失总量时标记用量不完整。结算时 `elapsedMs` 包含执行、等待和暂停时间，模型耗时在执行期间单独统计。

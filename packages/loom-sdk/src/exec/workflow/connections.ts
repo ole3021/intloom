@@ -68,10 +68,14 @@ type RouteKey<Result> = Result extends { next?: infer Key }
   : never;
 
 // Dynamic string routes still need Kernel validation after the transform runs.
-export type ValidRoutes<Result, Next extends Routes> =
+export type ValidRoutes<Result, Next extends Routes, Loop = undefined> =
   string extends RouteKey<Result>
     ? unknown
-    : [RouteKey<Result>] extends [keyof Next | "_completed_"]
+    : [RouteKey<Result>] extends [
+          | keyof Next
+          | "[END_WORKFLOW]"
+          | (Loop extends object ? "[BREAK]" | "[CONTINUE]" : never),
+        ]
       ? unknown
       : never;
 
@@ -82,7 +86,7 @@ export type CheckedOutput<E, Out> =
 
 export type Sequential<T> = T extends { next: string } ? never : T;
 export type Routed<T, Next extends Routes> = T extends { next?: infer Key }
-  ? { target: Next[keyof Next & Key]; result: T }
+  ? { target: Key extends keyof Next ? Next[Key] : Key; result: T }
   : never;
 export type Before<Name, Previous, Links> =
   | Previous

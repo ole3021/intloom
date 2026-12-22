@@ -223,7 +223,7 @@ export async function openRuntime(
     void lifecycle.done.then(
       () => {
         active.delete(runId);
-        if (env && runs.require(runId).workflow?.waitingFor)
+        if (env && runs.progress(runId).workflow?.waitingFor)
           waitingEnv.set(runId, env);
         else waitingEnv.delete(runId);
       },
@@ -242,7 +242,7 @@ export async function openRuntime(
 
   async function requestPause(runId: string, pause: PauseReason) {
     ensureOpen();
-    const run = runs.require(runId);
+    const run = runs.progress(runId);
     if (run.phase === "paused") {
       if (pause.type === "user" && run.pause?.type === "upgrade")
         runs.update(runId, { type: "phase", data: { phase: "paused", pause } });
@@ -266,7 +266,7 @@ export async function openRuntime(
       throw new LoomError("validation", "This Run cannot be paused");
     lifecycle.pause(pause);
     await lifecycle.done;
-    if (runs.require(runId).phase !== "paused")
+    if (runs.progress(runId).phase !== "paused")
       throw new LoomError("validation", "This Run was not paused");
   }
 
@@ -421,7 +421,7 @@ export async function openRuntime(
           nodePath: config.nodePath,
           kernelVersion,
           signal: AbortSignal.any([controller.signal, shutdown.signal]),
-          env: executionEnv(runs.require(runId), env),
+          env: executionEnv(runs.progress(runId), env),
         }).finally(() => validations.delete(runId));
         validations.set(runId, { controller, done });
         const result = await trackAdmission(done);
@@ -447,11 +447,11 @@ export async function openRuntime(
     },
     async waitRun(runId) {
       ensureOpen();
-      const run = runs.require(runId);
+      const run = runs.require(runId, "result");
       if (run.result) return run.result;
       const pending = finalizing.get(runId);
       if (pending) return pending;
-      if (run.interruption) throw new RunInterruptedError(run);
+      if (run.interruption) throw new RunInterruptedError(runs.require(runId));
       const lifecycle = active.get(runId);
       if (!lifecycle && (run.workflow?.waitingFor || run.phase === "paused"))
         throw new LoomError("validation", "Workflow is suspended");
@@ -468,7 +468,7 @@ export async function openRuntime(
         shutdown.abort();
         builds.close();
         for (const [id, lifecycle] of active) {
-          const run = runs.require(id);
+          const run = runs.progress(id);
           if (run.phase !== "pausing" && !run.workflow?.waitingFor)
             lifecycle.cancel("Kernel runtime closed");
         }

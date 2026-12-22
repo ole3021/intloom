@@ -53,8 +53,6 @@ export type {
   PauseReason,
   RunQuery,
   Question,
-  AuthorizationRequest,
-  AuthorizationAnswer,
   InputResources,
   WorkflowProgress,
 } from "./runs/contracts.ts";

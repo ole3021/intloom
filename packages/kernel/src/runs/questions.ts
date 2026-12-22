@@ -76,7 +76,7 @@ export async function answerWorkflowQuestion(
       loom: {
         name: run.loom.name,
         version: run.loom.version,
-        schemaVersion: run.loom.schemaVersion,
+        loomProtocol: run.loom.loomProtocol,
       },
       runtime: getRuntimeInfo(),
     };

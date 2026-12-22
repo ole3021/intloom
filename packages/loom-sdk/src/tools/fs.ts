@@ -10,13 +10,6 @@ export const fileInputs = {
     overwrite: z.boolean().optional(),
     deliver: z.boolean().optional(),
   }),
-  // Older compiled Looms still send this operation to the host.
-  save: z.strictObject({
-    ...path,
-    content: z.string(),
-    description: z.string().optional(),
-    overwrite: z.boolean().optional(),
-  }),
   mkdir: z.strictObject(path),
   stat: z.strictObject({ ...path, followSymlinks: z.boolean().optional() }),
   list: z.strictObject(path),

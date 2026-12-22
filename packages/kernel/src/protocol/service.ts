@@ -56,7 +56,7 @@ import type { SubmissionResult } from "../tools/interactions.ts";
 import type { RunStateSnapshot } from "./event.ts";
 import type { RunFileLocation, RunOutcomeRead } from "./response.ts";
 
-export const kernelProtocolVersion = "0.16";
+export const kernelProtocolVersion = "0.17";
 /** An HTTP 503 or instance precondition failure can be recovered by reconnecting a reader. */
 export class KernelEndpointUnavailableError extends LoomError {}
 export const kernelServiceInfoSchema = z.object({
@@ -68,8 +68,8 @@ export const kernelServiceInfoSchema = z.object({
   runtimeId: digest.optional(),
   buildId: digest.optional(),
   upgrade: upgradeReportSchema.optional(),
-  // Earlier development hosts advertised an integer. Identify them before dispatch.
-  protocolVersion: z.union([z.string().min(1), z.int()]),
+  protocolVersion: z.string().min(1),
+  supportedLoomProtocols: z.array(z.string().min(1)).min(1),
   globalModulesDir: z.string().optional(),
   supportsLoomUpgrade: z.boolean().optional(),
   accepting: z.boolean().optional(),

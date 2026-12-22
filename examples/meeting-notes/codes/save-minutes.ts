@@ -8,10 +8,10 @@ export const save = code({
     for (let index = 1; ; index++) {
       const filename = `${base}${index === 1 ? "" : `-${index}`}.md`;
       try {
-        await context.fs.save({
+        await context.fs.write({
           path: filename,
           content,
-          description: "Complete meeting minutes",
+          deliver: true,
         });
         return outcome({
           summary,

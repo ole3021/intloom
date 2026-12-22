@@ -72,7 +72,7 @@ export async function readOutcome(
   client: KernelClient,
   runId: string,
 ): Promise<RunOutcomeRead> {
-  const supported: "0.16" = kernelProtocolVersion;
+  const supported: "0.17" = kernelProtocolVersion;
   const connected: typeof supported = client.info.protocolVersion;
   void connected;
   const state = await client.call("state", { runId });

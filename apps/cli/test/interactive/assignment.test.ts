@@ -16,7 +16,7 @@ const local: SettingsScope = {
   loom: {
     name: "@test/meeting-notes",
     version: "1.0.0",
-    schemaVersion: "0.6",
+    loomProtocol: "0.8",
     source: "local-build",
     directory: "/test/notes",
   },
@@ -76,7 +76,7 @@ test("guided choices fill missing Loom purposes, preserve saved effort and respe
 });
 
 test("one settings write merges both purposes with the latest local fields and leaves inherited values alone", async () => {
-  const saved: LoomSettings = { workDir: "/new-dir", thinkingMedium: personal };
+  const saved: LoomSettings = { workDir: "/new-dir" };
   const effective: EffectiveModels = {
     coding: { source: "global", model: personal },
   };

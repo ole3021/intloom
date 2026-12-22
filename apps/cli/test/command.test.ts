@@ -81,7 +81,7 @@ test("help and version never load Kernel, Compiler, prompts or the renderer", ()
     ["help", "run"],
     ["help", "provider", "add"],
     ["config", "model", "--help"],
-    ["build", "--help"],
+    ["dev", "build", "--help"],
     ["-h"],
     ["--version"],
     ["-V"],

@@ -76,7 +76,52 @@ export type StartRunInput = Omit<z.infer<typeof startRunSchema>, "input"> & {
   readonly input: JsonValue;
 };
 
+export const loopPositionSchema = z.strictObject({
+  finished: z.literal(true).optional(),
+  name: z.string(),
+  label: z.string().optional(),
+  index: z.int().nonnegative(),
+  completed: z.int().nonnegative(),
+  total: z.int().nonnegative().optional(),
+  max: z.int().positive().optional(),
+});
+export type LoopPosition = z.infer<typeof loopPositionSchema>;
+const loopProgressSchema = loopPositionSchema.extend({
+  source: z.string().optional(),
+  members: z.string().array(),
+  aggregate: z
+    .json()
+    .transform((value): JsonValue => value)
+    .optional(),
+});
+export function loopPosition({
+  members: _members,
+  aggregate: _aggregate,
+  source: _source,
+  ...position
+}: z.infer<typeof loopProgressSchema>): LoopPosition {
+  return position;
+}
+export const loopCommitSchema = z.strictObject({
+  finished: loopPositionSchema.optional(),
+  position: loopProgressSchema.optional(),
+  item: z
+    .json()
+    .transform((value): JsonValue => value)
+    .optional(),
+  exhausted: z.literal(true).optional(),
+});
+export type LoopCommit = z.infer<typeof loopCommitSchema>;
 export const workflowProgressSchema = z.strictObject({
+  finishedLoop: loopPositionSchema.optional(),
+  loop: loopProgressSchema.optional(),
+  label: z.string().optional(),
+  exhausted: z.literal(true).optional(),
+  refs: z.record(z.string(), z.int().positive()).optional(),
+  preparedRef: z.int().positive().optional(),
+  stepInputRef: z.int().positive().optional(),
+  aggregateRef: z.int().positive().optional(),
+  completedExe: z.uuid().optional(),
   waitingFor: z.uuid().optional(),
   stepInput: z
     .json()
@@ -90,23 +135,24 @@ export const workflowProgressSchema = z.strictObject({
   steps: z.record(z.string(), workflowStepResultSchema),
 });
 export type WorkflowProgress = z.infer<typeof workflowProgressSchema>;
-export const authorizationRequestSchema = z.discriminatedUnion("kind", [
-  z.strictObject({
-    kind: z.literal("path"),
-    path: z.string(),
-    operation: z.enum(["read", "write", "remove"]),
-  }),
-  z.strictObject({
-    kind: z.literal("command"),
-    command: z.string(),
-    args: z.array(z.string()).readonly(),
-    cwd: z.string(),
-    env: environmentSchema.optional(),
-  }),
-]);
-export type AuthorizationRequest = z.infer<typeof authorizationRequestSchema>;
-export const authorizationAnswerSchema = z.enum(["once", "run", "deny"]);
-export type AuthorizationAnswer = z.infer<typeof authorizationAnswerSchema>;
+export function canContinue(run: RunRecord) {
+  return (
+    run.entryKind === "workflow" &&
+    !run.resumeAbandonedAt &&
+    run.workflow?.next !== null &&
+    (run.phase === "paused" || !!run.workflow) &&
+    run.phase !== "cancelling" &&
+    (run.phase !== "finished" || run.result?.execution.status === "failed")
+  );
+}
+export function resumeReason(run: RunRecord) {
+  if (!canContinue(run)) return;
+  if (run.phase === "finished") return "failure";
+  if (run.phase === "paused") return "pause";
+  if (run.phase === "running" && waitingQuestion(run)?.answer) return "answer";
+  if (run.interruption && run.interruption.phase !== "cancelling")
+    return "interruption";
+}
 export const pendingQuestionSchema = z.strictObject({
   questionId: z.uuid(),
   question: askInputSchema,
@@ -132,6 +178,7 @@ interface QuestionRecord {
     | "cancelled";
 }
 export interface Question extends QuestionRecord {
+  readonly round?: number;
   readonly exeId?: string;
   readonly validation?: "definition";
   readonly questionId: string;
@@ -141,14 +188,7 @@ export interface Question extends QuestionRecord {
   readonly draft?: PendingQuestion["draft"];
   readonly step?: string;
   readonly origin?: "code" | "agent" | "workflow";
-  /** Missing on older acceptances whose transformed value was never recorded. */
   readonly answer?: AcceptedAnswer;
-}
-export interface HistoricalAuthorization extends QuestionRecord {
-  readonly exeId: string;
-  readonly id: string;
-  readonly kind: "authorization";
-  readonly request: AuthorizationRequest;
 }
 export interface RuntimeOwner {
   readonly id: string;
@@ -159,6 +199,11 @@ export interface RunProcess {
   readonly kind: "execution" | "command";
 }
 export interface RunRecord {
+  readonly timing?: {
+    readonly waitingMs: number;
+    readonly pausedMs: number;
+    readonly pending: readonly string[];
+  };
   readonly resumeAbandonedAt?: string;
   readonly reasoningEffort?: RunEffort;
   readonly executionSettings?: {
@@ -189,7 +234,6 @@ export interface RunRecord {
     | { readonly result: ExeResult; readonly value?: JsonValue };
   readonly processes: readonly RunProcess[];
   readonly questions: readonly Question[];
-  readonly authorizations?: readonly HistoricalAuthorization[];
   readonly files: readonly RunFile[];
   readonly workflow?: WorkflowProgress;
   readonly cleanupFailures: readonly CleanupFailure[];
@@ -199,6 +243,7 @@ export interface RunRecord {
     readonly reason: string;
   };
   readonly result?: RunResult;
+  readonly resultRef?: number;
 }
 export function waitingQuestion(run: RunRecord) {
   const id = run.workflow?.waitingFor;
@@ -206,6 +251,7 @@ export function waitingQuestion(run: RunRecord) {
 }
 
 export interface RunQuery extends PageOptions {
+  readonly projectDir?: string;
   readonly order?: "asc" | "desc";
   readonly loomId?: string;
   readonly entryId?: string;
@@ -248,6 +294,7 @@ export interface RunPage extends Page<RunSummary> {
   readonly issues?: readonly z.infer<typeof runReadIssueSchema>[];
 }
 export const runQuerySchema = pageOptionsSchema.extend({
+  projectDir: absolutePathSchema.optional(),
   order: z.enum(["asc", "desc"]).default("asc"),
   loomId: loomIdSchema.optional(),
   entryId: entryIdSchema.optional(),
@@ -273,15 +320,6 @@ export type RunEventInput =
       };
     }
   | { readonly type: "question"; readonly data: Question }
-  | { readonly type: "authorization"; readonly data: HistoricalAuthorization }
-  | {
-      readonly type: "authorization-answer";
-      readonly data: {
-        readonly id: string;
-        readonly answer: AuthorizationAnswer;
-        readonly result: { readonly status: "accepted" };
-      };
-    }
   | {
       readonly type: "model-warning";
       readonly data: {
@@ -326,6 +364,7 @@ export type RunEventInput =
   | { readonly type: "finished"; readonly data: RunResult };
 
 export interface HistoryLinks<Attempt = number> {
+  readonly loop?: LoopPosition;
   readonly exeId?: string;
   readonly attempt?: Attempt;
   readonly cancellationReason?: string;
@@ -351,6 +390,9 @@ export const boundaryFactSchema = z.strictObject({
     "step.output.transform",
     "step.output.validate",
     "step.route",
+    "loop.map",
+    "loop.reduce",
+    "loop.until",
     "input.json",
     "output.json",
     "raw-output.json",

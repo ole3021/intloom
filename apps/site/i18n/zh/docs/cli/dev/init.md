@@ -1,6 +1,6 @@
 # 创建 Loom 包：dev init {#init}
 
-`intloom dev init [DIR]` 创建 Loom 源码文件。初始版本使用 Code，输入名字即可得到问候，不需要模型。默认创建独立 Loom，加 `--project` 创建需要在项目中启用的 Loom。
+`intloom dev init [DIR]` 创建最小 Code 入口。运行前请替换 `main.ts` 中的占位逻辑；占位入口可以构建，执行时会提示尚未实现。创建项目 Loom 时加 `--project`。
 
 ## 指定目录和包名 {#name}
 
@@ -20,15 +20,15 @@ intloom dev init ./my-greeting --name @example/my-greeting
 | --- | --- |
 | `package.json` | 包名、版本、简介和依赖，初始为 `private: true` |
 | `loom.yaml` | 工作台显示的名称、用途和入口位置 |
-| `main.ts` | 根据 `prompt` 生成问候的逻辑 |
-| `README.md` | 写给使用者的输入方法和预期结果 |
+| `main.ts` | 用自己的业务逻辑替换占位入口 |
+| `README.md` | 仅在缺少 README 时生成标题，请补充输入和预期结果 |
 
-`dev init` 不会安装依赖或启动本地服务。进入目录，安装声明的 SDK，再[检查项目](/zh/docs/cli/dev/check)：
+安装 SDK，完成入口实现后构建：
 
 ```sh
 cd my-greeting
 npm install
-intloom dev check
+intloom dev build
 ```
 
 这里创建的是 Loom 源码包。需要让多个 Loom 在同一个工作项目内运行时，另见 [intloom.json](/zh/docs/reference/intloom-json)。

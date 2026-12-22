@@ -17,19 +17,19 @@
 
 ## 编译后的引用 {#references}
 
-使用 `schemaVersion: "0.7"` 时，`migrations` 按包版本记录编译后的模块和导出引用。定义中会标明 Workflow 提问和显式启用的 Agent 提问。Compiler 检查模块，不执行迁移。
+使用 `loomProtocol: "0.8"` 时，`migrations` 按包版本记录编译后的模块和导出引用。定义中会标明 Workflow 提问和显式启用的 Agent 提问。Compiler 检查模块，不执行迁移。
 
-`package.name` 和 `package.version` 标识 npm 软件包，`name` 是显示名称。`entry` 给出 `module`、`export` 和 `kind`（`code`、`agent` 或 `workflow`）。`inputSchema` 和 `fromEntryInput` 存在时指向相应导出。直接导出的 Workflow 还可以通过 `inputSchema` 属性定位 Schema。
+`package.name` 和 `package.version` 标识包。每个 `entries[ID].entry` 指定模块、导出和类型（`code`、`agent` 或 `workflow`）。
 
 `skills` 记录路径和元数据。可选的 `tools.entry` 和 `tools.steps` 提供参数结构。清单中没有实际模型连接、凭据、任务记录或运行时动态保存的文件路径。
 
 ## artifact 字段 {#inventory}
 
-格式 `1` 和 `2` 把 `definition` 放在 `artifact` 下。格式 `3` 把每项操作的 `definition` 放在 `entries[ID]` 下，与该操作的 `entry`、`output`、可选适配器、输入 schema 和工具并列。整个包共用一份文件清单和一个构建编号。
+Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `4`。单入口 `entry` 编译为 `entries.main`。每个 `entries[ID]` 保存入口引用、`definition`、`output` 以及可选的适配器和工具。静态定义包含标签、路由、可选循环描述和模型用途。可执行回调保留在模块中。
 
 | 字段 | 约定 |
 | --- | --- |
-| `formatVersion` | `schemaVersion: "0.6"` 对应数字 `1`，`schemaVersion: "0.7"` 对应 `2` 或 `3` |
+| `formatVersion` | `4` |
 | `files` | 排序且不重复的 `{ path, sha256 }` 清单，包括 `package.json`，不含 `loom.json` |
 | `buildId` | 对包含文件清单的规范化声明计算的 SHA-256，计算时排除该编号本身 |
 | `definition.input` | `kind` 为 `default` 或 `custom`，可附带 `schema` 结构提示和 `display` 显示信息 |

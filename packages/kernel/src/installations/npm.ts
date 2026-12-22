@@ -283,7 +283,7 @@ export async function openNpmLooms(
           );
         const loom: NpmLoomBinding = {
           ...bound.manifest.package,
-          schemaVersion: bound.manifest.schemaVersion,
+          loomProtocol: bound.manifest.loomProtocol,
           ...catalog.location(managed, managed.importedFrom),
           buildId: managed.buildId,
           installationId: managed.installationId,
@@ -375,7 +375,7 @@ export async function openNpmLooms(
       }
       const bound = await readCompiledLoom(directory, metadata);
       verifyPackage(bound, name);
-      const { usage, schemaVersion, package: identity } = bound.manifest;
+      const { usage, loomProtocol, package: identity } = bound.manifest;
       if (projectDir === undefined && usage === "project")
         throw new LoomError("load", `${name} requires a Loom project`, {
           info: "Select a project root that enables this Loom in intloom.json.",
@@ -411,7 +411,7 @@ export async function openNpmLooms(
           );
       }
 
-      const loom: NpmLoomBinding = { ...identity, schemaVersion, ...location };
+      const loom: NpmLoomBinding = { ...identity, loomProtocol, ...location };
       return { loom, bound };
     } catch (cause) {
       if (cause instanceof LoomError) throw cause;

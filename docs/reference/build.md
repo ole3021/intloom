@@ -1,6 +1,6 @@
 # Compiler Checks, Builds, and Diagnostics {#build}
 
-[check](../cli/dev/check.md) and [build](../cli/dev/build.md) use the same preparation and verification stages. Only a successful build installs the verified output in the project's `dist/`. Both commands import modules and can execute top-level code.
+`intloom dev build` checks declarations, TypeScript, dependencies, components and resources before replacing `dist/`. Failed preparation leaves previous output in place.
 
 ## Inputs and Compilation {#source}
 

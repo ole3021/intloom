@@ -215,8 +215,8 @@ test("package adapters are separate compile roots checked against the public inp
   );
   const built = await build(root);
   assert.equal(built.built, true, JSON.stringify(built));
-  assert.ok("entry" in built.loomJson);
-  assert.deepEqual(built.loomJson.fromEntryInput, {
+  assert.ok("entries" in built.loomJson);
+  assert.deepEqual(built.loomJson.entries.main?.fromEntryInput, {
     module: "./src/adapter.mjs",
     export: "adapt",
   });
@@ -238,8 +238,8 @@ test("Compiler emits tool parameters for every Agent Step and supplies an empty 
   const built = await build(root);
   assert.equal(built.built, true, JSON.stringify(built));
   if (!built.built) return;
-  assert.ok("entry" in built.loomJson);
-  const steps = built.loomJson.tools?.steps;
+  assert.ok("entries" in built.loomJson);
+  const steps = built.loomJson.entries.main?.tools?.steps;
   assert.deepEqual(steps?.first?.[0], {
     name: "ready",
     parameters: { type: "object", properties: {}, additionalProperties: false },
@@ -312,8 +312,8 @@ test("Agent and Workflow fixtures build executable definitions and complete Skil
     const result = await build(root);
     assert.equal(result.built, true, JSON.stringify(result));
     if (!result.built) return;
-    assert.ok("entry" in result.loomJson);
-    assert.equal(result.loomJson.entry.kind, name);
+    assert.ok("entries" in result.loomJson);
+    assert.equal(result.loomJson.entries.main?.entry.kind, name);
     const metadata = JSON.parse(
       await readFile(join(root, "dist/package.json"), "utf8"),
     );
@@ -340,7 +340,7 @@ test("check and build reject unprefixed module references before resolving files
   const root = await fixture(t);
   await writeFile(
     join(root, "loom.yaml"),
-    `schemaVersion: "0.6"
+    `loomProtocol: "0.8"
 name: Fixture
 entry: src/main.ts
 agent: src/assistant.ts#review
@@ -559,8 +559,8 @@ test("the declared schema is a compile root and the final pass freshly loads the
   );
   const result = await build(root);
   assert.equal(result.built, true, JSON.stringify(result));
-  assert.ok("entry" in result.loomJson);
-  assert.deepEqual(result.loomJson.inputSchema, {
+  assert.ok("entries" in result.loomJson);
+  assert.deepEqual(result.loomJson.entries.main?.inputSchema, {
     module: "./src/main.js",
     export: "inputSchema",
   });

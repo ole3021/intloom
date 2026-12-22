@@ -46,4 +46,4 @@ An unsupported or unverified suggestion produces a warning and no effort paramet
 
 Check `effortPlan` in [effective settings](../cli/commands/config.md#model). Check `agent-receipt` in history for the actual model and request options. Reported token counts are separate observations. A missing count is unknown; a reported zero is zero.
 
-Legacy `thinking` selects a purpose such as `reasoning_low` with a fallback to `reasoning`. It supplies no effort suggestion. For new definitions, use the two independent options above.
+Before accepting a Run or resuming it, Kernel checks every model purpose on the selected entry, including conditional branches and loop Steps. A Code-only entry needs no model. Missing purposes are reported together.

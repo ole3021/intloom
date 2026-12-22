@@ -6,12 +6,10 @@ import { pathToFileURL } from "node:url";
 import {
   type CompiledExport,
   type CompiledEntry,
-  type LoomArtifact,
   type LoomSchema,
   describeDefinition,
   displayIssues,
   compiledLoomSchema,
-  compiledEntries,
   type DefinitionKind,
   packageIdentitySchema,
   migrationSchema,
@@ -23,7 +21,7 @@ import {
 export type InputSchemaOwner = "module" | "entry" | "exec";
 
 export interface EntryInspection {
-  readonly definition: LoomArtifact["definition"];
+  readonly definition: CompiledEntry["definition"];
   readonly fromEntryInput?: CompiledExport;
   readonly entryKind: DefinitionKind;
   readonly inputSchema?: NonNullable<CompiledEntry["inputSchema"]>;
@@ -88,11 +86,9 @@ export async function inspectModules(
     ])
       await access(join(stage, resource));
   }
-  const expected = compiled && compiledEntries(compiled);
+  const expected = compiled?.entries;
   const references =
-    compiled && expected
-      ? { ...compiled, entries: expected, named: "entries" in compiled }
-      : request;
+    compiled && expected ? { ...compiled, named: true } : request;
   if (references === "final") throw new Error("Missing compiled manifest");
 
   for (const file of modules) {

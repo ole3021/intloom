@@ -75,7 +75,7 @@ test("global discovery exposes both uses without importing package code", async 
       loom: {
         name: projectLoom,
         version: "1.2.3",
-        schemaVersion: "0.6",
+        loomProtocol: "0.8",
         source: "local-build",
         directory: global,
       },
@@ -327,7 +327,7 @@ test("project identity stays at the selected root, even for an installed hoisted
     { looms: {}, permissions: {} },
   ]) {
     await writeJson(join(projectDir, "intloom.json"), {
-      schemaVersion: "0.6",
+      loomProtocol: "0.8",
       ...invalid,
     });
     await assert.rejects(kernel.listLooms({ projectDir }), /intloom.json/);
@@ -357,14 +357,14 @@ test("project Runs use their project root for files and commands without authori
       await ctx.fs.mkdir({ path: "results" });
       await ctx.fs.write({ path: "results/new.md", content: old });
       await ctx.fs.write({ path: "existing.md", content: "after", overwrite: true });
-      const saved = await ctx.storage.save({ filename: "result.md", content: old });
-      const exists = await ctx.storage.save({ filename: "existing.md", content: "overwrite" });
+      await ctx.fs.write({path:"result.md",content:old,deliver:true});
+      const exists=!!await ctx.fs.stat({path:"existing.md"});
       const supplied = await ctx.fs.read({ path: input.files[0] });
        if (await ctx.fs.read({path:"outside-link"}) !== "outside") throw new Error("wrong target");
        await ctx.process.run({ command:process.execPath, args:["-e",""], cwd:ctx.workDir });
       await ctx.fs.write({ path: "remove-me.md", content: "temporary project content" });
       await ctx.fs.remove({ path: "remove-me.md" });
-      return { saved, exists, supplied };
+      return { exists, supplied };
     } };`,
   });
   const kernel = await open();
@@ -374,8 +374,7 @@ test("project Runs use their project root for files and commands without authori
   const result = await kernel.waitRun(runId);
   assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
   assert.deepEqual(result.value, {
-    saved: "saved",
-    exists: "exists",
+    exists: true,
     supplied: "explicit input",
   });
   assert.deepEqual((await kernel.getRun(runId)).questions, []);

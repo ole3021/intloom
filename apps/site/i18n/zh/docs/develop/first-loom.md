@@ -1,6 +1,6 @@
 # 创建第一个 Loom {#first-loom}
 
-我们来做一个可以反复使用的问候工具。使用者输入 `Ada`，它就回复 `Hello, Ada!`。先运行初始版本，再改一处行为，验证修改是否生效。
+创建一个问候工具，输入 `Ada` 时返回 `Hello, Ada!`。
 
 ## 1. 创建项目 {#init}
 
@@ -12,7 +12,9 @@ cd my-greeting
 npm install
 ```
 
-如果已经用 [init](/zh/docs/cli/dev/init) 创建了项目，跳过第一行，进入已有目录并确认依赖已安装。`package.json` 声明 SDK 依赖，`loom.yaml` 里的 `entry: ./main.ts` 指向入口。打开 `main.ts`：
+`intloom dev init [DIR]` 创建最小 Code 入口。运行前请替换 `main.ts` 中的占位逻辑；占位入口可以构建，执行时会提示尚未实现。创建项目 Loom 时加 `--project`。
+
+将 `main.ts` 替换为：
 
 ```ts
 import { code } from "@intloom/loom-sdk";
@@ -29,12 +31,11 @@ export default code({
 ## 2. 检查、构建并运行 {#build}
 
 ```sh
-intloom dev check
 intloom dev build
 intloom run ./dist --prompt Ada --json
 ```
 
-每一步成功后再继续。`check` 验证源码，`build` 写出 `dist/`，`run` 提交本地构建。记下回执中的 `runId`，用它替换 `RUN_ID`：
+构建会检查源码并写入 `dist/`。用提交回执中的 `runId` 替换 `RUN_ID`：
 
 ```sh
 intloom result RUN_ID --value --json

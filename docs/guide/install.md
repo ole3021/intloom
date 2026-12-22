@@ -40,13 +40,13 @@ Read the release notes for your target version and check compatibility with the 
 intloom runs --active
 ```
 
-For a backup, let active tasks finish, close the workspace and run `intloom kernel stop` before copying the [local data directory](security.md#where) and any files saved elsewhere. Update the CLI using the installation command above. With the new CLI, check the plan and wait for a safe switch:
+**Moving from an earlier release to 0.8:** Finish active tasks with the original CLI, close the workspace and run `intloom kernel stop`. Back up the entire [local data directory](security.md#where) and any files saved elsewhere. Keep the original directory for use with the matching version. Install the new CLI and specify a new `--data-dir DIR` on each command. Configure the required models again and use Looms built for protocol `0.8`. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.
+
+For updates within a compatible series, back up your data, install the new CLI, then check the plan and wait for a safe switch:
 
 ```sh
 intloom kernel upgrade --plan
 intloom kernel upgrade --wait
 ```
-
-An idle Kernel can switch automatically. When upgrading a running `0.6.x` service, use the old CLI to finish any pending questions. Confirming termination will cancel all active tasks. Newer services can pause Workflows and retry unfinished steps. [Review the effects](../cli/commands/kernel.md#upgrade) before confirming.
 
 Intloom and individual Looms are updated separately. If you get a version mismatch, see [Common Questions](faq.md#version).

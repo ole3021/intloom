@@ -25,7 +25,7 @@ const minutes = workflow(inputSchema)
                 summary: "The selected file contains no meeting text.",
                 data: { delivered: false, reason: "empty_input" },
               }),
-              next: "_completed_",
+              next: "[END_WORKFLOW]",
             },
     },
   })
@@ -44,7 +44,7 @@ const minutes = workflow(inputSchema)
                 summary: result.reason,
                 data: { delivered: false, reason: "not_meeting" },
               }),
-              next: "_completed_",
+              next: "[END_WORKFLOW]",
             },
     },
   })
@@ -109,7 +109,7 @@ const minutes = workflow(inputSchema)
                   text: revision,
                 })),
               }),
-              next: "_completed_",
+              next: "[END_WORKFLOW]",
             },
     },
   })

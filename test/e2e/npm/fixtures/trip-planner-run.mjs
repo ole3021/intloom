@@ -37,6 +37,10 @@ globalThis.fetch = (input, init) =>
     assert.ok(!prompt.includes("intloom.loom-outcome/"));
     assert.ok(prompt.includes("Omit when no date was supplied."));
     assert.ok(prompt.includes("The packaged references are guidance"));
+    if (prompt.includes("Correct only the format")) {
+      assert.equal(body.tools?.length ?? 0, 0);
+      return { value: { ...needsInfo, plan: itinerary.plan } };
+    }
     const tool = body.tools.find(({ name }) => name === "get_pace_guidance");
     assert.equal(tool.parameters.type, "object");
     if (prompt.includes("No destination yet.")) return { value: needsInfo };
@@ -109,7 +113,7 @@ try {
       facts
         .filter((fact) => fact.type === "agent-receipt")
         .map((fact) => fact.usage.totalTokens),
-      [30],
+      [15, 15],
     );
     assert.equal(afterTool.exeId, execution.exeId);
     assert.equal(afterTool.completion, undefined);
@@ -166,7 +170,8 @@ try {
   assert.equal(entries.length, 1);
   assert.equal(entries[0].toolCalls, undefined);
   assert.equal(Object.hasOwn(entries[0].completion, "value"), false);
-  assert.equal(requests, 6);
+  assert.equal(entries[0].completion.agent.metrics.corrections, 1);
+  assert.equal(requests, 7);
 } finally {
   await kernel.stop();
 }

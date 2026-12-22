@@ -1,4 +1,3 @@
-import { downgradeToV13 } from "./fixtures/legacy-data.mjs";
 import assert from "node:assert/strict";
 import { fork, spawn } from "node:child_process";
 import { once } from "node:events";
@@ -72,59 +71,6 @@ test("the HTTP host settles a committed last Step and an accepted cancellation w
     }
   } finally {
     await service.call("stop", { force: false });
-  }
-});
-
-test("upgrading an unfinished v11 Workflow with an empty PID list supplies no stop proof", async (t) => {
-  const { kernel, start, dataDir } = await runtimeFixture(t, {
-    entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[{name:"draft",exec:{kind:"code",fn(){throw Error("unfinished");}}}]};`,
-  });
-  const db = new DatabaseSync(join(dataDir, "system.sqlite"));
-  let request;
-  try {
-    db.exec(blockTerminalCommit);
-    request = { runId: (await start()).runId };
-    await assert.rejects(kernel.waitRun(request.runId), /terminal commit held/);
-    assert.deepEqual((await kernel.getRun(request.runId)).processes, []);
-    await kernel.stop();
-    downgradeToV13(db);
-    db.exec(
-      "DROP TRIGGER hold_terminal; ALTER TABLE runs DROP COLUMN process_tracking; PRAGMA user_version=11",
-    );
-  } finally {
-    db.close();
-  }
-  for (let startup = 0; startup < 2; startup++) {
-    const service = await acquireKernel({ dataDir });
-    try {
-      const { snapshot } = await service.call("state", request);
-      assert.ok(snapshot.state.interruption);
-      const { entries } = await service.call("history", request);
-      assert.equal(entries.filter((e) => e.type === "interrupted").length, 1);
-      await assert.rejects(service.call("resume", request), {
-        type: "execution",
-        message: /cannot verify/,
-        details: request,
-      });
-      await assert.rejects(
-        service.call("resume", { ...request, processesStopped: true }),
-        /Invalid Kernel request/,
-      );
-      assert.deepEqual(
-        (await service.call("state", request)).snapshot,
-        snapshot,
-      );
-      assert.deepEqual(
-        (await service.call("history", request)).entries,
-        entries,
-      );
-      assert.deepEqual(await service.call("result", request), {
-        status: "not-ready",
-      });
-    } finally {
-      await service.call("stop", { force: false });
-    }
   }
 });
 

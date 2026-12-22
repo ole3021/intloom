@@ -2,7 +2,7 @@
 
 A **Loom** packages a set of related operations for a particular job. For example, a notes package can save a note, search existing notes and check references. Each operation has its own [public entry](references/package.md#named-entries), input and result. Users choose one per Run. The package shares its version, settings, resources and shared Store across entries.
 
-New packages use declaration **`0.7`**. Packages using **`0.6`** remain supported. Read [implementation status](references/status.md) before choosing dependencies or using Workflow questions, Agent questions or shared Store migrations.
+Use `loomProtocol: "0.8"` for all packages. Check [implementation status](references/status.md) before choosing tools and features.
 
 ## Reference
 

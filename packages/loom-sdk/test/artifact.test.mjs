@@ -6,7 +6,7 @@ import {
   artifactIdentity,
   artifactSchema,
   compiledLoomSchema,
-  describeBoundDefinition,
+  compiledDefinitionSchema,
   describeDefinition,
   readDefinition,
   projectInputSchema,
@@ -81,7 +81,7 @@ test("static projection covers all branches without running author logic", () =>
   const agent = {
     kind: "agent",
     instructions: unexpected,
-    thinking: "high",
+    modelPurpose: "reasoning",
     tools: [tool],
   };
   const entry = readDefinition(
@@ -103,28 +103,19 @@ test("static projection covers all branches without running author logic", () =>
   assert.equal(calls, 0);
   assert.equal(definition.input.kind, "custom");
   assert.equal(definition.input.schema.properties.query.type, "string");
-  assert.deepEqual(definition.requiredModels, ["thinkingHigh", "default"]);
-  const legacySteps = [
+  assert.deepEqual(definition.requiredModels, ["reasoning", "default"]);
+  const steps = [
     { name: "draft", kind: "agent", next: { accept: "save" } },
     { name: "review", kind: "agent" },
     { name: "revise", kind: "agent" },
     { name: "save", kind: "code" },
   ];
   assert.deepEqual(definition.steps, [
-    { ...legacySteps[0], agent: { modelPurpose: "thinkingHigh" } },
-    { ...legacySteps[1], agent: { modelPurpose: "thinkingHigh" } },
-    { ...legacySteps[2], agent: { modelPurpose: "default" } },
-    legacySteps[3],
+    { ...steps[0], agent: { modelPurpose: "reasoning" } },
+    { ...steps[1], agent: { modelPurpose: "reasoning" } },
+    { ...steps[2], agent: { modelPurpose: "default" } },
+    steps[3],
   ]);
-  const legacy = { ...definition, steps: legacySteps };
-  assert.deepEqual(describeBoundDefinition(entry, schema, legacy), {
-    definition: legacy,
-    tools,
-  });
-  assert.deepEqual(describeBoundDefinition(entry, schema, definition), {
-    definition,
-    tools,
-  });
   assert.equal(tools.steps.review[0].name, "fetch");
   assert.deepEqual(tools.steps.review, tools.steps.draft);
   assert.equal(
@@ -141,19 +132,23 @@ test("static projection covers all branches without running author logic", () =>
 test("the document requires a versioned artifact and a canonical package inventory", () => {
   const sha256 = "a".repeat(64);
   const artifact = {
-    formatVersion: 1,
+    formatVersion: 4,
     buildId: sha256,
     files: [
       { path: "main.js", sha256 },
       { path: "package.json", sha256 },
     ],
-    definition: { input: { kind: "default" }, requiredModels: [] },
   };
   const manifest = {
-    schemaVersion: "0.6",
+    loomProtocol: "0.8",
     name: "Fixture",
     package: { name: "fixture", version: "1.0.0" },
-    entry: { module: "main.js", export: "default", kind: "code" },
+    entries: {
+      main: {
+        entry: { module: "main.js", export: "default", kind: "code" },
+        definition: { input: { kind: "default" }, requiredModels: [] },
+      },
+    },
   };
   assert.equal(compiledLoomSchema.safeParse(manifest).success, false);
   const parsed = compiledLoomSchema.parse({ ...manifest, artifact });
@@ -173,25 +168,11 @@ test("the document requires a versioned artifact and a canonical package invento
     artifactSchema.safeParse({ ...artifact, formatVersion: 3 }).success,
     false,
   );
-  for (const [schemaVersion, formatVersion] of [
-    ["0.6", 1],
-    ["0.7", 2],
-  ]) {
+  for (const loomProtocol of ["0.6", "0.7", "0.8.0", undefined])
     assert.ok(
-      compiledLoomSchema.safeParse({
-        ...manifest,
-        schemaVersion,
-        artifact: { ...artifact, formatVersion },
-      }).success,
+      !compiledLoomSchema.safeParse({ ...manifest, loomProtocol, artifact })
+        .success,
     );
-    assert.ok(
-      !compiledLoomSchema.safeParse({
-        ...manifest,
-        schemaVersion,
-        artifact: { ...artifact, formatVersion: 3 - formatVersion },
-      }).success,
-    );
-  }
   for (const path of [
     "../x",
     "./main.js",
@@ -219,14 +200,7 @@ test("an Agent selects a purpose independently of the provider and effort", () =
       "main",
     );
   assert.deepEqual(purposeSchema.options, ["default", "reasoning", "coding"]);
-  for (const modelPurpose of [
-    "default",
-    "reasoning",
-    "coding",
-    "reasoning_low",
-    "reasoning_medium",
-    "reasoning_high",
-  ]) {
+  for (const modelPurpose of ["default", "reasoning", "coding"]) {
     const selected = read({ modelPurpose });
     assert.equal(selected.ok, true);
     assert.deepEqual(describeDefinition(selected).definition.requiredModels, [
@@ -260,11 +234,6 @@ test("a Step overrides the suggestion for one use of a shared Agent", () => {
   };
   const projection = describeDefinition(entry);
   assert.deepEqual(projection.definition.entryAgent, agent);
-  const { entryAgent: _, ...old } = projection.definition;
-  assert.notDeepEqual(
-    describeBoundDefinition(entry, undefined, old).definition,
-    old,
-  );
   const read = (options) =>
     readDefinition(
       {
@@ -314,8 +283,7 @@ test("a Step overrides the suggestion for one use of a shared Agent", () => {
     { entryAgent: agent },
   ])
     assert.equal(
-      artifactSchema.shape.definition.safeParse({ ...definition, ...invalid })
-        .success,
+      compiledDefinitionSchema.safeParse({ ...definition, ...invalid }).success,
       false,
     );
 });

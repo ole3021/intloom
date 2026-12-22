@@ -1,9 +1,9 @@
 # loom.yaml：Loom 声明 {#manifest}
 
-源码包根目录的 `loom.yaml` 选择公开入口，声明用途、工作目录要求和资源。新包使用 `0.7`。以下是 Meeting Notes 仍受支持的 `0.6` 声明：
+在包根目录声明协议、入口、用途、工作目录要求和资源。以 Meeting Notes 为例：
 
 ```yaml
-schemaVersion: "0.6"
+loomProtocol: "0.8"
 name: Meeting Notes
 description: Turn meeting text into reviewed Markdown minutes and a short summary.
 entry: ./main.ts
@@ -16,9 +16,9 @@ permissions:
 
 | 名称 | 类型、默认值与用途 |
 | --- | --- |
-| `schemaVersion` | 字符串 `"0.7"` 或 `"0.6"`，请保留引号 |
+| `loomProtocol` | 必填字符串 `"0.8"`，保留引号 |
 | `name` | 非空显示名称，去掉首尾空白 |
-| `entry` 或 `entries` | 必须二选一。单个入口用模块引用，`"0.7"` 还支持非空的具名操作映射 |
+| `entry` 或 `entries` | 必须二选一。单个入口用模块引用，`"0.8"` 还支持非空的具名操作映射 |
 | `description?` | 给使用者看的用途说明 |
 | `fromEntryInput?` | 直接导出组件时可用的输入适配函数引用。使用 `entry()` 时在代码中声明 |
 | `agent?` | 可选的主 Agent 定义引用。当前不能据此开启对话式运行 |
@@ -27,14 +27,14 @@ permissions:
 | `permissions?` | `input.read`、`storage.create` 组成的数组，源码默认 `[]` |
 | `output?` | Code 的静态输出声明，默认 `{}`。见[文件交付](/zh/docs/reference/files#declared) |
 | `resources?` | 相对文件或目录路径数组，默认 `[]` |
-| `migrations?` | 在 `"0.7"` 中用完整的包版本号指定[共享 Store 迁移模块](/zh/docs/loom-authoring/references/package#shared-store-migrations)。按 SemVer 顺序追加 |
+| `migrations?` | 在 `"0.8"` 中用完整的包版本号指定[共享 Store 迁移模块](/zh/docs/loom-authoring/references/package#shared-store-migrations)。按 SemVer 顺序追加 |
 
 不要在 YAML 里写 `input`、`inputSchema` 或旧版 `execution.scope`。输入由[入口模块](/zh/docs/reference/entry)声明。
 
 ## 具名入口 {#entries}
 
 ```yaml
-schemaVersion: "0.7"
+loomProtocol: "0.8"
 name: Notes
 usage: project
 entries:

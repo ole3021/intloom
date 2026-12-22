@@ -4,13 +4,16 @@ import {
   suggestedEffortSchema,
 } from "../exec/agent.ts";
 import { z } from "zod";
-import { workflowStepNameSchema } from "../exec/workflow/definition.ts";
+import {
+  checkWorkflowGraph,
+  loopDescriptorSchema,
+  workflowStepNameSchema,
+} from "../exec/workflow/definition.ts";
 import { toolNameSchema } from "../tools/definition.ts";
 import {
   entryIdSchema,
   exportNameSchema,
   loomManifestSchema,
-  singleEntryId,
 } from "./manifest.ts";
 import { relativePathSchema } from "./output.ts";
 import { packageIdentitySchema, packageVersionSchema } from "./package.ts";
@@ -45,16 +48,12 @@ export const compiledToolsSchema = z.strictObject({
 });
 
 export const modelPurposeSchema = purposeSchema;
-export const recordedPurposeSchema = z.enum([
-  ...agentPurposeSchema.options,
-  "thinkingLow",
-  "thinkingMedium",
-  "thinkingHigh",
-]);
+export const recordedPurposeSchema = agentPurposeSchema;
 export type RecordedModelPurpose = z.infer<typeof recordedPurposeSchema>;
 export type ModelPurpose = z.infer<typeof modelPurposeSchema>;
 
 export const compiledAgentSchema = z.strictObject({
+  resultRetries: z.int().min(0).max(5).optional(),
   ask: z.literal(true).optional(),
   modelPurpose: recordedPurposeSchema,
   suggestion: z
@@ -85,7 +84,7 @@ export const compiledInputSchema = z.strictObject({
   display: inputDisplaySchema.optional(),
 });
 export const artifactSchema = z.strictObject({
-  formatVersion: z.union([z.literal(1), z.literal(2)]),
+  formatVersion: z.literal(4),
   buildId: digest,
   files: z
     .array(artifactFileSchema)
@@ -95,51 +94,57 @@ export const artifactSchema = z.strictObject({
         files.every(({ path }, index) => path > (files[index - 1]?.path ?? "")),
       "Expected a sorted, unique inventory including package.json",
     ),
-  definition: z
-    .strictObject({
-      input: compiledInputSchema,
-      toEntryOutput: z.literal(true).optional(),
-      requiredModels: z.array(recordedPurposeSchema),
-      entryAgent: compiledAgentSchema.optional(),
-      steps: z
-        .array(
-          z.strictObject({
-            name: workflowStepNameSchema,
-            kind: z.enum(["code", "agent", "ask"]),
-            agent: compiledAgentSchema.optional(),
-            next: z.record(z.string().min(1), z.string().min(1)).optional(),
-          }),
-        )
-        .min(1)
-        .optional(),
-    })
-    .refine(({ entryAgent, steps, requiredModels }) => {
-      if (entryAgent)
-        return (
-          !steps &&
-          entryAgent.suggestion?.source !== "step" &&
-          requiredModels.length === 1 &&
-          requiredModels[0] === entryAgent.modelPurpose
-        );
-      if (!steps?.some((step) => step.agent)) return true;
-      const purposes = new Set<RecordedModelPurpose>();
-      for (const step of steps) {
-        if ((step.kind === "agent") !== !!step.agent) return false;
-        if (step.agent) purposes.add(step.agent.modelPurpose);
-      }
-      return (
-        requiredModels.length === purposes.size &&
-        [...purposes].every(
-          (purpose, index) => requiredModels[index] === purpose,
-        )
-      );
-    }, "Agent metadata must match the entry, steps and required model purposes"),
 });
 export type LoomArtifact = z.infer<typeof artifactSchema>;
+export const compiledDefinitionSchema = z
+  .strictObject({
+    input: compiledInputSchema,
+    toEntryOutput: z.literal(true).optional(),
+    requiredModels: z.array(recordedPurposeSchema),
+    entryAgent: compiledAgentSchema.optional(),
+    loop: loopDescriptorSchema.optional(),
+    steps: z
+      .array(
+        z.strictObject({
+          name: workflowStepNameSchema,
+          label: z.string().min(1).optional(),
+          simple: z.literal(true).optional(),
+          kind: z.enum(["code", "agent", "ask"]),
+          agent: compiledAgentSchema.optional(),
+          next: z.record(workflowStepNameSchema, z.string().min(1)).optional(),
+        }),
+      )
+      .min(1)
+      .optional(),
+  })
+  .superRefine(({ steps, loop }, ctx) => {
+    if (steps) checkWorkflowGraph({ steps, loop }, ctx);
+    else if (loop)
+      ctx.addIssue({ code: "custom", message: "Loops require a Workflow" });
+  })
+  .refine(({ entryAgent, steps, requiredModels }) => {
+    if (entryAgent)
+      return (
+        !steps &&
+        entryAgent.suggestion?.source !== "step" &&
+        requiredModels.length === 1 &&
+        requiredModels[0] === entryAgent.modelPurpose
+      );
+    if (!steps) return !requiredModels.length;
+    const purposes = new Set<RecordedModelPurpose>();
+    for (const step of steps) {
+      if ((step.kind === "agent") !== !!step.agent) return false;
+      if (step.agent) purposes.add(step.agent.modelPurpose);
+    }
+    return (
+      requiredModels.length === purposes.size &&
+      [...purposes].every((purpose, index) => requiredModels[index] === purpose)
+    );
+  }, "Agent metadata must match the entry, steps and required model purposes");
 
 const shared = loomManifestSchema.shape;
 export const unsealedLoomSchema = z.strictObject({
-  schemaVersion: shared.schemaVersion,
+  loomProtocol: shared.loomProtocol,
   name: shared.name,
   description: shared.description,
   usage: shared.usage,
@@ -177,27 +182,6 @@ export const unsealedLoomSchema = z.strictObject({
     .default([]),
 });
 
-export function requiresFormat2(definition: LoomArtifact["definition"]) {
-  return (
-    definition.entryAgent?.ask ||
-    definition.steps?.some((step) => step.kind === "ask" || step.agent?.ask)
-  );
-}
-
-const singleLoomSchema = unsealedLoomSchema
-  .extend({
-    artifact: artifactSchema,
-  })
-  .refine(
-    ({ schemaVersion, artifact, migrations }) =>
-      schemaVersion === "0.7"
-        ? artifact.formatVersion === 2
-        : artifact.formatVersion === 1 &&
-          !migrations &&
-          !requiresFormat2(artifact.definition),
-    "Expected Artifact Format 1 for schema 0.6 or Format 2 for schema 0.7",
-  );
-
 const compiledEntrySchema = unsealedLoomSchema
   .pick({
     name: true,
@@ -210,7 +194,7 @@ const compiledEntrySchema = unsealedLoomSchema
   })
   .extend({
     name: shared.name.optional(),
-    definition: artifactSchema.shape.definition,
+    definition: compiledDefinitionSchema,
   })
   .refine(({ entry, inputSchema, output, definition }) => {
     const { entryAgent, steps, input, requiredModels } = definition;
@@ -227,7 +211,7 @@ const compiledEntrySchema = unsealedLoomSchema
   }, "Entry metadata must match the selected component");
 export type CompiledEntry = z.infer<typeof compiledEntrySchema>;
 
-const namedLoomSchema = unsealedLoomSchema
+export const compiledLoomSchema = unsealedLoomSchema
   .omit({
     entry: true,
     inputSchema: true,
@@ -236,17 +220,11 @@ const namedLoomSchema = unsealedLoomSchema
     output: true,
   })
   .extend({
-    schemaVersion: z.literal("0.7"),
     entries: z
       .record(entryIdSchema, compiledEntrySchema)
       .refine((entries) => Object.keys(entries).length > 0),
-    artifact: artifactSchema
-      .pick({ buildId: true, files: true })
-      .extend({ formatVersion: z.literal(3) }),
-  });
-
-export const compiledLoomSchema = z
-  .union([singleLoomSchema, namedLoomSchema])
+    artifact: artifactSchema,
+  })
   .superRefine((manifest, context) => {
     if (!packageVersionSchema.safeParse(manifest.package.version).success)
       return;
@@ -276,24 +254,6 @@ export const compiledLoomSchema = z
 export type CompiledReference = z.infer<typeof compiledReferenceSchema>;
 export type CompiledExport = z.infer<typeof compiledExportSchema>;
 export type CompiledLoom = z.infer<typeof compiledLoomSchema>;
-
-export function compiledEntries(
-  manifest: CompiledLoom,
-): Record<string, CompiledEntry> {
-  if ("entries" in manifest) return manifest.entries;
-  const { entry, output, tools, inputSchema, fromEntryInput, artifact } =
-    manifest;
-  return {
-    [singleEntryId]: {
-      entry,
-      output,
-      tools,
-      inputSchema,
-      fromEntryInput,
-      definition: artifact.definition,
-    },
-  };
-}
 
 type UnsignedManifest<T extends CompiledLoom = CompiledLoom> =
   T extends CompiledLoom

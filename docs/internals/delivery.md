@@ -17,7 +17,7 @@ For Meeting Notes, a second failed review ends the Workflow with review feedback
 
 ## Recording a Write {#write}
 
-On approval, Meeting Notes renders Markdown and calls `fs.save`. Kernel writes the text to a temporary file in the target directory, then tries to create the destination without replacing an existing file. On `EEXIST`, the Loom tries the next numbered name. It reports the chosen name only after success.
+On approval, Meeting Notes renders Markdown and calls `fs.write` (`deliver: true`). Kernel writes the text to a temporary file in the target directory, then tries to create the destination without replacing an existing file. On `EEXIST`, the Loom tries the next numbered name. It reports the chosen name only after success.
 
 Kernel records an eligible write immediately, before the Workflow step commits. History keeps each write; `files` keeps the latest per path. Cancellation or a subsequent failure can't undo a completed write.
 

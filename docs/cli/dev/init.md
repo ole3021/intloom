@@ -1,6 +1,6 @@
 # Creating a Loom Package: dev init {#init}
 
-`intloom dev init [DIR]` creates Loom source files. The starter uses Code to turn a name into a greeting and needs no model. It runs standalone by default. Add `--project` to create a Loom for use in an enabled project.
+`intloom dev init [DIR]` creates a minimal Code entry. Replace the placeholder in `main.ts` before running it; the placeholder builds but reports that the Loom is unimplemented. Add `--project` for a project Loom.
 
 ## Choose a Directory and Package Name {#name}
 
@@ -20,15 +20,15 @@ Here `--project` sets `usage: project` and takes no value. Use `intloom init` to
 | --- | --- |
 | `package.json` | Package name, version, description, and dependencies. Starts with `private: true` |
 | `loom.yaml` | Display name, purpose, and entry location |
-| `main.ts` | Logic for generating a greeting from `prompt` |
-| `README.md` | Input instructions and expected results for users |
+| `main.ts` | Replace the placeholder with your operation |
+| `README.md` | Add input instructions and expected results if a README is missing |
 
-`dev init` leaves dependency installation and service startup to you. Enter the directory, install the declared SDK, and [check the project](check.md):
+Install the SDK, implement the entry and build:
 
 ```sh
 cd my-greeting
 npm install
-intloom dev check
+intloom dev build
 ```
 
 This creates a Loom source package. To run several Looms in a shared work project, see [intloom.json](../../reference/intloom-json.md).

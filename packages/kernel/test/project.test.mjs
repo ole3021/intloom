@@ -12,6 +12,7 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { test } from "node:test";
 import { applicationOperations } from "../dist/operations.js";
+import { openRuntime } from "../dist/runtime.js";
 import { decodeResult } from "../dist/protocol/decode.js";
 import {
   npmFixture,
@@ -20,6 +21,69 @@ import {
   writeProject,
   writeJson,
 } from "./fixtures/npm.mjs";
+
+test("a new Kernel can run existing project and standalone packages with no prior history or model settings", async (t) => {
+  const { root, dataDir } = await npmFixture(t);
+  const projectDir = join(root, "project");
+  await mkdir(projectDir);
+  const note = join(projectDir, "note.md");
+  await writeFile(note, "original");
+  const agent = {
+    entryKind: "agent",
+    source: `export default {kind:"agent",instructions:"Repeat"}`,
+  };
+  const directory = await npmLoom(join(root, "author"), {
+    ...agent,
+    usage: "project",
+    fileOperations: [{ action: "write", path: "note.md", kind: "file" }],
+  });
+  const plain = await npmLoom(join(root, "other"), agent);
+  let original;
+  for (const fresh of [false, true]) {
+    const kernel = await openRuntime(
+      { dataDir },
+      async ({ prompt, model }) => ({ text: prompt, facts: { model } }),
+    );
+    try {
+      if (!fresh) {
+        const ops = applicationOperations(kernel, () => {});
+        await ops.call("project", { action: "init", projectDir });
+        await ops.call("project", {
+          action: "add",
+          projectDir,
+          directory,
+          confirm: true,
+        });
+        original = await readFile(join(projectDir, "intloom.json"), "utf8");
+      }
+      assert.deepEqual((await kernel.listRuns()).entries, []);
+      assert.deepEqual(
+        (await kernel.loadLoom({ name, projectDir })).missingModels,
+        ["default"],
+      );
+      await kernel.setGlobalSettings({ default: { id: "fixture/test" } });
+      for (const selection of [{ name, projectDir }, { directory: plain }]) {
+        const { loom } = await kernel.loadLoom(selection);
+        const { runId } = await kernel.startRun({
+          loom,
+          input: { prompt: "ready" },
+        });
+        assert.deepEqual((await kernel.waitRun(runId)).value, {
+          data: "ready",
+        });
+      }
+      assert.equal((await kernel.listRuns({ projectDir })).entries.length, 1);
+      assert.equal(
+        await readFile(join(projectDir, "intloom.json"), "utf8"),
+        original,
+      );
+      assert.equal(await readFile(note, "utf8"), "original");
+    } finally {
+      await kernel.stop();
+    }
+    if (!fresh) await rm(dataDir, { recursive: true });
+  }
+});
 
 test("file sources keep the project Store across rebuilds and npm switches, with no fallback or dependency edits", async (t) => {
   const { root, globalModulesDir, open } = await npmFixture(t);

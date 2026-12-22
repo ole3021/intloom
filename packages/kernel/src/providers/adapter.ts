@@ -12,12 +12,13 @@ export function createProviderAdapter(
       "validation",
       "Model reference does not match the Provider connection",
     );
-  return (request, signal, invokeTool, recordReceipt) =>
+  return (request, signal, invokeTool, recordReceipt, requestStarted) =>
     runProvider(
       connection,
       { action: "generate", ref, request },
       signal,
       invokeTool,
       recordReceipt,
+      requestStarted,
     );
 }

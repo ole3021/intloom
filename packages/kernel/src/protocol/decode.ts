@@ -3,7 +3,7 @@ import {
   compiledInputSchema,
   unsealedLoomSchema,
   entryIdSchema,
-  artifactSchema,
+  compiledDefinitionSchema,
   definitionKindSchema,
   loomManifestSchema,
   recordedPurposeSchema,
@@ -57,7 +57,8 @@ const preview = z.strictObject({
         entryKind: definitionKindSchema,
         input: compiledInputSchema,
         requiredModels: z.array(recordedPurposeSchema),
-        steps: artifactSchema.shape.definition.shape.steps,
+        steps: compiledDefinitionSchema.shape.steps,
+        loop: compiledDefinitionSchema.shape.loop,
         output: loomManifestSchema.shape.output.removeDefault(),
       }),
     )

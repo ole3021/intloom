@@ -34,11 +34,13 @@ compatibility: 需要能访问本目录中的参考文件，并具备受支持�
 
 普通业务逻辑用 Code，模型任务用 Agent，编排用 Workflow。辅助函数放在所属的执行单元内。不要仅为了展示框架特性而添加 Agent、Skill、额外工具、schema 或演示脚本。
 
-单项操作沿用 `entry`。工具包使用 `entries` 声明带有稳定 ID 的[具名入口](/zh/docs/loom-authoring/references/package#named-entries)。每次 Run 选择一项操作，有前后依赖的工作用 Workflow 步骤顺序执行。检查整个包的模型要求。内容取舍、冲突处理、数据兼容性和幂等性由 Loom 负责。
+单项操作沿用 `entry`。工具包使用 `entries` 声明带有稳定 ID 的[具名入口](/zh/docs/loom-authoring/references/package#named-entries)。每次 Run 选择一项操作，有前后依赖的工作用 Workflow 步骤顺序执行。检查所选入口所有分支和循环步骤的模型要求。内容取舍、冲突处理、数据兼容性和幂等性由 Loom 负责。
 
 使用 `entry({ exec, inputSchema, fromEntryInput })` 将公开 schema、可选适配器和执行目标放在一起。对于 Workflow，将 schema 放在 `workflow(schema)` 上，使各 Step 可推断公开输入。每个边界只声明一次。直接返回 Code 业务值，在 Step 边界适配 Workflow 结果。宿主的模型与框架绑定以及运行时事实由 Kernel 负责。
 
-独立的 Workflow 提问、显式启用的 Agent 提问和共享 Store 迁移使用 `0.7`。需要跨重启等待的决定用 `ask` 步骤。只有当 Code 问题在不同尝试中都指向同一个业务决定时，才提供稳定的 `key`。未完成的步骤可能重试，必要时保证写入幂等。
+需要跨重启等待的决定使用 Workflow `ask` 步骤。Code 内同一业务决定需要跨重试复用时提供稳定的 `key`。可能重复的操作应具备幂等性。
+
+用 `.step(name, component, options?)` 直接传递上一步的业务值。`label` 和 Agent 的 `modelOptions` 不会改变连接方式。需要完整结果、转换或路由时用 `.step(name, { exec, ... })`。技术名在同一入口内唯一，标签可重复。允许 `OCR`、`PDF` 等名称，方括号保留给控制目标。
 
 默认保持共享数据可读。新版需要转换数据时，按版本追加[共享 Store 迁移](/zh/docs/loom-authoring/references/package#shared-store-migrations)，保留旧节点，并使用隔离的数据验证升级。不要用真实用户数据执行构建验证。
 
@@ -58,11 +60,11 @@ SDK 负责按共用语义读取定义。宿主负责文件解析、导入和执�
 
 ### 5. 检查、构建和验证 {#5-check-build-and-verify}
 
-用 `intloom dev init [DIR]` 创建源码包，创建项目 Loom 时加 `--project`。保留仓库中的已有文件。按授权安装声明的依赖，再执行 `intloom dev check` 和 `intloom dev build`。检查会以本机权限导入模块并执行顶层代码。请把业务操作放在 Run 函数内。
+`intloom dev init [DIR]` 创建最小 Code 入口。运行前请替换 `main.ts` 中的占位逻辑；占位入口可以构建，执行时会提示尚未实现。创建项目 Loom 时加 `--project`。 `intloom dev build` 检查声明、TypeScript、依赖、组件和资源，成功后替换 `dist/`。准备失败时保留原有构建。
 
 用 `intloom loom info ./dist --json` 核对构建及目标入口的输入。项目 Loom 按[本地项目测试](/zh/docs/loom-authoring/references/authoring#test-a-project-loom)在隔离的工作项目中验证。多入口时脚本每次提交都要指定 `--entry ID`。保留回执，用 `intloom wait RUN_ID --json` 等待，核对返回原因、历史、结果及文件实际内容后再继续。
 
-获得运行授权后，使用 `intloom run` 明确指定构建目录，或通过 `--package NAME` 选择已安装的包。位置参数优先匹配同名本地路径。独立包名或确切版本可以请求[在数据目录中安装包](/zh/apps/cli/README#run-a-loom)。指定确切版本会保留现有默认值。运行会使用已有的构建，可能调用服务或写入文件。
+获得运行授权后，使用 `intloom run --source DIR --wait` 构建并运行当前源码。项目 Loom 需要指定 `--project ROOT` 且绑定匹配。使用已有构建时，指定构建目录，或通过 `--package NAME` 选择已安装的包。位置参数优先匹配同名本地路径。独立包名或确切版本可以请求[在数据目录中安装包](/zh/apps/cli/README#run-a-loom)。指定确切版本会保留现有默认值。运行可能调用服务或写入文件。
 
 遵循验证参考，分别记录类型和定义检查、确定性业务测试、全新构建产物、独立使用归档和声明、通过兼容 Kernel 实际运行的证据。真实模型或服务验证以及各平台验证必须单独报告。检查实际产物时也要核对包内面向用户的 README 和随包文件。
 

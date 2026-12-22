@@ -22,7 +22,7 @@ For a standalone Loom, a Run selection takes precedence over the saved directory
 | --- | --- |
 | `exeId` | ID of this invocation. A retry gets a new one. Tools share their Agent's ID |
 | `kernel` | `KernelInfo` with framework `version` |
-| `loom` | `LoomInfo` with actual package `name`, `version`, and declaration `schemaVersion` |
+| `loom` | `LoomInfo` with actual package `name`, `version`, and declaration `loomProtocol` |
 | `runtime` | `ExecutionRuntimeInfo` with string fields `locale`, `timeZone`, `platform`, `arch`, `nodeVersion` |
 | `signal` | `AbortSignal` for cancellation |
 | `fs`, `process` | [File operations](fs.md) and [managed commands](process.md) |
@@ -35,3 +35,7 @@ For a standalone Loom, a Run selection takes precedence over the saved directory
 `AgentContext` adds the final `prompt: string` to `ExecutionInfo`. Instructions are resolved before the EXE begins, so this callback has no `exeId` or Code tools. For operations the model may request, declare [Code tools](tools.md).
 
 Entry adapters, Step transforms, and Zod callbacks receive their own documented arguments. They don't receive these contexts. For directory and date choices, see [Using Context](../develop/context.md).
+
+`tempDir` survives a pause, a pending question, a recoverable failure and an interruption awaiting recovery. Kernel removes it after completion, cancellation, permanent failure or explicit `abandon`. Keep durable files in the working directory.
+
+Code and Workflow entries receive real absolute paths for standard file and folder inputs. Kernel keeps references to external files. Keep the originals accessible through completion and any continuation. Custom JSON strings retain their business meaning.

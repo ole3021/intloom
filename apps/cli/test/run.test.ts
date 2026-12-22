@@ -84,7 +84,7 @@ async function fixture(
   await writeFile(
     join(directory, "loom.json"),
     JSON.stringify({
-      schemaVersion: "0.6",
+      loomProtocol: "0.8",
       package: { name: "@fixture/cli", version: "1.0.0" },
       name: "CLI fixture",
       entry: { module: "main.js", export: "default", kind },
@@ -297,14 +297,13 @@ test("provider connections and individual model overrides work across all three 
     (await call(["config", "show", "--effective", ...project])).models.default,
     { model: projectFile.models.default, source: "project" },
   );
-  const legacy = {
-    reasoning_low: { id: "legacy/low" },
-    thinkingMedium: { id: "legacy/medium" },
-    thinkingHigh: { id: "legacy/high" },
-  };
+  await call(
+    ["config", "set", ...standalone, "--input-file", "-"],
+    { thinkingHigh: { id: "legacy/high" } },
+    2,
+  );
   await call(["config", "set", ...standalone, "--input-file", "-"], {
     workDir,
-    ...legacy,
   });
   const reasoning = [
     "config",
@@ -346,9 +345,6 @@ test("provider connections and individual model overrides work across all three 
       default: { source: "global", model: global },
       reasoning: { source: "loom", model: selected },
       coding: { source: "loom", model: { ...global, model: "beta" } },
-      reasoning_low: { source: "loom", model: legacy.reasoning_low },
-      thinkingMedium: { source: "loom", model: legacy.thinkingMedium },
-      thinkingHigh: { source: "loom", model: legacy.thinkingHigh },
     },
   );
   const text = await invoke([
@@ -360,12 +356,10 @@ test("provider connections and individual model overrides work across all three 
   ]);
   assert.match(text.out, /team\/chat.*\(Global\)/);
   assert.match(text.out, /reasoningEffort=high.*\(Loom\)/);
-  assert.match(text.out, /thinkingHigh.*legacy\/high/);
   await call(["config", "inherit", "reasoning", ...standalone]);
   await call(["config", "inherit", "coding", ...standalone]);
   assert.deepEqual(await call(["config", "show", ...standalone]), {
     workDir,
-    ...legacy,
   });
   await call(["config", "inherit", "default", ...project]);
   assert.deepEqual(
@@ -469,6 +463,7 @@ test("run and receipt expose both IDs and distinguish missing receipts", async (
   const { runId } = JSON.parse(accepted.out);
   assert.deepEqual(JSON.parse(accepted.out), {
     command: "run",
+    entryId: "main",
     runId,
     requestId,
   });
@@ -609,14 +604,14 @@ test("loom info previews step choices, blocked settings and the matching Run com
   assert.equal(JSON.parse(conflict.out).error.code, "USAGE_ERROR");
 });
 
-test("a legacy Workflow keeps its distinct configured thinking levels", async (t) => {
+test("a Workflow uses distinct models for the three purposes", async (t) => {
   const requests = scriptedModels(t);
   const f = await fixture(
     t,
     `export default {kind:"workflow",steps:[
       {name:"ordinary",exec:{kind:"agent",instructions:"Reply briefly."}},
-      ...["low","medium","high"].map(thinking=>({
-        name:thinking,exec:{kind:"agent",instructions:"Reply briefly.",thinking},
+      ...["reasoning","coding"].map(modelPurpose=>({
+        name:modelPurpose,exec:{kind:"agent",instructions:"Reply briefly.",modelPurpose},
         input:{transform:()=>({prompt:"Continue."})}
       }))
     ]};`,
@@ -626,9 +621,8 @@ test("a legacy Workflow keeps its distinct configured thinking levels", async (t
   const client = await acquireKernel({ dataDir: f.dataDir });
   const settings = {
     default: { id: "openai/gpt-4o-mini" },
-    thinkingLow: { id: "openai/gpt-4.1-mini" },
-    thinkingMedium: { id: "openai/gpt-4.1" },
-    thinkingHigh: { id: "openai/gpt-4o" },
+    reasoning: { id: "openai/gpt-4.1" },
+    coding: { id: "openai/gpt-4o" },
   };
   await client.call("setSettings", { scope: "global", settings });
   assert.equal(
@@ -638,12 +632,7 @@ test("a legacy Workflow keeps its distinct configured thinking levels", async (t
     0,
     f.stdout.join("\n"),
   );
-  assert.deepEqual(requests, [
-    "gpt-4o-mini",
-    "gpt-4.1-mini",
-    "gpt-4.1",
-    "gpt-4o",
-  ]);
+  assert.deepEqual(requests, ["gpt-4o-mini", "gpt-4.1", "gpt-4o"]);
   assert.equal(f.result().value, "Selected gpt-4o");
   assert.deepEqual(
     await client.call("getSettings", { scope: "global" }),
@@ -651,11 +640,11 @@ test("a legacy Workflow keeps its distinct configured thinking levels", async (t
   );
 });
 
-test("Loom settings apply only to that binding and a default model cannot supply a thinking purpose", async (t) => {
+test("Loom settings apply only to that binding and a default model cannot supply the reasoning purpose", async (t) => {
   const requests = scriptedModels(t);
   const f = await fixture(
     t,
-    `export default {kind:"agent",instructions:"Reply briefly.",thinking:"high"};`,
+    `export default {kind:"agent",instructions:"Reply briefly.",modelPurpose:"reasoning"};`,
     "agent",
   );
   const input = '{"prompt":"Confirm."}';
@@ -669,7 +658,7 @@ test("Loom settings apply only to that binding and a default model cannot supply
   assert.equal(f.result(), undefined);
   assert.match(
     JSON.parse(f.stdout[0] as string).error.message,
-    /Missing model configuration: thinkingHigh/,
+    /Missing model configuration: reasoning/,
   );
   assert.deepEqual(requests, []);
   await client.call("setSettings", {
@@ -685,11 +674,11 @@ test("Loom settings apply only to that binding and a default model cannot supply
     "--data-dir",
     f.dataDir,
   ]);
-  assert.match(preview.out, /thinkingHigh → reasoning/);
+  assert.match(preview.out, /reasoning/);
   f.stdout.length = 0;
   assert.equal(await f.run({ input }), 0);
   assert.equal(f.result().value, "Selected gpt-4.1-mini");
-  const saved = { thinkingHigh: { id: "openai/gpt-4o" } };
+  const saved = { reasoning: { id: "openai/gpt-4o" } };
   const { loom } = await client.call("loadLoom", { directory: f.directory });
   await client.call("setSettings", { scope: "global", settings: saved });
   f.stdout.length = 0;
@@ -699,7 +688,7 @@ test("Loom settings apply only to that binding and a default model cannot supply
   await client.call("setSettings", {
     scope: "loom",
     loom,
-    settings: { thinkingHigh: { id: "openai/gpt-4.1" } },
+    settings: { reasoning: { id: "openai/gpt-4.1" } },
   });
   assert.equal(await f.run({ input }), 0);
   assert.equal(f.result().value, "Selected gpt-4.1");
@@ -769,7 +758,7 @@ test("human output shows named file, file-list and folder artifacts for a void C
 test("run preserves Code business objects and emits one complete JSON result with deliveries", async (t) => {
   const f = await fixture(
     t,
-    `export default {kind:"code",async fn(input,ctx){ await ctx.fs.save({path:"answer.txt",content:input.prompt}); return {data:input.prompt,error:"ordinary business field"}; }};`,
+    `export default {kind:"code",async fn(input,ctx){ await ctx.fs.write({deliver:true,path:"answer.txt",content:input.prompt}); return {data:input.prompt,error:"ordinary business field"}; }};`,
   );
   assert.equal(await f.run({ input: '{"prompt":"hello"}' }), 0);
   const result = f.result();
@@ -923,7 +912,7 @@ test("a business refusal or a missing declared output does not fail a completed 
   assert.ok(business.stderr.includes("Status: completed"));
   const failed = await fixture(
     t,
-    `export default {kind:"code",async fn(_,ctx){await ctx.fs.save({path:"saved.txt",content:"kept"});await ctx.fs.save({path:"saved.txt",content:"conflict"});}};`,
+    `export default {kind:"code",async fn(_,ctx){await ctx.fs.write({deliver:true,path:"saved.txt",content:"kept"});await ctx.fs.write({deliver:true,path:"saved.txt",content:"conflict"});}};`,
   );
   assert.equal(await failed.run(), 1);
   assert.equal(failed.result().status.reason, "failed");
@@ -968,7 +957,7 @@ test("run explains missing model configuration without invoking a provider", asy
   assert.match(rejected.err, /intloom config show --effective --loom /);
   assert.equal(
     (await probeKernel({ dataDir: f.dataDir }))?.info.protocolVersion,
-    "0.16",
+    "0.17",
   );
   assert.doesNotMatch(rejected.err, /^Run /m);
 });

@@ -208,7 +208,7 @@ export function Apply({
           pending ? t.authState[pending.status] : current?.issue,
           ...(shadowed(purpose)
             ? [t.management.kept]
-            : purposeSteps(data.loaded, purpose, effective)),
+            : purposeSteps(data.loaded, purpose)),
         ]
           .filter(Boolean)
           .join(" · "),

@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { selectPurpose } from "@intloom/kernel/protocol";
 import type { TextareaRenderable } from "@opentui/core";
 import { useTerminalDimensions } from "@opentui/react";
 import { visibleFields } from "../../operations/fields.ts";
@@ -99,11 +98,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
     );
   controls.push({ id: "env", label: t.env, hint: t.envHint });
   const plan = loaded.effortPlan ?? [];
-  const missing = new Set(
-    loaded.missingModels.map((key) =>
-      selectPurpose(key, loaded.effectiveModels ?? {}),
-    ),
-  );
+  const missing = new Set(loaded.missingModels);
   const missingRows = Array.from(missing, (key) => {
     const purpose = purposes.find((item) => item === key);
     return {

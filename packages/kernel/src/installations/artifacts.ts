@@ -26,7 +26,7 @@ export function openBuilds(dataDir: string, signal: AbortSignal) {
       );
       const bound = await readCompiledLoom(directory);
       if (
-        bound.manifest.schemaVersion !== loom.schemaVersion ||
+        bound.manifest.loomProtocol !== loom.loomProtocol ||
         bound.manifest.package.name !== loom.name ||
         bound.manifest.package.version !== loom.version ||
         bound.manifest.artifact.buildId !== loom.buildId ||

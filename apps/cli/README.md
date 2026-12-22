@@ -1,6 +1,6 @@
 # Intloom CLI
 
-Use Node.js **26.4.0 or later** on macOS or Linux. Run `intloom` in a terminal for the workspace or use individual commands in a script. Both use the same local Kernel, data directory and Run IDs. This CLI supports Loom declarations `0.6` and `0.7`, service protocol `0.16` and control protocol `1`. Check [implementation status](../../docs/loom-authoring/references/status.md) before choosing a package version.
+Use Node.js **26.4.0 or later** on macOS or Linux. Run `intloom` for the workspace or use commands in a script.
 
 **Use trusted Looms and dependencies.** Checking and building load author code. A running Loom can access files and run commands with your account's permissions. The permission summary describes intended use. Kernel provides no sandbox or per-operation approval prompt.
 
@@ -84,13 +84,13 @@ From a Loom source directory, inspect a project build with `intloom loom info ./
 
 ## Check and build
 
-Create a new standalone Code Loom with the installed CLI:
+`intloom dev init [DIR]` creates a minimal Code entry. Replace the placeholder in `main.ts` before running it; the placeholder builds but reports that the Loom is unimplemented. Add `--project` for a project Loom.
 
 ```sh
 intloom dev init ./my-greeting --name @example/my-greeting
 cd my-greeting
 npm install
-intloom dev check
+# Implement main.ts before running.
 intloom dev build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
@@ -98,16 +98,15 @@ intloom run ./dist --input '{"prompt":"Ada"}'
 `dev init [DIR]` defaults to the current directory. Add `--project` to create a project Loom. New packages are private and use `--name` or the directory name. An existing compatible `package.json` supplies the name and must already declare a suitable SDK dependency. The CLI preserves existing files, including the README. An incompatible package or an existing `loom.yaml`, `loom.json` or `main.ts` stops initialization. No dependencies are installed and Kernel stays idle. With `--json`, success includes `projectDir` and `result.name`. See [independent package verification](../../docs/loom-authoring/references/authoring.md#5-verify-what-will-be-delivered) to test a packed build.
 
 ```sh
-intloom dev check ./my-loom
 intloom dev build ./my-loom
-intloom dev check ./my-loom --json
+intloom run --source ./my-loom --wait --json
 ```
 
-The directory defaults to the current working directory. Relative paths are resolved from where you invoke the command. Quote paths containing spaces. Use `--` before a directory beginning with `-`, for example `intloom dev check --json -- '-my-loom'`.
+The directory defaults to the current working directory. Relative paths are resolved from where you invoke the command. Quote paths containing spaces. Use `--` before a directory beginning with `-`, for example `intloom dev build --json -- '-my-loom'`.
 
-Check leaves `dist/` unchanged. A successful build replaces it with an installable npm package. See the [Compiler contract](../../packages/compiler/README.md) for inspection behavior and output layout. With a project-local CLI dependency, invoke your package's scripts, such as `bun run typecheck` and `bun run build`. The bare `intloom` command requires the executable on `PATH`.
+`intloom dev build` checks declarations, TypeScript, dependencies, components and resources before replacing `dist/`. Failed preparation leaves previous output in place.
 
-The starter uses `main.ts` at the package root. No compiler options or `tsconfig.json` are needed. Use `--json` to check `result.passed`, `result.built`, `result.outputDir` and ordered `result.issues`. Cleanup warnings appear in `result.warnings` on success (exit 0). If restoring an old build fails, `OUTPUT_RESTORE_FAILED` identifies the backup. Avoid running stale output after a failure.
+`intloom run --source DIR --wait` builds the source and waits for completion or a request for attention. A failed build stops submission even if `dist/` exists. For `usage: project`, pass `--project ROOT` and first bind the same `dist/` with `project add`. Running never initializes a project or changes its binding. `--wait` uses the same reasons and exit codes as `wait RUN_ID`. Use `intloom runs --project ROOT` to filter by the real project directory.
 
 ## Run a Loom
 
@@ -133,7 +132,7 @@ A bare package name uses the managed default. Without one, Kernel imports a comp
 ```sh
 intloom loom install @intloom/hello-loom
 intloom loom versions @intloom/hello-loom
-intloom loom use @intloom/hello-loom@0.6.1
+intloom loom use @intloom/hello-loom@0.8.0
 intloom loom upgrade @intloom/hello-loom --json
 ```
 
@@ -174,7 +173,7 @@ Use whole JSON for complex inputs. JSON strings, numbers, arrays and other JSON 
 
 For Code and Workflow entries, Kernel checks and records paths from `--attach-file PATH` and `--attach-dir PATH` separately. The SDK exposes no attachment list in the execution context. To pass paths to the Loom, use `--file` for `files`, `--folder` for `folders` or the Loom's own input fields. Agent entries reject attachments.
 
-Kernel checks model purposes across all entries and conditional branches before accepting a Run, even if the selected entry uses only Code. Missing purposes are reported together without a Run ID. A Loom containing only Code needs no model.
+Before accepting a Run or resuming it, Kernel checks every model purpose on the selected entry, including conditional branches and loop Steps. A Code-only entry needs no model. Missing purposes are reported together.
 
 If a standalone Loom's saved working directory moves, use `--work-dir DIR` to override it for one Run. To repair the saved path, read `config show --loom TARGET --json`, update `workDir` in its `result` object and pass that whole object to `config set --loom TARGET --input-file FILE`. Without an override, an unavailable saved directory blocks the Run.
 
@@ -269,7 +268,6 @@ For a local preview use `loom info TARGET --json` and inspect `result.effortPlan
 
 Temporary choices leave saved settings unchanged. Changing settings while an Agent is running does not change the current attempt. `resume RUN_ID` keeps temporary choices and checks model access. A paused Workflow retains its original model references. Pass `--clear-effort` to drop all temporary choices or supply new effort flags to replace the entire set. Previous committed steps retain their recorded requests. Use `history RUN_ID --json` to inspect `effort` on each new `agent-receipt`. The requested level does not measure actual compute or cost.
 
-Older settings, builds and receipts retain their original purpose names. A build requesting `reasoning_low`, `reasoning_medium` or `reasoning_high` first uses the corresponding saved selection, including its older `thinkingLow`, `thinkingMedium` or `thinkingHigh` spelling. If that selection is absent, it can use `reasoning`. The suffix never sets effort. The three older selections remain independent. Use the current purpose names with `config model` and `config inherit`.
 
 `config show` reads saved global settings. Choose `--project DIR` or `--loom TARGET` to read or edit one scope. The corresponding files are `settings.json` in the data directory, `intloom.json` in the project and `looms/<key>/settings.json` in the data directory for a standalone Loom. Each keeps model selections under `models`. See [Kernel settings](../../packages/kernel/README.md#settings-and-directories) for inheritance and working-directory rules.
 
@@ -334,16 +332,16 @@ For installation permission errors, check write access to the data directory and
 
 The workspace reuses its current connection for status refreshes and discovers the service again after disconnection. A new command checks the local service endpoint. If the endpoint is unavailable, the client checks the directory's scheduling record. A busy lookup can be interrupted with Ctrl-C. If it times out, `--json` reports `error.details.stage` as `discovery` and `error.details.sqliteCode` as `SQLITE_BUSY`, with `waitedMs` and `attempts`. Other SQLite busy errors identify `startup`, `operation` or `store` in the error details. Check `kernel status` and the relevant Run before trying again. The CLI never automatically resends a submission with a lost receipt.
 
-Use `intloom kernel upgrade --plan` to inspect the impact of switching to the Kernel shipped with this CLI. An idle service can switch automatically. With active work use `intloom kernel upgrade --wait` or review the plan before `intloom kernel upgrade --confirm`. A running `0.6.x` service cannot pause. Confirmation cancels all active tasks in that case.
+For 0.8, finish older Runs with the original CLI, stop that service and back up its entire data directory. Use a new `--data-dir DIR` for 0.8 and configure the required models again. Keep the old directory for access through the matching version. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.
 
 On a service that supports pausing, confirmation stops standalone Code and Agent runs and pauses eligible Workflows. Only Workflows paused by this upgrade are candidates for automatic continuation. Check `result.upgrade` for any still paused. Older clients cannot automatically downgrade a newer Kernel. For a backup, stop the service before copying the entire data directory.
 
 ## JSON, help and exit codes
 
-For a valid `dev check` or `dev build` operation, `--json` writes one object to stdout:
+For `dev build --json`, check `result.built` and `result.issues`. A failed build returns a receipt such as:
 
 ```json
-{"command":"dev check","projectDir":"/absolute/my-loom","result":{"passed":true}}
+{"command":"dev build","projectDir":"/absolute/my-loom","result":{"built":false,"issues":[{"message":"Missing loom.yaml"}]}}
 ```
 
 `result` includes the ordered Compiler issues on failure. An issue's relative `file` is resolved against `projectDir`. An unexpected command failure instead returns `error: { "code": "CLI_ERROR", "message": "..." }` in place of `result`.
@@ -360,7 +358,7 @@ Before an Outcome is available, JSON failures use `{ "command": "run", "error": 
 | `3` | `result` is pending or `wait` stopped for a question, pause, interruption or timeout |
 | `130` / `143` | CLI interrupted by SIGINT / SIGTERM |
 
-Use `intloom --help`, `intloom help run`, `intloom dev check --help` or `intloom --version`. Help and version do not load Compiler or Kernel.
+Use `intloom --help`, `intloom help run`, `intloom dev build --help` or `intloom --version`. Help and version do not load Compiler or Kernel.
 
 ## Development and maintenance
 
@@ -369,7 +367,6 @@ From the repository root:
 ```sh
 bun run build:dev
 intloom-dev --help
-intloom-dev dev check examples/hello-loom
 intloom-dev dev build examples/hello-loom
 intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 ```

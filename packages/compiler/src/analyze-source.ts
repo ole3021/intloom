@@ -1,5 +1,4 @@
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { requiresFormat2 } from "@intloom/loom-sdk/framework";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import type { CompilerIssue } from "./contracts.ts";
 import { inspect, type Inspection } from "./components/inspect.ts";
@@ -115,25 +114,13 @@ export async function analyzeSource(
   if (diagnostics.length) return { issues: diagnostics };
   for (const [id, info] of Object.entries(inspected.entries)) {
     if (
-      project.manifest.schemaVersion === "0.6" &&
-      requiresFormat2(info.definition)
-    )
-      diagnostics.push({
-        code: "UNSUPPORTED_SCHEMA_FEATURE",
-        file: "loom.yaml",
-        path: ["schemaVersion"],
-        message:
-          "Workflow ask Steps and the Agent askUser tool require schemaVersion 0.7",
-      });
-    if (
-      project.manifest.entries &&
       info.entryKind !== "code" &&
       Object.keys(entries[id]?.output ?? {}).length
     )
       diagnostics.push({
         code: "INVALID_DECLARATION",
         file: "loom.yaml",
-        path: ["entries", id, "output"],
+        path: project.manifest.entries ? ["entries", id, "output"] : ["output"],
         message: "Static output declarations require a Code entry",
       });
   }

@@ -19,7 +19,7 @@ If the CLI is missing, follow the [installation instructions](../guide/install.m
 | Tool | Role in development |
 | --- | --- |
 | `@intloom/loom-sdk` | Define inputs, execution logic, and results in source. The starter already declares this dependency |
-| Compiler | Called by `intloom dev check` and `intloom dev build` to verify TypeScript and Loom definitions and prepare an installable package |
+| Compiler | Called by `intloom dev build` to verify TypeScript and Loom definitions and prepare an installable package |
 | Kernel | Used by `intloom run` to execute a build and provide files, questions, models, and run records |
 
 The CLI brings its own Compiler and Kernel. A typical Loom doesn't need separate installations. Compilation uses fixed strict settings, so you can skip `tsconfig.json`. See [package configuration](../reference/package.md) for dependency choices and the [architecture overview](../internals/architecture.md) for how these tools fit together.

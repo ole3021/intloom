@@ -4,7 +4,7 @@ import type { CompleteExe, ExeResult } from "../executions/contracts.ts";
 import { errorMessage } from "../executions/process/protocol.ts";
 import { LoomError, toErrorData } from "../errors.ts";
 import type { CleanupFailure } from "../tools/fs.ts";
-import type { RunRecord } from "./contracts.ts";
+import { canContinue, type RunRecord } from "./contracts.ts";
 import type { RunRecords } from "./records.ts";
 import { collectOutputs } from "./outputs.ts";
 import type { RunResult } from "./result.ts";
@@ -14,7 +14,7 @@ export async function finalizeInterrupted(
   records: RunRecords,
   run: RunRecord,
 ) {
-  const outputs = run.declaredOutputs ?? records.legacyOutputs(run);
+  const outputs = run.declaredOutputs;
   if (run.entryKind === "code" && outputs === undefined)
     throw new LoomError(
       "load",
@@ -32,6 +32,7 @@ export async function finalizeInterrupted(
   const workflow = run.workflow;
   const committed =
     workflow?.next === null &&
+    !workflow.exhausted &&
     workflow.previous !== undefined &&
     Object.hasOwn(workflow.steps, workflow.previous);
   const conclusion: ExeResult =
@@ -86,7 +87,7 @@ export async function finishPause(
     },
     true,
   );
-  const run = records.require(runId);
+  const run = records.progress(runId);
   if (run.phase !== "pausing" || !run.pause) return;
   records.update(
     runId,
@@ -130,11 +131,12 @@ export async function finalizeRun(
       : undefined,
   );
   if (activeExeId) records.completeExe(runId, activeExeId, completion);
-  try {
-    await rm(run.tempDir, { recursive: true, force: true });
-  } catch (error) {
-    cleanupFailures.push({ path: run.tempDir, message: errorMessage(error) });
-  }
+  if (conclusion.status !== "failed" || !canContinue(run))
+    try {
+      await rm(run.tempDir, { recursive: true, force: true });
+    } catch (error) {
+      cleanupFailures.push({ path: run.tempDir, message: errorMessage(error) });
+    }
   const execution: ExeResult =
     conclusion.status === "succeeded" && cleanupFailures.length
       ? {
@@ -149,7 +151,9 @@ export async function finalizeRun(
   await closeAttempt(data, records, runId, execution, false);
   const workflow = run.workflow;
   const terminal =
-    workflow?.next === null && workflow.previous !== undefined
+    workflow?.next === null &&
+    !workflow.exhausted &&
+    workflow.previous !== undefined
       ? workflow.steps[workflow.previous]
       : undefined;
   const value =
@@ -211,7 +215,7 @@ async function closeAttempt(
     }
     cursor = page.nextCursor;
   } while (cursor);
-  const run = records.require(runId);
+  const run = records.require(runId, "state");
   for (const question of run.questions) {
     if (pausing && question.origin === "workflow") continue;
     if (question.status === "pending" || question.status === "deferred")

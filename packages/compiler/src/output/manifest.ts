@@ -21,7 +21,7 @@ export function createManifest(
   const { agent } = project;
   const {
     entry: _entry,
-    entries: named,
+    entries: _entries,
     output: _output,
     agent: _agent,
     fromEntryInput: _fromEntryInput,
@@ -85,34 +85,11 @@ export function createManifest(
     }),
     skills,
   };
-  const manifest = named
-    ? {
-        ...shared,
-        schemaVersion: "0.7" as const,
-        entries,
-        artifact: { formatVersion: 3 as const, files },
-      }
-    : single();
-  function single() {
-    const selected = entries[singleEntryId];
-    if (!selected) throw new Error("Missing single entry");
-    const {
-      definition,
-      name: _name,
-      description: _description,
-      ...fields
-    } = selected;
-    return {
-      ...shared,
-      ...fields,
-      artifact: {
-        formatVersion:
-          declaration.schemaVersion === "0.7" ? (2 as const) : (1 as const),
-        definition,
-        files,
-      },
-    };
-  }
+  const manifest = {
+    ...shared,
+    entries,
+    artifact: { formatVersion: 4 as const, files },
+  };
   const buildId = createHash("sha256")
     .update(artifactIdentity(manifest))
     .digest("hex");

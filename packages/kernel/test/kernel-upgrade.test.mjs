@@ -56,7 +56,7 @@ async function fixture(t) {
   const protocol = join(next, "dist/protocol/service.js");
   await writeFile(
     protocol,
-    (await readFile(protocol, "utf8")).replace('"0.16"', '"0.17"'),
+    (await readFile(protocol, "utf8")).replace('"0.17"', '"0.18"'),
   );
   const candidate = await import(
     pathToFileURL(join(next, "dist/client/index.js"))
@@ -194,7 +194,7 @@ test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and
   });
   assert.equal(prompts, 1);
   const { upgrade, runtimeId, protocolVersion } = current.info;
-  assert.equal(protocolVersion, "0.17");
+  assert.equal(protocolVersion, "0.18");
   assert.notEqual(runtimeId, old.info.runtimeId);
   assert.deepEqual(upgrade.resumed, [active.runId]);
   assert.equal(upgrade.paused[0].runId, env.runId);
@@ -230,8 +230,8 @@ test("one reviewed handoff pauses active Workflows, cancels standalone Runs, and
       (e) => e.phase === "paused" && e.pause?.upgradeId === upgrade.upgradeId,
     ),
   );
-  await assert.rejects(probeKernel(options), /protocol 0.17/);
-  await assert.rejects(acquireKernel(options), /protocol 0.17/);
+  await assert.rejects(probeKernel(options), /protocol 0.18/);
+  await assert.rejects(acquireKernel(options), /protocol 0.18/);
   assert.equal(
     (await discoverKernel(options)).instanceId,
     current.info.instanceId,

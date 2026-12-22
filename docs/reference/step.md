@@ -1,18 +1,19 @@
 # Step Options and Data Flow {#step}
 
-`.step(name, options)` turns a component return or an accepted answer into a [Workflow result](routing.md). Choose exactly one of `exec` and `ask`. For a component, the input transform runs before input validation and the output transform runs after output validation.
+Use `.step(name, component, options?)` to pass the preceding business value directly. `label` and Agent `modelOptions` leave this connection intact. Use `.step(name, { exec, ... })` for complete Step results, transforms and routes. Technical names are unique within an entry; labels can repeat. `OCR` and `PDF` are valid. Square brackets are reserved for control targets.
 
 ## Options {#options}
 
 | Field | Behavior |
 | --- | --- |
 | `exec` | Code or Agent definition |
-| `ask` | In `0.7`, a static [question](ask.md) or a factory that takes the Step view and returns a serializable question, synchronously or asynchronously |
+| `ask` | In `0.8`, a static [question](ask.md) or a factory that takes the Step view and returns a serializable question, synchronously or asynchronously |
 | `input.transform?` | `(value, step) => supplied` selects the value for input validation |
 | `input.schema?` | Zod schema producing input accepted by `exec` |
 | `output.schema?` | Zod schema accepting the component return or the parsed Agent result |
 | `output.transform?` | `(value, step) => result` returns a `WorkflowStepResult` or `undefined` |
-| `next?` | Static map from route identifiers to later positions or `_completed_` |
+| `next?` | Static map from route identifiers to later positions or `[END_WORKFLOW]` |
+| `label?` | Progress text. Use `name` for references and routes |
 | `modelOptions?` | Agent positions only. Overrides the Agent's [effort suggestion](models.md#effort) here |
 
 Both transforms may return promises. Neither receives `CodeContext`. Put external operations in the component.
@@ -29,6 +30,7 @@ Both callbacks receive a readonly view of the same pre-commit state:
 | `step.previous?.name` | Last executed position, absent on the first step |
 | `step.input` | Parsed public input, before any entry adaptation |
 | `step.steps` | Prior committed results keyed by step name. Skipped positions are absent |
+| `step.loop` | Inside a loop: original `input`, zero-based `index` and `total` or `max` |
 
 The first `input.transform` receives the adapted input, or parsed public input if there is no adapter. Its first parameter is inferred as `unknown` because an external adapter can change it. Later positions receive the complete result of the actual predecessor. At a join this can be a union of several result types.
 

@@ -11,12 +11,6 @@ export async function verifyProvider(t, { author, instance }) {
     "agent",
     'export default {kind:"agent",instructions:"Review",modelPurpose:"reasoning"}',
   );
-  const legacyLoom = built(
-    author,
-    "legacy-provider-review",
-    "agent",
-    'export default {kind:"agent",instructions:"Review",modelPurpose:"reasoning_high"}',
-  );
   const server = createServer();
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -69,7 +63,7 @@ export async function verifyProvider(t, { author, instance }) {
   }
   for (const [target, requestedPurpose, effort] of [
     [loom, purpose, "high"],
-    [legacyLoom, "reasoning_high", undefined],
+    [loom, purpose, undefined],
   ]) {
     call([
       "config",

@@ -46,3 +46,5 @@ type RunStatus =
 ## 读取结果 {#result}
 
 `result` 可能返回 `not-found`、`not-ready` 或 `ready`。就绪后先看 `outcome.status.reason`，再解释 `value` 和 `files`。某次 EXE 即使是 `succeeded`，后续步骤转换仍可能失败。重试前先看[历史](/zh/docs/cli/commands/history)和[续跑条件](/zh/docs/cli/commands/cancel-resume#resume)。
+
+`state` 区分当前轮和已完成轮数：`index: 7`、`completed: 7`、`total: 19` 表示正在处理第 8 批，已完成 7/19。限次循环显示 `max`。查看 `resumeReason` 判断可续跑的原因。Run 分别统计 Agent EXE、生成、修正、模型请求、工具调用及已知 Token 数；缺失总量时标记用量不完整。结算时 `elapsedMs` 包含执行、等待和暂停时间，模型耗时在执行期间单独统计。

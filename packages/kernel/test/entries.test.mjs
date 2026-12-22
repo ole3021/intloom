@@ -54,9 +54,13 @@ async function toolbox(root, ids, revision = 1) {
     `,
   });
   const path = join(directory, "loom.json");
-  const { entry, artifact, output, ...base } = JSON.parse(
-    await readFile(path, "utf8"),
-  );
+  const {
+    entries: {
+      main: { entry, output },
+    },
+    artifact,
+    ...base
+  } = JSON.parse(await readFile(path, "utf8"));
   const exports = await import(
     `${pathToFileURL(join(directory, entry.module))}?build=${artifact.buildId}`
   );
@@ -79,9 +83,9 @@ async function toolbox(root, ids, revision = 1) {
   }
   const manifest = {
     ...base,
-    schemaVersion: "0.7",
+    loomProtocol: "0.8",
     entries,
-    artifact: { formatVersion: 3, files: artifact.files },
+    artifact: { formatVersion: 4, files: artifact.files },
   };
   manifest.artifact.buildId = createHash("sha256")
     .update(artifactIdentity(manifest))
@@ -90,7 +94,7 @@ async function toolbox(root, ids, revision = 1) {
   return directory;
 }
 
-test("a package preflights all purposes and only binds the selected entry's Steps, input, output and tools", async (t) => {
+test("a package preflights the selected entry and only binds the selected entry's Steps, input, output and tools", async (t) => {
   let kernel;
   t.after(() => kernel?.stop());
   const { root, dataDir } = await npmFixture(t);
@@ -152,16 +156,24 @@ test("a package preflights all purposes and only binds the selected entry's Step
   );
   const start = (entryId, input = {}) =>
     call("startRun", { loom, entryId, input });
+  assert.deepEqual(
+    (await call("loadLoom", { ...select, entryId: "read" })).missingModels,
+    [],
+  );
+  assert.equal(
+    (await kernel.waitRun((await start("read")).runId)).execution.status,
+    "succeeded",
+  );
   await assert.rejects(
-    start("read"),
-    /Missing model configuration: default, reasoning/,
+    start("query", { prompt: "hello" }),
+    /Missing model configuration: default/,
   );
   await kernel.setGlobalSettings({ default: { id: "fixture/query" } });
   await assert.rejects(
-    start("query", { prompt: "hello" }),
+    start("inspect"),
     /Missing model configuration: reasoning/,
   );
-  assert.deepEqual((await call("runs", {})).entries, []);
+  assert.equal((await call("runs", { projectDir })).entries.length, 1);
   await kernel.setGlobalSettings({
     default: { id: "fixture/query" },
     reasoning: { id: "fixture/review" },

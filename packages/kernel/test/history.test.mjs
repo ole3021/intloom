@@ -1,4 +1,3 @@
-import { downgradeToV13 } from "./fixtures/legacy-data.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { rename } from "node:fs/promises";
@@ -19,7 +18,7 @@ test("continuing a failed Agent Step links both attempts and preserves the compl
     entryKind: "workflow",
     source: `export default {kind:"workflow", steps:[{name:"draft",
       input:{transform:()=>"source"},
-      exec:{kind:"agent",instructions:"draft",resultSchema:z.object({text:z.string()})}
+      exec:{kind:"agent",instructions:"draft",resultRetries:0,resultSchema:z.object({text:z.string()})}
     }]};`,
     agent: async () => {
       const totalTokens = replies.length === 2 ? 800 : 600;
@@ -259,7 +258,7 @@ test("History provides complete summaries with Step and EXE links and historical
   );
 });
 
-test("interruption between committed and unstarted Steps resumes from the checkpoint, including legacy history", async (t) => {
+test("interruption between committed and unstarted Steps resumes from the checkpoint", async (t) => {
   const { kernel, dataDir, root, workspace, loom } = await runtimeFixture(t, {
     entryKind: "workflow",
     source: `export default {kind:"workflow",steps:[
@@ -271,18 +270,13 @@ test("interruption between committed and unstarted Steps resumes from the checkp
   const { data, runs } = await openDataResources({ dataDir });
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
   const ids = [randomUUID(), randomUUID()];
-  const legacyBinding = { ...loom, source: "installed" };
-  const registration = JSON.stringify({
-    directory: loom.directory,
-    packagePath: ".",
-  });
   const at = new Date().toISOString();
   try {
     // Persist two checkpoints exactly between Steps, without racing a live worker.
     for (const runId of ids) {
       runs.create({
         runId,
-        loom: runId === ids[0] ? loom : legacyBinding,
+        loom,
         owner: { id: randomUUID(), pid: process.pid },
         workDir: workspace,
         tempDir: join(root, runId),
@@ -319,18 +313,6 @@ test("interruption between committed and unstarted Steps resumes from the checkp
     db.prepare(
       "UPDATE run_events SET record = json_set(record, '$.at', ?)",
     ).run(at);
-    db.prepare(
-      "UPDATE run_events SET record = json_remove(record,'$.history') WHERE run_id = ?",
-    ).run(ids[1]);
-    downgradeToV13(db);
-    // A v9 database may still contain the old catalog and a Run bound to one of its directories.
-    db.exec(`CREATE TABLE installations (name TEXT, version TEXT, record TEXT, PRIMARY KEY (name, version)) STRICT;
-      ALTER TABLE runs DROP COLUMN process_tracking; DROP TABLE settings; DROP INDEX state_update_fact; ALTER TABLE run_state_updates DROP COLUMN history_id; PRAGMA user_version = 9`);
-    db.prepare("INSERT INTO installations VALUES (?, ?, ?)").run(
-      loom.name,
-      loom.version,
-      registration,
-    );
   } finally {
     db.close();
     await data.close();
@@ -339,29 +321,6 @@ test("interruption between committed and unstarted Steps resumes from the checkp
   const reader = await openKernelData({ dataDir });
   try {
     const directory = join(buildsDirectory(dataDir), loom.installationId);
-    const upgraded = new DatabaseSync(join(dataDir, "system.sqlite"), {
-      readOnly: true,
-    });
-    try {
-      assert.equal(
-        upgraded
-          .prepare(
-            "SELECT record FROM installations WHERE name = ? AND version = ?",
-          )
-          .get(loom.name, loom.version).record,
-        registration,
-      );
-    } finally {
-      upgraded.close();
-    }
-    assert.deepEqual((await reopened.getRun(ids[1])).loom, legacyBinding);
-    for (const reference of [
-      { name: loom.name, version: loom.version },
-      legacyBinding,
-    ])
-      await assert.rejects(reopened.startRun({ loom: reference, input: {} }), {
-        type: "validation",
-      });
     await rename(directory, `${directory}-moved`);
     const before = await reopened.getRunState(ids[0]);
     await assert.rejects(
@@ -387,22 +346,11 @@ test("interruption between committed and unstarted Steps resumes from the checkp
         ),
         false,
       );
-      if (runId === ids[1]) {
-        const old = await reader.getHistoryEntry(prepare.historyId);
-        assert.equal(old.attempt, undefined);
-        assert.deepEqual(
-          entries.filter((item) => item.attempt === prepare.historyId),
-          [],
-        );
-      }
       assert.deepEqual([prepare.name, draft.name], ["prepare", "draft"]);
       const accepted = entries.find((entry) => entry.continuation);
       assert.deepEqual(accepted.continuation, {
         reason: "interruption",
-        from:
-          runId === ids[0]
-            ? { name: "prepare", attempt: prepare.historyId }
-            : { name: "prepare" },
+        from: { name: "prepare", attempt: prepare.historyId },
         target: "draft",
       });
       assert.equal(accepted.attempt, undefined);

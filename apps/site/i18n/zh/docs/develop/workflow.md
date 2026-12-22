@@ -26,7 +26,7 @@ export default workflow(input)
     output: {
       transform: ({ issues }) =>
         issues.length
-          ? { error: { issues }, next: "_completed_" }
+          ? { error: { issues }, next: "[END_WORKFLOW]" }
           : { data: "approved" },
     },
   })
@@ -48,7 +48,7 @@ export default workflow(input)
 
 第一步接收入口准备好的值。后续步骤通常接收上一个实际执行步骤的完整结果，例如 `{ data: "approved" }`。需要换成字符串或另一种结构时，用 `input.transform` 明确转换。
 
-`output.transform` 决定提交什么结果，以及接下来走哪条路。上面有问题时用 `error` 携带复核意见，`_completed_` 正常结束整个流程。省略 `next` 时按声明顺序继续。
+`output.transform` 决定提交什么结果，以及接下来走哪条路。上面有问题时用 `error` 携带复核意见，`[END_WORKFLOW]` 正常结束整个流程。省略 `next` 时按声明顺序继续。
 
 ## 加入一次修订 {#revision}
 

@@ -26,7 +26,9 @@ export function verifyHistory(t, installation) {
       await c.storage.set("attempt",attempt);
       return attempt;
     }}, output:{transform(value){
-      if(value===1) throw new Error("Formatting failed");
+      if(digest(process.env.INTLOOM_TEST_ONCE)==="${hash(first)}") throw new Error("Formatting failed");
+      if(value!==1 || digest(process.env.INTLOOM_TEST_ONCE)!=="${hash(second)}" ||
+         digest(process.env.INTLOOM_TEST_SECOND)!=="${hash(shared)}") throw new Error("Fresh variables required");
       return {data:"formatted"};
     }}}]};`,
   );
@@ -90,11 +92,11 @@ export function verifyHistory(t, installation) {
   );
   assert.deepEqual(
     details.map((e) => e.completion.value),
-    [1, 2],
+    [1],
   );
   assert.deepEqual(
     details.map((e) => e.completion.result.status),
-    ["succeeded", "succeeded"],
+    ["succeeded"],
   );
   assert.deepEqual(details[0].input, input);
 
@@ -131,6 +133,6 @@ export function verifyHistory(t, installation) {
       );
   }
   t.diagnostic(
-    `Run ${runId}: format → Formatting failed; same ID → formatted; historical Code values 1 and 2.`,
+    `Run ${runId}: resumed formatting uses the single successful Code execution.`,
   );
 }

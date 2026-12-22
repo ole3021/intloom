@@ -8,24 +8,11 @@ import {
   type CompiledEntry,
   type CompiledAgent,
   type CompiledTool,
-  type LoomArtifact,
   type RecordedModelPurpose,
   compiledToolSchema,
 } from "./compiled.ts";
 import { loomInputSchema } from "./input.ts";
 import type { readDefinition } from "./read.ts";
-
-const thinkingModels = {
-  low: "thinkingLow",
-  medium: "thinkingMedium",
-  high: "thinkingHigh",
-} as const;
-
-export function modelPurpose(
-  thinking: AgentDefinition["thinking"],
-): RecordedModelPurpose {
-  return thinking === undefined ? "default" : thinkingModels[thinking];
-}
 
 // Zod projects defaults and catch values by invoking their factories. For
 // structural metadata only the wrapped input shape and optionality matter.
@@ -90,7 +77,7 @@ export function projectInputSchema(
 
 function describeInput(
   schema?: z.ZodType,
-): LoomArtifact["definition"]["input"] {
+): CompiledEntry["definition"]["input"] {
   const kind = schema ? "custom" : "default";
   try {
     const hint = projectInputSchema(schema ?? loomInputSchema, "draft-2020-12");
@@ -106,7 +93,7 @@ export function describeDefinition(
   inputSchema?: z.ZodType,
   invalidTool?: (path: string[]) => void,
 ): {
-  definition: LoomArtifact["definition"];
+  definition: CompiledEntry["definition"];
   tools?: NonNullable<CompiledEntry["tools"]>;
 } {
   const models = new Set<RecordedModelPurpose>();
@@ -147,12 +134,15 @@ export function describeDefinition(
     options?: ModelOptions,
   ): CompiledAgent {
     describeTools(agent, step);
-    const purpose = agent.modelPurpose ?? modelPurpose(agent.thinking);
+    const purpose = agent.modelPurpose ?? "default";
     models.add(purpose);
     const value =
       options?.reasoningEffort ?? agent.modelOptions?.reasoningEffort;
     return {
       modelPurpose: purpose,
+      ...(agent.resultSchema && {
+        resultRetries: Number(agent.resultRetries ?? 1),
+      }),
       ...(agent.ask && { ask: true }),
       ...(value && {
         suggestion: { source: options ? "step" : "agent", value },
@@ -163,17 +153,35 @@ export function describeDefinition(
     entry.kind === "agent" ? describeAgent(entry.value) : undefined;
   const steps =
     entry.kind === "workflow"
-      ? entry.value.steps.map(({ name, exec, next, modelOptions }) => {
-          return {
-            name,
-            kind: exec?.kind ?? ("ask" as const),
-            ...(exec?.kind === "agent" && {
-              agent: describeAgent(exec, name, modelOptions),
-            }),
-            ...(next && { next }),
-          };
-        })
+      ? entry.value.steps.map(
+          ({ name, label, simple, exec, next, modelOptions }) => {
+            return {
+              name,
+              ...(label && { label }),
+              ...(simple && { simple }),
+              kind: exec?.kind ?? ("ask" as const),
+              ...(exec?.kind === "agent" && {
+                agent: describeAgent(exec, name, modelOptions),
+              }),
+              ...(next && { next }),
+            };
+          },
+        )
       : undefined;
+  const loop = entry.kind === "workflow" ? entry.value.loop : undefined;
+  const descriptor = loop && {
+    name: loop.name,
+    start: loop.start,
+    size: loop.size,
+    ...(loop.label && { label: loop.label }),
+    ...(loop.kind === "forEach"
+      ? { kind: loop.kind, map: !!loop.map, reduce: !!loop.reduce }
+      : {
+          kind: loop.kind,
+          max: loop.max,
+          ...(loop.onLimit && { onLimit: loop.onLimit }),
+        }),
+  };
   return {
     definition: {
       input: {
@@ -186,24 +194,8 @@ export function describeDefinition(
       requiredModels: [...models],
       ...(entryAgent && { entryAgent }),
       ...(steps && { steps }),
+      ...(descriptor && { loop: descriptor }),
     },
     ...((tools.entry || tools.steps) && { tools }),
   };
-}
-
-export function describeBoundDefinition(
-  entry: Extract<ReturnType<typeof readDefinition>, { ok: true }>,
-  inputSchema: z.ZodType | undefined,
-  expected: LoomArtifact["definition"],
-) {
-  const actual = describeDefinition(entry, inputSchema);
-  // Older builds only recorded requiredModels. Never hide a new suggestion
-  // from the host's strict comparison against the selected build.
-  if (!expected.entryAgent && !expected.steps?.some((step) => step.agent)) {
-    if (!actual.definition.entryAgent?.suggestion)
-      delete actual.definition.entryAgent;
-    for (const step of actual.definition.steps ?? [])
-      if (!step.agent?.suggestion) delete step.agent;
-  }
-  return actual;
 }

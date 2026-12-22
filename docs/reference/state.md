@@ -46,3 +46,5 @@ type RunStatus =
 ## Read the Result {#result}
 
 `result` can return `not-found`, `not-ready`, or `ready`. When ready, branch on `outcome.status.reason` before interpreting `value` and `files`. An individual EXE may have `succeeded` even when a later Step transform fails. Check [history](../cli/commands/history.md) and [recovery eligibility](../cli/commands/cancel-resume.md#resume) before retrying.
+
+`state` distinguishes the current round from committed rounds: `index: 7` with `completed: 7` and `total: 19` means batch 8 is in progress. A bounded repeat shows `max`. Check `resumeReason` for the available continuation. The Run tracks Agent EXEs, generations, corrections, model requests, tool calls and known token counts. Missing totals mark usage incomplete. At settlement `elapsedMs` includes execution, waiting and paused time. Model time is a separate measurement within execution.

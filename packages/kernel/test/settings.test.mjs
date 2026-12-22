@@ -14,11 +14,11 @@ import { runtimeFixture } from "./fixtures/runtime.mjs";
 
 const globalModels = {
   default: { id: "global/default" },
-  thinkingMedium: { id: "global/medium" },
+  coding: { id: "global/medium" },
 };
 const localModels = {
   default: { id: "local/default" },
-  thinkingMedium: { id: "local/medium" },
+  coding: { id: "local/medium" },
 };
 const agentPackage = {
   entryKind: "agent",
@@ -63,7 +63,7 @@ test("standalone settings persist by installation, replace omitted keys, and yie
   const { loom: npm } = await server.loadLoom({ name });
   await server.setGlobalSettings(globalModels);
   await server.setLoomSettings(local, { ...localModels, workDir: saved });
-  await open({ thinkingMedium: { id: "once/medium" } });
+  await open({ coding: { id: "once/medium" } });
   assert.deepEqual(await server.getGlobalSettings(), globalModels);
   assert.deepEqual(await server.getLoomSettings(local), {
     ...localModels,
@@ -94,8 +94,8 @@ test("standalone settings persist by installation, replace omitted keys, and yie
     model: { id: "once/default" },
     source: "host",
   });
-  assert.deepEqual(preview.effectiveModels.thinkingMedium, {
-    model: localModels.thinkingMedium,
+  assert.deepEqual(preview.effectiveModels.coding, {
+    model: localModels.coding,
     source: "loom",
   });
   assert.deepEqual(preview.workDir, { source: "request", path: once });
@@ -132,14 +132,14 @@ test("a missing saved workDir can be inspected and overridden but never silently
   assert.deepEqual(await kernel.getLoomSettings(loom), { workDir: workspace });
 });
 
-test("two projects using the same npm installation select their own thinking tier across upgrades", async (t) => {
+test("two projects using the same npm installation select their own model purpose across upgrades", async (t) => {
   let server;
   t.after(() => server?.stop());
   const { root, dataDir, globalModulesDir } = await npmFixture(t);
   const options = {
     ...agentPackage,
     usage: "project",
-    source: `export default {kind:"agent",thinking:"medium",instructions:"test"};`,
+    source: `export default {kind:"agent",modelPurpose:"coding",instructions:"test"};`,
   };
   await npmLoom(globalModulesDir, options);
   const a = await writeProject(join(root, "project-a"));
@@ -148,12 +148,12 @@ test("two projects using the same npm installation select their own thinking tie
   await server.setGlobalSettings(globalModels);
   await server.setProjectSettings(a, localModels);
   await server.setProjectSettings(a, {
-    thinkingMedium: localModels.thinkingMedium,
+    coding: localModels.coding,
   });
   await server.stop();
   server = await openRuntime({ dataDir, globalModulesDir }, reply);
   assert.deepEqual(await server.getProjectSettings(a), {
-    thinkingMedium: localModels.thinkingMedium,
+    coding: localModels.coding,
   });
   assert.deepEqual(await server.getProjectSettings(b), {});
   for (const version of ["1.2.3", "1.4.0"]) {
@@ -185,12 +185,12 @@ test("starting checks every Workflow branch against the current project's effect
   await npmLoom(globalModulesDir, {
     usage: "project",
     entryKind: "workflow",
-    source: `const review = {exec: {kind: "agent", thinking: "high", instructions: "Review"},
+    source: `const review = {exec: {kind: "agent", modelPurpose:"reasoning", instructions: "Review"},
       input: {transform: previous => previous.data}};
     export default {kind: "workflow", steps: [
       {name: "draft", exec: {kind: "agent", instructions: "Draft"},
        output: {transform: (value, step) => step.input.prompt === "skip review"
-         ? {data: value, next: "_completed_"} : {data: value}}},
+         ? {data: value, next: "[END_WORKFLOW]"} : {data: value}}},
       {name: "review", ...review}, {name: "recheck", ...review}
     ]};`,
   });
@@ -205,7 +205,7 @@ test("starting checks every Workflow branch against the current project's effect
     server.loadLoom({ name: projectLoom, projectDir });
   const submit = (loom, prompt) => server.startRun({ loom, input: { prompt } });
   const original = await select(a);
-  const purposes = ["default", "thinkingHigh"];
+  const purposes = ["default", "reasoning"];
   assert.deepEqual(original.requiredModels, purposes);
   assert.deepEqual(original.missingModels, purposes);
   await assert.rejects(submit(original.loom, "skip review"), {
@@ -214,24 +214,24 @@ test("starting checks every Workflow branch against the current project's effect
   });
 
   const global = { default: { id: "global/default" } };
-  const high = { thinkingHigh: { id: "a/high" } };
+  const high = { reasoning: { id: "a/high" } };
   await server.setGlobalSettings(global);
   await server.setProjectSettings(a, high);
   const ready = await select(a);
   const other = await select(b);
   assert.deepEqual(ready.effectiveModels, {
     default: { model: global.default, source: "global" },
-    thinkingHigh: { model: high.thinkingHigh, source: "project" },
+    reasoning: { model: high.reasoning, source: "project" },
   });
   assert.deepEqual(other.effectiveModels, {
     default: { model: global.default, source: "global" },
   });
   assert.deepEqual(ready.workDir, { source: "project", path: a });
   assert.deepEqual(ready.missingModels, []);
-  assert.deepEqual(other.missingModels, ["thinkingHigh"]);
+  assert.deepEqual(other.missingModels, ["reasoning"]);
   const missingHigh = {
     type: "validation",
-    details: { missingModels: ["thinkingHigh"] },
+    details: { missingModels: ["reasoning"] },
   };
   await assert.rejects(submit(other.loom, "skip review"), missingHigh);
   await server.setProjectSettings(a, {});
@@ -246,7 +246,7 @@ test("starting checks every Workflow branch against the current project's effect
   assert.deepEqual(await server.getGlobalSettings(), global);
   await server.setGlobalSettings({
     ...global,
-    thinkingHigh: { id: "global/high" },
+    reasoning: { id: "global/high" },
   });
   await server.setProjectSettings(a, { default: { id: "a/default" } });
   await runAgent(server, original.loom, "global/high");
@@ -265,7 +265,7 @@ test("a same-version local rebuild replaces the model requirement on direct subm
   assert.deepEqual(preview.missingModels, []);
   await writeFile(
     join(directory, "main.js"),
-    `export default {kind:"agent",thinking:"high",instructions:"Review"};`,
+    `export default {kind:"agent",modelPurpose:"reasoning",instructions:"Review"};`,
   );
   await seal(directory);
   await assert.rejects(start({ prompt: "review" }), { type: "load" });
@@ -274,12 +274,12 @@ test("a same-version local rebuild replaces the model requirement on direct subm
     kernel.startRun({ loom: current.loom, input: { prompt: "review" } }),
     {
       type: "validation",
-      details: { missingModels: ["thinkingHigh"] },
+      details: { missingModels: ["reasoning"] },
     },
   );
   assert.deepEqual((await kernel.listRuns()).entries, []);
   await kernel.setGlobalSettings({});
-  await kernel.setLoomSettings(loom, { thinkingHigh: { id: "local/high" } });
+  await kernel.setLoomSettings(loom, { reasoning: { id: "local/high" } });
   await runAgent(kernel, current.loom, "local/high");
 });
 
@@ -289,17 +289,17 @@ test("resume checks even the models of committed Steps before reopening a failed
     agent: reply,
     runtime: { modelOverrides: {} },
     source: `export default {kind:"workflow", steps:[
-      {name:"review", exec:{kind:"agent", thinking:"high", instructions:"Review"}},
+      {name:"review", exec:{kind:"agent", modelPurpose:"reasoning", instructions:"Review"}},
       {name:"save", exec:{kind:"code", async fn(_, ctx) {
-        if (!await ctx.store.get("attempted")) {
-          await ctx.store.set("attempted", true);
+        if (!await ctx.storage.get("attempted",{scope:"loom"})) {
+          await ctx.storage.set("attempted", true,{scope:"loom"});
           throw new Error("Retry save");
         }
         return "saved";
       }}}
     ]};`,
   });
-  const configured = { thinkingHigh: { id: "local/high" } };
+  const configured = { reasoning: { id: "local/high" } };
   await kernel.setLoomSettings(loom, configured);
   const { runId } = await start({ prompt: "review" });
   assert.equal((await kernel.waitRun(runId)).execution.status, "failed");
@@ -309,7 +309,7 @@ test("resume checks even the models of committed Steps before reopening a failed
   await kernel.setLoomSettings(loom, {});
   await assert.rejects(kernel.resumeRun(runId), {
     type: "validation",
-    details: { missingModels: ["thinkingHigh"] },
+    details: { missingModels: ["reasoning"] },
   });
   assert.deepEqual(await kernel.getRunState(runId), before);
   assert.deepEqual(await kernel.getRunOutcome(runId), outcome);
@@ -329,7 +329,7 @@ test("a failure after the terminal Step has no Step to resume, even with missing
         {name:"finish",exec:{kind:"code",async fn(_,ctx) {
           await ctx.fs.mkdtemp({directory:ctx.tempDir});
           await chmod(ctx.tempDir, 0o500);
-        }},output:{transform:()=>({next:"_completed_"})}},
+        }},output:{transform:()=>({next:"[END_WORKFLOW]"})}},
         {name:"review",exec:{kind:"agent",instructions:"Review"}}
       ]};`,
   });
@@ -349,7 +349,7 @@ test("a failure after the terminal Step has no Step to resume, even with missing
 test("Agent compatibility warnings preserve the chosen model, tool round, final JSON and unknown usage", async (t) => {
   const model = { id: "fixture/high", capabilities: { toolsWithJson: false } };
   const { kernel, start } = await runtimeFixture(t, {
-    runtime: { modelOverrides: { thinkingHigh: model } },
+    runtime: { modelOverrides: { reasoning: model } },
     entryKind: "agent",
     tools: {
       entry: [
@@ -363,7 +363,7 @@ test("Agent compatibility warnings preserve the chosen model, tool round, final 
         },
       ],
     },
-    source: `export default {kind:"agent",thinking:"high",instructions:"test",resultSchema:z.number(),
+    source: `export default {kind:"agent",modelPurpose:"reasoning",instructions:"test",resultSchema:z.number(),
       tools:[{kind:"code",name:"value",description:"Read the value",fn:()=>4}]};`,
     async agent(request, _signal, invokeTool) {
       assert.equal(request.model, model.id);

@@ -198,28 +198,9 @@ function RunDetail({
     state.entryKind === "workflow" &&
     state.workflow?.next !== null &&
     (state.phase === "preparing" || state.phase === "running");
-  const canAbandon =
-    !disconnected &&
-    state.entryKind === "workflow" &&
-    state.status.kind === "ended" &&
-    state.status.reason === "failed" &&
-    !!state.workflow?.next &&
-    !state.resumeAbandonedAt;
-  const answered =
-    state.phase === "running" &&
-    !!state.workflow?.waitingFor &&
-    !questions.length;
-  const tryResume =
-    !disconnected &&
-    state.entryKind === "workflow" &&
-    (canAbandon ||
-      state.phase === "paused" ||
-      answered ||
-      (state.status.kind === "open" &&
-        state.workflow &&
-        state.interruption &&
-        state.phase !== "cancelling" &&
-        state.phase !== "finalizing"));
+  const canAbandon = !disconnected && state.resumeReason === "failure";
+  const answered = state.resumeReason === "answer";
+  const tryResume = !disconnected && !!state.resumeReason;
   const created = history.find((item) => item.type === "created");
   const controls = [
     ...(questions.length && !disconnected ? [t.answerKey] : []),
@@ -823,6 +804,7 @@ function RunDetail({
                             : undefined) ??
                           (state.interruption ? t.waitRecovery : undefined) ??
                           outcome?.error?.message ??
+                          state.workflow?.label ??
                           state.workflow?.current ??
                           status(state)),
                   )}

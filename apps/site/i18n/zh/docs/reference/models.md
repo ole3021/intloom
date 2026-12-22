@@ -46,4 +46,4 @@
 
 在[生效设置](/zh/docs/cli/commands/config#model)中查看 `effortPlan`，在历史的 `agent-receipt` 中核对实际模型和请求选项。报告的 token 数量另行记录。未报告表示未知，明确报告为零才算零。
 
-旧字段 `thinking` 选择 `reasoning_low` 等用途，找不到相应配置时回退到 `reasoning`。它不提供强度建议。新定义建议分别使用上述两个选项。
+Kernel 在受理和续跑前检查选中入口的全部模型用途，包括条件分支和循环内的步骤。纯 Code 入口无需配置模型。缺少的用途会一次列出。

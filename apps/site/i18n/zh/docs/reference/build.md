@@ -1,6 +1,6 @@
 # Compiler 检查、构建与诊断 {#build}
 
-[check](/zh/docs/cli/dev/check) 和 [build](/zh/docs/cli/dev/build) 共用准备和验证流程。只有构建成功后，验证过的产物才会放到项目的 `dist/` 目录。两条命令都会导入模块，因此会执行模块顶层代码。
+`intloom dev build` 检查声明、TypeScript、依赖、组件和资源，成功后替换 `dist/`。准备失败时保留原有构建。
 
 ## 输入和编译设置 {#source}
 

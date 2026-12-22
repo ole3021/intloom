@@ -180,14 +180,14 @@ test("History distinguishes service default, missing facts and old requests", ()
   }
 });
 
-test("state shows partial reasoning token coverage except in the questions view", () => {
+test("state shows committed rounds, elapsed time and partial usage outside the questions view", () => {
   const state: RunState = {
     runId,
     loom: {
       ...pkg,
       source: "local-build",
       directory: "/tmp/notes",
-      schemaVersion: "0.6",
+      loomProtocol: "0.8",
     },
     createdAt: at,
     updatedAt: at,
@@ -200,13 +200,63 @@ test("state shows partial reasoning token coverage except in the questions view"
     files: [],
     cleanupFailures: [],
     agentExes: 3,
-    usage: { reasoningTokens: { known: 0, reportedBy: 2 } },
+    workflow: {
+      next: null,
+      loop: {
+        name: "rows",
+        label: "Batches",
+        completed: 18,
+        index: 17,
+        total: 19,
+        finished: true,
+      },
+    },
+    elapsedMs: 100,
+    timing: { executionMs: 70, waitingMs: 20, pausedMs: 10 },
+    metrics: {
+      generations: 4,
+      corrections: 1,
+      requests: 6,
+      toolCalls: 2,
+      modelMs: 42,
+      incomplete: true,
+    },
+    usage: {
+      reasoningTokens: { known: 0, reportedBy: 2 },
+      totalTokens: { known: 150, reportedBy: 2 },
+    },
   };
   const lines = stateText(state, { json: false, questions: false }).join("\n");
   assert.ok(lines.includes(`${t.tokens}  0`));
   assert.ok(lines.includes(t.coverage(2, 3)));
+  assert.ok(lines.includes(`Batches  ${m.loopProgress(undefined, 18, 19)}`));
+  assert.ok(lines.includes(`${m.modelStats}  3 / 4 / 1 / 6 / 2`));
+  assert.ok(lines.includes(m.incompleteUsage));
+  assert.ok(
+    lines.includes(`${m.knownTokens}  ${t.unreported} / ${t.unreported} / 150`),
+  );
+  assert.ok(lines.includes(`${m.durations}  100 / 70 / 20 / 10 / 42`));
+  const repeat = stateText(
+    {
+      ...state,
+      workflow: {
+        next: null,
+        loop: {
+          name: "passes",
+          index: 2,
+          completed: 3,
+          max: 5,
+          finished: true,
+        },
+      },
+    },
+    { json: false, questions: false },
+  );
+  assert.ok(repeat.includes(`passes  ${m.repeatProgress(undefined, 3, 5)}`));
   const questions = stateText(state, { json: false, questions: true }).join(
     "\n",
   );
   assert.ok(!questions.includes(t.tokens));
+  assert.ok(!questions.includes(m.knownTokens));
+  assert.ok(!questions.includes("Batches"));
 });

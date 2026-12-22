@@ -191,7 +191,7 @@ test("cancellation stops a pending Schema in preparing or running without a late
           await ctx.user.ask({mode:"confirm", question:"Continue?", schema:z.boolean().refine(async () => {
             await fetch(origin + "/answer"); return true;
           })});
-          await ctx.fs.save({path:"late.txt", content:"accepted"});
+          await ctx.fs.write({deliver:true,path:"late.txt", content:"accepted"});
         }
         return value;
       }, outputSchema: z.string().refine(async () => { await fetch(origin + "/output"); return true; }) };`,

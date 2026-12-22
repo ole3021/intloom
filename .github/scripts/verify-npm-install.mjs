@@ -93,7 +93,7 @@ export async function verifyInstall(
         await cli("--version"),
         name === "intloom" ? pkg.dependencies["@intloom/cli"] : version,
       );
-      assert.match(await cli("--help"), /dev init.*dev check.*dev build/);
+      assert.match(await cli("--help"), /dev init.*dev build/);
       await cli("dev", "init", "greeting");
       const sdk = "@intloom/loom-sdk";
       assert.equal(
@@ -105,7 +105,10 @@ export async function verifyInstall(
         read(`greeting/node_modules/${sdk}/package.json`).version,
         read("greeting/package.json").dependencies[sdk],
       );
-      await cli("dev", "check", "greeting");
+      writeFileSync(
+        join(cwd, "greeting/main.ts"),
+        `import {code} from "@intloom/loom-sdk";export default code({fn({prompt}){return "Hello, "+(prompt || "world")+"!";}});`,
+      );
       await cli("dev", "build", "greeting");
       const data = ["--data-dir", join(cwd, "data")];
       try {

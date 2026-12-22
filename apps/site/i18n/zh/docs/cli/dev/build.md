@@ -8,7 +8,7 @@
 intloom dev build --json
 ```
 
-在上一级目录也可以执行 `intloom dev build ./my-greeting`。构建会重新做 [check](/zh/docs/cli/dev/check) 的准备和验证工作，加载模块顶层代码。无需事先生成 JavaScript。
+`intloom dev build` 检查声明、TypeScript、依赖、组件和资源，成功后替换 `dist/`。准备失败时保留原有构建。 在上一级目录运行 `intloom dev build ./my-greeting`。检查会以本机权限导入模块，请仅构建可信源码。
 
 ## 核对输出 {#output}
 

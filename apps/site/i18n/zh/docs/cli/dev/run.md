@@ -2,9 +2,9 @@
 
 在独立 Loom 的源码目录执行 `intloom run ./dist`，可以用本机服务运行刚构建的软件包。它读取 `dist/` 中已有的内容，每次改完源码都需要重新构建。
 
-## 运行初始项目 {#greeting}
+## 运行问候示例 {#greeting}
 
-完成[构建](/zh/docs/cli/dev/build)后，在 `my-greeting` 目录执行：
+先在 `main.ts` 中实现[问候示例](/zh/docs/develop/first-loom#init)。构建后，在 `my-greeting` 目录内运行：
 
 ```sh
 intloom loom info ./dist --inputs
@@ -42,3 +42,5 @@ intloom wait RUN_ID --json
 第一条命令可以在启用之前预览构建。初始包只有一个入口。验证[多入口 Loom](/zh/docs/develop/entry#operations) 时，在提交命令加上 `--entry ID` 并改用该入口的输入。涉及已有路径时先核对再确认。
 
 在原位置重新构建成功后，启动新任务，对照构建回执检查 `result.outcome.buildId`。构建失败可能保留原有的 `dist/`，即使目录还在也要先处理错误。更多验证方法见[测试 Loom](/zh/docs/develop/testing)。
+
+`intloom run --source DIR --wait` 先构建源码，再等待完成或需要处理的情况。构建失败即停止提交，即使已有 `dist/`。`usage: project` 需要加 `--project ROOT`，并事先用 `project add` 绑定同一份 `dist/`。运行不会初始化项目或更改绑定。`--wait` 与 `wait RUN_ID` 使用相同的原因和退出码。`intloom runs --project ROOT` 按真实项目目录筛选。

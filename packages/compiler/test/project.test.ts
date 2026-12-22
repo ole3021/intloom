@@ -81,7 +81,7 @@ test("a JSON parse error preserves manifest field errors and the previous build"
   await writeFile(join(root, "dist/previous"), "preserve");
   await writeFile(
     join(root, "loom.yaml"),
-    'schemaVersion: "0.6"\nname: Fixture\nentry: src/main.ts\n',
+    'loomProtocol: "0.8"\nname: Fixture\nentry: src/main.ts\n',
   );
   await writeFile(join(root, "package.json"), '{\n  "name": "fixture",\n}');
   const issues = await failures(root);

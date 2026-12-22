@@ -47,7 +47,7 @@ async function packageWithMigrations(root, version, nodes, options = {}) {
   const directory = await npmLoom(root, { name, version, source, ...options });
   const file = join(directory, "loom.json");
   const manifest = JSON.parse(await readFile(file, "utf8"));
-  manifest.schemaVersion = "0.7";
+  manifest.loomProtocol = "0.8";
   manifest.migrations = {};
   for (const [key, body] of Object.entries(nodes)) {
     const module = `./v${key}.js`;
@@ -194,7 +194,7 @@ test("an open, paused or resumable Workflow blocks migration until cancellation 
     entryKind: "workflow",
     source: `export default {kind:"workflow",steps:[{
     name:"review",exec:{kind:"code",async fn(input,ctx){
-      await ctx.store.set("legacy",{price:12});
+      await ctx.storage.set("legacy",{price:12},{scope:"loom"});
       if(input.prompt==="fail") throw Error("failed");
       await ctx.user.ask({mode:"confirm",question:"Ready?"});
       return "ok";

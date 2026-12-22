@@ -87,11 +87,16 @@ test("pause stops the worker and its command, retains materials and continues th
     assert.deepEqual(await next.getRun(runId), paused);
     await assert.rejects(next.resumeRun(runId), /environment variables/);
     assert.equal((await next.getRun(runId)).phase, "paused");
+    await assert.rejects(
+      next.resumeRun(runId, { env: { PRIVATE_RUN_VALUE: "replacement" } }),
+      /inputs are unavailable/,
+    );
+    await writeFile(source, "updated");
     await next.resumeRun(runId, { env: { PRIVATE_RUN_VALUE: "replacement" } });
     const result = await next.waitRun(runId);
     assert.deepEqual(
       result.value,
-      { data: ["Ada", "retained", "original", token] },
+      { data: ["Ada", "retained", "updated", token] },
       JSON.stringify(result),
     );
     const { entries } = await next.listExes({ runId });

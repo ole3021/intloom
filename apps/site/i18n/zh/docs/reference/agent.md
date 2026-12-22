@@ -11,9 +11,9 @@
 | `modelOptions?` | `{ reasoningEffort: "low" \| "medium" \| "high" }`，见[模型选择](/zh/docs/reference/models) |
 | `skills?` | 相对于包根目录的 [Skill 目录路径](/zh/docs/reference/skills)只读数组 |
 | `tools?` | [Code 工具](/zh/docs/reference/tools)只读数组 |
-| `ask?` | 在 `0.7` 中设为 `true` 可启用 [Agent 提问](/zh/docs/loom-authoring/references/components#agent-questions)。该 Agent 的工具会保留名称 `askUser` |
+| `ask?` | 在 `0.8` 中设为 `true` 可启用 [Agent 提问](/zh/docs/loom-authoring/references/components#agent-questions)。该 Agent 的工具会保留名称 `askUser` |
 | `resultSchema?` | [结构化结果](/zh/docs/reference/structured-output)的 Zod Schema，省略时返回字符串 |
-| `thinking?` | 已弃用的用途选择方式，不能与 `modelPurpose` 同时使用 |
+| `resultRetries?` | 配合 `resultSchema` 的格式修正次数：`false`、`0` 或 `1` 到 `5`。默认 `1` |
 
 定义中不接受 `model` 字段。建议让构造函数推断工具和结果类型。如果要额外校验类型，可以用 `agent({...}) satisfies AgentDefinition<MyResult>` 保留具体的工具类型。
 
@@ -40,3 +40,5 @@ export default agent({
 ```
 
 Kernel 在创建 Agent EXE 前等待回调返回。回调能取得最终 `prompt` 和[执行信息](/zh/docs/reference/context#agent)，调用时不绑定 `this`。确定指令后再追加 Skill 和结果格式要求。多轮模型调用和工具调用都属于这一次 EXE。带自定义输入的复核 Agent 见[开发指南](/zh/docs/develop/agent)。
+
+声明 `resultSchema` 后，JSON 无法解析或普通结果校验不通过时，默认额外修正一次。`resultRetries` 设为 `0` 或 `false` 可禁用，也可设为 `1` 到 `5`。修正请求在同一个 EXE 内使用上一份回复和校验问题，禁用工具和提问。业务不通过、Schema 回调抛错和额外的 Step 校验失败都不会触发修正。

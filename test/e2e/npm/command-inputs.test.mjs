@@ -19,6 +19,66 @@ import { toolbox, writeToolbox } from "./fixtures/toolbox.mjs";
 
 test("installed run and answer inputs", async (t) => {
   const installation = consumer(t);
+  await t.test(
+    "run --source uses the current build, respects bindings and shares wait receipts",
+    (t) => {
+      const { author, json, scratch } = installation;
+      const { call } = installation.instance(t, "source");
+      const source = join(author, "batches");
+      const project = join(scratch, "existing project");
+      mkdirSync(project);
+      json(["dev", "init", source, "--project", "--json"]);
+      const path = join(source, "main.ts");
+      writeFileSync(
+        path,
+        `import {code,workflow} from "@intloom/loom-sdk";
+      export default workflow().step("load",code({fn:()=>[1,2,3]}))
+        .forEach("rows",f=>f.step("double",code({fn:(n:number)=>n*2})),{label:"Batches"})
+        .build();`,
+      );
+      const args = ["run", "--source", source, "--project", project, "--wait"];
+      const config = join(project, "intloom.json");
+      call(args, 1);
+      assert.equal(existsSync(config), false);
+      call(["init", project]);
+      call(args, 2);
+      assert.deepEqual(readJson(config).looms, {});
+      call(["project", "add", join(source, "dist"), "--project", project]);
+      const original = readFileSync(config, "utf8");
+      const response = call(args);
+      assert.equal(response.command, "run");
+      assert.equal(response.result.outcome.runId, response.runId);
+      assert.deepEqual(response.result, call(["wait", response.runId]).result);
+      assert.deepEqual(response.result.outcome.value, [2, 4, 6]);
+      writeFileSync(path, "invalid syntax");
+      assert.equal(call(args, 1).result.built, false);
+      assert.equal(readFileSync(config, "utf8"), original);
+      assert.equal(
+        call(["runs", "--project", project]).result.entries.length,
+        1,
+      );
+      assert.deepEqual(call(["runs", "--project", author]).result.entries, []);
+      const other = join(author, "plain");
+      json(["dev", "init", other, "--json"]);
+      assert.match(
+        JSON.stringify(call(["run", "--source", other, "--wait"], 1)),
+        /not implemented/,
+      );
+      writeFileSync(
+        join(other, "main.ts"),
+        `import {workflow} from "@intloom/loom-sdk";
+      export default workflow().step("ok",{ask:{mode:"confirm",question:"OK?"}}).build();`,
+      );
+      const pending = call(["run", "--source", other, "--wait"], 3);
+      assert.equal(pending.result.reason, "question");
+      assert.deepEqual(pending.result, call(["wait", pending.runId], 3).result);
+      assert.equal(
+        call(["runs", "--project", project]).result.entries.length,
+        1,
+      );
+      call(["cancel", pending.runId]);
+    },
+  );
   const down = "\x1b[B";
   const up = "\x1b[A";
   function probe(args, answers, terminal) {
@@ -144,10 +204,6 @@ test("installed run and answer inputs", async (t) => {
         /main.ts/,
       );
       writeToolbox(cwd);
-      assert.equal(
-        json(["dev", "check", "--json"], 0, { cwd }).result.passed,
-        true,
-      );
       const build = () =>
         json(["dev", "build", "--json"], 0, { cwd }).result.loomJson.artifact
           .buildId;
@@ -218,7 +274,8 @@ test("installed run and answer inputs", async (t) => {
       assert.equal(pipe.status, 2);
       assert.match(pipe.stderr, /--entry ID.*read.*save.*query.*approve/);
       assert.match(
-        call([...run, "--entry", "read"], 1).error.message,
+        call([...run, "--entry", "query", "--prompt", "Review"], 1).error
+          .message,
         /Missing model configuration: reasoning/,
       );
       assert.deepEqual(call(["runs"]).result.entries, []);

@@ -1,6 +1,6 @@
 # @intloom/kernel {#intloomkernel}
 
-Kernel 在 macOS 和 Linux 上运行编译后的 `0.6` 和 `0.7` 版 Loom。宿主选择包并提交 Run，Kernel 提供 Context、执行入口并记录执行过程。Loom 负责业务结果及共享数据的兼容性。
+Kernel 在 macOS 和 Linux 上执行 0.8 协议的 Loom，提供执行上下文，记录 Run、EXE、提问和交付事实。
 
 <a id="where-to-make-a-change"></a>
 
@@ -30,7 +30,7 @@ const read = await kernel.call("result", { runId });
 
 回退到 SQLite 查询时，只有读取遇忙才会重试，每次重试前都会关闭连接。等待时间上限为 2.5 秒。达到上限会抛出 `LoomError`，将 `details.stage` 设为 `discovery`，将 `details.sqliteCode` 设为 `SQLITE_BUSY`。数据库繁忙不会让客户端自行启动宿主或重放操作。诊断信息会记录 `waitedMs` 和 `attempts`。HTTP 宿主启动、服务请求及 Loom KV 访问阶段遇忙失败时，阶段标记分别为 `startup`、`operation` 和 `store`，`elapsedMs` 记录该阶段总耗时，尝试次数记为一次。只有服务发现阶段采用重试策略。`probeKernel`、`acquireKernel` 和 `connectKernel` 都可在第二个参数中接收可选的 `AbortSignal`，用于取消服务发现和就绪检查。锁、取消和过期端点的测试见 `test/discovery.test.mjs`。
 
-`GET /service` 返回规范化目录、实例 ID、端口、Kernel 包版本、`protocolVersion: "0.16"` 和 `controlVersion: 1`。`discoverKernel` 可以跨版本读取端点，`probeKernel` 和 `connectKernel` 要求业务协议匹配。直接调用方可以向 `127.0.0.1` 的 `/v0.16/<operation>` 发送包含 JSON 对象的 POST 请求，无须凭据。可选的 `If-Match: "<instanceId>"` 前置条件可将请求限定在服务的某一次运行期间。
+`GET /service` 返回规范化目录、实例 ID、端口、Kernel 包版本、`protocolVersion: "0.17"` 和 `controlVersion: 1`。`discoverKernel` 可以跨版本读取端点，`probeKernel` 和 `connectKernel` 要求业务协议匹配。直接调用方可以向 `127.0.0.1` 的 `/v0.17/<operation>` 发送包含 JSON 对象的 POST 请求，无须凭据。可选的 `If-Match: "<instanceId>"` 前置条件可将请求限定在服务的某一次运行期间。
 
 `KernelOperations` 定义请求和响应类型，位于 `@intloom/kernel/protocol`。`src/operations.ts` 为两个入口提供同一份实现。`src/service/http.ts` 将 HTTP 和 SSE 接入宿主。`src/client/` 负责发现、实例检查、调用和重连。`src/protocol/` 校验接收到的响应和事件，整个过程无须打开数据库或导入调度器。
 
@@ -38,7 +38,7 @@ const read = await kernel.call("result", { runId });
 
 ### 切换本地服务 {#switching-the-local-service}
 
-对已发现的端点调用 `planKernelUpgrade` 检查版本变化和受影响的任务。`src/client/control.ts` 通过 `/control/v1/` 提供 `impact`、`upgrade` 和 `stop`。连接业务协议为 `0.13` 的 `0.6.x` 服务时，兼容逻辑只调用 `runs` 和 `stop`。该宿主不能暂停，请等待活动任务结束或明确确认终止。
+切换到 0.8 前，请用原版 CLI 完成旧任务、停止服务并备份整个数据目录。为 0.8 指定新的 `--data-dir DIR`，重新配置所需模型。保留旧目录，以便用对应版本访问原有数据。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
 
 `acquireKernel` 复用当前构建或兼容的新版宿主，设置 `readOnly: true` 时也会复用兼容的现有服务。变更存在风险时，需要 `confirmUpgrade(plan)` 返回 `true` 或 `"wait"`。拒绝或缺少确认时抛出 `KernelUpgradeRequiredError`。请核对 `plan.busy` 和各任务的 `action`、`step` 和 `needsEnvironment`。若出现未经确认的新任务，可能返回 `upgrade-plan-changed`。有操作正在处理时，请等待完成。
 
@@ -48,7 +48,7 @@ const read = await kernel.call("result", { runId });
 
 ### 经过验证的构建产物 {#verified-builds}
 
-每个 Loom 都必须包含由 Compiler 生成的 `loom.json`。声明 `0.6` 使用 `artifact.formatVersion: 1`，`0.7` 声明 `entry` 时使用 `artifact.formatVersion: 2`，声明 `entries` 时使用 `artifact.formatVersion: 3`。读取历史无须加载原包。
+Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `4`。单入口 `entry` 编译为 `entries.main`。每个 `entries[ID]` 保存入口引用、`definition`、`output` 以及可选的适配器和工具。静态定义包含标签、路由、可选循环描述和模型用途。可执行回调保留在模块中。
 
 - `src/installations/compiled.ts` 检查清单标识。`buildId` 的计算范围包括规范化后的清单和按顺序排列的交付文件哈希。预览时读取已保存的输入提示、权限、必需的模型用途和 Step 路由。自定义 schema 可能没有 JSON Schema 提示。
 - `src/installations/snapshot.ts` 解析已安装的依赖图，包括可选依赖和对等依赖，并核验文件清单。`installationId` 还涵盖依赖内容、依赖图中的连接关系和文件执行权限。`artifacts.ts` 在 `builds/<installationId>` 下暂存私有副本，验证通过后才切换到该副本。只要源文件和依赖文件的元数据仍然匹配，后续选择就会复用这份副本。依赖中不支持的链接会被拒绝。这项机制只限定本地执行所使用的内容，不提供沙箱隔离或真实性签名。
@@ -85,11 +85,10 @@ const read = await kernel.call("result", { runId });
 
 Agent 可以声明 `modelPurpose` 为 `default`、`reasoning` 或 `coding`，省略时使用 `default`。各用途独立匹配。每个用途可以选择一条 `ModelRef`，包含模板 `type`、稳定的 `instance`、精确的 `model` ID 和可选的 `options.reasoningEffort`。省略强度时采用模型支持的作者建议。字符串表示固定档位，`null` 表示明确交给服务决定，`"none"` 是请求的一个具体档位。旧的 `{ id, capabilities? }` 保留原有宿主适配器和环境变量约定。
 
-`getSettings` 和 `setSettings` 使用扁平的用途映射。磁盘上的全局和独立 Loom 文件使用 `schemaVersion: 1`，把映射放在 `models` 下。独立 Loom 另可保存 `workDir`。受管版本共用设置，同名本地构建单独保存。项目设置要求已有 `intloom.json`。项目 `models` 可以引用本地 `providers`，Provider 进程从根目录 `.env` 读取 `apiKeyEnv` 指定的变量。继承的全局用途沿用全局连接。没有全局或独立 Loom 设置文件，或项目未声明模型时，兼容读取该范围的旧 SQLite 记录。显式保存后移除该记录。
+`getSettings` 和 `setSettings` 使用扁平的用途映射。磁盘上的全局和独立 Loom 文件使用 `schemaVersion: 1`，把映射放在 `models` 下。独立 Loom 另可保存 `workDir`。受管版本共用设置，同名本地构建单独保存。项目设置要求已有 `intloom.json`。项目 `models` 可以引用本地 `providers`，Provider 进程从根目录 `.env` 读取 `apiKeyEnv` 指定的变量。继承的全局用途沿用全局连接。显式覆盖的设置失效时会阻止提交。
 
-SDK 和 `setModel` 只提供这三种用途。读取旧构建和设置时，`selectPurpose` 会为 `reasoning_low`、`reasoning_medium`、`reasoning_high` 查找原有绑定，包括对应的 `thinkingLow`、`thinkingMedium`、`thinkingHigh` 别名。仅当原绑定缺失时使用 `reasoning`。原绑定失效时仍显示错误。新 Agent 不从旧绑定推断模型或强度。
 
-预览检查本机配置和当前登录在内存中的账号列表，不发起网络请求。开始或实际续跑前，Kernel 汇总所有入口及条件分支中 Agent 步骤的模型用途，去重检查，即使选中的是 Code 入口。对于这些用途的 Provider 引用，还会检查授权状态和订阅账号的可见模型。共享目录不能证明账号有调用权限。失效的引用会阻止需要它的 Run，不会改用其他模型。推理强度计划和实际执行只针对选中的入口。
+Kernel 在受理和续跑前检查选中入口的全部模型用途，包括条件分支和循环内的步骤。纯 Code 入口无需配置模型。缺少的用途会一次列出。
 
 项目 Run 使用项目根目录。独立 Run 依次选用显式指定的 `workDir`、该 Loom 保存的工作目录，以及允许自动分配时专属于此 Run 的 `runs/<runId>/`。设置 `requireWorkDir: true` 后，必须选定目录。目录移动后，预览仍会显示保存的路径，方便客户端替换或清除设置。受理时会校验实际选用的目录，路径不可用就拒绝请求，不会改用自动分配的目录。
 
@@ -115,10 +114,10 @@ const { runId } = await kernel.call("startRun", {
 1. 先根据模型引用选择账号和模型。`src/runs/effort.ts` 按每个位置依次检查本次步骤、本次全程、已保存选择、作者步骤建议、Agent 建议和服务默认。
 2. `author` 跳过优先级较低的用户选择。`service_default` 省略参数。`fixed` 使用精确档位。受理时只检查最终档位。临时选择可以替换失效的固定档位，授权、可见性和启用范围仍需检查。
 3. 作者建议不受支持或无法核实时，提示并省略。用户明确选择不支持的值时阻止受理，资料未知时提示并尝试。旧宿主适配器不接受显式档位。Code 或不存在的步骤均不能单独调整。
-4. `effortPlan` 给出建议、已保存设置、本次选择、生效值、可用档位和警告或问题。Provider 的 `agent-receipt` 在 `effort` 中记录选择依据，`modelRef` 记录实际请求参数，用量独立记录。缺少逐步资料的旧构建可调整全程，按步调整需重新构建。
+4. `effortPlan` 给出建议、已保存设置、本次选择、生效值、可用档位和警告或问题。Provider 的 `agent-receipt` 在 `effort` 中记录选择依据，`modelRef` 记录实际请求参数，用量独立记录。
 5. `previewResume` 读取固定的 Workflow 构建。它和 `resume` 省略 `reasoningEffort` 时保留原 Run 调整，传入新选择时整体替换，传 `null` 清除。续跑重新检查当前设置，受理后保存新选择，保留已有回执。修改设置或答题不会改变正在进行的尝试。
 
-`test/effort.test.mjs` 验证回环请求、历史重建、移除原包后重启续跑和旧构建兼容性。
+`test/effort.test.mjs` 验证回环请求、历史重建、跳过的分支和重启后的模型选择。
 
 ### Provider {#providers}
 
@@ -167,7 +166,7 @@ try {
 
 只需要状态时使用 `observeRun(client, runId, {signal})`。同时需要状态、有序历史记录和最终结果时使用 `observeRunHistory`，后者会分页读取到初始快照的游标位置。两个函数都会处理记录缺口并重新连接到同一数据目录。
 
-`GET /v0.16/events?runId=…&cursor=…` 以流的形式发送 `RunStateEvent`。自定义读取器即使遇到没有状态变化的事件，也要保留 `event.cursor`。调用 `mergeRunStateUpdate` 时，只传入事件中的 `event.updateState` 作为更新内容。重连时，将起始快照的游标设为最后一条已消费事件的游标。发现缺口时，需要重新取得快照并确定历史记录的读取边界。`change.question` 会新增或更新一条问题记录，并将已关闭的问题移出待处理列表。
+`GET /v0.17/events?runId=…&cursor=…` 以流的形式发送 `RunStateEvent`。自定义读取器即使遇到没有状态变化的事件，也要保留 `event.cursor`。调用 `mergeRunStateUpdate` 时，只传入事件中的 `event.updateState` 作为更新内容。重连时，将起始快照的游标设为最后一条已消费事件的游标。发现缺口时，需要重新取得快照并确定历史记录的读取边界。`change.question` 会新增或更新一条问题记录，并将已关闭的问题移出待处理列表。
 
 启用 `fileDeltas: true`（事件 URL 中写作 `fileDeltas=1`）后，一次交付可以通过 `change.file` 送达。先移除同一路径的旧回执，再追加新回执。较早的修订仍可能通过 `change.set.files` 提供完整列表。`mergeRunStateUpdate` 可处理两种形式，`observeRun` 会自动请求逐项回执。未启用此选项的订阅方会在每次文件变化时收到完整列表，包括在两次交付之间重连的情况。
 
@@ -175,7 +174,7 @@ try {
 
 ### 读取历史与结果 {#reading-history-and-results}
 
-持久化 RunState 包含原绑定、实际输入、已提交的结果、重试位置、执行设置和已接受的答案。客户端读取精简视图。使用 `phase` 筛选暂停的任务。检查 `RunPage.issues` 中的不兼容记录和历史中标为 `unavailable` 的不可读项，并保留其余记录。读取旧结果无须重新打开原构建。
+History 保存执行事实与内部恢复材料。Run 记录保存绑定、执行设置、重试位置和已提交值的引用。EXE 和问题各有查询记录。客户端读取 `RunState` 时无须加载 Workflow 输入和中间结果。使用 `phase` 筛选暂停的任务，通过 `RunPage.issues` 和历史中的 `unavailable` 定位不可读的记录。查看结果无须重新打开原构建。
 
 | 问题 | 读取方式 |
 | --- | --- |
@@ -183,13 +182,13 @@ try {
 | 本次 Run 发生了什么？ | `history({runId, limit?, cursor?, through?})` 默认读取 100 条摘要，每页最多 1000 条。下一页游标保留读取上界。`readRunHistory` 读取全部页面。可在本地按 `exeId` 或 Step 的 `attempt` 筛选。`getHistoryEntry(historyId)` 读取当时记录的详情，即使续跑成功，也能查到之前的失败。 |
 | 这次执行如何结束？ | `getRunOutcome(runId)` 返回 `{ status: "not-found" }`、`{ status: "not-ready" }` 或 `{ status: "ready", outcome }`。从记录中重建结果无须订阅，也无须正在运行的调度进程。 |
 
-新建 Run 在执行、历史、结果和续跑中保留 `entryId`、`entryKind` 和固定构建。`runs({ entryId: "main" })` 包括尚未记录 ID 时创建的单入口记录。摘要、状态和创建详情都会保留提交时清单中的 `displayName`。创建详情还会将 `workDirSource` 记录为 `request`、`project`、`loom` 或 `run`。旧记录可能缺少这些字段。缺少目录来源时，无法确定用户是否显式选择了目录。
+每个 Run 保留 `entryId`、`entryKind`、显示信息和固定构建。用 `runs({ entryId: "main" })` 筛选单入口任务，用 `runs({ projectDir })` 按项目筛选。
 
-服务的 `historyDetail` 接受 `runId`，还必须从 `historyId`（正的安全整数）和 `exeId`（UUID）中指定一个且仅一个。`found` 响应包含 `entry` 或 `execution` 之一。记录缺失、ID 属于其他 Run 或执行不属于 Run 时，返回 `not-found`。服务会从创建详情中去除宿主内部信息，并隐藏历史授权请求中的路径、命令和环境。显式查询的详情仍可能含有业务输入、被拒绝的答案、错误及模型输出。嵌入式宿主保留对完整记录的访问权。
+服务的 `historyDetail` 接受 `runId`，还必须从 `historyId`（正的安全整数）和 `exeId`（UUID）中指定一个且仅一个。`found` 响应包含 `entry` 或 `execution` 之一。记录缺失、ID 属于其他 Run 或执行不属于 Run 时，返回 `not-found`。服务会隐藏宿主内部信息和内部恢复材料。显式查询的详情仍可能含有业务输入、被拒绝的答案、错误及模型输出。嵌入式宿主保留对完整记录的访问权。
 
 `runs` 和 `listRuns` 接受可选的 `text` 筛选条件。查询非空白时，按字面子串匹配，忽略大小写，并在命中的摘要上附加 `hits`。分页以 Run 为单位。所有直接匹配的问题和回执都带有相应的问题 ID，待处理和已推迟的问题排在前面。答案文本和所选标签来自已接受的提交及原问题。若未直接匹配，则依次从文件路径或声明的输出引用、当前公开值、Run 与包的标识、显示名称或项目路径中选取首个匹配项。搜索范围不包括输入、草稿、原始错误和文件内容。摘录可能包含敏感业务文本。只有规范化后的查询和筛选条件相同时，才能复用游标。空白查询走普通摘要读取流程，不读取答题历史。
 
-`src/runs/search.ts` 分批匹配候选项。常规搜索在批次之间让出执行权，以便运行时处理答案。搜索期间可能出现并发变更，因此写入后应刷新之前的结果。`src/runs/history/view.ts` 控制服务对外提供的记录视图。`test/search.test.mjs` 覆盖游标、回执和摘录。`test/history-detail.test.mjs` 检查记录归属、旧版授权及续跑。
+`src/runs/search.ts` 分批匹配候选项。常规搜索在批次之间让出执行权，以便运行时处理答案。搜索期间可能出现并发变更，因此写入后应刷新之前的结果。`src/runs/history/view.ts` 控制服务对外提供的记录视图。`test/search.test.mjs` 覆盖游标、回执和摘录。`test/history-detail.test.mjs` 检查记录归属、隐私及续跑。
 
 在当前收尾操作提交前，公开的 `status` 为 `{ kind: "open" }`，提交后变为 `{ kind: "ended", reason }`。结束原因可以是 `completed`、`failed` 或 `cancelled`。请求取消或发现宿主中断后，Run 会保持打开状态，直到收尾完成。显式续跑会重新打开同一 ID 的 Run，上一次收尾记录仍保留在 History 中。
 
@@ -197,7 +196,7 @@ try {
 
 `locateRunFile({ runId, path })` 在执行宿主上检查已记录的交付。`available` 响应包含当前解析出的路径，指向该 Run 工作目录中一个可读的普通文件。其他响应区分 `not-found`（未找到 Run）、`not-recorded`（未记录路径）、`outside-work-dir` 和 `unavailable`。用户请求打开文件时，客户端会重新检查。本地 CLI 在用户会话中调用系统默认程序。单独查询路径不会打开查看器，也不会改变 Outcome。
 
-客户端入口 `@intloom/kernel/protocol` 导出状态和 Outcome 的 schema 及类型、读取响应，以及状态事件与合并契约，无须启动或加载运行时。`src/protocol/` 定义这些契约，`src/runs/outcome.ts` 根据持久化记录生成相应视图。现有数据库无须回填 Outcome。`getRunResult`、`waitRun` 以及已结束的 History 条目继续使用存储的 `RunResult` 结构，其中包括 `execution`、入口特有的 `value`、`files` 和 `outputs`。
+客户端入口 `@intloom/kernel/protocol` 导出状态和 Outcome 的 schema 及类型、读取响应，以及状态事件与合并契约，无须启动或加载运行时。`src/protocol/` 定义这些契约，`src/runs/outcome.ts` 根据持久化记录生成相应视图。`getRunResult`、`waitRun` 以及已结束的 History 条目使用存储的 `RunResult` 结构，其中包括 `execution`、入口特有的 `value`、`files` 和 `outputs`。
 
 ### 中断与续跑 {#interruption-and-continuation}
 
@@ -207,35 +206,37 @@ try {
 
 `cancelRun(runId, reason?)` 请求取消 Run，清理完成后结果才会就绪。调度宿主异常退出时，下一个宿主会记录中断。本地 HTTP 服务自动检查之前的 Run 工作进程和每个受管命令进程组。确认全部停止后，服务依据持久化记录收尾。已经受理的取消请求优先处理。已完成的入口 EXE 或已提交的终止 Step 可以提供其记录的结果。未完成的调用以失败结束，不返回业务值。恢复过程不执行 Loom 代码。
 
-Kernel 在启动每个进程前预先登记，启动后再记录其 PID。在 macOS 和 Linux 上，每条受管命令都是一个独立进程组的组长。组长退出不足以证明整个进程组已经停止。服务检查剩余的 PID 和进程组 ID，不发送终止信号。只要仍有进程或进程组存在，服务就会继续检查。若缺少 PID 登记、升级前的 Run 缺乏证明，或无法确认某个 ID 已不存在，中断标记和 `not-ready` 状态就会保留。打开页面或查询结果不会触发恢复。
+Kernel 在启动每个进程前预先登记，启动后再记录其 PID。在 macOS 和 Linux 上，每条受管命令都是一个独立进程组的组长。组长退出不足以证明整个进程组已经停止。服务检查剩余的 PID 和进程组 ID，不发送终止信号。只要仍有进程或进程组存在，服务就会继续检查。若缺少 PID 登记，或无法确认某个 ID 已不存在，中断标记和 `not-ready` 状态就会保留。打开页面或查询结果不会触发恢复。
 
-新的 Code Run 在受理时保存输出声明，包括显式的空声明。以后对包的修改不会改变这项检查。如果旧版 Code Run 既没有声明快照，也没有可核验的原始登记信息，收尾时会保留其中断标记和 `not-ready` 状态。为独立 Agent 收尾无须其原始包，也无须新的模型响应。
+Code Run 在受理时保存输出声明，包括显式的空声明。以后对包的修改不会改变这项检查。为独立 Agent 收尾无须其原始包，也无须新的模型响应。
 
 服务接受 `resume({ runId, env? })`，受理时返回 `{ runId }`。暂停或等待中的 Workflow 保留模型引用和环境变量名。重启后请重新提供变量值。Kernel 不将凭据保存在 RunState 中。Loom 代码仍有可能将这些值写入业务输出。
 
-显式调用 `resume` 继续原任务。Kernel 会核验停止证据、锁定的构建、所需输入、共享 Store 兼容性、模型访问权限和原规范化工作目录。未提交的组件步骤会发起新尝试，创建新 EXE，若有保留的步骤输入则直接使用。只有 `step.commit` 才会推进 Workflow。重试可能重复写文件、修改 KV、产生费用或调用外部服务。读取记录或对已提交的终止步骤收尾无须模型。
+续跑沿用原 Run ID、入口、固定构建、工作目录和已提交的输入。成功的 EXE 已落盘时从输出转换继续；Step 已提交时从下一个位置继续。`map`、`reduce` 或 `until` 失败时只重做本轮末尾计算。结果落盘前已经发生的副作用仍可能重复，请使用幂等写入或业务键。
 
-`retryFinalization({runId})` 在工作进程停止后重试失败的终态写入，无法执行业务代码。嵌入式宿主独立确认中断的进程均已退出后，可以调用 `confirmStopped(runId, {processesStopped:true})`。远程操作均不接受这种确认。如果外部操作已生效，但 Step 尚未提交，此时重试可能再次触发该操作。可组合 `runId` 和 `stepName` 作为稳定的业务键，并用 `exeId` 区分 Code 的每次尝试。
+`retryFinalization({runId})` 在工作进程停止后重试失败的终态写入，无法执行业务代码。嵌入式宿主独立确认中断的进程均已退出后，可以调用 `confirmStopped(runId, {processesStopped:true})`。远程操作均不接受这种确认。循环内的幂等业务键应包含稳定的条目标识。各轮会复用 `runId` 和 `stepName`，每次新调用的 `exeId` 都会变化。
 
 **源码**中，`src/runtime.ts` 负责调度和关闭。`src/runs/recovery.ts` 负责处理中断的 Run 和重试。`src/runs/lifecycle.ts` 推进单个活动 Run。`src/executions/process/host.ts` 分派工作进程发来的工具调用，`src/runs/finalize.ts` 负责为 Run 收尾。`src/runs/records.ts` 将每条事实及其投影一并提交，`src/runs/rebuild.ts` 则从 History 中重建它们。`src/runs/state/` 和 `src/runs/history/` 负责读取。
 
-**测试**中，`test/run-state.test.mjs` 覆盖重放和缺口，`test/finalization.test.mjs` 检查哪些结论能够恢复。`test/recovery.test.mjs` 测试服务接管，涵盖从进程启动到 PID 登记之间发生的崩溃、仍存活的进程组成员以及升级前的 Run。
+**测试**中，`test/run-state.test.mjs` 覆盖重放和缺口，`test/finalization.test.mjs` 检查哪些结论能够恢复。`test/recovery.test.mjs` 测试服务接管，涵盖从进程启动到 PID 登记之间发生的崩溃和仍存活的进程组成员。
 
 ## 执行记录 {#executions}
 
-一条 EXE 记录一次 Code 或 Agent 入口调用，或一次扁平 Workflow 中的 Code 或 Agent Step 调用。Workflow 协调过程和 Step 转换不产生 EXE。所有模型调用轮次及同一 Loom 内的 Code 工具调用，都归入发起调用的 Agent EXE。通过 `listExes({ runId })` 查找调用，通过 `getExe(exeId)` 检查 Agent 的 `toolCalls`。
+一条 EXE 记录一次 Code 或 Agent 入口调用，或一次Workflow 中的 Code 或 Agent Step 调用。Workflow 协调过程和 Step 转换不产生 EXE。所有模型调用轮次及同一 Loom 内的 Code 工具调用，都归入发起调用的 Agent EXE。通过 `listExes({ runId })` 查找调用，通过 `getExe(exeId)` 检查 Agent 的 `toolCalls`。
 
 Agent 使用根据其[声明用途](#settings-and-directories)选定的模型。如果 `capabilities` 中的能力（`json`、`tools`、`toolsWithJson`）明确不兼容，Kernel 会记录 `model-warning`，并继续尝试使用所选模型。Provider 回执同时记录服务返回的模型、用户选择的引用和用途。
 
-History 的 `agent-receipt` 摘要、详情中的 `data.facts` 和执行记录中的 `completion.agent` 共享同一份回执。运行预览仍然只描述请求前的选择。
+History 的每条 `agent-receipt` 摘要对应详情中 `data.facts` 的一次请求。执行记录的 `completion.agent` 累计各次请求和修正的已知用量，包括工具失败前已记录的回执。运行预览描述请求前的选择。
 
 | 可选回执字段 | 含义 |
 | --- | --- |
-| `effort.requested` | 明确发给 Provider 的档位。选择服务默认时省略。旧回执可通过 `effort.effective` 或 `modelRef.options.reasoningEffort` 查看原选择。 |
+| `effort.requested` | 明确发给 Provider 的档位。选择服务默认时省略。 |
 | `effort.reported` | 服务实际回报的档位，可能与请求不同。不从模型默认值或用量推算。 |
 | `usage.reasoningTokens` | 输出 token 中用于推理的用量。不能再加到 `outputTokens` 或 `totalTokens` 中。 |
 
-对于兼容 OpenAI 的响应，`src/providers/openai/metadata.ts` 读取 `reasoning.effort` 或 `reasoning_effort`，从 `usage.output_tokens_details` 或 `usage.completion_tokens_details` 中读取 `reasoning_tokens`。一次 Agent 执行涉及多轮工具调用时，仅当每轮已记录的响应都回报了相同档位，才记录统一档位。只有每轮都回报有效推理用量才记录合计。两项信息独立处理，历史回执保留原样。Run 状态中 `usage.reasoningTokens.known` 汇总 `reportedBy` 次 Agent 执行回报的推理用量，与总执行次数 `agentExes` 对照即可查看覆盖情况。
+`state` 区分当前轮和已完成轮数：`index: 7`、`completed: 7`、`total: 19` 表示正在处理第 8 批，已完成 7/19。限次循环显示 `max`。查看 `resumeReason` 判断可续跑的原因。Run 分别统计 Agent EXE、生成、修正、模型请求、工具调用及已知 Token 数；缺失总量时标记用量不完整。结算时 `elapsedMs` 包含执行、等待和暂停时间，模型耗时在执行期间单独统计。
+
+声明 `resultSchema` 后，JSON 无法解析或普通结果校验不通过时，默认额外修正一次。`resultRetries` 设为 `0` 或 `false` 可禁用，也可设为 `1` 到 `5`。修正请求在同一个 EXE 内使用上一份回复和校验问题，禁用工具和提问。业务不通过、Schema 回调抛错和额外的 Step 校验失败都不会触发修正。
 
 Kernel 使用 SDK 的 `readDefinition` 读取选定的导出。Code 入口、Code Step 和 Agent 工具都要求 `kind: "code"`。Kernel 以普通函数的方式调用作者回调。例如，动态的 `instructions(context)` 会接收最终提示词和执行上下文，调用时不会把 Agent 绑定为 `this`。如果回调抛出错误或返回被拒绝的 Promise，准备阶段会在调用模型前失败。错误类型为 `execution`，保留原始原因，并将 `details.stage` 设为 `agent.instructions`。
 
@@ -251,11 +252,11 @@ Kernel 使用 SDK 的 `readDefinition` 读取选定的导出。Code 入口、Cod
 
 相对路径形式的 `path`、`directory` 和 `cwd` 字符串都基于 Run 的工作目录解析。工作进程先使用 SDK schema 检查完整的文件或进程参数，再构造 JSON 请求，省略值为 `undefined` 的顶层可选字段。宿主收到请求后会先校验再执行操作。schema 校验失败归为 `validation` 错误，`details.tool` 指明工具名称，`details.issues` 定位问题，包括路径缺失或路径类型不是字符串。文件系统操作失败和进程输出包含无效 UTF-8 均归为 `execution` 错误。文件系统操作失败时，若有操作系统错误码，就会保存在 `details.code` 中。取消保留独立的错误类别。
 
-- **文件交付**：`context.fs.write` 自动创建父目录，成功时返回 `undefined`。若文件已存在，会抛出 `LoomError`，且 `details.code === "EEXIST"`，除非调用方传入 `overwrite: true`。`deliver: true` 登记符合条件的写入。History 记录每一次交付，Run 的 `files` 按路径保留最后一次交付。运行时仍兼容旧包调用 `fs.save`。
+- **文件交付**：`context.fs.write` 创建父目录，`overwrite` 和 `deliver` 独立生效，默认均为 `false`。冲突返回 `EEXIST`。History 记录每次交付，`files` 按路径保留最后一条，并发写入部分失败时保留成功回执。
 - **业务 KV**：`context.storage` 默认作用域为当前 Run。使用 `{ scope: "loom" }` 可跨 Run 共享键。项目数据按真实项目根目录和包名区分，切换安装来源后保留。找不到某个键时，不会回退到另一个作用域查询。
-- **业务提问**通过 `context.user.ask` 创建 Question。`state.questions` 列出待处理或已推迟的问题。新快照还包含 `recordedQuestions`，其中也有已回答、已跳过和已取消的问题。宿主按 `questionId` 作答。若答案未通过问题 schema 校验，返回 `pending` 并附带草稿和问题详情，用户可使用同一 ID 修正答案。答案获接受后，Run 记录、问题查询、快照和重放的状态更新都会省去旧草稿及其问题详情，之前已存储的 Run 也适用。History 仍保留先前的尝试，从中重建 Run 得到的当前问题与原来一致。如果问题不支持跳过或推迟，尝试相应操作会返回校验错误，问题保持不变。
+- **业务提问**通过 `context.user.ask` 创建 Question。`state.questions` 列出待处理或已推迟的问题。快照还包含 `recordedQuestions`，其中也有已回答、已跳过和已取消的问题。宿主按 `questionId` 作答。若答案未通过问题 schema 校验，返回 `pending` 并附带草稿和问题详情，用户可使用同一 ID 修正答案。接受答案后清除草稿和校验问题。History 保留先前的尝试。循环内仅在同一轮的同一 Step 中复用已确认的答案。
 
-Workflow 准备阶段将工作目录或显式选择的文件夹内的标准输入文件保留为引用，把其他所选文件复制到任务中。独立 Code 保留原文件路径。业务 JSON 中的任意路径字符串不构成资源声明。
+Code 和 Workflow 入口收到的标准文件和目录输入是真实绝对路径。Kernel 保留外部文件引用。执行和续跑期间请保持原件可用。自定义 JSON 中的字符串仍由业务解释。
 
 Kernel 一起提交原始回答、校验后的答案、问题、任务状态和历史，再继续执行。Code 步骤可用匹配的 `key` 重新校验后复用答案。Agent 通过 `ask: true` 启用 `askUser`，重试时收到该步骤先前已确认的问答。`ask` 步骤保存 `workflow.waitingFor` 并释放执行进程。问题属于该步骤尝试，无 EXE。`src/runs/questions.ts` 可从锁定的构建重新加载静态 Zod 校验器。若已接受答案但无法继续，`resumeRequired: true` 会提示客户端用已保存的答案续跑。
 
@@ -269,33 +270,35 @@ Kernel 一起提交原始回答、校验后的答案、问题、任务状态和�
 
 ### 目录布局和保留策略 {#layout-and-retention}
 
-宿主管理系统数据库并在启动期间升级它。只读访问要求数据库已经存在且结构版本为当前版本。打开当前版本的数据库时会跳过迁移写锁。SQLite 仍运行在宿主线程上，因此若有其他写入者竞争，等待数据库解除繁忙状态可能延迟控制请求。
+宿主创建版本为 16 的系统数据库，拒绝不兼容的版本。只读访问要求数据库已存在且结构版本为当前版本。使用全新的数据目录并重新配置模型后，可从保留的 Loom 和项目发起新任务。长期使用的业务文件应保存在项目中，确保丢失运行历史或辅助存储后仍可重建项目。
 
 | `dataDir` 下的路径 | 内容 |
 | --- | --- |
 | `providers.json` | 连接和模型偏好 |
 | `settings.json`、`looms/<encoded-owner>/settings.json` | 全局和独立 Loom 设置 |
-| `system.sqlite` | 宿主所有权、版本与交接、包目录、有效的 Store 代际、旧设置、回执、Run 和 EXE 投影、History、修订与索引 |
+| `system.sqlite` | 宿主所有权、版本与交接、包目录、有效的 Store 代际、回执、Run 和 EXE 投影、History、修订与索引 |
 | `runtimes/<runtimeId>/` | 经核验的服务 `kernel/` 及 `deps/` |
 | `packages/<encoded-name>/<version>/` | 独立 Loom 的受管安装与依赖 |
 | `builds/<installationId>/` | 执行和续跑所用的受管构建产物及依赖 |
 | `looms/<encoded-owner>/store.sqlite`、`store-<generation>.sqlite` | 初始共享 Store 及迁移后的各代副本 |
 | `looms/<encoded-owner>/storage/<runId>.sqlite` | Run 作用域的键值存储 |
-| `looms/<encoded-owner>/runs/<runId>/temp/` | 收尾时移除的临时文件 |
+| `looms/<encoded-owner>/runs/<runId>/temp/` | `tempDir` |
 
-收尾时保留工作目录和持久化键值存储。系统格式 15 通过事务将格式 6–14 升级到当前版本，保留之前的修订和日志。续跑需要原先经过验证的构建产物，以及先前进程已停止的证据。格式 12 之前，进程列表为空也可能表示当时无法跟踪进程启动情况。
+暂停、等待回答、可恢复失败及等待处理的中断都会保留 `tempDir`。正常完成、取消、无法恢复的失败或显式 `abandon` 后会清理临时目录。需长期保留的文件应写入工作目录。
+
+系统库版本 16 在 `run_events` 中同时记录公开事实及内部恢复材料。`src/runs/projection.ts` 在更新状态的同一事务中推进位置、已提交值引用、轮次及聚合结果。`src/runs/rebuild.ts` 重放 History 时无需导入 Loom 或调用模型与工具。续跑资格由 `src/runs/contracts.ts` 统一判断。验证见 `test/loops.test.mjs`、`test/corrections.test.mjs` 和 `test/project.test.mjs`。
 
 ### 事务与重放 {#transactions-and-replay}
 
 - `src/data.ts` 管理连接和 Store 的生命周期。`src/persistence/` 负责数据库结构升级、事务和调度权登记。
 - `src/runs/records.ts` 将唯一的请求回执、初始 Run、创建记录和可能存在的目录共享警告一并提交。此后的每次修改都会一并提交对应的 History 事实、投影和状态修订。提交后才唤醒本地订阅方。
-- `src/runs/queries.ts` 读取当前投影。每个问题对应一条有索引的记录。状态更新携带发生变化的问题、文件或执行记录。`src/runs/rebuild.ts` 根据 History 和迁移基线重建 Run、EXE 和状态，整个过程无须调用 Loom 代码。
+- `src/runs/queries.ts` 读取当前投影。每个问题对应一条有索引的记录。状态更新携带发生变化的问题、文件或执行记录。`src/runs/rebuild.ts` 根据 History 重建 Run、EXE 和状态，整个过程无须调用 Loom 代码。
 - `src/runs/state/` 在同一事务中读取快照及其在 History 中的位置。`src/runs/history/query.ts` 在不同分页间保持最初的读取上界。要精确读取快照位置当时已有的事实，可将快照游标作为 `through` 传入第一次 `history` 请求。每个事件都有自己的续读游标，未改变状态修订号的事实也不例外。
 
 ### 验证 {#verification}
 
 通过 `test/kernel-upgrade.test.mjs` 验证跨进程交接和回退，`test/pause.test.mjs` 验证停止尝试，`test/workflow-ask.test.mjs` 验证持久化等待，`test/recorded-history.test.mjs` 验证历史读取，`test/store-migration.test.mjs` 验证安装与数据变更。
 
-`bun run --cwd packages/kernel test` 构建 Kernel 并运行包内测试。`test/storage.test.mjs` 用于验证索引查询、问题增量、有界分页与重放。`test/persistence.test.mjs`、`test/recovery.test.mjs` 和 `test/questions-migration.test.mjs` 分别用于验证回滚、宿主中断和升级。`test/protocol.test.mjs` 测试 HTTP 响应和事件解码。状态合并测试还会读取仓库根目录下的 `test/fixtures/run-state-merge.json`。
+`bun run --cwd packages/kernel test` 构建 Kernel 并运行包内测试。`test/storage.test.mjs` 用于验证索引查询、问题增量、有界分页与重放。`test/persistence.test.mjs` 和 `test/recovery.test.mjs` 验证数据库隔离和宿主中断。`test/protocol.test.mjs` 测试 HTTP 响应和事件解码。状态合并测试还会读取仓库根目录下的 `test/fixtures/run-state-merge.json`。
 
 `bun run verify` 检查工作区，并在 `test/e2e/npm/` 中使用预设的模型回复测试已安装的 npm 归档包。关于归档复用、支持的 Node 版本和单独进行的真实模型提供方检查，请参阅[开发与验证](/zh/docs/maintainers/development#test-scope)。

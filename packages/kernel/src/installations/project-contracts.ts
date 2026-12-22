@@ -23,6 +23,9 @@ export const projectFileSchema = z
     "Expected a build directory relative to the project root, e.g. file:../notes/dist",
   );
 export const projectConfigSchema = z.strictObject({
+  approvedFileOperations: z
+    .record(loomIdSchema, unsealedLoomSchema.shape.fileOperations.unwrap())
+    .optional(),
   models: modelSettingsSchema.optional(),
   providers: projectProvidersSchema.optional(),
   schemaVersion: z.literal("0.6"),

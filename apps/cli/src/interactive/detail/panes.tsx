@@ -10,6 +10,7 @@ import type { Navigation } from "../navigation.ts";
 import { busyMessage, common } from "../../i18n/common.ts";
 import { useRead } from "../read.ts";
 import { receiptLines } from "./run.ts";
+import { progressText } from "../../operations/progress.ts";
 
 export function Context({
   state,
@@ -49,12 +50,17 @@ export function Context({
         : undefined,
     state.resumeAbandonedAt &&
       `${t.resumeAbandoned}  ${date(state.resumeAbandonedAt)}`,
+    ...progressText(state),
     ...usage,
     `${t.created}  ${date(state.createdAt)}`,
     `${t.updated}  ${date(state.updatedAt)}`,
     `${t.files}  ${state.files.length}`,
     workflow &&
-      [t.step, workflow.previous, workflow.current ?? workflow.next]
+      [
+        t.step,
+        workflow.previous,
+        workflow.label ?? workflow.current ?? workflow.next,
+      ]
         .filter(Boolean)
         .join("  "),
     state.interruption?.reason,

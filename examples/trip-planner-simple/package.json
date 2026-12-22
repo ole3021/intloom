@@ -1,17 +1,16 @@
 {
   "name": "@intloom-example/trip-planner-simple",
-  "version": "0.6.0",
+  "version": "0.8.0",
   "description": "Get two short activity suggestions for one day at a destination.",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "intloom dev build",
-    "typecheck": "intloom dev check"
+    "build": "intloom dev build"
   },
   "dependencies": {
-    "@intloom/loom-sdk": "0.7.2"
+    "@intloom/loom-sdk": "0.8.0"
   },
   "devDependencies": {
-    "@intloom/cli": "0.7.2"
+    "@intloom/cli": "0.8.0"
   }
 }

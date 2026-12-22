@@ -36,4 +36,4 @@ intloom runs
 
 ## 开发自己的 Loom {#development}
 
-用 `intloom dev` [创建源码包](/zh/docs/cli/dev/init)、[检查](/zh/docs/cli/dev/check)和[构建](/zh/docs/cli/dev/build)，然后[运行本地构建](/zh/docs/cli/dev/run)。具体的开发方法见 [Loom 开发指南](/zh/docs/develop/setup)。
+用 `intloom dev` [创建源码包](/zh/docs/cli/dev/init)和[构建](/zh/docs/cli/dev/build)，然后[运行本地构建](/zh/docs/cli/dev/run)。具体的开发方法见 [Loom 开发指南](/zh/docs/develop/setup)。

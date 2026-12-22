@@ -41,7 +41,7 @@ const global = {
 };
 const saved = {
   reasoning: ref("beta"),
-  thinkingLow: ref("gamma"),
+  coding: ref("gamma"),
   workDir: "/tmp/notes",
 };
 const loom = {
@@ -138,7 +138,7 @@ test("provider management keeps matching connection and tab filters, reports dir
     ),
     preview,
   );
-  assert.match(preview, /thinkingLow · gamma/);
+  assert.ok(preview.includes(`${t.purposes.coding} · gamma`), preview);
   assert.ok(
     preview.includes(
       m.checked(

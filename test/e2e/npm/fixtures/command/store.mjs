@@ -16,13 +16,13 @@ export function verifyStoreUpgrade(t, installation) {
   const metadata = readJson(pkg);
   const build = (version) => {
     jsonFile(pkg, { ...metadata, version });
-    assert.ok(json(["build", dir, "--json"]).result.built);
+    assert.ok(json(["dev", "build", dir, "--json"]).result.built);
     const manifest = readJson(join(dist, "loom.json"));
-    assert.equal(manifest.artifact.formatVersion, 2);
+    assert.equal(manifest.artifact.formatVersion, 4);
     return manifest;
   };
   const entry = join(dir, "main.ts");
-  const declaration = `schemaVersion: "0.7"
+  const declaration = `loomProtocol: "0.8"
 name: Inventory
 entry: ./main.ts
 `;
@@ -45,7 +45,7 @@ entry: ./main.ts
         throw Error("Rejected by "+input.data);
       }})}).build();`,
   );
-  assert.equal(build("1.0.0").artifact.definition.steps[1].kind, "ask");
+  assert.equal(build("1.0.0").entries.main.definition.steps[1].kind, "ask");
   const variable = "INTLOOM_STOCK";
   const environment = { env: { [variable]: "private-stock-value" } };
   const { runId } = call(["run", dist, "--env", variable], 0, environment);

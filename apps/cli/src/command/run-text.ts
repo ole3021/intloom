@@ -15,6 +15,7 @@ import { common } from "../i18n/common.ts";
 import { effortText } from "./effort.ts";
 import { errorText } from "./errors.ts";
 import { messages as m } from "./messages.ts";
+import { progressText } from "../operations/progress.ts";
 import { type Common, cli } from "./options.ts";
 import { action, type Line, type Mark } from "./terminal.ts";
 
@@ -74,12 +75,14 @@ export function stateText(
     `${loom.name}@${loom.version}`,
   ];
   if (state.entryId) header.push(`${m.entryId} ${state.entryId}`);
-  const step = workflow?.current ?? (state.pause && workflow?.next);
+  const step =
+    workflow?.label ?? workflow?.current ?? (state.pause && workflow?.next);
   if (!flags.questions && step) header.push(`${m.step} ${step}`);
   if (questions.length && !interrupted)
     header.push(m.pendingQuestions({ count: questions.length }));
   const lines: Line[] = [header.join("  ")];
   if (!flags.questions) {
+    lines.push(...progressText(state));
     lines.push(`${loom.source}  ${loom.directory}`);
     if (loom.buildId) lines.push(`${m.buildId}  ${loom.buildId}`);
   }
@@ -91,6 +94,12 @@ export function stateText(
     );
   if (state.resumeAbandonedAt)
     lines.push(`${m.resumeAbandoned}  ${state.resumeAbandonedAt}`);
+  if (!flags.questions && state.agentExes) {
+    const { inputTokens, outputTokens, totalTokens } = state.usage;
+    lines.push(
+      `${m.knownTokens}  ${[inputTokens, outputTokens, totalTokens].map((tokens) => tokens?.known ?? m.effort.unreported).join(" / ")}`,
+    );
+  }
   const tokens = state.usage.reasoningTokens;
   if (!flags.questions && tokens)
     lines.push(
@@ -98,10 +107,7 @@ export function stateText(
     );
   if (flags.questions && !questions.length) lines.push(m.noQuestions);
   if (interrupted) lines.push(`${interruption.reason}  ${m.cannotAnswer}`);
-  else if (
-    state.phase === "paused" ||
-    (state.phase === "running" && workflow?.waitingFor && !questions.length)
-  ) {
+  else if (state.resumeReason === "pause" || state.resumeReason === "answer") {
     if (state.phase !== "paused") lines.push(m.resumeRequired);
     lines.push(action(m.next, cli(flags, "resume", runId)));
     return lines;
@@ -140,11 +146,8 @@ export function stateText(
     }
   }
   if (
-    state.entryKind === "workflow" &&
-    !state.resumeAbandonedAt &&
-    state.workflow?.next &&
-    (interrupted ||
-      (state.status.kind === "ended" && state.status.reason === "failed"))
+    state.resumeReason === "failure" ||
+    state.resumeReason === "interruption"
   ) {
     lines.push(action(m.next, cli(flags, "resume", runId)));
     if (resultReady)
@@ -330,11 +333,7 @@ export function historyMark(read: HistoryRead, failures: boolean): Mark {
     const { type, data } = read.entry;
     if (type === "finished" && data.execution.status === "cancelled")
       return "cancelled";
-    if (
-      (type === "question" || type === "authorization") &&
-      data.status === "cancelled"
-    )
-      return "cancelled";
+    if (type === "question" && data.status === "cancelled") return "cancelled";
     if (
       type === "step" &&
       data.action === "stopped" &&

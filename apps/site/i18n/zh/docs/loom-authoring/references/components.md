@@ -1,6 +1,6 @@
 # Code、Agent 和 Workflow {#code-agent-and-workflow}
 
-有关目前可用的 Code、Agent 和扁平 Workflow 执行方式，以及尚待实现的功能，请参阅[实现状态](/zh/docs/loom-authoring/references/status)。
+有关目前可用的 Code、Agent 和Workflow 执行方式，以及尚待实现的功能，请参阅[实现状态](/zh/docs/loom-authoring/references/status)。
 
 ## Code {#code}
 
@@ -63,7 +63,7 @@ interface KernelInfo {
 interface LoomInfo {
   readonly name: string;
   readonly version: string;
-  readonly schemaVersion: string;
+  readonly loomProtocol: string;
 }
 
 // On CodeContext:
@@ -83,7 +83,7 @@ RUN 中的 Code 上下文提供只读的 ISO 时间戳 `startedAt`。它表示�
 
 `context.entryId` 标识调用方选中的操作。单入口声明使用 `main`。Workflow 步骤、Agent 指令、工具调用和续跑期间，入口 ID 保持不变。
 
-如需临时文件，请通过 `context.fs` 在 `context.tempDir` 下操作。Kernel 为本次 Run 分配该目录，并在 Run 结束时清理。
+暂停、等待回答、可恢复失败及等待处理的中断都会保留 `tempDir`。正常完成、取消、无法恢复的失败或显式 `abandon` 后会清理临时目录。需长期保留的文件应写入工作目录。
 
 用 `await context.fs.write({ path, content, overwrite?, deliver? })` 写入 UTF-8 文件。相对路径以 `workDir` 为基准。自动创建父目录，成功时返回 `void`。两个开关均默认 `false`。目标已存在且未指定 `overwrite: true` 时抛出 `LoomError`，且 `details.code === "EEXIST"`。冲突策略由 Loom 决定。设置 `deliver: true` 后，Kernel 记录 `workDir` 下非临时位置的每次成功交付，结果按路径列出最近一次交付。业务说明写入 `outcome()`。
 
@@ -163,15 +163,17 @@ Kernel 定义 `LoomError extends Error` 及其可序列化数据契约。作者�
 
 ## Agent {#agent}
 
-Agent 定义描述行为、工具、技能和可选的 `resultSchema`。省略 `resultSchema` 时返回文本。用 `modelPurpose` 声明用途。一般任务用 `default`，分析和规划用 `reasoning`，软件开发用 `coding`。省略时使用 `default`。宿主为每个用途独立选择模型和可选的推理强度。例如，声明 `modelPurpose: "coding"` 的 Agent 需要配置编程模型，可以使用该模型支持的任意强度。旧的 `thinking: "low" | "medium" | "high"` 仍受支持，不能和 `modelPurpose` 同时声明。Agent 定义不接受 `model` 字段。兼容性警告不会改变模型选择。
+Agent 声明指令、可选工具、技能和 `resultSchema`。省略结果 Schema 时返回文本。通过 `modelPurpose` 选择 `default`（默认）、`reasoning` 或 `coding`，具体模型由用户配置。
+
+声明 `resultSchema` 后，JSON 无法解析或普通结果校验不通过时，默认额外修正一次。`resultRetries` 设为 `0` 或 `false` 可禁用，也可设为 `1` 到 `5`。修正请求在同一个 EXE 内使用上一份回复和校验问题，禁用工具和提问。业务不通过、Schema 回调抛错和额外的 Step 校验失败都不会触发修正。
 
 调用 Agent 时可以传入提示词字符串或 `{ prompt, instructions? }`。字符串等价于 `{ prompt }`。调用时提供的指令仅覆盖这一次调用，并跳过定义中的回调。否则由定义提供文本或同步、异步的 `instructions(context)` 函数。函数会收到最终的 `context.prompt` 和执行信息。无论作为入口还是 Step，Kernel 都按普通函数调用它，不会将 Agent 绑定为 `this`。请用闭包捕获该定义特有的规则，并将任务材料与可信的行为指令和工具配置分开。
 
 对于 Agent 入口，[入口适配器](/zh/docs/loom-authoring/references/package#public-input) `fromEntryInput` 将已解析的 Loom 公开输入转换为上述调用格式。自定义输入本身可以是字符串或调用对象，否则需要适配器。既没有自定义 schema 也没有适配器时，根 Agent 使用 `LoomInput.prompt`。准备好的提示词不能为空白。默认 `LoomInput` 中不能包含文件或文件夹，也不接受附带的 `inputResources`。Kernel 不会擅自将任意数据转换为字符串或将附件发送给模型。
 
-无论 Agent 用作入口还是扁平 Workflow 的 Step，一次 Agent 调用对应一个 EXE。多轮模型交互和工具调用都属于这次 Agent 执行，不会生成独立的 Workflow Step 或子 EXE。
+无论 Agent 用作入口还是Workflow 的 Step，一次 Agent 调用对应一个 EXE。多轮模型交互和工具调用都属于这次 Agent 执行，不会生成独立的 Workflow Step 或子 EXE。
 
-`Agent.resultSchema` 定义原始结果。它的输入结构必须能用 JSON Schema 表达。Kernel 会将转换得到的 JSON Schema 写入模型指令，指导模型生成结果，不会采用供应商原生的结构化输出约束。声明 schema 后，模型的最终回复必须是单个 JSON 值，不能带 Markdown 代码围栏或其他说明文字。受管进程会解码该值，并应用一次作者的 Zod schema。细化校验和转换可以是异步的。前面的工具调用轮次和模型协议明确标为进度的文本不属于最终回复。无法转换为 JSON Schema、JSON 格式错误或结果无效时，执行会失败，不会退回文本、修复回复、重试或改问其他模型。Step 可以通过另一个输出 schema 进一步约束已校验的值。复用同一个 schema 时不会重复运行。
+`Agent.resultSchema` 的输入结构必须能用 JSON Schema 表达。Kernel 会将它写入模型指令。每次最终回复必须是单个 JSON 值，不能带 Markdown 代码围栏或其他说明文字。受管进程解码后，对每份候选值应用一次原始 Zod schema。细化校验和转换可以是异步的。前面的工具调用轮次和进度文本不属于最终回复。Step 可以用另一个输出 schema 进一步约束已校验的值。复用同一个 schema 时不会重复解析。
 
 可以用 schema 描述告诉模型何时包含可选字段或选择哪个结果分支。描述只指导生成，不会添加校验规则。所有被接受的结果都必须满足的要求，应写入 schema 本身。
 
@@ -206,13 +208,13 @@ export default workflow(z.string())
   .build();
 ```
 
-首次复核建议中档，复检建议高档。两处都是静态声明。Code、Code Step 和 Agent 输入对象不接受 `modelOptions`。供应商、账号、具体模型和供应商专有档位由用户选择。旧的 `thinking` 声明仅选择模型绑定，不会生成强度建议。
+Code、Code 步骤和 Agent 输入对象均不接受 `modelOptions`。由用户选择服务连接、账号和模型。
 
 用户可以在设置中覆盖建议，也可以只调整本次 Run 或某个 Step。自动模式下，Kernel 优先采用 Step 建议，省略时采用 Agent 建议。若模型不支持该档位或支持情况未知，Kernel 会省略强度参数并提示原因。必要的检查应写在 Workflow 和结果 schema 中，让它们在每种强度下都生效。
 
 ### Agent 提问 {#agent-questions}
 
-声明格式为 `0.7` 时，用 `ask: true` 允许模型调用 `askUser`。该 Agent 会保留这个工具名。请选择支持工具的模型，并说明在什么条件下提问：
+声明格式为 `0.8` 时，用 `ask: true` 允许模型调用 `askUser`。该 Agent 会保留这个工具名。请选择支持工具的模型，并说明在什么条件下提问：
 
 ```ts
 import { agent } from "@intloom/loom-sdk";
@@ -247,14 +249,12 @@ export default workflow()
   .build();
 ```
 
-自定义公开输入时使用 `workflow(schema)`。每个扁平步骤选择一个动作：`exec` 或 `ask`。其他目标仍在规划中。
+用 `.step(name, component, options?)` 直接传递上一步的业务值。`label` 和 Agent 的 `modelOptions` 不会改变连接方式。需要完整结果、转换或路由时用 `.step(name, { exec, ... })`。技术名在同一入口内唯一，标签可重复。允许 `OCR`、`PDF` 等名称，方括号保留给控制目标。
 
 | 目标 | 含义 | 执行边界 |
 | --- | --- | --- |
 | `exec` | 同一个包中的 Code 或 Agent 定义 | Code 或 Agent 的 EXE |
 | `ask` | Workflow 必须取得的决定 | 步骤尝试和持久化的问题，无 EXE |
-| `workflow`（规划中） | 同一个包中的 Workflow 定义 | 沿用同一个 RUN，不创建 Workflow EXE |
-| `loom`（规划中） | 已声明的 npm 依赖提供的公开 Loom 入口 | 子 RUN |
 
 `exec` 步骤中的数据按以下顺序流转。
 
@@ -269,15 +269,15 @@ first Workflow input / previous actual Step result
 → next position
 ```
 
-第一个 Step 收到包适配器的结果。如果没有选择适配器，则收到解析后的公开输入。由于 YAML 引用不提供 TypeScript 上下文类型，第一次调用 `input.transform` 时值的类型为 `unknown`。`step.input` 始终具有解析后的公开输入类型。后续 Step 收到上一个**实际执行过的** Step 的完整结果，其中不只有 `data`，也不会采用被跳过的声明所对应的值。转换函数负责适配数据，业务 I/O 应放在 Code 或 Agent 中。
+首步收到适配器的结果或解析后的公开输入。由于 YAML 不提供 TypeScript 上下文类型，首步 `input.transform` 的首个参数为 `unknown`。`step.input` 始终保留解析后的公开输入。I/O 放在 Code 中，由 Workflow 编排 Agent 调用。
 
-直接连接两个 Step 时，目标必须接受所有可能到达它的前序结果。例如，如果 Code 返回数字，下一步应接受 `{ data: number }`。如果只想传递数字，请添加 `input: { transform: result => result.data }`。多个分支汇合时，转换函数收到的是所有可能传入结果的联合类型。也可以用 Step 的 schema 校验动态输入。解析后的值必须适合目标，输出 schema 也必须接受目标的返回值。Compiler 会根据选定的入口和适配器检查第一处连接。JavaScript 和动态计算出的路由仍需在运行时校验。
+如果 Code 返回数字，后续简洁步骤直接收到数字，完整步骤收到 `{ data: number }`。多个分支汇合时，转换函数收到的是所有可能传入结果的联合类型。也可以用 Step 的 schema 校验动态输入。解析后的值必须适合目标，输出 schema 也必须接受目标的返回值。Compiler 会根据选定的入口和适配器检查第一处连接。Kernel 在执行时校验实际数据和路由。
 
 可选回调 `input.transform(value, step)` 和 `output.transform(value, step)` 会收到只读视图，其中包括 `step.name`、`step.previous?.name`、`step.input` 和 `step.steps`。未执行的位置没有结果。回调可以是异步的，只负责适配数据，不会获得 Kernel 工具。各边界的可选 schema 与对应的转换函数一起声明。
 
 ### Workflow 提问步骤 {#workflow-questions}
 
-如果 Workflow 必须等到用户决定后再继续，且服务重启后仍要保留等待状态，请使用独立提问步骤。下面的 `0.7` 示例先询问姓名，再用校验后的姓名生成确认问题：
+如果 Workflow 必须等到用户决定后再继续，且服务重启后仍要保留等待状态，请使用独立提问步骤。下面的 `0.8` 示例先询问姓名，再用校验后的姓名生成确认问题：
 
 ```ts
 import { workflow } from "@intloom/loom-sdk";
@@ -316,11 +316,34 @@ Step 结果可包含可选的 `next`，`data` 和 `error` 至多包含一个。�
 
 - 省略 `next` 或设置 `next: undefined` 时，按声明顺序继续执行。`data` 和 `error` 等业务字段一旦提供，必须包含 JSON 值。执行到最后一个位置时，Workflow 自然结束。
 - 常规的 `next` 标识符用于选择 Step 静态前向映射中的一项。例如，在 Step 上声明 `next: { deliver: "save" }`，并从输出转换函数返回 `{ next: "deliver", data: value }`。
-- `_completed_` 可直接结束当前 Workflow，也可以作为映射目标。
+- `[END_WORKFLOW]` 可直接结束当前 Workflow，也可以作为映射目标。
 - 未知标识符会引发错误。不支持向后跳转或 `next: null`。
 - 作者指定的 Step 名不能以 `_` 开头或结尾。
-- 初版契约不包含 `when`、`until`、`repeat`、`max`、`nextInput` 和 `returns`。
 
 Workflow 完成时，会记录最终 Step 的 `{ data }`、`{ error }` 或无返回值这一事实。Kernel 通过 `RunOutcome.value` 直接向客户端提供选中的业务值。显式的 `data: null` 仍是业务值。按照目前的规划，嵌套 Workflow 完成后将返回父级 Step，整个 RUN 仍可继续执行。
 
 返回的 `error` 分支可以作为业务数据参与路由。抛出异常或取消属于不同的执行结果，不要将技术故障解释为业务拒绝。
+
+### 顺序循环 {#sequential-loops}
+
+```ts
+import { code, workflow } from "@intloom/loom-sdk";
+import { z } from "@intloom/loom-sdk/zod";
+
+const length = code({ fn: (s: string) => s.length });
+export default workflow(z.array(z.string()))
+  .forEach("rows", flow => flow.step("measure", length), {
+    label: "Rows",
+    initial: 0,
+    reduce: (sum, n) => sum + n,
+  })
+  .build();
+```
+
+一个 Workflow 最多包含一个顺序循环组，组内可用 Code、Agent 和 `ask` 步骤。首步接收本轮元素或状态，`step.loop.input` 在本轮内保留该原始值，`step.input` 始终是公开输入。`step.loop.index` 从 0 开始。组内 `step.steps` 能读取先前的外层结果和本轮已提交结果，组外按循环名读取整体结果。不支持嵌套或串联循环、并行步骤、回跳、跨组跳转、子 Workflow 和跨 Loom 调用。
+
+`forEach` 提供 `step.loop.total`，默认按顺序收集每轮末步的业务值。`void` 跳过，`null` 保留，末步的业务 `error` 会带着该错误结束 Workflow。可选的 `map` 在收集或 `reduce` 前执行。`initial` 和 `reduce` 必须一起提供。空输入返回 `[]` 或 `initial`。`[CONTINUE]` 跳过本轮剩余步骤，`[BREAK]` 退出循环，两者都可携带业务值参与收集或聚合。`[END_WORKFLOW]` 用当前结果结束整个 Workflow。
+
+`repeat` 把每轮末尾的状态传给下一轮，首轮输入与轮末状态类型须兼容。先判断 `until(state)`，再检查总轮数上限 `max`（可读 `step.loop.max`）。`[CONTINUE]` 消耗一轮并判断 `until`，`[BREAK]` 携带状态直接退出。达到上限时可用 `onLimit` 指定后续步骤接收最后状态；省略时任务终止失败。续跑保留轮数。`map`、`reduce` 和 `until` 应是同步纯函数。
+
+续跑沿用原 Run ID、入口、固定构建、工作目录和已提交的输入。成功的 EXE 已落盘时从输出转换继续；Step 已提交时从下一个位置继续。`map`、`reduce` 或 `until` 失败时只重做本轮末尾计算。结果落盘前已经发生的副作用仍可能重复，请使用幂等写入或业务键。

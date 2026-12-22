@@ -1,6 +1,6 @@
 {
   "name": "@intloom/meeting-notes",
-  "version": "2.0.1",
+  "version": "3.0.0",
   "description": "Turn meeting text into reviewed Markdown minutes and a short summary.",
   "private": false,
   "license": "Apache-2.0",
@@ -15,13 +15,12 @@
   "type": "module",
   "scripts": {
     "build": "intloom dev build",
-    "typecheck": "intloom dev check",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@intloom/loom-sdk": "0.6.0"
+    "@intloom/loom-sdk": "0.8.0"
   },
   "devDependencies": {
-    "@intloom/cli": "0.7.2"
+    "@intloom/cli": "0.8.0"
   }
 }

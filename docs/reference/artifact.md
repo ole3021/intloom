@@ -17,19 +17,19 @@ The package exposes exactly two npm paths: the root `.` and `./loom.json`. With 
 
 ## Compiled References {#references}
 
-With `schemaVersion: "0.7"`, `migrations` maps package versions to compiled module and export references. Workflow questions and opt-in Agent questions appear in the definition. Compiler checks the modules without running a migration.
+With `loomProtocol: "0.8"`, `migrations` maps package versions to compiled module and export references. Workflow questions and opt-in Agent questions appear in the definition. Compiler checks the modules without running a migration.
 
-`package.name` and `package.version` identify the npm package. `name` is the display name. `entry` gives `module`, `export`, and `kind` (`code`, `agent`, or `workflow`). `inputSchema` and `fromEntryInput` refer to exports when present. A bare Workflow schema can select the `inputSchema` property.
+`package.name` and `package.version` identify the package. Each `entries[ID].entry` selects a module, export and kind (`code`, `agent` or `workflow`).
 
 `skills` records paths and metadata. Optional `tools.entry` and `tools.steps` supply parameter projections. The manifest carries no live model connection, credentials, Run records, or dynamically saved file paths.
 
 ## Artifact Fields {#inventory}
 
-Formats `1` and `2` keep `definition` under `artifact`. Format `3` keeps each `definition` under `entries[ID]` alongside that operation's `entry`, `output`, optional adapters, input schema and tools. The package has one inventory and one build ID.
+Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact format `4`. A single `entry` becomes `entries.main`. For each operation, `entries[ID]` contains the entry reference, `definition`, `output`, optional adapters and tools. The static definition includes labels, routes, the optional loop descriptor and required model purposes. Executable callbacks stay in the modules.
 
 | Field | Contract |
 | --- | --- |
-| `formatVersion` | Number `1` for `schemaVersion: "0.6"`, `2` or `3` for `schemaVersion: "0.7"` |
+| `formatVersion` | `4` |
 | `files` | Sorted, unique `{ path, sha256 }` entries, including `package.json` and excluding `loom.json` |
 | `buildId` | SHA-256 of the normalized manifest including the inventory, excluding the ID itself |
 | `definition.input` | `kind` of `default` or `custom`, optional `schema` hint and `display` information |

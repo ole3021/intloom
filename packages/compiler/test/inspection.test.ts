@@ -31,7 +31,7 @@ test("ordinary exports and unselected Agents do not select definitions or Skills
   assert.deepEqual(await readdir(join(root, "dist/skills")), ["research"]);
   await writeFile(
     join(root, "loom.yaml"),
-    'schemaVersion: "0.6"\nname: Agent\nentry: ./src/assistant.ts#researcher\nagent: ./src/assistant.ts#draft\n',
+    'loomProtocol: "0.8"\nname: Agent\nentry: ./src/assistant.ts#researcher\nagent: ./src/assistant.ts#draft\n',
   );
   const selected = await check(root);
   assert.ok(!selected.passed);

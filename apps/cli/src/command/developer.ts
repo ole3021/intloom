@@ -67,7 +67,7 @@ export function init() {
                 `${m.installNeeded}  @intloom/loom-sdk@${dependency}`,
               ];
               lines.push(
-                action(m.afterInstall, cli(flags, "dev", "check", dir)),
+                action(m.afterInstall, cli(flags, "dev", "build", dir)),
               );
               return lines;
             },
@@ -80,11 +80,11 @@ export function init() {
   });
 }
 
-export function compile(command: "check" | "build", dev = false) {
-  const receipt = dev ? `dev ${command}` : command;
+export function compile() {
+  const receipt = "dev build";
   return buildCommand({
     docs: {
-      brief: command === "check" ? m.check : m.build,
+      brief: m.build,
     },
     parameters: {
       flags: { json },
@@ -107,9 +107,8 @@ export function compile(command: "check" | "build", dev = false) {
         { ...flags, projectDir },
         async () => {
           const compiler = await import("@intloom/compiler");
-          const result = await compiler[command](projectDir);
+          const result = await compiler.build(projectDir);
           const previousBuild =
-            command === "build" &&
             "issues" in result &&
             existsSync(join(projectDir, "dist", "loom.json"));
           return report(
@@ -119,11 +118,9 @@ export function compile(command: "check" | "build", dev = false) {
             () => {
               const dir = displayPath(projectDir);
               if ("issues" in result) {
-                const action =
-                  command === "check" ? m.checkLabel : m.buildLabel;
                 const lines = [
                   m.compilerFailed({
-                    action,
+                    action: m.buildLabel,
                     count: result.issues.length,
                     dir,
                   }),
@@ -149,29 +146,22 @@ export function compile(command: "check" | "build", dev = false) {
                   ? [`   ${m.hint}  ${issue.suggestion}`]
                   : []),
               ]);
-              if ("built" in result) {
-                const output = displayPath(result.outputDir);
-                const next =
-                  result.loomJson.usage === "project"
-                    ? cli(
-                        flags,
-                        "project",
-                        "add",
-                        output,
-                        "--project",
-                        "PROJECT_DIR",
-                      )
-                    : cli(flags, "run", output);
-                return [
-                  `${m.built}  ${output}  ${result.loomJson.artifact.buildId}`,
-                  ...warnings,
-                  action(m.next, next),
-                ];
-              }
+              const output = displayPath(result.outputDir);
+              const next =
+                result.loomJson.usage === "project"
+                  ? cli(
+                      flags,
+                      "project",
+                      "add",
+                      output,
+                      "--project",
+                      "PROJECT_DIR",
+                    )
+                  : cli(flags, "run", output);
               return [
-                `${m.checked}  ${dir}  ${m.distUnchanged}`,
+                `${m.built}  ${output}  ${result.loomJson.artifact.buildId}`,
                 ...warnings,
-                action(m.next, cli(flags, "dev", "build", dir)),
+                action(m.next, next),
               ];
             },
             "issues" in result ? 1 : 0,

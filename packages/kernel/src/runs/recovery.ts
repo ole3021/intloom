@@ -13,7 +13,7 @@ import type { RunResult } from "./result.ts";
 import type { createAdmissions, Scheduling } from "./admission.ts";
 import {
   environmentSchema,
-  waitingQuestion,
+  resumeReason,
   RunInterruptedError,
   type RunRecord,
 } from "./contracts.ts";
@@ -48,7 +48,7 @@ export function createRecovery({
   const resuming = new Set<string>();
   const awaitingRecovery = new Set(
     interrupted.filter(
-      (id) => port !== undefined || runs.require(id).phase === "pausing",
+      (id) => port !== undefined || runs.progress(id).phase === "pausing",
     ),
   );
   let recoveryTimer: NodeJS.Timeout | undefined;
@@ -125,20 +125,18 @@ export function createRecovery({
           if (port !== undefined && finalizing.has(runId))
             await finalizing.get(runId);
           const run = runs.require(runId);
-          const paused = run.phase === "paused";
-          const waiting =
-            run.phase === "running" && waitingQuestion(run)?.answer;
+          const reason = resumeReason(run);
+          const paused = reason === "pause";
+          const waiting = reason === "answer";
+          const settle =
+            run.phase !== "finished" &&
+            run.interruption &&
+            run.workflow?.next === null;
           if (
-            run.entryKind !== "workflow" ||
-            run.resumeAbandonedAt ||
-            (!paused && !run.workflow) ||
+            (!reason && !settle) ||
             active.has(runId) ||
             finalizing.has(runId) ||
-            (run.interruption && runs.cancellationReason(run) !== undefined) ||
-            (run.phase === "finished"
-              ? run.result?.execution.status !== "failed" ||
-                run.workflow?.next === null
-              : !paused && !waiting && !run.interruption)
+            (run.interruption && runs.cancellationReason(run) !== undefined)
           )
             throw new LoomError(
               "validation",
@@ -224,7 +222,7 @@ export function createRecovery({
           if (run.phase !== "finished" && !paused && !waiting) {
             if (
               finalizing.has(runId) ||
-              runs.require(runId).phase !== run.phase
+              runs.progress(runId).phase !== run.phase
             )
               throw new LoomError(
                 "validation",
@@ -234,7 +232,7 @@ export function createRecovery({
             ensureOpen();
             generations.check(run.loom, bound);
           }
-          if ((waiting || paused) && runs.require(runId).phase !== run.phase)
+          if ((waiting || paused) && runs.progress(runId).phase !== run.phase)
             throw new LoomError(
               "validation",
               "Workflow changed during continuation",

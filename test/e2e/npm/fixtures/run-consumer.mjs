@@ -18,11 +18,11 @@ import projectManifest from "@intloom-fixture/project-loom/loom.json" with {
 };
 
 const root = await realpath(process.cwd());
-assert.equal(notesManifest.artifact.formatVersion, 3);
+assert.equal(notesManifest.artifact.formatVersion, 4);
 assert.deepEqual(Object.keys(notes), ["approve", "query", "read", "save"]);
 assert.equal(notes.save.inputSchema.parse({ note: " test " }).note, "test");
 assert.equal(notes.query.kind, "agent");
-assert.equal(projectEntry.kind, projectManifest.entry.kind);
+assert.equal(projectEntry.kind, projectManifest.entries.main.entry.kind);
 await assert.rejects(import("@intloom-fixture/project-loom/src/adapt.js"), {
   code: "ERR_PACKAGE_PATH_NOT_EXPORTED",
 });
@@ -264,7 +264,6 @@ try {
     {
       path: join(workDir, `${date}-Archive review.md`),
       change: "created",
-      description: "Complete meeting minutes",
     },
   ]);
   assert.match(

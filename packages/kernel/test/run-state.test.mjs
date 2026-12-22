@@ -1,4 +1,3 @@
-import { downgradeToV13 } from "./fixtures/legacy-data.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -11,7 +10,6 @@ import { decodeEvent, decodeResult } from "../dist/protocol/decode.js";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
 import { openDataResources } from "../dist/data.js";
-import { rebuildRun } from "../dist/runs/rebuild.js";
 
 test("merge matches the shared client examples without mutating the snapshot or delta", async () => {
   const file = new URL(
@@ -47,7 +45,7 @@ test("a snapshot follows the same Workflow across failure, continuation, disconn
   const replies = ["not JSON", '"done"'];
   const { kernel, dataDir, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow", steps:[{name:"draft", input:{transform:()=>"draft"}, exec:{kind:"agent", instructions:"draft", resultSchema:z.string()}}]};`,
+    source: `export default {kind:"workflow", steps:[{name:"draft", input:{transform:()=>"draft"}, exec:{kind:"agent", instructions:"draft", resultRetries:0,resultSchema:z.string()}}]};`,
     agent: async () => ({
       text: replies.shift(),
       facts: {
@@ -162,7 +160,7 @@ test("replay after another RUN and a continuation counts only the reported usage
   ];
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[{name:"draft",input:{transform:()=>"draft"},exec:{kind:"agent",instructions:"draft",resultSchema:z.string()}}]};`,
+    source: `export default {kind:"workflow",steps:[{name:"draft",input:{transform:()=>"draft"},exec:{kind:"agent",instructions:"draft",resultRetries:false,resultSchema:z.string()}}]};`,
     agent: async () => responses.shift(),
   });
   const { runId } = await start();
@@ -208,8 +206,8 @@ test("replay after another RUN and a continuation counts only the reported usage
   }
 });
 
-test("old accepted questions agree across the Run, lookup, snapshot, replay and History rebuild", async (t) => {
-  const { kernel, dataDir, start } = await runtimeFixture(t, {
+test("accepted answers clear rejected drafts across lookup, snapshot, replay and History rebuild", async (t) => {
+  const { kernel, start } = await runtimeFixture(t, {
     source: `export default {kind:"code",async fn(_,ctx) {
       return (await ctx.user.ask({mode:"text",question:"Name?",schema:{type:"string",minLength:2}})).value;
     }};`,
@@ -228,36 +226,9 @@ test("old accepted questions agree across the Run, lookup, snapshot, replay and 
   const expected = await kernel.getRunState(runId);
   const [accepted] = expected.state.recordedQuestions;
   assert.deepEqual(accepted.question, { mode: "text", question: "Name?" });
-  // Older records included the answer schema in the displayed question.
-  accepted.question.schema = { type: "string", minLength: 2 };
-  const legacy = JSON.stringify({
-    ...accepted,
-    draft: invalid.draft,
-    issues: invalid.issues,
-  });
-  const db = new DatabaseSync(join(dataDir, "system.sqlite"));
-  try {
-    db.prepare("UPDATE run_questions SET record=? WHERE run_id=?").run(
-      legacy,
-      runId,
-    );
-    assert.equal(
-      db
-        .prepare(`UPDATE run_events SET record=json_set(record,'$.data',json(?))
-        WHERE run_id=? AND json_extract(record,'$.type')='question'
-        AND json_extract(record,'$.data.status')='answered'`)
-        .run(legacy, runId).changes,
-      1,
-    );
-    assert.ok(
-      db
-        .prepare(`UPDATE run_state_updates SET change=json_set(json_remove(change,'$.question'),'$.set.recordedQuestions',json_array(json(?)),'$.set.questions',json('[]'))
-      WHERE run_id=? AND json_extract(change,'$.question.status')='answered'`)
-        .run(legacy, runId).changes > 0,
-    );
-  } finally {
-    db.close();
-  }
+  assert.ok(invalid.issues.length > 0);
+  assert.equal(accepted.draft, undefined);
+  assert.deepEqual(accepted.issues, []);
   assert.deepEqual((await kernel.getRun(runId)).questions, [accepted]);
   assert.deepEqual(kernel.findQuestion(questionId).question, accepted);
   assert.deepEqual(await kernel.getRunState(runId), expected);
@@ -272,7 +243,7 @@ test("old accepted questions agree across the Run, lookup, snapshot, replay and 
   assert.deepEqual(snapshot, expected);
 });
 
-test("file deliveries replay from format 12 cursors with full lists or individual receipts", {
+test("file deliveries replay incrementally across a restart", {
   timeout: 20_000,
 }, async (t) => {
   const { kernel, start, workspace, dataDir } = await runtimeFixture(t, {
@@ -281,16 +252,16 @@ test("file deliveries replay from format 12 cursors with full lists or individua
     source: `export default {kind:"workflow", steps:[
       {name:"deliver", exec:{kind:"code", async fn(_, ctx) {
         await ctx.user.ask({mode:"confirm", question:"Start delivery?"});
-        await ctx.fs.save({path:"a", content:"a", description:"original"});
-        await ctx.fs.save({path:"b", content:"b"});
+        await ctx.fs.write({deliver:true,path:"a", content:"a"});
+        await ctx.fs.write({deliver:true,path:"b", content:"b"});
       }}},
       {name:"revise", exec:{kind:"code", async fn(_, ctx) {
         if (!await ctx.storage.get("attempted")) {
           await ctx.storage.set("attempted", true);
           throw Error("Retry this step after upgrade");
         }
-        await ctx.fs.save({path:"a", content:"new a", overwrite:true});
-        await ctx.fs.save({path:"c", content:"c"});
+        await ctx.fs.write({deliver:true,path:"a", content:"new a", overwrite:true});
+        await ctx.fs.write({deliver:true,path:"c", content:"c"});
       }}}
     ]};`,
   });
@@ -305,7 +276,6 @@ test("file deliveries replay from format 12 cursors with full lists or individua
   const a = {
     path: join(workspace, "a"),
     change: "created",
-    description: "original",
   };
   const b = { path: join(workspace, "b"), change: "created" };
   const revised = { path: a.path, change: "overwritten" };
@@ -316,17 +286,6 @@ test("file deliveries replay from format 12 cursors with full lists or individua
 
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
   t.after(() => db.close());
-  const legacy = db.prepare(`UPDATE run_state_updates
-    SET change=json_set(json_remove(change,'$.file'),'$.set.files',json(?))
-    WHERE run_id=? AND json_extract(change,'$.file.path')=?`);
-  for (const files of lists.slice(0, 2))
-    assert.equal(
-      legacy.run(JSON.stringify(files), runId, files.at(-1).path).changes,
-      1,
-    );
-  downgradeToV13(db);
-  db.exec("PRAGMA user_version=12");
-
   const host = await acquireKernel({ dataDir });
   try {
     await host.call("resume", { runId });
@@ -341,7 +300,7 @@ test("file deliveries replay from format 12 cursors with full lists or individua
       (await host.call("result", { runId })).outcome.files,
       lists[3],
     );
-    assert.equal(db.prepare("PRAGMA user_version").get().user_version, 15);
+    assert.equal(db.prepare("PRAGMA user_version").get().user_version, 16);
     const compact = db
       .prepare(`SELECT change FROM run_state_updates
       WHERE run_id=? AND json_type(change,'$.file') IS NOT NULL ORDER BY revision`)
@@ -352,29 +311,23 @@ test("file deliveries replay from format 12 cursors with full lists or individua
         assert.equal(Object.hasOwn(delta.set, "files"), false);
         return delta.file;
       }),
-      [revised, c],
+      [a, b, revised, c],
     );
 
-    for (const fileDeltas of [true, false]) {
-      let snapshot = fileDeltas ? initial : failed;
+    for (const start of [initial, failed]) {
+      let snapshot = start;
       let count = snapshot.state.files.length;
       for await (const { entry, updateState } of host.subscribeRunState(runId, {
         cursor: snapshot.cursor,
         signal,
-        ...(fileDeltas && { fileDeltas }),
       })) {
         if (!updateState) continue;
         snapshot = mergeRunStateUpdate(snapshot, updateState);
         if (entry.type === "storage") {
           const files = lists[count++];
           assert.deepEqual(snapshot.state.files, files);
-          if (fileDeltas && count > 2) {
-            assert.deepEqual(updateState.change.file, files.at(-1));
-            assert.equal(updateState.change.set.files, undefined);
-          } else {
-            assert.deepEqual(updateState.change.set.files, files);
-            assert.equal(updateState.change.file, undefined);
-          }
+          assert.deepEqual(updateState.change.file, files.at(-1));
+          assert.equal(updateState.change.set.files, undefined);
         }
         if (snapshot.revision === final.revision) break;
       }
@@ -384,52 +337,6 @@ test("file deliveries replay from format 12 cursors with full lists or individua
   } finally {
     await host.call("stop", { force: true });
   }
-});
-
-test("v6 terminal Runs have a recoverable baseline and reject new executions", async (t) => {
-  const { kernel, start, dataDir } = await runtimeFixture(t);
-  const { runId } = await start();
-  await kernel.waitRun(runId);
-  await kernel.stop();
-  const db = new DatabaseSync(join(dataDir, "system.sqlite"));
-  t.after(() => db.close());
-  downgradeToV13(db);
-  db.exec(
-    "ALTER TABLE runs DROP COLUMN process_tracking; DROP TABLE settings; DROP TABLE run_state_updates; DROP TABLE run_journal_baselines; ALTER TABLE run_events DROP COLUMN material; PRAGMA user_version = 6",
-  );
-  // Earlier data handles could attach an unfinished EXE to a finished Run.
-  db.prepare(
-    "UPDATE executions SET record=json_remove(record,'$.completion'),status='recorded' WHERE run_id=?",
-  ).run(runId);
-  const { data: reader, runs } = await openDataResources({ dataDir });
-  t.after(() => reader.close());
-  const initial = await reader.getRunState(runId);
-  assert.equal(initial.revision, 0);
-  assert.equal(initial.state.resultReady, true);
-  assert.deepEqual(initial.state.status, {
-    kind: "ended",
-    reason: "completed",
-  });
-  assert.deepEqual(
-    (await reader.getRunOutcome(runId)).outcome.status,
-    initial.state.status,
-  );
-  assert.equal("value" in (await reader.getRunOutcome(runId)).outcome, false);
-  const terminal = await reader.getRunResult(runId);
-  assert.equal(terminal.status, "ready");
-  assert.equal(terminal.result.execution.status, "succeeded");
-  assert.equal(terminal.result.value, undefined);
-  const history = await reader.listHistory(runId);
-  const [{ exeId: legacyId }] = initial.state.exes;
-  assert.throws(
-    () =>
-      runs.completeExe(runId, legacyId, { result: { status: "succeeded" } }),
-    /finished/,
-  );
-  assert.throws(() => runs.createExe(runId, { kind: "agent" }), /finished/);
-  assert.deepEqual(await reader.listHistory(runId), history);
-  assert.deepEqual(await reader.getRunState(runId), initial);
-  assert.deepEqual(rebuildRun(db, runId).state, initial.state);
 });
 
 test("active RUN EXE writes commit History, record and incremental state together", async (t) => {

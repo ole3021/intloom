@@ -355,7 +355,7 @@ export function npmAcquisition({
           ...identity,
           ...location,
           installationId,
-          schemaVersion: bound.manifest.schemaVersion,
+          loomProtocol: bound.manifest.loomProtocol,
         },
         managed,
         makeDefault,

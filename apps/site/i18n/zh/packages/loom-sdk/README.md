@@ -27,7 +27,7 @@ export default code({
 在 `loom.yaml` 中指定入口：
 
 ```yaml
-schemaVersion: "0.7"
+loomProtocol: "0.8"
 name: Greeting
 entry: ./main.ts
 ```
@@ -35,7 +35,6 @@ entry: ./main.ts
 ## 运行 Loom {#run-the-loom}
 
 ```sh
-intloom dev check
 intloom dev build
 intloom run ./dist --prompt Ada
 ```
@@ -48,4 +47,6 @@ intloom run ./dist --prompt Ada
 
 `src/loom/` 定义源码和构建格式，包括 `migration()`。`src/exec/` 负责 Code、Agent 和 Workflow 类型。`src/tools/user.ts` 定义问题和回答结构。Workflow 步骤在 `exec` 和 `ask` 中二选一。Agent 通过 `ask: true` 启用 `askUser`。Code 问题可用 `key` 标识重试时的同一个决定。
 
-同时保持 `0.6` 的格式 `1`、`0.7` 的格式 `2` 和具名入口的格式 `3` 可读。宿主通过 `@intloom/loom-sdk/framework` 中的 `compiledEntries()` 以统一的入口映射读取三种格式。在本包运行 `bun run typecheck`、`bun run build` 和 `bun run test`。从工作区根目录运行 `bun run verify:product`，检查安装后的声明和使用旧版 SDK 的消费方。
+Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `4`。单入口 `entry` 编译为 `entries.main`。每个 `entries[ID]` 保存入口引用、`definition`、`output` 以及可选的适配器和工具。静态定义包含标签、路由、可选循环描述和模型用途。可执行回调保留在模块中。
+
+用 `.step(name, component, options?)` 直接传递上一步的业务值。`label` 和 Agent 的 `modelOptions` 不会改变连接方式。需要完整结果、转换或路由时用 `.step(name, { exec, ... })`。技术名在同一入口内唯一，标签可重复。允许 `OCR`、`PDF` 等名称，方括号保留给控制目标。

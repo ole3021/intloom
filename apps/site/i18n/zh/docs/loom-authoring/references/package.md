@@ -1,6 +1,6 @@
 # 包与声明 {#package-and-declaration}
 
-本页说明 `0.7` 声明及旧版 `0.6` 支持的功能。请对照已安装的工具链核对[实现状态](/zh/docs/loom-authoring/references/status)。
+对照[实现状态](/zh/docs/loom-authoring/references/status)核对工具链对 0.8 协议的支持。
 
 ## 源码包 {#source-package}
 
@@ -63,9 +63,9 @@ Compiler 使用固定的严格 TypeScript 规则，忽略 `tsconfig.json`，无�
 
 | 字段 | 必填 | 含义 |
 | --- | --- | --- |
-| `schemaVersion` | 是 | 新包使用 `"0.7"`，`"0.6"` 继续按原格式构建 |
+| `loomProtocol` | 是 | 必须是字符串 `"0.8"` |
 | `name` | 是 | 面向用户的显示名称，与 npm 包名分开 |
-| `entry` 或 `entries` | 必须二选一 | 选择一个模块导出，或在 `"0.7"` 中提供非空映射，选择多个公开的 Code、Agent 或 Workflow 入口 |
+| `entry` 或 `entries` | 必须二选一 | 选择一个模块导出，或在 `"0.8"` 中提供非空映射，选择多个公开的 Code、Agent 或 Workflow 入口 |
 | `description` | 否 | 面向用户的能力简介 |
 | `fromEntryInput` | 否 | 直接导出组件时使用的适配器引用。使用 `entry(...)` 时省略 |
 | `agent` | 否 | 可选的对话式 Agent 定义。运行时支持情况见实现状态说明 |
@@ -74,7 +74,7 @@ Compiler 使用固定的严格 TypeScript 规则，忽略 `tsconfig.json`，无�
 | `permissions` | 否 | 能力需求摘要，目前支持 `input.read` 和 `storage.create`。声明需求不会自动获得运行时授权。 |
 | `output` | 否 | Code 的静态输出检查，在 Run 获受理时一并保存。通过 `context.fs.write` 的 `deliver: true` 交付文件无须在此声明路径。 |
 | `resources` | 否 | 运行时需要的其他包内文件或目录 |
-| `migrations` | 否 | 在 `"0.7"` 中按包版本指定共享 Store 迁移模块 |
+| `migrations` | 否 | 在 `"0.8"` 中按包版本指定共享 Store 迁移模块 |
 
 两种声明都不支持 `0.5` 的 `execution.scope` 和 YAML 中的 `input` 区块。项目文件 `intloom.json` 的版本独立管理。
 
@@ -83,7 +83,7 @@ Compiler 使用固定的严格 TypeScript 规则，忽略 `tsconfig.json`，无�
 `loom.yaml` 中的 `entry`、`agent`、`fromEntryInput` 和 `migrations` 中的每个值必须以 `./` 开头，指向相对于包根目录的 `.ts` 或 `.mts` 实现文件。追加 `#exportName` 可以选择具名导出，例如 `./main.ts#run`。以下示例使用默认导出。
 
 ```yaml
-schemaVersion: "0.7"
+loomProtocol: "0.8"
 name: Personal welcome
 description: Enter a nickname to receive a personal welcome to Intloom.
 entry: ./main.ts
@@ -98,7 +98,7 @@ entry: ./main.ts
 使用稳定的 ID 标识用户可以独立启动的各项操作。例如：
 
 ```yaml
-schemaVersion: "0.7"
+loomProtocol: "0.8"
 name: Notes
 usage: project
 entries:
@@ -114,13 +114,13 @@ entries:
 
 字符串直接选择模块导出。对象必填 `entry`，可增加 `name`、`description`、`fromEntryInput` 和 `output`。用 `entries` 时，输入适配器和输出检查分别写在对应操作下。用 `entry()` 包装时，适配器写在包装内。每个入口独立拥有 schema、输入提示、结果、Workflow 执行图和 Agent 工具。不同 Workflow 的步骤可以同名。只有一项操作时自动选择。不支持 `defaultEntry`。
 
-各入口共用包、版本、项目、资源、权限、设置、Loom Store 和迁移。在 Code、工具和动态 Agent 指令中，用 `context.entryId` 读取当前入口。每次 Run 只执行选中的入口。Kernel 汇总检查所有可执行入口及条件分支的模型需求。`--step-effort` 只作用于选中的 Workflow。
+各入口共享包、项目、资源、权限、设置、Loom Store 和迁移。Code、工具和动态 Agent 指令可读取 `context.entryId`。 Kernel 在受理和续跑前检查选中入口的全部模型用途，包括条件分支和循环内的步骤。纯 Code 入口无需配置模型。缺少的用途会一次列出。
 
 ### 共享 Store 迁移 {#shared-store-migrations}
 
 同一安装的各版本共用 Loom Store。尽量让新版本继续兼容已有数据。例如新增一个可选偏好时，缺少键就使用默认值。只有在新版代码运行前必须转换旧值时，才需要声明迁移。
 
-假设包版本 `2.0.0` 要更改一个偏好设置的键名，在 `0.7` 声明中加上：
+假设包版本 `2.0.0` 要更改一个偏好设置的键名，在 `0.8` 声明中加上：
 
 ```yaml
 migrations:
@@ -255,11 +255,11 @@ Compiler 单独生成 JavaScript 源码映射，并将对应的 TypeScript 源�
 
 编译后的 Loom 清单保留声明版本以及包的实际名称和版本。公开入口显式指定相对于包目录的 `module`、导出名 `export` 和类型 `kind`（`code`、`agent` 或 `workflow`）。自定义公开输入 schema `inputSchema` 和可选的 `fromEntryInput` 都通过模块及导出名引用。对于包装后的入口，两项引用都指向该入口的导出。对于未包装的 Workflow，schema 引用还会选择入口的 `inputSchema` 属性。Kernel 直接使用这些编译后的引用。
 
-单独声明 `entry` 时，Compiler 为 `0.6` 和 `0.7` 写入的 `artifact.formatVersion` 分别为 `1` 和 `2`，定义位于 `artifact.definition`。使用 `entries` 时，`0.7` 对应格式 `3`，每项操作的引用、`definition`、`output` 和可选的 `tools` 位于 `entries[ID]`。两种 `0.7` 格式都支持 Workflow 独立提问步骤、显式启用的 Agent 提问及 `migrations`。
+Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `4`。单入口 `entry` 编译为 `entries.main`。每个 `entries[ID]` 保存入口引用、`definition`、`output` 以及可选的适配器和工具。静态定义包含标签、路由、可选循环描述和模型用途。可执行回调保留在模块中。
 
 每个 `definition` 描述公开输入、可选的 JSON Schema 提示、步骤与路由和所有分支的 `requiredModels`。预览直接读取这份说明，无须导入业务代码。运行时仍由可执行的 schema 校验输入。生成描述时会省略默认值和捕获错误后的回退值，并跳过惰性 schema 的提示。工具输入必须能投影为对象，因此不应包含惰性 schema。
 
-`entryAgent` 或 `steps[].agent` 记录每个 Agent 位置的模型用途。可选的 `suggestion` 记录[推理强度建议](/zh/docs/loom-authoring/references/components#reasoning-effort)以及它来自 Agent 还是 Step。缺少这些字段的旧构建仍沿用原有模型要求。要逐步调整推理强度，请重新构建 Workflow。
+Agent 位置记录模型用途，以及 Agent 或步骤提供的推理强度建议。
 
 `artifact.files` 列出每个交付文件的规范化相对路径和 SHA-256 摘要，涵盖 `package.json`、模块代码、声明文件、源码映射和资源。Compiler 对规范化后的清单计算哈希，其中包含排序后的文件清单并排除 `artifact.buildId` 自身，所得结果即为 `buildId`。这样既能覆盖 `loom.json` 的内容，又能避免文件摘要依赖自身。安装时单独解析依赖。要改变包内内容，请重新构建。
 

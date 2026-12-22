@@ -80,7 +80,7 @@ try {
     writeFileSync(join(directory, "package.json"), metadata);
     writeFileSync(
       join(directory, "loom.yaml"),
-      'schemaVersion: "0.6"\nname: Fixture\nentry: ./main.ts\n',
+      'loomProtocol: "0.8"\nname: Fixture\nentry: ./main.ts\n',
     );
   }
   writeFileSync(
@@ -114,7 +114,7 @@ try {
   mkdirSync(join(libraries, "playground"));
   writeFileSync(
     join(project, "loom.yaml"),
-    'schemaVersion: "0.6"\nname: Archive greeting\nentry: ./main.ts\n',
+    'loomProtocol: "0.8"\nname: Archive greeting\nentry: ./main.ts\n',
   );
   writeFileSync(
     join(project, "main.ts"),
@@ -153,14 +153,14 @@ try {
     assert.deepEqual(await check("./example"),{passed:true});
     const result = await build("./example");
     assert.ok(result.built, JSON.stringify(result));
-    assert.equal(result.loomJson.entry.kind,"code");
-    assert.equal(result.loomJson.artifact.formatVersion,1);
-    assert.equal(result.loomJson.artifact.definition.input.kind,"default");
+    assert.equal(result.loomJson.entries.main.entry.kind,"code");
+    assert.equal(result.loomJson.artifact.formatVersion,4);
+    assert.equal(result.loomJson.entries.main.definition.input.kind,"default");
     const definition = await import("./example/dist/main.js");
     assert.equal(readDefinition(definition,"default").kind,"code");
     const named = await build("./notes");
     assert.ok(named.built, JSON.stringify(named));
-    assert.equal(named.loomJson.artifact.formatVersion,3);
+    assert.equal(named.loomJson.artifact.formatVersion,4);
     const kernel = await startServer({
       dataDir:"./data", modelOverrides: {reasoning:{id:"fixture/model"}}
     });

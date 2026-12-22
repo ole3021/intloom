@@ -64,7 +64,7 @@ test("an Agent entry creates one observable Agent EXE and returns its terminal v
   assert.deepEqual(result.files, []);
   const completed = await kernel.getExe(exeId);
   assert.equal(completed.completion.value, result.value.data);
-  assert.deepEqual(completed.completion.agent, facts);
+  assert.partialDeepStrictEqual(completed.completion.agent, facts);
   assert.equal((await kernel.listExes({ runId })).entries.length, 1);
   const events = await kernel.listHistory(runId);
   assert.equal(
@@ -222,7 +222,7 @@ test("Agent rejects malformed JSON and schema violations without retrying or pub
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "agent",
     source:
-      'export default { kind: "agent", instructions: "Plan.", resultSchema: z.strictObject({ count: z.number().min(1) }) };',
+      'export default { kind: "agent", instructions: "Plan.", resultRetries:false, resultSchema: z.strictObject({ count: z.number().min(1) }) };',
     agent: async () => {
       calls++;
       return { text, facts };
@@ -241,7 +241,7 @@ test("Agent rejects malformed JSON and schema violations without retrying or pub
     assert.match(result.execution.error.message, expected);
     assert.equal(Object.hasOwn(result, "value"), false);
     const [execution] = (await kernel.listExes({ runId })).entries;
-    assert.deepEqual(execution.completion.agent, facts);
+    assert.partialDeepStrictEqual(execution.completion.agent, facts);
     assert.equal(Object.hasOwn(execution.completion, "value"), false);
     assert.doesNotMatch(JSON.stringify(execution), /private-candidate/);
   }

@@ -5,7 +5,7 @@ ${name} <command> [arguments]
 
 Project      init   project init   project add   project remove
              project list   project status
-Develop      dev init   dev check   dev build
+Develop      dev init   dev build
 Use a Loom   loom list   loom info   run   receipt
 Manage       loom install   loom versions   loom use   loom remove
              loom upgrade   loom migrate
@@ -348,13 +348,11 @@ help <command>  Show usage, e.g. ${name} help run`,
     "Restart this Kernel. A newer client follows the Kernel upgrade procedure.",
   kernelUpgrade: "Switch to the Kernel shipped with this client.",
   kernelUpgradeOverview:
-    "Use --plan to review affected Runs. --wait leaves the service running until idle. --confirm pauses active Workflows and terminates standalone Code and Agent Runs. A 0.6 Kernel must finish all Runs or terminate them. Retrying an uncommitted Step may repeat external operations.",
+    "Use --plan to review affected Runs. --wait leaves the service running until idle. --confirm pauses active Workflows and terminates standalone Code and Agent Runs. Retrying an uncommitted Step may repeat external operations.",
   kernelDraining: "Kernel stopping",
   upgradePlan: "Review the upgrade without changing the service.",
   upgradeFlagConflict: "Choose only one of --plan, --wait and --confirm.",
   upgradeBusy: "The Kernel is processing requests. Wait until it is idle.",
-  legacyKernel:
-    "Kernel 0.6 cannot pause Runs. Wait for all Runs to finish or confirm terminating them.",
   upgradeAction: {
     pause: "Pause and retry",
     terminate: "Terminate",
@@ -567,8 +565,27 @@ help <command>  Show usage, e.g. ${name} help run`,
   attachFile: "Attach a file to a Code or Workflow entry. Repeatable.",
   attachDir: "Attach a directory to a Code or Workflow entry. Repeatable.",
   target: "Built directory or npm name with an optional exact version.",
-  targetConflict: "Choose exactly one of TARGET and --package NAME.",
-  projectNeedsPackage: "--project requires --package.",
+  targetConflict:
+    "Choose exactly one of TARGET, --source DIR and --package NAME.",
+  projectNeedsPackage: "--project requires --package or --source.",
+  sourceBinding:
+    "For a Project Loom, use --project DIR and bind this build with project add first. Omit --project for standalone Looms.",
+  loopProgress: (
+    current: number | undefined,
+    completed: number,
+    total: number,
+  ) =>
+    `${current ? `Current ${current} · ` : ""}Completed ${completed}/${total}`,
+  repeatProgress: (
+    current: number | undefined,
+    completed: number,
+    max: number,
+  ) =>
+    `${current ? `Round ${current} · ` : ""}Completed ${completed} · limit ${max}`,
+  modelStats: "Agent EXEs / generations / corrections / requests / tool calls",
+  durations: "Elapsed / execution / waiting / paused / model (ms)",
+  knownTokens: "Known tokens (input / output / total)",
+  incompleteUsage: "incomplete usage",
   projectWorkDir: "A project Loom uses its project directory. Omit --work-dir.",
   inputConflict: "Use only one of --input and --input-file.",
   fieldConflict:

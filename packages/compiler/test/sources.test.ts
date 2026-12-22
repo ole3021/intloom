@@ -50,7 +50,7 @@ test("static and deferred self-imports fail even when a different module would l
   );
   await writeFile(
     join(root, "loom.yaml"),
-    'schemaVersion: "0.6"\nname: Self reference\nentry: ./src/main.ts\nfromEntryInput: ./model.ts#adapt\n',
+    'loomProtocol: "0.8"\nname: Self reference\nentry: ./src/main.ts\nfromEntryInput: ./model.ts#adapt\n',
   );
   await writeFile(
     join(root, "model.ts"),

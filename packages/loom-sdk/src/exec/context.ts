@@ -30,7 +30,7 @@ export interface KernelInfo {
 export interface LoomInfo {
   readonly name: string;
   readonly version: string;
-  readonly schemaVersion: string;
+  readonly loomProtocol: string;
 }
 
 export interface CodeTools {

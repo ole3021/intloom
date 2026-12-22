@@ -85,24 +85,20 @@ export function createFileTools(
       throw error;
     }
   };
-  async function write(
-    {
-      path: target,
-      content,
-      overwrite,
-      deliver,
-    }: Parameters<FileTools["write"]>[0],
-    operation: "write" | "save",
-    description?: string,
-  ) {
+  async function write({
+    path: target,
+    content,
+    overwrite,
+    deliver,
+  }: Parameters<FileTools["write"]>[0]) {
     signal.throwIfAborted();
     const bytes = encodeUtf8(content);
-    const temporary = join(dirname(target), `.intloom-save-${randomUUID()}`);
+    let temporary: string | undefined;
     let change: RunFile["change"] = "created";
     try {
-      if (operation === "write")
-        await mkdir(dirname(target), { recursive: true });
+      await mkdir(dirname(target), { recursive: true });
       const path = await resolvePath(target, dirname(target), false);
+      temporary = join(dirname(path), `.intloom-write-${randomUUID()}`);
       await writeFile(temporary, bytes, {
         flag: "wx",
         signal,
@@ -120,33 +116,33 @@ export function createFileTools(
         change = "overwritten";
       }
       if (
-        (deliver || operation === "save") &&
+        deliver &&
         ![...directories].some((directory) => isWithin(directory, path))
       )
         onSave?.({
           path,
           change,
-          ...(description !== undefined && { description }),
         });
     } catch (cause) {
       if (cause instanceof LoomError) throw cause;
-      const code = (cause as NodeJS.ErrnoException).code;
+      const { code, path } = cause as NodeJS.ErrnoException;
       throw new LoomError("execution", "Could not save the requested file", {
         cause,
-        details: { path: target, ...(code && { code }) },
+        details: {
+          path: target,
+          ...(code && {
+            code:
+              code === "EEXIST" && path === dirname(target) ? "ENOTDIR" : code,
+          }),
+        },
       });
     } finally {
-      await rm(temporary, { force: true }).catch((error) =>
-        record(temporary, error),
-      );
+      const file = temporary;
+      if (file)
+        await rm(file, { force: true }).catch((error) => record(file, error));
     }
   }
-  const tools: FileTools & { save(input: unknown): Promise<void> } = {
-    save: (input) =>
-      track(async () => {
-        const legacy = parseToolInput("fs.save", fileInputs.save, input);
-        await write(legacy, "save", legacy.description);
-      }),
+  const tools: FileTools = {
     read: (input) =>
       track(async () => {
         const { path } = parseToolInput("fs.read", fileInputs.read, input);
@@ -156,7 +152,7 @@ export function createFileTools(
     write: (input) =>
       track(async () => {
         const request = parseToolInput("fs.write", fileInputs.write, input);
-        await write(request, "write");
+        await write(request);
       }),
     mkdir: (input) =>
       track(async () => {

@@ -107,3 +107,5 @@ intloom run --package @example/project-loom --project ./my-project --input-file 
 项目根目录就是这次任务的工作目录，不能另外指定 `--work-dir`。项目必须在 Kernel 数据目录之外。`config model ... --project DIR` 会修改项目共享选择，请先核对影响范围。参阅 [config 命令](/zh/docs/cli/commands/config#scope)。
 
 `loom info` 展示可识别的 `write`、`mkdir` 和 `remove` 路径。Compiler 从直接调用 `context.fs` 的代码中整理相对路径字面量、简单常量和稳定的目录前缀。动态输入、间接调用和外部工具可能无法识别，这份清单仅辅助核对。克隆或移动到其他真实路径后，需要重新确认已有路径，并由 Loom 从业务文件重建内部状态。
+
+`intloom.json` 的 `approvedFileOperations` 按包保存已确认的文件操作。使用项目之前请检查这些路径及 `file:` 来源的变动。移除绑定会清除对应确认记录。重建本机 Kernel 数据时，项目文件和配置仍然保留。长期业务数据应保存在项目里，使新任务可以重建辅助索引。

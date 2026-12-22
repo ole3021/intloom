@@ -11,13 +11,7 @@ import { runtimeFixture } from "./fixtures/runtime.mjs";
 const confirmed = { processesStopped: true };
 const summary = { summary: { type: "markdown", path: "summary.md" } };
 
-for (const scenario of [
-  "changed",
-  "removed",
-  "empty",
-  "unrecorded",
-  "registered",
-]) {
+for (const scenario of ["changed", "removed", "empty", "unrecorded"]) {
   test(`interrupted Code uses its original declaration: ${scenario}`, async (t) => {
     let server;
     t.after(() => server?.stop());
@@ -25,7 +19,7 @@ for (const scenario of [
     const { kernel, directory, dataDir, start } = await runtimeFixture(t, {
       output: declared,
       source: `export default {kind:"code", async fn(_, ctx) {
-        await ctx.fs.save({path:"summary.md",content:"original"});
+        await ctx.fs.write({deliver:true,path:"summary.md",content:"original"});
         return false;
       }};`,
     });
@@ -42,21 +36,8 @@ for (const scenario of [
     db.exec("DROP TRIGGER before_terminal");
     const manifestFile = join(directory, "loom.json");
     const manifest = JSON.parse(await readFile(manifestFile, "utf8"));
-    if (scenario === "unrecorded" || scenario === "registered") {
+    if (scenario === "unrecorded") {
       const binding = { ...original.loom };
-      if (scenario === "registered") {
-        binding.source = "installed";
-        binding.schemaVersion = manifest.schemaVersion = "0.5";
-        delete manifest.artifact;
-        db.exec(
-          "CREATE TABLE installations (name TEXT, version TEXT, record TEXT, PRIMARY KEY(name,version)) STRICT",
-        );
-        db.prepare("INSERT INTO installations VALUES (?,?,?)").run(
-          binding.name,
-          binding.version,
-          JSON.stringify({ directory, packagePath: ".", manifest }),
-        );
-      }
       db.prepare(
         "UPDATE runs SET record=json_set(json_remove(record,'$.declaredOutputs'),'$.loom',json(?)) WHERE run_id=?",
       ).run(JSON.stringify(binding), runId);
@@ -69,7 +50,12 @@ for (const scenario of [
         manifestFile,
         JSON.stringify({
           ...manifest,
-          output: { summary: { type: "markdown", path: "revised.md" } },
+          entries: {
+            main: {
+              ...manifest.entries.main,
+              output: { summary: { type: "markdown", path: "revised.md" } },
+            },
+          },
         }),
       );
     else await rename(directory, `${directory}-moved`);
@@ -174,7 +160,7 @@ for (const completed of [false, true]) {
     const receipts = (await server.listHistory(runId)).filter(
       (entry) => entry.type === "agent-receipt",
     );
-    assert.deepEqual(
+    assert.partialDeepStrictEqual(
       (await server.getHistoryEntry(receipts[0].historyId)).data.facts,
       facts,
     );

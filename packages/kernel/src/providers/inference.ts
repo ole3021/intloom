@@ -59,6 +59,7 @@ export async function generate(
   token: string | undefined,
   invoke: AgentToolInvoker,
   report: (facts: AgentObservation) => void,
+  requestStarted?: () => void,
 ) {
   const responses = connection.protocol === "responses";
   const subscription = connection.authMethod === "chatgpt_oauth";
@@ -95,6 +96,8 @@ export async function generate(
   const rounds: z.infer<typeof responseMetadata>[] = [];
   const limit = tools?.length ? 5 : 1;
   for (let step = 0; step < limit; step++) {
+    requestStarted?.();
+    const started = performance.now();
     const response = await providerRequest(endpoint, token, {
       method: "POST",
       headers,
@@ -117,7 +120,13 @@ export async function generate(
       ...(reportedEffort && { reportedEffort }),
       ...(Object.keys(totals).length && { usage: { ...totals } }),
     };
-    report(facts);
+    const { model, reportedEffort: level, ...usage } = info;
+    report({
+      model: model ?? ref.model,
+      modelMs: Math.round(performance.now() - started),
+      ...(level && { reportedEffort: level }),
+      usage,
+    });
     let text: string | undefined;
     const calls: { name: string; id: string; args: string }[] = [];
     if (responses) {

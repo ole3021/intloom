@@ -30,7 +30,7 @@ import { agentDefinitionSchema } from "../dist/exec/agent.js";
 import { workflowDefinitionSchema } from "../dist/exec/workflow/definition.js";
 
 const manifest = {
-  schemaVersion: "0.6",
+  loomProtocol: "0.8",
   name: "Report",
   entry: "./src/main.ts",
 };
@@ -233,8 +233,8 @@ test("source references select local TypeScript implementations", () => {
   }
 });
 
-test("named entries require a nonempty 0.7 map and own their adapters and outputs", () => {
-  const base = { name: "Notes", schemaVersion: "0.7" };
+test("named entries require a nonempty 0.8 map and own their adapters and outputs", () => {
+  const base = { name: "Notes", loomProtocol: "0.8" };
   const entries = {
     add: "./main.ts#add",
     inspect: { name: "Inspect notes", entry: "./inspect.ts" },
@@ -245,7 +245,7 @@ test("named entries require a nonempty 0.7 map and own their adapters and output
   for (const fields of [
     {},
     { entries: {} },
-    { entries, schemaVersion: "0.6" },
+    { entries, loomProtocol: "0.7" },
     { entries, entry: "./main.ts" },
     { entries, fromEntryInput: "./transform.ts" },
     { entries, output: { file: { type: "file", path: "test.txt" } } },
@@ -400,7 +400,7 @@ test("Workflow declarations preserve functions and validate control graphs witho
     .step("branch", {
       exec,
       input,
-      next: { accept: "finish", stop: "_completed_" },
+      next: { accept: "finish", stop: "[END_WORKFLOW]" },
     })
     .step("finish", { exec, input, output: { transform } })
     .build();
@@ -427,8 +427,8 @@ test("Workflow declarations preserve functions and validate control graphs witho
     false,
   );
   assert.deepEqual(
-    workflowStepResultSchema.parse({ data: null, next: "_completed_" }),
-    { data: null, next: "_completed_" },
+    workflowStepResultSchema.parse({ data: null, next: "[END_WORKFLOW]" }),
+    { data: null, next: "[END_WORKFLOW]" },
   );
 });
 

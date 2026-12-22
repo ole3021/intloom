@@ -17,7 +17,7 @@ Code 和 Agent 入口可以用 `toEntryOutput` 转换成功返回的值。组件
 
 ## 怎样登记一次写入？ {#write}
 
-复核通过后，Meeting Notes 生成 Markdown 并调用 `fs.save`。Kernel 先把文字写入目标目录中的临时文件，再尝试创建目标文件，默认保留已经存在的文件。遇到 `EEXIST` 时，Loom 改用下一个带序号的名字。只有保存成功后，才会报告选定的文件名。
+复核通过后，Meeting Notes 生成 Markdown 并调用 `fs.write` (`deliver: true`)。Kernel 先把文字写入目标目录中的临时文件，再尝试创建目标文件，默认保留已经存在的文件。遇到 `EEXIST` 时，Loom 改用下一个带序号的名字。只有保存成功后，才会报告选定的文件名。
 
 Kernel 会在 Workflow 步骤提交之前，及时记录符合条件的写入。历史保留每次写入，`files` 按路径保留最后一次。之后取消或失败都无法撤销已经完成的写入。
 

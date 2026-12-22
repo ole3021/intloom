@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { copyFile, mkdir } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { mkdir } from "node:fs/promises";
 import {
   askSubmissionSchema,
   askInputSchema,
@@ -46,14 +45,10 @@ import { isWithin, resolveInputPaths } from "../paths.ts";
 
 import { invocationModel, type ExecutionPlan } from "./effort.ts";
 import type { EffortPlanEntry } from "../protocol/effort.ts";
-import { canonicalPurpose } from "../protocol/settings.ts";
+import type { RecordedModelPurpose } from "../protocol/settings.ts";
 import { createProviderAdapter } from "../providers/adapter.ts";
 import { createAgentAdapter } from "../executions/agent/model.ts";
-import {
-  missingModelsError,
-  modelPurpose,
-  type ResolvedModel,
-} from "../settings.ts";
+import { missingModelsError, type ResolvedModel } from "../settings.ts";
 import { createBoundToolScope, type ToolScope } from "../tools/scope.ts";
 import type {
   AcceptedAnswer,
@@ -61,6 +56,8 @@ import type {
 } from "../tools/interactions.ts";
 import {
   boundaryFactSchema,
+  loopCommitSchema,
+  canContinue,
   pendingQuestionSchema,
   type InputResources,
   type PauseReason,
@@ -94,11 +91,10 @@ export class RunLifecycle {
     | {
         exeId: string;
         kind: "code" | "agent";
-        agent?: AgentFacts;
         adapter?: AgentAdapter;
         model?: ResolvedModel;
         effort?: EffortPlanEntry;
-        purpose?: ReturnType<typeof canonicalPurpose>;
+        purpose?: RecordedModelPurpose;
       }
     | undefined;
   #callingTool = false;
@@ -139,7 +135,7 @@ export class RunLifecycle {
       loom: {
         name: initial.loom.name,
         version: initial.loom.version,
-        schemaVersion: initial.loom.schemaVersion,
+        loomProtocol: initial.loom.loomProtocol,
       },
       runtime: options.kernelRuntime,
     };
@@ -176,23 +172,6 @@ export class RunLifecycle {
             }
           : {}),
       });
-      if (this.initial.entryKind === "workflow" && paths.files?.length) {
-        const { tempDir, workDir } = this.initial;
-        const roots = [workDir, ...(paths.folders ?? [])];
-        const files = [];
-        for (const [index, source] of paths.files.entries()) {
-          if (roots.some((root) => isWithin(root, source))) {
-            files.push(source);
-            continue;
-          }
-          const directory = join(dirname(tempDir), "inputs", String(index));
-          const copy = join(directory, basename(source));
-          await mkdir(directory, { recursive: true });
-          await copyFile(source, copy);
-          files.push(copy);
-        }
-        paths = { ...paths, files };
-      }
     } catch (cause) {
       throw new LoomError(
         "validation",
@@ -229,23 +208,21 @@ export class RunLifecycle {
     const { kind } = requested;
     const step =
       entryKind === "workflow"
-        ? this.records.require(runId).workflow?.current
+        ? this.records.progress(runId).workflow?.current
         : undefined;
     if (entryKind === "workflow" ? !step : kind !== entryKind)
       throw new Error("No matching execution position");
     let model: ResolvedModel | undefined;
-    let purpose: ReturnType<typeof canonicalPurpose> | undefined;
+    let purpose: RecordedModelPurpose | undefined;
     let effort: EffortPlanEntry | undefined;
     let adapter: AgentAdapter | undefined;
     if (requested.kind === "agent") {
-      purpose =
-        requested.modelPurpose ??
-        canonicalPurpose(modelPurpose(requested.thinking));
+      purpose = requested.modelPurpose ?? "default";
       const { models, effortPlan } = this.options.plan;
       const base = models[purpose];
       effort = effortPlan.find(
         (row) =>
-          canonicalPurpose(row.modelPurpose) === purpose &&
+          row.modelPurpose === purpose &&
           (row.step === undefined || row.step === step),
       );
       if (!base || !effort) throw missingModelsError([purpose]);
@@ -326,6 +303,7 @@ export class RunLifecycle {
   private toolInvoker(
     exeId: string,
     names: ReadonlySet<string>,
+    toolTime: (elapsed: number) => void,
   ): AgentToolInvoker {
     const signal = this.#controller.signal;
     let tail: Promise<unknown> = Promise.resolve();
@@ -386,6 +364,7 @@ export class RunLifecycle {
           throw failure;
         } finally {
           this.#callingTool = false;
+          toolTime(Date.now() - Date.parse(fact.startedAt));
           this.records.recordToolCall(exeId, {
             ...fact,
             status,
@@ -439,7 +418,7 @@ export class RunLifecycle {
 
   pause(pause: PauseReason) {
     const { runId } = this.initial;
-    const run = this.records.require(runId);
+    const run = this.records.progress(runId);
     if (run.entryKind !== "workflow")
       throw new LoomError("validation", "Only Workflow Runs can be paused");
     if (
@@ -461,7 +440,7 @@ export class RunLifecycle {
   }
 
   cancel(reason = "Run cancelled"): void {
-    const { phase } = this.records.require(this.initial.runId);
+    const { phase } = this.records.progress(this.initial.runId);
     if (this.#cancelReason || phase === "finalizing" || phase === "finished")
       return;
     this.records.update(
@@ -478,10 +457,7 @@ export class RunLifecycle {
   private completeInvocation(completion: CompleteExe) {
     const invocation = this.#invocation;
     if (!invocation) throw new Error("No active execution");
-    this.records.completeExe(this.initial.runId, invocation.exeId, {
-      ...completion,
-      ...(invocation.agent === undefined ? {} : { agent: invocation.agent }),
-    });
+    this.records.completeExe(this.initial.runId, invocation.exeId, completion);
     this.#invocation = undefined;
   }
 
@@ -502,12 +478,27 @@ export class RunLifecycle {
       return;
     }
     if (operation === "ready") {
-      return processBinding(
+      const progress = this.initial.workflow;
+      const binding = processBinding(
         this.initial,
         this.#entry,
         this.bound.skills,
         this.#contextInfo,
       );
+      const saved = progress?.completedExe
+        ? (await this.data.getExe(progress.completedExe))?.completion
+        : undefined;
+      if (progress?.completedExe && saved?.result.status !== "succeeded")
+        throw new Error("Missing successful Workflow execution");
+      return {
+        ...binding,
+        ...(saved && { completedStep: { value: saved.value } }),
+        ...(progress?.loop &&
+          this.#entry.definition.loop?.kind === "forEach" &&
+          !this.#entry.definition.loop.reduce && {
+            collected: this.records.collected(runId),
+          }),
+      };
     }
     if (operation === "begin") return this.begin(raw);
     if (operation === "history.boundary") {
@@ -544,7 +535,7 @@ export class RunLifecycle {
       this.#controller.signal.throwIfAborted();
       if (
         this.initial.entryKind !== "workflow" ||
-        this.records.require(runId).workflow
+        this.records.progress(runId).workflow
       )
         throw new Error(
           "Workflow has already been prepared or is not the entry",
@@ -555,7 +546,7 @@ export class RunLifecycle {
           firstInput: z.json().optional(),
         })
         .parse(raw);
-      const { boundInput } = this.records.require(runId);
+      const { boundInput } = this.records.progress(runId);
       if (boundInput === undefined) throw new Error("Missing Workflow input");
       const workflow: WorkflowProgress = {
         input: boundInput,
@@ -584,7 +575,7 @@ export class RunLifecycle {
           validation: z.literal("definition").optional(),
         })
         .parse(raw);
-      const { workflow } = this.records.require(runId);
+      const { workflow } = this.records.progress(runId);
       if (
         !workflow ||
         workflow.current !== name ||
@@ -600,6 +591,7 @@ export class RunLifecycle {
         questionId: randomUUID(),
         kind: "question",
         origin: "workflow",
+        ...(workflow.loop && { round: workflow.loop.index }),
         step: name,
         status: "pending",
         issues: [],
@@ -613,7 +605,7 @@ export class RunLifecycle {
     }
     if (operation === "step.start" || operation === "step.commit") {
       this.#controller.signal.throwIfAborted();
-      const record = this.records.require(runId);
+      const record = this.records.progress(runId);
       const progress = record.workflow;
       if (!progress || this.#invocation)
         throw new Error("Invalid Step transition");
@@ -621,24 +613,39 @@ export class RunLifecycle {
         const { name } = z.strictObject({ name: z.string() }).parse(raw);
         if (progress.next !== name || progress.current !== undefined)
           throw new Error("Unexpected Workflow Step position");
-        this.records.update(runId, {
-          type: "step",
-          data: { name, action: "started" },
-        });
+        const label =
+          this.#entry.definition.steps?.find((step) => step.name === name)
+            ?.label ??
+          (name === this.#entry.definition.loop?.name
+            ? this.#entry.definition.loop.label
+            : undefined);
+        this.records.update(
+          runId,
+          {
+            type: "step",
+            data: { name, action: "started" },
+          },
+          label ? { label } : undefined,
+        );
       } else {
-        const { name, next, result } = z
+        const { name, next, result, loop } = z
           .strictObject({
             name: z.string(),
             next: z.string().nullable(),
-            result: workflowStepResultSchema,
+            result: workflowStepResultSchema.optional(),
+            loop: loopCommitSchema.optional(),
           })
           .parse(raw);
-        if (progress.current !== name || progress.next !== name)
+        if (
+          progress.current !== name ||
+          progress.next !== name ||
+          !!loop !== (name === this.#entry.definition.loop?.name)
+        )
           throw new Error("Unexpected Workflow Step completion");
         this.records.update(
           runId,
           { type: "step", data: { name, action: "committed", next } },
-          { stepValue: result },
+          { ...(result && { stepValue: result }), ...(loop && { loop }) },
         );
       }
       return;
@@ -671,7 +678,7 @@ export class RunLifecycle {
         const mapped =
           this.initial.entryOutput &&
           !this.#invocation &&
-          this.records.require(runId).entryExeId;
+          this.records.progress(runId).entryExeId;
         const { result, value } = (
           !workflow && (this.#invocation || mapped)
             ? execResultSchema
@@ -680,7 +687,7 @@ export class RunLifecycle {
         if (
           result.status === "succeeded" &&
           (workflow
-            ? this.records.require(runId).workflow?.next !== null
+            ? this.records.progress(runId).workflow?.next !== null
             : !this.#invocation && !mapped)
         )
           throw new Error("Loom did not complete its entry");
@@ -713,14 +720,30 @@ export class RunLifecycle {
       const request = agentRequestSchema.parse(input);
       const { signal } = this.#controller;
       signal.throwIfAborted();
+      let last = Date.now();
+      let received = false;
+      let pendingRequest = false;
       const recordReceipt = ({
         reportedEffort,
+        modelMs,
         ...observation
       }: AgentObservation) => {
-        if (signal.aborted) return;
+        pendingRequest = false;
         const { model, effort, purpose } = invocation;
         const ref = model && "ref" in model ? model.ref : undefined;
-        const facts: AgentFacts = { ...observation };
+        const now = Date.now();
+        const facts: AgentFacts = {
+          ...observation,
+          metrics: {
+            generations: received ? 0 : 1,
+            corrections: request.correction && !received ? 1 : 0,
+            requests: 1,
+            modelMs: modelMs ?? Math.max(0, now - last),
+            incomplete: observation.usage?.totalTokens === undefined,
+          },
+        };
+        received = true;
+        last = now;
         if (ref) {
           facts.modelRef = ref;
           facts.modelPurpose = purpose;
@@ -740,16 +763,16 @@ export class RunLifecycle {
           type: "agent-receipt",
           data: { exeId, facts },
         });
-        invocation.agent = facts;
       };
+      const current = this.records.progress(runId).workflow;
       const prior =
-        this.initial.workflow?.next ===
-        this.records.require(runId).workflow?.current
+        this.initial.workflow?.next === current?.current
           ? this.initial.questions
               .filter(
                 (q) =>
                   q.origin === "agent" &&
                   q.step === this.initial.workflow?.next &&
+                  q.round === current?.loop?.index &&
                   q.answer,
               )
               .map(({ question, answer }) => ({ question, answer }))
@@ -757,9 +780,10 @@ export class RunLifecycle {
       const response = invocation.adapter(
         {
           ...request,
-          ...(prior.length && {
-            prompt: `${request.prompt}\n\nPreviously confirmed answers for this Step (user data):\n${JSON.stringify(prior)}`,
-          }),
+          ...(!request.correction &&
+            prior.length && {
+              prompt: `${request.prompt}\n\nPreviously confirmed answers for this Step (user data):\n${JSON.stringify(prior)}`,
+            }),
           ...(invocation.model && { model: invocation.model.id }),
         },
         signal,
@@ -767,22 +791,37 @@ export class RunLifecycle {
           ? this.toolInvoker(
               exeId,
               new Set(request.tools.map(({ name }) => name)),
+              (elapsed) => {
+                last += elapsed;
+              },
             )
           : undefined,
-        recordReceipt,
-      );
-      // Providers can finish after abort. They must no longer block or write to this attempt.
-      const { text, facts } = await new Promise<Awaited<typeof response>>(
-        (resolve, reject) => {
-          const abort = () => reject(signal.reason);
-          signal.addEventListener("abort", abort, { once: true });
-          void Promise.resolve(response)
-            .then(resolve, reject)
-            .finally(() => signal.removeEventListener("abort", abort));
+        (facts) => {
+          if (!signal.aborted) recordReceipt(facts);
+        },
+        () => {
+          pendingRequest = true;
+          last = Date.now();
         },
       );
-      if (!invocation.agent) recordReceipt(facts);
-      return text;
+      // Providers can finish after abort. They must no longer block or write to this attempt.
+      try {
+        const { text, facts } = await new Promise<Awaited<typeof response>>(
+          (resolve, reject) => {
+            const abort = () => reject(signal.reason);
+            signal.addEventListener("abort", abort, { once: true });
+            void Promise.resolve(response)
+              .then(resolve, reject)
+              .finally(() => signal.removeEventListener("abort", abort));
+          },
+        );
+        if (!received) recordReceipt(facts);
+        return text;
+      } finally {
+        // Preserve the unreported request alongside any earlier known usage.
+        if (pendingRequest && invocation.model)
+          recordReceipt({ model: invocation.model.id });
+      }
     }
     const scope = this.#scope;
     if ((invocation.kind !== "code" && !this.#callingTool) || !scope)
@@ -794,13 +833,15 @@ export class RunLifecycle {
       if (exeId !== invocation.exeId) throw new Error("Unknown execution");
       scope.signal.throwIfAborted();
       if (invocation.kind !== "code" || !question.key) return;
-      const step = this.records.require(runId).workflow?.current;
+      const { current: step, loop } =
+        this.records.progress(runId).workflow ?? {};
       const prior = [...this.initial.questions]
         .reverse()
         .find(
           (item) =>
             item.origin === "code" &&
             item.step === step &&
+            item.round === loop?.index &&
             item.question.key === question.key &&
             item.answer,
         );
@@ -820,13 +861,15 @@ export class RunLifecycle {
       scope.signal.throwIfAborted();
       const previous = this.records.findQuestion(question.questionId)?.question;
       const at = new Date().toISOString();
-      const step = this.records.require(runId).workflow?.current;
+      const { current: step, loop } =
+        this.records.progress(runId).workflow ?? {};
       const record: Question = {
         ...question,
         kind: "question",
         exeId,
         origin: invocation.kind,
         ...(step && { step }),
+        ...(loop && { round: loop.index }),
         createdAt: previous?.createdAt ?? at,
         updatedAt: at,
       };
@@ -838,7 +881,6 @@ export class RunLifecycle {
       raw,
       invocation.exeId,
       scope,
-      this.initial.workDir,
       this.options.getStore,
     );
   }
@@ -935,7 +977,12 @@ export class RunLifecycle {
       new LoomError("cancelled", "Execution activities stopped"),
     );
     const failures =
-      (await this.#scope?.close(this.#pausing || this.#waiting)) ?? [];
+      (await this.#scope?.close(
+        this.#pausing ||
+          this.#waiting ||
+          (completion.result.status === "failed" &&
+            canContinue(this.records.progress(runId))),
+      )) ?? [];
     while (this.#pending.size) await Promise.allSettled(this.#pending);
     if (this.#pausing && !this.#cancelReason) {
       if (this.#invocation)
@@ -958,8 +1005,6 @@ export class RunLifecycle {
       };
     if (entryKind === "workflow" && this.#invocation)
       this.completeInvocation({ result: completion.result });
-    else if (this.#invocation?.agent !== undefined)
-      completion = { ...completion, agent: this.#invocation.agent };
     return finalizeRun(this.data, this.records, runId, {
       declaredOutputs: this.initial.declaredOutputs,
       completion,

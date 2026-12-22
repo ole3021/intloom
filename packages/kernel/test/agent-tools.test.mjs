@@ -58,7 +58,7 @@ test("Agent tools serialize calls, accept only empty arguments when schema-less,
   while (true) {
     const { entry, updateState } = (await stream.next()).value;
     if (entry.type !== "tool-call") continue;
-    assert.equal(updateState, undefined);
+    assert.equal(!!updateState, entry.status === "running");
     notifications.push(entry);
     if (entry.callId === active.toolCalls[1].callId) {
       assert.equal(entry.status, "running");
@@ -335,5 +335,13 @@ test("the Mastra adapter does not turn a failed Code tool into a successful Agen
   assert.equal(requests, 1);
   const [record] = (await kernel.listExes({ runId })).entries;
   assert.equal(record.toolCalls[0].status, "failed");
+  assert.equal(record.completion.agent.usage.totalTokens, 15);
+  assert.equal(record.completion.agent.metrics.requests, 1);
+  const events = await kernel.listHistory(runId);
+  const receipt = events.findIndex((event) => event.type === "agent-receipt");
+  assert.ok(
+    receipt >= 0 &&
+      receipt < events.findIndex((event) => event.type === "tool-call"),
+  );
   assert.doesNotMatch(JSON.stringify(record), /private fixture detail/);
 });

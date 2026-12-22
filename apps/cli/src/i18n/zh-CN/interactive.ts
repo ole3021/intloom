@@ -97,7 +97,6 @@ export const interactive = {
     reasoning: "推理",
     coding: "编程",
   },
-  legacyModel: "沿用旧配置",
   modelSource: {
     global: "全局",
     project: "项目",
@@ -426,8 +425,6 @@ export const interactive = {
   phase: "阶段",
   exe: "组件执行",
   storage: "文件",
-  authorization: "授权",
-  "authorization-answer": "授权答复",
   "model-warning": "模型警告",
   "shared-work-dir": "共享目录",
   process: "进程",

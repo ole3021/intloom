@@ -36,4 +36,4 @@ You can also start a run with a command and read its result in the workspace. Fo
 
 ## Develop Your Own Loom {#development}
 
-Use `intloom dev` for [creating a source package](dev/init.md), [checking it](dev/check.md) and [building it](dev/build.md). Then [run the local build](dev/run.md). For guidance on design and implementation, see the [Loom Developer Guide](../develop/setup.md).
+Use `intloom dev` for [creating a source package](dev/init.md) and [building it](dev/build.md). Then [run the local build](dev/run.md). For guidance on design and implementation, see the [Loom Developer Guide](../develop/setup.md).
