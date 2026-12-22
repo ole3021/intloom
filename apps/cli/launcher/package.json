@@ -14,9 +14,10 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "Build Looms and manage IntLoom Runs in a terminal or from scripts.",
+  "description": "Build Looms and manage Intloom Runs in a terminal or from scripts.",
   "bin": {
-    "intloom": "./dist/bin.js"
+    "intloom": "./dist/bin.js",
+    "int": "./dist/bin.js"
   },
   "files": [
     "dist",

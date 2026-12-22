@@ -1,6 +1,8 @@
 # intloom
 
-Requires Node.js 26.4.0 or later on macOS or Linux. Install with `npm install -g intloom` or `bun add -g intloom`. Keep npm available for Loom installations. Run `intloom` for the terminal workspace or `intloom --help` for commands. Use `--json` in scripts.
+Requires Node.js 26.4.0 or later on macOS or Linux. Check `type -a int intloom` for existing commands or aliases before installing. Use a separate installation prefix if a name is taken. Install with `npm install -g intloom` or `bun add -g intloom`. Keep npm available for Loom installations. Run `intloom` for the terminal workspace or `intloom --help` for commands. Use `--json` in scripts.
+
+The shortcut `int` runs the same CLI as `intloom`, with the same configuration, Kernel, history and data directory. For example, `int runs` lists the same Runs as `intloom runs`. Use `intloom` in scripts and `npx intloom` for one-off commands. The npm package named `int` is unrelated.
 
 If you tried `npx intloom run @intloom/hello-loom`, keep the Run ID from the submission receipt. After installation, use `intloom state RUN_ID` and `intloom wait RUN_ID` with the same data directory. Use `intloom result RUN_ID` for a single read.
 

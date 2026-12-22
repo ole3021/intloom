@@ -142,8 +142,14 @@ test("the framework archives run format 5 standalone and installed project-only 
         { ...authorOptions, cwd: tools },
       );
     }
-    if (installed.bin) {
-      const bin = join(directory, Object.values(installed.bin)[0]);
+    if (item.name === "intloom" || item.name === "@intloom/cli") {
+      assert.deepEqual(
+        Object.keys(installed.bin).sort(),
+        item.name === "intloom" ? ["int", "intloom"] : ["intloom"],
+      );
+      if (item.name === "intloom")
+        assert.equal(installed.bin.int, installed.bin.intloom);
+      const bin = join(directory, installed.bin.intloom);
       assert.equal(
         execFileSync(
           process.execPath,
@@ -179,6 +185,18 @@ test("the framework archives run format 5 standalone and installed project-only 
     authorOptions,
   );
   const cli = join(tools, "node_modules/.bin/intloom");
+  const shortcut = join(tools, "node_modules/.bin/int");
+  // With hoisting, npm can link the shared intloom name to @intloom/cli.
+  assert.equal(
+    realpathSync(shortcut),
+    realpathSync(join(tools, "node_modules/intloom/dist/bin.js")),
+  );
+  for (const flag of ["--version", "--help"]) {
+    assert.equal(
+      execFileSync(shortcut, [flag], authorOptions),
+      execFileSync(cli, [flag], authorOptions),
+    );
+  }
   execFileSync(
     process.execPath,
     [
@@ -251,7 +269,7 @@ test("the framework archives run format 5 standalone and installed project-only 
   const starter = join(author, "new greeting");
   const initialized = JSON.parse(
     execFileSync(
-      cli,
+      shortcut,
       ["loom", "init", "new greeting", "--name", starterName, "--json"],
       authorOptions,
     ),
@@ -630,43 +648,73 @@ test("the framework archives run format 5 standalone and installed project-only 
   );
   const runtimeOptions = { cwd: runtime, env, encoding: "utf8" };
   execFileSync(process.execPath, [tsc, "-p", "tsconfig.json"], runtimeOptions);
-  await t.test("run the freshly packed starter", (t) => {
-    const starterData = join(scratch, "starter-data");
-    t.after(() => {
-      execFileSync(
-        cli,
-        ["kernel", "stop", "--force", "--data-dir", starterData],
-        { ...runtimeOptions, timeout: 20_000 },
-      );
-    });
-    const { runId } = JSON.parse(
-      execFileSync(
-        cli,
-        [
+  await t.test(
+    "both installed commands share the Kernel, history and results",
+    (t) => {
+      const starterData = join(scratch, "starter-data");
+      const json = (bin, ...args) =>
+        JSON.parse(
+          execFileSync(
+            bin,
+            [...args, "--json", "--data-dir", starterData],
+            runtimeOptions,
+          ),
+        );
+      t.after(() => {
+        execFileSync(
+          cli,
+          ["kernel", "stop", "--force", "--data-dir", starterData],
+          { ...runtimeOptions, timeout: 20_000 },
+        );
+      });
+      for (const [submit, observe, prompt] of [
+        [shortcut, cli, "Ada"],
+        [cli, shortcut, "Lin"],
+      ]) {
+        const { command, runId } = json(
+          submit,
           "run",
           "--package",
           starterName,
           "--global-modules-dir",
           join(runtime, "node_modules"),
-          "--input",
-          '{"prompt":"Ada"}',
-          "--data-dir",
-          starterData,
-          "--json",
-        ],
-        runtimeOptions,
-      ),
-    );
-    assert.ok(runId);
-    const watched = execFileSync(cli, [runId, "--data-dir", starterData], {
-      ...runtimeOptions,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    assert.equal(watched.trim(), "Hello, Ada!");
-    t.diagnostic(
-      "Installed dev init: fresh Code source checked, built, packed and consumed with strict declarations and a Run from the independent installation.",
-    );
-  });
+          "--prompt",
+          prompt,
+        );
+        assert.equal(command, "run");
+        assert.ok(runId);
+        const watched = execFileSync(
+          observe,
+          [runId, "--data-dir", starterData],
+          {
+            ...runtimeOptions,
+            stdio: ["ignore", "pipe", "pipe"],
+          },
+        );
+        assert.equal(watched.trim(), `Hello, ${prompt}!`);
+        assert.equal(
+          json(observe, "state", runId).result.snapshot.state.runId,
+          runId,
+        );
+        const receipt = json(observe, "result", runId);
+        assert.equal(receipt.command, "result");
+        assert.equal(receipt.result.outcome.value, `Hello, ${prompt}!`);
+        assert.deepEqual(
+          json(submit, "history", runId),
+          json(observe, "history", runId),
+        );
+      }
+      const { instanceId } = json(cli, "kernel", "status").result;
+      assert.ok(instanceId);
+      assert.equal(
+        json(shortcut, "kernel", "status").result.instanceId,
+        instanceId,
+      );
+      t.diagnostic(
+        "Installed loom init: fresh Code source checked, built, packed and consumed with strict declarations and a Run from the independent installation.",
+      );
+    },
+  );
   for (const args of [
     ["data-consumer.mjs"],
     ["run-consumer.mjs", join(author, "trip-planner-simple", "dist")],

@@ -43,12 +43,12 @@ For example, a developer builds Notes in `notes/`. Users can enable `notes/dist/
 | Runtime | 运行时 | The part of Kernel that owns scheduling, active Runs and shutdown. |
 | Service | 服务 | The local process that makes Kernel operations available to clients. |
 | Client | 客户端 | A caller that connects to the service to request operations and read results. |
-| Intloom CLI | Intloom 命令行工具 | The `intloom` package launches the implementation in `@intloom/cli`. |
+| Intloom CLI | Intloom 命令行工具 | The `intloom` package provides the standard command `intloom` and its shortcut `int`. Both launch `@intloom/cli` and share the same configuration, Kernel and history. |
 | Development Launcher | 开发版启动器 | `intloom-dev` runs the CLI built from a maintainer's checkout. It defaults to a separate `~/.intloom-dev`. |
 | Intloom Studio | Intloom Studio | The desktop app. The current shell has no Run integration. |
 | Intloom Website | Intloom 官网 | The product site, Loom catalog, bilingual documentation and developer downloads. |
 
-For example, `intloom dev inspect` checks a Loom source project. A maintainer can run `intloom-dev dev inspect` to test the same operation with the checkout's CLI.
+For example, `intloom loom init ./notes --usage project` creates a Loom source project. `intloom project init ./research` initializes an existing directory where a user can enable the Loom. After installation, `int loom inspect ./notes` is equivalent to `intloom loom inspect ./notes`. Maintainers use `intloom-dev loom inspect ./notes` to test the checkout's CLI. Use `intloom` in scripts and `npx intloom` for one-off commands.
 
 ## Operations and components
 

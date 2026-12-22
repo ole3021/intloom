@@ -15,14 +15,19 @@ If they're missing, choose an installation method for your computer and a suppor
 
 ## Install and Check the Version {#cli}
 
-If you tried Hello Loom with `npx intloom run @intloom/hello-loom`, keep the Run ID from the submission receipt. Install the CLI once to use `intloom` for the next steps:
+If you tried Hello Loom with `npx intloom run @intloom/hello-loom`, keep the Run ID from the submission receipt. Before installing, check `type -a int intloom` for existing programs or shell aliases. If either name belongs to another tool, keep it in place and use a separate installation prefix or `npx intloom`.
 
 ```sh
 npm install -g intloom
 intloom --version
+int --version
 ```
 
-With Bun, use `bun add -g intloom` in place of the npm install command. Keep Node.js and npm available: the CLI runs on Node.js and the local service uses npm for Looms. Check that `intloom --version` prints the installed version.
+With Bun, use `bun add -g intloom` in place of the npm install command. Keep Node.js and npm available: the CLI runs on Node.js and the local service uses npm for Looms.
+
+The `intloom` package installs both `intloom` and its shortcut `int`. Both should print the same version. You can switch between them in the workspace or on the command line: `int runs` and `intloom runs` use the same Kernel, configuration, history and data directory. Use `intloom` in scripts and `npx intloom` for one-off commands. The npm package named `int` is unrelated.
+
+If installation reports `EEXIST`, check `type -a int intloom` again. In tests with an existing `int` file or symlink, npm 11.20 left both names unchanged. Bun 1.4.4 preserved `int` but created the `intloom` link before reporting the conflict. Check both commands before retrying. Avoid forcing an overwrite.
 
 If you saved a Run ID, substitute it for `RUN_ID` in `intloom state RUN_ID` or `intloom result RUN_ID` to check the same task. Keep the same `--data-dir` if you specified one.
 

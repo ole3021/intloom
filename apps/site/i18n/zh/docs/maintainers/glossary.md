@@ -43,12 +43,12 @@
 | Runtime | 运行时 | 内核中负责调度、活跃运行任务及关闭流程的部分。 |
 | Service | 服务 | 向客户端提供内核操作的本地进程。 |
 | Client | 客户端 | 连接服务、发起操作并读取结果的调用方。 |
-| Intloom CLI | Intloom 命令行工具 | `intloom` 包启动 `@intloom/cli` 提供的命令行工具。 |
+| Intloom CLI | Intloom 命令行工具 | `intloom` 包提供标准命令 `intloom` 和快捷命令 `int`。两者都启动 `@intloom/cli`，共用配置、内核和运行历史。 |
 | Development Launcher | 开发版启动器 | `intloom-dev` 运行维护者当前检出版本的 CLI 构建，默认使用独立的 `~/.intloom-dev`。 |
 | Intloom Studio | Intloom Studio | 桌面应用。目前的应用外壳尚未接入运行任务。 |
 | Intloom Website | Intloom 官网 | 提供产品介绍、Loom 目录、双语文档与开发资料下载。 |
 
-例如，`intloom dev inspect` 检查 Loom 源码工程。维护者可用 `intloom-dev dev inspect` 在当前检出版本上测试同一操作。
+例如，`intloom loom init ./notes --usage project` 创建 Loom 源码工程。`intloom project init ./research` 在已有目录中初始化 Intloom 项目，供用户启用 Loom。安装后，`int loom inspect ./notes` 等同于 `intloom loom inspect ./notes`。维护者用 `intloom-dev loom inspect ./notes` 测试当前检出版本的 CLI。脚本使用 `intloom`，临时调用使用 `npx intloom`。
 
 ## 操作与组件 {#operations-and-components}
 

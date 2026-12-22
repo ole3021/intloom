@@ -15,14 +15,19 @@ npm --version
 
 ## 安装并检查版本 {#cli}
 
-如果你刚用 `npx intloom run @intloom/hello-loom` 试过 Hello Loom，请保留提交回执里的 Run ID。在本机安装一次 CLI，后续就可以直接使用 `intloom`：
+如果你刚用 `npx intloom run @intloom/hello-loom` 试过 Hello Loom，请保留提交回执里的 Run ID。安装前，用 `type -a int intloom` 检查已有的程序或 Shell 别名。如果其中一个名称已被其他工具占用，请保留原命令，另选安装目录或使用 `npx intloom`。
 
 ```sh
 npm install -g intloom
 intloom --version
+int --version
 ```
 
-使用 Bun 时，把第一条换成 `bun add -g intloom` 即可。请保留 Node.js 和 npm：CLI 在 Node.js 上运行，本地服务用 npm 管理 Loom。检查 `intloom --version` 是否显示已安装的版本。
+使用 Bun 时，把第一条换成 `bun add -g intloom` 即可。请保留 Node.js 和 npm：CLI 在 Node.js 上运行，本地服务用 npm 管理 Loom。
+
+`intloom` 包同时安装标准命令 `intloom` 和快捷命令 `int`。两者应显示相同版本。打开工作台或执行命令时可以互换使用，例如 `int runs` 和 `intloom runs` 共用同一个内核、配置、运行历史和数据目录。脚本中使用 `intloom`，临时调用使用 `npx intloom`。npm 上名为 `int` 的包属于其他项目。
+
+如果安装时报 `EEXIST`，请再次执行 `type -a int intloom`。在已存在 `int` 文件或符号链接的测试中，npm 11.20 保持两个名称的原状；Bun 1.4.4 保留了 `int`，但报错前已经创建了 `intloom` 链接。重试前请核对两个命令的来源，避免强制覆盖。
 
 如果保留了试跑的任务编号，用它替换 `intloom state RUN_ID` 或 `intloom result RUN_ID` 中的 `RUN_ID`，就能查看原任务的进度或结果。如果试跑时指定了 `--data-dir`，后续命令要沿用同一目录。
 
