@@ -14,8 +14,6 @@ intloom loom init ./my-greeting --name @example/my-greeting
 
 默认使用 `--usage standalone`。指定 `--usage project` 时，CLI 会把 `usage: project` 写入 `loom.yaml`。用 `intloom project init` [初始化 Intloom 项目](/zh/docs/reference/intloom-json#init)，再在其中启用 Loom。`--project DIR` 用于在 `project add` 等命令中选择该项目。加上 `--json`，成功回执包含 `sourceDir` 和 `result.name`。对于项目专用 Loom，`result.usage` 为 `project`。
 
-为兼容已有脚本，Intloom 0.8 仍接受 `dev init`、`dev inspect` 和 `dev build`，JSON 回执中的 `command` 保留原命令名。只有 `dev init` 接受不带值的旧开关 `--project`。新脚本请用 `loom init --usage project`。混用两种写法会在写入文件前报错。
-
 ## 创建了哪些文件？ {#files}
 
 | 文件 | 接下来可以修改什么 |

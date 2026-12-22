@@ -14,7 +14,6 @@ import {
   UnsatisfiedPositionalError,
 } from "@stricli/core";
 import { config } from "./config.ts";
-import { sourceCommands } from "./developer.ts";
 import { kernel } from "./kernel.ts";
 import { loom } from "./looms.ts";
 import { messages as m } from "./messages.ts";
@@ -35,10 +34,6 @@ const root = buildRouteMap({
     provider,
     config,
     kernel,
-    dev: buildRouteMap({
-      docs: { brief: m.develop },
-      routes: sourceCommands("dev"),
-    }),
   },
   docs: { brief: m.description },
 });
@@ -127,7 +122,7 @@ export async function runCommand(args: string[]): Promise<number> {
       route.some((word) => !/^[a-z]+$/.test(word)) ||
       route.length > 2 ||
       (route.length === 2 &&
-        !["config", "provider", "kernel", "loom", "dev", "project"].includes(
+        !["config", "provider", "kernel", "loom", "project"].includes(
           route[0] ?? "",
         ))
     )
@@ -161,13 +156,12 @@ export async function runCommand(args: string[]): Promise<number> {
       ),
     );
   if (
+    verb === "loom" &&
     next === "init" &&
-    ((verb === "loom" &&
-      flags.some((word) => /^--project(?:=|$)/.test(word))) ||
-      (verb === "dev" && flags.some((word) => /^--usage(?:=|$)/.test(word))))
+    flags.some((word) => /^--project(?:=|$)/.test(word))
   )
     return usage(
-      `${verb} init`,
+      "loom init",
       json,
       new UsageError((t) => t.loomUsageHint({ name: cliName })),
     );

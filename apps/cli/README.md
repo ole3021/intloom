@@ -88,7 +88,7 @@ From the source directory of a project-only Loom, inspect the build with `intloo
 
 `intloom loom init [DIR]` creates a minimal Code entry. Replace the placeholder in `main.ts` before running it; the placeholder builds but reports that the Loom is unimplemented. Add `--usage project` for a project-only Loom.
 
-For compatibility, `dev init`, `dev inspect` and `dev build` keep their original JSON `command` names. Source receipts use `sourceDir` with either spelling. Replace `dev init --project` with `loom init --usage project`. The default is `--usage standalone`.
+The default is `--usage standalone`. With `--json`, `loom init`, `loom inspect` and `loom build` report the source directory in `sourceDir`.
 
 ```sh
 intloom loom init ./my-greeting --name @example/my-greeting

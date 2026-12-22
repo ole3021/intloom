@@ -298,12 +298,15 @@ test("installed command CLI lifecycle", async (t) => {
       for (const args of [
         ["unknown"],
         ["unknown", "--json"],
-        ["dev", "unknown", "--json"],
+        ["loom", "unknown", "--json"],
+        ["dev", "init", noData, "--project", "--json"],
+        ["dev", "inspect", noData, "--json"],
+        ["dev", "build", noData, "--json"],
         ["history", "bad", "--entry", "bad", "--json"],
         ["run", "--json", "--prompt", "text"],
         ["runs", "--status", "waiting", "--json"],
         ["result", unknown, "--value", "--files", "--json"],
-        ["dev", "unknown"],
+        ["loom", "unknown"],
         ["loom", "init", ".", "extra"],
         ["help", "run", "--", "oops"],
         ["run", "./missing", "--input", "{}", "--input-file", "-", "--json"],
@@ -461,15 +464,16 @@ test("installed command CLI lifecycle", async (t) => {
       );
       json(["loom", "init", "--json", "--name", starterName, starter], 1);
       assert.equal(readFileSync(join(starter, "package.json"), "utf8"), before);
-      const legacy = json([
-        "dev",
+      const projectSource = json([
+        "loom",
         "init",
         join(author, "other"),
-        "--project",
+        "--usage",
+        "project",
         "--json",
       ]);
-      assert.equal(legacy.command, "dev init");
-      assert.equal(legacy.result.usage, "project");
+      assert.equal(projectSource.command, "loom init");
+      assert.equal(projectSource.result.usage, "project");
       const created = raw(["loom", "init", join(author, "plain")]);
       assert.equal(created.status, 0);
       assert.match(created.stdout, /已创建 +plain/);
@@ -489,11 +493,13 @@ test("installed command CLI lifecycle", async (t) => {
         { cwd: author },
       ).result;
       assert.equal(outputDir, join(starter, "dist"));
-      const preview = json(["dev", "inspect", starter, "--json"]);
-      assert.equal(preview.command, "dev inspect");
+      const preview = json(["loom", "inspect", starter, "--json"]);
+      assert.equal(preview.command, "loom inspect");
+      assert.equal(preview.sourceDir, starter);
       assert.equal(preview.result.passed, true);
-      const rebuilt = json(["dev", "build", starter, "--json"]);
-      assert.equal(rebuilt.command, "dev build");
+      const rebuilt = json(["loom", "build", starter, "--json"]);
+      assert.equal(rebuilt.command, "loom build");
+      assert.equal(rebuilt.sourceDir, starter);
       assert.equal(rebuilt.result.outputDir, outputDir);
       assert.deepEqual(preview.result.entries, rebuilt.result.manifest.entries);
       const pack = (dir) => {

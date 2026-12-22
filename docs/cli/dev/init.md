@@ -14,8 +14,6 @@ In an existing repository, `intloom loom init . --usage project` preserves Git m
 
 The default is `--usage standalone`. With `--usage project`, the CLI writes `usage: project` to `loom.yaml`. Use `intloom project init` to [initialize the Intloom project](../../reference/intloom-json.md#init) where you will enable the Loom. `--project DIR` selects that project in commands such as `project add`. A successful `--json` receipt includes `sourceDir` and `result.name`. For a project-only Loom, `result.usage` is `project`.
 
-Intloom 0.8 also accepts `dev init`, `dev inspect` and `dev build` for existing scripts. They keep their original `command` names in JSON. Only `dev init` accepts the old `--project` flag without a value. Use `loom init --usage project` in new scripts. Mixing the two forms fails before writing files.
-
 ## What's Created? {#files}
 
 | File | What you can change |

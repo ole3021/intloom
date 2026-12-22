@@ -4,21 +4,12 @@ import type { LoomUsage } from "@intloom/loom-sdk/framework";
 import type { CommandContext } from "@stricli/core";
 import { buildCommand } from "@stricli/core";
 import { messages as m } from "./messages.ts";
-import { argument, cli, flag, json, option, path } from "./options.ts";
+import { argument, cli, json, option, path } from "./options.ts";
 import { perform, report, UsageError } from "./receipt.ts";
 import { action } from "./terminal.ts";
 
 const directory = argument("DIR", m.sourceDir, path);
 type Format = { json: boolean };
-type Group = "loom" | "dev";
-
-export function sourceCommands(group: Group) {
-  return {
-    init: init(group),
-    inspect: compile(group, "inspect"),
-    build: compile(group, "build"),
-  };
-}
 
 function displayPath(absolute: string) {
   const local = relative(process.cwd(), absolute);
@@ -26,19 +17,30 @@ function displayPath(absolute: string) {
   return local === ".." || local.startsWith("../") ? absolute : `./${local}`;
 }
 
-function init(group: Group) {
-  const command = `${group} init`;
-  const docs = { brief: m.init };
-  const flags = { json, name: option("PACKAGE", m.nameFlag) };
-  const positional = {
-    kind: "tuple",
-    parameters: [{ ...directory, brief: m.sourceDefault, optional: true }],
-  } as const;
-  function run(
+const init = buildCommand({
+  docs: { brief: m.init },
+  parameters: {
+    flags: {
+      json,
+      name: option("PACKAGE", m.nameFlag),
+      usage: {
+        kind: "enum",
+        optional: true,
+        values: ["standalone", "project"],
+        brief: m.loomUsage,
+      },
+    },
+    positional: {
+      kind: "tuple",
+      parameters: [{ ...directory, brief: m.sourceDefault, optional: true }],
+    },
+  },
+  func(
     this: CommandContext,
     flags: Format & { name?: string; usage?: LoomUsage },
     dir?: string,
   ) {
+    const command = "loom init";
     const sourceDir = dir ?? process.cwd();
     const { usage } = flags;
     return perform(this.process, command, { ...flags, sourceDir }, async () => {
@@ -70,46 +72,11 @@ function init(group: Group) {
         { sourceDir },
       );
     });
-  }
-  if (group === "dev")
-    return buildCommand({
-      docs,
-      parameters: {
-        flags: { ...flags, project: flag(m.initProject) },
-        positional,
-      },
-      func(
-        this: CommandContext,
-        flags: Format & { name?: string; project: boolean },
-        dir?: string,
-      ) {
-        return run.call(
-          this,
-          { ...flags, usage: flags.project ? "project" : "standalone" },
-          dir,
-        );
-      },
-    });
-  return buildCommand({
-    docs,
-    parameters: {
-      flags: {
-        ...flags,
-        usage: {
-          kind: "enum",
-          optional: true,
-          values: ["standalone", "project"],
-          brief: m.loomUsage,
-        },
-      },
-      positional,
-    },
-    func: run,
-  });
-}
+  },
+});
 
-function compile(group: Group, mode: "inspect" | "build") {
-  const receipt = `${group} ${mode}`;
+function compile(mode: "inspect" | "build") {
+  const command = `loom ${mode}`;
   const inspect = mode === "inspect";
   const positional = {
     kind: "tuple",
@@ -121,7 +88,7 @@ function compile(group: Group, mode: "inspect" | "build") {
     directory?: string,
   ) {
     const sourceDir = directory ?? process.cwd();
-    return perform(this.process, receipt, { ...flags, sourceDir }, async () => {
+    return perform(this.process, command, { ...flags, sourceDir }, async () => {
       const { entry } = flags;
       if (
         entry &&
@@ -137,7 +104,7 @@ function compile(group: Group, mode: "inspect" | "build") {
           !inspect && existsSync(join(sourceDir, "dist", "loom.json"));
         return report(
           { ...flags, mark: "failed" },
-          receipt,
+          command,
           result,
           () => {
             const dir = displayPath(sourceDir);
@@ -195,7 +162,7 @@ function compile(group: Group, mode: "inspect" | "build") {
         const { inspectionText } = await import("./inspection.ts");
         return report(
           flags,
-          receipt,
+          command,
           preview,
           () => [...inspectionText(preview), ...warnings],
           0,
@@ -204,7 +171,7 @@ function compile(group: Group, mode: "inspect" | "build") {
       }
       return report(
         { ...flags, mark: "done" },
-        receipt,
+        command,
         result,
         () => {
           const output = displayPath(result.outputDir);
@@ -240,3 +207,9 @@ function compile(group: Group, mode: "inspect" | "build") {
         },
       });
 }
+
+export const sourceCommands = {
+  init,
+  inspect: compile("inspect"),
+  build: compile("build"),
+};

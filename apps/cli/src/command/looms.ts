@@ -158,7 +158,7 @@ function manage(operation: "use" | "remove") {
 export const loom = buildRouteMap({
   docs: { brief: m.loom },
   routes: {
-    ...sourceCommands("loom"),
+    ...sourceCommands,
     list: buildCommand({
       docs: {
         brief: m.loomList,

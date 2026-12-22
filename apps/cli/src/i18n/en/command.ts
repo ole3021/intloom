@@ -36,7 +36,6 @@ help <command>  Show usage, e.g. ${name} help run`,
   helpAll: "Include hidden commands.",
   version: "Show the version.",
   escape: "Treat all following values as positional arguments.",
-  develop: "Compatibility commands for developing Looms.",
   loomInitHint: ({ name }: { name: string }) =>
     `Use ${name} loom init DIR to create a Loom source project.`,
   loomUsageHint: ({ name }: { name: string }) =>
@@ -111,8 +110,6 @@ help <command>  Show usage, e.g. ${name} help run`,
   runId: "Run ID returned on acceptance.",
   sourceDir: "Loom source directory.",
   init: "Create a Loom source project with a Code entry. Existing files are preserved. Install dependencies separately.",
-  initProject:
-    "Create a project-only Loom. Equivalent to loom init --usage project.",
   loomUsage:
     "Runs independently by default (standalone). Choose project to require enabling the Loom in each project.",
   nameFlag:
@@ -120,13 +117,11 @@ help <command>  Show usage, e.g. ${name} help run`,
   created: "Created",
   installNeeded: "Dependency not installed",
   afterInstall: "After installing",
-  check: "Check sources without changing dist.",
   loomInspect:
     "Check sources and preview entries and Workflow paths without replacing dist or starting a Run. Use --json for full schemas.",
   inspectLabel: "Inspection",
   build: "Build a distributable npm package.",
   sourceDefault: "Loom source directory. Defaults to the current directory.",
-  checkLabel: "Check",
   buildLabel: "Build",
   hint: "Hint",
   previousBuild:

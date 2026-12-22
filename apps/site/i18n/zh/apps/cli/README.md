@@ -88,7 +88,7 @@ npm 来源在本地和全局都缺包时，`add` 通过 `npm install -g --ignore
 
 `intloom loom init [DIR]` 创建最小 Code 入口。运行前请替换 `main.ts` 中的占位逻辑；占位入口可以构建，执行时会提示尚未实现。创建项目专用 Loom 时加 `--usage project`。
 
-为兼容已有脚本，`dev init`、`dev inspect` 和 `dev build` 的 JSON 回执保留原 `command` 名称。新旧命令都用 `sourceDir` 表示源码目录。请将 `dev init --project` 改为 `loom init --usage project`，默认使用 `--usage standalone`。
+默认使用 `--usage standalone`。加上 `--json` 后，`loom init`、`loom inspect` 和 `loom build` 的回执都用 `sourceDir` 表示源码目录。
 
 ```sh
 intloom loom init ./my-greeting --name @example/my-greeting

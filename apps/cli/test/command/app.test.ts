@@ -78,7 +78,7 @@ test("routing and contextual help cover all commands in the active locale", asyn
     output += chunk;
     return true;
   });
-  for (const command of [...commands, "dev init", "dev inspect", "dev build"]) {
+  for (const command of commands) {
     const args = command.split(" ");
     output = "";
     assert.equal(await runCommand(["help", ...args]), 0);
@@ -142,7 +142,9 @@ test("source and project guidance keeps the active launcher in both languages", 
     for (const args of [
       ["loom", "init", dir, "--project"],
       ["loom", "init", dir, "--usage", "project", "--project", root],
-      ["dev", "init", dir, "--project", "--usage=standalone"],
+      ["dev", "init", dir, "--project"],
+      ["dev", "inspect", dir],
+      ["dev", "build", dir],
       ["loom", "init", dir, "--usage", "private-input"],
       ["loom", "init", dir, "--usage", "standalone", "--usage", "project"],
       ["init", dir, "--name", "notes"],
@@ -163,43 +165,37 @@ test("source and project guidance keeps the active launcher in both languages", 
   }
 });
 
-test("project-only source creation and legacy dev init return the requested command", (t) => {
+test("loom init creates a project-only Loom without initializing an Intloom project", (t) => {
   const root = mkdtempSync(join(tmpdir(), "intloom-routes-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  for (const group of ["loom", "dev"]) {
-    const dir = join(root, group);
-    const flags = group === "loom" ? ["--usage", "project"] : ["--project"];
-    const init = invoke(
-      "en",
-      group,
-      "init",
-      dir,
-      ...flags,
-      "--name",
-      "notes",
-      "--json",
-    );
-    assert.equal(init.status, 0, init.stdout);
-    assert.deepEqual(JSON.parse(init.stdout), {
-      command: `${group} init`,
-      sourceDir: dir,
-      result: { name: "notes", usage: "project" },
-    });
-    assert.match(
-      readFileSync(join(dir, "loom.yaml"), "utf8"),
-      /usage: project/,
-    );
-    assert.ok(!existsSync(join(dir, "intloom.json")));
-    const repeated = invoke("en", group, "init", dir, "--json");
-    assert.equal(repeated.status, 1);
-    assert.equal(JSON.parse(repeated.stdout).sourceDir, dir);
-  }
+  const dir = join(root, "loom");
+  const init = invoke(
+    "en",
+    "loom",
+    "init",
+    dir,
+    "--usage",
+    "project",
+    "--name",
+    "notes",
+    "--json",
+  );
+  assert.equal(init.status, 0, init.stdout);
+  assert.deepEqual(JSON.parse(init.stdout), {
+    command: "loom init",
+    sourceDir: dir,
+    result: { name: "notes", usage: "project" },
+  });
+  assert.match(readFileSync(join(dir, "loom.yaml"), "utf8"), /usage: project/);
+  assert.ok(!existsSync(join(dir, "intloom.json")));
+  const repeated = invoke("en", "loom", "init", dir, "--json");
+  assert.equal(repeated.status, 1);
+  assert.equal(JSON.parse(repeated.stdout).sourceDir, dir);
 });
 
 test("human diagnostics are localized, JSON receipts stay in English and exclude raw input", () => {
   const id = randomUUID();
   for (const args of [
-    ["dev", "inspect", "--entry", "private-input"],
     ["loom", "inspect", "--entry", "private-input"],
     ["answer", id, "--choice", "private-input", "--skip"],
     ["history", id, "--entry", "private-input"],
