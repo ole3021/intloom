@@ -29,4 +29,4 @@ Find an entry in `result.entries` with `type` set to `agent-receipt`. For the fi
 - `model` identifies the model used. `effort.requested` is the level sent in the request. It can be absent when using the service default.
 - `effort.reported` and `usage.reasoningTokens` are the level and reasoning token count reported by the service. It may supply only some of these details. A reported `0` is a known count. A missing count is unknown.
 
-Use [state](state.md#usage) to check how many invocations reported each total. Remove inputs, answers, and sensitive details before sharing history.
+One Agent execution can make several model requests, including corrections and follow-ups after tools. If a request fails or is cancelled before the service reports usage, its receipt has no token counts. [state](state.md#usage) keeps the known subtotals and sets `metrics.incomplete` when a request lacks a total. Remove inputs, answers, and sensitive details before sharing history.

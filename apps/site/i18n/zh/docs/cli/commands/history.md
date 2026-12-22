@@ -29,4 +29,4 @@ intloom history RUN_ID --exe EXE_ID --json
 - `model` 是使用的模型。`effort.requested` 是请求中指定的推理强度，采用服务默认值时可以省略。
 - `effort.reported` 是服务报告的强度，`usage.reasoningTokens` 是服务报告的推理用量。服务可能只提供其中一部分。`0` 是已知数值，缺省表示未知。
 
-如需查看各项用量覆盖了多少次调用，请用 [state](/zh/docs/cli/commands/state#usage)。分享记录前请删去输入、回答和其他敏感信息。
+一次 Agent 执行可能发出多次模型请求，包括格式修正和工具调用后的后续请求。如果请求在服务报告用量前失败或取消，对应回执没有 Token 数。只要有请求缺少总量，[state](/zh/docs/cli/commands/state#usage) 就会标记 `metrics.incomplete`，并保留已知用量的小计。分享记录前请删去输入、回答和其他敏感信息。

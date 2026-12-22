@@ -263,7 +263,10 @@ test("validate only the final choice and keep unknown capabilities distinct", as
 test("a continuation keeps its accepted intent across restart and replaces or clears it atomically", async (t) => {
   const { kernel, received, call, start, dataDir, directory } = await project(
     t,
-    { fail: (n) => n > 1 && n < 5 },
+    {
+      fail: (n) => n > 1 && n < 5,
+      metadata: () => ({ usage: { total_tokens: 50 } }),
+    },
   );
   const initial = { all: fixed("low"), steps: { second: fixed("max") } };
   const { runId } = await start(request, { reasoningEffort: initial });
@@ -317,8 +320,16 @@ test("a continuation keeps its accepted intent across restart and replaces or cl
     );
     assert.deepEqual(
       receipts.map((r) => r.effort.effective.value),
-      ["low", "medium"],
+      sent(received),
     );
+    assert.deepEqual(
+      receipts.map((r) => r.usage?.totalTokens),
+      [50, undefined, undefined, undefined, 50],
+    );
+    const { state } = await reopened.getRunState(runId);
+    assert.equal(state.metrics.requests, 5);
+    assert.equal(state.metrics.incomplete, true);
+    assert.deepEqual(state.usage.totalTokens, { known: 100, reportedBy: 2 });
     await assertHistoryRebuild(reopened, runId);
     await assert.rejects(
       next("previewResume", { runId }),
