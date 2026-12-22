@@ -95,8 +95,8 @@ export function sessionStore(
   open: (account: string) => SecretEntry,
 ) {
   const entry = open(identifier(c.dataDir, c.type, c.instance));
-  // One protected record per instance. Check the approved destination and billing scope
-  // inside that record, independently of the user-editable Provider configuration.
+  // Check the approved destination and billing scope against the protected
+  // record for this connection, independently of its editable settings.
   const binding = identifier(
     c.authMethod,
     c.baseUrl,
@@ -144,7 +144,7 @@ export function sessionStore(
       if (current?.kind === "api_key") return current.key;
       throw new LoomError(
         "authorization",
-        "Authorize this Provider instance before use",
+        "Authorize this connection before use",
       );
     },
   };

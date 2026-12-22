@@ -191,7 +191,7 @@ export const interactive = {
   logout: "解除本机授权",
   logoutConfirm: "解除此连接的本机授权？",
   remove: "删除连接",
-  removeConfirm: "删除此连接？已有模型引用将失效。服务提供方仍会保留授权。",
+  removeConfirm: "删除此连接？已有模型引用将失效。本机会保留已保存的凭据。",
   removed: "已删除连接",
   editConnection: "编辑连接",
   loadAccount: "刷新账号模型",

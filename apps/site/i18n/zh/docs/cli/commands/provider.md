@@ -16,7 +16,7 @@ intloom provider show openai_api_key work
 intloom provider models openai_api_key work
 ```
 
-`openai_api_key` 是模板类型，`work` 是连接编号，`Work` 是显示名称。省略 `--id` 时自动生成编号。登录前核对服务地址，只在隐藏输入提示中输入密钥。如果看到 **System credential storage is unavailable**，请先[检查系统凭据库](/zh/docs/guide/faq#credentials)再重试。
+`openai_api_key` 是模板类型，`work` 是连接 ID，`Work` 是显示名称。省略 `--id` 时自动生成 ID。登录前核对服务地址，只在隐藏输入提示中输入密钥。如果看到 **System credential storage is unavailable**，请先[检查系统凭据库](/zh/docs/guide/faq#credentials)再重试。
 
 脚本可以把可信密钥管理工具的输出直接传给 `intloom provider login TYPE INSTANCE --stdin --json`。不要把密钥写入参数或配置文件。需要在浏览器登录的订阅账号请在终端操作：
 
@@ -41,7 +41,7 @@ intloom provider models openai_subscription personal --refresh --json
 
 ## 管理兼容服务和启用范围 {#edit}
 
-假设本机已经有一个允许匿名访问的兼容服务，地址和模型编号如下：
+假设本机已经有一个允许匿名访问的兼容服务，地址和模型 ID 如下：
 
 ```sh
 intloom provider add openai_compatible --id local --base-url http://127.0.0.1:8080/v1 --auth-method none --model team/chat

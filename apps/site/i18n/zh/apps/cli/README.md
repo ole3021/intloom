@@ -184,7 +184,7 @@ Kernel 在受理和续跑前检查选中入口的全部模型用途，包括条�
 
 如果独立 Loom 保存的工作目录已移动，可用 `--work-dir DIR` 为本次 Run 指定新目录。要修复保存的路径，先用 `config show --loom TARGET --json` 读取设置，修改 `result` 对象里的 `workDir`，再将该对象完整写入文件，交给 `config set --loom TARGET --input-file FILE`。未指定新目录时，保存的目录不可用会阻止 Run 启动。
 
-Code 工作进程会收到 Kernel 的基础环境以及通过 `--env` 显式选择的变量。例如，`--env SERVICE_API_KEY` 会将当前 shell 中该变量的值传给这次 Run。如果此命令同时启动了 Kernel，新服务的环境中会省略所选变量。变量不存在或使用 `NAME=value` 形式的参数都会产生输入错误。诊断信息不会打印传入的值。请勿通过 `--env` 传递模型供应商凭据。
+Code 工作进程会收到 Kernel 的基础环境以及通过 `--env` 显式选择的变量。例如，`--env SERVICE_API_KEY` 会将当前 shell 中该变量的值传给这次 Run。如果此命令同时启动了 Kernel，新服务的环境中会省略所选变量。变量不存在或使用 `NAME=value` 形式的参数都会产生输入错误。诊断信息不会打印传入的值。请勿通过 `--env` 传递模型连接的授权凭据。
 
 工作台可显示 Loom 提供的字段名、输入提示、选项名称和路径选择器。用 `intloom loom info TARGET --inputs` 查看实际键名。单个路径字段 `source` 可用 `--field source=notes.txt`。`--file` 和 `--folder` 分别传入 `files` 和 `folders` 数组。其他键名的路径数组可用工作台或完整 JSON 提交。Meeting Notes 只接受一个文件。选择业务字段中的路径不会附加资源或授予访问权限。
 
@@ -205,7 +205,7 @@ intloom provider show openai_api_key work
 intloom provider models openai_api_key work
 ```
 
-请在授权前核对目标地址。授权程序负责隐藏密钥输入、发起浏览器登录并将凭据保存到系统密钥库。在自动化脚本中，用管道把可信密钥管理器的输出直接交给 `intloom provider login TYPE INSTANCE --stdin --json`。请勿将 API Key 写进命令参数或 JSON 文件。浏览器登录需要终端。要解除本机授权，请先运行 `provider logout TYPE INSTANCE`，再用 `provider remove TYPE INSTANCE` 删除连接。单独删除连接只会移除配置，原有模型引用仍会保留。
+请在授权前核对目标地址。授权程序负责隐藏密钥输入、发起浏览器登录并将凭据保存到系统凭据库。在自动化脚本中，用管道把可信密钥管理器的输出直接交给 `intloom provider login TYPE INSTANCE --stdin --json`。请勿将 API Key 写进命令参数或 JSON 文件。浏览器登录需要终端。要解除本机授权，请先运行 `provider logout TYPE INSTANCE`，再用 `provider remove TYPE INSTANCE` 删除连接。单独删除连接只会移除配置，原有凭据和模型引用仍会保留。
 
 订阅登录需要在终端发起，并在系统浏览器中完成。登录成功后会自动获取一次账号目录。如果加载失败，登录仍然有效。用 `--refresh` 单独重试目录请求即可。使用其他账号时请另建连接，原连接再次登录会核对原账号身份。
 
@@ -266,7 +266,7 @@ Kernel 会检查每一个可能执行的 Agent 位置，包括条件分支。推
 
 | 选择 | 行为 |
 | --- | --- |
-| 模型档位，如 `high` | 请求具体档位。已知不兼容时阻止提交，未核实的值可能被供应商拒绝 |
+| 模型档位，如 `high` | 请求具体档位。已知不兼容时阻止提交，模型服务提供方可能拒绝未核实的值 |
 | `@author` | 跳过优先级更低的用户选择。采用模型支持的步骤或 Agent 建议，否则省略参数 |
 | `@service` | 即使有作者建议，也省略参数。长期设置中将 `options.reasoningEffort` 保存为 `null` |
 | `none` | 给支持此档位的模型发送原始值 `none` |
@@ -378,8 +378,8 @@ intloom-dev loom build examples/hello-loom
 intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 ```
 
-开发启动器保留调用方的工作目录，服务和数据使用 `~/.intloom-dev`。`intloom` npm 启动器会将调用交给匹配版本的 `@intloom/cli`，使用 `~/.intloom`。显式指定 `--data-dir` 可覆盖两者的默认目录。参阅[开发与验证](/zh/docs/maintainers/development)。
+开发版启动器保留调用方的工作目录，服务和数据使用 `~/.intloom-dev`。`intloom` 和 `int` 通过同一个 npm 启动器调用匹配版本的 `@intloom/cli`，共用 `~/.intloom`。显式指定 `--data-dir` 可覆盖默认目录。参阅[开发与验证](/zh/docs/maintainers/development)。
 
 `src/bin.ts` 和 `src/route.ts` 将调用分派到 `command/` 或 `interactive/`。参数解析、回执和 Clack 提示放在 `command/`。OpenTUI、导航和会话草稿放在 `interactive/`。字段投影、提交、服务控制和客户端操作在 `operations/` 中共享。在 `i18n/<locale>/` 下添加翻译，并对照英文检查键名和消息参数。Compiler 负责准备工作。Kernel 负责持久化 Run 事实和执行任务。
 
-包测试覆盖命令解析、开发启动器和真实的 Kernel 运行，包括输入、提问、取消和结果报告。仓库根目录的归档消费检查会独立安装启动器及其依赖。请将这些检查与真实供应商验证、业务质量验证分开报告。
+包测试覆盖命令解析、开发版启动器和真实的 Kernel 运行，包括输入、提问、取消和结果报告。仓库根目录的归档消费检查会独立安装启动器及其依赖。请将这些检查与真实模型服务验证、业务质量验证分开报告。

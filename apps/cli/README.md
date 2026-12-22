@@ -205,7 +205,7 @@ intloom provider show openai_api_key work
 intloom provider models openai_api_key work
 ```
 
-Check the destination before authorizing. The provider handles hidden key entry or browser sign-in and stores credentials in the system credential store. For automation, pipe a key from a trusted secret manager directly to `intloom provider login TYPE INSTANCE --stdin --json`. API keys never belong in command arguments or JSON files. Browser sign-in requires a terminal. Use `provider logout TYPE INSTANCE` to clear local authorization before `provider remove TYPE INSTANCE`. Removal by itself deletes the connection configuration and leaves model references in place.
+Check the destination before authorizing. The provider process handles hidden key entry or browser sign-in and stores credentials in the system credential store. For automation, pipe a key from a trusted secret manager directly to `intloom provider login TYPE INSTANCE --stdin --json`. API keys never belong in command arguments or JSON files. Browser sign-in requires a terminal. Use `provider logout TYPE INSTANCE` to clear local authorization before `provider remove TYPE INSTANCE`. Removal by itself deletes the connection settings and leaves saved credentials and model references in place.
 
 For a subscription, log in from a terminal with the system browser. A successful login requests the account catalog once. If loading fails, the login still succeeds. Retry just the catalog request with `--refresh`. To use a different account, create a separate connection. Signing back into an existing connection checks the original account identity.
 
@@ -378,7 +378,7 @@ intloom-dev loom build examples/hello-loom
 intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 ```
 
-The development launcher preserves the caller's working directory and uses `~/.intloom-dev` for its service and data. The `intloom` npm launcher delegates to the matching `@intloom/cli` version and uses `~/.intloom`. An explicit `--data-dir` overrides either default. See [development and verification](../../docs/maintainers/development.md).
+The development launcher preserves the caller's working directory and uses `~/.intloom-dev` for its service and data. `intloom` and `int` use the same npm launcher, call the matching `@intloom/cli` version and share `~/.intloom`. An explicit `--data-dir` overrides either default. See [development and verification](../../docs/maintainers/development.md).
 
 `src/bin.ts` and `src/route.ts` dispatch into `command/` or `interactive/`. Keep argument parsing, receipts and Clack prompts in `command/`. Keep OpenTUI, navigation and session drafts in `interactive/`. Share field projection, submission, service control and client operations in `operations/`. Add translations under `i18n/<locale>/` and check their keys and message parameters against English. Compiler owns preparation. Kernel owns persistent Run facts and execution.
 

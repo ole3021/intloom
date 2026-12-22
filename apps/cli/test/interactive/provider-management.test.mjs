@@ -124,6 +124,7 @@ test("provider management keeps matching connection and tab filters, reports dir
   assert.match(filtered, /Company \/ work/);
   assert.doesNotMatch(filtered, /Company \/ lab/);
   const preview = await press("x");
+  assert.ok(preview.includes(t.removeConfirm), preview);
   assert.ok(preview.includes(m.inherited), preview);
   assert.match(preview, /Notes/);
   assert.ok(

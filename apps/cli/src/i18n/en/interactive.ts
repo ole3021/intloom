@@ -194,7 +194,7 @@ export const interactive = {
   logoutConfirm: "Remove the local authorization for this connection?",
   remove: "Remove connection",
   removeConfirm:
-    "Remove this connection? Model references will stop working. Credentials remain with the provider.",
+    "Remove this connection? Model references will stop working. Saved credentials stay on this device.",
   removed: "Connection removed",
   editConnection: "Edit connection",
   loadAccount: "Refresh account models",

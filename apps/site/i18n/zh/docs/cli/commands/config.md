@@ -20,7 +20,7 @@ intloom config model reasoning openai_api_key work gpt-5.4 --loom @intloom/meeti
 intloom config show --effective --loom @intloom/meeting-notes --json
 ```
 
-四个位置参数依次是用途、服务模板、连接编号和模型编号。`default` 负责一般任务，`reasoning` 用于分析推理，`coding` 用于编程。Meeting Notes 使用前两项。核对 `requiredPurposes`、`missingPurposes` 和 `effortPlan`，再启动任务。
+四个位置参数依次是模型用途、模板类型、连接 ID 和模型 ID。`default` 负责一般任务，`reasoning` 用于分析推理，`coding` 用于编程。Meeting Notes 使用前两项。核对 `requiredPurposes`、`missingPurposes` 和 `effortPlan`，再启动任务。
 
 ## 选择影响范围 {#scope}
 

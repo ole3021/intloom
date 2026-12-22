@@ -28,7 +28,7 @@
 | 手动清除 Loom 数据 | 计划由用户或开发者主动管理，构建和重新加载都不会触发清理。具体范围、命令和实现尚未确定。 |
 | Agent 入口和 Workflow 运行时 | 调用 Code 和 Agent 创建组件执行。工具共用所属 Agent 的组件执行。Map、提问、循环和子流程调用有各自的进度，不额外创建组件执行。子流程共享同一 Run，有自己的输入和结果。 |
 | Workflow 编写类型 | 构建器跟踪直接业务值、前向路由、循环结果和所有正常出口。`by` 收窄判别联合，`select` 保留完整类型。Compiler 检查流程图和静态 Schema，Kernel 校验实际数据和路由选择。 |
-| Agent 结构化结果 | Kernel 将 `resultSchema` 转换为给模型的生成指引，解码每份候选 JSON，并在受管进程中应用原始 schema。此流程无需供应商原生的结构化输出模式。 |
+| Agent 结构化结果 | Kernel 将 `resultSchema` 转换为给模型的生成指引，解码每份候选 JSON，并在受管进程中应用原始 Schema。此流程无需模型服务提供方原生支持结构化输出。 |
 | Agent Skill 与 Code 工具 | Compiler 打包所选的 Skill，并转换同一 Loom 内 Code 工具的参数定义。Kernel 提供所选 `SKILL.md` 的指令。每个已声明的工具都在本次 Run 的 Context 中执行。Skill 脚本不会自动运行。 |
 | Agent | Kernel 在受理和续跑前检查选中入口的全部模型用途，包括条件分支和循环内的步骤。纯 Code 入口无需配置模型。缺少的用途会一次列出。 声明 `resultSchema` 后，JSON 无法解析或普通结果校验不通过时，默认额外修正一次。`resultRetries` 设为 `0` 或 `false` 可禁用，也可设为 `1` 到 `5`。修正请求在同一次组件执行中使用上一份回复和校验问题，禁用工具和提问。业务不通过、Schema 回调抛错和额外的 Step 校验失败都不会触发修正。 |
 | 模型设置 | CLI 和工作台可以为全局、项目、独立 Loom 分别配置模型。`modelPurpose` 决定使用哪条引用。Provider 根据引用选择连接、模型和可选推理强度。Agent 与 Workflow 中的 Agent 步骤可用 `modelOptions.reasoningEffort` 建议 low、medium 或 high。临时的全程与单步调整优先于长期设置和作者建议。受理前检查最终档位、连接授权与订阅模型的可见性。 |

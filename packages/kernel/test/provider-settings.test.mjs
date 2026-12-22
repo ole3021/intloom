@@ -36,7 +36,7 @@ async function app(t) {
   return { dataDir, call: applicationOperations(kernel, () => {}).call };
 }
 
-test("provider instances, conflicts, template rules and hand edits use one file", async (t) => {
+test("provider connections, conflicts, template rules and hand edits use one file", async (t) => {
   const { dataDir, call } = await app(t);
   const file = join(dataDir, "providers.json");
   const catalog = decodeResult(
@@ -62,7 +62,11 @@ test("provider instances, conflicts, template rules and hand edits use one file"
   );
   await assert.rejects(
     call("saveProvider", { ...id, create: true, config }),
-    /already exists/,
+    /Connection already exists: openai_compatible\/work/,
+  );
+  await assert.rejects(
+    call("saveProvider", { type: id.type, create: false, config }),
+    /connection ID \(instance\)/,
   );
   for (const bad of [
     { ...config, apiKey: "not-a-credential" },
@@ -83,7 +87,7 @@ test("provider instances, conflicts, template rules and hand edits use one file"
       create: true,
       config: { baseUrl: "https://example.com/v1" },
     }),
-    /Invalid provider field/,
+    /Invalid connection field: baseUrl/,
   );
   const saved = await read(file);
   assert.deepEqual(saved.providers[id.type][id.instance], config);
@@ -105,6 +109,7 @@ test("provider instances, conflicts, template rules and hand edits use one file"
   });
   assert.deepEqual((await call("listProviders", id))[0].models, []);
   await call("removeProvider", id);
+  await assert.rejects(call("removeProvider", id), /Connection does not exist/);
   assert.equal((await call("listProviders", {})).length, 1);
   await writeFile(file, "{");
   await assert.rejects(
@@ -205,7 +210,7 @@ test("per-purpose scope overrides replace the whole reference and never fall thr
     models: { default: { ...local, instance: "absent" } },
   });
   const broken = (await call("effectiveSettings", project)).default;
-  assert.match(broken.issue, /not found/);
+  assert.match(broken.issue, /Connection not found: openai_compatible\/absent/);
   assert.equal(broken.source, "project");
   await writeFile(file, "malformed");
   await assert.rejects(
@@ -215,7 +220,7 @@ test("per-purpose scope overrides replace the whole reference and never fall thr
   assert.equal(await readFile(file, "utf8"), "malformed");
 });
 for (const purpose of ["reasoning", "coding"]) {
-  test(`admission resolves the current provider for ${purpose} and records the chosen reference`, async (t) => {
+  test(`admission resolves the current connection for ${purpose} and records the chosen reference`, async (t) => {
     const requests = [];
     const server = createServer(async (req, res) => {
       let chunks = "";
@@ -298,7 +303,7 @@ for (const purpose of ["reasoning", "coding"]) {
     assert.equal((await kernel.listRuns()).entries.length, 1);
   });
 }
-test("a single admission pins the provider selection only for the current lookup", async (t) => {
+test("a single admission pins the connection only for the current lookup", async (t) => {
   const { dataDir, call } = await app(t);
   await call("saveProvider", { ...id, config, create: true });
   const select = createProviderStore(dataDir).createModelResolver("execute");
@@ -427,7 +432,7 @@ test("account models take precedence per field and visibility without changing t
   assert.deepEqual(providerCatalog, initial);
 });
 
-test("account directories follow the instance and login, retain stale data only for display and respect empty success", async (t) => {
+test("account directories follow the connection and login, retain stale data only for display and respect empty success", async (t) => {
   const { dataDir } = await runtimeFixture(t);
   let login = "first";
   let available = [
@@ -515,12 +520,12 @@ test("account directories follow the instance and login, retain stale data only 
   assert.equal((await list()).catalogStatus, "not_loaded");
   await assert.rejects(
     providers.createModelResolver("execute")(ref),
-    /Authorize provider/,
+    /Authorize connection openai_subscription\/me/,
   );
   const beforeCheck = requests;
   await assert.rejects(
     providers.createModelResolver("check")(ref),
-    /Authorize provider/,
+    /Authorize connection openai_subscription\/me/,
   );
   login = "second";
   await providers.createModelResolver("check")(ref);

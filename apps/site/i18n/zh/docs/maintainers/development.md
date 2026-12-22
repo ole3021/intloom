@@ -49,9 +49,9 @@ bun run verify
 
 工作台和单条命令模式共用一个可执行文件。CLI 需要 Node 26.4.0 或更高版本。在终端运行 `intloom-dev` 打开工作台。脚本中请使用 `--json` 并读取 `runId`。设置 `INTLOOM_CLI_LANG=en` 或 `zh-CN` 可核对翻译。
 
-`intloom-dev` 使用 `~/.intloom-dev` 保存 Kernel、运行历史、设置、供应商凭据和 Loom 数据。`intloom` 使用 `~/.intloom`。显式指定 `--data-dir` 可覆盖两者的默认目录。请用临时目录测试升级和恢复。
+`intloom-dev` 使用 `~/.intloom-dev` 保存 Kernel、运行历史、设置和 Loom 数据。`intloom` 和 `int` 共用 `~/.intloom`。可用 `--data-dir` 指定其他目录。测试升级和恢复时请用临时目录。`provider login` 保存的凭据按数据目录隔离，另存于系统凭据库。
 
-`build:dev` 将 `intloom-dev` 放入 `bun pm bin -g` 返回的目录。启动器指向当前源码和安装时使用的 Node 可执行文件。可以从任意目录运行启动器，Loom 的相对路径以当前目录为基准。在仓库根目录执行以下命令。
+`bun run build:dev` 将 `intloom-dev` 安装到 `bun pm bin -g` 返回的目录。启动器用安装时的 Node 可执行文件运行当前仓库的 `apps/cli/dist/bin.js`。修改 CLI 源码后，请执行 `bun run build --filter=@intloom/cli` 重新构建。Loom 的相对路径以当前目录为基准。在仓库根目录执行以下命令。
 
 ```sh
 intloom-dev --help
@@ -60,7 +60,9 @@ intloom-dev loom build examples/hello-loom
 intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 ```
 
-如需独立的启动器，请运行 `bun run build:dev --bin-dir /path/to/bin`，再将该目录加入 `PATH`。如果同名命令属于另一份检出的源码，安装程序会保留原命令并报告冲突。运行已安装的包、输入文件、模型、JSON 输出和退出码等用法见 [CLI 指南](/zh/apps/cli/README)。CLI 不会在运行前自动构建，也没有发布包的命令。
+上例的 `run` 直接使用已有的 Loom 构建产物。要用一条命令构建并运行 Loom，可执行 `intloom-dev run --source examples/hello-loom --input '{"nickname":"Ada"}'`。构建失败时，CLI 会停止，不会提交 Run。CLI 没有发布包的命令。
+
+如需独立的启动器，请运行 `bun run build:dev --bin-dir /path/to/bin`，再将该目录加入 `PATH`。如果同名命令属于另一份检出的源码，安装程序会保留原命令并报告冲突。运行已安装的包、输入文件、模型、JSON 输出和退出码等用法见 [CLI 指南](/zh/apps/cli/README)。
 
 ## 应用外壳 {#application-shells}
 
@@ -76,7 +78,7 @@ SDK 测试覆盖组件契约、路由和出口的类型、嵌套循环及静态 
 
 示例的单元测试与源码放在一起。构建工作区依赖后，使用 `bun run --cwd examples/hello-loom test`、`bun run --cwd examples/meeting-notes test` 或 `bun run --cwd examples/trip-planner test` 运行。测试包括昵称与问候规则、天气请求取消、会议输入与 Markdown、行程的不同形式及包内的出行节奏指南。Trip Planner Simple 没有单独的业务转换逻辑。安装后的测试会检查它的输入和文本响应。
 
-归档测试将 `intloom` 启动器安装在独立的工具目录中，从本地归档解析其 Compiler 和 Kernel 依赖。安装后的 CLI 在单独的作者目录中检查并构建示例。随后，测试将这些示例的打包产物和项目专用 Loom 测试夹具与 Kernel 一同安装到独立的运行项目中。消费方对公开声明进行类型检查，运行以 Code 实现的 Hello、两个 Trip Planner Agent 及 Meeting Notes Workflow。两个行程规划示例都分别从新构建产物和 npm 安装运行。测试会将结果与组件执行和已提交的 Step 关联，观察正在执行的 Agent 工具调用，并核对交付的纪要。CLI 会运行同一次编写流程生成的四份构建产物。模型和天气请求使用离线响应。结构化行程检查会跟踪一次经过已安装供应商适配器的工具调用，核验工具返回的参考资料，并读取最终结果、回执和工具历史。询问目的地的文字属于已完成的业务结果。只有实际待回答的问题才能接收答案。
+归档测试将 `intloom` 启动器安装在独立的工具目录中，从本地归档解析其 Compiler 和 Kernel 依赖。安装后的 CLI 在单独的作者目录中检查并构建示例。随后，测试将这些示例的打包产物和项目专用 Loom 测试夹具与 Kernel 一同安装到独立的运行项目中。消费方对公开声明进行类型检查，运行以 Code 实现的 Hello、两个 Trip Planner Agent 及 Meeting Notes Workflow。两个行程规划示例都分别从新构建产物和 npm 安装运行。测试会将结果与组件执行和已提交的 Step 关联，观察正在执行的 Agent 工具调用，并核对交付的纪要。CLI 会运行同一次编写流程生成的四份构建产物。模型和天气请求使用离线响应。结构化行程检查会通过已安装的模型服务适配器跟踪一次工具调用，核验工具返回的参考资料，并读取最终结果、回执和工具历史。询问目的地的文字属于已完成的业务结果。只有实际待回答的问题才能接收答案。
 
 归档检查通过多个独立的已安装 CLI 进程访问本地 HTTP Kernel。提交任务的 CLI 退出后，测试才允许 Code Loom 提问。后续调用读取状态，按问题 ID 暂缓并作答，然后在重启前后读取同一份 Outcome。检查还覆盖模型设置、全局和项目绑定、JSON 文件及标准输入、校验错误、收到 SIGINT 后脱离运行和显式取消。测试会通过嵌入式 Kernel API 重新打开数据目录，核验已持久化的结果、组件执行、History 和交付物。
 
@@ -84,7 +86,7 @@ SDK 测试覆盖组件契约、路由和出口的类型、嵌套循环及静态 
 
 隔离的本机回环 npm 注册表用于验证按包名安装、指定确切版本时保留默认值、拒绝损坏的安装，以及已安装 CLI 显示的模型和工作目录来源。编写检查还会初始化一个 Code Loom，将构建产物打包，并在源码树之外使用类型声明和可执行入口。文件查找检查会确认已移动和重定向的交付物仍保留在结果记录中，并确认不能通过指向工作目录外部的符号链接定位文件。伪终端测试覆盖命令提示以及单条命令和交互工作台之间的交接。
 
-`test/e2e/npm/fixtures/toolbox.mjs` 提供格式 `5` 的项目专用 Loom。归档检查覆盖具名导入和声明、`file:` 绑定、整包模型检查、独立输入、共享存储、单个文件交付和相同版本重新构建后的续跑。`wait` 的测试包括超时、中断、问题及已完成或失败的 Run。
+`test/e2e/npm/fixtures/toolbox.mjs` 提供格式 `5` 的项目专用 Loom。归档检查覆盖具名导入和声明、`file:` 绑定、独立输入、共享存储、单个文件交付和相同版本重新构建后的续跑。测试还会核对完整预览列出的整包模型用途，以及提交时所选入口需要的模型用途。`wait` 的测试包括超时、中断、问题及已完成或失败的 Run。
 
 `test/e2e/npm/fixtures/command/upgrade.mjs` 用已发布的 0.7.1 CLI 和候选版验证隔离：0.8 拒绝旧服务与数据库，原 Workflow 可使用原 Store 完成，新数据目录可独立启动。
 
@@ -100,4 +102,4 @@ node --test test/e2e/npm/authoring.test.mjs
 
 `bun run test:e2e` 只对五个框架和 CLI 包打包一次，各测试文件在独立目录中安装。设置 `INTLOOM_ARCHIVES_DIR` 可保留这些归档（`packages.json`），以及 Hello 和 Meeting Notes 的构建包（`looms.json`）。指定该目录并设置 `INTLOOM_REQUIRE_ARCHIVES=1` 后，可直接使用同一批归档，无需 Bun 或工作区构建。npm 套件在安装前核对 SHA-256 和 npm integrity，并将两份正式 Loom 的清单及 `buildId` 与新构建比对。两个 Trip Planner 保留为私有示例。`TURBO_FORCE=true` 会重新执行构建和类型检查任务。
 
-Meeting Notes 专项集成测试会构建示例，再通过配置好的适配器运行 Workflow，检查分支、文件交付、命名冲突和续跑。Agent 检查会区分文本、格式错误的 JSON 和未通过作者 schema 校验的 JSON。最终的结构化候选结果不包含先前工具调用轮次的文本。`test/live/agent-examples.mjs` 独立于 `verify`，使用已配置的供应商和合成输入。请将其中的业务断言和 HTTP 响应与离线检查分开报告，也要区分本地 macOS 结果、Linux 结果和远程 CI 结果。
+Meeting Notes 专项集成测试会构建示例，再通过配置好的适配器运行 Workflow，检查分支、文件交付、命名冲突和续跑。Agent 检查会区分文本、格式错误的 JSON 和未通过作者 Schema 校验的 JSON。最终的结构化候选结果不包含先前工具调用轮次的文本。`test/live/agent-examples.mjs` 独立于 `verify`，会将合成输入发送给指定的模型服务。请将其中的业务断言和 HTTP 响应与离线检查分开报告，也要区分本地 macOS 结果、Linux 结果和远程 CI 结果。

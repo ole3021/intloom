@@ -55,7 +55,7 @@ export function subscriptionSession(
       if (!registration?.session)
         throw new LoomError(
           "authorization",
-          "Authorize this Provider instance before use",
+          "Authorize this connection before use",
         );
       if (registration.session.expires < Date.now() + 60000) {
         registration.session = await renew(registration);

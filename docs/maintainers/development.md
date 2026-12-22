@@ -49,9 +49,9 @@ Bun creates the `intloom` workspace link once the declared binary exists. The fi
 
 The workspace and single-command modes share one binary. The CLI requires Node 26.4.0 or later. Run `intloom-dev` in a terminal to open the workspace. Use `--json` and read `runId` in scripts. Set `INTLOOM_CLI_LANG=en` or `zh-CN` to check translations.
 
-`intloom-dev` uses `~/.intloom-dev` for its Kernel, Run history, settings, provider credentials and Loom data. `intloom` uses `~/.intloom`. An explicit `--data-dir` overrides either default. Use a temporary directory for upgrade and recovery tests.
+`intloom-dev` uses `~/.intloom-dev` for its Kernel, Run history, settings and Loom data. `intloom` and `int` share `~/.intloom`. Use `--data-dir` to override the default and choose a temporary directory for upgrade and recovery tests. Credentials saved by `provider login` are scoped to the data directory and kept in the system credential store.
 
-`build:dev` places `intloom-dev` in the directory reported by `bun pm bin -g`. It points to this checkout and the Node executable used during installation. The executable works from any directory; relative Loom paths resolve from your current directory. From the repository root:
+`bun run build:dev` installs `intloom-dev` in the directory reported by `bun pm bin -g`. The launcher runs this checkout's `apps/cli/dist/bin.js` with the Node executable used during installation. After editing CLI sources, rebuild with `bun run build --filter=@intloom/cli`. Relative Loom paths resolve from your current directory. From the repository root:
 
 ```sh
 intloom-dev --help
@@ -60,7 +60,9 @@ intloom-dev loom build examples/hello-loom
 intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 ```
 
-For an isolated launcher, run `bun run build:dev --bin-dir /path/to/bin`. Add that directory to `PATH`. The installer preserves a command owned by another checkout and reports the conflict. See the [CLI guide](../../apps/cli/README.md) for installed package runs, input files, models, JSON output and exit codes. No CLI command automatically builds before running or publishes a package.
+In this example, `run` uses the existing Loom build. To build the Loom and run it in one command, use `intloom-dev run --source examples/hello-loom --input '{"nickname":"Ada"}'`. If the build fails, the CLI stops before submitting a Run. The CLI has no package publishing command.
+
+For an isolated launcher, run `bun run build:dev --bin-dir /path/to/bin`. Add that directory to `PATH`. The installer preserves a command owned by another checkout and reports the conflict. See the [CLI guide](../../apps/cli/README.md) for installed package runs, input files, models, JSON output and exit codes.
 
 ## Application shells
 
@@ -84,7 +86,7 @@ The recovery fixture kills that installation's scheduling host while a Workflow 
 
 An isolated loopback npm registry verifies bare-name installation, exact selection without changing the default, refusal of broken installations, and the model and working-directory sources shown by the installed CLI. The authoring check also initializes a Code Loom, packs its build, and consumes its declarations and executable entry outside the source tree. File lookup checks that moved and redirected deliveries remain in the recorded result and that a symlink outside the working directory cannot be used to locate the file. Pseudo-terminal tests cover command prompts and handoffs between commands and the interactive workspace.
 
-`test/e2e/npm/fixtures/toolbox.mjs` supplies a format `5` project-only Loom. The archive checks exercise named imports and declarations, a `file:` binding, package-wide model checks, independent inputs, shared storage, a delivered file and continuation after rebuilding at the same version. Tests for `wait` include timeout, interruption, questions and completed or failed Runs.
+`test/e2e/npm/fixtures/toolbox.mjs` supplies a format `5` project-only Loom. The archive checks cover named imports and declarations, a `file:` binding, independent inputs, shared storage, a delivered file and continuation after rebuilding at the same version. They check model purposes across the package in the full preview and for the selected entry at submission. Tests for `wait` include timeout, interruption, questions and completed or failed Runs.
 
 `test/e2e/npm/fixtures/command/upgrade.mjs` runs a published 0.7.1 CLI alongside the candidate. It checks that 0.8 refuses the old service and database, the original Workflow can finish with its own Store, and a new data directory starts independently.
 
@@ -100,4 +102,4 @@ node --test test/e2e/npm/authoring.test.mjs
 
 `bun run test:e2e` packs the five framework and CLI packages once. Each test file installs into an isolated directory. Set `INTLOOM_ARCHIVES_DIR` to retain the packages (`packages.json`) and the Hello and Meeting Notes builds (`looms.json`). Set `INTLOOM_REQUIRE_ARCHIVES=1` with that directory to consume the same archives without Bun or a workspace build. The npm suite checks SHA-256 and npm integrity before installation and compares each official Loom's manifest, including `buildId`, with a fresh build. The Trip Planners remain private examples. `TURBO_FORCE=true` reruns build and type tasks.
 
-The focused Meeting Notes integration builds the example and runs its Workflow through the configured adapter. It checks branches, file delivery, name conflicts and continuation. Agent checks distinguish text, malformed JSON and JSON that fails the author's schema; the final structured candidate excludes earlier tool-round text. `test/live/agent-examples.mjs` is separate from `verify` and uses a configured provider and synthetic inputs. Report its business assertions and HTTP responses separately from offline checks, and local macOS results separately from Linux or remote CI.
+The focused Meeting Notes integration builds the example and runs its Workflow through the configured adapter. It checks branches, file delivery, name conflicts and continuation. Agent checks distinguish text, malformed JSON and JSON that fails the author's schema; the final structured candidate excludes earlier tool-round text. `test/live/agent-examples.mjs` is separate from `verify` and sends synthetic inputs to the specified model service. Report its business assertions and HTTP responses separately from offline checks, and local macOS results separately from Linux or remote CI.

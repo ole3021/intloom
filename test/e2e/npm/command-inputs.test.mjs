@@ -239,6 +239,10 @@ test("installed run and answer inputs", async (t) => {
       assert.equal(info.loom.buildId, first);
       assert.deepEqual(info.requiredPurposes, ["reasoning"]);
       assert.deepEqual(
+        info.entries.map((item) => item.requiredPurposes),
+        [[], [], ["reasoning"], []],
+      );
+      assert.deepEqual(
         info.entries.map((item) => item.entryId),
         ids,
       );
@@ -324,7 +328,6 @@ test("installed run and answer inputs", async (t) => {
         "--model",
         "test-model",
       ]);
-      call(["config", "model", "reasoning", type, "test", "test-model"]);
       const launches = [...run, "--data-dir", dataDir];
       assert.equal(tty(launches, [null]).code, 130);
       assert.deepEqual(call(["runs"]).result.entries, []);
@@ -346,6 +349,7 @@ test("installed run and answer inputs", async (t) => {
         { note: "coffee" },
         1,
       ]);
+      call(["config", "model", "reasoning", type, "test", "test-model"]);
       const query = submit("query", "--prompt", "Review");
       const [request, response] = await once(server, "request", {
         signal: AbortSignal.timeout(15000),

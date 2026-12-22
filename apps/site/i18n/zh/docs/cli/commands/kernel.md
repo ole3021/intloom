@@ -38,7 +38,7 @@ intloom kernel stop
 intloom kernel restart
 ```
 
-有活动任务或正在提交的请求时，普通停止或重启会返回 `confirmation-required`，退出码为 `1`。`--force` 表示同意取消这个实例上**全部正在执行的任务**，尚未受理的请求也可能被拒绝。已暂停的 Workflow 和等待独立问题回答的 Workflow 可以保留到下次启动。要取消一项任务，请用 [cancel](/zh/docs/cli/commands/cancel-resume#cancel)。
+有活动任务或正在提交的请求时，普通停止或重启会返回 `confirmation-required`，退出码为 `1`。`--force` 表示同意取消**当前 Kernel 实例的全部活动 Run**，尚未受理的请求也可能被拒绝。已暂停的 Workflow 和在提问步骤等待回答的 Workflow 可以保留到下次启动。要取消一项任务，请用 [cancel](/zh/docs/cli/commands/cancel-resume#cancel)。
 
 备份数据时只需停止服务。确认已停止后再复制整个数据目录。重启不会自动重试失败的步骤。
 

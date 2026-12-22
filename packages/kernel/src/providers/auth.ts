@@ -31,10 +31,7 @@ export async function authorizeProvider(
   options?: { stdin?: boolean },
 ): Promise<void> {
   if (connection.authMethod === "none")
-    throw new LoomError(
-      "validation",
-      "This Provider instance uses no authentication",
-    );
+    throw new LoomError("validation", "This connection needs no authorization");
   if (
     options?.stdin &&
     (action !== "login" || connection.authMethod !== "api_key")

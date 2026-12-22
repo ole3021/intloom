@@ -85,7 +85,7 @@ Kernel 读取 `loomProtocol: "0.8"` 和[产物格式 5](/zh/docs/reference/artif
 
 `getSettings` 返回所选范围保存的配置，`setSettings` 整体替换该范围，`{}` 清空它。对应的嵌入式操作为 `getGlobalSettings` / `setGlobalSettings`、`getProjectSettings` / `setProjectSettings` 和 `getLoomSettings` / `setLoomSettings`。使用 `setModel` 单独修改一个用途，传入 `model: null` 删除该用途的本层选择。项目和独立 Loom 分别按用途继承全局。覆盖会替换整条引用，包括可选参数。嵌入式宿主的 `modelOverrides` 优先级最高，只对当前进程生效。
 
-Agent 可以声明 `modelPurpose` 为 `default`、`reasoning` 或 `coding`，省略时使用 `default`。各用途独立匹配。每个用途可以选择一条 `ModelRef`，包含模板 `type`、稳定的 `instance`、精确的 `model` ID 和可选的 `options.reasoningEffort`。省略强度时采用模型支持的作者建议。字符串表示固定档位，`null` 表示明确交给服务决定，`"none"` 是请求的一个具体档位。旧的 `{ id, capabilities? }` 保留原有宿主适配器和环境变量约定。
+Agent 可以声明 `modelPurpose` 为 `default`、`reasoning` 或 `coding`，省略时使用 `default`。各用途独立匹配。每个用途可以选择一条 `ModelRef`，包含模板 `type`、稳定的连接 ID（`instance`）、精确的 `model` ID 和可选的 `options.reasoningEffort`。省略强度时采用模型支持的作者建议。字符串表示固定档位，`null` 表示明确交给服务决定，`"none"` 是请求的一个具体档位。旧的 `{ id, capabilities? }` 保留原有宿主适配器和环境变量约定。
 
 `getSettings` 和 `setSettings` 使用扁平的用途映射。磁盘上的全局和独立 Loom 文件使用 `schemaVersion: 1`，把映射放在 `models` 下。独立 Loom 另可保存 `workDir`。受管版本共用设置，同名本地构建单独保存。项目设置要求已有 `intloom.json`。项目 `models` 可以引用本地 `providers`，Provider 进程从根目录 `.env` 读取 `apiKeyEnv` 指定的变量。继承的全局用途沿用全局连接。显式覆盖的设置失效时会阻止提交。
 
@@ -125,13 +125,13 @@ const { runId } = await kernel.call("startRun", {
 
 `ProviderConfig` 描述模型连接的已保存设置。`ModelRef` 用提供方 `type` 和 `instance` 选择连接，再用 `model` 选择模型。内部类型 `ProviderConnection` 描述运行时解析出的连接。
 
-**Provider** 的模板和模型资料随 `src/providers/provider-catalog.json` 分发。`providerCatalog` 返回表单规则。`listProviders` 返回连接、授权状态、候选和实际启用的模型，可用 `refresh: true` 查询订阅目录。`saveProvider` 新建或替换一个连接。`removeProvider` 仅删除连接配置。更新和删除可携带 `previous` 检测冲突。实例省略 `models` 时跟随来源，设置后只启用列出的 ID。`modelHints` 只补充已有模型，与 `models` 互斥。私有网关使用 `models` 提供 ID。
+**Provider** 的模板和模型资料随 `src/providers/provider-catalog.json` 分发。`providerCatalog` 返回表单规则。`listProviders` 返回连接、授权状态、候选和实际启用的模型，可用 `refresh: true` 查询订阅目录。`saveProvider` 新建或替换一个连接。`removeProvider` 仅删除连接配置。更新和删除可携带 `previous` 检测冲突。连接配置省略 `models` 时跟随来源，设置后只启用列出的 ID。`modelHints` 只补充已有模型，与 `models` 互斥。私有网关使用 `models` 提供 ID。
 
-`catalogSource` 可为 `shared`、`manual` 或 `account`。只有账号目录报告 `catalogStatus`。新会话初始为 `not_loaded`，成功后以完整结果替换可见列表，空列表也算成功（`synced`）。刷新失败时保留上次结果并标记 `stale`，没有上次结果则标记 `error`。Kernel 按实例和登录会话在内存中隔离保存，不写入用户文件或共享目录。受理 Run 时每个所需账号实例重新查询一次，失败则阻止运行。
+`catalogSource` 可为 `shared`、`manual` 或 `account`。只有使用账号目录的连接报告 `catalogStatus`。新会话初始为 `not_loaded`，成功后以完整结果替换可见列表，空列表也算成功（`synced`）。刷新失败时保留上次结果并标记 `stale`，没有上次结果则标记 `error`。Kernel 按连接和登录会话在内存中缓存列表，不写入用户文件或共享目录。受理 Run 前，Kernel 会为每个需要的账号连接刷新一次目录。刷新失败会阻止运行。
 
-账号决定哪些模型可见，也决定它明确返回的能力、限制和参数选项。实例可缩小启用范围、自定义显示名、补充缺失字段，剩余缺省值来自共享目录。`src/providers/openai/` 负责 OpenAI 授权、账号目录与专有协议处理。通用存储使用 `src/providers/contracts.ts` 的 `Model` 和 `ModelRef`。
+账号决定哪些模型可见，也决定它明确返回的能力、限制和参数选项。连接配置可缩小启用范围、自定义显示名、补充缺失字段，剩余缺省值来自共享目录。`src/providers/openai/` 负责 OpenAI 授权、账号目录与专有协议处理。通用存储使用 `src/providers/contracts.ts` 的 `Model` 和 `ModelRef`。
 
-OpenAI 订阅同步保留可见模型的顺序。Kernel 将 `context_window` 映射到 `limits.contextWindowTokens`，忽略描述可选最大窗口的 `max_context_window`。可选档位 `parameters.reasoningEffort.choices` 按 `supported_reasoning_levels` 顺序生成。空数组表示不允许指定档位，字段缺失时由实例或目录补充，仍缺失则标记为未知。只有列在可选档位中的 `default_reasoning_level` 才会作为目录信息显示。省略强度时由服务决定实际采用的档位。订阅模板独立补充已核实的工具调用和 JSON 能力，与 API Key 模板分开维护。
+OpenAI 订阅同步保留可见模型的顺序。Kernel 将 `context_window` 映射到 `limits.contextWindowTokens`，忽略描述可选最大窗口的 `max_context_window`。可选档位 `parameters.reasoningEffort.choices` 按 `supported_reasoning_levels` 顺序生成。空数组表示不允许指定档位，字段缺失时由连接配置或目录补充，仍缺失则标记为未知。只有列在可选档位中的 `default_reasoning_level` 才会作为目录信息显示。省略强度时由服务决定实际采用的档位。订阅模板独立补充已核实的工具调用和 JSON 能力，与 API Key 模板分开维护。
 
 通过 `@intloom/kernel/client` 的 `authorizeProvider` 调用本机 Provider 完成登录或退出。Provider 子进程处理 API Key 或浏览器登录，使用系统凭据库并核对授权目标。凭据不经过 HTTP 设置接口。要清除授权，应先退出再删除连接。请只在受信任的本机环境中运行，进程分离无法防御同一用户下的恶意代码。参见 `test/provider-settings.test.mjs` 和 `test/provider-runtime.test.mjs`。
 

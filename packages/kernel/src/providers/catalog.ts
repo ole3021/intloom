@@ -41,14 +41,14 @@ export function connectionFor(
       supplied[key as keyof typeof supplied] ?? field.fixed ?? field.default;
     if (value === undefined) {
       if (field.required)
-        throw new LoomError("validation", `Missing provider field: ${key}`);
+        throw new LoomError("validation", `Missing connection field: ${key}`);
       continue;
     }
     if (
       (field.fixed !== undefined && value !== field.fixed) ||
       (field.choices && !field.choices.includes(value))
     )
-      throw new LoomError("validation", `Invalid provider field: ${key}`);
+      throw new LoomError("validation", `Invalid connection field: ${key}`);
     values[key] = value;
   }
   const connection = connectionSchema.parse({
@@ -59,10 +59,7 @@ export function connectionFor(
   });
   checkTarget(connection, catalog.source);
   if (catalog.source === "manual" && modelHints)
-    throw new LoomError(
-      "validation",
-      "Use models to configure a manual provider",
-    );
+    throw new LoomError("validation", "List manual model IDs in models");
   return connection;
 }
 

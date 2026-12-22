@@ -38,7 +38,7 @@ intloom kernel stop
 intloom kernel restart
 ```
 
-With active runs or submissions in progress, ordinary stop and restart return `confirmation-required` and exit `1`. `--force` agrees to cancel **all active executions on this instance**. Pending submissions may also be rejected. Paused Workflows and dedicated Workflow question waits can remain open while the service is stopped. To cancel one run, use [cancel](cancel-resume.md#cancel).
+With active Runs or submissions in progress, ordinary stop and restart return `confirmation-required` and exit `1`. Use `--force` only if you agree to cancel **all active Runs on this Kernel instance**. Pending submissions may also be rejected. Paused Workflows and Workflows waiting at a question step can remain open while the service is stopped. To cancel one Run, use [cancel](cancel-resume.md#cancel).
 
 For a backup, stop the service and confirm it's stopped before copying the entire data directory. Restarting won't retry failed steps automatically.
 

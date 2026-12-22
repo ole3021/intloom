@@ -75,7 +75,7 @@ export async function renew(registration: Registration) {
   if (!session)
     throw new LoomError(
       "authorization",
-      "Continue with ChatGPT to authorize the Provider",
+      "Continue with ChatGPT to authorize this connection",
     );
   const { session: replacement } = await exchange(
     clientId,

@@ -16,7 +16,7 @@ export async function providerRequest(
   if (response.status === 401 || response.status === 403)
     throw new LoomError(
       "authorization",
-      "Provider denied access. Check the account and authorize this instance again.",
+      "The provider denied access. Check the credentials for this connection.",
     );
   throw new LoomError(
     "execution",

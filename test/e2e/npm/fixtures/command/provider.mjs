@@ -193,4 +193,9 @@ export async function verifyProvider(t, { author, instance }) {
   assert.deepEqual(preview.missingPurposes, [purpose]);
   assert.equal(preview.models[purpose].source, "global");
   assert.ok(preview.models[purpose].issue);
+  call(["provider", "remove", type, "team"]);
+  assert.deepEqual(call(["config", "show"]).result, saved);
+  const { models } = call(["config", "show", "--effective"]).result;
+  assert.equal(models[purpose].model.instance, "team");
+  assert.equal(models[purpose].issue, `Connection not found: ${type}/team`);
 }

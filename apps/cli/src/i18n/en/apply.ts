@@ -5,7 +5,7 @@ export const apply = {
   switch: "Enter to switch to global settings",
   shared: "Also applies to other Looms and projects without overrides.",
   project:
-    "Affects every Loom in this project. Each machine needs a local connection with this instance ID.",
+    "Affects every Loom in this project. Each machine needs a connection with the same ID.",
   blocked: "Local override · switch back or restore inheritance",
   current: "Already in use",
   keep: "Keep",

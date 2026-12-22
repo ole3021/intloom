@@ -298,6 +298,7 @@ test("No secret-bearing provider failure details or redirected requests reach th
     adapter(request, signal),
     (error) =>
       error.type === "authorization" &&
+      error.message.includes("credentials for this connection") &&
       !JSON.stringify(error).includes("PRIVATE DETAIL"),
   );
   const receipts = [];
@@ -351,7 +352,7 @@ test("Aborting a Provider kills the pending HTTP request and keeps prior receipt
   );
 });
 
-test("Provider API keys are bound to one root, instance, endpoint and billing scope", async () => {
+test("API keys are bound to one data directory, connection, endpoint and billing scope", async () => {
   const records = new Map();
   const open = (id) => ({
     getPassword: () => records.get(id) ?? null,
@@ -380,7 +381,7 @@ test("Provider API keys are bound to one root, instance, endpoint and billing sc
   ]) {
     const changed = sessionStore({ ...api, ...patch }, open);
     assert.deepEqual(changed.session(), { status: "required" });
-    await assert.rejects(changed.token(), /Authorize/);
+    await assert.rejects(changed.token(), /Authorize this connection/);
   }
   await assert.rejects(
     store.login(true, Readable.from(["first\nsecond"])),
@@ -398,7 +399,7 @@ test("Provider API keys are bound to one root, instance, endpoint and billing sc
   );
   await assert.rejects(
     authorizeProvider(connection, "login"),
-    /no authentication/,
+    /This connection needs no authorization/,
   );
   await assert.rejects(accountModels(connection), /catalog source/);
 });
@@ -567,7 +568,7 @@ test("ChatGPT sign-in checks state, PKCE, issuer, signature, identity, scopes an
     clientId: "oaiapp_test",
     subject: "account",
   });
-  await assert.rejects(store.token(), /Authorize/);
+  await assert.rejects(store.token(), /Authorize this connection/);
   await store.login();
   const second = store.session();
   assert.equal(second.status, "authorized");

@@ -120,8 +120,10 @@
 | English | 中文 | 含义与用法 |
 | --- | --- | --- |
 | Provider | 模型服务提供方 | 提供模型服务的厂商或服务类型。 |
-| Provider Connection | 模型连接 | 为某个提供方配置的具体连接。模型设置中可简称“连接”。 |
+| Provider Connection | 模型连接 | 为某个提供方配置的具体连接。模型设置中可简称“连接”。`ProviderConfig` 表示已保存的设置。Kernel 在运行时将其解析为内部类型 `ProviderConnection`。 |
 | Model | 模型 | 通过该连接可用的具体模型。 |
-| Model Reference | 模型引用 | `ModelRef` 指向选定的连接和模型。 |
+| Model Reference | 模型引用 | `ModelRef` 用模板类型 `type` 和连接 ID `instance` 指定连接，再用 `model` 选择模型。 |
 | Model Purpose | 模型用途 | `default`、`reasoning`、`coding` 等角色。同一模型可满足多个用途。 |
 | Reasoning Effort | 推理强度 | `reasoningEffort` 表示请求的推理强度，与模型用途分别选择。 |
+
+例如，在 `intloom config model reasoning openai_api_key work gpt-5.4` 中，`reasoning` 是模型用途，`openai_api_key` 是模板类型，`work` 是连接 ID（帮助中写作 `INSTANCE`），`gpt-5.4` 是模型 ID。[预览已安装的独立 Loom](/zh/docs/cli/commands/loom#preview) 时，`requiredPurposes` 列出所需的模型用途，`missingPurposes` 列出其中尚无可用模型的用途。
