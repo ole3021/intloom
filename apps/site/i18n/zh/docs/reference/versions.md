@@ -15,20 +15,11 @@ Intloom 0.8 在加载代码、迁移 Store 或执行 Loom 之前，按 `supporte
 | `@intloom/hello-loom` | 无需模型 |
 | `@intloom/meeting-notes` | 配置 `default` 和 `reasoning` |
 
-## 升级到 0.8.0 {#update}
+## 0.8.0 的数据与构建产物 {#update}
 
-切换到 0.8 前，请用原版 CLI 完成旧任务、停止服务并备份整个数据目录。为 0.8 指定新的 `--data-dir DIR`，重新配置所需模型。保留旧目录，以便用对应版本访问原有数据。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
+为 0.8 指定新的 `--data-dir DIR`，在新目录中配置所需模型。Kernel 拒绝不兼容的服务和数据库，保持旧数据库原样，不导入旧任务、设置或 Store。保留原目录和对应版本的 CLI，以便访问旧任务。
 
-请用配套的 SDK 和 Compiler 重建**所有**格式为 `4` 的 Loom，包括已经声明 `loomProtocol: "0.8"` 的包。当前[构建产物](/zh/docs/reference/artifact)使用格式 `5`。Kernel 会在创建 Run 前拒绝格式 `4`。使用协议 `0.18` 的客户端无法连接 `0.17` 服务。SQLite 结构版本 `17` 需要新目录；打开版本 `16` 的数据库会失败，原文件保持不变。
-
-早期 0.8 草案的源码请改用 `entry({ component })` 和 `inputHints`。Code 和 Agent 入口用 `mapInput` 和 `mapOutput` 适配输入与输出。将 `loom.yaml` 中的 `fromEntryInput` 引用改为 `mapInput`。Compiler 返回 `manifest`，源码命令回执用 `sourceDir` 表示源码目录。用 `executionId` 标识组件执行，通过 `history RUN_ID --execution EXECUTION_ID` 读取单次记录。
-
-早期草案的 Workflow 还需做以下调整：
-
-1. 把两个 Schema 移到 `workflow({ inputSchema, outputSchema })`。用 Step 转换或 Map 代替入口适配器。
-2. 统一使用 `.step(name, component, options?)` 和 `.step(name, ask(request))`。将节点名改为符合 `^[A-Za-z][A-Za-z0-9]*$` 的名称，并更新模型路径。
-3. 直接返回 JSON，无业务内容时用 `null`。用领域值代替结果包装，用[路由](/zh/docs/reference/routing)代替 `next` 映射。`forEach` 用 `[CONTINUE]` 跳过收集。
-4. 用 `intloom loom inspect` 核对所有出口，重新构建，再测试成功、业务拒绝和运行中断的情况。
+即使 Loom 已声明 `loomProtocol: "0.8"`，Kernel 也要求[产物格式为 `5`](/zh/docs/reference/artifact)。格式为 `4` 的构建产物会在创建 Run 前被拒绝。
 
 ## 排查版本不一致 {#diagnose}
 
@@ -39,11 +30,9 @@ intloom kernel status
 intloom loom list
 ```
 
-使用 [loom upgrade](/zh/docs/cli/commands/loom#upgrade) 更新已安装的独立 Loom。如果 `intloom help loom` 只列出 `list` 和 `info`，请更新 CLI 或按作者的安装说明更新。
+使用 [loom upgrade](/zh/docs/cli/commands/loom#upgrade) 更新已安装的独立 Loom。
 
-在源码工程中，用 `npm ls @intloom/loom-sdk` 查看安装版本，并检查 `loom.yaml`。Compiler 不会自动升级旧声明。请先核对[当前字段](/zh/docs/reference/loom-yaml)和[入口约定](/zh/docs/reference/entry)，再重新构建。只改版本号无法完成旧组件的迁移。
-
-使用当前 SDK 和 Compiler 重建旧 Loom，运行前检查文件交付、模型用途和控制目标。
+在 Loom 源码工程中，用 `npm ls @intloom/loom-sdk` 查看安装版本，核对 [Loom 声明](/zh/docs/reference/loom-yaml)和[入口约定](/zh/docs/reference/entry)。运行 `intloom loom inspect` 预览入口和模型需求，再用 `intloom loom build` 生成构建产物。
 
 ## 已实现的范围 {#scope}
 

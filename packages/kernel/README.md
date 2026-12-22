@@ -50,7 +50,7 @@ If activation fails, the client can restart a verified previous runtime when the
 
 ### Verified builds
 
-Kernel reads `loomProtocol: "0.8"` and [artifact format 5](../../docs/reference/artifact.md). A single `entry` becomes `entries.main`. Workflow previews include input and result schemas and the recursive `definition.steps` tree. Earlier 0.8 draft Workflows need rebuilding. The execution process loads the original schemas and callbacks from the pinned modules.
+Kernel reads `loomProtocol: "0.8"` and [artifact format 5](../../docs/reference/artifact.md). A single `entry` becomes `entries.main`. Workflow previews include input and result schemas and the recursive `definition.steps` tree. The execution process loads the original schemas and callbacks from the pinned modules.
 
 - `src/installations/compiled.ts` checks the manifest identity. `buildId` covers the canonical manifest and the ordered hashes of delivered files. A preview reads the stored input hint, permissions, required model purposes and Step routes. Code or Agent inputs can lack a JSON Schema hint.
 - `src/installations/snapshot.ts` resolves the installed dependency graph, including optional and peer dependencies, and verifies the inventory. `installationId` additionally covers dependency contents, graph edges and executable modes. `artifacts.ts` stages a private copy under `builds/<installationId>` and switches only after verification. Subsequent selections reuse that copy while the source and dependency file metadata match. Unsupported links inside a dependency are rejected. This is a local execution boundary, not a sandbox or an authenticity signature.

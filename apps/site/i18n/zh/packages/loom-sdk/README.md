@@ -53,4 +53,4 @@ intloom run ./dist --prompt Ada
 
 在 `src/exec/workflow/` 中，`builder.ts` 规范化 Step 选项，`connections.ts` 检查路由、循环和出口的数据流。构建后的 Workflow 类型只保留两个 Schema 参数。`definition.ts` 校验节点树，`schema.ts` 检查静态契约，`graph.ts` 负责路径、遍历和路由目标。Compiler 和 Kernel 通过框架导出共用这些规则。
 
-协议 `0.8` 和产物格式 `5` 下，`src/loom/describe.ts` 生成递归的 `definition.steps` 和 Workflow 的 `definition.result.schema`。`entries[ID].output` 描述文件。早期草案需要重建。在包内用 `bun run typecheck` 检查作者类型推断，用 `bun run build` 和 `bun run test` 验证运行时校验。仓库的归档测试通过独立安装检查声明。
+协议 `0.8` 和产物格式 `5` 下，`src/loom/describe.ts` 生成递归的 `definition.steps` 和 Workflow 的 `definition.result.schema`。`entries[ID].output` 描述文件。在包内用 `bun run typecheck` 检查作者类型推断，用 `bun run build` 和 `bun run test` 验证运行时校验。仓库的归档测试通过独立安装检查声明。

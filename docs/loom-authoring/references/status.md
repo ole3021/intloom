@@ -9,7 +9,7 @@ This reference covers Intloom `0.8.0`. Each Run selects one public Code, Agent o
 | Area | Current status |
 | --- | --- |
 | `loom.yaml` | `loomProtocol: "0.8"` |
-| `loom.json` | Artifact format `5`, `loomProtocol: "0.8"`. A single `entry` becomes `entries.main`. Workflow definitions carry input and result schemas, a recursive `steps` tree, routes and required model purposes. Rebuild earlier 0.8 drafts with the matching SDK and Compiler. |
+| `loom.json` | Artifact format `5`, `loomProtocol: "0.8"`. A single `entry` becomes `entries.main`. Workflow definitions carry input and result schemas, a recursive `steps` tree, routes and required model purposes. |
 | Framework packages | SDK, Compiler, Kernel and CLI packages are released independently. Check the installed dependencies when verifying a Loom. |
 | Example packages | `@intloom/hello-loom` and `@intloom/meeting-notes` are public npm packages. Both use the CLI for development and depend only on the SDK at runtime. The two Trip Planner examples are private. |
 | CLI | `intloom loom init [DIR]` creates a minimal Code entry. Add `--usage project` for a project-only Loom. Replace the placeholder in `main.ts`. `intloom loom inspect [DIR] [--entry ID] [--json]` checks the source and previews the structure. Only a successful `intloom loom build` replaces `dist/`. |

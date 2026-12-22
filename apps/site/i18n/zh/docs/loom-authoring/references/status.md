@@ -9,7 +9,7 @@
 | 领域 | 当前状态 |
 | --- | --- |
 | `loom.yaml` | `loomProtocol: "0.8"` |
-| `loom.json` | 产物格式 `5`，`loomProtocol: "0.8"`。单入口 `entry` 编译为 `entries.main`。Workflow 定义包含输入和结果 Schema、递归的 `steps` 节点树、路由及所需模型用途。早期 0.8 草案需要用配套 SDK 和 Compiler 重建。 |
+| `loom.json` | 产物格式 `5`，`loomProtocol: "0.8"`。单入口 `entry` 编译为 `entries.main`。Workflow 定义包含输入和结果 Schema、递归的 `steps` 节点树、路由及所需模型用途。 |
 | 框架包 | SDK、Compiler、Kernel 和 CLI 各包独立发布。验证 Loom 时请核对本机实际安装的依赖。 |
 | 示例包 | `@intloom/hello-loom` 和 `@intloom/meeting-notes` 已在 npm 公开发布。两者使用 CLI 开发，运行时仅依赖 SDK。两个 Trip Planner 示例保持私有。 |
 | CLI | `intloom loom init [DIR]` 创建最小 Code 入口。创建项目专用 Loom 时加 `--usage project`。请替换 `main.ts` 中的占位逻辑。`intloom loom inspect [DIR] [--entry ID] [--json]` 检查源码并预览结构。只有 `intloom loom build` 成功后才会替换 `dist/`。 |

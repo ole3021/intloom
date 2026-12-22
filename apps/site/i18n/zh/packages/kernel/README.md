@@ -50,7 +50,7 @@ const read = await kernel.call("result", { runId });
 
 ### 经过验证的构建产物 {#verified-builds}
 
-Kernel 读取 `loomProtocol: "0.8"` 和[产物格式 5](/zh/docs/reference/artifact)。单入口 `entry` 编译为 `entries.main`。Workflow 预览包含输入和结果 Schema 及递归的 `definition.steps` 节点树。早期 0.8 草案中的 Workflow 需要重建。执行进程从固定构建的模块中加载原始 Schema 和回调。
+Kernel 读取 `loomProtocol: "0.8"` 和[产物格式 5](/zh/docs/reference/artifact)。单入口 `entry` 编译为 `entries.main`。Workflow 预览包含输入和结果 Schema 及递归的 `definition.steps` 节点树。执行进程从固定构建的模块中加载原始 Schema 和回调。
 
 - `src/installations/compiled.ts` 检查清单标识。`buildId` 的计算范围包括规范化后的清单和按顺序排列的交付文件哈希。预览时读取已保存的输入提示、权限、必需的模型用途和 Step 路由。Code 或 Agent 的输入可能没有 JSON Schema 提示。
 - `src/installations/snapshot.ts` 解析已安装的依赖图，包括可选依赖和对等依赖，并核验文件清单。`installationId` 还涵盖依赖内容、依赖图中的连接关系和文件执行权限。`artifacts.ts` 在 `builds/<installationId>` 下暂存私有副本，验证通过后才切换到该副本。只要源文件和依赖文件的元数据仍然匹配，后续选择就会复用这份副本。依赖中不支持的链接会被拒绝。这项机制只限定本地执行所使用的内容，不提供沙箱隔离或真实性签名。
