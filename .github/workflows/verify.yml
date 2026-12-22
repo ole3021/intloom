@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: ["**"]
+    branches: [main]
 permissions:
   contents: read
 concurrency:
@@ -26,28 +26,25 @@ jobs:
       - uses: actions/setup-node@v7
         with: {node-version-file: .node-version, package-manager-cache: false}
       - id: scope
-        env:
-          MODE: ${{ github.event_name == 'push' && github.ref != 'refs/heads/main' && 'branch' || 'integration' }}
         run: |
-          if [[ "$MODE" == branch ]] && ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            BASE=$(git merge-base origin/main HEAD)
-          fi
-          jobs=$(node .github/scripts/ci-scope.mjs "$BASE" "$MODE")
+          jobs=$(node .github/scripts/ci-scope.mjs "$BASE")
           echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
-  branch:
-    name: Check branch
-    timeout-minutes: 15
+          jq -r '"Selected checks: " + (if length == 0 then "none" else join(", ") end)' <<< "$jobs" >> "$GITHUB_STEP_SUMMARY"
+  automation:
+    name: Check repository and release automation
+    timeout-minutes: 5
     needs: scope
-    if: contains(fromJSON(needs.scope.outputs.jobs), 'branch')
+    if: contains(fromJSON(needs.scope.outputs.jobs), 'automation')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-        with: {fetch-depth: 0, persist-credentials: false}
-      - uses: ./.github/actions/setup-workspace
-      - name: Check release versions and notes
-        run: bun run release:prepare --base "$(git merge-base origin/main HEAD)" --plan-only
-      - run: bun run check
-      - run: node --test test/engineering/workflows.test.mjs test/engineering/npm-registry.test.mjs
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version-file: .node-version, package-manager-cache: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version-file: package.json}
+      - run: bun install --frozen-lockfile
+      - run: bun run verify:automation
   main-candidate:
     name: Verify the main release candidate
     timeout-minutes: 20
@@ -272,9 +269,9 @@ jobs:
           retention-days: 30
   checks:
     timeout-minutes: 5
-    name: ${{ github.event_name == 'push' && github.ref != 'refs/heads/main' && 'Branch checks' || 'Merge checks' }}
+    name: Merge checks
     if: always()
-    needs: [scope, branch, main-candidate, verify, verify-macos, library-consumers, npm-consumers, rehearse, site]
+    needs: [scope, automation, main-candidate, verify, verify-macos, library-consumers, npm-consumers, rehearse, site]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7

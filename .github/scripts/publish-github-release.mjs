@@ -1,59 +1,30 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { verifyReleaseAssets } from "./verify-release-assets.mjs";
 import { readCandidate } from "./npm-candidate.mjs";
-import { readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 
 const [unit, tag, version, sha, dir] = process.argv.slice(2);
+assert.equal(unit, "npm");
 const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" }).trim();
 // biome-ignore lint/suspicious/noUndeclaredEnvVars: GitHub Actions runs this release script directly, outside Turbo.
 const repo = process.env.GITHUB_REPOSITORY;
-const assets = [];
-let notes = `releases/${unit}/${version}.md`;
-if (unit === "app") {
-  const expected = [];
-  for (const [target, extension] of Object.entries({
-    "macos-arm64": ".dmg",
-    "macos-x64": ".dmg",
-    "win-x64": ".zip",
-    "linux-x64": ".tar.gz",
-  })) {
-    const installer = `IntLoom-Studio-${version}-${target}${extension}`;
-    const bundle = target.startsWith("macos-")
-      ? "IntLoomStudio.app"
-      : "IntLoomStudio";
-    expected.push(
-      installer,
-      `${installer}.sha256`,
-      `stable-${target}-update.json`,
-      `stable-${target}-${bundle}.tar.zst`,
-    );
-  }
-  assert.deepEqual(
-    readdirSync(dir).sort(),
-    expected.sort(),
-    "Incomplete or unexpected Studio release files",
-  );
-  assets.push(...expected.map((name) => join(dir, name)));
-} else {
-  assert.equal(unit, "npm");
-  const pkg = readCandidate(dir, sha).find(
-    (item) =>
-      item.publish &&
-      item.version === version &&
-      `${item.name}@${item.version}` === tag,
-  );
-  assert.ok(pkg, `No planned release for ${tag}`);
-  notes = `releases/npm/${pkg.name}/${version}.md`;
-  assets.push(join(dir, pkg.file));
-  const manifest = join(dir, pkg.file.replace(/\.tgz$/, "-manifest.json"));
-  writeFileSync(
-    manifest,
-    `${JSON.stringify({ commit: sha, package: pkg }, null, 2)}\n`,
-  );
-  assets.push(manifest);
-}
+const pkg = readCandidate(dir, sha).find(
+  (item) =>
+    item.publish &&
+    item.version === version &&
+    `${item.name}@${item.version}` === tag,
+);
+assert.ok(pkg, `No planned release for ${tag}`);
+const notes = `releases/npm/${pkg.name}/${version}.md`;
+const manifest = join(dir, pkg.file.replace(/\.tgz$/, "-manifest.json"));
+writeFileSync(
+  manifest,
+  `${JSON.stringify({ commit: sha, package: pkg }, null, 2)}\n`,
+);
+const assets = [join(dir, pkg.file), manifest];
+
 const refs = execFileSync(
   "git",
   ["ls-remote", "--tags", "origin", `refs/tags/${tag}`, `refs/tags/${tag}^{}`],
@@ -70,14 +41,12 @@ const releases = gh(
   "--paginate",
   `repos/${repo}/releases?per_page=100`,
   "--jq",
-  ".[] | {tag_name, draft, prerelease, target_commitish} | @json",
+  ".[] | {tag_name, draft, target_commitish} | @json",
 )
   .split("\n")
   .filter(Boolean)
   .map((line) => JSON.parse(line));
 const existing = releases.find((release) => release.tag_name === tag);
-const coreVersion = version.split("+")[0];
-const prerelease = coreVersion.includes("-");
 if (existing && !existing.draft) {
   assert.ok(refs);
 } else if (existing) {
@@ -98,7 +67,6 @@ if (existing && !existing.draft) {
     tag,
     "--notes-file",
     notes,
-    ...(prerelease ? ["--prerelease"] : []),
   );
 }
 if (!existing || existing.draft)
@@ -107,17 +75,5 @@ const uploaded = JSON.parse(
   gh("release", "view", tag, "--json", "assets"),
 ).assets;
 verifyReleaseAssets(tag, assets, uploaded);
-if (existing && !existing.draft) process.exit(0);
-// A delayed build or a retried draft may publish after a newer Studio release.
-const latest =
-  unit === "app" &&
-  !prerelease &&
-  !releases.some((release) => {
-    if (release.draft || release.prerelease) return false;
-    const stable = /^app-v(\d+\.\d+\.\d+)(?:\+.*)?$/.exec(release.tag_name);
-    return (
-      stable &&
-      stable[1].localeCompare(coreVersion, "en", { numeric: true }) > 0
-    );
-  });
-gh("release", "edit", tag, "--draft=false", `--latest=${latest}`);
+if (!existing || existing.draft)
+  gh("release", "edit", tag, "--draft=false", "--latest=false");

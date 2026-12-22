@@ -15,6 +15,7 @@
 | `bun run check` | 检查开发工具链，运行 Biome 和类型检查 |
 | `bun run test` | 测试 SDK 契约、Compiler、Kernel 执行和持久化、CLI 命令和运行、网站输出及 Loom 示例 |
 | `bun run test:e2e` | 安装框架归档，构建 Loom 示例和项目 Loom 测试夹具，再独立安装和运行其归档并检查公开类型声明。需要当前构建产物及第三方 npm 依赖 |
+| `bun run verify:automation` | 检查源码格式、编写文档链接、GitHub 配置、发布计划和发布校验逻辑，无需构建包 |
 | `bun run verify:workspace` | 检查源码，完成产品构建和类型检查，再运行包测试、工程测试和集成测试 |
 | `bun run verify:product` | 执行 `verify:workspace`，再验证已安装的 npm 归档 |
 | `bun run verify:site` | 检查网站源码、类型和编写文档，再对同一份构建产物运行静态测试和 Chromium 测试 |
@@ -25,7 +26,11 @@ Biome 会检查 `apps/site` 中的网站代码。引入的独立首页参考、�
 
 `bun run release:prepare --plan-only` 列出受影响的 npm 包。`bun run release:prepare` 还会重新运行验证并在本机生成归档，不会发布。对于产品 PR，`CI · Verify` 在 Linux 和 macOS 上运行验证，随后在两个平台上使用 Node 26.4.0 和 26.13.0 验证同一批[七份归档](#test-scope)。仅验证库的作业在 Node 22.22.0、24.0.0 和 26.0.0 上以严格模式安装 SDK、Compiler 和 Kernel。它会运行一个单入口 Loom 和本地项目中的一个命名 Code 入口，重新打开两次运行的结果，并检查安装 CLI 时是否因不满足 Node 版本要求而失败。在 `main` 上，CI 核对 PR 已验证的源码树和发布计划。有计划的发布会从最终提交重新打包，与 PR 候选比较，再做安装演练。若证据缺失或不一致，则在 `main` 上执行完整检查。
 
-分支推送会检查发布计划、源码和类型，并运行工作流及注册表测试。同一分支或 PR 的新推送会取消旧检查。每次向 `main` 推送都会独立验证。Linux 和 macOS 产品作业分别构建和测试工作区并打包。Linux 归档准备好后即可启动消费者作业。安装演练等待两个平台的校验和一致。所有选中的作业都必须通过。
+CI 只在目标为 `main` 的 PR 和向 `main` 的推送上运行。同一 PR 的新提交会取消旧检查。每次向 `main` 推送都会独立验证。**Detect changes** 列出本次选中的作业，**Merge checks** 要求这些作业全部通过。
+
+仓库管理文件和 npm 发布流程的改动可以单独运行 `verify:automation`。网站部署流程的改动还会运行 `verify:site`。只改文档或网站时运行 `verify:site`。产品验证已包含自动化测试。共享构建输入和网站读取的包文件会同时触发产品与网站验证。
+
+Linux 和 macOS 产品作业分别构建和测试工作区并打包。Linux 归档准备好后即可启动消费者作业。安装演练等待两个平台的校验和一致。
 
 首次检出仓库并按锁文件完成第一次安装后，请准备工作区中编写 Loom 所需的可执行文件和 Chromium。
 

@@ -13,6 +13,7 @@ permissions: {contents: read, actions: read, pull-requests: read}
 jobs:
   select:
     name: Select libraries
+    timeout-minutes: 5
     if: >-
       vars.NPM_PUBLISH_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' &&

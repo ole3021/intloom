@@ -268,6 +268,117 @@ test("release waits advance only on required releases, including transitive depe
   assert.equal(elapsed, 60 * minute);
 });
 
+test("disabled publishing blocks production only while required releases are missing", async (t) => {
+  const sha = "a".repeat(40);
+  const packages = [
+    { name: "@intloom/cli", version: "1.0.0", group: "cli" },
+    { name: "intloom", version: "1.0.0", group: "cli" },
+  ];
+  const published = new Map([["@intloom/cli@1.0.0", sha]]);
+  let summary = "";
+  const site = {
+    enabled: false,
+    runId: "42",
+    runs: () => assert.fail("No publisher lookup needed"),
+    summary: (text) => {
+      summary += text;
+    },
+  };
+  t.mock.method(timers, "setTimeout", () => assert.fail("Unexpected wait"));
+  await waitForReleases(
+    [],
+    sha,
+    () => assert.fail("No release lookup needed"),
+    site,
+  );
+  const wait = () => waitForReleases(packages, sha, () => published, site);
+  await assert.rejects(
+    wait(),
+    /NPM_PUBLISH_ENABLED.*Missing releases: intloom@1\.0\.0/,
+  );
+  assert.match(
+    summary,
+    /Verified: @intloom\/cli@1\.0\.0\n- Pending: intloom@1\.0\.0/,
+  );
+  summary = "";
+  published.set("intloom@1.0.0", sha);
+  await wait();
+  assert.match(
+    summary,
+    /Verified: @intloom\/cli@1\.0\.0, intloom@1\.0\.0\n- Pending: none/,
+  );
+  published.set("intloom@1.0.0", "b".repeat(40));
+  await assert.rejects(wait(), /Unexpected release commit/);
+});
+
+test("website waits follow the matching publisher and package recovery for this CI run", async (t) => {
+  const sha = "a".repeat(40);
+  const launcher = { name: "intloom", version: "1.0.0", group: "cli" };
+  const failure = {
+    path: ".github/workflows/cli-release.yml",
+    head_sha: sha,
+    event: "workflow_run",
+    display_title: "Publish CLI · CI 42",
+    run_started_at: "2026-01-01T01:00:00Z",
+    status: "completed",
+    conclusion: "failure",
+    html_url: "https://github.com/owner/repo/actions/runs/123",
+  };
+  const retry = {
+    ...failure,
+    event: "workflow_dispatch",
+    display_title: "Publish intloom · CI 42",
+    run_started_at: "2026-01-01T01:10:00Z",
+    status: "in_progress",
+    conclusion: null,
+  };
+  const published = new Map();
+  const runs = [];
+  let summary = "";
+  const site = {
+    enabled: true,
+    runId: "42",
+    runs: () => runs,
+    summary: (text) => {
+      summary += text;
+    },
+  };
+  const wait = () => waitForReleases([launcher], sha, () => published, site);
+  const delay = t.mock.method(timers, "setTimeout", async () => {
+    published.set("intloom@1.0.0", sha);
+  });
+  runs.push(
+    { ...failure, head_sha: "b".repeat(40) },
+    { ...failure, display_title: "Publish CLI · CI 142" },
+    { ...failure, path: ".github/workflows/loom-release.yml" },
+    {
+      ...failure,
+      event: "workflow_dispatch",
+      display_title: "Publish @intloom/cli · CI 42",
+    },
+    { ...failure, conclusion: "success" },
+  );
+  await wait();
+  assert.equal(
+    delay.mock.callCount(),
+    1,
+    "A successful workflow cannot replace the GitHub Release",
+  );
+  published.clear();
+  runs.length = 0;
+  runs.push(failure);
+  await assert.rejects(wait(), /cli-release\.yml ended with failure/);
+  assert.match(summary, /Deployment blocked: .*actions\/runs\/123/);
+  assert.equal(delay.mock.callCount(), 1);
+  runs.push(retry);
+  await wait();
+  assert.equal(delay.mock.callCount(), 2);
+  published.clear();
+  Object.assign(retry, { status: "completed", conclusion: "cancelled" });
+  await assert.rejects(wait(), /ended with cancelled/);
+  assert.equal(delay.mock.callCount(), 2);
+});
+
 test("candidate inspection checks both digests and the version pinned by the launcher", (t) => {
   const root = mkdtempSync(join(tmpdir(), "intloom-check-archive-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));

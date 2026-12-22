@@ -15,6 +15,7 @@ Read [Loom implementation status](../loom-authoring/references/status.md) for th
 | `bun run check` | Check the development toolchain, Biome and types |
 | `bun run test` | Test SDK contracts, Compiler, Kernel execution and persistence, CLI commands and runs, website output, and the Loom examples |
 | `bun run test:e2e` | Install framework archives, build the Loom examples and a project Loom fixture, then independently install and run their archives and check public declarations; requires current builds and third-party npm dependencies |
+| `bun run verify:automation` | Check source formatting, authoring links, GitHub configuration, release planning and publication checks without building packages |
 | `bun run verify:workspace` | Check sources, build and typecheck the product, then run package, engineering and integration tests |
 | `bun run verify:product` | Run `verify:workspace` and test the installed npm archives |
 | `bun run verify:site` | Check website sources, types and authoring docs, then run static and Chromium tests against one build |
@@ -25,7 +26,11 @@ Biome checks the website in `apps/site`. The imported standalone homepage refere
 
 `bun run release:prepare --plan-only` lists the affected npm packages. `bun run release:prepare` also runs fresh verification and prepares local archives without publishing. For product PRs, `CI · Verify` runs verification on Linux and macOS. Both platforms then consume the same [seven archives](#test-scope) on Node 26.4.0 and 26.13.0. The library-only job on Node 22.22.0, 24.0.0 and 26.0.0 strictly installs SDK, Compiler and Kernel. It runs a single-entry Loom and a named Code entry in a local project, reopens their results and checks that installing the CLI fails the Node engine requirement. On `main`, CI checks the PR's verified source tree and release plan. Scheduled releases rebuild from the final commit, compare the archives with the PR candidate, and rehearse installation. Missing or different evidence triggers the full checks on `main`.
 
-Branch pushes check the release plan, source, types and workflow and registry tests. A newer push supersedes earlier checks on the same branch or PR. Each push to `main` runs independently. The Linux and macOS product jobs build and test their workspaces and pack archives. Consumer jobs can start when the Linux archives are ready. The install rehearsal waits for the two platforms’ checksums to match. All selected jobs must pass.
+CI runs on PRs targeting `main` and on pushes to `main`. A newer revision supersedes earlier checks on the same PR. Each push to `main` runs independently. **Detect changes** lists the selected jobs. **Merge checks** requires every selected job to pass.
+
+Repository metadata and npm publishing changes can run `verify:automation` alone. Website deployment changes also run `verify:site`. Documentation and website changes alone run `verify:site`. Product verification includes the automation tests. Shared build inputs and package files used by the website trigger both product and website verification.
+
+The Linux and macOS product jobs build and test their workspaces and pack archives. Consumer jobs can start when the Linux archives are ready. The install rehearsal waits for the two platforms’ checksums to match.
 
 On a fresh checkout, prepare the workspace authoring binaries and Chromium after the first frozen install:
 

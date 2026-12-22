@@ -43,10 +43,12 @@ jobs:
         if: steps.target.outputs.npm
         env:
           GH_TOKEN: ${{ github.token }}
+          NPM_PUBLISH_ENABLED: ${{ vars.NPM_PUBLISH_ENABLED == 'true' }}
           SHA: ${{ steps.target.outputs.sha }}
         run: node .github/scripts/wait-for-releases.mjs "$RUNNER_TEMP/candidate" "$SHA"
   deploy:
     name: Deploy site
+    timeout-minutes: 15
     needs: select
     if: needs.select.outputs.channel != ''
     runs-on: ubuntu-24.04

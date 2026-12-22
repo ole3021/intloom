@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { globSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parseDocument } from "yaml";
 import { checksFor, failedChecks } from "../../.github/scripts/ci-scope.mjs";
+import { publisherPaths } from "../../.github/scripts/npm-candidate.mjs";
 import {
   assertMatchingCandidate,
   assertPrPlan,
@@ -10,17 +11,34 @@ import {
 } from "../../.github/scripts/pr-npm-candidate.mjs";
 import { siteTarget } from "../../.github/scripts/site-target.mjs";
 
-test("CI gates npm publishing and website deployment and keeps Studio paused", () => {
-  // biome-ignore lint/suspicious/noTemplateCurlyInString: GitHub Actions expressions are literal YAML values.
-  const paused = "${{ false }}";
+test("GitHub actions and repository configuration use valid YAML", () => {
+  const cwd = new URL("../../.github/", import.meta.url);
+  for (const file of globSync("**/*.{yaml,yml}", {
+    cwd,
+    exclude: ["workflows/**"],
+  })) {
+    const document = parseDocument(readFileSync(new URL(file, cwd), "utf8"));
+    assert.deepEqual(document.errors, [], file);
+  }
+});
+
+test("CI gates the three npm publishers and website deployment", () => {
   const directory = new URL("../../.github/workflows/", import.meta.url);
   const groups = {
     "release.yml": "libraries",
     "cli-release.yml": "cli",
     "loom-release.yml": "looms",
   };
-  const names = readdirSync(directory);
-  for (const file of Object.keys(groups)) assert.ok(names.includes(file));
+  const names = readdirSync(directory).sort();
+  assert.deepEqual(
+    names,
+    [
+      ...Object.keys(groups),
+      "publish-package.yml",
+      "site-release.yml",
+      "verify.yml",
+    ].sort(),
+  );
   for (const name of names) {
     const document = parseDocument(
       readFileSync(new URL(name, directory), "utf8"),
@@ -28,6 +46,7 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
     assert.deepEqual(document.errors, [], name);
     const workflow = document.toJS();
     for (const job of Object.values(workflow.jobs)) {
+      if (job["runs-on"]) assert.ok(job["timeout-minutes"] > 0, job.name);
       const needs =
         typeof job.needs === "string" ? [job.needs] : (job.needs ?? []);
       for (const dependency of needs) {
@@ -39,8 +58,10 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
     }
     if (name === "verify.yml") {
       assert.equal(workflow.name, "CI · Verify");
-      assert.deepEqual(workflow.on.push.branches, ["**"]);
-      assert.deepEqual(workflow.on.pull_request.branches, ["main"]);
+      assert.deepEqual(workflow.on, {
+        pull_request: { branches: ["main"] },
+        push: { branches: ["main"] },
+      });
       assert.deepEqual(workflow.permissions, { contents: "read" });
       const main = workflow.jobs["main-candidate"];
       assert.match(main.if, /github\.event_name == 'push'.*refs\/heads\/main/);
@@ -58,7 +79,12 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
         workflow.jobs.verify.if,
         /needs\.main-candidate\.outputs\.verified != 'true'/,
       );
-      const { verify, "verify-macos": mac, rehearse, branch } = workflow.jobs;
+      const {
+        verify,
+        "verify-macos": mac,
+        rehearse,
+        automation,
+      } = workflow.jobs;
       assert.equal(verify["runs-on"], "ubuntu-24.04");
       assert.equal(mac["runs-on"], "macos-15");
       assert.equal(mac.if, verify.if);
@@ -87,7 +113,10 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
           (step) => step.run === "bun run verify:site",
         ),
       );
-      assert.ok(branch.steps.some((step) => step.run === "bun run check"));
+      assert.equal(workflow.jobs.branch, undefined);
+      assert.deepEqual(automation.needs, "scope");
+      assert.match(automation.if, /'automation'/);
+      assert.equal(automation.steps.at(-1).run, "bun run verify:automation");
       assert.match(
         workflow.concurrency["cancel-in-progress"],
         /github.ref != 'refs\/heads\/main'/,
@@ -97,17 +126,12 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
       assert.equal(site.with.name, "site-dist");
       assert.equal(site.with.path, "apps/site/dist");
       assert.equal(site.with["if-no-files-found"], "error");
-      assert.match(
-        workflow.jobs.checks.name,
-        /'Branch checks' \|\| 'Merge checks'/,
-      );
+      assert.equal(workflow.jobs.checks.name, "Merge checks");
       assert.equal(workflow.jobs.checks.if, "always()");
       assert.equal(
         workflow.jobs.checks.steps.at(-1).run,
         "node .github/scripts/ci-scope.mjs --check",
       );
-      for (const job of Object.values(workflow.jobs))
-        assert.ok(job["timeout-minutes"] > 0, job.name);
       const diagnostics = workflow.jobs.site.steps.find(
         (step) => step.with?.name === "browser-diagnostics",
       );
@@ -140,12 +164,17 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
       assert.equal(workflow.on.workflow_dispatch.inputs.run_id.required, true);
       const { select, deploy } = workflow.jobs;
       assert.ok(select["timeout-minutes"] > 60);
-      assert.ok(
-        select.steps.some(
-          (step) =>
-            step.run?.includes("wait-for-releases.mjs") &&
-            step.if === "steps.target.outputs.npm",
-        ),
+      const wait = select.steps.find((step) =>
+        step.run?.includes("wait-for-releases.mjs"),
+      );
+      assert.equal(wait.if, "steps.target.outputs.npm");
+      assert.match(
+        wait.env.NPM_PUBLISH_ENABLED,
+        /vars\.NPM_PUBLISH_ENABLED == 'true'/,
+      );
+      assert.match(
+        workflow.env.RUN_ID,
+        /github\.event\.workflow_run\.id \|\| inputs\.run_id/,
       );
       assert.match(select.if, /github\.ref == 'refs\/heads\/main'/);
       assert.match(select.if, /workflow_run\.conclusion == 'success'/);
@@ -164,6 +193,7 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
         /steps\.current\.outputs\.current == 'true'/,
       );
     } else if (name === "publish-package.yml") {
+      assert.equal(workflow.name, "Shared · Publish npm package");
       assert.deepEqual(Object.keys(workflow.on), ["workflow_call"]);
       assert.ok(workflow.jobs.dependencies["timeout-minutes"] > 70);
       assert.equal(workflow.jobs.publish.environment, "npm");
@@ -174,8 +204,17 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
       assert.equal(workflow.jobs.publish.needs, "dependencies");
       assert.equal(workflow.jobs.verify.needs, "publish");
       assert.equal(workflow.jobs.record.needs, "verify");
+      assert.match(
+        workflow.jobs.record.steps.at(-1).run,
+        /publish-github-release\.mjs npm /,
+      );
     } else if (groups[name]) {
       const { select, publish } = workflow.jobs;
+      assert.equal(publisherPaths[groups[name]], `.github/workflows/${name}`);
+      assert.match(
+        workflow["run-name"],
+        /^Publish \$\{\{ inputs\.package \|\| '.+' \}\} · CI \$\{\{ github\.event\.workflow_run\.id \|\| inputs\.run_id \}\}$/,
+      );
       assert.deepEqual(workflow.on.workflow_run.workflows, ["CI · Verify"]);
       assert.deepEqual(workflow.on.workflow_run.branches, ["main"]);
       assert.match(select.if, /NPM_PUBLISH_ENABLED == 'true'/);
@@ -201,12 +240,6 @@ test("CI gates npm publishing and website deployment and keeps Studio paused", (
         assert.equal(launcher.with.artifact, publish.with.artifact);
       } else assert.equal(publish.strategy["fail-fast"], false);
       assert.equal(workflow.on.workflow_dispatch.inputs.package.required, true);
-    } else {
-      assert.equal(workflow.on, "workflow_dispatch", name);
-      assert.equal(workflow.jobs.select.if, paused, name);
-      if (name === "app-release.yml") {
-        assert.equal(workflow.jobs.installers.if, paused, name);
-      }
     }
   }
 });
@@ -373,40 +406,79 @@ test("site deployment accepts a current main merge or an open same-repository PR
   assert.throws(() => select());
 });
 
-test("check scope isolates website changes and runs regression on product and shared changes", () => {
-  assert.deepEqual(checksFor([], false), []);
-  assert.deepEqual(checksFor(["apps/cli/src/bin.ts"], true), ["branch"]);
-  assert.deepEqual(
-    checksFor(["docs/README.md", "apps/site/i18n/zh/page.md"], false),
-    ["site"],
-  );
-  const product = [
-    "verify",
-    "verify-macos",
-    "library-consumers",
-    "npm-consumers",
-    "rehearse",
-  ];
-  assert.deepEqual(checksFor(["packages/kernel/src/index.ts"], false), product);
-  assert.deepEqual(checksFor(["unknown"], false), product);
-  assert.deepEqual(checksFor(["bun.lock"], false), [...product, "site"]);
-  assert.deepEqual(checksFor(["examples/hello-loom/README.md"], false), [
-    ...product,
-    "site",
-  ]);
+const product = [
+  "verify",
+  "verify-macos",
+  "library-consumers",
+  "npm-consumers",
+  "rehearse",
+];
+
+test("repository and release checks run without product builds or npm candidates", () => {
+  for (const file of [
+    ".gitignore",
+    "AGENTS.md",
+    "LICENSE",
+    "README.md",
+    "apps/app/README.md",
+    "examples/README.md",
+    "releases/README.md",
+    ".github/dependabot.yml",
+    ".github/ISSUE_TEMPLATE/bug.yml",
+    ".github/pull_request_template.md",
+    ".github/workflows/publish-package.yml",
+    ...Object.values(publisherPaths),
+    ".github/actions/select-npm-packages/action.yml",
+    ".github/scripts/publish-npm.mjs",
+    ".github/scripts/publish-github-release.mjs",
+    "test/engineering/authoring-docs.test.mjs",
+    "test/engineering/npm-release.test.mjs",
+  ]) {
+    assert.deepEqual(checksFor([file]), ["automation"], file);
+  }
+  for (const file of [
+    ".github/scripts/site-target.mjs",
+    ".github/scripts/verify-site.sh",
+    ".github/scripts/wait-for-releases.mjs",
+    ".github/workflows/site-release.yml",
+  ]) {
+    assert.deepEqual(checksFor([file]), ["automation", "site"], file);
+  }
+});
+
+test("mixed changes retain website and product coverage without duplicating the engineering suite", () => {
+  for (const [files, expected] of [
+    [[], []],
+    [["docs/README.md", "apps/site/i18n/zh/page.md"], ["site"]],
+    [
+      ["README.md", "docs/README.md"],
+      ["automation", "site"],
+    ],
+    [["packages/kernel/src/index.ts", "AGENTS.md"], product],
+    [["apps/cli/src/bin.ts"], product],
+    [["apps/cli/LICENSE"], product],
+    [["scripts/prepare-release-candidate.mjs"], product],
+    [["unknown"], product],
+    [[".github/scripts/unknown.mjs"], [...product, "site"]],
+    [[".github/workflows/verify.yml"], [...product, "site"]],
+    [["bun.lock"], [...product, "site"]],
+    [["examples/hello-loom/README.md"], [...product, "site"]],
+    [["packages/kernel/package.json"], [...product, "site"]],
+    [
+      [".github/workflows/site-release.yml", "apps/cli/src/bin.ts"],
+      [...product, "site"],
+    ],
+  ]) {
+    assert.deepEqual(checksFor(files), expected, files.join(", "));
+    assert.deepEqual(checksFor(files.toReversed()), expected);
+  }
 });
 
 test("a failed, skipped, cancelled or missing required job blocks the merge", () => {
-  const product = [
-    "verify",
-    "verify-macos",
-    "library-consumers",
-    "npm-consumers",
-    "rehearse",
-  ];
   for (const [files, mode, required] of [
     [[], "pr", []],
-    [["docs/README.md"], "branch", ["branch"]],
+    [["AGENTS.md"], "pr", ["automation"]],
+    [[".github/workflows/site-release.yml"], "main", ["automation", "site"]],
     [["apps/site/package.json"], "main", ["site"]],
     [["scripts/build.mjs"], "pr", product],
     [["bun.lock"], "pr", [...product, "site"]],
@@ -420,7 +492,7 @@ test("a failed, skipped, cancelled or missing required job blocks the merge", ()
     );
     jobs.scope = {
       result: "success",
-      outputs: { jobs: JSON.stringify(checksFor(files, mode === "branch")) },
+      outputs: { jobs: JSON.stringify(checksFor(files)) },
     };
     if (mode === "reuse") jobs["main-candidate"].outputs = { verified: "true" };
     assert.deepEqual(failedChecks(jobs, main), [], `${mode} ${files}`);

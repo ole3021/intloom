@@ -64,6 +64,8 @@ When website inputs change, `CI · Verify` runs the static and browser tests aga
 - An open PR targeting `main` gets a Cloudflare Worker preview and a `Site preview` commit status after verification. Fork PRs run the tests without deploying.
 - A merged PR on the current `main` deploys to production. When the same CI run includes an npm candidate, deployment [waits for its planned releases](../../releases/README.md#ci-and-first-time-setup) at that commit. Documentation-only builds can deploy independently. No website version bump is required.
 
+The deployment summary lists verified and pending releases. If releases are missing and `NPM_PUBLISH_ENABLED` is off, or a matching publisher fails or is cancelled, deployment stops. A newer manual recovery for the same package and CI run takes precedence over the failed group run. [Recover missing releases](../../releases/README.md#recover-a-failed-release) before retrying deployment. The deployment job has a separate 15-minute limit.
+
 After deployment, `.github/scripts/verify-site.sh` compares the served homepages, documentation, quick starts, Loom catalogs, search indexes and authoring downloads to `dist/`. Run `bash .github/scripts/verify-site.sh http://127.0.0.1:8787` from the repository root to check a local Wrangler server.
 
 To retry production, dispatch `Deploy · Website` from `main` with the successful `CI · Verify` run ID. It must still match the head of `main` and have an unexpired website artifact. Resolve any missing npm releases first.
