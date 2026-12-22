@@ -46,7 +46,10 @@ export async function verifyProvider(t, { author, instance }) {
         model: "deployment-42",
         status: "completed",
         reasoning: { effort: "medium" },
-        usage: { output_tokens_details: { reasoning_tokens: 0 } },
+        usage: {
+          total_tokens: 15,
+          output_tokens_details: { reasoning_tokens: 0 },
+        },
         output: [
           {
             type: "message",
@@ -155,9 +158,20 @@ export async function verifyProvider(t, { author, instance }) {
     receipts.map((r) => r.effort.effective),
     [
       { source: "run", value: "low" },
+      { source: "step", value: "high" },
+      { source: "step", value: "high" },
+      { source: "service_default" },
       { source: "settings", value: "none" },
     ],
   );
+  assert.deepEqual(
+    receipts.map((r) => r.usage?.totalTokens),
+    [15, undefined, undefined, undefined, 15],
+  );
+  const { state } = call(["state", run]).result.snapshot;
+  assert.equal(state.metrics.requests, 5);
+  assert.equal(state.metrics.incomplete, true);
+  assert.deepEqual(state.usage.totalTokens, { known: 30, reportedBy: 2 });
   assert.deepEqual(call(["config", "show"]).result, saved);
   call(["provider", "update", type, "team", "--no-models"]);
   const preview = call([
