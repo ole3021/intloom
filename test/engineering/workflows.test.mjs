@@ -86,7 +86,7 @@ test("CI gates the three npm publishers and website deployment", () => {
         automation,
       } = workflow.jobs;
       assert.equal(verify["runs-on"], "ubuntu-24.04");
-      assert.equal(mac["runs-on"], "macos-15-intel");
+      assert.equal(mac["runs-on"], "macos-26");
       assert.equal(mac.name, `Verify product · ${mac["runs-on"]}`);
       assert.equal(mac.if, verify.if);
       assert.deepEqual(mac.steps, verify.steps);

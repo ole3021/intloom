@@ -152,12 +152,11 @@ jobs:
           retention-days: 30
           if-no-files-found: error
   verify-macos:
-    name: Verify product · macos-15-intel
+    name: Verify product · macos-26
     timeout-minutes: 20
     needs: [scope, main-candidate]
     if: *verify-product
-    # Use the standard Intel pool for all macOS checks to avoid arm64 capacity limits.
-    runs-on: &macos macos-15-intel
+    runs-on: &macos macos-26
     env: *product-env
     steps: *product-steps
   rehearse:

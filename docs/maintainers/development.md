@@ -32,7 +32,7 @@ CI runs on PRs targeting `main` and on pushes to `main`. A newer revision supers
 
 Repository metadata and npm publishing changes can run `verify:automation` alone. Website deployment changes also run `verify:site`. Documentation and website changes alone run `verify:site`. Product verification includes the automation tests. Shared build inputs and package files used by the website trigger both product and website verification.
 
-The Linux and macOS product jobs build and test their workspaces and pack archives. The macOS build and consumer checks use standard Intel runners (`macos-15-intel`). Verify Apple silicon separately on an arm64 Mac. Consumer jobs can start when the Linux archives are ready. The install rehearsal waits for the two platforms’ checksums to match.
+The Linux and macOS product jobs build and test their workspaces and pack archives. The macOS build and consumer checks use the same standard Apple silicon image (`macos-26`). Consumer jobs can start when the Linux archives are ready. The install rehearsal waits for the two platforms’ checksums to match.
 
 On a fresh checkout, prepare the workspace authoring binaries and Chromium after the first frozen install:
 
