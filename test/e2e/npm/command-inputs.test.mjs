@@ -549,6 +549,7 @@ test("installed run and answer inputs", async (t) => {
         t,
         "has spaces",
       );
+      call(["kernel", "start"]);
       const run = (target, ...options) => [
         "run",
         target,
@@ -617,7 +618,8 @@ test("installed run and answer inputs", async (t) => {
   await t.test(
     "TTY completes relative and absolute paths, including a directory with spaces",
     (t) => {
-      const { outcome, dataDir } = installation.instance(t, "paths");
+      const { call, outcome, dataDir } = installation.instance(t, "paths");
+      call(["kernel", "start"]);
       const file = join(installation.runtime, "notes.txt");
       writeFileSync(file, "source");
       const tagged = echo(
