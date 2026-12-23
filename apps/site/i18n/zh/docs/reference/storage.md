@@ -31,7 +31,7 @@ export default code({
 
 ## 数据保留范围 {#scope}
 
-同一独立 Loom 的受管版本共用一个 Loom Store。导入时保留全局安装的数据标识。需要转换已有值时，声明[共享 Store 迁移](/zh/docs/loom-authoring/references/package#shared-store-migrations)。Kernel 在副本上迁移并保留原版本。历史结果和每次 Run 的独立数据保持不变。
+同一独立 Loom 的受管版本共用一个 Loom Store。导入时保留全局安装的数据标识。需要转换已有值时，声明[共享 Store 迁移](/zh/skills/loom-develop/references/package#shared-store-migrations)。Kernel 在副本上迁移并保留原版本。历史结果和每次 Run 的独立数据保持不变。
 
 Run 数据在任务结束后保留，续跑时仍可访问。新任务使用独立的 Run 存储。在相同的实际路径重新构建同一个本地 Loom 会保留共享存储。
 

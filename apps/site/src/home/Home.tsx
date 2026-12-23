@@ -14,6 +14,7 @@ import { ScrollVelocity } from "../components/motion/scroll-velocity.tsx";
 import { useSiteLanguage } from "../site.ts";
 import { Hero } from "./Hero.tsx";
 import { CliSetup } from "./CliSetup.tsx";
+import { DevelopLoom } from "./DevelopLoom.tsx";
 import { FeatureExplorer } from "./FeatureExplorer.tsx";
 import { StudioPreview } from "./StudioPreview.tsx";
 import "../styles/home.css";
@@ -89,8 +90,9 @@ export default function Home() {
       </aside>
       <CliSetup />
       <StudioPreview studio={copy.studio} />
+      <DevelopLoom key={lang} copy={copy.develop} />
       <section id="faq" className="chapter" aria-label={copy.faqLabel}>
-        <SectionLabel number="05" meta="FAQ">
+        <SectionLabel number="06" meta="FAQ">
           {copy.faqLabel}
         </SectionLabel>
         <div className="section-body faq">

@@ -39,4 +39,4 @@ import { z } from "@intloom/loom-sdk/zod";
 
 ## 给编程助手的资料 {#ai}
 
-可下载 <a href="/loom-authoring.md" download="loom-authoring.md">单文件 Markdown</a> 或 <a href="/loom-authoring.tar.gz" download="loom-authoring.tar.gz">Loom Authoring Skill</a>。两者都包含作者规范与实现状态。选择和安装方法见[使用 AI 辅助开发 Loom](/zh/docs/develop/with-ai#downloads)。
+把 [SKILL.md](https://intloom.ai/SKILL.md) 发给编程 Agent，或用 `npx skills add intloom.ai` 安装 `loom-develop`。从 GitHub 安装的方法和请求示例见[使用 AI 辅助开发 Loom](/zh/docs/develop/with-ai#install)。也可以<a href="/skills/loom-develop.tar.gz" download="loom-develop.tar.gz">下载技能</a>。

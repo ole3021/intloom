@@ -1,6 +1,6 @@
 # 执行模型 {#execution-model}
 
-本页记录已确认的运行时职责。当前实现尚未覆盖完整模型，尝试启动 Run 前请先查阅[实现状态](/zh/docs/loom-authoring/references/status)。
+本页记录已确认的运行时职责。当前实现尚未覆盖完整模型，尝试启动 Run 前请先查阅[实现状态](/zh/skills/loom-develop/references/status)。
 
 ## 边界与职责归属 {#boundaries-and-ownership}
 
@@ -25,7 +25,7 @@
 }
 ```
 
-npm 来源使用确切版本、语义化版本范围或 `*`（默认不含预发布版本）。即使没有 `package.json`，Kernel 也会优先使用根目录 `node_modules` 中的实际安装。在 `dependencies` 中声明后还可以按 Node 的规则查找提升到上级的包。项目本地安装由用户自行管理。本地和全局都缺包时，`intloom project add` 可以通过 `npm install -g --ignore-scripts` 全局安装。详见[安装解析](/zh/docs/reference/intloom-json#resolve)。
+npm 来源使用确切版本、语义化版本范围或 `*`（默认不含预发布版本）。即使没有 `package.json`，Kernel 也会优先使用根目录 `node_modules` 中的实际安装。在 `dependencies` 中声明后还可以按 Node 的规则查找提升到上级的包。项目本地安装由用户自行管理。本地和全局都缺包时，`intloom project add` 可以通过 `npm install -g --ignore-scripts` 全局安装。详见[安装解析](https://intloom.ai/zh/docs/reference/intloom-json#resolve)。
 
 npm 来源的实际版本必须满足 `looms` 以及所有可比较的 npm 版本要求。本地安装损坏或不兼容时会报错，不会改用全局版本。如果 npm 指定的来源无法用版本描述，必须使用实际安装的本地依赖。
 
@@ -33,9 +33,9 @@ npm 来源的实际版本必须满足 `looms` 以及所有可比较的 npm 版�
 
 在普通 Run 中准备业务目录和文件。启用时可针对 Compiler 识别的已有路径提示用户，不会执行 Loom 或授予覆盖权限。真实根目录和包名标识共享 Store，切换版本或安装来源时保持一致。项目文件应保留足够的业务信息，支持克隆或移动后从全新 Store 开始使用。
 
-对于独立 Loom，[CLI](/zh/apps/cli/README#run-a-loom) 将位置参数解析为包名后，可以请求安装。省略版本时优先使用默认版本，其次导入完整的全局安装，最后才从 npm 获取。`NAME@VERSION` 可以新增一个版本，保留默认值。使用 `--package NAME` 时，包必须已经安装。导入后的 Loom 沿用原设置和共享 Store，更换 npm 前缀也不影响。该名称下的所有受管版本都共享这些数据。
+对于独立 Loom，[CLI](https://intloom.ai/zh/apps/cli/README#run-a-loom) 将位置参数解析为包名后，可以请求安装。省略版本时优先使用默认版本，其次导入完整的全局安装，最后才从 npm 获取。`NAME@VERSION` 可以新增一个版本，保留默认值。使用 `--package NAME` 时，包必须已经安装。导入后的 Loom 沿用原设置和共享 Store，更换 npm 前缀也不影响。该名称下的所有受管版本都共享这些数据。
 
-绑定记录实际的包标识、版本、目录和来源，并单独记录项目目录。即使用了全局安装的包，仍在所选项目中运行。有关如何列出、加载和启动选定的 npm Loom，请参阅 [Kernel 发现 API](/zh/packages/kernel/README#npm-loom-discovery)。安装发生变化后必须重新选择。Kernel 将经过验证的构建产物及其实际解析出的运行时依赖以固定副本保存在所选数据目录中。构建 ID 描述打包的文件和结构，安装 ID 还涵盖实际解析出的依赖树。
+绑定记录实际的包标识、版本、目录和来源，并单独记录项目目录。即使用了全局安装的包，仍在所选项目中运行。有关如何列出、加载和启动选定的 npm Loom，请参阅 [Kernel 发现 API](https://intloom.ai/zh/packages/kernel/README#npm-loom-discovery)。安装发生变化后必须重新选择。Kernel 将经过验证的构建产物及其实际解析出的运行时依赖以固定副本保存在所选数据目录中。构建 ID 描述打包的文件和结构，安装 ID 还涵盖实际解析出的依赖树。
 
 将来支持子 Loom 后，应按 npm 的常规依赖规则，从调用方 Loom 的实际安装树中解析依赖。子依赖缺失或不兼容时，需要修复安装。请勿借用无关的全局包，也不要从业务工作目录中选择其他版本。目前尚未实现跨 Loom 执行。
 
@@ -55,9 +55,9 @@ readEntryTransform(namespace, exportName);
 
 这些同步读取器来自 `@intloom/loom-sdk/framework`。`readDefinition` 解析带类型的入口或直接声明的 Code、Agent、Workflow，并检查是否符合预期类型。`readSchema` 和 `readEntryTransform` 选择公开 schema 和适配器，不会解析样例数据或执行回调。业务 schema 仍然可以是异步的。读取成功时保留原始值或引用。遇到预期的契约错误时返回 `{ ok: false, issues }`，每个问题都带有 `code`、`message` 和逻辑 `path`。宿主补充文件和源码位置，并处理原生模块导入失败。指定的具名导出不存在时，不会自动改用其他导出。
 
-除了检查声明、类型和资源，Compiler 的产物验收还能证明准备好的输出在**当前环境**下可以加载和解析。它不会独立安装该包、启动 Kernel 或调用业务函数及模型。准备阶段先在一个新进程中发现定义，再补全清单和资源，随后用生成的引用在另一个新进程中加载准备完毕的包。完整的检查和构建流程见[编写与验证](/zh/docs/loom-authoring/references/authoring#4-check-and-build)。
+除了检查声明、类型和资源，Compiler 的产物验收还能证明准备好的输出在**当前环境**下可以加载和解析。它不会独立安装该包、启动 Kernel 或调用业务函数及模型。准备阶段先在一个新进程中发现定义，再补全清单和资源，随后用生成的引用在另一个新进程中加载准备完毕的包。完整的检查和构建流程见[编写与验证](/zh/skills/loom-develop/references/verification#check-and-build)。
 
-`openKernel()` 创建的嵌入式宿主和本地服务客户端使用相同的操作。`kernel.call("resolveLoom", { directory })` 选择已构建的独立包。选择受管默认版本或全局包时传入 `{ name }`，选择确切版本时传入 `{ name, version }`，选择项目专用 Loom 时传入 `{ name, projectDir }`。响应中的 `loom` 给出绑定信息，响应还包括展示信息和所选入口的输入提示。预览只读取清单，不导入业务模块。调用方负责收集输入。Run 进程在准备阶段将加载的结构与清单比对，并执行输入校验。详见 [Kernel API](/zh/packages/kernel/README#code-runs)。
+`openKernel()` 创建的嵌入式宿主和本地服务客户端使用相同的操作。`kernel.call("resolveLoom", { directory })` 选择已构建的独立包。选择受管默认版本或全局包时传入 `{ name }`，选择确切版本时传入 `{ name, version }`，选择项目专用 Loom 时传入 `{ name, projectDir }`。响应中的 `loom` 给出绑定信息，响应还包括展示信息和所选入口的输入提示。预览只读取清单，不导入业务模块。调用方负责收集输入。Run 进程在准备阶段将加载的结构与清单比对，并执行输入校验。详见 [Kernel API](https://intloom.ai/zh/packages/kernel/README#code-runs)。
 
 有多个入口时，初次响应列出 `entries`。传入 `entryId` 选中一项，获取对应的 `input` 和 `entryKind`。调用 `startRun` 时传入同一个 ID。未选择或指定未知入口时在受理前失败。还可向 `resolveLoom` 传入 `{ directory, inspectOnly: true }` 预览项目专用 Loom，无须启用、打开 Store 或检查项目设置。启动时使用项目绑定。
 
@@ -65,7 +65,7 @@ readEntryTransform(namespace, exportName);
 
 源码、构建元数据和 `context.loom` 中都应保留原始包名和版本。由宿主在来源标识中注明本地来源，不要改写 npm 包。Run 会记录本次调用实际使用的包、版本、位置和来源。即使版本未变，重新构建后构建 ID 也可能变化。续跑时，Kernel 会核验为原 Run 保留的副本。如果副本缺失或已被修改，Kernel 会拒绝续跑。
 
-[CLI](/zh/apps/cli/README#run-a-loom) 能够运行本地构建产物或已安装的包、收集 JSON 输入、回答问题、读取 History，并显式续跑符合条件的 Workflow。它采用常规的 Kernel 服务、数据根目录和结果契约。Studio 尚未接入运行功能，也尚不支持手动清除单个 Loom 的数据。重新构建不会清除数据。使用客户端或恢复功能前，请查阅[实现状态](/zh/docs/loom-authoring/references/status)。
+[CLI](https://intloom.ai/zh/apps/cli/README#run-a-loom) 能够运行本地构建产物或已安装的包、收集 JSON 输入、回答问题、读取 History，并显式续跑符合条件的 Workflow。它采用常规的 Kernel 服务、数据根目录和结果契约。Studio 尚未接入运行功能，也尚不支持手动清除单个 Loom 的数据。重新构建不会清除数据。使用客户端或恢复功能前，请查阅[实现状态](/zh/skills/loom-develop/references/status)。
 
 ## 目录与本地访问 {#directories-and-local-access}
 
@@ -86,7 +86,7 @@ Code 和 Workflow 入口收到的标准文件和目录输入是真实绝对路�
 
 ### 执行时的运行环境信息 {#execution-runtime-information}
 
-目前已实现两组来自不同进程的信息。**`context.runtime` 描述 Kernel 进程的环境**，**组件执行诊断元数据描述实际调用 Code 或 Agent 的进程**。两者都只提供只读信息，不包含 Kernel 服务、客户端计算机配置档案、`local-build` 标记或原始环境变量字典。当前运行时支持的执行能力见[实现状态](/zh/docs/loom-authoring/references/status)。
+目前已实现两组来自不同进程的信息。**`context.runtime` 描述 Kernel 进程的环境**，**组件执行诊断元数据描述实际调用 Code 或 Agent 的进程**。两者都只提供只读信息，不包含 Kernel 服务、客户端计算机配置档案、`local-build` 标记或原始环境变量字典。当前运行时支持的执行能力见[实现状态](/zh/skills/loom-develop/references/status)。
 
 | 字段 | 含义 |
 | --- | --- |
@@ -144,8 +144,8 @@ Kernel 通过 `{ kind: "open" }` 或 `{ kind: "ended", reason: "completed" | "fa
 | 操作 | 职责 |
 | --- | --- |
 | `kernel.call("state", { runId })` | 返回 `not-found` 或带有 `snapshot` 的 `found`。快照包括 `state`、`revision` 和对应的事件游标 `cursor` |
-| `kernel.subscribeRunState(runId, { cursor })` | 从快照游标之后按顺序接收通知，续跑前后保持连续。只有包含 `updateState` 的事件会改变本地状态。还可传入 `signal` 和 `fileDeltas`，详见 [Kernel 使用示例](/zh/packages/kernel/README#following-the-state-of-one-run) |
-| `kernel.call("history", { runId })` | 按提交顺序读取一页摘要。将 `nextCursor` 作为 `cursor` 传入可继续翻页。用 `kernel.call("historyDetail", { runId, historyId })` 查看单条记录的详情，详见[历史与结果](/zh/packages/kernel/README#reading-history-and-results) |
+| `kernel.subscribeRunState(runId, { cursor })` | 从快照游标之后按顺序接收通知，续跑前后保持连续。只有包含 `updateState` 的事件会改变本地状态。还可传入 `signal` 和 `fileDeltas`，详见 [Kernel 使用示例](https://intloom.ai/zh/packages/kernel/README#following-the-state-of-one-run) |
+| `kernel.call("history", { runId })` | 按提交顺序读取一页摘要。将 `nextCursor` 作为 `cursor` 传入可继续翻页。用 `kernel.call("historyDetail", { runId, historyId })` 查看单条记录的详情，详见[历史与结果](https://intloom.ai/zh/packages/kernel/README#reading-history-and-results) |
 | `kernel.call("result", { runId })` | 即使没有订阅，也会立即返回 `not-found`、`not-ready` 或带有当前 `outcome` 的 `ready` |
 
 `kernel.call("runs", { status: "open" })` 按状态筛选摘要。要查看已结束的任务，将状态改为 `"ended"`。`waitRun`、`getRunResult` 等读取底层记录的方法由 `@intloom/kernel/diagnostics` 提供的诊断服务使用。通过 `openKernel()` 接入的应用用 `call("result", …)` 读取公开结果。
@@ -160,7 +160,7 @@ Kernel 持久化 RunState 及续跑需要的事实，包括准备好的输入、
 
 `RunOutcome.value` 是 Code 或 Agent 的公开结果，或 Workflow 通过校验的 JSON 返回值。`data`、`error` 和 `next` 都是普通字段。`null`、`false`、`0` 和空字符串都保留为有效值。独立 Code 返回 `void` 时结果中没有 `value`。
 
-客户端调用 SDK 的 `readLoomOutcome(outcome.value)`。该函数**只在根节点**识别 SDK 的 `intloom.loom-outcome/v1` 格式，并忽略已知 v1 对象中的附加字段。如果返回 `undefined` 且原始结果有值，应展示原始文本或 JSON。未知格式和格式错误的展示字段不会影响 Run 的技术结论。详见[作者侧示例](/zh/docs/loom-authoring/references/components#returning-a-result-for-people-and-programs)。
+客户端调用 SDK 的 `readLoomOutcome(outcome.value)`。该函数**只在根节点**识别 SDK 的 `intloom.loom-outcome/v1` 格式，并忽略已知 v1 对象中的附加字段。如果返回 `undefined` 且原始结果有值，应展示原始文本或 JSON。未知格式和格式错误的展示字段不会影响 Run 的技术结论。详见[作者侧示例](/zh/skills/loom-develop/references/code#returning-a-result-for-people-and-programs)。
 
 Kernel 分别报告 Run 的技术 `status`、可能出现的技术 `error`、已确认的 `files`（包括失败或取消之前写入的文件），以及检查声明路径得到的 `outputs`。声明的文件缺失属于一项检查结果。文件缺失或业务拒绝都不会将正常完成的执行改判为技术失败。
 
@@ -168,7 +168,7 @@ Kernel 分别报告 Run 的技术 `status`、可能出现的技术 `error`、已
 
 ## Code 调用前的准备 {#code-invocation-preparation}
 
-提交时可以携带客户端生成的请求 UUID。如果提交响应丢失，可通过 [CLI 回执查询命令](/zh/apps/cli/README#recover-a-submission-receipt)找到已受理的 Run。暂时查不到的回执稍后仍可能出现。请求 ID 用于防止重复受理，但重新执行尚未提交的 Workflow Step 仍可能再次产生外部影响。
+提交时可以携带客户端生成的请求 UUID。如果提交响应丢失，可通过 [CLI 回执查询命令](https://intloom.ai/zh/apps/cli/README#recover-a-submission-receipt)找到已受理的 Run。暂时查不到的回执稍后仍可能出现。请求 ID 用于防止重复受理，但重新执行尚未提交的 Workflow Step 仍可能再次产生外部影响。
 
 Kernel 在受理和续跑前检查选中入口的全部模型用途，包括条件分支和循环内的步骤。纯 Code 入口无需配置模型。缺少的用途会一次列出。
 

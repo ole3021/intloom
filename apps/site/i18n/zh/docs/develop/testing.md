@@ -18,7 +18,7 @@ bun run --cwd examples/meeting-notes test
 
 开发自己的 Loom 时，可以先把计算、排版等纯函数单独测试。对带转换的 Schema，既检查哪些原始输入能通过，也检查转换后的值。
 
-有多项操作时，用 `--entry ID` 分别启动，每次用回执中的编号执行 `intloom wait RUN_ID --json`。测试项目专用 Loom 时，在同一个 Intloom 项目中，用另一项操作检查上一项的输出。重复写入，再试一次无效值，核对实际文件或存储值。确认另一个项目使用独立的数据。这个[项目专用 Loom 示例](/zh/docs/loom-authoring/references/authoring#test-a-project-only-loom)无需模型即可运行。
+有多项操作时，用 `--entry ID` 分别启动，每次用回执中的编号执行 `intloom wait RUN_ID --json`。测试项目专用 Loom 时，在同一个 Intloom 项目中，用另一项操作检查上一项的输出。重复写入，再试一次无效值，核对实际文件或存储值。确认另一个项目使用独立的数据。这个[项目专用 Loom 示例](/zh/skills/loom-develop/references/verification#test-a-project-only-loom)无需模型即可运行。
 
 ## 用固定回复走完分支 {#branches}
 

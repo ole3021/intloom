@@ -99,7 +99,7 @@ intloom loom build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
 
-`loom init [DIR]` 默认使用当前目录。加 `--usage project` 创建项目专用 Loom。新包默认为私有包，包名取自 `--name` 或目录名。已有的兼容 `package.json` 提供包名，且须已声明适用的 SDK 依赖。CLI 会保留 README 等已有文件。包配置不兼容或已存在 `loom.yaml`、`loom.json`、`main.ts` 时会停止初始化。该命令不会安装依赖或启动 Kernel。使用 `--json` 时，成功结果包含 `sourceDir` 和 `result.name`。要测试打包后的构建产物，请参阅[独立验证包](/zh/docs/loom-authoring/references/authoring#5-verify-what-will-be-delivered)。
+`loom init [DIR]` 默认使用当前目录。加 `--usage project` 创建项目专用 Loom。新包默认为私有包，包名取自 `--name` 或目录名。已有的兼容 `package.json` 提供包名，且须已声明适用的 SDK 依赖。CLI 会保留 README 等已有文件。包配置不兼容或已存在 `loom.yaml`、`loom.json`、`main.ts` 时会停止初始化。该命令不会安装依赖或启动 Kernel。使用 `--json` 时，成功结果包含 `sourceDir` 和 `result.name`。要测试打包后的构建产物，请参阅[独立验证包](/zh/skills/loom-develop/references/verification#verify-an-independent-installation)。
 
 ```sh
 intloom loom inspect ./my-loom --entry main --json
@@ -154,7 +154,7 @@ intloom run --package @example/welcome-loom --input '{"nickname":"Ada"}'
 intloom run --package @example/project-loom --project ./my-project --input-file input.json
 ```
 
-按包选择时，Kernel 遵循[包发现和项目依赖规则](/zh/docs/loom-authoring/references/runtime#package-discovery-and-dependencies)。服务启动时通过 `npm root -g` 查找全局包。没有全局目录时，项目仍然可以使用自己的本地安装。要改用其他全局根目录，请用 `kernel start --global-modules-dir DIR` 启动相应数据目录的 Kernel。
+按包选择时，Kernel 遵循[包发现和项目依赖规则](/zh/skills/loom-develop/references/runtime#package-discovery-and-dependencies)。服务启动时通过 `npm root -g` 查找全局包。没有全局目录时，项目仍然可以使用自己的本地安装。要改用其他全局根目录，请用 `kernel start --global-modules-dir DIR` 启动相应数据目录的 Kernel。
 
 | 选项 | 含义 |
 | --- | --- |

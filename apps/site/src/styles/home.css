@@ -59,35 +59,6 @@
     font: inherit;
     overflow-wrap: anywhere;
   }
-  .copy {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #aaa;
-    background: transparent;
-    border: 0;
-    border-left: 1px solid #444;
-    padding: 0;
-    font: var(--site-type-label);
-    min-height: var(--site-control-size);
-    min-width: var(--site-control-size);
-    flex-shrink: 0;
-  }
-  .copy[data-manual] {
-    width: var(--site-control-size);
-    font-size: 11px;
-    overflow-wrap: anywhere;
-    white-space: normal;
-  }
-  .copy:focus-visible {
-    outline-offset: -2px;
-  }
-  .copy:hover {
-    color: var(--text);
-  }
-  .copy[data-copied] {
-    color: var(--green);
-  }
   .chapter {
     border-top: 1px solid var(--rule);
   }
@@ -215,6 +186,7 @@
   }
   .faq-intro {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: var(--site-spacing-05);
     max-width: 23rem;

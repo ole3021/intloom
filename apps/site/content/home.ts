@@ -2,6 +2,7 @@ import cli from "../../cli/package.json" with { type: "json" };
 
 export const cliRelease = cli.version;
 export const helloCommand = "npx intloom run @intloom/hello-loom";
+export const skillCommand = "npx skills add intloom.ai";
 const meetingFile = "meeting.txt";
 export const cliExample = {
   name: "Meeting Notes",
@@ -185,6 +186,21 @@ export const homeCopy = {
       lead: "Run Looms without the terminal.",
       intro:
         "Discover Looms, manage runs, and access your results — all in one desktop workspace.",
+    },
+    develop: {
+      label: "Develop a Loom",
+      title: ["", "Build a Loom", " with your coding agent."],
+      intro:
+        "Install the Skill, then start your prompt with “Use loom-develop” and describe what you need.",
+      guide: "Coding agent guide",
+      chat: "New chat",
+      hint: "Tell your agent how your Loom should work.",
+      prompt: ["Use", "loom-develop", "to build a Loom: …"],
+      promptLabel: "Prompt for your coding agent",
+      editable: "Editable",
+      copy: "Copy prompt",
+      pause: "Pause tool logos",
+      play: "Resume tool logos",
     },
     faqLabel: "Common questions",
     faqHeading: ["About", "Intloom"],
@@ -400,6 +416,20 @@ export const homeCopy = {
       lead: "无需打开终端，也能运行 Loom。",
       intro:
         "在图形化工作台中浏览 Loom、管理任务、查看执行进度并获取交付成果。",
+    },
+    develop: {
+      label: "开发 Loom",
+      title: ["和编程 Agent 一起", "开发 Loom", "。"],
+      intro: "安装 Skill 后，在对话中调用 loom-develop，说明你的需求。",
+      guide: "Agent 开发指南",
+      chat: "新对话",
+      hint: "让 Agent 按你的要求开发一个 Loom。",
+      prompt: ["使用", "loom-develop", "开发一个 Loom：……"],
+      promptLabel: "发给编程 Agent 的提示词",
+      editable: "可编辑",
+      copy: "复制提示词",
+      pause: "暂停切换工具图标",
+      play: "继续切换工具图标",
     },
     faqLabel: "常见问题",
     faqHeading: ["关于", "Intloom"],

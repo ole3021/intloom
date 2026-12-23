@@ -5,15 +5,17 @@ import type { SidebarItem } from "@rspress/core";
 import { outline } from "./outline.ts";
 
 export const repository = fileURLToPath(new URL("../../../", import.meta.url));
+export const skillDirectory = "skills/loom-develop";
 export const readingFiles = [
   "docs/**/*.{md,mdx}",
+  `${skillDirectory}/**/*.md`,
   "examples/*/README.md",
   "packages/*/README.md",
   "apps/cli/README.md",
 ];
 
 const supplements = [
-  { en: "Loom authoring", zh: "编写 Loom", prefix: "docs/loom-authoring/" },
+  { en: "loom-develop", zh: "loom-develop", prefix: `${skillDirectory}/` },
   { en: "Command line", zh: "命令行", prefix: "apps/cli/" },
   { en: "Maintenance", zh: "开发与维护", prefix: "docs/maintainers/" },
   { en: "Examples", zh: "示例", prefix: "examples/" },

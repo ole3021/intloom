@@ -27,7 +27,7 @@ permissions:
 | `permissions?` | Array of `input.read` and `storage.create`, default `[]` in source |
 | `output?` | Static output declarations for Code, default `{}`. See [file delivery](files.md#declared) |
 | `resources?` | Array of relative file or directory paths, default `[]` |
-| `migrations?` | In `"0.8"`, map complete package versions to [shared Store migration modules](../loom-authoring/references/package.md#shared-store-migrations). Append changes in SemVer order |
+| `migrations?` | In `"0.8"`, map complete package versions to [shared Store migration modules](../../skills/loom-develop/references/package.md#shared-store-migrations). Append changes in SemVer order |
 
 Omit YAML `input`, `inputSchema`, and legacy `execution.scope`. Declare public input in the [entry module](entry.md).
 

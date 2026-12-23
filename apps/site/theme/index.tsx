@@ -19,6 +19,7 @@ import "../src/styles/links.css";
 import "../src/styles/search.css";
 import "../src/styles/header.css";
 import "../src/styles/docs.css";
+export { CodeButtonGroup } from "../src/components/code-button-group.tsx";
 export { Sidebar } from "../src/components/docs-sidebar.tsx";
 export { SiteHeader as Nav } from "../src/components/site-header.tsx";
 export * from "@rspress/core/theme-original";

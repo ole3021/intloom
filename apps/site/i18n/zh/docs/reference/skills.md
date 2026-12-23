@@ -32,4 +32,4 @@ export default agent({
 
 Compiler 收录选中的目录和符合要求的内容，包括 `references/`、`assets/` 等。普通[资源限制](/zh/docs/reference/loom-yaml#resources)同样适用。Kernel 按声明顺序读取各份正文，去掉元数据，追加到 Agent 指令之后。
 
-其他文件不会自动发送给模型，Skill 中的脚本也不会自动执行。可以用 [Code 工具](/zh/docs/reference/tools)按需选择和读取打包的资料。供编程助手使用的 [Loom Authoring Skill](/zh/docs/develop/with-ai#downloads) 用在开发阶段，无需随 Loom 分发。
+其他文件不会自动发送给模型，Skill 中的脚本也不会自动执行。可以用 [Code 工具](/zh/docs/reference/tools)按需选择和读取打包的资料。供编程助手使用的 [loom-develop](/zh/docs/develop/with-ai#install) 用在开发阶段，无需随 Loom 分发。

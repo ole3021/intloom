@@ -69,7 +69,7 @@ Kernel 读取 `loomProtocol: "0.8"` 和[产物格式 5](/zh/docs/reference/artif
 | --- | --- |
 | `resolveLoom({ name })` | 受管默认版本，缺少时使用全局安装的独立包 |
 | `resolveLoom({ name, version })` | 已安装的指定确切版本 |
-| `resolveLoom({ name, projectDir })` | 已启用的项目专用 Loom，遵循[项目依赖规则](/zh/docs/loom-authoring/references/runtime#package-discovery-and-dependencies) |
+| `resolveLoom({ name, projectDir })` | 已启用的项目专用 Loom，遵循[项目依赖规则](/zh/skills/loom-develop/references/runtime#package-discovery-and-dependencies) |
 | `resolveLoom({ directory })` | 独立的本地构建产物 |
 | `resolveLoom({ directory, inspectOnly: true })` | 也可静态预览项目专用 Loom，此时不加载项目设置或 Store |
 
@@ -196,7 +196,7 @@ History 保存执行事实与内部恢复材料。Run 记录保存绑定、执�
 
 在当前收尾操作提交前，公开的 `status` 为 `{ kind: "open" }`，提交后变为 `{ kind: "ended", reason }`。结束原因可以是 `completed`、`failed` 或 `cancelled`。请求取消或发现宿主中断后，Run 会保持打开状态，直到收尾完成。显式续跑会重新打开同一 ID 的 Run，上一次收尾记录仍保留在 History 中。
 
-`RunOutcome` 包含 Run ID、`workDir`、已结束的 `status`、失败或取消时的技术性 `error`，以及可选的公开 `value`。Workflow 的 `value` 是根流程通过校验的完整返回值，包括 `null` 或名为 `error`、`data`、`next` 的业务字段。`files` 报告已确认的文件写入，`outputs` 单独报告对声明路径的检查结果。即使 Run 失败或取消，两者都会保留。[可选的 Loom 展示格式](/zh/docs/loom-authoring/references/components#returning-a-result-for-people-and-programs) 由 SDK 定义。
+`RunOutcome` 包含 Run ID、`workDir`、已结束的 `status`、失败或取消时的技术性 `error`，以及可选的公开 `value`。Workflow 的 `value` 是根流程通过校验的完整返回值，包括 `null` 或名为 `error`、`data`、`next` 的业务字段。`files` 报告已确认的文件写入，`outputs` 单独报告对声明路径的检查结果。即使 Run 失败或取消，两者都会保留。[可选的 Loom 展示格式](/zh/skills/loom-develop/references/code#returning-a-result-for-people-and-programs) 由 SDK 定义。
 
 `locateRunFile({ runId, path })` 在执行宿主上检查已记录的交付。`available` 响应包含当前解析出的路径，指向该 Run 工作目录中一个可读的普通文件。其他响应区分 `not-found`（未找到 Run）、`not-recorded`（未记录路径）、`outside-work-dir` 和 `unavailable`。用户请求打开文件时，客户端会重新检查。本地 CLI 在用户会话中调用系统默认程序。单独查询路径不会打开查看器，也不会改变 Outcome。
 
@@ -254,7 +254,7 @@ Kernel 使用 SDK 的 `readDefinition` 读取选定的导出。Code 入口、Cod
 
 ## 上下文与存储 {#context-and-storage}
 
-本地 Loom 可以使用当前用户的文件系统访问权限和命令执行权限，不会弹出审批提示。工作进程会收到 `PATH`、当前 Run 专用的临时目录变量，以及服务器或 Run 显式指定的 `env`。SDK 的函数签名见[作者 Context 参考](/zh/docs/loom-authoring/references/components#context)。
+本地 Loom 可以使用当前用户的文件系统访问权限和命令执行权限，不会弹出审批提示。工作进程会收到 `PATH`、当前 Run 专用的临时目录变量，以及服务器或 Run 显式指定的 `env`。SDK 的函数签名见[作者 Context 参考](/zh/skills/loom-develop/references/code#context)。
 
 相对路径形式的 `path`、`directory` 和 `cwd` 字符串都基于 Run 的工作目录解析。工作进程先使用 SDK schema 检查完整的文件或进程参数，再构造 JSON 请求，省略值为 `undefined` 的顶层可选字段。宿主收到请求后会先校验再执行操作。schema 校验失败归为 `validation` 错误，`details.tool` 指明工具名称，`details.issues` 定位问题，包括路径缺失或路径类型不是字符串。文件系统操作失败和进程输出包含无效 UTF-8 均归为 `execution` 错误。文件系统操作失败时，若有操作系统错误码，就会保存在 `details.code` 中。取消保留独立的错误类别。
 

@@ -12,6 +12,7 @@ import {
   helloCommand,
   homeCopy,
   installTools,
+  skillCommand,
   subtitleText,
 } from "../content/home.ts";
 import { diagrams } from "../diagrams/generate.ts";
@@ -35,6 +36,7 @@ for (const filename of globSync("**/*.html", { cwd: fileURLToPath(dist) })) {
     .replace(/\.html$/, "")}`;
   const html = read(filename);
   const headings = [];
+  let mainText = "";
   const anchors = new Map();
   const commands = [];
   const urls = [];
@@ -95,6 +97,7 @@ for (const filename of globSync("**/*.html", { cwd: fileURLToPath(dist) })) {
       if (!codeByHeading.has(heading)) codeByHeading.set(heading, new Set());
       codeByHeading.get(heading).add(text);
     }
+    if (node.tagName === "main") mainText = text;
     if (attrs.id) anchors.set(attrs.id, text);
     if (
       node.tagName === "code" &&
@@ -109,6 +112,7 @@ for (const filename of globSync("**/*.html", { cwd: fileURLToPath(dist) })) {
   visit(parse(html));
   pages.set(path, {
     headings,
+    mainText,
     commands,
     anchors,
     urls,
@@ -215,6 +219,7 @@ test("both homepages separate four Intloom principles from six Loom capabilities
       "features",
       "cli",
       "client",
+      "loom-develop",
       "faq",
     ]);
     assert.equal(
@@ -285,7 +290,7 @@ test("both homepages separate four Intloom principles from six Loom capabilities
     }
     assert.equal(page.anchors.get("relationship"), copy.relationship.join(" "));
     const faq = page.anchors.get("faq");
-    assert.ok(faq.startsWith(`05 /${copy.faqLabel}FAQ`));
+    assert.ok(faq.startsWith(`06 /${copy.faqLabel}FAQ`));
     assert.equal(page.anchors.get("faq-title"), copy.faqHeading.join(" "));
     assert.ok(faq.includes(copy.faqIntro));
     assert.ok(faq.includes(copy.faqGuide));
@@ -307,7 +312,7 @@ test("both homepages separate four Intloom principles from six Loom capabilities
   }
 });
 
-test("the CLI section installs without a version pin and previews Meeting Notes separately from the hero", () => {
+test("homepages separate Hello Loom, CLI installation and the coding agent Skill", () => {
   const hello = entries.find((entry) => entry.id === "hello-loom");
   assert.equal(hello.packageName, "@intloom/hello-loom");
   assert.deepEqual(
@@ -317,11 +322,30 @@ test("the CLI section installs without a version pin and previews Meeting Notes 
   assert.equal(hello.requiresModel, false);
   assert.equal(helloCommand, `npx intloom run ${hello.packageName}`);
   assert.equal(cliRelease, cli.version);
+  assert.equal(skillCommand, "npx skills add intloom.ai");
   for (const [lang, path] of locales) {
     const page = pages.get(path);
-    assert.deepEqual(page.commands, [helloCommand, "npm install -g intloom"]);
-    const cli = page.anchors.get("cli");
+    assert.deepEqual(page.commands, [
+      helloCommand,
+      "npm install -g intloom",
+      skillCommand,
+    ]);
+    const develop = page.anchors.get("loom-develop");
     const copy = homeCopy[lang];
+    for (const text of [
+      copy.develop.label,
+      copy.develop.title.join(""),
+      copy.develop.intro,
+      copy.develop.guide,
+      copy.develop.chat,
+      copy.develop.hint,
+      copy.develop.prompt.join(" "),
+      copy.develop.editable,
+      copy.develop.copy,
+    ])
+      assert.ok(develop.includes(text), text);
+    assert.ok(page.urls.includes(`${path}docs/develop/with-ai`));
+    const cli = page.anchors.get("cli");
     for (const note of [
       copy.cliTitle,
       copy.cliIntro,
@@ -347,6 +371,25 @@ test("the CLI section installs without a version pin and previews Meeting Notes 
     );
     assert.ok(cli.includes(`intloom result ${cliExample.runId}`));
     assert.ok(page.urls.includes(`${path}docs/cli/overview`));
+  }
+});
+
+test("only the development guide specifies the Skill in the website install command", () => {
+  for (const [path, { mainText }] of pages) {
+    const guide = path.endsWith("/docs/develop/with-ai");
+    assert.equal(
+      mainText.includes(`${skillCommand} --skill loom-develop`),
+      guide,
+      path,
+    );
+    if (guide) {
+      assert.ok(
+        mainText.includes(
+          "npx skills add ole3021/intloom --skill loom-develop",
+        ),
+      );
+      assert.ok(mainText.includes("https://intloom.ai/SKILL.md"));
+    }
   }
 });
 
@@ -395,6 +438,7 @@ test("the search index targets individual features, FAQs and Loom inputs and out
       "relationship",
       "cli",
       "client",
+      "loom-develop",
       "faq",
       "faq-output",
       "faq-assistant",
@@ -430,6 +474,13 @@ test("the search index targets individual features, FAQs and Loom inputs and out
     ])
       assert.ok(home.get("cli").includes(text), text);
     assert.ok(!home.get("cli").includes(helloCommand));
+    for (const text of [
+      skillCommand,
+      copy.develop.label,
+      copy.develop.hint,
+      copy.develop.prompt.join(" "),
+    ])
+      assert.ok(home.get("loom-develop").includes(text), text);
     for (const text of [
       copy.studio.lead,
       copy.studio.intro,
@@ -491,7 +542,9 @@ test("translated articles and supplements preserve structure, code and links", (
     assert.deepEqual(zh.structure, en.structure, routePath);
     assert.deepEqual(zh.codeByHeading, en.codeByHeading, routePath);
     assert.deepEqual(
-      zh.links.map((href) => href.replace(/^\/zh\//, "/")),
+      zh.links.map((href) =>
+        href.replace(/^(https:\/\/intloom\.ai)?\/zh\//, "$1/"),
+      ),
       en.links,
       routePath,
     );
@@ -501,7 +554,9 @@ test("translated articles and supplements preserve structure, code and links", (
     assert.deepEqual(code(translated), code(filepath), routePath);
     for (const href of zh.links) {
       if (
-        /^\/(docs|packages|apps|examples)\//.test(href) &&
+        /^(?:https:\/\/intloom\.ai)?\/(docs|packages|apps|examples|skills\/loom-develop)\//.test(
+          href,
+        ) &&
         !href.endsWith(".json")
       )
         assert.fail(`/zh${routePath} leads to English ${href}`);
@@ -561,7 +616,8 @@ test("rendered local links, page fragments and asset references resolve", () => 
   for (const [path, page] of pages) {
     for (const reference of page.urls) {
       const url = new URL(reference, origin + path);
-      if (url.origin !== origin) continue;
+      if (url.origin !== origin && url.origin !== "https://intloom.ai")
+        continue;
       const pathname = decodeURIComponent(url.pathname);
       const target =
         pages.get(pathname.replace(/\.html$/, "")) ?? pages.get(`${pathname}/`);

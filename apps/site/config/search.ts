@@ -7,6 +7,7 @@ import {
   helloCommand,
   homeCopy,
   installTools,
+  skillCommand,
   subtitleText,
 } from "../content/home.ts";
 import type { LoomListing } from "./catalog.ts";
@@ -85,6 +86,18 @@ export function indexSitePages(pages: PageIndexInfo[], catalog: LoomListing[]) {
             copy.studio.status,
             copy.studio.lead,
             copy.studio.intro,
+          ].join(" "),
+        ],
+        [
+          "loom-develop",
+          copy.develop.title.join(""),
+          [
+            copy.develop.label,
+            copy.develop.intro,
+            skillCommand,
+            copy.develop.hint,
+            copy.develop.prompt.join(" "),
+            copy.develop.guide,
           ].join(" "),
         ],
         [

@@ -1,23 +1,44 @@
 # Developing a Loom with AI {#with-ai}
 
-A coding assistant can turn your working method into a Loom. Start with what makes the result acceptable. Give the assistant version-specific authoring material to help it choose APIs, implement the work, and verify the outcome.
+`loom-develop` is the official Intloom Skill for coding agents. It guides an agent through choosing an entry, writing the package, building it and checking a real result. You can use it online or install it in your coding tool.
 
-## Choose One Authoring Resource {#downloads}
+## Start with a Link {#online}
 
-Both English resources draw on the same [authoring contract](../loom-authoring/README.md) and [implementation status](../loom-authoring/references/status.md). Choose the one your assistant can use.
+If your agent can read URLs, give it this request:
 
-- <a href="/loom-authoring.md" download="loom-authoring.md">Download the single file, loom-authoring.md</a>. Attach it to a conversation or add it to the project context. Ask the assistant to read the implementation status first and consult the relevant sections.
-- <a href="/loom-authoring.tar.gz" download="loom-authoring.tar.gz">Download the Loom Authoring Skill</a>. For coding tools that support Agent Skills, extract the archive and keep the whole `loom-authoring/` folder, including `SKILL.md` and its sibling `references/`. Install that folder in the skills location documented by your tool.
+> Read https://intloom.ai/SKILL.md and create a Loom that greets a person by name. Use “world” when the name is blank. Build it locally and verify both cases without a model.
 
-This Skill guides development. For domain knowledge supplied to a model while a Loom runs, see [Agent Skills](skills.md).
+The [English entry](https://intloom.ai/SKILL.md) links to individual references. The agent should read [implementation status](../../skills/loom-develop/references/status.md) first and fetch the relevant pages. No Skill installation is required. Running the example requires the [development tools](setup.md).
+
+## Install loom-develop {#install}
+
+In your working directory, choose one source. To select this Skill explicitly from the website, run:
+
+```sh
+npx skills add intloom.ai --skill loom-develop
+```
+
+To install the same directory from GitHub, run:
+
+```sh
+npx skills add ole3021/intloom --skill loom-develop
+```
+
+Choose your coding tool and installation scope when prompted. You can also run `npx skills add ole3021/intloom` and select `loom-develop` if prompted. For manual installation, <a href="/skills/loom-develop.tar.gz" download="loom-develop.tar.gz">download the archive</a> and extract it into a directory called `loom-develop` under your tool’s skills directory. Keep `SKILL.md` and `references/` side by side.
+
+After the tool loads the Skill, ask:
+
+> Use loom-develop to build a Loom that greets a person by name. Test it with “Ada” and an empty name.
+
+The [development Skill](../../skills/loom-develop/SKILL.md) guides your coding agent. For instructions that a model reads while a Loom runs, see [Agent Skills](skills.md).
 
 ## Describe the Decisions That Matter {#request}
 
 For meeting minutes, you might ask:
 
-> Turn a set of meeting notes into minutes. Accept pasted text or one UTF-8 file. Identify decisions, owners, and deadlines. Label dates still under discussion as proposals. Review the draft independently and allow at most one revision. If issues remain, list the reasons and withhold the final file.
+> Use loom-develop to create a Loom that turns a transcript into minutes. Accept pasted text or one UTF-8 file. Identify decisions, owners, and deadlines. Label dates still under discussion as proposals. Review the draft independently and allow at most one revision. If issues remain, list the reasons and withhold the final file.
 >
-> Read the Loom Authoring material and check the installed versions first. Outline the inputs, acceptance criteria, and deliverables, then implement them with the available Intloom APIs. Test only with fictional material and scripted replies. Avoid live model calls, publication, and account changes.
+> Check the installed versions first. Outline the inputs, acceptance criteria, and deliverables, then implement them with the available Intloom APIs. Test only with fictional material and scripted replies. Avoid live model calls, publication, and account changes.
 
 Include a difficult passage and the decision you expect. For example, “Chen will reply by Wednesday. We'll set the deadline after that” must never become “Draft due Wednesday.” This expectation can become a test.
 

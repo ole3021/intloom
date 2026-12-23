@@ -10,7 +10,7 @@ intloom loom init ./my-greeting --name @example/my-greeting
 
 `./my-greeting` can be new or existing. Omit the directory or pass `.` to work in the current directory. `@example/my-greeting` is the package name. Without `--name`, the CLI uses the existing package name or the directory name. Choose a valid npm name that avoids reserved names and Node.js built-ins.
 
-In an existing repository, `intloom loom init . --usage project` preserves Git metadata, the license, any README and unrelated files. It reuses `package.json` unchanged if it meets the [package requirements](../../loom-authoring/references/package.md#packagejson), declares a compatible `@intloom/loom-sdk` in `dependencies` and matches any explicit name. A conflict there or an existing `loom.yaml`, `loom.json` or `main.ts` stops initialization before writing.
+In an existing repository, `intloom loom init . --usage project` preserves Git metadata, the license, any README and unrelated files. It reuses `package.json` unchanged if it meets the [package requirements](../../../skills/loom-develop/references/package.md#packagejson), declares a compatible `@intloom/loom-sdk` in `dependencies` and matches any explicit name. A conflict there or an existing `loom.yaml`, `loom.json` or `main.ts` stops initialization before writing.
 
 The default is `--usage standalone`. With `--usage project`, the CLI writes `usage: project` to `loom.yaml`. Use `intloom project init` to [initialize the Intloom project](../../reference/intloom-json.md#init) where you will enable the Loom. `--project DIR` selects that project in commands such as `project add`. A successful `--json` receipt includes `sourceDir` and `result.name`. For a project-only Loom, `result.usage` is `project`.
 

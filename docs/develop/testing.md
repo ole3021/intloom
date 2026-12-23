@@ -18,7 +18,7 @@ All four tests should pass. These commands are specific to the Intloom repositor
 
 In your own Loom, test pure calculations and formatting separately. For a transforming schema, check both which raw inputs pass and what values they produce.
 
-For several operations, run each with `--entry ID` and use the ID from each receipt with `intloom wait RUN_ID --json`. For a project-only Loom, test one operation's output with another operation in the same Intloom project. Repeat the write, try an invalid value and inspect the actual file or stored value. Check that another project starts with its own data. The [project-only example](../loom-authoring/references/authoring.md#test-a-project-only-loom) runs without a model.
+For several operations, run each with `--entry ID` and use the ID from each receipt with `intloom wait RUN_ID --json`. For a project-only Loom, test one operation's output with another operation in the same Intloom project. Repeat the write, try an invalid value and inspect the actual file or stored value. Check that another project starts with its own data. The [project-only example](../../skills/loom-develop/references/verification.md#test-a-project-only-loom) runs without a model.
 
 ## Exercise Branches with Scripted Replies {#branches}
 

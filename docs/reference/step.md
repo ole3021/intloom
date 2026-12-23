@@ -17,7 +17,7 @@ Use `.step(name, component, options?)` for Code, Agent, `ask(...)` or a built Wo
 
 Both transforms may return promises. Neither receives `CodeContext`. Put external operations in the component.
 
-`.step("approve", ask(request))` commits the accepted answer directly. It allows `label`, an output transform and `route`. A static [question](ask.md) may use Zod. A factory can use JSON Schema. See [Workflow questions](../loom-authoring/references/components.md#workflow-questions) for a complete example.
+`.step("approve", ask(request))` commits the accepted answer directly. It allows `label`, an output transform and `route`. A static [question](ask.md) may use Zod. A factory can use JSON Schema. See [Workflow questions](../../skills/loom-develop/references/workflow.md#workflow-questions) for a complete example.
 
 ## WorkflowView {#view}
 

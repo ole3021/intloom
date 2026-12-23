@@ -17,7 +17,7 @@
     },
     "apps/cli": {
       "name": "@intloom/cli",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "bin": {
         "intloom": "./dist/bin.js",
       },
@@ -116,7 +116,7 @@
     },
     "packages/compiler": {
       "name": "@intloom/compiler",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "dependencies": {
         "@intloom/loom-sdk": "workspace:*",
         "acorn": "8.19.0",
@@ -134,7 +134,7 @@
     },
     "packages/kernel": {
       "name": "@intloom/kernel",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "dependencies": {
         "@intloom/loom-sdk": "workspace:*",
         "@mastra/core": "1.86.0",
@@ -147,7 +147,7 @@
     },
     "packages/loom-sdk": {
       "name": "@intloom/loom-sdk",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "dependencies": {
         "semver": "7.8.6",
         "zod": "4.6.7",
@@ -1158,6 +1158,22 @@
 
     "@ai-sdk/provider-utils-v7/@ai-sdk/provider": ["@ai-sdk/provider@4.0.38", "", { "dependencies": { "json-schema": "^0.4.0" } }, "sha512-GElz70UUCuDFFyD6m6aQJFgRY0HEABQzB5otzgkrisYaF5mnss7o0upAmbBTSD6KWiM9h7lZm1ls2c7xzHR8CA=="],
 
+    "@intloom-example/trip-planner/@intloom/cli": ["@intloom/cli@0.8.0", "", { "dependencies": { "@clack/core": "1.6.0", "@clack/prompts": "1.9.0", "@intloom/compiler": "0.8.0", "@intloom/kernel": "0.8.0", "@intloom/loom-sdk": "0.8.0", "@opentui/core": "0.9.17", "@opentui/react": "0.9.17", "@stricli/core": "1.3.0", "react": "19.2.0", "react-devtools-core": "7.0.1", "web-tree-sitter": "0.25.10", "ws": "8.18.3" }, "bin": { "intloom": "dist/bin.js" } }, "sha512-EYhjxrwkJxL0K49wBedkkHg1mawPljAM+NivRjkGPX4qWOl+W2F1KyUTjCrJMTjzAsM0dF5+vXl9FTMnRtxhlA=="],
+
+    "@intloom-example/trip-planner/@intloom/loom-sdk": ["@intloom/loom-sdk@0.8.0", "", { "dependencies": { "semver": "7.8.6", "zod": "4.6.7" } }, "sha512-RrvhbDW+EiXQRJIPiA+rDv2WYknxsJJ7BdnPXQcxxuPTJLfUd/SSaUD5vGcV0a7hI+iNbYSJMXlusNeF18Jaaw=="],
+
+    "@intloom-example/trip-planner-simple/@intloom/cli": ["@intloom/cli@0.8.0", "", { "dependencies": { "@clack/core": "1.6.0", "@clack/prompts": "1.9.0", "@intloom/compiler": "0.8.0", "@intloom/kernel": "0.8.0", "@intloom/loom-sdk": "0.8.0", "@opentui/core": "0.9.17", "@opentui/react": "0.9.17", "@stricli/core": "1.3.0", "react": "19.2.0", "react-devtools-core": "7.0.1", "web-tree-sitter": "0.25.10", "ws": "8.18.3" }, "bin": { "intloom": "dist/bin.js" } }, "sha512-EYhjxrwkJxL0K49wBedkkHg1mawPljAM+NivRjkGPX4qWOl+W2F1KyUTjCrJMTjzAsM0dF5+vXl9FTMnRtxhlA=="],
+
+    "@intloom-example/trip-planner-simple/@intloom/loom-sdk": ["@intloom/loom-sdk@0.8.0", "", { "dependencies": { "semver": "7.8.6", "zod": "4.6.7" } }, "sha512-RrvhbDW+EiXQRJIPiA+rDv2WYknxsJJ7BdnPXQcxxuPTJLfUd/SSaUD5vGcV0a7hI+iNbYSJMXlusNeF18Jaaw=="],
+
+    "@intloom/hello-loom/@intloom/cli": ["@intloom/cli@0.8.0", "", { "dependencies": { "@clack/core": "1.6.0", "@clack/prompts": "1.9.0", "@intloom/compiler": "0.8.0", "@intloom/kernel": "0.8.0", "@intloom/loom-sdk": "0.8.0", "@opentui/core": "0.9.17", "@opentui/react": "0.9.17", "@stricli/core": "1.3.0", "react": "19.2.0", "react-devtools-core": "7.0.1", "web-tree-sitter": "0.25.10", "ws": "8.18.3" }, "bin": { "intloom": "dist/bin.js" } }, "sha512-EYhjxrwkJxL0K49wBedkkHg1mawPljAM+NivRjkGPX4qWOl+W2F1KyUTjCrJMTjzAsM0dF5+vXl9FTMnRtxhlA=="],
+
+    "@intloom/hello-loom/@intloom/loom-sdk": ["@intloom/loom-sdk@0.8.0", "", { "dependencies": { "semver": "7.8.6", "zod": "4.6.7" } }, "sha512-RrvhbDW+EiXQRJIPiA+rDv2WYknxsJJ7BdnPXQcxxuPTJLfUd/SSaUD5vGcV0a7hI+iNbYSJMXlusNeF18Jaaw=="],
+
+    "@intloom/meeting-notes/@intloom/cli": ["@intloom/cli@0.8.0", "", { "dependencies": { "@clack/core": "1.6.0", "@clack/prompts": "1.9.0", "@intloom/compiler": "0.8.0", "@intloom/kernel": "0.8.0", "@intloom/loom-sdk": "0.8.0", "@opentui/core": "0.9.17", "@opentui/react": "0.9.17", "@stricli/core": "1.3.0", "react": "19.2.0", "react-devtools-core": "7.0.1", "web-tree-sitter": "0.25.10", "ws": "8.18.3" }, "bin": { "intloom": "dist/bin.js" } }, "sha512-EYhjxrwkJxL0K49wBedkkHg1mawPljAM+NivRjkGPX4qWOl+W2F1KyUTjCrJMTjzAsM0dF5+vXl9FTMnRtxhlA=="],
+
+    "@intloom/meeting-notes/@intloom/loom-sdk": ["@intloom/loom-sdk@0.8.0", "", { "dependencies": { "semver": "7.8.6", "zod": "4.6.7" } }, "sha512-RrvhbDW+EiXQRJIPiA+rDv2WYknxsJJ7BdnPXQcxxuPTJLfUd/SSaUD5vGcV0a7hI+iNbYSJMXlusNeF18Jaaw=="],
+
     "@mastra/core/ws": ["ws@8.23.0", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ=="],
 
     "@rspress/core/@types/react": ["@types/react@19.3.0", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-N0rFCuH9YoxG9/m61l9MfpJKfmLOVU0em7ipIz6TRgSSkvReLB9vL85GB+yr8Bs5leqpvg96JSwF4ZS1s4viQg=="],
@@ -1215,6 +1231,22 @@
     "react-reconciler/scheduler": ["scheduler@0.27.0", "", {}, "sha512-eNv+WrVbKu1f3vbYJT/xtiF5syA5HPIMtf9IgY/nKg0sWqzAUEvqY/xm7OcZc/qafLx/iO9FgOmeSAp4v5ti/Q=="],
 
     "style-to-js/style-to-object": ["style-to-object@1.0.14", "", { "dependencies": { "inline-style-parser": "0.2.7" } }, "sha512-LIN7rULI0jBscWQYaSswptyderlarFkjQ+t79nzty8tcIAceVomEVlLzH5VP4Cmsv6MtKhs7qaAiwlcp+Mgaxw=="],
+
+    "@intloom-example/trip-planner-simple/@intloom/cli/@intloom/compiler": ["@intloom/compiler@0.8.0", "", { "dependencies": { "@intloom/loom-sdk": "0.8.0", "acorn": "8.19.0", "es-module-lexer": "^3.0.4", "jsonc-parser": "3.3.1", "npm-package-arg": "13.0.2", "semver": "7.8.6", "typescript": "7.0.2", "yaml": "2.9.1", "zod": "4.6.7" } }, "sha512-gTg1QodTuUL/grDXrHglOy/RMfaFFEgviiq/H55ySxBCD/BJQ7t6rtpNKtbkuPTrC1U3aR2P9dQip/DLarI5ww=="],
+
+    "@intloom-example/trip-planner-simple/@intloom/cli/@intloom/kernel": ["@intloom/kernel@0.8.0", "", { "dependencies": { "@intloom/loom-sdk": "0.8.0", "@mastra/core": "1.86.0", "@napi-rs/keyring": "2.1.3", "eventsource-parser": "3.1.1", "jose": "6.2.18", "semver": "7.8.6", "zod": "4.6.7" } }, "sha512-eLJMLuUGv5joMEwNkGE3F2D3ZHvpG2YsGPdMQdAmy85JkR+Vrnp3Qfo9a3iOeqnQ/Y5EzEncMXimh+jhprUahA=="],
+
+    "@intloom-example/trip-planner/@intloom/cli/@intloom/compiler": ["@intloom/compiler@0.8.0", "", { "dependencies": { "@intloom/loom-sdk": "0.8.0", "acorn": "8.19.0", "es-module-lexer": "^3.0.4", "jsonc-parser": "3.3.1", "npm-package-arg": "13.0.2", "semver": "7.8.6", "typescript": "7.0.2", "yaml": "2.9.1", "zod": "4.6.7" } }, "sha512-gTg1QodTuUL/grDXrHglOy/RMfaFFEgviiq/H55ySxBCD/BJQ7t6rtpNKtbkuPTrC1U3aR2P9dQip/DLarI5ww=="],
+
+    "@intloom-example/trip-planner/@intloom/cli/@intloom/kernel": ["@intloom/kernel@0.8.0", "", { "dependencies": { "@intloom/loom-sdk": "0.8.0", "@mastra/core": "1.86.0", "@napi-rs/keyring": "2.1.3", "eventsource-parser": "3.1.1", "jose": "6.2.18", "semver": "7.8.6", "zod": "4.6.7" } }, "sha512-eLJMLuUGv5joMEwNkGE3F2D3ZHvpG2YsGPdMQdAmy85JkR+Vrnp3Qfo9a3iOeqnQ/Y5EzEncMXimh+jhprUahA=="],
+
+    "@intloom/hello-loom/@intloom/cli/@intloom/compiler": ["@intloom/compiler@0.8.0", "", { "dependencies": { "@intloom/loom-sdk": "0.8.0", "acorn": "8.19.0", "es-module-lexer": "^3.0.4", "jsonc-parser": "3.3.1", "npm-package-arg": "13.0.2", "semver": "7.8.6", "typescript": "7.0.2", "yaml": "2.9.1", "zod": "4.6.7" } }, "sha512-gTg1QodTuUL/grDXrHglOy/RMfaFFEgviiq/H55ySxBCD/BJQ7t6rtpNKtbkuPTrC1U3aR2P9dQip/DLarI5ww=="],
+
+    "@intloom/hello-loom/@intloom/cli/@intloom/kernel": ["@intloom/kernel@0.8.0", "", { "dependencies": { "@intloom/loom-sdk": "0.8.0", "@mastra/core": "1.86.0", "@napi-rs/keyring": "2.1.3", "eventsource-parser": "3.1.1", "jose": "6.2.18", "semver": "7.8.6", "zod": "4.6.7" } }, "sha512-eLJMLuUGv5joMEwNkGE3F2D3ZHvpG2YsGPdMQdAmy85JkR+Vrnp3Qfo9a3iOeqnQ/Y5EzEncMXimh+jhprUahA=="],
+
+    "@intloom/meeting-notes/@intloom/cli/@intloom/compiler": ["@intloom/compiler@0.8.0", "", { "dependencies": { "@intloom/loom-sdk": "0.8.0", "acorn": "8.19.0", "es-module-lexer": "^3.0.4", "jsonc-parser": "3.3.1", "npm-package-arg": "13.0.2", "semver": "7.8.6", "typescript": "7.0.2", "yaml": "2.9.1", "zod": "4.6.7" } }, "sha512-gTg1QodTuUL/grDXrHglOy/RMfaFFEgviiq/H55ySxBCD/BJQ7t6rtpNKtbkuPTrC1U3aR2P9dQip/DLarI5ww=="],
+
+    "@intloom/meeting-notes/@intloom/cli/@intloom/kernel": ["@intloom/kernel@0.8.0", "", { "dependencies": { "@intloom/loom-sdk": "0.8.0", "@mastra/core": "1.86.0", "@napi-rs/keyring": "2.1.3", "eventsource-parser": "3.1.1", "jose": "6.2.18", "semver": "7.8.6", "zod": "4.6.7" } }, "sha512-eLJMLuUGv5joMEwNkGE3F2D3ZHvpG2YsGPdMQdAmy85JkR+Vrnp3Qfo9a3iOeqnQ/Y5EzEncMXimh+jhprUahA=="],
 
     "@tailwindcss/node/lightningcss/lightningcss-android-arm64": ["lightningcss-android-arm64@1.32.0", "", { "os": "android", "cpu": "arm64" }, "sha512-YK7/ClTt4kAK0vo6w3X+Pnm0D2cf2vPHbhOXdoNti1Ga0al1P4TBZhwjATvjNwLEBCnKvjJc2jQgHXH0NEwlAg=="],
 

@@ -2,7 +2,7 @@
 
 ## 检查与构建 {#check-and-build}
 
-`check(sourceDir)`、`inspect(sourceDir)` 和 `build(sourceDir)` 共用准备流程。传入非空目录路径，当前目录用 `"."`。路径缺失、非字符串、为空或含 NUL 时返回 `INVALID_PROJECT_DIR`。第二个参数传选项对象会返回 `UNSUPPORTED_OPTIONS`。CLI 用法见[作者指南](/zh/docs/loom-authoring/references/authoring#4-check-and-build)。
+`check(sourceDir)`、`inspect(sourceDir)` 和 `build(sourceDir)` 共用准备流程。传入非空目录路径，当前目录用 `"."`。路径缺失、非字符串、为空或含 NUL 时返回 `INVALID_PROJECT_DIR`。第二个参数传选项对象会返回 `UNSUPPORTED_OPTIONS`。CLI 用法见[作者指南](/zh/skills/loom-develop/references/verification#check-and-build)。
 
 `check` 成功返回 `{ passed: true }`，`inspect` 成功返回 `{ passed: true, manifest }`，`build` 成功返回 `{ built: true, outputDir, manifest }`。绝对路径 `outputDir` 保留调用方使用的源码路径和链接。内部使用源码工程的真实根目录。`manifest` 是生成的清单。清理失败时，成功结果可包含非空的 `warnings`。
 
@@ -31,7 +31,7 @@ Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，使用[产物格式 5](/
 
 `src/typescript/file-operations.ts` 检查生成模块中直接调用的 `fs.write`、`fs.mkdir` 和 `fs.remove`，将已知相对路径及固定目录前缀写入 `loom.json` 的可选 `fileOperations`。`test/artifact.test.ts` 检查排序和动态输入。Kernel 负责路径确认和实际写入。
 
-[源码契约](/zh/docs/loom-authoring/references/package#source-package)不依赖目录名。`src/typescript/program.ts` 使用固定的严格 NodeNext 设置，忽略作者的 `tsconfig.json`。声明 `@types/node` 即启用 Node 类型。`assertions.ts` 生成的断言导入清单中的所有根模块。优先使用作者声明且已安装的 SDK，以保留唯一符号的标识，缺少时使用 Compiler 自带的 SDK。通过 `--listFiles` 检查 `.ts`、`.mts` 和 JSON 输入。拒绝本地手写声明、JavaScript 实现、链接、私有路径和根目录构建产物（`OUTPUT_AS_INPUT`）。已安装依赖可以使用链接。
+[源码契约](/zh/skills/loom-develop/references/package#source-package)不依赖目录名。`src/typescript/program.ts` 使用固定的严格 NodeNext 设置，忽略作者的 `tsconfig.json`。声明 `@types/node` 即启用 Node 类型。`assertions.ts` 生成的断言导入清单中的所有根模块。优先使用作者声明且已安装的 SDK，以保留唯一符号的标识，缺少时使用 Compiler 自带的 SDK。通过 `--listFiles` 检查 `.ts`、`.mts` 和 JSON 输入。拒绝本地手写声明、JavaScript 实现、链接、私有路径和根目录构建产物（`OUTPUT_AS_INPUT`）。已安装依赖可以使用链接。
 
 源码读取器使用 npm 解析器统一解析 `dependencies`。本地引用和无效声明分别返回 `LOCAL_DEPENDENCY` 和 `INVALID_DEPENDENCY`。Loom 自身不能声明可选依赖、对等依赖或对等依赖元数据。`devDependencies` 留在源码工程中。`src/typescript/imports.ts` 检查生成代码的静态导入和字面量动态导入，包括包自引用、受管能力和 JSON 属性。根据直接依赖的 SemVer 声明和 npm 别名检查已安装包名与版本。版本检查不覆盖标签、远程 URL 和传递依赖。
 
@@ -39,7 +39,7 @@ Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，使用[产物格式 5](/
 
 `src/components/inspect.ts` 加载生成的模块，使用 SDK 读取器检查所选入口、主 Agent 及其组合的组件。未选中的导出不会注册定义或 Skill。两个 Node 进程分别限时 30 秒，使用各自的结果文件，须正常退出并提供有效结果。丢弃标准输出，失败时最多保留标准错误末尾 8 KiB。模块初始化使用进程自身的权限。
 
-`src/resources/` 逐项检查显式资源，包括已列目录覆盖的子项。所选 Skill 必须包含名称完全匹配的 `SKILL.md`。拒绝符号链接、路径冲突、空目录和 npm 排除的文件。`src/output/inventory.ts` 在两次加载前后核对文件路径和 SHA-256 摘要。首次加载后只允许增加 Compiler 为所选 Skill 实际复制的文件。`manifest.ts` 将清单和规范化元数据封装为[构建产物](/zh/docs/loom-authoring/references/package#compiled-references-and-defaults)。源码映射采用交付布局。最终加载须保持所有文件（包括 `loom.json`）以及 SDK 提取的定义、适配器、schema、Skill 和工具信息不变。
+`src/resources/` 逐项检查显式资源，包括已列目录覆盖的子项。所选 Skill 必须包含名称完全匹配的 `SKILL.md`。拒绝符号链接、路径冲突、空目录和 npm 排除的文件。`src/output/inventory.ts` 在两次加载前后核对文件路径和 SHA-256 摘要。首次加载后只允许增加 Compiler 为所选 Skill 实际复制的文件。`manifest.ts` 将清单和规范化元数据封装为[构建产物](/zh/skills/loom-develop/references/package#compiled-references-and-defaults)。源码映射采用交付布局。最终加载须保持所有文件（包括 `loom.json`）以及 SDK 提取的定义、适配器、schema、Skill 和工具信息不变。
 
 ## 写入 dist/ {#writing-dist}
 
