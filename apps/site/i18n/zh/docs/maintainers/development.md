@@ -29,7 +29,7 @@ Biome 会检查 `apps/site` 中的网站代码。引入的独立首页参考、�
 
 ### PR 与发布 {#pull-requests-and-releases}
 
-`CI · Verify` 在 Ubuntu 上验证目标为 `main` 的 PR 和向 `main` 的推送。同一 PR 的新提交会取消旧检查。每次向 `main` 推送都会独立验证。**Detect changes** 根据整个 PR 的差异选择作业，**Merge checks** 要求这些作业全部通过。产品改动运行 `verify:quick`。在 `main` 上手动运行可重新检查产品并构建官网。
+`CI · Quick Checks` 在 Ubuntu 上验证目标为 `main` 的 PR 和向 `main` 的推送。同一 PR 的新提交会取消旧检查。每次向 `main` 推送都会独立验证。**Detect changes** 根据整个 PR 的差异选择作业，**Merge checks** 要求这些作业全部通过。产品改动运行 `verify:quick`。在 `main` 上手动运行可重新检查产品并构建官网。
 
 仓库管理文件和 npm 发布流程的改动可以单独运行 `verify:automation`。文档、`skills/loom-develop/` 和官网的改动运行 `verify:site`。官网部署流程的改动还会运行自动化测试。共享构建输入和官网读取的包文件会同时触发产品与官网检查。
 
@@ -37,11 +37,11 @@ Biome 会检查 `apps/site` 中的网站代码。引入的独立首页参考、�
 
 ### 完整回归 {#full-regression}
 
-`CI · Full` 在 `main` 上独立执行。按北京时间，Linux 每天 02:17 运行，macOS 每周二、周六 03:17 运行。维护者可以手动选择 `linux`、`macos` 或 `both`，也可输入已合入 `main` 的历史提交 SHA。复验历史提交时会使用该提交中的脚本和本地 Action，因此目标提交须已包含这些文件。每次运行固定目标提交，在 Linux 构建[七份归档](#test-scope)，对计划内的包演练安装和升级，并用 Chromium 验证官网。
+`CI · Full Regression` 在 `main` 上独立执行。按北京时间，Linux 每天 02:17 运行，macOS 每周二、周六 03:17 运行。维护者可以手动选择 `linux`、`macos` 或 `both`，也可输入已合入 `main` 的历史提交 SHA。复验历史提交时会使用该提交中的脚本和本地 Action，因此目标提交须已包含这些文件。每次运行固定目标提交，在 Linux 构建[七份归档](#test-scope)，对计划内的包演练安装和升级，并用 Chromium 验证官网。
 
 每个选中的平台都运行完整工作区测试。Node 26.4.0 和 26.13.0 验证 CLI 和 Loom 的安装与使用。Node 22.22.0、24.0.0 和 26.0.0 安装三个库，运行两个 Loom 入口，重新打开结果，并检查安装 CLI 时是否因 Node 版本过低而失败。macOS 使用一台 Apple 芯片运行器（`macos-26`），先比较本机构建与 Linux 归档，再依次用各个 Node 版本测试同一批 Linux 归档。
 
-两套 CI 都不会发布 npm 包。维护者手动启动 `Release · Batch`，填入当前 `main` 提交上已通过的 Linux 或双平台完整回归运行 ID。工作流核对发布计划、重新构建并比对归档摘要，再启动各组发布。配置与恢复方法见 [npm 发布指南](https://github.com/ole3021/intloom/blob/main/releases/README.md)。
+两套 CI 都不会发布 npm 包。合入版本号和发布说明后，在 `main` 上手动运行一次 **Release · Verify and Publish**，选择 **Linux + macOS**（默认）或 **Linux**。工作流会等待这次合并的快速检查通过，执行完整回归，重新构建并比对归档摘要，发布计划内的 npm 包并创建 GitHub Release，最后部署并核验本次回归通过的官网构建产物。配置与恢复方法见 [npm 发布指南](https://github.com/ole3021/intloom/blob/main/releases/README.md)。
 
 ### 本地准备 {#local-setup}
 

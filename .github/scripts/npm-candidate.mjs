@@ -3,11 +3,17 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { inspectPackage, packageSources } from "../../scripts/npm-packages.mjs";
 
-export const publisherPaths = {
-  libraries: ".github/workflows/release.yml",
-  looms: ".github/workflows/loom-release.yml",
-  cli: ".github/workflows/cli-release.yml",
-};
+export const releaseWorkflow = ".github/workflows/release.yml";
+
+export function requireReleaseWorkflow(env) {
+  assert.equal(env.GITHUB_REPOSITORY, "ole3021/intloom");
+  assert.equal(env.GITHUB_REF, "refs/heads/main");
+  assert.equal(env.GITHUB_EVENT_NAME, "workflow_dispatch");
+  assert.equal(
+    env.GITHUB_WORKFLOW_REF,
+    `${env.GITHUB_REPOSITORY}/${releaseWorkflow}@${env.GITHUB_REF}`,
+  );
+}
 
 export function readCandidate(directory, commit) {
   const { packages, commit: recorded } = JSON.parse(
@@ -30,22 +36,8 @@ export function readCandidate(directory, commit) {
   return packages;
 }
 
-export function selectPackages(packages, group, requested) {
-  const selected = packages.filter(
-    (p) =>
-      p.publish && p.group === group && (!requested || requested === p.name),
-  );
-  if (requested)
-    assert.equal(
-      selected.length,
-      1,
-      `${requested} is not scheduled for ${group}`,
-    );
-  return selected.map(({ name, version }) => ({ name, version }));
-}
-
-if (import.meta.main) {
-  const [directory, commit, group, requested] = process.argv.slice(2);
-  const packages = readCandidate(directory, commit);
-  console.log(JSON.stringify(selectPackages(packages, group, requested)));
+export function selectPackages(packages) {
+  return packages
+    .filter((pkg) => pkg.publish)
+    .map(({ name, version }) => ({ name, version }));
 }

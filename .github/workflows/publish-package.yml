@@ -1,12 +1,9 @@
-name: Shared · Publish npm package
+name: Shared · Publish npm Package
 on:
   workflow_call:
     inputs:
-      group: {required: true, type: string}
       package: {required: true, type: string}
       version: {required: true, type: string}
-      sha: {required: true, type: string}
-      run-id: {required: true, type: string}
       artifact: {required: true, type: string}
 permissions: {contents: read, actions: read}
 concurrency:
@@ -14,8 +11,7 @@ concurrency:
   cancel-in-progress: false
 env:
   PACKAGE: ${{ inputs.package }}
-  GROUP: ${{ inputs.group }}
-  SHA: ${{ inputs.sha }}
+  VERSION: ${{ inputs.version }}
 jobs:
   dependencies:
     name: Check dependencies
@@ -23,10 +19,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-        with: {ref: "${{ inputs.sha }}", persist-credentials: false}
+        with: {persist-credentials: false}
       - uses: ./.github/actions/download-npm-candidate
-        with: {run-id: "${{ inputs.run-id }}", artifact: "${{ inputs.artifact }}"}
-      - run: node .github/scripts/publish-npm.mjs dependencies "$RUNNER_TEMP/candidate" "$PACKAGE" "$GROUP" "$SHA"
+        with: {artifact: "${{ inputs.artifact }}"}
+      - run: node .github/scripts/publish-npm.mjs dependencies "$RUNNER_TEMP/candidate" "$PACKAGE" "$VERSION"
         env:
           GH_TOKEN: ${{ github.token }}
   publish:
@@ -38,10 +34,18 @@ jobs:
     permissions: {contents: read, actions: read, id-token: write}
     steps:
       - uses: actions/checkout@v7
-        with: {ref: "${{ inputs.sha }}", persist-credentials: false}
+        with: {persist-credentials: false}
       - uses: ./.github/actions/download-npm-candidate
-        with: {run-id: "${{ inputs.run-id }}", artifact: "${{ inputs.artifact }}"}
-      - run: node .github/scripts/publish-npm.mjs publish "$RUNNER_TEMP/candidate" "$PACKAGE" "$GROUP" "$SHA"
+        with: {artifact: "${{ inputs.artifact }}"}
+      - name: Check main and publishing permission after approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENABLED: ${{ vars.NPM_PUBLISH_ENABLED }}
+        run: |
+          [[ "$ENABLED" == true ]] || { echo "::error::Publishing is disabled"; exit 1; }
+          main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          echo "MAIN_SHA=$main" >> "$GITHUB_ENV"
+      - run: node .github/scripts/publish-npm.mjs publish "$RUNNER_TEMP/candidate" "$PACKAGE" "$VERSION"
   verify:
     name: Verify npm installation
     timeout-minutes: 15
@@ -49,25 +53,23 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-        with: {ref: "${{ inputs.sha }}", persist-credentials: false}
+        with: {persist-credentials: false}
       - uses: ./.github/actions/download-npm-candidate
-        with: {run-id: "${{ inputs.run-id }}", artifact: "${{ inputs.artifact }}"}
-      - run: node .github/scripts/publish-npm.mjs verify "$RUNNER_TEMP/candidate" "$PACKAGE" "$GROUP" "$SHA"
+        with: {artifact: "${{ inputs.artifact }}"}
+      - run: node .github/scripts/publish-npm.mjs verify "$RUNNER_TEMP/candidate" "$PACKAGE" "$VERSION"
   record:
-    name: Create GitHub release
+    name: Create GitHub Release
     timeout-minutes: 10
     needs: verify
     runs-on: ubuntu-24.04
     permissions: {contents: write, actions: read}
     steps:
       - uses: actions/checkout@v7
-        with: {ref: "${{ inputs.sha }}", persist-credentials: false}
+        with: {persist-credentials: false}
       - uses: ./.github/actions/download-npm-candidate
-        with: {run-id: "${{ inputs.run-id }}", artifact: "${{ inputs.artifact }}"}
+        with: {artifact: "${{ inputs.artifact }}"}
       - env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
-        # Recovery can check out an older candidate whose script still expects the npm argument.
         run: |
-          node .github/scripts/publish-github-release.mjs npm "$PACKAGE@$VERSION" "$VERSION" "$SHA" "$RUNNER_TEMP/candidate"
-          echo "Verified [$PACKAGE@$VERSION](https://www.npmjs.com/package/$PACKAGE/v/$VERSION) · [GitHub Release]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$PACKAGE@$VERSION) · $SHA" >> "$GITHUB_STEP_SUMMARY"
+          node .github/scripts/publish-github-release.mjs npm "$PACKAGE@$VERSION" "$VERSION" "$GITHUB_SHA" "$RUNNER_TEMP/candidate"
+          echo "Verified [$PACKAGE@$VERSION](https://www.npmjs.com/package/$PACKAGE/v/$VERSION) · [GitHub Release]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$PACKAGE@$VERSION) · $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

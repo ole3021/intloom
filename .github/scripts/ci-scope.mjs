@@ -1,6 +1,6 @@
 // biome-ignore-all lint/suspicious/noUndeclaredEnvVars: This script consumes GitHub Actions job outputs outside Turbo.
 import { execFileSync } from "node:child_process";
-import { publisherPaths } from "./npm-candidate.mjs";
+import { releaseWorkflow } from "./npm-candidate.mjs";
 
 const automationOnly = new Set([
   ".gitignore",
@@ -10,14 +10,14 @@ const automationOnly = new Set([
   "apps/studio/README.md",
   "examples/README.md",
   "releases/README.md",
-  ".github/actions/select-npm-packages/action.yml",
+  ".github/actions/download-npm-candidate/action.yml",
   ".github/actions/test-libraries/action.yml",
-  ...Object.values(publisherPaths),
+  releaseWorkflow,
   ".github/workflows/full.yml",
   ".github/workflows/publish-package.yml",
-  ".github/workflows/release-batch.yml",
   ".github/scripts/npm-registry.mjs",
-  ".github/scripts/release-batch.mjs",
+  ".github/scripts/release.mjs",
+  ".github/scripts/release-summary.mjs",
   ".github/scripts/publish-github-release.mjs",
   ".github/scripts/publish-npm.mjs",
   ".github/scripts/verify-npm-install.mjs",
@@ -30,11 +30,10 @@ const automationOnly = new Set([
 ]);
 
 const deployment = new Set([
-  ".github/actions/download-npm-candidate/action.yml",
   ".github/actions/verify-site/action.yml",
   ".github/scripts/site-target.mjs",
   ".github/scripts/verify-site.sh",
-  ".github/scripts/wait-for-releases.mjs",
+  ".github/scripts/github-releases.mjs",
   ".github/workflows/site-release.yml",
 ]);
 

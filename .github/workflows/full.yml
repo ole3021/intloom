@@ -1,6 +1,12 @@
-name: CI · Full
+name: CI · Full Regression
 run-name: Full regression · ${{ inputs.platform || (github.event.schedule == '17 19 * * 1,5' && 'macos' || 'linux') }} · ${{ inputs.sha || github.sha }}
 on:
+  workflow_call:
+    inputs:
+      platform: {required: true, type: string}
+    outputs:
+      archives: {value: "${{ jobs.archives.outputs.id }}"}
+      site: {value: "${{ jobs.site.outputs.id }}"}
   schedule:
     - cron: '17 18 * * *'
     - cron: '17 19 * * 1,5'
@@ -32,6 +38,7 @@ jobs:
       platform: ${{ steps.target.outputs.platform }}
       sha: ${{ steps.target.outputs.sha }}
       artifact: ${{ steps.target.outputs.artifact }}
+      id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v7
         with: {fetch-depth: 0, persist-credentials: false}
@@ -61,7 +68,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run release:prepare --allow-pending --pack-only
         env: {INTLOOM_ARCHIVES_DIR: .release/archives}
-      - uses: actions/upload-artifact@v7
+      - id: upload
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.target.outputs.artifact }}
           path: .release/archives
@@ -161,7 +169,10 @@ jobs:
     needs: archives
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    outputs:
+      id: ${{ steps.site.outputs.artifact }}
     steps:
       - uses: actions/checkout@v7
         with: {ref: "${{ needs.archives.outputs.sha }}", persist-credentials: false}
-      - uses: ./.github/actions/verify-site
+      - id: site
+        uses: ./.github/actions/verify-site

@@ -29,7 +29,7 @@ Biome checks the website in `apps/site`. The imported standalone homepage refere
 
 ### Pull requests and releases
 
-`CI · Verify` runs on Ubuntu for PRs targeting `main` and pushes to `main`. A new revision cancels earlier checks on the same PR. Each push to `main` runs independently. **Detect changes** uses the entire PR diff. **Merge checks** requires every selected job to pass. Product changes run `verify:quick`. A manual run on `main` refreshes the product checks and website build.
+`CI · Quick Checks` runs on Ubuntu for PRs targeting `main` and pushes to `main`. A new revision cancels earlier checks on the same PR. Each push to `main` runs independently. **Detect changes** uses the entire PR diff. **Merge checks** requires every selected job to pass. Product changes run `verify:quick`. A manual run on `main` refreshes the product checks and website build.
 
 Repository metadata and npm publishing changes can run `verify:automation` alone. Documentation, `skills/loom-develop/` and website changes run `verify:site`. Website deployment changes also run the automation tests. Shared build inputs and package files used by the website trigger both product and website checks.
 
@@ -37,11 +37,11 @@ Feature PRs can merge before the package versions change. Fetch tags and run `bu
 
 ### Full regression
 
-`CI · Full` runs independently on `main`: Linux daily at 18:17 UTC and macOS on Mondays and Fridays at 19:17 UTC. A maintainer can select `linux`, `macos` or `both` manually and optionally enter an earlier commit SHA from `main`. Historical checks use the scripts and local actions in that revision, so choose a commit that includes them. Each run pins its target, builds the [seven archives](#test-scope) on Linux, rehearses planned installs and upgrades, and checks the website in Chromium.
+`CI · Full Regression` runs independently on `main`: Linux daily at 18:17 UTC and macOS on Mondays and Fridays at 19:17 UTC. A maintainer can select `linux`, `macos` or `both` manually and optionally enter an earlier commit SHA from `main`. Historical checks use the scripts and local actions in that revision, so choose a commit that includes them. Each run pins its target, builds the [seven archives](#test-scope) on Linux, rehearses planned installs and upgrades, and checks the website in Chromium.
 
 Each selected platform runs the complete workspace tests. Node 26.4.0 and 26.13.0 install and exercise the CLI and Looms. Node 22.22.0, 24.0.0 and 26.0.0 install the libraries, run two Loom entries, reopen their results and check that CLI installation fails the engine requirement. A single Apple silicon runner (`macos-26`) compares its own builds with the Linux archives and tests those Linux archives across the Node versions.
 
-Neither CI workflow publishes npm packages. A maintainer starts `Release · Batch` with a successful Linux or dual-platform regression run ID for the current `main` commit. The workflow checks the release plan, rebuilds the archives and compares the checksums before starting the publishers. See [publishing npm packages](https://github.com/ole3021/intloom/blob/main/releases/README.md) for setup and recovery.
+Neither CI workflow publishes npm packages. After merging the versions and release notes, start **Release · Verify and Publish** once on `main`. Choose **Linux + macOS** (default) or **Linux**. The run waits for quick checks on that merge, runs a fresh full regression, verifies the rebuilt archives, publishes the planned packages and GitHub Releases, then deploys and checks the tested website. See [publishing npm packages](https://github.com/ole3021/intloom/blob/main/releases/README.md) for setup and recovery.
 
 ### Local setup
 

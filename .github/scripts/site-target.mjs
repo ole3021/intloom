@@ -1,9 +1,13 @@
 // biome-ignore-all lint/suspicious/noUndeclaredEnvVars: GitHub Actions supplies the workflow and repository identity.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { packageSources } from "../../scripts/npm-packages.mjs";
-import { publishedReleases } from "./wait-for-releases.mjs";
+import {
+  githubApi,
+  publishedReleases,
+  requireMergedPR,
+} from "./github-releases.mjs";
+import { requireReleaseWorkflow } from "./npm-candidate.mjs";
 
 export function isCurrent({ sha, pr }, repo, api) {
   if (!pr) return api("git/ref/heads/main").object.sha === sha;
@@ -16,6 +20,17 @@ export function isCurrent({ sha, pr }, repo, api) {
   );
 }
 
+export function releaseSiteTarget({ sha, artifact, packages }, api, releases) {
+  assert.match(artifact, /^[1-9]\d*$/);
+  assert.equal(api("git/ref/heads/main").object.sha, sha, "main has advanced");
+  assert.ok(packages.length, "Missing release plan");
+  for (const { name, version } of packages) {
+    const tag = `${name}@${version}`;
+    assert.equal(releases.get(tag), sha, `Missing release at ${sha}: ${tag}`);
+  }
+  return { channel: "production", sha, artifact };
+}
+
 export function siteTarget(
   { runId, repo, manual },
   api,
@@ -24,9 +39,7 @@ export function siteTarget(
   assert.match(runId, /^[1-9]\d*$/);
   const path = `actions/runs/${runId}`;
   const run = api(path);
-  const batch = run.path === ".github/workflows/release-batch.yml";
-  if (batch) assert.equal(run.event, "workflow_dispatch");
-  else assert.equal(run.path, ".github/workflows/verify.yml");
+  assert.equal(run.path, ".github/workflows/verify.yml");
   assert.equal(run.head_repository.full_name, repo);
   assert.equal(run.conclusion, "success");
   const sha = run.head_sha;
@@ -38,16 +51,12 @@ export function siteTarget(
   }
 
   const { artifacts } = api(`${path}/artifacts`);
-  function artifact(name) {
-    const matches = artifacts.filter((item) => item.name === name);
-    if (!matches.length) return;
-    assert.equal(matches.length, 1, `Ambiguous artifact: ${name}`);
-    assert.equal(matches[0].expired, false, `Expired artifact: ${name}`);
-    return matches[0].id;
-  }
-  const site = artifact("site-dist");
-  if (manual) assert.ok(site, "This CI run has no website build");
-  if (!site) return;
+  const sites = artifacts.filter((item) => item.name === "site-dist");
+  if (manual) assert.ok(sites.length, "This CI run has no website build");
+  if (!sites.length) return;
+  assert.equal(sites.length, 1, "Ambiguous artifact: site-dist");
+  assert.equal(sites[0].expired, false, "Expired artifact: site-dist");
+  const site = sites[0].id;
 
   if (preview) {
     const pr = run.pull_requests.find(
@@ -61,52 +70,46 @@ export function siteTarget(
     assert.ok(!manual, "This CI run no longer matches main");
     return;
   }
-  const merged = api(`commits/${sha}/pulls`).some(
-    (pull) =>
-      pull.merged_at &&
-      pull.merge_commit_sha === sha &&
-      pull.base.ref === "main" &&
-      pull.base.repo.full_name === repo,
-  );
-  assert.ok(merged, "Production requires a merged PR on main");
-  const npm = artifact("npm-candidate");
-  if (batch) {
-    assert.ok(npm, "Missing batch candidate");
-  } else {
-    const published = releases();
-    const missing = [...packageSources().values()]
-      .map(({ name, version }) => `${name}@${version}`)
-      .filter((tag) => !published.has(tag));
-    if (missing.length) {
-      const deferred = `Website held for release: ${missing.join(", ")}`;
-      assert.ok(!manual, deferred);
-      return { deferred };
-    }
+  requireMergedPR(repo, sha, api);
+  const published = releases();
+  const missing = [...packageSources().values()]
+    .map(({ name, version }) => `${name}@${version}`)
+    .filter((tag) => !published.has(tag));
+  if (missing.length) {
+    const deferred = `Website held for release: ${missing.join(", ")}`;
+    assert.ok(!manual, deferred);
+    return { deferred };
   }
-  return {
-    channel: "production",
-    sha,
-    artifact: site,
-    npm: batch ? npm : undefined,
-  };
+  return { channel: "production", sha, artifact: site };
 }
 
 if (import.meta.main) {
-  const repo = process.env.GITHUB_REPOSITORY;
-  const api = (path) =>
-    JSON.parse(execFileSync("gh", ["api", `repos/${repo}/${path}`]));
+  const { GITHUB_REPOSITORY: repo, RELEASE_ARTIFACT: artifact } = process.env;
+  if (artifact) requireReleaseWorkflow(process.env);
   if (process.argv[2] === "current") {
     const { SHA: sha, PR: pr } = process.env;
-    console.log(`current=${isCurrent({ sha, pr }, repo, api)}`);
+    const current = isCurrent({ sha, pr }, repo, githubApi);
+    if (artifact) assert.ok(current, "main advanced before deployment");
+    console.log(`current=${current}`);
   } else {
-    const target = siteTarget(
-      {
-        repo,
-        runId: process.env.RUN_ID,
-        manual: process.env.GITHUB_EVENT_NAME === "workflow_dispatch",
-      },
-      api,
-    );
+    const target = artifact
+      ? releaseSiteTarget(
+          {
+            sha: process.env.GITHUB_SHA,
+            artifact,
+            packages: JSON.parse(process.env.RELEASE_PACKAGES),
+          },
+          githubApi,
+          publishedReleases(),
+        )
+      : siteTarget(
+          {
+            repo,
+            runId: process.env.RUN_ID,
+            manual: process.env.GITHUB_EVENT_NAME === "workflow_dispatch",
+          },
+          githubApi,
+        );
     if (target?.deferred) {
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${target.deferred}\n`);
       process.exit(0);

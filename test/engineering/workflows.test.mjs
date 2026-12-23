@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noTemplateCurlyInString: GitHub Actions expressions are literal YAML values.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { once } from "node:events";
@@ -14,13 +15,18 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import timers from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { parseDocument } from "yaml";
 import { checksFor, failedChecks } from "../../.github/scripts/ci-scope.mjs";
-import { publisherPaths } from "../../.github/scripts/npm-candidate.mjs";
-import { regressionArtifacts } from "../../.github/scripts/release-batch.mjs";
-import { siteTarget } from "../../.github/scripts/site-target.mjs";
+import { requireReleaseWorkflow } from "../../.github/scripts/npm-candidate.mjs";
+import { waitForQuickChecks } from "../../.github/scripts/release.mjs";
+import { releaseSummary } from "../../.github/scripts/release-summary.mjs";
+import {
+  releaseSiteTarget,
+  siteTarget,
+} from "../../.github/scripts/site-target.mjs";
 import { packageSources } from "../../scripts/npm-packages.mjs";
 
 function action(name) {
@@ -42,20 +48,14 @@ test("GitHub actions and repository configuration use valid YAML", () => {
   }
 });
 
-test("only an approved release batch feeds npm publishers; automatic CI stays fast", () => {
+test("only the manual release runs regression, publishing and production deployment together", () => {
   const directory = new URL("../../.github/workflows/", import.meta.url);
-  const groups = {
-    "release.yml": "libraries",
-    "cli-release.yml": "cli",
-    "loom-release.yml": "looms",
-  };
   const names = readdirSync(directory).sort();
   assert.deepEqual(
     names,
     [
-      ...Object.keys(groups),
       "full.yml",
-      "release-batch.yml",
+      "release.yml",
       "publish-package.yml",
       "site-release.yml",
       "verify.yml",
@@ -79,7 +79,7 @@ test("only an approved release batch feeds npm publishers; automatic CI stays fa
       }
     }
     if (name === "verify.yml") {
-      assert.equal(workflow.name, "CI · Verify");
+      assert.equal(workflow.name, "CI · Quick Checks");
       assert.deepEqual(workflow.on, {
         pull_request: { branches: ["main"] },
         push: { branches: ["main"] },
@@ -136,6 +136,7 @@ test("only an approved release batch feeds npm publishers; automatic CI stays fa
       assert.equal(site.with.path, "apps/site/dist");
       assert.equal(site.with["include-hidden-files"], true);
       assert.equal(site.with["if-no-files-found"], "error");
+      assert.equal(site.id, "upload");
       assert.equal(workflow.jobs.checks.name, "Merge checks");
       assert.equal(workflow.jobs.checks.if, "always()");
       assert.equal(
@@ -154,11 +155,19 @@ test("only an approved release batch feeds npm publishers; automatic CI stays fa
           .sort(),
       );
     } else if (name === "full.yml") {
-      assert.equal(workflow.name, "CI · Full");
+      assert.equal(workflow.name, "CI · Full Regression");
       assert.deepEqual(Object.keys(workflow.on).sort(), [
         "schedule",
+        "workflow_call",
         "workflow_dispatch",
       ]);
+      assert.deepEqual(Object.keys(workflow.on.workflow_call.inputs), [
+        "platform",
+      ]);
+      assert.deepEqual(workflow.on.workflow_call.outputs, {
+        archives: { value: "${{ jobs.archives.outputs.id }}" },
+        site: { value: "${{ jobs.site.outputs.id }}" },
+      });
       assert.deepEqual(
         workflow.on.schedule.map(({ cron }) => cron),
         ["17 18 * * *", "17 19 * * 1,5"],
@@ -170,6 +179,12 @@ test("only an approved release batch feeds npm publishers; automatic CI stays fa
       ]);
       assert.deepEqual(workflow.permissions, { contents: "read" });
       const { archives, linux, macos, rehearse, site } = workflow.jobs;
+      assert.equal(
+        archives.outputs.id,
+        "${{ steps.upload.outputs.artifact-id }}",
+      );
+      assert.equal(archives.steps.at(-1).id, "upload");
+      assert.equal(site.outputs.id, "${{ steps.site.outputs.artifact }}");
       const target = archives.steps.find((step) => step.id === "target");
       assert.match(target.run, /git merge-base --is-ancestor/);
       assert.match(target.run, /refs\/heads\/main/);
@@ -219,18 +234,40 @@ test("only an approved release batch feeds npm publishers; automatic CI stays fa
       );
       assert.match(rehearse.steps.at(-1).run, /rehearse-release.*VERIFY_SHA/);
       assert.equal(site.steps.at(-1).uses, "./.github/actions/verify-site");
-    } else if (name === "release-batch.yml") {
-      assert.equal(workflow.name, "Release · Batch");
+    } else if (name === "release.yml") {
+      assert.equal(workflow.name, "Release · Verify and Publish");
       assert.deepEqual(Object.keys(workflow.on), ["workflow_dispatch"]);
-      assert.equal(workflow.on.workflow_dispatch.inputs.run_id.required, true);
-      assert.deepEqual(workflow.permissions, {
-        contents: "read",
-        actions: "read",
+      const { inputs } = workflow.on.workflow_dispatch;
+      assert.deepEqual(Object.keys(inputs), ["platform"]);
+      assert.deepEqual(inputs.platform.options, ["Linux + macOS", "Linux"]);
+      assert.equal(inputs.platform.default, "Linux + macOS");
+      assert.deepEqual(workflow.permissions, { contents: "read" });
+      assert.equal(workflow.concurrency["cancel-in-progress"], false);
+      const { check, regression, prepare, publish, deploy, summary } =
+        workflow.jobs;
+      assert.match(check.steps[0].run, /refs\/heads\/main.*ENABLED/);
+      assert.match(check.steps[0].env.ENABLED, /vars\.NPM_PUBLISH_ENABLED/);
+      assert.match(check.steps.at(-1).run, /release\.mjs check/);
+      assert.equal(check.permissions["pull-requests"], "read");
+      assert.equal(check.permissions.actions, "read");
+      assert.equal(regression.needs, "check");
+      assert.equal(regression.uses, "./.github/workflows/full.yml");
+      assert.deepEqual(regression.with, {
+        platform:
+          "${{ inputs.platform == 'Linux + macOS' && 'both' || 'linux' }}",
       });
-      const { steps } = workflow.jobs.prepare;
+      assert.equal(prepare.needs, "regression");
+      const { steps } = prepare;
+      const download = steps.find(
+        (step) => step.uses === "actions/download-artifact@v8",
+      );
+      assert.equal(
+        download.with["artifact-ids"],
+        "${{ needs.regression.outputs.archives }}",
+      );
+      assert.equal(download.with["run-id"], undefined);
       const commands = steps.map((step) => step.run).join("\n");
-      assert.match(commands, /refs\/heads\/main.*ENABLED/);
-      assert.match(commands, /release-batch\.mjs find/);
+      assert.match(commands, /release\.mjs prepare/);
       assert.match(commands, /release:prepare --pack-only/);
       assert.doesNotMatch(commands, /--allow-pending|--base/);
       assert.match(commands, /cmp SHA256SUMS/);
@@ -238,34 +275,71 @@ test("only an approved release batch feeds npm publishers; automatic CI stays fa
         steps
           .filter((step) => step.uses === "actions/upload-artifact@v7")
           .map((step) => step.with.name),
-        ["site-dist", "npm-candidate"],
+        ["npm-candidate"],
       );
-      const selector = action("select-npm-packages").find(
-        (step) => step.id === "ci",
-      ).run;
-      assert.match(selector, /release-batch\.yml/);
-      assert.match(selector, /workflow_dispatch/);
-      assert.match(selector, /merge_commit_sha/);
-      assert.doesNotMatch(selector, /verify\.yml|full\.yml/);
+      assert.equal(
+        prepare.outputs.artifact,
+        "${{ steps.upload.outputs.artifact-id }}",
+      );
+      assert.equal(publish.needs, "prepare");
+      assert.equal(publish.uses, "./.github/workflows/publish-package.yml");
+      assert.equal(publish.strategy["fail-fast"], false);
+      assert.equal(
+        publish.strategy.matrix.pkg,
+        "${{ fromJSON(needs.prepare.outputs.packages) }}",
+      );
+      assert.deepEqual(publish.with, {
+        package: "${{ matrix.pkg.name }}",
+        version: "${{ matrix.pkg.version }}",
+        artifact: "${{ needs.prepare.outputs.artifact }}",
+      });
+      assert.deepEqual(deploy.needs, ["regression", "prepare", "publish"]);
+      assert.equal(deploy.uses, "./.github/workflows/site-release.yml");
+      assert.equal(deploy.if, undefined);
+      assert.deepEqual(deploy.with, {
+        artifact: "${{ needs.regression.outputs.site }}",
+        packages: "${{ needs.prepare.outputs.packages }}",
+      });
+      assert.deepEqual(summary.needs, [
+        "check",
+        "regression",
+        "prepare",
+        "publish",
+        "deploy",
+      ]);
+      assert.match(summary.if, /!cancelled\(\)/);
+      assert.equal(summary.steps.at(-1).env.RESULTS, "${{ toJSON(needs) }}");
+      for (const job of Object.values(workflow.jobs)) {
+        assert.equal(
+          job.permissions?.["id-token"] === "write",
+          job === publish,
+        );
+        assert.equal(job.permissions?.contents === "write", job === publish);
+      }
     } else if (name === "site-release.yml") {
+      assert.equal(workflow.name, "Deploy · Website");
       assert.deepEqual(workflow.on.workflow_run, {
-        workflows: ["CI · Verify", "Release · Batch"],
+        workflows: ["CI · Quick Checks"],
         types: ["completed"],
       });
+      assert.deepEqual(Object.keys(workflow.on.workflow_call.inputs), [
+        "artifact",
+        "packages",
+      ]);
+      assert.equal(
+        workflow.on.workflow_call.outputs.url.value,
+        "${{ jobs.deploy.outputs.url }}",
+      );
       assert.equal(workflow.on.workflow_dispatch.inputs.run_id.required, true);
       const { select, deploy } = workflow.jobs;
-      assert.ok(select["timeout-minutes"] > 60);
-      const wait = select.steps.find((step) =>
-        step.run?.includes("wait-for-releases.mjs"),
+      assert.equal(
+        select.steps.at(-1).env.RELEASE_ARTIFACT,
+        "${{ inputs.artifact }}",
       );
-      assert.equal(wait.if, "steps.target.outputs.npm");
-      assert.match(
-        wait.env.NPM_PUBLISH_ENABLED,
-        /vars\.NPM_PUBLISH_ENABLED == 'true'/,
-      );
+      assert.equal(deploy.outputs.url, "${{ steps.deploy.outputs.url }}");
       assert.match(
         workflow.env.RUN_ID,
-        /github\.event\.workflow_run\.id \|\| inputs\.run_id/,
+        /github\.event\.workflow_run\.id \|\| inputs\.run_id \|\| github\.run_id/,
       );
       assert.match(select.if, /github\.ref == 'refs\/heads\/main'/);
       assert.match(select.if, /workflow_run\.conclusion == 'success'/);
@@ -293,8 +367,13 @@ test("only an approved release batch feeds npm publishers; automatic CI stays fa
         /steps\.current\.outputs\.current == 'true'/,
       );
     } else if (name === "publish-package.yml") {
-      assert.equal(workflow.name, "Shared · Publish npm package");
+      assert.equal(workflow.name, "Shared · Publish npm Package");
       assert.deepEqual(Object.keys(workflow.on), ["workflow_call"]);
+      assert.deepEqual(Object.keys(workflow.on.workflow_call.inputs), [
+        "package",
+        "version",
+        "artifact",
+      ]);
       assert.ok(workflow.jobs.dependencies["timeout-minutes"] > 70);
       assert.equal(workflow.jobs.publish.environment, "npm");
       for (const [job, { permissions }] of Object.entries(workflow.jobs)) {
@@ -302,110 +381,159 @@ test("only an approved release batch feeds npm publishers; automatic CI stays fa
         assert.equal(permissions?.contents === "write", job === "record");
       }
       assert.equal(workflow.jobs.publish.needs, "dependencies");
+      assert.match(
+        workflow.jobs.publish.steps.at(-2).run,
+        /git\/ref\/heads\/main/,
+      );
+      assert.match(
+        workflow.jobs.publish.steps.at(-2).env.ENABLED,
+        /NPM_PUBLISH_ENABLED/,
+      );
+      const candidate = action("download-npm-candidate").find(
+        (step) => step.uses === "actions/download-artifact@v8",
+      );
+      assert.equal(candidate.with["artifact-ids"], "${{ inputs.artifact }}");
+      assert.equal(candidate.with["run-id"], undefined);
       assert.equal(workflow.jobs.verify.needs, "publish");
       assert.equal(workflow.jobs.record.needs, "verify");
       assert.match(
         workflow.jobs.record.steps.at(-1).run,
         /publish-github-release\.mjs npm /,
       );
-    } else if (groups[name]) {
-      const { select, publish } = workflow.jobs;
-      assert.equal(publisherPaths[groups[name]], `.github/workflows/${name}`);
-      assert.match(
-        workflow["run-name"],
-        /^Publish \$\{\{ inputs\.package \|\| '.+' \}\} · batch \$\{\{ github\.event\.workflow_run\.id \|\| inputs\.run_id \}\}$/,
-      );
-      assert.deepEqual(workflow.on.workflow_run.workflows, ["Release · Batch"]);
-      assert.match(select.if, /workflow_run.event == 'workflow_dispatch'/);
-      assert.deepEqual(workflow.on.workflow_run.branches, ["main"]);
-      assert.match(select.if, /NPM_PUBLISH_ENABLED == 'true'/);
-      assert.match(select.if, /github\.ref == 'refs\/heads\/main'/);
-      assert.equal(
-        select.steps.find((step) => step.id === "plan").with.group,
-        groups[name],
-      );
-      assert.equal(publish.with.group, groups[name]);
-      assert.equal(publish.uses, "./.github/workflows/publish-package.yml");
-      if (name === "cli-release.yml") {
-        const { launcher } = workflow.jobs;
-        assert.equal(publish.with.package, "@intloom/cli");
-        assert.equal(launcher.with.package, "intloom");
-        assert.equal(launcher.uses, publish.uses);
-        assert.deepEqual(launcher.needs, ["select", "publish"]);
-        assert.match(launcher.if, /needs\.publish\.result == 'success'/);
-        assert.match(
-          launcher.if,
-          /needs\.select\.outputs\.cli == '' && needs\.publish\.result == 'skipped'/,
-        );
-        assert.match(launcher.if, /needs\.select\.outputs\.launcher != ''/);
-        assert.equal(launcher.with.artifact, publish.with.artifact);
-      } else assert.equal(publish.strategy["fail-fast"], false);
-      assert.equal(workflow.on.workflow_dispatch.inputs.package.required, true);
     }
   }
 });
 
-test("a batch needs matching fast CI and a successful full Linux or dual-platform run", () => {
+test("only a manual release.yml run on the repository's main branch can publish", () => {
+  const env = {
+    GITHUB_REPOSITORY: "ole3021/intloom",
+    GITHUB_REF: "refs/heads/main",
+    GITHUB_EVENT_NAME: "workflow_dispatch",
+    GITHUB_WORKFLOW_REF:
+      "ole3021/intloom/.github/workflows/release.yml@refs/heads/main",
+  };
+  requireReleaseWorkflow(env);
+  for (const [key, value] of Object.entries({
+    GITHUB_REPOSITORY: "fork/intloom",
+    GITHUB_REF: "refs/heads/feature",
+    GITHUB_EVENT_NAME: "push",
+    GITHUB_WORKFLOW_REF: env.GITHUB_WORKFLOW_REF.replace(
+      "release.yml",
+      "full.yml",
+    ),
+  }))
+    assert.throws(() => requireReleaseWorkflow({ ...env, [key]: value }), key);
+});
+
+test("release waits for matching quick checks on the merged main revision", async (t) => {
   const repo = "owner/project";
   const sha = "a".repeat(40);
   const other = "b".repeat(40);
   const run = {
-    path: ".github/workflows/full.yml",
-    event: "schedule",
+    path: ".github/workflows/verify.yml",
+    event: "push",
+    status: "completed",
     conclusion: "success",
     head_sha: sha,
     head_branch: "main",
     head_repository: { full_name: repo },
+    html_url: "https://example.com/runs/1",
   };
-  const fast = { ...run, event: "push", path: ".github/workflows/verify.yml" };
-  const artifact = { id: 45, name: `full-linux-${sha}`, expired: false };
-  const site = { id: 46, name: "site-dist", expired: false };
+  const pull = {
+    merge_commit_sha: sha,
+    merged_at: "2026-01-01",
+    base: { ref: "main", repo: { full_name: repo } },
+  };
   const head = { sha };
+  const runs = [];
   const responses = {
+    [`commits/${sha}/pulls`]: [pull],
     "git/ref/heads/main": { object: head },
-    "actions/runs/32": run,
-    [`actions/workflows/verify.yml/runs?event=push&status=success&head_sha=${sha}`]:
-      { workflow_runs: [fast] },
-    "actions/runs/32/artifacts": { artifacts: [artifact, site] },
+    [`actions/workflows/verify.yml/runs?event=push&branch=main&head_sha=${sha}`]:
+      { workflow_runs: runs },
   };
-  const find = (requireMac = false) =>
-    regressionArtifacts(
-      { repo, sha, runId: "32", requireMac },
-      (path) => responses[path],
-    );
-  assert.deepEqual(find(), { archives: 45, site: 46 });
-  assert.throws(() => find(true), /full-both/);
-  run.event = "workflow_dispatch";
-  for (const invalid of [
-    `full-macos-${sha}`,
-    `full-both-${other}`,
-    "npm-candidate",
-  ]) {
-    artifact.name = invalid;
-    assert.throws(() => find(), /Expected one/);
-  }
-  artifact.name = `full-both-${sha}`;
-  assert.deepEqual(find(true), { archives: 45, site: 46 });
-  artifact.expired = true;
-  assert.throws(() => find(), /Expired/);
-  artifact.expired = false;
+  const wait = () => waitForQuickChecks(repo, sha, (path) => responses[path]);
+  let elapsed = 0;
+  t.mock.method(Date, "now", () => elapsed);
+  t.mock.method(console, "log", () => {});
+  const delay = t.mock.method(timers, "setTimeout", async (ms) => {
+    elapsed += ms;
+    if (runs.length === 0)
+      runs.push({ ...run, status: "in_progress", conclusion: null });
+    else runs[0] = run;
+  });
+  await wait();
+  assert.equal(delay.mock.callCount(), 2);
+  delay.mock.mockImplementation(async () => {
+    elapsed += 20 * 60_000;
+  });
   for (const [key, value] of Object.entries({
     head_repository: { full_name: "fork/project" },
-    event: "pull_request",
-    path: fast.path,
+    event: "workflow_dispatch",
+    path: ".github/workflows/full.yml",
     head_branch: "feature",
     head_sha: other,
-    conclusion: "cancelled",
   })) {
-    const previous = run[key];
-    run[key] = value;
-    assert.throws(() => find(), key);
-    run[key] = previous;
+    runs[0] = { ...run, [key]: value };
+    await assert.rejects(wait(), /Timed out/, key);
   }
-  fast.conclusion = "failure";
-  assert.throws(() => find(), /Missing successful CI/);
+  for (const conclusion of ["cancelled", "failure", "skipped"]) {
+    runs[0] = { ...run, conclusion };
+    await assert.rejects(wait(), /Quick checks/);
+  }
+  runs[0] = run;
   head.sha = other;
-  assert.throws(() => find(), /advanced/);
+  await assert.rejects(wait(), /advanced/);
+  head.sha = sha;
+  pull.merge_commit_sha = other;
+  await assert.rejects(wait(), /merged PR/);
+});
+
+test("release deployment and summary require all planned GitHub Releases at the tested commit", () => {
+  const sha = "a".repeat(40);
+  const packages = [
+    { name: "@intloom/cli", version: "1.0.1" },
+    { name: "intloom", version: "1.0.1" },
+  ];
+  const releases = new Map([["@intloom/cli@1.0.1", sha]]);
+  const artifact = "214";
+  const head = { sha };
+  const deploy = () =>
+    releaseSiteTarget(
+      { sha, artifact, packages },
+      () => ({ object: head }),
+      releases,
+    );
+  const jobs = {
+    check: { result: "success" },
+    regression: { result: "success" },
+    prepare: {
+      result: "success",
+      outputs: { packages: JSON.stringify(packages) },
+    },
+    publish: { result: "success" },
+    deploy: { result: "success", outputs: { url: "https://intloom.ai" } },
+  };
+  const summary = () =>
+    releaseSummary({ sha, platform: "Linux", jobs }, releases);
+  assert.throws(deploy, /Missing release/);
+  assert.equal(summary().complete, false);
+  assert.match(summary().markdown, /intloom@1.0.1 · GitHub Release incomplete/);
+  releases.set("intloom@1.0.1", "b".repeat(40));
+  assert.throws(deploy, /Missing release/);
+  releases.set("intloom@1.0.1", sha);
+  assert.deepEqual(deploy(), { channel: "production", sha, artifact });
+  assert.equal(summary().complete, true);
+  assert.match(summary().markdown, /Release completed/);
+  head.sha = "c".repeat(40);
+  assert.throws(deploy, /advanced/);
+  jobs.deploy.outputs = {};
+  assert.equal(summary().complete, false);
+  jobs.deploy.result = "skipped";
+  jobs.publish.result = "failure";
+  assert.match(summary().markdown, /Release incomplete/);
+  jobs.prepare.outputs = {};
+  assert.equal(summary().complete, false);
 });
 
 test("site verification requires consecutive byte matches across both hosts after propagation", async (t) => {
@@ -550,18 +678,15 @@ test("site deployment accepts a current main merge or an open same-repository PR
     channel: "production",
     sha,
     artifact: site.id,
-    npm: undefined,
   });
   published.delete(available[0]);
   assert.ok(select().deferred.includes(available[0]));
   assert.throws(() => select(true), /Website held/);
   run.path = ".github/workflows/full.yml";
   assert.throws(() => select());
-  run.path = ".github/workflows/release-batch.yml";
+  run.path = ".github/workflows/release.yml";
   run.event = "workflow_dispatch";
-  assert.throws(() => select(), /Missing batch/);
-  artifacts.push({ name: "npm-candidate", id: 13, expired: false });
-  assert.equal(select(true).npm, 13);
+  assert.throws(() => select(true));
   run.path = ".github/workflows/verify.yml";
   assert.ok(select().deferred);
   run.event = "push";
@@ -607,13 +732,13 @@ test("repository and release checks run without product builds or npm candidates
     ".github/pull_request_template.md",
     ".github/workflows/full.yml",
     ".github/workflows/publish-package.yml",
-    ".github/workflows/release-batch.yml",
-    ...Object.values(publisherPaths),
-    ".github/actions/select-npm-packages/action.yml",
+    ".github/workflows/release.yml",
+    ".github/actions/download-npm-candidate/action.yml",
     ".github/actions/test-libraries/action.yml",
     ".github/scripts/publish-npm.mjs",
     ".github/scripts/publish-github-release.mjs",
-    ".github/scripts/release-batch.mjs",
+    ".github/scripts/release.mjs",
+    ".github/scripts/release-summary.mjs",
     "test/engineering/authoring-docs.test.mjs",
     "test/engineering/npm-release.test.mjs",
   ]) {
@@ -623,7 +748,7 @@ test("repository and release checks run without product builds or npm candidates
     ".github/actions/verify-site/action.yml",
     ".github/scripts/site-target.mjs",
     ".github/scripts/verify-site.sh",
-    ".github/scripts/wait-for-releases.mjs",
+    ".github/scripts/github-releases.mjs",
     ".github/workflows/site-release.yml",
   ]) {
     assert.deepEqual(checksFor([file]), ["automation", "site"], file);

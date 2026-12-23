@@ -1,48 +1,135 @@
-name: Publish · Libraries
-run-name: Publish ${{ inputs.package || 'libraries' }} · batch ${{ github.event.workflow_run.id || inputs.run_id }}
+name: Release · Verify and Publish
+run-name: Release from ${{ github.ref_name }} · ${{ inputs.platform }} · ${{ github.sha }}
 on:
-  workflow_run:
-    workflows: [Release · Batch]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
     inputs:
-      run_id: {required: true, type: string, description: Successful Release · Batch run ID}
-      package: {required: true, type: string, description: Library name to resume}
-permissions: {contents: read, actions: read, pull-requests: read}
+      platform:
+        description: Platforms
+        type: choice
+        options: ['Linux + macOS', Linux]
+        default: 'Linux + macOS'
+        required: true
+permissions: {contents: read}
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
 jobs:
-  select:
-    name: Select libraries
-    timeout-minutes: 5
-    if: >-
-      vars.NPM_PUBLISH_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.head_repository.full_name == github.repository))
+  check:
+    name: Check release requirements
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions: {contents: read, actions: read, pull-requests: read}
+    steps:
+      - name: Require enabled publishing on main
+        env:
+          ENABLED: ${{ vars.NPM_PUBLISH_ENABLED }}
+          PLATFORM: ${{ inputs.platform }}
+        run: |
+          [[ "$GITHUB_REF" == refs/heads/main && "$ENABLED" == true ]] || {
+            echo "::error::Run on main with NPM_PUBLISH_ENABLED=true"
+            exit 1
+          }
+          [[ "$PLATFORM" == 'Linux + macOS' || "$PLATFORM" == Linux ]]
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version-file: .node-version, package-manager-cache: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version-file: package.json}
+      - run: bun install --frozen-lockfile
+      - name: Check versions, release notes, merged PR and quick checks
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: node .github/scripts/release.mjs check
+  regression:
+    name: Full regression
+    needs: check
+    uses: ./.github/workflows/full.yml
+    with:
+      platform: ${{ inputs.platform == 'Linux + macOS' && 'both' || 'linux' }}
+  prepare:
+    name: Verify release artifacts
+    needs: regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      INTLOOM_ARCHIVES_DIR: .release/npm-candidate
     outputs:
       packages: ${{ steps.plan.outputs.packages }}
-      artifact: ${{ steps.plan.outputs.artifact }}
-      sha: ${{ steps.plan.outputs.sha }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v7
-        with: {persist-credentials: false}
-      - uses: ./.github/actions/select-npm-packages
-        id: plan
-        with: {group: libraries, run-id: "${{ github.event.workflow_run.id || inputs.run_id }}", package: "${{ inputs.package }}"}
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version-file: .node-version, package-manager-cache: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version-file: package.json}
+      - run: bun install --frozen-lockfile
+      - name: Require both tested artifacts
+        env:
+          ARCHIVES: ${{ needs.regression.outputs.archives }}
+          SITE: ${{ needs.regression.outputs.site }}
+        run: '[[ "$ARCHIVES" =~ ^[1-9][0-9]*$ && "$SITE" =~ ^[1-9][0-9]*$ ]]'
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.regression.outputs.archives }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/verified
+      - name: Rebuild with strict version and release note checks
+        run: bun run release:prepare --pack-only
+      - name: Require the tested plan and identical package bytes
+        working-directory: .release/npm-candidate
+        run: |
+          cmp SHA256SUMS "$RUNNER_TEMP/verified/SHA256SUMS"
+          sha256sum -c SHA256SUMS
+      - id: plan
+        name: Check main, release baselines and exact dependencies
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: node .github/scripts/release.mjs prepare >> "$GITHUB_OUTPUT"
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm-candidate
+          path: .release/npm-candidate
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
   publish:
     name: Publish ${{ matrix.pkg.name }}@${{ matrix.pkg.version }}
-    needs: select
-    if: needs.select.outputs.packages != '[]'
+    needs: prepare
     permissions: {contents: write, actions: read, id-token: write}
     strategy:
       fail-fast: false
       matrix:
-        pkg: ${{ fromJSON(needs.select.outputs.packages) }}
+        pkg: ${{ fromJSON(needs.prepare.outputs.packages) }}
     uses: ./.github/workflows/publish-package.yml
     with:
-      group: libraries
       package: ${{ matrix.pkg.name }}
       version: ${{ matrix.pkg.version }}
-      sha: ${{ needs.select.outputs.sha }}
-      run-id: ${{ format('{0}', github.event.workflow_run.id || inputs.run_id) }}
-      artifact: ${{ needs.select.outputs.artifact }}
+      artifact: ${{ needs.prepare.outputs.artifact }}
+  deploy:
+    name: Deploy website
+    needs: [regression, prepare, publish]
+    permissions: {contents: read, actions: read, pull-requests: read, statuses: write}
+    uses: ./.github/workflows/site-release.yml
+    with:
+      artifact: ${{ needs.regression.outputs.site }}
+      packages: ${{ needs.prepare.outputs.packages }}
+  summary:
+    name: Release summary
+    needs: [check, regression, prepare, publish, deploy]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version-file: .node-version, package-manager-cache: false}
+      - name: Report packages, GitHub Releases and website
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTS: ${{ toJSON(needs) }}
+          PLATFORM: ${{ inputs.platform }}
+        run: node .github/scripts/release-summary.mjs >> "$GITHUB_STEP_SUMMARY"
