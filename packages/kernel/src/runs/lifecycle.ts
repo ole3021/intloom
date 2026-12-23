@@ -77,7 +77,7 @@ import {
   handleToolRequest,
   processBinding,
 } from "../executions/process/host.ts";
-const maxToolCalls = 8;
+
 const submissionResultSchema = z.union([
   z.strictObject({ status: z.literal("accepted") }),
   z.strictObject({
@@ -319,7 +319,6 @@ export class RunLifecycle {
   ): AgentToolInvoker {
     const signal = this.#controller.signal;
     let tail: Promise<unknown> = Promise.resolve();
-    let count = 0;
     let failure: LoomError | undefined;
     return (name, input) => {
       const call = tail.then(async () => {
@@ -335,10 +334,6 @@ export class RunLifecycle {
             "authorization",
             "Agent requested an undeclared tool",
           );
-          throw failure;
-        }
-        if (++count > maxToolCalls) {
-          failure = new LoomError("execution", "Agent tool call limit reached");
           throw failure;
         }
         const fact = {

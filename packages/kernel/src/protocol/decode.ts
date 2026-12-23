@@ -283,7 +283,15 @@ export function decodeEvent(value: unknown, runId?: string): RunStateEvent {
       match(entry.status, question.status, "status");
     }
     if (execution) {
-      if (entry.type !== "execution" && entry.type !== "agent-receipt")
+      const toolStarted =
+        entry.type === "tool-call" &&
+        entry.status === "running" &&
+        execution.kind === "agent";
+      if (
+        entry.type !== "execution" &&
+        entry.type !== "agent-receipt" &&
+        !toolStarted
+      )
         throw new Error("Unexpected execution delta");
       match(entry.executionId, execution.executionId, "executionId");
     }

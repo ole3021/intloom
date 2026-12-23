@@ -39,8 +39,10 @@ export default agent({
 | 成功 | 模型收到经过校验的 JSON 值。返回 `void` 时，适配器用 `{"ok":true}` 确认完成 |
 | 执行失败 | 抛出异常、取消或输出校验失败会中止这次 Agent 调用 |
 
-## 执行限制 {#limits}
+## 工具调用和模型轮次 {#limits}
 
-Kernel 按顺序执行工具，每次 Agent 调用最多执行八次工具调用。带工具时，内置适配器最多允许五轮模型调用，包括最终答复。一轮中可以有多次工具调用。到达上限仍未取得最终答复时，这次执行失败。
+模型在一轮回复中可以请求多次工具调用。Kernel 按顺序执行，将结果发回模型。从 Kernel 0.8.4 起，Agent 可以继续这个过程，直到模型给出最终答复、执行出错或 Run 被取消。Kernel 不再对工具调用次数和模型轮次设置固定上限。
+
+每一轮都可能产生额外费用，模型服务提供方的限制仍然适用。可以用 [state](/zh/docs/cli/commands/state#usage) 查看请求次数和已报告的用量。如果 Agent 反复调用工具却没有进展，可以[取消 Run](/zh/docs/cli/commands/cancel-resume#cancel)。
 
 工具记录包含编号、名称、时间和状态，不保留完整参数和返回值。返回的材料可能会发给模型，应在函数中限定操作和数据范围。必须完成的计算可以安排为 [Workflow 步骤](/zh/docs/develop/execution#workflow)。

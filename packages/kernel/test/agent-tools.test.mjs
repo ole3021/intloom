@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createAgentAdapter } from "../dist/executions/agent/model.js";
 import { mergeRunStateUpdate } from "../dist/index.js";
+import { decodeEvent } from "../dist/protocol/decode.js";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
 
@@ -48,10 +50,26 @@ test("four Step attempts record three Executions and two tool calls in one Run",
   const result = await kernel.waitRun(runId);
   assert.deepEqual(result.value, { exeId: "business key", exes: ["checked"] });
   const final = await kernel.getRunState(runId);
-  for await (const { updateState } of kernel.subscribeRunState(runId, {
+  for await (const event of kernel.subscribeRunState(runId, {
     cursor: snapshot.cursor,
     signal: AbortSignal.timeout(3000),
   })) {
+    const { entry, updateState } = decodeEvent(event, runId);
+    if (entry.type === "tool-call" && updateState) {
+      assert.throws(
+        () =>
+          decodeEvent({
+            ...event,
+            entry: { ...entry, executionId: randomUUID() },
+          }),
+        /executionId/,
+      );
+      assert.throws(
+        () =>
+          decodeEvent({ ...event, entry: { ...entry, status: "succeeded" } }),
+        /Unexpected execution delta/,
+      );
+    }
     if (updateState) snapshot = mergeRunStateUpdate(snapshot, updateState);
     if (snapshot.revision === final.revision) break;
   }
@@ -341,26 +359,33 @@ test("cancelling an active tool preserves earlier tool calls on the cancelled Ag
   );
 });
 
-test("an Agent cannot execute more than the bounded number of tool calls", {
+test("an Agent can finish a batch of nine tool calls in one Execution", {
   timeout: 20_000,
 }, async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "agent",
     tools: { entry: [{ name: "check", parameters: empty }] },
-    source:
-      'export default { kind: "agent", instructions: "Check.", tools: [{ name: "check", description: "Check.", kind: "code", fn() {} }] };',
+    source: `let checked = 0;
+      export default { kind: "agent", instructions: "Check.", tools: [{
+        name: "check", description: "Check the next item.", kind: "code", fn() { return ++checked; }
+      }] };`,
     async agent(_request, _signal, tool) {
-      for (let index = 0; index < 9; index++)
-        assert.deepEqual(await tool("check", {}), { status: "succeeded" });
-      return { text: "Unexpected result", facts };
+      const results = await Promise.all(
+        Array.from({ length: 9 }, () => tool("check", {})),
+      );
+      return { text: results.map((result) => result.value).join(","), facts };
     },
   });
   const { runId } = await start({ prompt: "Check." });
   const result = await kernel.waitRun(runId);
-  assert.match(result.execution.error.message, /tool call limit reached/);
-  const [execution] = (await kernel.listExecutions({ runId })).entries;
-  assert.equal(execution.toolCalls.length, 8);
+  assert.deepEqual(result.value, { data: "1,2,3,4,5,6,7,8,9" });
+  const { entries } = await kernel.listExecutions({ runId });
+  assert.equal(entries.length, 1);
+  const [execution] = entries;
+  assert.equal(execution.toolCalls.length, 9);
   assert.ok(execution.toolCalls.every(({ status }) => status === "succeeded"));
+  assert.equal((await kernel.getRunState(runId)).state.metrics.toolCalls, 9);
+  await assertHistoryRebuild(kernel, runId);
 });
 
 test("the Mastra adapter does not turn a failed Code tool into a successful Agent result", {

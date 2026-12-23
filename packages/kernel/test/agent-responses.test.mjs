@@ -23,7 +23,7 @@ function message(id, phase, ...text) {
   };
 }
 
-test("Responses commentary is not part of the structured Agent result", {
+test("the Mastra adapter selects the structured final answer after multiple tool rounds", {
   timeout: 20_000,
 }, async (t) => {
   const url = "http://127.0.0.1:1";
@@ -85,8 +85,8 @@ test("Responses commentary is not part of the structured Agent result", {
         message("msg_final", "final_answer", '{"count":', "1}"),
       ],
       { data: { count: 1 } },
-      [1, 2],
-      3,
+      [1, 2, 3, 4, 5, 0],
+      15,
     ],
     [
       [message("msg_plain", undefined, '{"count":2}')],
@@ -102,16 +102,17 @@ test("Responses commentary is not part of the structured Agent result", {
     ],
   ]) {
     reasoning = [...counts];
+    const toolRounds = counts.slice(0, -1);
     replies = [
-      [
+      ...toolRounds.map((_, i) => [
         {
           type: "function_call",
-          id: "fc_pace",
-          call_id: "call_pace",
+          id: `fc_pace_${i}`,
+          call_id: `call_pace_${i}`,
           name: "pace",
           arguments: "{}",
         },
-      ],
+      ]),
       messages,
     ];
     const { runId } = await start({ prompt: "Plan a visit." });
@@ -124,7 +125,7 @@ test("Responses commentary is not part of the structured Agent result", {
     const { entries } = await kernel.listExecutions({ runId });
     assert.equal(entries.length, 1);
     assert.equal(entries[0].completion.agent.usage.reasoningTokens, total);
-    assert.equal(entries[0].completion.agent.metrics.requests, 2);
+    assert.equal(entries[0].completion.agent.metrics.requests, counts.length);
     assert.equal(entries[0].completion.agent.metrics.generations, 1);
     assert.deepEqual(
       (await kernel.listHistory(runId))
@@ -134,9 +135,9 @@ test("Responses commentary is not part of the structured Agent result", {
     );
     assert.deepEqual(
       entries[0].toolCalls.map(({ name, status }) => ({ name, status })),
-      [{ name: "pace", status: "succeeded" }],
+      toolRounds.map(() => ({ name: "pace", status: "succeeded" })),
     );
     assert.equal(replies.length, 0);
   }
-  assert.equal(calls, 6);
+  assert.equal(calls, 10);
 });

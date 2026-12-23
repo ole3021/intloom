@@ -69,4 +69,6 @@ export const reviewer = agent({
 
 将 `tools` 声明为同一 Loom 中的 Code 对象列表，例如 `tools: [readGuidance]`。每个工具都需要非空白的 `description` 和在该 Agent 内唯一的显式 `name`。系统不会推断工具名，也不支持名称到 Code 的映射或内置字符串引用。只要 schema 匹配，同一定义也可以用作 Workflow 的 Code Step。每个工具都会收到本次 Run 的 `CodeContext`。
 
-对于带参数的工具，请声明可以转换为对象类型 JSON Schema 的 `inputSchema`。省略时，Compiler 会提供只接受 `{}` 的 schema，工具以 `fn({}, context)` 的形式执行，不能悄悄丢弃参数。受管执行层负责应用实际的 Code 输入 schema 和可选的输出 schema。适配器只收到转换后的 JSON Schema 和普通 JSON 结果。工具没有返回结果时，可以告知模型执行已完成，无需虚构业务值。工具在限定范围内串行执行。失败、拒绝和取消都不会被当作 Agent 结果。
+对于带参数的工具，请声明可以转换为对象类型 JSON Schema 的 `inputSchema`。省略时，Compiler 会提供只接受 `{}` 的 schema，工具以 `fn({}, context)` 的形式执行，不能悄悄丢弃参数。受管执行层负责应用实际的 Code 输入 schema 和可选的输出 schema。适配器只收到转换后的 JSON Schema 和普通 JSON 结果。工具没有返回结果时，可以告知模型执行已完成，无需虚构业务值。
+
+Kernel 按顺序执行工具。从 Kernel 0.8.4 起，工具调用次数和模型轮次没有固定上限。请在指令中说明何时已有足够信息作答，以及查不到新信息时应该怎么做。确保重复写入也安全。工具执行失败或取消会中止本次 Agent 调用。

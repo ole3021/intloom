@@ -19,7 +19,7 @@ Meeting Notes 在两个位置使用同一个复核 Agent。`review` 建议中等
 
 开发示例 [Trip Planner](/zh/examples/trip-planner/README) 允许模型按行程节奏查阅相应建议。负责连接模型服务的进程将工具请求发回 Kernel。Kernel 核对声明的名称和当前执行，再请 Loom 执行进程校验参数并调用 Code。返回的结果可以用于下一轮模型调用。
 
-工具与 Agent 共用执行编号，使用当前任务的资源。工具记录保留调用名称、时间和状态。有关调用轮数和次数限制，见[工具限制](/zh/docs/reference/tools#limits)。
+工具与 Agent 共用执行编号，使用当前任务的资源。工具记录保留调用名称、时间和状态。如何查看用量和停止运行，见[工具调用和模型轮次](/zh/docs/reference/tools#limits)。
 
 ## 从回复得到业务结果 {#reply}
 
