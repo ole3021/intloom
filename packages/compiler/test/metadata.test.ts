@@ -31,12 +31,12 @@ test("invalid arguments cannot select or replace the current source directory", 
       // @ts-expect-error JavaScript callers may omit the required directory.
       const missing = await run();
       assert.ok("issues" in missing);
-      assert.equal(missing.issues[0].code, "INVALID_PROJECT_DIR");
+      assert.equal(missing.issues[0].code, "INVALID_SOURCE_DIR");
       for (const value of [null, {}, 42, "", "part\0/.."]) {
         // @ts-expect-error Exercise invalid JavaScript arguments.
         const result = await run(value);
         assert.ok("issues" in result);
-        assert.equal(result.issues[0].code, "INVALID_PROJECT_DIR");
+        assert.equal(result.issues[0].code, "INVALID_SOURCE_DIR");
       }
       for (const options of [{}, { dryRun: true }]) {
         // @ts-expect-error No options object is supported, even an empty one.
@@ -57,7 +57,7 @@ test("source directory errors are distinct from unreadable declarations", async 
   for (const path of ["missing", "loom.yaml"]) {
     const issues = await failures(join(root, path));
     assert.equal(issues.length, 1);
-    assert.equal(issues[0].code, "PROJECT_ERROR");
+    assert.equal(issues[0].code, "SOURCE_ERROR");
     assert.equal(issues[0].file, undefined);
     assert.ok(issues[0].suggestion);
   }
@@ -68,8 +68,8 @@ test("source directory errors are distinct from unreadable declarations", async 
   assert.deepEqual(
     issues.map(({ code, file }) => [code, file]),
     [
-      ["PROJECT_ERROR", "loom.yaml"],
-      ["PROJECT_ERROR", "package.json"],
+      ["SOURCE_ERROR", "loom.yaml"],
+      ["SOURCE_ERROR", "package.json"],
     ],
   );
   assert.ok(issues.every((issue) => issue.suggestion));

@@ -26,7 +26,7 @@ export async function initLoom(
   );
   if (conflicts.length) throw new DestinationExists(conflicts.join(", "));
   let name = requestedName ?? basename(directory);
-  let sdk = sdkVersion;
+  let sdk = "^0.8.0";
   const files = new Map<string, string>();
   if (existing.includes("package.json")) {
     const result = await checkPackageForInit(directory, sdkVersion);
@@ -55,7 +55,7 @@ export async function initLoom(
           version: "0.1.0",
           private: true,
           type: "module",
-          dependencies: { "@intloom/loom-sdk": sdkVersion },
+          dependencies: { "@intloom/loom-sdk": sdk },
         },
         null,
         2,

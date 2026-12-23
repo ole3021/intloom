@@ -2,7 +2,7 @@
 
 ## Check and build
 
-`check(sourceDir)`, `inspect(sourceDir)` and `build(sourceDir)` share one preparation pipeline. Pass a nonempty directory path, using `"."` for the current directory. A missing, non-string, empty or NUL-containing path returns `INVALID_PROJECT_DIR`. An options object as the second argument returns `UNSUPPORTED_OPTIONS`. The [authoring guide](../../skills/loom-develop/references/verification.md#check-and-build) covers the CLI.
+`check(sourceDir)`, `inspect(sourceDir)` and `build(sourceDir)` share one preparation pipeline. Pass a nonempty directory path, using `"."` for the current directory. An omitted, non-string, empty or NUL-containing argument returns `INVALID_SOURCE_DIR`. A path that cannot be resolved to an accessible directory returns `SOURCE_ERROR`. An options object as the second argument returns `UNSUPPORTED_OPTIONS`. The [verification guide](../../skills/loom-develop/references/verification.md#check-and-build) covers the CLI.
 
 `check` returns `{ passed: true }`. `inspect` returns `{ passed: true, manifest }`. `build` returns `{ built: true, outputDir, manifest }`. The absolute `outputDir` preserves the caller's path, including links to the source directory. Internally the compiler uses the real source directory. `manifest` contains the emitted manifest. Success can include nonempty `warnings` for cleanup failures.
 
@@ -21,7 +21,7 @@ On failure the flag is `false` and `issues` is nonempty. Issues have a code and 
 | `src/output/assemble.ts` | Copy selected Skills, check the inventory and write `loom.json` |
 | `src/output/verify.ts` | Load the completed package independently and compare definitions and file contents |
 
-`src/source/read.ts` reports declaration issues from `loom.yaml` and `package.json` in that order. `PROJECT_ERROR` covers unreadable files, `INVALID_YAML` and `INVALID_JSON` cover parsing, and `INVALID_DECLARATION` covers schema violations and unusable npm identities. `package-json.ts` detects duplicate keys before materialization, including nested and escaped equivalents.
+`src/source/read.ts` reports declaration issues from `loom.yaml` and `package.json` in that order. `SOURCE_ERROR` covers unreadable files, `INVALID_YAML` and `INVALID_JSON` cover parsing, and `INVALID_DECLARATION` covers schema violations and unusable npm identities. `package-json.ts` detects duplicate keys before materialization, including nested and escaped equivalents.
 
 `checkPackageForInit` uses the same package reader to check an existing source package and its SDK dependency before the CLI creates files.
 

@@ -18,7 +18,7 @@ The default is `--usage standalone`. With `--usage project`, the CLI writes `usa
 
 | File | What you can change |
 | --- | --- |
-| `package.json` | Package name, version, description, and dependencies. Starts with `private: true` |
+| `package.json` | Package name, version, description and dependencies. A new file sets `private: true` and the [SDK version range](../../reference/package.md#fields) `^0.8.0` |
 | `loom.yaml` | Display name, purpose, and entry location |
 | `main.ts` | Replace the placeholder with your operation |
 | `README.md` | Add input instructions and expected results if a README is missing |

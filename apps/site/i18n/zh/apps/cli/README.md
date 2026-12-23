@@ -84,6 +84,8 @@ npm 来源在本地和全局都缺包时，`add` 通过 `npm install -g --ignore
 
 在项目专用 Loom 的源码目录用 `intloom loom info ./dist` 预览构建产物。初始化 Intloom 项目后，用 `intloom project add ./dist --project ../playground` 绑定。CLI 在 `intloom.json` 保存相对的 `file:` 路径。新 Run 使用当前构建，构建缺失或损坏时阻止启动。`project add NAME` 复检已有来源，`project add NAME@RANGE` 切换到 npm。不同入口和来源按真实项目根目录和包名共享 Store。
 
+`project status --json` 为每个 Loom 返回 `readiness`：`ready`（全部就绪）、`partial`（部分可用）或 `unavailable`（不可用）。只有所有已启用的 Loom 都就绪时，退出码才是 `0`。部分可用或不可用的 Loom 会标记为 `ready: false`，命令退出码为 `1`。从 `info.entries` 查看各项操作的 `ready`、`missingPurposes` 和 `effortPlan`。例如，复核操作缺少模型时，搜索操作仍可能可用。项目专用构建产物的静态预览不接受 `--effort` 和 `--step-effort`，请在启用后配合 `loom info NAME --project DIR --entry ID` 检查推理强度。
+
 ## 检查与构建 {#check-and-build}
 
 `intloom loom init [DIR]` 创建最小 Code 入口。运行前请替换 `main.ts` 中的占位逻辑；占位入口可以构建，执行时会提示尚未实现。创建项目专用 Loom 时加 `--usage project`。
@@ -99,7 +101,7 @@ intloom loom build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
 
-`loom init [DIR]` 默认使用当前目录。加 `--usage project` 创建项目专用 Loom。新包默认为私有包，包名取自 `--name` 或目录名。已有的兼容 `package.json` 提供包名，且须已声明适用的 SDK 依赖。CLI 会保留 README 等已有文件。包配置不兼容或已存在 `loom.yaml`、`loom.json`、`main.ts` 时会停止初始化。该命令不会安装依赖或启动 Kernel。使用 `--json` 时，成功结果包含 `sourceDir` 和 `result.name`。要测试打包后的构建产物，请参阅[独立验证包](/zh/skills/loom-develop/references/verification#verify-an-independent-installation)。
+新包默认为私有包，包名取自 `--name` 或目录名，SDK 依赖声明为 `^0.8.0`。已有的兼容 `package.json` 提供包名，声明的 SDK 版本或范围须与 CLI 所用的 SDK 匹配。CLI 会保留 README 等已有文件。包配置不兼容或已存在 `loom.yaml`、`loom.json`、`main.ts` 时会停止初始化。`loom init` 不会安装依赖或启动 Kernel。JSON 回执中的 `result.name` 为包名。要测试打包后的构建产物，请参阅[独立验证包](/zh/skills/loom-develop/references/verification#verify-an-independent-installation)。
 
 ```sh
 intloom loom inspect ./my-loom --entry main --json
@@ -117,7 +119,7 @@ intloom run --source ./my-loom --wait --json
 
 ## 运行 Loom {#run-a-loom}
 
-Kernel 受理请求后，`run` 即退出。**原来截取整行文本的脚本请改用 `--json`。** 下例用 jq 读取 ID，再从其他进程查询同一次 Run。
+默认情况下，Kernel 受理请求后，`run` 即退出。脚本中请使用 `--json`。下例用 jq 读取 ID，再从其他进程查询同一次 Run。
 
 ```sh
 receipt=$(intloom run ./my-greeting/dist --prompt Ada --json) || exit $?
@@ -159,7 +161,8 @@ intloom run --package @example/project-loom --project ./my-project --input-file 
 | 选项 | 含义 |
 | --- | --- |
 | `--package NAME` | 选择已安装的包。用 `--package NAME@VERSION` 指定独立 Loom 的确切版本 |
-| `--project DIR` | 为 `--package` 选择项目 |
+| `--source DIR` | 构建 Loom 源码工程，成功后提交本次构建产物 |
+| `--project DIR` | 为 `--package` 或已绑定的 `--source` 构建产物选择 Intloom 项目 |
 | `--entry ID` | 从 Loom 中选择一项操作。只有一个入口时自动选择 |
 | `--global-modules-dir DIR` | 只适用于 npm 包。服务已在运行时，必须与服务使用的全局目录一致 |
 | `--input JSON` | 提供 JSON 值，保留原始类型 |
@@ -170,7 +173,8 @@ intloom run --package @example/project-loom --project ./my-project --input-file 
 | `--step-effort STEP=LEVEL` | 按静态路径调整 Agent。例如 `documents.review.check=high` 对每一轮生效。可为不同路径重复指定 |
 | `--env NAME` | 将宿主中指定名称的环境变量传给 Code。多个变量可重复使用此选项 |
 | `--request-id UUID` | 提供唯一的提交 ID。默认由 CLI 生成 |
-| `--json` | 受理后输出 `{"command":"run","runId":"…","requestId":"…"}`。声明了 `entries` 的包还会返回 `entryId` |
+| `--json` | 用 `entry` 声明单个入口时，受理回执为 `{"command":"run","runId":"…","requestId":"…","entryId":"main"}`。命名入口返回各自的 ID |
+| `--wait` | 等待任务结束或需要处理。JSON 中，任务结束时读取 `result.outcome.entryId`，等待回答时读取 `result.entryId` |
 
 使用 `loom list` 和 `loom info TARGET` 查找 Loom。有多个入口时，用 `loom info TARGET --entry ID --inputs` 查看其中一项。终端中 `run` 可以提示选择；脚本、管道和 `--json` 模式需要指定 `--entry ID`。漏选或指定未知入口时会列出可用 ID，不创建 Run。
 
@@ -262,7 +266,7 @@ intloom run ./examples/meeting-notes/dist --input-file meeting.json --effort '@a
 
 前两条命令为本次任务选择低档，仅在执行最终复检时请求高档。第三条采用各个步骤的作者建议。示例中的 `meeting.json` 可以写成 `{"prompt":"Alex will ship on Friday."}`。
 
-Kernel 会检查每一个可能执行的 Agent 位置，包括条件分支。推理强度依次取本次指定步骤、本次整个 Run、已保存的模型设置、作者的步骤建议、Agent 建议和服务默认。调整强度保留所选模型和账号。已有配置中省略强度时，自动采用模型支持的建议。无建议的旧构建继续采用服务默认。旧 Workflow 如需按步骤选择，请重新构建。
+Kernel 会检查所选入口中每一个可能执行的 Agent 位置，包括条件分支。推理强度依次取本次指定步骤、本次整个 Run、已保存的模型设置、开发者的步骤建议、Agent 建议和服务默认值。调整强度会保留所选模型和账号。
 
 | 选择 | 行为 |
 | --- | --- |
@@ -305,7 +309,7 @@ intloom receipt "$request_id" --json
 
 ## 查找 Run 并回答问题 {#find-a-run-and-answer-a-question}
 
-`intloom runs` 按时间从新到旧列出 Run。文本默认显示 10 条，JSON 默认返回 100 条。分页时使用 `--limit N` 和 `--cursor CURSOR` 并保持筛选条件一致。`--active` 选择由当前服务调度的 Run。使用 `--loom`、`--entry ID`、`--phase` 或 `--status` 可进一步筛选。`--entry main` 包括旧的单入口记录。`history --entry HISTORY_ID` 选择一条历史事件。
+`intloom runs` 按时间从新到旧列出 Run。文本默认显示 10 条，JSON 默认返回 100 条。分页时使用 `--limit N` 和 `--cursor CURSOR` 并保持筛选条件一致。`--active` 选择由当前服务调度的 Run。使用 `--loom`、`--entry ID`、`--phase` 或 `--status` 可进一步筛选。`runs --entry main` 选择入口 ID 为 `main` 的 Run。`history --entry HISTORY_ID` 选择一条历史事件。
 
 `intloom wait RUN_ID [--timeout SECONDS] --json` 在结果就绪时返回与 `result` 相同的 Outcome，另附 `result.reason`。检查 `completed`、`failed`、`cancelled` 或 `not-found`。遇到 `question`、`paused`、`interrupted` 或 `timeout` 也会返回。超时设为 1–2147483 整秒，也可省略。超时或按 `Ctrl+C` 均保留任务。新结果用 `entryId`、`entryKind` 和 `buildId` 标识操作与构建。失败时检查可能存在的 `failedStep`。
 
@@ -323,11 +327,11 @@ intloom receipt "$request_id" --json
 
 **Agent 回执**会显示请求强度、服务回报的强度和推理 Token。例如，撰写步骤可以请求服务默认，实际回报 `medium`。服务可能只回报其中一项。明确回报的 0 会保留。多轮工具调用中，用量不完整或档位不一致也可能导致对应字段缺失。`state RUN_ID` 显示已知的推理用量小计和有回报的 Agent 执行次数。输出 Token 已包含推理 Token。
 
-工作台按 `h` 查看历史，按 `l` 查看事件。按 `/` 可按模型或步骤筛选。选中 Agent 回执后按 Enter 查看详情，按 `e` 查看组件执行记录。按 `c` 查看用量和回报覆盖情况。使用 `history RUN_ID --json` 时，可从每条 `agent-receipt` 读取 `effort.requested`、`effort.reported` 和 `usage.reasoningTokens`。这三项均可缺省，旧 Run 也可能没有这些字段。
+工作台按 `h` 查看历史，按 `l` 查看事件。按 `/` 可按模型或步骤筛选。选中 Agent 回执后按 Enter 查看详情，按 `e` 查看组件执行记录。按 `c` 查看用量和回报覆盖情况。使用 `history RUN_ID --json` 时，可从每条 `agent-receipt` 读取 `effort.requested`、`effort.reported` 和 `usage.reasoningTokens`。这三项均可缺省。
 
 `result RUN_ID` 读取最新结果。可选择 `--value`、`--files` 或 `--outputs` 之一，限定回执内容。业务结果给出的位置仅供参考。文件回执记录一次写入。使用 `result RUN_ID --locate ABSOLUTE_PATH` 检查文件当前是否可用。工作台将已记录的文件交给 macOS 的 `open` 或 Linux 的 `xdg-open` 之前，会再次通过 Kernel 检查。移动文件不会改写原回执。
 
-`completed` 也可能只有说明，没有文件。对于 Meeting Notes，请查看 `result.outcome.value.summary` 中的说明，并用 `result.outcome.files` 核对实际写入的文件。如果有 `result.outcome.value.data`，脚本还可以读取其中的 `delivered` 和 `reason`。较早的版本即使保存了文件，也可能没有 `data`。
+`completed` 也可能只有说明，没有文件。对于 Meeting Notes，请查看 `result.outcome.value.summary` 中的说明，并用 `result.outcome.files` 核对实际写入的文件。如果有 `result.outcome.value.data`，脚本还可以读取其中的 `delivered` 和 `reason`。
 
 ## 管理本地 Kernel {#manage-the-local-kernel}
 
@@ -345,15 +349,15 @@ intloom receipt "$request_id" --json
 
 ## JSON、帮助和退出码 {#json-help-and-exit-codes}
 
-运行 `loom build --json` 后检查 `result.built` 和 `result.issues`。以下为构建失败的回执示意：
+`loom build` 或 `run --source` 构建失败时，检查 JSON 回执中的 `result.built` 和 `result.issues`。`previousBuild: true` 表示 `dist/` 中仍保留上次的构建产物。构建失败不会提交 Run。以下为回执示意：
 
 ```json
-{"command":"loom build","sourceDir":"/absolute/my-loom","result":{"built":false,"issues":[{"message":"Missing loom.yaml"}]}}
+{"command":"loom build","sourceDir":"/absolute/my-loom","result":{"built":false,"issues":[{"code":"SOURCE_ERROR","file":"loom.yaml","message":"Cannot read loom.yaml (ENOENT).","suggestion":"Check that loom.yaml is a readable file in the source directory."}]}}
 ```
 
 检查或构建失败时，`result` 包含按顺序排列的 Compiler 问题列表。问题中 `file` 的相对路径以 `sourceDir` 为基准。命令意外失败时，返回值中会用 `error: { "code": "CLI_ERROR", "message": "..." }` 替代 `result`。
 
-如果脚本以前直接从 `run --json` 读取最终值，请改为先取出 `runId`，再调用 `result RUN_ID --json`。返回的 `result` 字段有三种形式，分别为 `{ "status": "not-ready" }`、`{ "status": "not-found" }` 或 `{ "status": "ready", "outcome": … }`。结果就绪后，`result.outcome` 是完整的 [Kernel Outcome](/zh/packages/kernel/README#reading-history-and-results)。`value` 可能不存在，也可能显式为 `null`。查看 `result.outcome.status.reason` 了解技术执行结论。
+从 `run --json` 的回执中取出 `runId`，再调用 `result RUN_ID --json`。返回的 `result` 字段有三种形式，分别为 `{ "status": "not-ready" }`、`{ "status": "not-found" }` 或 `{ "status": "ready", "outcome": … }`。结果就绪后，`result.outcome` 是完整的[运行结果](/zh/packages/kernel/README#reading-history-and-results)。`value` 可能不存在，也可能显式为 `null`。查看 `result.outcome.status.reason` 了解技术执行结论。
 
 在 Outcome 可用之前，JSON 失败响应采用 `{ "command": "run", "error": { "code": "CLI_ERROR", "message": "..." } }` 形式。无效的 UTF-8、格式错误的 JSON 和无效的 `--env` 选择使用 `INPUT_ERROR`，退出码为 2。参数错误使用 `USAGE_ERROR`。使用 `--json` 时，即使命令失败，也应从标准输出读取一个对象。CLI 在 JSON 模式下不会提示输入。帮助和版本始终采用文本格式。成功文本写入标准输出，失败文本和输入提示写入标准错误。
 

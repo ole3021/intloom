@@ -1,6 +1,6 @@
 # Implementation status
 
-This reference covers Intloom `0.8.1`. Check the actual installation before choosing an API. Framework packages and Looms have independent versions.
+This reference covers Intloom `0.8.2`. Check the actual installation before choosing an API. Framework packages and Looms have independent versions.
 
 ## Compatibility
 

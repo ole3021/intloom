@@ -7,6 +7,18 @@ import { readCompiledLoom } from "./compiled.ts";
 import { LoomError } from "../errors.ts";
 import type { openBuilds } from "./artifacts.ts";
 import type { openNpmLooms } from "./npm.ts";
+
+export function projectSelectionError() {
+  return new LoomError(
+    "load",
+    "A project-only Loom requires a project selection",
+    {
+      details: { reason: "project-required" },
+      info: "Enable the build with intloom project add and select it by package name and project directory.",
+    },
+  );
+}
+
 export async function resolveLocal(directory: string) {
   const root = await realpath(resolve(directory));
   const bound = await readCompiledLoom(root);
@@ -42,13 +54,7 @@ export async function bindSelected(
         details: { name: selected.name },
       });
     if (loom.source === "local-build" && bound.manifest.usage === "project")
-      throw new LoomError(
-        "load",
-        "A project-only Loom requires a project selection",
-        {
-          info: "Enable the build with intloom project add and select it by package name and project directory.",
-        },
-      );
+      throw projectSelectionError();
     return pinned;
   } catch (cause) {
     if (cause instanceof LoomError) throw cause;

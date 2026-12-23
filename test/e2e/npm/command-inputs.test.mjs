@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -60,6 +61,7 @@ test("installed run and answer inputs", async (t) => {
       const original = readFileSync(config, "utf8");
       const response = call(args);
       assert.equal(response.command, "run");
+      assert.equal(response.result.outcome.entryId, "main");
       assert.equal(response.result.outcome.runId, response.runId);
       assert.deepEqual(response.result, call(["wait", response.runId]).result);
       assert.deepEqual(response.result.outcome.value, [2, 4, 6]);
@@ -73,7 +75,19 @@ test("installed run and answer inputs", async (t) => {
         { kind: "step", name: "double" },
       ]);
       writeFileSync(path, "invalid syntax");
-      assert.equal(call(args, 1).result.built, false);
+      const failed = call(args, 1);
+      assert.equal(failed.result.built, false);
+      assert.equal(failed.runId, undefined);
+      assert.equal(failed.sourceDir, source);
+      assert.equal(failed.previousBuild, true);
+      assert.deepEqual(failed, {
+        ...json(["loom", "build", source, "--json"], 1),
+        command: "run",
+      });
+      const text = installation.raw(args);
+      assert.equal(text.status, 1);
+      assert.match(text.stderr, /dist.*上次/);
+      assert.match(text.stderr, /main.ts:1:\d+ +TS/);
       assert.equal(readFileSync(config, "utf8"), original);
       assert.equal(
         call(["runs", "--project", project]).result.entries.length,
@@ -94,6 +108,7 @@ test("installed run and answer inputs", async (t) => {
         .step("ok",ask({mode:"confirm",question:"OK?"}),{output:answer=>answer.value}).build();`,
       );
       const pending = call(["run", "--source", other, "--wait"], 3);
+      assert.equal(pending.result.entryId, "main");
       assert.equal(pending.result.reason, "question");
       assert.deepEqual(pending.result, call(["wait", pending.runId], 3).result);
       assert.equal(
@@ -263,7 +278,35 @@ test("installed run and answer inputs", async (t) => {
         /Save note \(save\)[\s\S]+reasoning[\s\S]+Static preview/,
       );
       assert.equal(existsSync(join(project, "intloom.json")), false);
-      call(["run", "./dist", "--entry", "read"], 1, { cwd });
+      const direct = ["run", "./dist", "--entry", "read"];
+      const rejected = call(direct, 1, { cwd });
+      assert.equal(rejected.error.details.reason, "project-required");
+      assert.match(rejected.error.message, /project selection/);
+      const chinese = raw([...direct, "--data-dir", dataDir], { cwd });
+      assert.equal(chinese.status, 1);
+      assert.match(chinese.stderr, /项目专用 Loom.*project add.*--project DIR/);
+      assert.doesNotMatch(chinese.stderr, /project selection/);
+      for (const option of [
+        ["--effort", "high"],
+        ["--step-effort", "noSuchStep=high"],
+      ]) {
+        const preview = [
+          "loom",
+          "info",
+          "./dist",
+          "--entry",
+          "read",
+          ...option,
+        ];
+        assert.equal(
+          call(preview, 1, { cwd }).error.details.reason,
+          "project-effort-required",
+        );
+        assert.match(
+          raw([...preview, "--data-dir", dataDir], { cwd }).stderr,
+          /静态预览.*推理强度.*--project DIR/,
+        );
+      }
       call(["init", project]);
       const added = call(["project", "add", "./dist", ...scoped], 0, {
         cwd,
@@ -278,10 +321,33 @@ test("installed run and answer inputs", async (t) => {
         ],
         reference,
       );
+      const status = ["project", "status", ...scoped];
+      const [partial] = call(status, 1).result.looms;
+      assert.equal(partial.readiness, "partial");
+      assert.equal(partial.ready, false);
+      assert.deepEqual(partial.info.missingPurposes, ["reasoning"]);
       assert.deepEqual(
-        call(["project", "status", ...scoped], 1).result.looms[0].info
-          .missingPurposes,
-        ["reasoning"],
+        partial.info.entries.map(({ entryId, ready, missingPurposes }) => [
+          entryId,
+          ready,
+          missingPurposes,
+        ]),
+        [
+          ["read", true, []],
+          ["save", true, []],
+          ["query", false, ["reasoning"]],
+          ["approve", true, []],
+        ],
+      );
+      assert.equal(
+        partial.info.entries[2].effortPlan[0].issue,
+        "missing_model",
+      );
+      const summary = raw([...status, "--data-dir", dataDir]);
+      assert.equal(summary.status, 1);
+      assert.match(
+        summary.stderr,
+        /部分可用[\s\S]+read +可用[\s\S]+query +不可用/,
       );
       const run = ["run", "--package", toolbox, ...scoped];
       for (const [args, reason] of [
@@ -350,6 +416,9 @@ test("installed run and answer inputs", async (t) => {
         1,
       ]);
       call(["config", "model", "reasoning", type, "test", "test-model"]);
+      const [ready] = call(status).result.looms;
+      assert.equal(ready.readiness, "ready");
+      assert.ok(ready.info.entries.every((entry) => entry.ready));
       const query = submit("query", "--prompt", "Review");
       const [request, response] = await once(server, "request", {
         signal: AbortSignal.timeout(15000),
@@ -400,11 +469,28 @@ test("installed run and answer inputs", async (t) => {
           .entry.data.entryId,
         "save",
       );
-      renameSync(join(cwd, "dist"), join(cwd, "moved"));
-      assert.equal(
-        call(["project", "status", ...scoped], 1).result.looms[0].ready,
-        false,
+      appendFileSync(
+        join(cwd, "loom.yaml"),
+        'migrations:\n  "0.1.0": ./store.ts\n',
       );
+      writeFileSync(
+        join(cwd, "store.ts"),
+        `import {migration} from "@intloom/loom-sdk";
+export default migration({up(){throw Error("Preview must not migrate the Store")}});`,
+      );
+      build();
+      const [blocked] = call(status, 1).result.looms;
+      assert.equal(blocked.info.store.status, "migration-required");
+      assert.equal(blocked.readiness, "unavailable");
+      assert.ok(blocked.info.entries.every((entry) => !entry.ready));
+      assert.equal(
+        call([...run, "--entry", "read"], 1).error.details.reason,
+        "migration-required",
+      );
+      renameSync(join(cwd, "dist"), join(cwd, "moved"));
+      const [missing] = call(status, 1).result.looms;
+      assert.equal(missing.ready, false);
+      assert.equal(missing.readiness, "unavailable");
       assert.equal(
         call([...run, "--entry", "read"], 1).error.details.source,
         "project-file",
@@ -422,6 +508,102 @@ test("installed run and answer inputs", async (t) => {
       assert.equal(readFileSync(join(project, "note.md"), "utf8"), "coffee");
       for (const file of ["package.json", "node_modules", "package-lock.json"])
         assert.equal(existsSync(join(project, file)), false);
+    },
+  );
+  await t.test(
+    "project status checks saved reasoning effort for every operation before submission",
+    (t) => {
+      const { author, scratch, raw, json } = installation;
+      const { call, dataDir } = installation.instance(t, "effort");
+      const source = join(author, "reviews");
+      const project = join(scratch, "reviews");
+      const scoped = ["--project", project];
+      const status = ["project", "status", ...scoped];
+      mkdirSync(project);
+      call(["project", "init", project]);
+      json(["loom", "init", source, "--usage", "project", "--json"]);
+      writeFileSync(
+        join(source, "loom.yaml"),
+        `loomProtocol: "0.8"
+name: Reviews
+usage: project
+entries:
+  review: ./main.ts#review
+  repair: ./main.ts#repair
+`,
+      );
+      writeFileSync(
+        join(source, "main.ts"),
+        `
+import {agent} from "@intloom/loom-sdk";
+export const review = agent({instructions:"Review",modelPurpose:"reasoning"});
+export const repair = agent({instructions:"Repair",modelPurpose:"coding"});
+`,
+      );
+      json(["loom", "build", source, "--json"]);
+      call(["project", "add", join(source, "dist"), ...scoped]);
+      const path = join(project, "intloom.json");
+      const model = (reasoningEffort) => ({
+        type: "openai_compatible",
+        instance: "team",
+        model: "test",
+        options: { reasoningEffort },
+      });
+      const config = {
+        ...readJson(path),
+        providers: {
+          openai_compatible: {
+            team: {
+              baseUrl: "http://127.0.0.1:1/v1",
+              protocol: "responses",
+              authMethod: "none",
+              models: {
+                test: { parameters: { reasoningEffort: { choices: ["low"] } } },
+              },
+            },
+          },
+        },
+        models: { reasoning: model("high"), coding: model("high") },
+      };
+      writeFileSync(path, JSON.stringify(config));
+      const [blocked] = call(status, 1).result.looms;
+      assert.equal(blocked.ready, false);
+      assert.equal(blocked.readiness, "unavailable");
+      assert.deepEqual(blocked.info.missingPurposes, []);
+      assert.equal(blocked.info.entries.length, 2);
+      for (const entry of blocked.info.entries) {
+        assert.equal(entry.ready, false);
+        assert.equal(entry.effortPlan[0].issue, "unsupported_effort");
+        const selection = ["reviews", ...scoped, "--entry", entry.entryId];
+        const info = ["loom", "info", ...selection];
+        assert.deepEqual(call(info).result.effortPlan, entry.effortPlan);
+        assert.equal(
+          call([...info, "--effort", "low"]).result.effortPlan[0].issue,
+          undefined,
+        );
+        const rejected = call(["run", "--package", ...selection], 1);
+        assert.equal(
+          rejected.error.details.invalid[0].issue,
+          "unsupported_effort",
+        );
+      }
+      assert.deepEqual(call(["runs"]).result.entries, []);
+      const text = raw([...status, "--data-dir", dataDir]);
+      assert.match(
+        text.stderr,
+        /review +不可用[\s\S]+reasoning +不支持所选强度 +high/,
+      );
+      config.models.coding = model("low");
+      writeFileSync(path, JSON.stringify(config));
+      const [partial] = call(status, 1).result.looms;
+      assert.equal(partial.readiness, "partial");
+      assert.deepEqual(
+        partial.info.entries.map((item) => item.ready),
+        [false, true],
+      );
+      config.models.reasoning = model("low");
+      writeFileSync(path, JSON.stringify(config));
+      assert.equal(call(status).result.looms[0].readiness, "ready");
     },
   );
   await t.test(
@@ -463,6 +645,15 @@ test("installed run and answer inputs", async (t) => {
       const confirmed = tty(add, [[down]]);
       assert.equal(confirmed.code, 0, confirmed.stderr);
       assert.equal(list()[0].range, "1.0.0");
+      const config = join(project, "intloom.json");
+      const unconfirmed = readJson(config);
+      delete unconfirmed.approvedFileOperations;
+      writeFileSync(config, JSON.stringify(unconfirmed));
+      const [blocked] = call(["project", "status", "--project", project], 1)
+        .result.looms;
+      assert.deepEqual(blocked.info.existingPaths, ["notes.md"]);
+      assert.equal(blocked.readiness, "unavailable");
+      assert.equal(blocked.info.entries[0].ready, false);
       assert.equal(readFileSync(file, "utf8"), "existing notes");
       assert.deepEqual(call(["runs"]).result.entries, []);
     },

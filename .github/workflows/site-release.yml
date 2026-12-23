@@ -111,13 +111,16 @@ jobs:
         if: steps.deploy.outputs.url
         env:
           URL: ${{ steps.deploy.outputs.url }}
+          CHANNEL: ${{ needs.select.outputs.channel }}
+          SITE_VERIFY_TIMEOUT: "300"
         run: |
           set -euo pipefail
-          for attempt in 1 2 3 4 5; do
-            if bash .github/scripts/verify-site.sh "$URL"; then exit 0; fi
-            [[ "$attempt" -lt 5 ]] || exit 1
-            sleep 5
-          done
+          targets=("$URL")
+          if [[ "$CHANNEL" == production && "${URL%/}" != https://intloom.ai ]]; then
+            targets+=(https://intloom.ai)
+          fi
+          bash .github/scripts/verify-site.sh "${targets[@]}"
+          echo "Verified two consecutive matches against the CI artifact: ${targets[*]}" >> "$GITHUB_STEP_SUMMARY"
       - name: Link the verified preview to the PR commit
         if: steps.deploy.outputs.url && needs.select.outputs.channel == 'preview'
         env:

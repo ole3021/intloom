@@ -2,7 +2,7 @@
 
 ## 检查与构建 {#check-and-build}
 
-`check(sourceDir)`、`inspect(sourceDir)` 和 `build(sourceDir)` 共用准备流程。传入非空目录路径，当前目录用 `"."`。路径缺失、非字符串、为空或含 NUL 时返回 `INVALID_PROJECT_DIR`。第二个参数传选项对象会返回 `UNSUPPORTED_OPTIONS`。CLI 用法见[作者指南](/zh/skills/loom-develop/references/verification#check-and-build)。
+`check(sourceDir)`、`inspect(sourceDir)` 和 `build(sourceDir)` 共用准备流程。传入非空目录路径，当前目录用 `"."`。参数缺失、类型不是字符串、为空或含 NUL 时返回 `INVALID_SOURCE_DIR`。路径无法解析为可访问的目录时返回 `SOURCE_ERROR`。第二个参数传选项对象会返回 `UNSUPPORTED_OPTIONS`。CLI 用法见[验证指南](/zh/skills/loom-develop/references/verification#check-and-build)。
 
 `check` 成功返回 `{ passed: true }`，`inspect` 成功返回 `{ passed: true, manifest }`，`build` 成功返回 `{ built: true, outputDir, manifest }`。绝对路径 `outputDir` 保留调用方使用的源码路径和链接。内部使用源码工程的真实根目录。`manifest` 是生成的清单。清理失败时，成功结果可包含非空的 `warnings`。
 
@@ -21,7 +21,7 @@
 | `src/output/assemble.ts` | 复制所选 Skill，核对文件清单并写入 `loom.json` |
 | `src/output/verify.ts` | 独立加载完整的包，比对定义和文件内容 |
 
-`src/source/read.ts` 依次报告 `loom.yaml` 和 `package.json` 的问题。文件不可读时报告 `PROJECT_ERROR`，解析失败时报告 `INVALID_YAML` 或 `INVALID_JSON`，结构或 npm 包身份无效时报告 `INVALID_DECLARATION`。`package-json.ts` 在生成对象前检查重复键，包括嵌套或转义后相同的键。
+`src/source/read.ts` 依次报告 `loom.yaml` 和 `package.json` 的问题。文件不可读时报告 `SOURCE_ERROR`，解析失败时报告 `INVALID_YAML` 或 `INVALID_JSON`，结构或 npm 包身份无效时报告 `INVALID_DECLARATION`。`package-json.ts` 在生成对象前检查重复键，包括嵌套或转义后相同的键。
 
 `checkPackageForInit` 使用同一个包读取器，在 CLI 创建文件前检查已有源码包和 SDK 依赖。
 

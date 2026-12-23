@@ -11,11 +11,11 @@
   "type": "module",
   "private": true,
   "description": "Receive a greeting using the name you supply.",
-  "dependencies": { "@intloom/loom-sdk": "latest" }
+  "dependencies": { "@intloom/loom-sdk": "^0.8.0" }
 }
 ```
 
-`latest` 是 npm 标签，以后安装时可能指向不同的版本。如果用 [loom init](/zh/docs/cli/dev/init) 创建源码工程，建议先保留它写入的 SDK 版本，确认新版兼容后再更新。
+[loom init](/zh/docs/cli/dev/init) 为新包写入 `^0.8.0`。这个 npm 版本范围接受从 `0.8.0` 开始、低于 `0.9.0` 的 SDK 稳定版。要复用已有的包配置，请声明与 CLI 所用 SDK 匹配的确切版本或包含它的 npm 版本范围。初始化时无法用 `latest` 标签确认兼容性。
 
 | 字段 | 类型与约束 |
 | --- | --- |

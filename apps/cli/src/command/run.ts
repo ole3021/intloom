@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { realpath } from "node:fs/promises";
 import { resolve } from "node:path";
+import type { BuildResult } from "@intloom/compiler";
 import type { CommandContext } from "@stricli/core";
 import { buildCommand } from "@stricli/core";
 import { readJsonInput } from "../input.ts";
@@ -9,6 +10,7 @@ import { entryLabel, hasEntry } from "../operations/entries.ts";
 import { loomTarget, packageTarget } from "../selection.ts";
 import { type EffortFlags, effortOptions, runEffort } from "./effort.ts";
 import { clientFor } from "./client.ts";
+import { reportCompilerFailure } from "./developer.ts";
 import { collectFields, completeFields, type ShortInput } from "./fields.ts";
 import { installedName } from "./looms.ts";
 import { messages as m } from "./messages.ts";
@@ -140,21 +142,13 @@ export function runCommand(
         if (whole && Object.keys(fields).length)
           throw new UsageError((t) => t.fieldConflict);
         const effort = await runEffort(flags);
-        const built = flags.source
-          ? await (await import("@intloom/compiler")).build(flags.source)
-          : undefined;
-        if (built && !built.built) {
-          return report(
-            { ...flags, mark: "failed" },
-            "run",
-            built,
-            () =>
-              built.issues.map(
-                (issue) =>
-                  `${issue.file ?? "loom.yaml"}  ${issue.code}  ${issue.message}`,
-              ),
-            1,
-          );
+        let built: Extract<BuildResult, { built: true }> | undefined;
+        if (flags.source) {
+          const { build } = await import("@intloom/compiler");
+          const result = await build(flags.source);
+          if (!result.built)
+            return reportCompilerFailure(flags, "run", flags.source, result);
+          built = result;
         }
         if (built && (built.manifest.usage === "project") !== !!flags.project)
           throw new UsageError((t) => t.sourceBinding);

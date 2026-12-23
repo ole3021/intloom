@@ -64,6 +64,8 @@ Supply an installed package name, an exact installed version or a local build di
 
 `intloom loom info ./dist` works even before a project-only Loom is enabled. It verifies the build and dependencies and shows entries, input hints, model purposes, permissions, known paths and build ID. It does not import business code, initialize a Store or submit a Run. Check the enabled project separately for actual settings, paths and migration requirements.
 
+This static preview rejects `--effort` and `--step-effort` because it has no project settings. After enabling the build, use `intloom loom info NAME --project DIR --entry ID --effort low` to check a choice against the selected model.
+
 For several entries, inspect `result.entries` with `--json` or narrow the input view with `intloom loom info ./dist --entry save --inputs`. Each entry has its own fields. The full preview also lists the model purposes required by the whole package.
 
 Without `--project`, an existing path in the current directory takes priority over a package with the same name. Check the source in the first line or in `result.loom.source` with `--json`. If you see `local-build` and expected `managed` or `npm-global`, run the lookup from a directory without that path. `loom upgrade` always takes a package name.

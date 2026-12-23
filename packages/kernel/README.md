@@ -71,9 +71,11 @@ An explicit directory becomes a relative `file:` source. `src/installations/npm.
 | `resolveLoom({ name, version })` | An existing installation at that exact version |
 | `resolveLoom({ name, projectDir })` | An enabled project-only Loom, following the [project dependency rules](../../skills/loom-develop/references/runtime.md#package-discovery-and-dependencies) |
 | `resolveLoom({ directory })` | A standalone local build |
-| `resolveLoom({ directory, inspectOnly: true })` | Also accepts a project-only Loom for static inspection. No project settings or Store are loaded for that build |
+| `resolveLoom({ directory, inspectOnly: true })` | Also accepts a project-only Loom for static inspection. That preview loads no project settings or Store and rejects `reasoningEffort`. Use `name` and `projectDir` to check effort after enabling it |
 
 For a runnable binding, the preview includes settings, model availability and work directory choice. Missing configuration appears in `missingPurposes`. A build with several entries returns `entries` without a top-level `input`, `entryId` or `entryKind` until callers choose one. Pass `entryId` to `resolveLoom` or `acquireLoom` and again with `loom` in `startRun`. A sole entry is selected automatically. A missing or unknown selection on submission returns the available IDs before creating a Run.
+
+`effortPlan` applies to the selected entry. To check readiness across a package, resolve each entry that requires a model and inspect `missingPurposes` and `effortPlan[].issue`. Pending path reviews and Store issues apply to every entry.
 
 `src/installations/acquire.ts` serializes managed installations and migrations. `acquireLoom({name, version?})` reuses an installed version. A bare name without a default first tries to import an existing global package. Otherwise npm installs into a staging directory with `--ignore-scripts`. An exact request keeps the current default, even if there is none. `installLoom` sets the first default and accepts `fromGlobal: true`. Kernel verifies the package and its dependencies before registration. Global files stay in place.
 

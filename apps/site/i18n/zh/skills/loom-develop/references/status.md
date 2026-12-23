@@ -1,6 +1,6 @@
 # 实现状态 {#implementation-status}
 
-本页对应 Intloom `0.8.1`。选择接口前请核实实际安装的版本。框架包和 Loom 分别管理版本。
+本页对应 Intloom `0.8.2`。选择接口前请核实实际安装的版本。框架包和 Loom 分别管理版本。
 
 ## 兼容性 {#compatibility}
 

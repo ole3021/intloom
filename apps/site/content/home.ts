@@ -75,7 +75,7 @@ export const homeCopy = {
     featuresMeta: "CAPABILITIES",
     featureHeading: "Turn expertise into a capability you can run.",
     featureIntro:
-      "A Loom is a standalone package of expertise you can run, reuse and share. It brings together the methods, agents, Skills, tools, logic and delivery standards a task needs, so you can keep using and improving it.",
+      "A Loom turns an expert’s method into one or more operations you can run and share. Some Looms run independently. Others work with a project’s files and settings once you enable them there.",
     features: [
       {
         id: "feature-expertise",
@@ -121,14 +121,14 @@ export const homeCopy = {
         id: "feature-reuse",
         label: "Sharing",
         title: ["Package once. Reuse and share."],
-        body: "A Loom bundles the method, tools, execution logic and delivery standards for a task into a standalone package. You can install it, run it repeatedly, share it and keep it up to date.",
+        body: "A Loom package brings together the method, tools and delivery standards for a task. Share the package so others can use the same method and install updates.",
         benefit:
           "More people can use proven methods without building them from scratch.",
       },
     ],
     relationship: [
       "A Loom packages expertise. Intloom runs it.",
-      "Agents can also call Looms via the CLI.",
+      "External coding agents can also run Looms through the CLI.",
     ],
     cliLabel: "Intloom CLI",
     cliTitle: "Run your Looms from the terminal.",
@@ -229,7 +229,7 @@ export const homeCopy = {
         id: "faq-skill",
         question: "How is a Loom different from a Skill?",
         answer: [
-          "A Skill gives an agent specialized knowledge, methods and instructions. A Loom is a standalone package you can run and share to carry out a task from start to finish.",
+          "A Skill gives an Agent specialized knowledge, methods and instructions. A Loom packages the operations you can run to carry out a task from start to finish.",
           "A Loom can bring together multiple agents, Skills, tools, code and an optional workflow. It defines the inputs, interactions, outputs and acceptance criteria.",
           "You can use both together. A Skill can be part of a Loom, giving its agents the expertise they need to complete the task.",
         ],
@@ -247,7 +247,7 @@ export const homeCopy = {
         id: "faq-author",
         question: "How can I reuse and distribute a Loom?",
         answer: [
-          "A Loom packages expertise as standalone software. You can version, maintain, publish and share it like any other software package.",
+          "You can version, maintain, publish and share a Loom as an npm package.",
           "Developers and domain experts can keep improving a Loom. Anyone with a compatible Intloom environment can install and run it without rebuilding its agents, Skills, tools or execution logic.",
           "The Loom format is independent of any particular model provider, IDE or AI assistant. You can preserve and share your expertise across AI applications.",
         ],
@@ -307,7 +307,7 @@ export const homeCopy = {
     featuresMeta: "主要能力",
     featureHeading: "将专业经验，封装成可运行的能力。",
     featureIntro:
-      "Loom 是一个可独立运行、复用和分发的专业能力包。它将完成一项任务所需的专业经验、Agent、Skill、工具、执行逻辑与交付标准组织在一起，让专业能力能够被持续使用和改进。",
+      "Loom 把专家的方法变成一项或多项可以反复运行、分享给他人的操作。独立 Loom 可以直接运行。项目专用 Loom 需要先在项目中启用，再使用该项目的文件和设置。",
     features: [
       {
         id: "feature-expertise",
@@ -348,13 +348,13 @@ export const homeCopy = {
         id: "feature-reuse",
         label: "复用与分发",
         title: ["一次封装，", "持续使用与分享。"],
-        body: "Loom 将完成任务所需的专业方法、执行能力和交付标准封装为独立的能力包，可以被安装、反复运行、分享和持续更新。",
+        body: "Loom 包含完成任务所需的方法、工具和交付标准。分享 Loom 包后，其他人也能使用同一套方法，并安装后续更新。",
         benefit: "让更多人直接使用成熟的专业能力，无需从头构建。",
       },
     ],
     relationship: [
       "Loom 封装专业能力，Intloom 负责运行。",
-      "Agent 也可以通过 CLI 调用 Loom。",
+      "外部编程 Agent 也可以通过 CLI 运行 Loom。",
     ],
     cliLabel: "Intloom CLI",
     cliTitle: "从终端开始，运行你的 Loom。",
@@ -451,7 +451,7 @@ export const homeCopy = {
         id: "faq-skill",
         question: "Loom 与 Skill 有什么区别？",
         answer: [
-          "Skill 为 Agent 提供特定的知识、方法和操作指导，而 Loom 是一个面向完整任务交付的、可独立运行和分发的能力包。",
+          "Skill 为 Agent 提供特定的知识、方法和操作指导。Loom 把完成一项任务所需的操作封装起来，供你选择和运行。",
           "一个 Loom 可以组织多个 Agent、Skill、工具、代码以及可选的 Workflow，并定义输入、交互、输出和验收标准。",
           "Loom 与 Skill 并不互斥。Skill 可以成为 Loom 的组成部分，共同构建更完整的专业能力。",
         ],
@@ -469,7 +469,7 @@ export const homeCopy = {
         id: "faq-author",
         question: "如何复用和分发 Loom？",
         answer: [
-          "Loom 以独立的软件包形式组织专业能力，可以像软件包一样进行版本管理、维护、发布和共享。",
+          "你可以用 npm 包的形式管理 Loom 的版本，维护、发布和分享它。",
           "开发者和领域专家可以持续完善自己的 Loom，而使用者可以在兼容的 Intloom 环境中安装并运行它，无需重新构建其中的 Agent、Skill、工具或执行逻辑。",
           "Loom 的设计不绑定特定的模型厂商、IDE 或 AI 助手，让专业能力能够独立于具体的 AI 应用进行沉淀和分发。",
         ],

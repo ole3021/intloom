@@ -11,7 +11,11 @@ import { join } from "node:path";
 import { LoomError } from "../errors.ts";
 import { resolveWorkDirectory, loomDataKey, runDirectory } from "../paths.ts";
 import { snapshotJsonValue } from "../persistence/json.ts";
-import { bindSelected, resolveLocal } from "../installations/binding.ts";
+import {
+  bindSelected,
+  projectSelectionError,
+  resolveLocal,
+} from "../installations/binding.ts";
 import { checkProjectPaths, requireProject } from "../installations/project.ts";
 import { writeConfig } from "../persistence/config.ts";
 import { projectConfigFile } from "../paths.ts";
@@ -407,14 +411,18 @@ export function createAdmissions({
           const { directory, entryId, workDir, reasoningEffort, inspectOnly } =
             localSelectionSchema.parse(input);
           const { loom, bound } = await resolveLocal(directory);
-          if (bound.manifest.usage === "project" && !inspectOnly)
-            throw new LoomError(
-              "load",
-              "A project-only Loom requires a project selection",
-              {
-                info: "Enable the build with intloom project add and select it by package name and project directory.",
-              },
-            );
+          if (bound.manifest.usage === "project") {
+            if (!inspectOnly) throw projectSelectionError();
+            if (reasoningEffort)
+              throw new LoomError(
+                "validation",
+                "A static project-only Loom preview cannot check reasoning effort",
+                {
+                  details: { reason: "project-effort-required" },
+                  info: "Enable the build and use intloom loom info NAME --project DIR --entry ID to preview reasoning effort.",
+                },
+              );
+          }
           return await inspectLoom(
             loom,
             bound,

@@ -35,7 +35,7 @@ intloom loom info ./dist --json
 intloom run ./dist --prompt Ada --json
 ```
 
-将回执中的 `runId` 填入 `intloom wait RUN_ID --timeout 60 --json`。检查 `result.outcome.value` 是否为 `Hello, Ada!`。
+受理回执包含 `runId`、`requestId` 和 `entryId`（本例为 `main`）。将 `runId` 填入 `intloom wait RUN_ID --timeout 60 --json`。检查 `result.outcome.value` 是否为 `Hello, Ada!`。
 
 重置状态需要用户显式执行管理操作，构建或重新加载时不会重置。计划提供手动清理单个 Loom 数据的命令，但删除范围和语法尚未定稿。不要据此虚构命令，也不要删除 Store、运行历史、生成的产物、包文件或业务工作目录。
 
@@ -93,6 +93,8 @@ intloom run --package @example/notes --project ../playground --entry read --json
 intloom wait READ_RUN_ID --timeout 60 --json
 intloom runs --loom @example/notes --entry read --json
 ```
+
+`project status --json` 应为这个 Loom 返回 `readiness: "ready"`。若为 `partial` 或 `unavailable`，请在 `info.entries` 查看每项操作的 `ready`、`missingPurposes` 和 `effortPlan`。用 `loom info NAME --project DIR --entry ID` 对已启用的包预览推理强度。项目专用构建产物的静态预览不接受强度选项。
 
 两次 `result.outcome.value` 应依次为 `save` 和 `{"note":"Coffee"}`。两个 Run 编号不同，使用该项目中同一份 Loom 共享存储。重复写入相同内容，再核对一次。实际业务如何处理重复、冲突、无效输入和写入中断，需要由作者明确决定。脚本漏选入口或指定未知入口时会在创建 Run 前失败。
 

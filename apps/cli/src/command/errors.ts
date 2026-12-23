@@ -1,5 +1,5 @@
 import type { LoomError, LoomErrorData } from "@intloom/kernel/protocol";
-import { busyMessage, describeError } from "../i18n/common.ts";
+import { busyMessage, describeError, projectIssue } from "../i18n/common.ts";
 import {
   type CommandMessages,
   command as english,
@@ -44,6 +44,8 @@ export function diagnostic(error: unknown, json: boolean) {
 
 export function errorText(error: LoomErrorData | LoomError) {
   const { message, cause, info, details } = error;
+  const project = projectIssue(details);
+  if (project) return project;
   const lines = [busyMessage(details) ?? message];
   // Only show the recorded message. A local exception can carry a stack and extra input.
   if (

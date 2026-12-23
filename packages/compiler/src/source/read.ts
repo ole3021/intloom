@@ -104,7 +104,7 @@ async function readDeclaration<T>(
     text = await readFile(join(root, file), "utf8");
   } catch (error) {
     diagnostics.push({
-      code: "PROJECT_ERROR",
+      code: "SOURCE_ERROR",
       file,
       message: `Cannot read ${file} (${(error as NodeJS.ErrnoException).code}).`,
       suggestion: `Check that ${file} is a readable file in the source directory.`,
@@ -264,7 +264,7 @@ export async function checkPackageForInit(root: string, sdkVersion: string) {
       code: "INVALID_DEPENDENCY",
       file: "package.json",
       path: ["dependencies", "@intloom/loom-sdk"],
-      message: `Declare @intloom/loom-sdk in dependencies with a version range that accepts ${sdkVersion}.`,
+      message: `Declare @intloom/loom-sdk in dependencies with a version range that accepts ${sdkVersion}, such as ^${sdkVersion}.`,
     });
     return { issues };
   }

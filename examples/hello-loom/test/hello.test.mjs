@@ -43,7 +43,7 @@ const welcome = {
   locale: "en-US",
   timeZone: "Asia/Shanghai",
   weather: { city: "Example City", celsius: 0, sky: "clear" },
-  versions: { loom: "0.8.0", declaration: "0.8" },
+  versions: { loom: "0.8.2", loomProtocol: "0.8" },
 };
 
 test("the greeting uses local time, literal names and weather", () => {
@@ -63,15 +63,15 @@ test("the greeting uses local time, literal names and weather", () => {
   }
 });
 
-test("the greeting lists the Loom version and package format without the Intloom version", () => {
-  for (const [locale, heading, format] of [
-    ["en-US", "Versions", "Package format"],
-    ["zh-CN", "版本信息", "包格式"],
-    ["zh-TW", "版本資訊", "包格式"],
+test("the greeting distinguishes the Loom version from its protocol version", () => {
+  for (const [locale, heading, protocol] of [
+    ["en-US", "Versions", "Loom protocol"],
+    ["zh-CN", "版本信息", "Loom 协议"],
+    ["zh-TW", "版本資訊", "Loom 協議"],
   ]) {
     const response = formatWelcome({ ...welcome, now: new Date(0), locale });
     assert.ok(
-      response.endsWith(`${heading}\nHello Loom: 0.8.0\n${format}: 0.8\n`),
+      response.endsWith(`${heading}\nHello Loom: 0.8.2\n${protocol}: 0.8\n`),
     );
     assert.doesNotMatch(response, /Intloom[:：]|\bIntloom\s+v?\d+\./i);
   }

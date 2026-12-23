@@ -12,7 +12,7 @@ Enter a nickname such as **Ada** on one line. After trimming surrounding whitesp
 - The current time and time zone of the computer running Intloom.
 - The nearby city and weather, when available.
 - A brief explanation of Intloom and how Looms help you complete tasks.
-- The Hello Loom version and package format.
+- The Hello Loom version and Loom protocol version.
 
 The result is a text response. Hello Loom does not create or modify files.
 

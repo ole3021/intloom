@@ -42,7 +42,7 @@ Import JSON data from a dedicated file, such as `import settings from "./setting
 - `name` is the complete npm package identity; `version` is that package's own semantic version.
 - `type` is `"module"`.
 - `description` is a short explanation of the capability for users, not its framework implementation.
-- `dependencies` contains packages required by emitted JavaScript **or public declarations**, including the SDK and any business libraries they reference.
+- `dependencies` contains packages required by emitted JavaScript **or public declarations**, including the SDK and any business libraries they reference. To reuse an existing package with `loom init`, declare a version or range for `@intloom/loom-sdk` that includes the CLI's SDK, such as `^0.8.0`. The `latest` tag fails this check.
 - `devDependencies` contains author tools. To pin a local CLI version, declare `@intloom/cli` here. The CLI brings its own Compiler dependency.
 - A centrally or globally supplied CLI can replace that local tool dependency. It cannot replace an SDK dependency needed to resolve imports in the author's source or published declarations.
 - Use installable package versions or URLs for distributable dependencies, not workspace-only paths.

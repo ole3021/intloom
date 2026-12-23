@@ -12,7 +12,7 @@ Hello Loom 是 Intloom 的入门示例。告诉它该怎么称呼你，你会收
 - 运行 Intloom 的电脑当前的时间和时区。
 - 附近的城市和天气信息（如能获取）。
 - 一段介绍 Intloom 以及如何用 Loom 完成任务的简短说明。
-- Hello Loom 的版本和包格式。
+- Hello Loom 的版本和 Loom 协议版本。
 
 结果以文字返回。Hello Loom 不会创建或修改文件。
 

@@ -15,7 +15,7 @@ Intloom 0.8 在加载代码、迁移 Store 或执行 Loom 之前，按 `supporte
 | `@intloom/hello-loom` | 无需模型 |
 | `@intloom/meeting-notes` | 配置 `default` 和 `reasoning` |
 
-## 0.8.0 的数据与构建产物 {#update}
+## 0.8 的数据与构建产物 {#update}
 
 为 0.8 指定新的 `--data-dir DIR`，在新目录中配置所需模型。Kernel 拒绝不兼容的服务和数据库，保持旧数据库原样，不导入旧任务、设置或 Store。保留原目录和对应版本的 CLI，以便访问旧任务。
 

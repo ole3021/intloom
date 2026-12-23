@@ -18,7 +18,7 @@ intloom loom init ./my-greeting --name @example/my-greeting
 
 | 文件 | 接下来可以修改什么 |
 | --- | --- |
-| `package.json` | 包名、版本、简介和依赖，初始为 `private: true` |
+| `package.json` | 包名、版本、简介和依赖。新文件设置 `private: true`，并声明 [SDK 版本范围](/zh/docs/reference/package#fields) `^0.8.0` |
 | `loom.yaml` | 工作台显示的名称、用途和入口位置 |
 | `main.ts` | 用自己的业务逻辑替换占位入口 |
 | `README.md` | 仅在缺少 README 时生成标题，请补充输入和预期结果 |

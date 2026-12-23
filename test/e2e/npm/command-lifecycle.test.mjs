@@ -455,12 +455,9 @@ test("installed command CLI lifecycle", async (t) => {
       );
       assert.equal(existsSync(join(starter, "node_modules")), false);
       const before = readFileSync(join(starter, "package.json"), "utf8");
-      const sdkVersion = readJson(
-        join(author, "node_modules/@intloom/loom-sdk/package.json"),
-      ).version;
       assert.equal(
         JSON.parse(before).dependencies["@intloom/loom-sdk"],
-        sdkVersion,
+        "^0.8.0",
       );
       json(["loom", "init", "--json", "--name", starterName, starter], 1);
       assert.equal(readFileSync(join(starter, "package.json"), "utf8"), before);
@@ -479,7 +476,7 @@ test("installed command CLI lifecycle", async (t) => {
       assert.match(created.stdout, /已创建 +plain/);
       assert.ok(created.stdout.includes(join(author, "plain")));
       assert.match(created.stdout, /依赖未安装.*@intloom\/loom-sdk@/);
-      assert.ok(created.stdout.includes(`@intloom/loom-sdk@${sdkVersion}`));
+      assert.ok(created.stdout.includes("@intloom/loom-sdk@^0.8.0"));
       npm(starter, env, ["install", "--no-save", installation.sdkArchive]);
       assert.ok(existsSync(join(starter, "node_modules/@intloom/loom-sdk")));
       assert.equal(readFileSync(join(starter, "package.json"), "utf8"), before);
@@ -597,7 +594,11 @@ test("installed command CLI lifecycle", async (t) => {
         call(["project", "add", `${projectName}@^1`]).result.config.looms,
         { [projectName]: "^1" },
       );
-      assert.equal(call(["project", "status"]).result.looms[0].ready, true);
+      const [available] = call(["project", "status"]).result.looms;
+      assert.equal(available.ready, true);
+      assert.equal(available.readiness, "ready");
+      assert.equal(available.info.entries[0].ready, true);
+      assert.deepEqual(available.info.entries[0].effortPlan, []);
       assert.deepEqual(
         call(["project", "remove", projectName]).result.config.looms,
         {},
@@ -731,6 +732,7 @@ test("installed command CLI lifecycle", async (t) => {
         modules,
       ]);
       assert.equal(selected.requestId, requestId);
+      assert.equal(selected.entryId, "main");
       assert.deepEqual(call(["receipt", requestId]).result, {
         status: "found",
         requestId,

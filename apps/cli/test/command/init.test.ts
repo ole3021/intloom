@@ -30,15 +30,15 @@ test("initializing an existing repository preserves its metadata, dependencies a
       version: "1.0.0",
       type: "module",
       scripts: { test: "node --test" },
-      dependencies: { "@intloom/loom-sdk": "^0.8.0", extra: "1" },
+      dependencies: { "@intloom/loom-sdk": "~0.8.1", extra: "1" },
     }),
     "package-lock.json": "locked",
   };
   await mkdir(join(dir, ".git"));
   for (const [name, data] of Object.entries(original))
     await writeFile(join(dir, name), data);
-  const result = await initLoom(dir, undefined, "0.8.0", "project");
-  assert.deepEqual(result, { name: "@example/notes", sdk: "^0.8.0" });
+  const result = await initLoom(dir, undefined, "0.8.2", "project");
+  assert.deepEqual(result, { name: "@example/notes", sdk: "~0.8.1" });
   assert.match(
     await readFile(join(dir, "loom.yaml"), "utf8"),
     /usage: project\nentry: \.\/main.ts/,
@@ -70,6 +70,7 @@ test("all starter conflicts fail before creating a file or changing a declaratio
       { version: "" },
       { dependencies: {} },
       { dependencies: { "@intloom/loom-sdk": "0.6.1" } },
+      { dependencies: { "@intloom/loom-sdk": "latest" } },
       { peerDependencies: {} },
       { dependencies: { ...valid.dependencies, other: "file:../other" } },
     ].map((fields) => JSON.stringify({ ...valid, ...fields })),

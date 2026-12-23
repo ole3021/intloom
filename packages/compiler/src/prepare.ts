@@ -29,7 +29,7 @@ export function argumentIssues(
   )
     return [
       {
-        code: "INVALID_PROJECT_DIR",
+        code: "INVALID_SOURCE_DIR",
         message:
           "Expected a non-empty source directory path without NUL characters.",
         suggestion:
@@ -94,7 +94,7 @@ export async function prepare(
   } catch (error) {
     return failure([
       {
-        code: "PROJECT_ERROR",
+        code: "SOURCE_ERROR",
         message: error instanceof Error ? error.message : String(error),
       },
     ]);

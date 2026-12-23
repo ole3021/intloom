@@ -111,15 +111,15 @@ export async function verifyInstall(
       }
       await shortcut("loom", "init", "greeting");
       const sdk = "@intloom/loom-sdk";
-      assert.equal(
-        read("greeting/package.json").dependencies[sdk],
-        read("node_modules/@intloom/cli/package.json").dependencies[sdk],
-      );
-      await install(join(cwd, "greeting"));
-      assert.equal(
-        read(`greeting/node_modules/${sdk}/package.json`).version,
-        read("greeting/package.json").dependencies[sdk],
-      );
+      const greeting = join(cwd, "greeting");
+      const range = read("greeting/package.json").dependencies[sdk];
+      assert.equal(range, "^0.8.0");
+      await install(greeting);
+      await exec("npm", ["ls", "--depth=0", `${sdk}@${range}`], {
+        ...options,
+        cwd: greeting,
+        timeout: verificationTimeout(deadline),
+      });
       writeFileSync(
         join(cwd, "greeting/main.ts"),
         `import {code} from "@intloom/loom-sdk";export default code({fn({prompt}){return "Hello, "+(prompt || "world")+"!";}});`,

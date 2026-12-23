@@ -14,6 +14,10 @@ export const common: typeof english = {
     name +
     " --help 查看命令。",
   target: "请指定一个 Run ID、构建目录、已安装包名或项目目录。",
+  projectRequired:
+    "项目专用 Loom 需要选择项目。请先用 intloom project add 启用此构建产物，再按包名选择 Loom 并用 --project DIR 指定项目。",
+  projectEffort:
+    "静态预览无法检查推理强度。请在项目中启用此构建产物，再用 intloom loom info NAME --project DIR --entry ID 配合 --effort 或 --step-effort 检查。",
   stopped: "Kernel 已停止，请在服务面板启动。",
   discoveryBusy: "查找 Kernel 服务时数据库繁忙，请稍后重试。",
   startupBusy: "启动 Kernel 服务时数据库繁忙。",

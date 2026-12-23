@@ -156,7 +156,7 @@ try {
     assert.deepEqual(modelSettingsSchema.keyof().options, modelPurposeSchema.options);
     assert.equal(modelSettingsSchema.safeParse({reasoning_high:{id:"old"}}).success,false);
     for (const run of [check, inspect, build]) {
-      assert.equal((await run("")).issues[0].code, "INVALID_PROJECT_DIR");
+      assert.equal((await run("")).issues[0].code, "INVALID_SOURCE_DIR");
       assert.equal((await run("./example", {})).issues[0].code, "UNSUPPORTED_OPTIONS");
       const { issues } = await run("./duplicate");
       assert.equal(issues.length, 1);

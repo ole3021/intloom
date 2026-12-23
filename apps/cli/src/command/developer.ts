@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import type { BuildResult, InspectResult } from "@intloom/compiler";
 import type { LoomUsage } from "@intloom/loom-sdk/framework";
 import type { CommandContext } from "@stricli/core";
 import { buildCommand } from "@stricli/core";
@@ -75,6 +76,45 @@ const init = buildCommand({
   },
 });
 
+export function reportCompilerFailure(
+  flags: Format,
+  command: string,
+  sourceDir: string,
+  result: Extract<BuildResult | InspectResult, { issues: unknown }>,
+) {
+  const inspect = "passed" in result;
+  const previousBuild =
+    !inspect && existsSync(join(sourceDir, "dist", "loom.json"));
+  return report(
+    { ...flags, mark: "failed" },
+    command,
+    result,
+    () => {
+      const lines = [
+        m.compilerFailed({
+          action: inspect ? m.inspectLabel : m.buildLabel,
+          count: result.issues.length,
+          dir: displayPath(sourceDir),
+        }),
+      ];
+      if (previousBuild) lines.push(m.previousBuild);
+      for (const [index, issue] of result.issues.entries()) {
+        const location = [issue.file, issue.line, issue.column]
+          .filter((v) => v !== undefined)
+          .join(":");
+        const title = [location, issue.path?.join("."), issue.code]
+          .filter(Boolean)
+          .join("  ");
+        lines.push(`\n${index + 1}. ${title}`, `   ${issue.message}`);
+        if (issue.suggestion) lines.push(`   ${m.hint}  ${issue.suggestion}`);
+      }
+      return lines;
+    },
+    1,
+    { sourceDir, ...(previousBuild && { previousBuild: true }) },
+  );
+}
+
 function compile(mode: "inspect" | "build") {
   const command = `loom ${mode}`;
   const inspect = mode === "inspect";
@@ -99,40 +139,8 @@ function compile(mode: "inspect" | "build") {
         throw new UsageError((t) => t.invalidEntry);
       const compiler = await import("@intloom/compiler");
       const result = await compiler[mode](sourceDir);
-      if ("issues" in result) {
-        const previousBuild =
-          !inspect && existsSync(join(sourceDir, "dist", "loom.json"));
-        return report(
-          { ...flags, mark: "failed" },
-          command,
-          result,
-          () => {
-            const dir = displayPath(sourceDir);
-            const lines = [
-              m.compilerFailed({
-                action: inspect ? m.inspectLabel : m.buildLabel,
-                count: result.issues.length,
-                dir,
-              }),
-            ];
-            if (previousBuild) lines.push(m.previousBuild);
-            for (const [index, issue] of result.issues.entries()) {
-              const location = [issue.file, issue.line, issue.column]
-                .filter((v) => v !== undefined)
-                .join(":");
-              const title = [location, issue.path?.join("."), issue.code]
-                .filter(Boolean)
-                .join("  ");
-              lines.push(`\n${index + 1}. ${title}`, `   ${issue.message}`);
-              if (issue.suggestion)
-                lines.push(`   ${m.hint}  ${issue.suggestion}`);
-            }
-            return lines;
-          },
-          1,
-          { sourceDir, ...(previousBuild && { previousBuild: true }) },
-        );
-      }
+      if ("issues" in result)
+        return reportCompilerFailure(flags, command, sourceDir, result);
       const warnings = (result.warnings ?? []).flatMap((issue) => [
         `${m.compilerWarning}  ${issue.file ?? ""}  ${issue.code}`,
         `   ${issue.message}`,
