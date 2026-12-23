@@ -38,4 +38,4 @@ intloom loom list
 
 每次 Run 选择一个公开的 Code、Agent 或 Workflow 入口。步骤按顺序执行。CLI 支持同包 Code 工具、选中的 Skill、用户提问、文件交付和符合条件的 Workflow 续跑。项目专用 Loom 需要在[项目配置](/zh/docs/reference/intloom-json)中启用。Trip Planner 系列是私有开发示例。
 
-嵌套 Workflow 在同一个 Loom 和 Run 中运行。当前版本尚不支持跨 Loom 调用、并发循环、对话式执行、在 Studio 运行 Loom、通过 CLI 发布和手动清空单个 Loom 的数据。本机执行没有安全沙箱，也不会逐项请求授权。参阅[实现状态](/zh/docs/loom-authoring/references/status)和[本机安全说明](/zh/docs/guide/security)。
+嵌套 Workflow 在同一个 Loom 和 Run 中运行。当前版本尚不支持跨 Loom 调用、并发循环、对话式执行、在 Studio 运行 Loom、通过 CLI 发布和手动清空单个 Loom 的数据。本机执行没有安全沙箱，也不会逐项请求授权。参阅[实现状态](/zh/skills/loom-develop/references/status)和[本机安全说明](/zh/docs/guide/security)。

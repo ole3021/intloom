@@ -2,9 +2,9 @@ import { globSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "@rspress/core";
-import { authoringDownloads } from "./config/authoring.ts";
 import { parseCatalog } from "./config/catalog.ts";
 import { documentation, readingFiles, repository } from "./config/docs.ts";
+import { skillAssets } from "./config/loom-develop.ts";
 import { indexSitePages } from "./config/search.ts";
 import { homeCopy, subtitleText } from "./content/home.ts";
 
@@ -79,7 +79,7 @@ export default defineConfig({
             to: `${prefix}packages/${pkg}/package.json`,
           })),
         ),
-        ...authoringDownloads,
+        ...skillAssets,
       ],
     },
     tools: {

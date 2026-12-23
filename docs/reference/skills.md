@@ -32,4 +32,4 @@ Unknown metadata fields, duplicate names in one Agent, symbolic links, and paths
 
 Compiler includes the selected directory and eligible contents, such as `references/` and `assets/`. Ordinary [resource restrictions](loom-yaml.md#resources) apply. Kernel reads each selected body in declaration order, strips the metadata, and appends it after the Agent instructions.
 
-Other files aren't automatically sent to the model. No script runs just because the Skill includes it. A [Code tool](tools.md) can select and read a packaged reference on demand. The [Loom Authoring Skill](../develop/with-ai.md#downloads) serves coding assistants during development and needn't ship with your Loom.
+Other files aren't automatically sent to the model. No script runs just because the Skill includes it. A [Code tool](tools.md) can select and read a packaged reference on demand. The [loom-develop](../develop/with-ai.md#install) Skill guides coding agents during development and needn't ship with your Loom.

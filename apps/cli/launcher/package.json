@@ -1,6 +1,6 @@
 {
   "name": "intloom",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "type": "module",
   "license": "Apache-2.0",
   "engines": {
@@ -25,6 +25,6 @@
     "README.md"
   ],
   "dependencies": {
-    "@intloom/cli": "0.8.0"
+    "@intloom/cli": "0.8.1"
   }
 }

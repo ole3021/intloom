@@ -7,13 +7,14 @@ import {
   IconSwitchHorizontal,
   IconTargetArrow,
 } from "@tabler/icons-react";
-import { homeCopy } from "../../content/home.ts";
+import { homeCopy, skillCommand } from "../../content/home.ts";
 import { SectionLabel } from "../components/section-label.tsx";
 import { TerminalLink } from "../components/terminal-link.tsx";
 import { ScrollVelocity } from "../components/motion/scroll-velocity.tsx";
 import { useSiteLanguage } from "../site.ts";
 import { Hero } from "./Hero.tsx";
 import { CliSetup } from "./CliSetup.tsx";
+import { Command } from "./Command.tsx";
 import { FeatureExplorer } from "./FeatureExplorer.tsx";
 import { StudioPreview } from "./StudioPreview.tsx";
 import "../styles/home.css";
@@ -89,8 +90,27 @@ export default function Home() {
       </aside>
       <CliSetup />
       <StudioPreview studio={copy.studio} />
+      <section
+        id="loom-develop"
+        className="chapter"
+        aria-labelledby="develop-title"
+      >
+        <SectionLabel number="05" meta="AGENT SKILL">
+          {copy.develop.label}
+        </SectionLabel>
+        <div className="section-body develop">
+          <h2 id="develop-title">{copy.develop.title}</h2>
+          <div>
+            <p>{copy.develop.intro}</p>
+            <Command value={skillCommand} />
+            <TerminalLink href="/docs/develop/with-ai">
+              {copy.develop.guide}
+            </TerminalLink>
+          </div>
+        </div>
+      </section>
       <section id="faq" className="chapter" aria-label={copy.faqLabel}>
-        <SectionLabel number="05" meta="FAQ">
+        <SectionLabel number="06" meta="FAQ">
           {copy.faqLabel}
         </SectionLabel>
         <div className="section-body faq">

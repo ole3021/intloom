@@ -69,7 +69,7 @@ An explicit directory becomes a relative `file:` source. `src/installations/npm.
 | --- | --- |
 | `resolveLoom({ name })` | A managed default, falling back to a global standalone package |
 | `resolveLoom({ name, version })` | An existing installation at that exact version |
-| `resolveLoom({ name, projectDir })` | An enabled project-only Loom, following the [project dependency rules](../../docs/loom-authoring/references/runtime.md#package-discovery-and-dependencies) |
+| `resolveLoom({ name, projectDir })` | An enabled project-only Loom, following the [project dependency rules](../../skills/loom-develop/references/runtime.md#package-discovery-and-dependencies) |
 | `resolveLoom({ directory })` | A standalone local build |
 | `resolveLoom({ directory, inspectOnly: true })` | Also accepts a project-only Loom for static inspection. No project settings or Store are loaded for that build |
 
@@ -196,7 +196,7 @@ The service's `historyDetail` takes `runId` with exactly one of `historyId` (pos
 
 Public `status` is `{ kind: "open" }` until the current finalization commits, then `{ kind: "ended", reason }`. The reason is `completed`, `failed` or `cancelled`; requesting cancellation or discovering an interrupted host leaves the Run open until it is settled. Explicit continuation reopens the same Run ID. The last finalization is still in History.
 
-`RunOutcome` carries the Run ID, `workDir`, ended `status`, the technical `error` on failure or cancellation, and the optional public `value`. For a Workflow, `value` is the complete validated root return, including `null` or business fields named `error`, `data` or `next`. `files` reports confirmed writes; `outputs` reports the separate check of declared paths. Both survive failure or cancellation. The SDK owns the [optional Loom display format](../../docs/loom-authoring/references/components.md#returning-a-result-for-people-and-programs).
+`RunOutcome` carries the Run ID, `workDir`, ended `status`, the technical `error` on failure or cancellation, and the optional public `value`. For a Workflow, `value` is the complete validated root return, including `null` or business fields named `error`, `data` or `next`. `files` reports confirmed writes; `outputs` reports the separate check of declared paths. Both survive failure or cancellation. The SDK owns the [optional Loom display format](../../skills/loom-develop/references/code.md#returning-a-result-for-people-and-programs).
 
 `locateRunFile({ runId, path })` checks a recorded delivery on the execution host. An `available` reply includes the current resolved path to a readable regular file under that Run's working directory. Other replies distinguish `not-found` (Run), `not-recorded` (path), `outside-work-dir` and `unavailable`. Clients check again when the user requests an open; the local CLI launches the system opener in the user's session. Looking up a path never opens a viewer or changes the Outcome.
 
@@ -254,7 +254,7 @@ For a structured result, Kernel decodes the final reply and checks it against th
 
 ## Context and storage
 
-Local Looms have the user's filesystem and command access without approval prompts. Workers receive `PATH`, Run-specific temporary-directory variables and the explicit server/Run `env`. See the [author Context reference](../../docs/loom-authoring/references/components.md#context) for the SDK signatures.
+Local Looms have the user's filesystem and command access without approval prompts. Workers receive `PATH`, Run-specific temporary-directory variables and the explicit server/Run `env`. See the [author Context reference](../../skills/loom-develop/references/code.md#context) for the SDK signatures.
 
 Relative `path`, `directory` and `cwd` strings resolve against the Run's working directory. The worker checks the complete file or process arguments with the SDK schema, then omits top-level optional fields set to `undefined` when constructing the JSON request. The host checks the incoming request before performing the operation. Schema failures are `validation` errors; `details.tool` names the tool and `details.issues` locates the problem, including missing or non-string paths. Filesystem failures and invalid UTF-8 process output are `execution` errors; filesystem failures retain an available OS code in `details.code`. Cancellation preserves its own category.
 

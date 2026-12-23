@@ -2,7 +2,7 @@
 
 根据谁需要回答、可能要等多久，选择提问的位置。
 
-- 如果两个步骤之间必须得到用户决定，请用 [Workflow 提问步骤](/zh/docs/loom-authoring/references/components#workflow-questions)。`ask` 步骤可以跨服务重启等待，等待期间无需保留进程。
+- 如果两个步骤之间必须得到用户决定，请用 [Workflow 提问步骤](/zh/skills/loom-develop/references/workflow#workflow-questions)。`ask` 步骤可以跨服务重启等待，等待期间无需保留进程。
 - 如果正在运行的 Code 函数需要用户决定，调用 `context.user.ask`。在可重试的步骤中，只有同一问题仍对应同一决定时才提供稳定的 `key`。例如复核文档时，键中应包含文档的修订号。
 - 如果要让模型按需提问，请在 [Agent](/zh/docs/reference/agent) 中设置 `ask: true`。模型可以调用 `askUser`，也可以直接继续。
 

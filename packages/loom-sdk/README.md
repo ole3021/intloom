@@ -41,7 +41,7 @@ intloom run ./dist --prompt Ada
 
 Use the Run ID printed by `intloom run` in `intloom wait RUN_ID`. The greeting is `Hello, Ada!`.
 
-To offer several operations, replace `entry` with [named entries](../../docs/loom-authoring/references/package.md#named-entries) in `entries`. Select one with `--entry ID`. Code, Agent tools and dynamic instructions receive `context.entryId`. A traditional `entry` uses `main`. Each operation has its own input and result. The Loom Store and migrations are shared.
+To offer several operations, replace `entry` with [named entries](../../skills/loom-develop/references/package.md#named-entries) in `entries`. Select one with `--entry ID`. Code, Agent tools and dynamic instructions receive `context.entryId`. A traditional `entry` uses `main`. Each operation has its own input and result. The Loom Store and migrations are shared.
 
 ## Compatibility and verification
 

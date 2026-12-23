@@ -2,7 +2,7 @@
 
 Intloom lets you package related operations as a Loom and run them locally. Define each operation as Code, an Agent or a Workflow with the SDK, then check and build the package with Compiler. Kernel executes one selected operation per Run. Operations can share resources, settings and a persistent Store. Workflow Steps run in sequence. A Workflow can wait for an answer, pause and continue under the same Run ID.
 
-The [Loom authoring contract](docs/loom-authoring/README.md) and [implementation status](docs/loom-authoring/references/status.md) describe the paths demonstrated by Hello Loom, Trip Planner Simple, Trip Planner and Meeting Notes. The [CLI](apps/cli/README.md) requires Node.js 26.4.0 or later. Run `intloom` for the interactive workspace and use `--json` for scripts. Both modes share Run IDs through local Kernel protocol `0.18`. Hosts can also use the Kernel library directly. Desktop run integration is not implemented.
+The [examples](examples/README.md) and [implementation status](skills/loom-develop/references/status.md) describe the paths demonstrated by Hello Loom, Trip Planner Simple, Trip Planner and Meeting Notes. The [CLI](apps/cli/README.md) requires Node.js 26.4.0 or later. Run `intloom` for the interactive workspace and use `--json` for scripts. Both modes share Run IDs through local Kernel protocol `0.18`. Hosts can also use the Kernel library directly. Desktop run integration is not implemented.
 
 Installing the `intloom` package globally gives you both `intloom` and its shortcut `int`. Both use the same configuration, Kernel and history. Use `npx intloom` for a one-off command. See the [installation guide](docs/guide/install.md) for command conflicts and upgrades.
 
@@ -33,7 +33,9 @@ intloom-dev loom build examples/hello-loom
 intloom-dev run examples/hello-loom/dist --input '{"nickname":"Ada"}'
 ```
 
-Start with the [SDK quickstart](packages/loom-sdk/README.md) or [examples](examples/README.md). The [Loom reference](docs/loom-authoring/README.md) and [Agent authoring skill](docs/loom-authoring/SKILL.md) cover the authoring contract. For implementation details, see [Compiler](packages/compiler/README.md) and [Kernel runtime](packages/kernel/README.md#code-runs).
+Start with the [SDK quickstart](packages/loom-sdk/README.md) or [examples](examples/README.md). For implementation details, see [Compiler](packages/compiler/README.md) and [Kernel runtime](packages/kernel/README.md#code-runs).
+
+To work with a coding agent, install [loom-develop](skills/loom-develop/SKILL.md) with `npx skills add intloom.ai` or `npx skills add ole3021/intloom`. You can also ask the agent to read [SKILL.md](https://intloom.ai/SKILL.md) and describe the Loom you want. See [Developing a Loom with AI](docs/develop/with-ai.md) for examples.
 
 | Workspace | Current contents |
 | --- | --- |

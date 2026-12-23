@@ -4,7 +4,7 @@ Use the [Intloom glossary](glossary.md) for names in code, documentation and the
 
 Use Node 26.13.0 and Bun 1.4.4. Bun manages dependencies and runs workspace scripts; library and CLI builds produce Node ESM JavaScript and declarations.
 
-Read [Loom implementation status](../loom-authoring/references/status.md) for the supported Code, Agent and Workflow paths. Core checks do not imply that full workspace verification passes.
+Read [Loom implementation status](../../skills/loom-develop/references/status.md) for the supported Code, Agent and Workflow paths. Core checks do not imply that full workspace verification passes.
 
 ## Commands
 
@@ -30,7 +30,7 @@ Biome checks the website in `apps/site`. The imported standalone homepage refere
 
 CI runs on PRs targeting `main` and on pushes to `main`. A newer revision supersedes earlier checks on the same PR. Each push to `main` runs independently. **Detect changes** lists the selected jobs. **Merge checks** requires every selected job to pass.
 
-Repository metadata and npm publishing changes can run `verify:automation` alone. Website deployment changes also run `verify:site`. Documentation and website changes alone run `verify:site`. Product verification includes the automation tests. Shared build inputs and package files used by the website trigger both product and website verification.
+Repository metadata and npm publishing changes can run `verify:automation` alone. Website deployment changes also run `verify:site`. Changes confined to documentation, `skills/loom-develop/` and the website run `verify:site`. Product verification includes the automation tests. Shared build inputs and package files used by the website trigger both product and website verification.
 
 The Linux and macOS product jobs build and test their workspaces and pack archives. The macOS build and consumer checks use the same standard Apple silicon image (`macos-26`). Consumer jobs can start when the Linux archives are ready. The install rehearsal waits for the two platforms’ checksums to match.
 

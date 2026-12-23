@@ -2,7 +2,7 @@
 
 Choose where to ask based on who needs the answer and how long the wait may last.
 
-- For a required decision between steps, use a [Workflow question](../loom-authoring/references/components.md#workflow-questions). An `ask` Step can wait across service restarts without keeping a process alive.
+- For a required decision between steps, use a [Workflow question](../../skills/loom-develop/references/workflow.md#workflow-questions). An `ask` Step can wait across service restarts without keeping a process alive.
 - For a decision inside a running Code function, call `context.user.ask`. In a retryable Step, supply a stable `key` only if the same question still refers to the same decision. For a document review, include the revision.
 - To let the model ask when needed, set `ask: true` on the [Agent](../reference/agent.md). It can call `askUser` and can choose to proceed without a question.
 

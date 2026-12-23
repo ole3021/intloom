@@ -5,7 +5,12 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { serve } from "@rspress/core";
 import { chromium } from "playwright-core";
-import { cliExample, helloCommand, homeCopy } from "../../content/home.ts";
+import {
+  cliExample,
+  helloCommand,
+  homeCopy,
+  skillCommand,
+} from "../../content/home.ts";
 import { diagrams } from "../../diagrams/generate.ts";
 import config from "../../rspress.config.ts";
 
@@ -457,7 +462,7 @@ test("both homepages keep the closing title distinct and bracket links unlined",
       assert.ok(closing.y + closing.height < actions.y);
     }
     const sizes = await page
-      .locator("#features h2, #cli h2, #client h2, #faq h2")
+      .locator("#features h2, #cli h2, #client h2, #loom-develop h2, #faq h2")
       .evaluateAll((headings) =>
         headings.map((el) => getComputedStyle(el).fontSize),
       );
@@ -475,7 +480,7 @@ test("both homepages keep the closing title distinct and bracket links unlined",
           };
         }),
       );
-    assert.equal(links.length, 4);
+    assert.equal(links.length, 5);
     for (const link of links)
       assert.deepEqual(link, { ...links[0], line: "none", border: "0px" });
   }
@@ -1002,11 +1007,11 @@ test("supplement groups remember manual choices and support keyboard toggling", 
   assert.equal(await examples.getAttribute("aria-expanded"), "true");
   await group("Maintenance").click();
   await group("Maintenance").click();
-  await group("Loom authoring").click();
+  await group("loom-develop").click();
   await nav.getByRole("link", { name: "Trip Planner", exact: true }).click();
   await page.waitForURL("/examples/trip-planner/README");
   assert.equal(
-    await group("Loom authoring").getAttribute("aria-expanded"),
+    await group("loom-develop").getAttribute("aria-expanded"),
     "true",
   );
   assert.equal(
@@ -1014,12 +1019,12 @@ test("supplement groups remember manual choices and support keyboard toggling", 
     "false",
   );
   await nav
-    .locator('a[href="/docs/loom-authoring/references/components"]')
+    .locator('a[href="/skills/loom-develop/references/workflow"]')
     .click();
-  await page.waitForURL("/docs/loom-authoring/references/components");
+  await page.waitForURL("/skills/loom-develop/references/workflow");
   await nav
     .locator(
-      'a[aria-current=page][href="/docs/loom-authoring/references/components"]',
+      'a[aria-current=page][href="/skills/loom-develop/references/workflow"]',
     )
     .waitFor();
   assert.equal(await examples.getAttribute("aria-expanded"), "false");
@@ -1035,7 +1040,7 @@ test("supplement groups remember manual choices and support keyboard toggling", 
   await current.waitFor();
   assert.equal(await examples.getAttribute("aria-expanded"), "true");
   assert.equal(
-    await group("Loom authoring").getAttribute("aria-expanded"),
+    await group("loom-develop").getAttribute("aria-expanded"),
     "true",
   );
 });
@@ -1143,25 +1148,28 @@ test("a collapsed chapter reopens when a body link leads to another article", as
   assert.equal(await manual.getAttribute("aria-expanded"), "true");
 });
 
-test("both AI resources download from each guide and reference page without navigating away", async (t) => {
+test("the developer guide and reference link to the online Skill and download its archive", async (t) => {
   for (const prefix of ["", "/zh"]) {
     for (const article of ["develop/with-ai", "reference/overview"]) {
       const path = `${prefix}/docs/${article}`;
       const page = await visit(t, path, prefix ? 390 : 1440);
-      for (const name of ["loom-authoring.md", "loom-authoring.tar.gz"]) {
-        const [download] = await Promise.all([
-          page.waitForEvent("download"),
-          page.locator(`a[download="${name}"]`).click(),
-        ]);
-        assert.equal(download.suggestedFilename(), name);
-        const data = readFileSync(await download.path());
-        assert.ok(
-          data.equals(
-            readFileSync(new URL(`../../dist/${name}`, import.meta.url)),
-          ),
-        );
-        assert.equal(new URL(page.url()).pathname, path);
-      }
+      await page
+        .locator('.rspress-doc a[href="https://intloom.ai/SKILL.md"]')
+        .first()
+        .waitFor();
+      const name = "loom-develop.tar.gz";
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        page.locator(`a[download="${name}"]`).click(),
+      ]);
+      assert.equal(download.suggestedFilename(), name);
+      const data = readFileSync(await download.path());
+      assert.ok(
+        data.equals(
+          readFileSync(new URL(`../../dist/skills/${name}`, import.meta.url)),
+        ),
+      );
+      assert.equal(new URL(page.url()).pathname, path);
     }
   }
 });
@@ -1346,6 +1354,8 @@ test("preview copy uses the selected command and manual fallback selects only th
   });
   await page.locator(".hero .copy").click();
   assert.equal(await page.evaluate(() => window.copied), helloCommand);
+  await page.locator("#loom-develop .copy").click();
+  assert.equal(await page.evaluate(() => window.copied), skillCommand);
   const install = page.locator("#cli li:first-child");
   for (const [name, command] of [
     ["npm", "npm install -g intloom"],

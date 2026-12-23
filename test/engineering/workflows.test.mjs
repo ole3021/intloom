@@ -129,6 +129,7 @@ test("CI gates the three npm publishers and website deployment", () => {
       assert.equal(site.uses, "actions/upload-artifact@v7");
       assert.equal(site.with.name, "site-dist");
       assert.equal(site.with.path, "apps/site/dist");
+      assert.equal(site.with["include-hidden-files"], true);
       assert.equal(site.with["if-no-files-found"], "error");
       assert.equal(workflow.jobs.checks.name, "Merge checks");
       assert.equal(workflow.jobs.checks.if, "always()");
@@ -454,6 +455,8 @@ test("mixed changes retain website and product coverage without duplicating the 
   for (const [files, expected] of [
     [[], []],
     [["docs/README.md", "apps/site/i18n/zh/page.md"], ["site"]],
+    [["skills/loom-develop/SKILL.md"], ["site"]],
+    [["skills/loom-develop/references/workflow.md"], ["site"]],
     [
       ["README.md", "docs/README.md"],
       ["automation", "site"],

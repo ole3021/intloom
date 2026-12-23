@@ -17,7 +17,7 @@
 
 两个转换函数都可以返回 Promise，都不会收到 `CodeContext`。对外部资源的操作放在组件中完成。
 
-`.step("approve", ask(request))` 直接提交已接受的答案。可设置 `label`、输出转换和 `route`。静态[问题](/zh/docs/reference/ask)可以使用 Zod，工厂可以使用 JSON Schema。完整示例见 [Workflow 提问步骤](/zh/docs/loom-authoring/references/components#workflow-questions)。
+`.step("approve", ask(request))` 直接提交已接受的答案。可设置 `label`、输出转换和 `route`。静态[问题](/zh/docs/reference/ask)可以使用 Zod，工厂可以使用 JSON Schema。完整示例见 [Workflow 提问步骤](/zh/skills/loom-develop/references/workflow#workflow-questions)。
 
 ## WorkflowView {#view}
 

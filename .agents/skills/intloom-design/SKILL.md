@@ -1,5 +1,7 @@
 ---
 name: intloom-design
+metadata:
+  internal: "true"
 description: Design, implement, review, and evolve Intloom's website, documentation, Studio, desktop and mobile interfaces using the approved Minimal Modern Terminal design language. Use for UI/UX, branding, layout, typography, design tokens, components, Tabler Icons, semantic links, data visualization, and motion, including the approved Packet Loom homepage animation. Preserve existing product functionality and outcome-first information architecture.
 ---
 

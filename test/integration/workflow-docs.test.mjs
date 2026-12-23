@@ -8,13 +8,14 @@ import { fixture } from "../../packages/compiler/test/fixtures/source.ts";
 test("the documented Workflow examples compile as public entries", async (t) => {
   const project = await fixture(t);
   const entries = {};
-  for (const page of [
-    "develop/workflow",
-    "reference/workflow",
-    "loom-authoring/references/components",
-  ]) {
+  for (const [group, page] of [
+    "docs/develop/workflow",
+    "docs/reference/workflow",
+    "skills/loom-develop/references/agent",
+    "skills/loom-develop/references/workflow",
+  ].entries()) {
     const text = await readFile(
-      new URL(`../../docs/${page}.md`, import.meta.url),
+      new URL(`../../${page}.md`, import.meta.url),
       "utf8",
     );
     const examples = Array.from(
@@ -23,7 +24,7 @@ test("the documented Workflow examples compile as public entries", async (t) => 
     ).filter((source) => source.includes("export default workflow("));
     assert.ok(examples.length, page);
     for (const [index, source] of examples.entries()) {
-      const id = page.split("/")[0].split("-")[0] + index;
+      const id = `example${group}x${index}`;
       entries[id] = `./src/${id}.ts`;
       await writeFile(join(project, entries[id]), source);
     }

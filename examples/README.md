@@ -1,8 +1,8 @@
 # Examples
 
-These examples use Loom declaration format `0.8`. Their READMEs describe what users supply and receive. The [Loom authoring reference](../docs/loom-authoring/README.md) and [authoring skill](../docs/loom-authoring/SKILL.md) cover definitions and tools.
+These examples use Loom declaration format `0.8`. Their READMEs describe what users supply and receive. The [Loom development guide](../docs/develop/with-ai.md) and [loom-develop Skill](../skills/loom-develop/SKILL.md) cover definitions and tools.
 
-Read [implementation status](../docs/loom-authoring/references/status.md) before adding capabilities to an example.
+Read [implementation status](../skills/loom-develop/references/status.md) before adding capabilities to an example.
 
 | Package | Demonstrates |
 | --- | --- |

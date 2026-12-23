@@ -11,7 +11,7 @@
 | `modelOptions?` | `{ reasoningEffort: "low" \| "medium" \| "high" }`，见[模型选择](/zh/docs/reference/models) |
 | `skills?` | 相对于包根目录的 [Skill 目录路径](/zh/docs/reference/skills)只读数组 |
 | `tools?` | [Code 工具](/zh/docs/reference/tools)只读数组 |
-| `ask?` | 在 `0.8` 中设为 `true` 可启用 [Agent 提问](/zh/docs/loom-authoring/references/components#agent-questions)。该 Agent 的工具会保留名称 `askUser` |
+| `ask?` | 在 `0.8` 中设为 `true` 可启用 [Agent 提问](/zh/skills/loom-develop/references/agent#agent-questions)。该 Agent 的工具会保留名称 `askUser` |
 | `resultSchema?` | [结构化结果](/zh/docs/reference/structured-output)的 Zod Schema，省略时返回字符串 |
 | `resultRetries?` | 配合 `resultSchema` 的格式修正次数：`false`、`0` 或 `1` 到 `5`。默认 `1` |
 

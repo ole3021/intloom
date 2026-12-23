@@ -34,7 +34,11 @@ When adding an article:
 
 For both articles and supplementary documents, keep paragraphs, lists, quotations, tables, figures and code blocks in the same order under the corresponding headings. The translation test compares the rendered structure, the set of inline code terms under each heading, link destinations and the original fenced code blocks. Review the wording in both languages separately.
 
-`config/authoring.ts` builds two English downloads from `docs/loom-authoring/SKILL.md` and the files it links under `references/`. The single `/loom-authoring.md` combines the sections and rewrites internal links to heading anchors. `/loom-authoring.tar.gz` preserves the `loom-authoring/` Skill directory. External documentation links use the site's `GITHUB_SHA` in Actions. Local builds fall back to a published GitHub tag. Verify the tag and linked sections before changing the fallback. GitHub includes the text of `{#id}` in its heading anchors. Keep the implementation status version aligned with the CLI. The AI development guide and technical reference index use native links with `download` so the browser saves both formats.
+### Coding agent Skill
+
+Edit the English [loom-develop directory](../../skills/loom-develop/SKILL.md) for both GitHub and website installations. Link every reference from the entry. Use relative Markdown links within the Skill and public HTTPS URLs for other documentation. Keep the implementation status aligned with the CLI. Translate the pages under `i18n/zh/skills/loom-develop/` for readers of the website. Only the English entry carries Skill metadata.
+
+`config/loom-develop.ts` emits `/SKILL.md` and `/skills/loom-develop/references/*.md` with absolute links for agents that read URLs. The archive at `/skills/loom-develop.tar.gz` contains the unmodified `SKILL.md` and `references/` at its root. The discovery index at `/.well-known/agent-skills/index.json` uses the entry metadata and a SHA-256 digest of that archive. Keep hidden files enabled for the `site-dist` upload. The homepage uses `npx skills add intloom.ai`; the [development guide](../../docs/develop/with-ai.md) covers explicit selection and manual installation.
 
 ### Documentation diagrams
 
@@ -44,7 +48,7 @@ For a new diagram, register its article and drawing in `diagrams/generate.ts` an
 
 ## Verification
 
-`test` rebuilds the site and checks generated routes, reading order, links, search targets, catalog content, homepage commands, translation parity and both downloads. The archive check uses `tar`. To build only, run `bun run --cwd apps/site build`. Static assets go to `dist/`. For changes to the authoring material, also run `node --test test/engineering/authoring-docs.test.mjs` from the repository root.
+`test` rebuilds the site and checks generated routes, reading order, links, search targets, catalog content, homepage commands, translation parity, online Markdown, Skill discovery and the archive. The archive check uses `tar`. To build only, run `bun run --cwd apps/site build`. Static assets go to `dist/`. For changes to the Skill, also run `node --test test/engineering/authoring-docs.test.mjs` from the repository root.
 
 Run `verify:site` from the repository root for the same checks as CI. It checks formatting, the authoring docs and site types, then builds once and runs the static and browser tests on that build. The browser tests start a local preview. Install Playwright’s Chromium once, or set `CHROMIUM_EXECUTABLE_PATH` to a compatible browser executable and skip the first command. For just the browser suite and a fresh build, run `bun run --cwd apps/site test:browser`.
 
@@ -66,6 +70,6 @@ When website inputs change, `CI · Verify` runs the static and browser tests aga
 
 The deployment summary lists verified and pending releases. If releases are missing and `NPM_PUBLISH_ENABLED` is off, or a matching publisher fails or is cancelled, deployment stops. A newer manual recovery for the same package and CI run takes precedence over the failed group run. [Recover missing releases](../../releases/README.md#recover-a-failed-release) before retrying deployment. The deployment job has a separate 15-minute limit.
 
-After deployment, `.github/scripts/verify-site.sh` compares the served homepages, documentation, quick starts, Loom catalogs, search indexes and authoring downloads to `dist/`. Run `bash .github/scripts/verify-site.sh http://127.0.0.1:8787` from the repository root to check a local Wrangler server.
+After deployment, `.github/scripts/verify-site.sh` compares the served homepages, documentation, quick starts, Loom catalogs, search indexes, Skill Markdown, discovery index and archive to `dist/`. Run `bash .github/scripts/verify-site.sh http://127.0.0.1:8787` from the repository root to check a local Wrangler server.
 
 To retry production, dispatch `Deploy · Website` from `main` with the successful `CI · Verify` run ID. It must still match the head of `main` and have an unexpired website artifact. Resolve any missing npm releases first.

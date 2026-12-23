@@ -6,13 +6,13 @@ import { fileURLToPath } from "node:url";
 import { parseDocument } from "yaml";
 import { skillMetadataSchema } from "../../packages/loom-sdk/src/loom/skills.ts";
 
-const authoring = new URL("../../docs/loom-authoring/", import.meta.url);
+const authoring = new URL("../../skills/loom-develop/", import.meta.url);
 const skillFile = new URL("SKILL.md", authoring);
 const referenceFiles = readdirSync(new URL("references/", authoring)).filter(
   (file) => file.endsWith(".md"),
 );
 
-test("the Loom authoring skill follows Agent Skills metadata and references the shared contract", () => {
+test("loom-develop follows Agent Skills metadata and links every reference", () => {
   const skill = readFileSync(skillFile, "utf8");
   const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(skill);
   assert.ok(frontmatter);
@@ -22,7 +22,17 @@ test("the Loom authoring skill follows Agent Skills metadata and references the 
   assert.equal(metadata.name, basename(fileURLToPath(authoring)));
   assert.match(metadata.description, /Loom/);
   assert.equal(metadata["allowed-tools"], undefined);
-  assert.ok(skill.split("\n").length < 500);
+  assert.ok(skill.trim().split("\n").length <= 150);
+  assert.deepEqual(referenceFiles.sort(), [
+    "agent.md",
+    "code.md",
+    "package.md",
+    "quickstart.md",
+    "runtime.md",
+    "status.md",
+    "verification.md",
+    "workflow.md",
+  ]);
   for (const file of referenceFiles) {
     assert.ok(skill.includes(`](references/${file})`), file);
   }
@@ -50,7 +60,6 @@ test("people and coding agents reach the same maintainer glossary", () => {
 
 test("authoring references and maintainer guides have resolvable public documentation links", () => {
   const files = [
-    new URL("README.md", authoring),
     skillFile,
     ...referenceFiles.map((file) => new URL(`references/${file}`, authoring)),
     ...[
@@ -73,6 +82,8 @@ test("authoring references and maintainer guides have resolvable public document
       assert.doesNotMatch(href, /\.design-notes/);
       if (/^(?:[a-z][a-z0-9+.-]*:|#)/i.test(href)) continue;
       const target = new URL(href.split("#")[0], file);
+      if (file.href.startsWith(authoring.href))
+        assert.ok(target.href.startsWith(authoring.href), `${file}: ${href}`);
       assert.ok(existsSync(target), `${fileURLToPath(file)}: ${href}`);
     }
   }

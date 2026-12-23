@@ -99,7 +99,7 @@ intloom loom build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
 
-`loom init [DIR]` defaults to the current directory. Add `--usage project` to create a project-only Loom. New packages are private and use `--name` or the directory name. An existing compatible `package.json` supplies the name and must already declare a suitable SDK dependency. The CLI preserves existing files, including the README. An incompatible package or an existing `loom.yaml`, `loom.json` or `main.ts` stops initialization. No dependencies are installed and Kernel stays idle. With `--json`, success includes `sourceDir` and `result.name`. See [independent package verification](../../docs/loom-authoring/references/authoring.md#5-verify-what-will-be-delivered) to test a packed build.
+`loom init [DIR]` defaults to the current directory. Add `--usage project` to create a project-only Loom. New packages are private and use `--name` or the directory name. An existing compatible `package.json` supplies the name and must already declare a suitable SDK dependency. The CLI preserves existing files, including the README. An incompatible package or an existing `loom.yaml`, `loom.json` or `main.ts` stops initialization. No dependencies are installed and Kernel stays idle. With `--json`, success includes `sourceDir` and `result.name`. See [independent package verification](../../skills/loom-develop/references/verification.md#verify-an-independent-installation) to test a packed build.
 
 ```sh
 intloom loom inspect ./my-loom --entry main --json
@@ -154,7 +154,7 @@ intloom run --package @example/welcome-loom --input '{"nickname":"Ada"}'
 intloom run --package @example/project-loom --project ./my-project --input-file input.json
 ```
 
-The package form uses Kernel's [discovery and project dependency rules](../../docs/loom-authoring/references/runtime.md#package-discovery-and-dependencies). The service discovers global packages using `npm root -g` at startup. A project can still use its own installation when there is no global directory. To select a different global root, start that directory's Kernel with `kernel start --global-modules-dir DIR`.
+The package form uses Kernel's [discovery and project dependency rules](../../skills/loom-develop/references/runtime.md#package-discovery-and-dependencies). The service discovers global packages using `npm root -g` at startup. A project can still use its own installation when there is no global directory. To select a different global root, start that directory's Kernel with `kernel start --global-modules-dir DIR`.
 
 | Option | Meaning |
 | --- | --- |

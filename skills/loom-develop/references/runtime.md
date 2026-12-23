@@ -25,7 +25,7 @@ A project is identified by its own `intloom.json`, not an ancestor's configurati
 }
 ```
 
-For npm, use an exact version, semver range or `*` (which excludes prereleases by default). Kernel prefers an existing installation in the root's `node_modules` even without a `package.json`. A declaration under `dependencies` also enables Node's lookup for hoisted packages. Users manage local installs. If neither a local nor a global copy exists, `intloom project add` can install with `npm install -g --ignore-scripts`. See [installation resolution](../../reference/intloom-json.md#resolve).
+For npm, use an exact version, semver range or `*` (which excludes prereleases by default). Kernel prefers an existing installation in the root's `node_modules` even without a `package.json`. A declaration under `dependencies` also enables Node's lookup for hoisted packages. Users manage local installs. If neither a local nor a global copy exists, `intloom project add` can install with `npm install -g --ignore-scripts`. See [installation resolution](https://intloom.ai/docs/reference/intloom-json#resolve).
 
 For npm sources, the actual version must satisfy `looms` and any comparable npm requirement. A damaged or incompatible local installation blocks global fallback. A non-version npm source requirement needs its actual local installation.
 
@@ -33,9 +33,9 @@ To test a project-only Loom, use `intloom project add ../notes/dist`. The CLI re
 
 Prepare directories and business files inside an ordinary Run. Enablement can prompt about existing paths identified by Compiler. It does not run the Loom or grant overwrite access. The real project root and package name identify the shared Store across versions and installation sources. Keep enough information in project files to start with a fresh Store after cloning or moving the project.
 
-For a standalone Loom, the [CLI](../../../apps/cli/README.md#run-a-loom) can request an installation when a positional target resolves to a package name. A bare name uses the default or imports a complete global installation before fetching from npm. `NAME@VERSION` can add a version without changing the default. `--package NAME` requires an existing installation. An imported Loom retains the original settings and shared Store even when the npm prefix changes. All managed versions of that name share them.
+For a standalone Loom, the [CLI](https://intloom.ai/apps/cli/README#run-a-loom) can request an installation when a positional target resolves to a package name. A bare name uses the default or imports a complete global installation before fetching from npm. `NAME@VERSION` can add a version without changing the default. `--package NAME` requires an existing installation. An imported Loom retains the original settings and shared Store even when the npm prefix changes. All managed versions of that name share them.
 
-Binding records the actual identity, version, directory and source separately from the project directory. A global fallback still runs in the selected project. See the [Kernel discovery API](../../../packages/kernel/README.md#npm-loom-discovery) for listing, loading and starting a selected npm Loom. A changed installation requires a fresh selection. Kernel pins a verified copy of the build and its resolved runtime dependencies in the selected data directory. The build ID describes packaged files and structure. The installation ID also covers the resolved dependency tree.
+Binding records the actual identity, version, directory and source separately from the project directory. A global fallback still runs in the selected project. See the [Kernel discovery API](https://intloom.ai/packages/kernel/README#npm-loom-discovery) for listing, loading and starting a selected npm Loom. A changed installation requires a fresh selection. Kernel pins a verified copy of the build and its resolved runtime dependencies in the selected data directory. The build ID describes packaged files and structure. The installation ID also covers the resolved dependency tree.
 
 For a future child Loom, resolve from the calling Loom's actual installation tree using normal npm dependency rules. A missing or incompatible child dependency requires installation repair; do not borrow an unrelated global package or select another version from the business working directory. Cross-Loom execution is not implemented.
 
@@ -55,9 +55,9 @@ readEntryTransform(namespace, exportName);
 
 These synchronous readers come from `@intloom/loom-sdk/framework`. `readDefinition` resolves a typed entry or a bare Code, Agent or Workflow and checks the expected kind. `readSchema` and `readEntryTransform` select the public schema and adapter without parsing sample data or running callbacks. Business schemas may still be async. Successful reads retain the original value/reference; expected contract failures return `{ ok: false, issues }`, with a `code`, `message` and logical `path` per issue. Hosts add file/source locations and handle native import failures. There is no automatic fallback from a missing named export to another export.
 
-Compiler's artifact acceptance proves that prepared output can be loaded/interpreted in its **current environment**, alongside its declaration/type/resource checks. It does not install the package independently, open Kernel or invoke business functions/models. Preparation discovers definitions in a fresh process, completes the manifest/resources and loads the final prepared package in a second fresh process using the generated references. See [authoring](authoring.md#4-check-and-build) for the full check/build flow.
+Compiler's artifact acceptance proves that prepared output can be loaded/interpreted in its **current environment**, alongside its declaration/type/resource checks. It does not install the package independently, open Kernel or invoke business functions/models. Preparation discovers definitions in a fresh process, completes the manifest/resources and loads the final prepared package in a second fresh process using the generated references. See [authoring](verification.md#check-and-build) for the full check/build flow.
 
-An embedded host from `openKernel()` and a local service client use the same operations. `kernel.call("resolveLoom", { directory })` selects a built standalone package. Use `{ name }` for a managed default or global package, `{ name, version }` for an exact installation and `{ name, projectDir }` for a project-only Loom. The response includes the binding in `loom`, display information and input hints for the selected entry. Preview reads the manifest without importing business modules. The caller collects input. The Run process compares the loaded structure with the manifest and evaluates the executable schema during preparation. See the [Kernel API](../../../packages/kernel/README.md#code-runs).
+An embedded host from `openKernel()` and a local service client use the same operations. `kernel.call("resolveLoom", { directory })` selects a built standalone package. Use `{ name }` for a managed default or global package, `{ name, version }` for an exact installation and `{ name, projectDir }` for a project-only Loom. The response includes the binding in `loom`, display information and input hints for the selected entry. Preview reads the manifest without importing business modules. The caller collects input. The Run process compares the loaded structure with the manifest and evaluates the executable schema during preparation. See the [Kernel API](https://intloom.ai/packages/kernel/README#code-runs).
 
 For multiple entries, the initial response lists `entries`. Pass `entryId` to select one and obtain its `input` and `entryKind`. Use the same ID in `startRun`. An unknown or missing selection fails before admission. `resolveLoom` with `{ directory, inspectOnly: true }` also previews a project-only Loom without enabling it, opening its Store or evaluating project settings. Start it through the project binding.
 
@@ -65,7 +65,7 @@ For standalone local builds, the real build-directory path and Loom name identif
 
 Keep the original package name/version in source, build metadata and `context.loom`; the local marker belongs to host source identity, not to a rewritten npm package. A Run records the actual package/version/location/source observed for that invocation. A same-version rebuild can still change the build ID. For continuation, Kernel verifies the copy pinned for that Run. If the copy is missing or changed, Kernel refuses to resume.
 
-The [CLI](../../../apps/cli/README.md#run-a-loom) can run a local build or an installed package, collect JSON input, answer questions, read History and explicitly continue an eligible Workflow. It uses the ordinary Kernel service, data root and result contracts. Studio Run integration and manual per-Loom data clearing are not implemented. Rebuilding does not clear data. See [status](status.md) before relying on client or recovery features.
+The [CLI](https://intloom.ai/apps/cli/README#run-a-loom) can run a local build or an installed package, collect JSON input, answer questions, read History and explicitly continue an eligible Workflow. It uses the ordinary Kernel service, data root and result contracts. Studio Run integration and manual per-Loom data clearing are not implemented. Rebuilding does not clear data. See [status](status.md) before relying on client or recovery features.
 
 ## Directories and local access
 
@@ -144,8 +144,8 @@ Kernel reports whether this execution has a committed finalization: `{ kind: "op
 | Operation | Responsibility |
 | --- | --- |
 | `kernel.call("state", { runId })` | Returns `not-found` or `found` with a `snapshot` containing `state`, `revision` and a matching event `cursor` |
-| `kernel.subscribeRunState(runId, { cursor })` | Ordered notifications after the snapshot cursor, including across continuation. Only events with `updateState` change local state. Options also accept `signal` and `fileDeltas`; see the [Kernel consumer example](../../../packages/kernel/README.md#following-the-state-of-one-run) |
-| `kernel.call("history", { runId })` | Reads a page of summaries in commit order. Pass `nextCursor` as `cursor` to continue. Use `kernel.call("historyDetail", { runId, historyId })` for an entry's recorded detail; see [history and results](../../../packages/kernel/README.md#reading-history-and-results) |
+| `kernel.subscribeRunState(runId, { cursor })` | Ordered notifications after the snapshot cursor, including across continuation. Only events with `updateState` change local state. Options also accept `signal` and `fileDeltas`; see the [Kernel consumer example](https://intloom.ai/packages/kernel/README#following-the-state-of-one-run) |
+| `kernel.call("history", { runId })` | Reads a page of summaries in commit order. Pass `nextCursor` as `cursor` to continue. Use `kernel.call("historyDetail", { runId, historyId })` for an entry's recorded detail; see [history and results](https://intloom.ai/packages/kernel/README#reading-history-and-results) |
 | `kernel.call("result", { runId })` | Immediately returns `not-found`, `not-ready`, or `ready` with the current `outcome`, even without a subscription |
 
 `kernel.call("runs", { status: "open" })` filters summaries by status. Use `"ended"` for finished tasks. Record-level methods such as `waitRun` and `getRunResult` belong to the diagnostic server from `@intloom/kernel/diagnostics`. Applications using `openKernel()` read the public outcome through `call("result", …)`.
@@ -160,7 +160,7 @@ Once a result is available, `snapshot.state.elapsedMs` is the difference between
 
 `RunOutcome.value` is the public Code or Agent result or the Workflow's validated JSON return. `data`, `error` and `next` remain ordinary fields. `null`, `false`, `0` and empty strings remain values. Standalone Code returning `void` leaves `value` absent.
 
-Clients call `readLoomOutcome(outcome.value)` from the SDK. It recognizes the SDK's `intloom.loom-outcome/v1` format **at the root only** and ignores additional fields in known v1 objects. If it returns `undefined`, show the original text or JSON when a value exists. Unknown formats and malformed display fields do not affect the Run's technical conclusion. See [author-side examples](components.md#returning-a-result-for-people-and-programs).
+Clients call `readLoomOutcome(outcome.value)` from the SDK. It recognizes the SDK's `intloom.loom-outcome/v1` format **at the root only** and ignores additional fields in known v1 objects. If it returns `undefined`, show the original text or JSON when a value exists. Unknown formats and malformed display fields do not affect the Run's technical conclusion. See [author-side examples](code.md#returning-a-result-for-people-and-programs).
 
 Kernel separately reports the Run's technical `status`, any technical `error`, confirmed `files` (including writes before failure or cancellation) and `outputs` from checking declared paths. A missing declared file is a check result. Neither that fact nor a business refusal changes a normal completion into a technical failure.
 
@@ -168,7 +168,7 @@ File receipts identify paths. They do not preserve a historical copy of the cont
 
 ## Code invocation preparation
 
-A submission can carry a client-generated request UUID. The [CLI receipt command](../../../apps/cli/README.md#recover-a-submission-receipt) looks up the accepted Run after a lost reply. An absent receipt can appear later. The request ID prevents duplicate acceptance. Repeating an uncommitted Workflow Step can still repeat external effects.
+A submission can carry a client-generated request UUID. The [CLI receipt command](https://intloom.ai/apps/cli/README#recover-a-submission-receipt) looks up the accepted Run after a lost reply. An absent receipt can appear later. The request ID prevents duplicate acceptance. Repeating an uncommitted Workflow Step can still repeat external effects.
 
 Before accepting a Run or resuming it, Kernel checks every model purpose on the selected entry, including conditional branches and loop Steps. A Code-only entry needs no model. Missing purposes are reported together.
 

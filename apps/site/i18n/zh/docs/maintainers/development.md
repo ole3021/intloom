@@ -4,7 +4,7 @@
 
 使用 Node 26.13.0 和 Bun 1.4.4。Bun 管理依赖并执行工作区脚本。库和 CLI 构建会生成供 Node 使用的 ESM JavaScript 和类型声明。
 
-请阅读 [Loom 实现状态](/zh/docs/loom-authoring/references/status)，了解当前支持的 Code、Agent 和Workflow 执行路径。核心检查通过不代表整个工作区验证通过。
+请阅读 [Loom 实现状态](/zh/skills/loom-develop/references/status)，了解当前支持的 Code、Agent 和Workflow 执行路径。核心检查通过不代表整个工作区验证通过。
 
 ## 命令 {#commands}
 
@@ -30,7 +30,7 @@ Biome 会检查 `apps/site` 中的网站代码。引入的独立首页参考、�
 
 CI 只在目标为 `main` 的 PR 和向 `main` 的推送上运行。同一 PR 的新提交会取消旧检查。每次向 `main` 推送都会独立验证。**Detect changes** 列出本次选中的作业，**Merge checks** 要求这些作业全部通过。
 
-仓库管理文件和 npm 发布流程的改动可以单独运行 `verify:automation`。网站部署流程的改动还会运行 `verify:site`。只改文档或网站时运行 `verify:site`。产品验证已包含自动化测试。共享构建输入和网站读取的包文件会同时触发产品与网站验证。
+仓库管理文件和 npm 发布流程的改动可以单独运行 `verify:automation`。网站部署流程的改动还会运行 `verify:site`。改动仅涉及文档、`skills/loom-develop/` 和网站时运行 `verify:site`。产品验证已包含自动化测试。共享构建输入和网站读取的包文件会同时触发产品与网站验证。
 
 Linux 和 macOS 产品作业分别构建和测试工作区并打包。macOS 构建和归档消费检查使用同一个标准 Apple 芯片镜像（`macos-26`）。Linux 归档准备好后即可启动消费者作业。安装演练等待两个平台的校验和一致。
 

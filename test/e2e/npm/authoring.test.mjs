@@ -30,7 +30,7 @@ import { npm } from "./fixtures/npm.mjs";
 import { toolbox, writeToolbox } from "./fixtures/toolbox.mjs";
 
 test("the framework archives run format 5 standalone and installed project-only Looms", async (t) => {
-  const scratch = mkdtempSync(join(tmpdir(), "intloom-authoring-"));
+  const scratch = mkdtempSync(join(tmpdir(), "intloom-develop-"));
   t.after(() => rmSync(scratch, { recursive: true, force: true }));
   const framework = archiveDependencies(scratch, {
     retain: true,

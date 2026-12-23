@@ -46,7 +46,7 @@ export function checksFor(files) {
   let automation = false;
   let site = false;
   for (const file of files) {
-    if (/^(docs|apps\/site)\//.test(file)) {
+    if (/^(docs|apps\/site|skills\/loom-develop)\//.test(file)) {
       site = true;
     } else if (deployment.has(file)) {
       automation = true;

@@ -39,4 +39,4 @@ A Run represents one task. An Execution represents one invocation of Code or an 
 
 ## Materials for Coding Assistants {#ai}
 
-Download the <a href="/loom-authoring.md" download="loom-authoring.md">single Markdown file</a> or the <a href="/loom-authoring.tar.gz" download="loom-authoring.tar.gz">Loom Authoring Skill</a>. Both include the authoring contract and implementation status. See [Developing a Loom with AI](../develop/with-ai.md#downloads) for selection and installation.
+Give your coding agent [SKILL.md](https://intloom.ai/SKILL.md) or install `loom-develop` with `npx skills add intloom.ai`. See [Developing a Loom with AI](../develop/with-ai.md#install) for GitHub installation and sample requests. You can also <a href="/skills/loom-develop.tar.gz" download="loom-develop.tar.gz">download the Skill</a>.

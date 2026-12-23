@@ -1,6 +1,6 @@
 # 包与声明 {#package-and-declaration}
 
-对照[实现状态](/zh/docs/loom-authoring/references/status)核对工具链对 0.8 协议的支持。
+对照[实现状态](/zh/skills/loom-develop/references/status)核对工具链对 0.8 协议的支持。
 
 ## 源码包 {#source-package}
 
@@ -69,7 +69,7 @@ Compiler 使用固定的严格 TypeScript 规则，忽略 `tsconfig.json`，无�
 | `description` | 否 | 面向用户的能力简介 |
 | `mapInput` | 否 | 仅用于直接导出的 Code 或 Agent 的适配器引用 |
 | `agent` | 否 | 可选的对话式 Agent 定义。运行时支持情况见实现状态说明 |
-| `usage` | 否 | 默认为 `standalone`。设为 `project` 后，即使全局安装了该包，也必须有已启用的 [Intloom 项目](/zh/docs/loom-authoring/references/runtime#package-discovery-and-dependencies) |
+| `usage` | 否 | 默认为 `standalone`。设为 `project` 后，即使全局安装了该包，也必须有已启用的 [Intloom 项目](/zh/skills/loom-develop/references/runtime#package-discovery-and-dependencies) |
 | `requireWorkDir` | 否 | 布尔值。省略或设为 `false` 时，无须用户选择工作目录 |
 | `permissions` | 否 | 能力需求摘要，目前支持 `input.read` 和 `storage.create`。声明需求不会自动获得运行时授权。 |
 | `output` | 否 | Code 的静态输出检查，在 Run 获受理时一并保存。通过 `context.fs.write` 的 `deliver: true` 交付文件无须在此声明路径。 |
@@ -172,9 +172,9 @@ export default entry({
 });
 ```
 
-调用方提交 `z.input<typeof schema>`。Kernel 只解析一次，然后等待适配器返回 JSON 结果。未配置适配器时，Code 直接接收解析后的值。Code 定义自身的 `inputSchema` 用于 Step 和工具。Agent 接受字符串或 `{ prompt, instructions? }`，默认提示词的处理方式见 [Agent 调用](/zh/docs/loom-authoring/references/components#agent)。直接导出的 Code 或 Agent 可以使用模块级 `inputSchema` 和 YAML 中的 `mapInput: ./src/adapt.ts#adapt`。Compiler 在不调用适配器的前提下检查参数类型与异步解析后的返回类型。
+调用方提交 `z.input<typeof schema>`。Kernel 只解析一次，然后等待适配器返回 JSON 结果。未配置适配器时，Code 直接接收解析后的值。Code 定义自身的 `inputSchema` 用于 Step 和工具。Agent 接受字符串或 `{ prompt, instructions? }`，默认提示词的处理方式见 [Agent 调用](/zh/skills/loom-develop/references/agent#agent)。直接导出的 Code 或 Agent 可以使用模块级 `inputSchema` 和 YAML 中的 `mapInput: ./src/adapt.ts#adapt`。Compiler 在不调用适配器的前提下检查参数类型与异步解析后的返回类型。
 
-[Workflow](/zh/docs/loom-authoring/references/components#workflow-and-step) 使用 `workflow({ inputSchema, outputSchema })`。需要标准文件选择、路径解析和 `input.read` 时显式使用 `loomInputSchema`。直接导出构建后的 Workflow，或使用 `entry({ component, inputHints })`。入口继承两个 Schema，禁止覆盖 `inputSchema`、`mapInput` 和 `mapOutput`，也不能配置 YAML 适配器。直接导出 Workflow 的模块可重新导出同一个输入 Schema。首个节点和 `step.input` 收到解析后的输入，可用 Step 转换或 Map 做适配。
+[Workflow](/zh/skills/loom-develop/references/workflow#workflow-and-step) 使用 `workflow({ inputSchema, outputSchema })`。需要标准文件选择、路径解析和 `input.read` 时显式使用 `loomInputSchema`。直接导出构建后的 Workflow，或使用 `entry({ component, inputHints })`。入口继承两个 Schema，禁止覆盖 `inputSchema`、`mapInput` 和 `mapOutput`，也不能配置 YAML 适配器。直接导出 Workflow 的模块可重新导出同一个输入 Schema。首个节点和 `step.input` 收到解析后的输入，可用 Step 转换或 Map 做适配。
 
 客户端根据 Loom 的公开输入契约提供材料。规划中的跨 Loom 调用也将使用同一套契约。当前尚不支持跨 Loom 执行，请勿依赖另一个 Loom 的内部函数或自建私有输入协议。
 
@@ -223,7 +223,7 @@ Code 和 Agent 入口可用 `mapOutput(value, input)` 转换组件成功且校�
 
 SDK 类型、构建脚本、框架迁移说明和实现证据应放在开发者文档中，包简介专注于用户需要的信息。如果某个版本尚不可用，可以在简介中明确说明。
 
-如果包根目录下有 `README.md`，默认应随包交付，无须在 `resources` 中声明。缺少 README 不会阻止检查或构建，Compiler 也不会自动生成 README。默认包含 README 是已约定的契约，当前支持情况见[实现状态](/zh/docs/loom-authoring/references/status)。
+如果包根目录下有 `README.md`，默认应随包交付，无须在 `resources` 中声明。缺少 README 不会阻止检查或构建，Compiler 也不会自动生成 README。默认包含 README 是已约定的契约，当前支持情况见[实现状态](/zh/skills/loom-develop/references/status)。
 
 ## 分发 {#distribution}
 
@@ -251,7 +251,7 @@ Compiler 单独生成 JavaScript 源码映射，并将对应的 TypeScript 源�
 
 ### 编译后的引用和默认值 {#compiled-references-and-defaults}
 
-`loom.json` 中可选的 `fileOperations` 列出直接调用文件工具时可识别的相对路径。每项含 `action`（`write`、`mkdir`、`remove`）、`path` 和 `kind`（`file`、`directory`、`path`）。动态文件名可以显示固定目录前缀。清单参与 `buildId` 计算，无需在 YAML 中重复声明。[启用项目专用 Loom](/zh/docs/reference/intloom-json#init) 时检查已有路径，不执行业务代码。预览无法预测全部动态路径，也不限制实际访问权限。
+`loom.json` 中可选的 `fileOperations` 列出直接调用文件工具时可识别的相对路径。每项含 `action`（`write`、`mkdir`、`remove`）、`path` 和 `kind`（`file`、`directory`、`path`）。动态文件名可以显示固定目录前缀。清单参与 `buildId` 计算，无需在 YAML 中重复声明。[启用项目专用 Loom](https://intloom.ai/zh/docs/reference/intloom-json#init) 时检查已有路径，不执行业务代码。预览无法预测全部动态路径，也不限制实际访问权限。
 
 Loom 构建清单保留声明版本以及包的实际名称和版本。公开入口显式指定相对于包目录的 `module`、导出名 `export` 和类型 `kind`（`code`、`agent` 或 `workflow`）。自定义公开输入 Schema `inputSchema` 和可选的 `mapInput` 都通过模块及导出名引用。对于包装后的入口，两项引用都指向该入口的导出。对于未包装的 Workflow，Schema 引用还会选择入口的 `inputSchema` 属性。Kernel 直接使用这些编译后的引用。
 
@@ -282,4 +282,4 @@ SDK 在 Loom 声明和构建清单的 Schema 中定义上述默认值。准备�
 
 Compiler 在 `dist/package.json` 中保留源码的 `private` 设置。按照 npm 的约定，`private: true` 表示禁止发布。访问限制由 npm 单独配置。不得为发布而删除这一标志或将其改为 `false`。未设置该标志或将其设为假，也不会授予注册表访问权或发布许可。发布授权同样不意味着可以更改名称、版本、访问级别、注册表或账号，也不意味着可以将认证文件复制到输出目录。
 
-细节与限制见[共享读取器](/zh/docs/loom-authoring/references/runtime#shared-definition-reading)、[准备流程](/zh/docs/loom-authoring/references/authoring#4-check-and-build)和[实现状态](/zh/docs/loom-authoring/references/status)。更丰富的文件产物语义和 CLI 发布功能仍待实现。
+细节与限制见[共享读取器](/zh/skills/loom-develop/references/runtime#shared-definition-reading)、[准备流程](/zh/skills/loom-develop/references/verification#check-and-build)和[实现状态](/zh/skills/loom-develop/references/status)。更丰富的文件产物语义和 CLI 发布功能仍待实现。

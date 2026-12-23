@@ -2,6 +2,7 @@ import cli from "../../cli/package.json" with { type: "json" };
 
 export const cliRelease = cli.version;
 export const helloCommand = "npx intloom run @intloom/hello-loom";
+export const skillCommand = "npx skills add intloom.ai";
 const meetingFile = "meeting.txt";
 export const cliExample = {
   name: "Meeting Notes",
@@ -185,6 +186,13 @@ export const homeCopy = {
       lead: "Run Looms without the terminal.",
       intro:
         "Discover Looms, manage runs, and access your results — all in one desktop workspace.",
+    },
+    develop: {
+      label: "For developers",
+      title: "Build a Loom with your coding agent.",
+      intro:
+        "Install loom-develop, then give your agent a sample input and the result you expect. Ask it to build the Loom and test that example.",
+      guide: "Setup and example prompts",
     },
     faqLabel: "Common questions",
     faqHeading: ["About", "Intloom"],
@@ -400,6 +408,13 @@ export const homeCopy = {
       lead: "无需打开终端，也能运行 Loom。",
       intro:
         "在图形化工作台中浏览 Loom、管理任务、查看执行进度并获取交付成果。",
+    },
+    develop: {
+      label: "面向开发者",
+      title: "和编程 Agent 一起开发 Loom。",
+      intro:
+        "安装 loom-develop，给编程 Agent 一份样例输入和你期望的结果，让它开发 Loom 并用这份样例验证。",
+      guide: "安装方法与提示词示例",
     },
     faqLabel: "常见问题",
     faqHeading: ["关于", "Intloom"],

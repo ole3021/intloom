@@ -10,7 +10,7 @@ intloom loom init ./my-greeting --name @example/my-greeting
 
 `./my-greeting` 可以是新目录或已有目录。省略目录或传入 `.` 时使用当前目录。`@example/my-greeting` 是软件包名称。省略 `--name` 时沿用已有包名或使用目录名。请使用有效的 npm 包名，避开保留名称和 Node.js 内置模块名。
 
-在已有仓库执行 `intloom loom init . --usage project` 会保留 Git 元数据、许可证、已有 README 和其他文件。如果 `package.json` 满足[包要求](/zh/docs/loom-authoring/references/package#packagejson)，在 `dependencies` 中声明了兼容的 `@intloom/loom-sdk`，且包名与显式指定的名称一致，就会原样复用。包配置冲突或已存在 `loom.yaml`、`loom.json` 或 `main.ts` 时，在写入前就会停止。
+在已有仓库执行 `intloom loom init . --usage project` 会保留 Git 元数据、许可证、已有 README 和其他文件。如果 `package.json` 满足[包要求](/zh/skills/loom-develop/references/package#packagejson)，在 `dependencies` 中声明了兼容的 `@intloom/loom-sdk`，且包名与显式指定的名称一致，就会原样复用。包配置冲突或已存在 `loom.yaml`、`loom.json` 或 `main.ts` 时，在写入前就会停止。
 
 默认使用 `--usage standalone`。指定 `--usage project` 时，CLI 会把 `usage: project` 写入 `loom.yaml`。用 `intloom project init` [初始化 Intloom 项目](/zh/docs/reference/intloom-json#init)，再在其中启用 Loom。`--project DIR` 用于在 `project add` 等命令中选择该项目。加上 `--json`，成功回执包含 `sourceDir` 和 `result.name`。对于项目专用 Loom，`result.usage` 为 `project`。
 

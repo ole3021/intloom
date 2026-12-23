@@ -172,9 +172,9 @@ export default entry({
 });
 ```
 
-The caller submits `z.input<typeof schema>`. Kernel parses it once and awaits the adapter's JSON result. Without an adapter, Code receives the parsed value directly. The Code definition's own `inputSchema` applies to Steps and tools. An Agent expects a string or `{ prompt, instructions? }`, with default prompt handling described in [Agent invocation](components.md#agent). A bare Code or Agent export can use a module-level `inputSchema` and `mapInput: ./src/adapt.ts#adapt` in YAML. Compiler checks the adapter's parameter and awaited result without invoking it.
+The caller submits `z.input<typeof schema>`. Kernel parses it once and awaits the adapter's JSON result. Without an adapter, Code receives the parsed value directly. The Code definition's own `inputSchema` applies to Steps and tools. An Agent expects a string or `{ prompt, instructions? }`, with default prompt handling described in [Agent invocation](agent.md#agent). A bare Code or Agent export can use a module-level `inputSchema` and `mapInput: ./src/adapt.ts#adapt` in YAML. Compiler checks the adapter's parameter and awaited result without invoking it.
 
-A [Workflow](components.md#workflow-and-step) declares `workflow({ inputSchema, outputSchema })`. Use `loomInputSchema` explicitly for standard file selection, path resolution and `input.read`. Export a built Workflow directly or use `entry({ component, inputHints })`. The entry inherits both schemas. It rejects `inputSchema`, `mapInput` and `mapOutput` overrides, including YAML adapters. A bare Workflow module may re-export the identical input schema. The first node and `step.input` receive the parsed input. Adapt it with a Step transform or Map.
+A [Workflow](workflow.md#workflow-and-step) declares `workflow({ inputSchema, outputSchema })`. Use `loomInputSchema` explicitly for standard file selection, path resolution and `input.read`. Export a built Workflow directly or use `entry({ component, inputHints })`. The entry inherits both schemas. It rejects `inputSchema`, `mapInput` and `mapOutput` overrides, including YAML adapters. A bare Workflow module may re-export the identical input schema. The first node and `step.input` receive the parsed input. Adapt it with a Step transform or Map.
 
 Clients use the Loom's public input contract. The planned cross-Loom call would use that same contract. Cross-Loom execution is unavailable; avoid relying on another Loom's internal functions or inventing a private input protocol.
 
@@ -251,7 +251,7 @@ Compiler emits separate JavaScript source maps with the corresponding TypeScript
 
 ### Compiled references and defaults
 
-The optional `fileOperations` list in `loom.json` describes recognizable relative paths in direct file tool calls. Each entry lists `action` (`write`, `mkdir`, `remove`), `path` and `kind` (`file`, `directory`, `path`). A fixed directory prefix can be shown for a dynamic filename. The list participates in `buildId`. Do not duplicate it in YAML. [Project enablement](../../reference/intloom-json.md#init) checks existing paths without executing business code. This preview cannot predict all dynamic paths or enforce access restrictions.
+The optional `fileOperations` list in `loom.json` describes recognizable relative paths in direct file tool calls. Each entry lists `action` (`write`, `mkdir`, `remove`), `path` and `kind` (`file`, `directory`, `path`). A fixed directory prefix can be shown for a dynamic filename. The list participates in `buildId`. Do not duplicate it in YAML. [Project enablement](https://intloom.ai/docs/reference/intloom-json#init) checks existing paths without executing business code. This preview cannot predict all dynamic paths or enforce access restrictions.
 
 The compiled Loom manifest preserves the declaration version and the package's actual name/version. Its public entry has an explicit package-relative `module`, `export` and `kind` (`code`, `agent` or `workflow`). A custom public `inputSchema` and optional `mapInput` use module/export references. For a wrapped entry, both references point at the entry export. An unwrapped Workflow schema reference additionally selects the entry's `inputSchema` property. Kernel consumes these compiled references directly.
 
@@ -282,4 +282,4 @@ The developer maintains the source npm package manifest, `package.json`. It defi
 
 Compiler preserves the source `private` setting in `dist/package.json`. Following npm's convention, `private: true` prevents publication. Restricted access is a separate npm setting. Do not remove the flag or change it to `false` to publish. A missing or false flag grants no registry access or publication rights. Publishing also never implies permission to change the name, version, access, registry or account, or copy authentication files into the output.
 
-See the [shared readers](runtime.md#shared-definition-reading), [preparation sequence](authoring.md#4-check-and-build) and [implementation status](status.md) for details and limits. Richer file-artifact semantics and CLI publishing are still pending.
+See the [shared readers](runtime.md#shared-definition-reading), [preparation sequence](verification.md#check-and-build) and [implementation status](status.md) for details and limits. Richer file-artifact semantics and CLI publishing are still pending.
