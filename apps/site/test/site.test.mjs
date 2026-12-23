@@ -331,11 +331,21 @@ test("homepages separate Hello Loom, CLI installation and the coding agent Skill
       skillCommand,
     ]);
     const develop = page.anchors.get("loom-develop");
-    for (const text of Object.values(homeCopy[lang].develop))
+    const copy = homeCopy[lang];
+    for (const text of [
+      copy.develop.label,
+      copy.develop.title.join(""),
+      copy.develop.intro,
+      copy.develop.guide,
+      copy.develop.chat,
+      copy.develop.hint,
+      copy.develop.prompt.join(" "),
+      copy.develop.editable,
+      copy.develop.copy,
+    ])
       assert.ok(develop.includes(text), text);
     assert.ok(page.urls.includes(`${path}docs/develop/with-ai`));
     const cli = page.anchors.get("cli");
-    const copy = homeCopy[lang];
     for (const note of [
       copy.cliTitle,
       copy.cliIntro,
@@ -464,7 +474,13 @@ test("the search index targets individual features, FAQs and Loom inputs and out
     ])
       assert.ok(home.get("cli").includes(text), text);
     assert.ok(!home.get("cli").includes(helloCommand));
-    assert.ok(home.get("loom-develop").includes(skillCommand));
+    for (const text of [
+      skillCommand,
+      copy.develop.label,
+      copy.develop.hint,
+      copy.develop.prompt.join(" "),
+    ])
+      assert.ok(home.get("loom-develop").includes(text), text);
     for (const text of [
       copy.studio.lead,
       copy.studio.intro,

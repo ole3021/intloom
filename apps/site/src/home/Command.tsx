@@ -1,40 +1,11 @@
 import { IconCopy, IconCopyCheck } from "@tabler/icons-react";
-import { useEffect, useRef, useState } from "react";
-import { useSiteLanguage } from "../site.ts";
+import { useRef } from "react";
+import { useCopy } from "./use-copy.ts";
 
 export function Command({ value }: { value: string }) {
-  const zh = useSiteLanguage() === "zh";
-  const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
   const code = useRef<HTMLElement>(null);
-  const timeout = useRef<number>(undefined);
-  useEffect(() => () => window.clearTimeout(timeout.current), []);
-  const label = {
-    idle: zh ? "复制" : "Copy",
-    copied: zh ? "已复制" : "Copied",
-    manual: zh ? "手动复制" : "Copy manually",
-  }[state];
+  const { state, label, copy } = useCopy(code);
   const Icon = state === "copied" ? IconCopyCheck : IconCopy;
-  async function copy() {
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(value);
-      copied = true;
-    } catch {
-      const selection = window.getSelection();
-      if (selection && code.current) {
-        selection.selectAllChildren(code.current);
-        // Keep the command selected for manual copy if the browser denies both methods.
-        copied = document.execCommand?.("copy");
-        if (copied) selection.removeAllRanges();
-      }
-    }
-    window.clearTimeout(timeout.current);
-    setState(copied ? "copied" : "manual");
-    timeout.current = window.setTimeout(
-      () => setState("idle"),
-      copied ? 2000 : 5000,
-    );
-  }
   return (
     <div className="command">
       <span className="accent" aria-hidden="true">

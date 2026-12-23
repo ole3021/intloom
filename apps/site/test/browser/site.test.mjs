@@ -1341,6 +1341,102 @@ test("the terminal can pause, continue and replay a meeting", async (t) => {
   assert.ok((await active.innerText()).includes(preview.output));
 });
 
+test("the coding agent prompt copies edits independently of the install command", async (t) => {
+  for (const [lang, path, width] of [
+    ["en", "/", 320],
+    ["zh", "/zh/", 820],
+  ]) {
+    const page = await visit(t, `${path}#loom-develop`, width);
+    const panel = page.locator("#loom-develop");
+    const copy = homeCopy[lang].develop;
+    const field = panel.getByRole("textbox", { name: copy.promptLabel });
+    const button = panel.getByRole("button", { name: copy.copy });
+    const command = panel.locator(".command code");
+    assert.ok(
+      await command.evaluate(
+        (el) =>
+          el.clientHeight <=
+          Math.ceil(parseFloat(getComputedStyle(el).lineHeight)),
+      ),
+    );
+    assert.equal(
+      await panel.getByRole("button", { name: copy.pause }).count(),
+      0,
+    );
+    assert.equal(await field.innerText(), copy.prompt.join(" "));
+    assert.equal(await field.locator("em").innerText(), "loom-develop");
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText(text) {
+            window.copied = text;
+          },
+        },
+      });
+    });
+    if (width < 640) await button.tap();
+    else await button.press("Enter");
+    assert.equal(
+      await page.evaluate(() => window.copied),
+      copy.prompt.join(" "),
+    );
+    await panel.locator("button[data-copied]").waitFor();
+    await field.fill("");
+    assert.ok(await button.isDisabled());
+    const edited = `${copy.prompt.join(" ").replace(/…+$/, "")}\n${"输入".repeat(35)}`;
+    await field.fill(edited);
+    await panel.locator(".copy").click();
+    assert.equal(await page.evaluate(() => window.copied), skillCommand);
+    await field.press("Tab");
+    assert.ok(await button.evaluate((el) => el.matches(":focus-visible")));
+    await page.keyboard.press("Enter");
+    assert.equal(await page.evaluate(() => window.copied), edited);
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = () => Promise.reject(new Error("denied"));
+      document.execCommand = () => false;
+    });
+    await field.fill(copy.prompt.join(" "));
+    await button.click();
+    assert.equal(
+      await page.evaluate(() => getSelection().toString()),
+      copy.prompt.join(" "),
+    );
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+  }
+});
+
+test("coding agent logos rotate in place and respect local and site motion controls", async (t) => {
+  const page = await visit(t, "/zh/#loom-develop", 1024, "clock");
+  const panel = page.locator("#loom-develop");
+  const { pause, play } = homeCopy.zh.develop;
+  const logos = panel.getByRole("list");
+  const current = logos.locator("li:not([hidden])");
+  const prompt = panel.getByRole("textbox");
+  const tools = await logos.locator("li").allTextContents();
+  assert.equal(tools.length, 6);
+  await logos.scrollIntoViewIfNeeded();
+  await panel.locator('ul[data-rotating="true"]').waitFor();
+  const before = await prompt.boundingBox();
+  await panel.getByRole("button", { name: pause }).click();
+  await page.clock.fastForward(5000);
+  assert.equal(await current.textContent(), tools[0]);
+  await panel.getByRole("button", { name: play }).click();
+  for (const name of [...tools.slice(1), tools[0]]) {
+    await page.clock.fastForward(4000);
+    await current.filter({ hasText: name }).waitFor({ timeout: 3000 });
+    await current.locator("img").evaluate((img) => img.decode());
+    assert.deepEqual(await prompt.boundingBox(), before);
+  }
+  await page.locator(".hero .motion-toggle").click();
+  await panel.getByRole("button", { name: pause }).waitFor({ state: "hidden" });
+  await logos.scrollIntoViewIfNeeded();
+  await page.clock.fastForward(5000);
+  assert.equal(await current.textContent(), tools[0]);
+});
+
 test("preview copy uses the selected command and manual fallback selects only the command", async (t) => {
   const page = await visit(t, "/", 320);
   await page.evaluate(() => {

@@ -119,7 +119,6 @@
     text-wrap: pretty;
   }
   .split,
-  .develop,
   .faq {
     display: grid;
     grid-template-columns: var(--section-columns);
@@ -129,12 +128,9 @@
   .split {
     margin-bottom: var(--site-spacing-06);
   }
-  .split h2:lang(zh),
-  .develop h2:lang(zh) {
+  .split h2:lang(zh) {
     word-break: keep-all;
     overflow-wrap: anywhere;
-  }
-  .split h2:lang(zh) {
     font-size: min(var(--site-text-section), 8.4vw);
   }
   .principle {
@@ -217,14 +213,11 @@
     flex-wrap: wrap;
     column-gap: var(--site-spacing-02);
   }
-  .develop > div,
   .faq-intro {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: var(--site-spacing-05);
-  }
-  .faq-intro {
     max-width: 23rem;
   }
   .faq-intro p {
@@ -325,7 +318,6 @@
   }
   @media (max-width: 780px) {
     .split,
-    .develop,
     .faq {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--site-spacing-05);

@@ -14,7 +14,7 @@ bun run --cwd apps/site preview
 ## Where to edit
 
 - **Homepage** — `content/home.ts` holds bilingual copy and CLI commands. The hero shows the `npx` command for Hello Loom. The CLI section pairs installation instructions with two ways to run Meeting Notes. Hover over or select a mode description to switch the terminal view. The controls above the terminal select the same modes. The command demo passes a transcript from the current directory with `--file`. It assumes both `default` and `reasoning` models are configured. The CLI and Kernel labels come from their respective package manifests.
-- **Components** — `src/home/` owns the capability panels, diagrams, CLI demo and Studio splash screen. The hero animation lives in `packet-loom.ts`. Shared layout, header, typography and link styles live in `src/styles/`.
+- **Components** — `src/home/` owns the capability panels, diagrams, CLI demo, Studio splash screen and coding agent example. The hero animation lives in `packet-loom.ts`. Shared layout, header, typography and link styles live in `src/styles/`.
 - **Loom catalog** — `data/looms.yaml` defines the components used by each listing, its model requirement, input, output and guide. List each component type once, including Skills and Code tools. At build time `config/catalog.ts` reads `examples/<id>/package.json` and requires an `@intloom/` name and `private: false`. The URL stores the query in `q` and the open entry in the fragment.
 - **Search** — `config/search.ts` maps the custom pages to Rspress index entries in each language. Keep section IDs stable across languages. The catalog search and site index use the same descriptions from `content/catalog.ts`. Add new data files to `indexInputs` in `rspress.config.ts` so cached builds update the search index URL.
 
@@ -35,6 +35,8 @@ When adding an article:
 For both articles and supplementary documents, keep paragraphs, lists, quotations, tables, figures and code blocks in the same order under the corresponding headings. The translation test compares the rendered structure, the set of inline code terms under each heading, link destinations and the original fenced code blocks. Review the wording in both languages separately.
 
 ### Coding agent Skill
+
+`src/home/DevelopLoom.tsx` pairs the install command with an editable prompt. The prompt stays in the browser until the reader copies it. The tool logos rotate while visible and respect the local pause button, site motion control and reduced motion preference. Keep the SVGs and their sources together in `assets/coding-agents/`.
 
 Edit the English [loom-develop directory](../../skills/loom-develop/SKILL.md) for both GitHub and website installations. Link every reference from the entry. Use relative Markdown links within the Skill and public HTTPS URLs for other documentation. Keep the implementation status aligned with the CLI. Translate the pages under `i18n/zh/skills/loom-develop/` for readers of the website. Only the English entry carries Skill metadata.
 
