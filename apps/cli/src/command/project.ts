@@ -1,4 +1,6 @@
+import type { KernelClient } from "@intloom/kernel/client";
 import type { KernelOperations } from "@intloom/kernel/protocol";
+import { entryLabel } from "../operations/entries.ts";
 import { isPathTarget } from "../selection.ts";
 import {
   buildCommand,
@@ -6,6 +8,7 @@ import {
   type CommandContext,
 } from "@stricli/core";
 import { clientFor } from "./client.ts";
+import { effortText } from "./effort.ts";
 import { installedName, operationLines, requirements } from "./looms.ts";
 import { messages as m } from "./messages.ts";
 import {
@@ -53,6 +56,52 @@ export function projectInit(command: "init" | "project init") {
   });
 }
 
+async function loomStatus(
+  client: KernelClient,
+  name: string,
+  projectDir: string,
+  signal: AbortSignal,
+) {
+  const resolve = (entryId?: string) =>
+    client.call("resolveLoom", { name, projectDir, entryId }, signal);
+  const info = await resolve();
+  const sharedReady =
+    !info.existingPaths?.length &&
+    (!info.store || info.store.status === "ready");
+  const entries = [];
+  for (const entry of info.entries ?? []) {
+    // Kernel plans reasoning effort only for a selected entry.
+    const preview =
+      info.entryId === entry.entryId
+        ? info
+        : entry.requiredPurposes.length
+          ? await resolve(entry.entryId)
+          : undefined;
+    const missingPurposes = preview?.missingPurposes ?? [];
+    const effortPlan = preview?.effortPlan ?? [];
+    entries.push({
+      ...entry,
+      missingPurposes,
+      effortPlan,
+      ready:
+        sharedReady &&
+        !missingPurposes.length &&
+        !effortPlan.some((row) => row.issue),
+    });
+  }
+  const ready = entries.length
+    ? entries.every((item) => item.ready)
+    : sharedReady &&
+      !info.missingPurposes.length &&
+      !info.effortPlan?.some((row) => row.issue);
+  const readiness = ready
+    ? "ready"
+    : entries.some((item) => item.ready)
+      ? "partial"
+      : "unavailable";
+  return { ready, readiness, info: { ...info, entries } };
+}
+
 function inspect(action: "list" | "status") {
   const command = `project ${action}`;
   return buildCommand({
@@ -83,7 +132,10 @@ function inspect(action: "list" | "status") {
             looms.push({
               ...entry,
               range,
-              ...(action === "status" && { ready: false }),
+              ...(action === "status" && {
+                ready: false,
+                readiness: "unavailable",
+              }),
             });
             continue;
           }
@@ -94,23 +146,31 @@ function inspect(action: "list" | "status") {
             continue;
           }
           try {
-            const info = await client.call(
-              "resolveLoom",
-              { name, projectDir },
-              signal,
-            );
-            const ready =
-              !info.missingPurposes.length &&
-              !info.existingPaths?.length &&
-              (!info.store || info.store.status === "ready") &&
-              !info.effortPlan?.some((item) => item.issue);
-            blocked ||= !ready;
-            looms.push({ ...entry, range, ready, info });
+            const status = await loomStatus(client, name, projectDir, signal);
+            blocked ||= !status.ready;
+            looms.push({ ...entry, range, ...status });
             if (!flags.json) {
+              const { info, ready, readiness } = status;
+              const label = ready
+                ? m.available
+                : readiness === "partial"
+                  ? m.partial
+                  : m.unavailable;
               lines.push(
-                `${installed}  ${ready ? m.available : m.unavailable}`,
+                `${installed}  ${label}`,
                 ...(await requirements(info)).map((line) => `  ${line}`),
               );
+              if (info.entries.length > 1) {
+                for (const item of info.entries) {
+                  lines.push(
+                    `  ${entryLabel(item)}  ${item.ready ? m.available : m.unavailable}`,
+                  );
+                  for (const row of item.effortPlan) {
+                    if (row.issue || row.warning)
+                      lines.push(`    ${effortText(row)}`);
+                  }
+                }
+              }
               for (const purpose of info.requiredPurposes) {
                 const binding = info.effectiveModels[purpose];
                 if (!binding) continue;
@@ -128,7 +188,13 @@ function inspect(action: "list" | "status") {
             if (!(error instanceof LoomError)) throw error;
             blocked = true;
             lines.push(`${installed}  ${m.unavailable}  ${error.message}`);
-            looms.push({ ...entry, range, ready: false, error: error.message });
+            looms.push({
+              ...entry,
+              range,
+              ready: false,
+              readiness: "unavailable",
+              error: error.message,
+            });
           }
         }
         if (!looms.length) lines.push(m.none);

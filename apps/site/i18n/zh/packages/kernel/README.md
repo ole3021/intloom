@@ -71,9 +71,11 @@ Kernel 读取 `loomProtocol: "0.8"` 和[产物格式 5](/zh/docs/reference/artif
 | `resolveLoom({ name, version })` | 已安装的指定确切版本 |
 | `resolveLoom({ name, projectDir })` | 已启用的项目专用 Loom，遵循[项目依赖规则](/zh/skills/loom-develop/references/runtime#package-discovery-and-dependencies) |
 | `resolveLoom({ directory })` | 独立的本地构建产物 |
-| `resolveLoom({ directory, inspectOnly: true })` | 也可静态预览项目专用 Loom，此时不加载项目设置或 Store |
+| `resolveLoom({ directory, inspectOnly: true })` | 也可静态预览项目专用 Loom，此时不加载项目设置或 Store，不接受 `reasoningEffort`。启用后传入 `name` 和 `projectDir` 检查推理强度 |
 
 可运行绑定的预览包含设置、模型可用性和工作目录选择。缺少的配置列在 `missingPurposes` 中。多入口构建在选定前返回 `entries`，没有顶层的 `input`、`entryId` 或 `entryKind`。将 `entryId` 传给 `resolveLoom` 或 `acquireLoom`，再与 `loom` 一同传给 `startRun`。只有一个入口时自动选择。提交时漏选或指定未知入口，系统会在创建 Run 前返回可用 ID。
+
+`effortPlan` 只描述选中的入口。检查整包是否就绪时，逐一解析需要模型的入口，查看 `missingPurposes` 和 `effortPlan[].issue`。待确认路径和 Store 问题会影响所有入口。
 
 `src/installations/acquire.ts` 串行处理受管安装和迁移。`acquireLoom({name, version?})` 复用已安装的版本。只提供包名且没有默认版本时，先尝试导入已有的全局安装。否则 npm 使用 `--ignore-scripts` 在暂存目录中安装。指定确切版本不会改变默认值，原来没有默认值时也不会设置。`installLoom` 设置首个默认值，支持 `fromGlobal: true`。Kernel 在登记前核验包和依赖。全局文件保留原位。
 

@@ -1,6 +1,21 @@
 import assert from "node:assert/strict";
-import { globSync, readdirSync, readFileSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { once } from "node:events";
+import {
+  globSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { parseDocument } from "yaml";
 import { checksFor, failedChecks } from "../../.github/scripts/ci-scope.mjs";
 import { publisherPaths } from "../../.github/scripts/npm-candidate.mjs";
@@ -193,6 +208,15 @@ test("CI gates the three npm publishers and website deployment", () => {
         /needs\.select\.outputs\.artifact/,
       );
       assert.equal(download.with.path, "apps/site/dist");
+      const verify = deploy.steps.find((step) =>
+        step.run?.includes("verify-site.sh"),
+      );
+      assert.equal(verify.if, "steps.deploy.outputs.url");
+      assert.equal(verify.env.SITE_VERIFY_TIMEOUT, "300");
+      assert.match(verify.run, /production.*intloom\.ai/);
+      assert.ok(
+        Number(verify.env.SITE_VERIFY_TIMEOUT) < deploy["timeout-minutes"] * 60,
+      );
       assert.match(
         deploy.steps.find((step) => step.id === "deploy").if,
         /steps\.current\.outputs\.current == 'true'/,
@@ -343,6 +367,104 @@ test("the main release plan and rebuilt bytes must match the test merge", () => 
       ),
     /differ from the tested PR/,
   );
+});
+
+test("site verification requires consecutive byte matches across both hosts after propagation", async (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "site-verify-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const dist = join(cwd, "apps/site/dist");
+  const routes = new Map();
+  for (const locale of ["en", "zh"]) {
+    const prefix = locale === "en" ? "" : "zh/";
+    for (const file of [
+      "index.html",
+      "docs/index.html",
+      "looms.html",
+      "docs/guide/quick-start.html",
+    ]) {
+      routes.set(
+        `/${prefix}${file.replace(/(index)?\.html$/, "")}`,
+        prefix + file,
+      );
+    }
+    const index = `static/search_index.${locale}.abc.json`;
+    routes.set(`/${index}`, index);
+  }
+  for (const file of [
+    "static/css/styles.abc.css",
+    "static/js/index.abc.js",
+    "SKILL.md",
+    "skills/loom-develop/references/status.md",
+    "skills/loom-develop.tar.gz",
+    ".well-known/agent-skills/index.json",
+  ])
+    routes.set(`/${file}`, file);
+  for (const file of routes.values()) {
+    mkdirSync(dirname(join(dist, file)), { recursive: true });
+    writeFileSync(join(dist, file), file);
+  }
+
+  let passes = 0;
+  let permanent = false;
+  const server = createServer((req, res) => {
+    const route = req.url.replace(/^\/(primary|public)/, "");
+    const file = routes.get(route);
+    res.setHeader("cf-ray", "example-LHR");
+    if (!file) res.writeHead(404);
+    if (req.url === "/primary/") passes++;
+    if (req.url === "/public/zh/" && (permanent || passes === 2)) {
+      res.end("old page");
+    } else if (passes === 3 && route === "/") {
+      res.writeHead(503).end();
+    } else if (passes === 4 && route === "/static/js/index.abc.js") {
+      res.writeHead(404).end();
+    } else {
+      res.end(file);
+    }
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const script = fileURLToPath(
+    new URL("../../.github/scripts/verify-site.sh", import.meta.url),
+  );
+  // Advance the verifier's clock without delaying the test between real HTTP requests.
+  const verify = () =>
+    promisify(execFile)(
+      "bash",
+      [
+        "-c",
+        'sleep() { SECONDS=$((SECONDS+$1)); }; SITE_VERIFY_TIMEOUT=60; source "$@"',
+        "verify",
+        script,
+        `${origin}/primary/`,
+        `${origin}/public`,
+      ],
+      { cwd, timeout: 15000 },
+    );
+  const { stdout, stderr } = await verify();
+  assert.equal(passes, 6);
+  assert.match(
+    stdout,
+    /16 files on each of 2 targets \(consecutive passes: 2\)/,
+  );
+  assert.match(stderr, /public\/zh\/ .*cf-ray=example-LHR/);
+  assert.match(stderr, /HTTP 503/);
+  assert.match(stderr, /index\.abc\.js .*HTTP 404/);
+  permanent = true;
+  await assert.rejects(verify(), (error) => {
+    assert.equal(error.code, 1);
+    assert.match(error.stderr, /did not match.*within 60s/);
+    return true;
+  });
+  const attempts = passes;
+  rmSync(join(dist, "static/search_index.en.abc.json"));
+  await assert.rejects(verify(), {
+    code: 1,
+    stderr: /Missing or empty site artifact/,
+  });
+  assert.equal(passes, attempts);
 });
 
 test("site deployment accepts a current main merge or an open same-repository PR", () => {

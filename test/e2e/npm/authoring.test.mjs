@@ -283,7 +283,7 @@ test("the framework archives run format 5 standalone and installed project-only 
     readFileSync(join(starter, "package.json"), "utf8"),
   );
   assert.deepEqual(starterMetadata.dependencies, {
-    "@intloom/loom-sdk": version,
+    "@intloom/loom-sdk": "^0.8.0",
   });
   assert.equal(starterMetadata.private, true);
   assert.match(

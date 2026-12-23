@@ -20,7 +20,9 @@ printf 'runId: %s\n' "$run_id" >&2
 intloom wait "$run_id" --timeout 60 --json
 ```
 
-提交响应中，`runId` 和 `requestId` 在顶层。声明了 `entries` 的包还会返回 `entryId`。查询响应中，先读 `result.status`。只在 `ready` 时查看 `result.outcome.status.reason`、`value` 和 `files`。返回值可能是 `false` 或 `0`，请按字段是否存在来判断。
+`run --json` 的受理回执在顶层返回 `runId`、`requestId` 和 `entryId`。用 `entry` 声明单个入口时，回执包含 `entryId: "main"`。使用 `run --wait --json` 时，`runId` 和 `requestId` 仍在顶层。任务结束时从 `result.outcome.entryId` 读取入口 ID；任务等待回答等需要处理的情况则从 `result.entryId` 读取。
+
+查询结果时，先读 `result.status`。只在 `ready` 时查看 `result.outcome.status.reason`、`value` 和 `files`。返回值可能是 `false` 或 `0`，请按字段是否存在来判断。
 
 ## 处理退出码 {#codes}
 
@@ -35,5 +37,7 @@ intloom wait "$run_id" --timeout 60 --json
 ## 让失败也能被程序识别 {#errors}
 
 JSON 模式不会提示补填参数。命令出错时也应读取标准输出中的对象。常见的 `error.code` 有 `USAGE_ERROR`、`INPUT_ERROR` 和 `CLI_ERROR`。检查与构建的诊断通常在 `result.issues`；已结束任务的失败信息在 `result.outcome.error`。
+
+构建失败时，`loom build` 和 `run --source` 都会返回 `sourceDir` 与 `result.issues`。`previousBuild` 为 `true` 表示 `dist/` 中仍保留上次的构建产物。此时 `run --source` 会停止，不会提交 Run。
 
 如果提交时丢失响应，先用 [receipt](/zh/docs/cli/commands/receipt) 查请求编号。脚本应为每次新任务单独保存编号，限制日志中出现的材料和回答。帮助和版本始终输出文字。

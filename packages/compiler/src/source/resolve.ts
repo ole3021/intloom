@@ -9,13 +9,13 @@ export async function resolveSourceRoot(
     const root = await realpath(resolve(sourceDir));
     if ((await stat(root)).isDirectory()) return root;
     return {
-      code: "PROJECT_ERROR",
+      code: "SOURCE_ERROR",
       message: `'${sourceDir}' is not a directory.`,
       suggestion: "Pass the directory containing loom.yaml and package.json.",
     };
   } catch (error) {
     return {
-      code: "PROJECT_ERROR",
+      code: "SOURCE_ERROR",
       message: `Cannot resolve source directory '${sourceDir}' (${(error as NodeJS.ErrnoException).code}).`,
       suggestion: "Check that the directory exists and is accessible.",
     };

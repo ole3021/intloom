@@ -15,6 +15,10 @@ export const common = {
     name +
     " --help for commands.",
   target: "Expected one Run ID, built directory, installed package or project.",
+  projectRequired:
+    "A project-only Loom requires a project selection. Enable the build with intloom project add and select the package by name with --project DIR.",
+  projectEffort:
+    "A static preview cannot check reasoning effort. Enable the build and use intloom loom info NAME --project DIR --entry ID with --effort or --step-effort.",
   stopped: "The Kernel is stopped. Start it in the service panel.",
   discoveryBusy:
     "The Kernel database is busy during service discovery. Try again shortly.",

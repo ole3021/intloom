@@ -243,7 +243,7 @@ interface Messages {
 
 export interface Versions {
   loom: string;
-  declaration: string;
+  loomProtocol: string;
 }
 
 export function formatUsage(
@@ -268,10 +268,15 @@ Choose a Loom, supply what it needs, then read its response or file results.
 Hello Loom needs no AI model setup and does not create or change your files.`;
   const versionTitle =
     language === "zh-Hant" ? "版本資訊" : chinese ? "版本信息" : "Versions";
-  const formatLabel = chinese ? "包格式" : "Package format";
+  const protocolLabel =
+    language === "zh-Hant"
+      ? "Loom 協議"
+      : chinese
+        ? "Loom 协议"
+        : "Loom protocol";
   return `${introduction}
 
 ${versionTitle}
 Hello Loom: ${versions.loom}
-${formatLabel}: ${versions.declaration}`;
+${protocolLabel}: ${versions.loomProtocol}`;
 }

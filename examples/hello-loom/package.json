@@ -1,6 +1,6 @@
 {
   "name": "@intloom/hello-loom",
-  "version": "0.8.0",
+  "version": "0.8.2",
   "description": "A personal welcome with local time and a short introduction to Intloom. Requests nearby weather from wttr.in.",
   "private": false,
   "license": "Apache-2.0",
@@ -21,6 +21,6 @@
     "@intloom/loom-sdk": "0.8.0"
   },
   "devDependencies": {
-    "@intloom/cli": "0.8.0"
+    "@intloom/cli": "0.8.2"
   }
 }

@@ -20,7 +20,9 @@ printf 'runId: %s\n' "$run_id" >&2
 intloom wait "$run_id" --timeout 60 --json
 ```
 
-The submission has `runId` and `requestId` at the top level. A package declaring `entries` also returns `entryId`. For the result query, read `result.status` first. Only when it's `ready` should you inspect `result.outcome.status.reason`, `value`, and `files`. A return value may be `false` or `0`, so test for the presence of the field.
+`run --json` returns `runId`, `requestId` and `entryId` at the top level on acceptance. A Loom declared with `entry` uses `entryId: "main"`. With `run --wait --json`, the two submission IDs stay at the top level. Read `result.outcome.entryId` for a finished Run or `result.entryId` when the Run needs attention, for example to answer a question.
+
+For a result query, read `result.status` first. Only when it's `ready` should you inspect `result.outcome.status.reason`, `value`, and `files`. A return value may be `false` or `0`, so test for the presence of the field.
 
 ## Handle Exit Codes {#codes}
 
@@ -35,5 +37,7 @@ The submission has `runId` and `requestId` at the top level. A package declaring
 ## Recognize Failures in Code {#errors}
 
 JSON mode never prompts for missing arguments. Read the object on standard output even when a command fails. Common `error.code` values include `USAGE_ERROR`, `INPUT_ERROR`, and `CLI_ERROR`. Check and build diagnostics usually appear in `result.issues`. A failed run's details appear in `result.outcome.error`.
+
+When a build fails, `loom build` and `run --source` both report `sourceDir` and `result.issues`. If `previousBuild` is `true`, `dist/` still contains the previous build. `run --source` stops before submitting a Run.
 
 If the submission reply was lost, look up the request ID with [receipt](receipt.md). Save a separate ID for each new task and limit what your logs reveal about inputs and answers. Help and version always print text.

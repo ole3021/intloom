@@ -11,11 +11,11 @@ The source npm package manifest, `package.json`, defines package identity, depen
   "type": "module",
   "private": true,
   "description": "Receive a greeting using the name you supply.",
-  "dependencies": { "@intloom/loom-sdk": "latest" }
+  "dependencies": { "@intloom/loom-sdk": "^0.8.0" }
 }
 ```
 
-`latest` is an npm tag. It can point to a different version on a later installation. If you used [loom init](../cli/dev/init.md), keep the SDK version it generated until you've checked compatibility with a newer release.
+[loom init](../cli/dev/init.md) writes `^0.8.0` for new packages. This npm range accepts stable SDK releases from `0.8.0` up to, but excluding, `0.9.0`. To reuse an existing manifest, declare an exact version or npm version range that includes the SDK used by the CLI. The `latest` tag cannot establish compatibility during initialization.
 
 | Field | Type and constraints |
 | --- | --- |

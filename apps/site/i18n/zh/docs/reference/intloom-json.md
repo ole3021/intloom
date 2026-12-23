@@ -18,7 +18,19 @@ intloom project remove @example/project-loom
 
 `project add NAME` 沿用并复检已有来源，首次添加时锁定选中的版本。`project add NAME@RANGE` 明确选择 npm。请核对已有路径再确认。脚本使用 `--json` 时会得到 `confirmation-required` 和退出码 1，核对后加 `--confirm` 重试。这一步不执行业务代码、不创建业务目录，确认后仍须遵守覆盖规则。
 
-`list` 列出各包的安装情况。`status` 还会检查模型选择、本机凭据、待确认路径和 Store 兼容性。有 Loom 需要处理时返回 1，其他可用的 Loom 仍可运行。就绪状态无法保证远端服务接受密钥或提供指定模型。`remove` 停用软件包并清除路径确认记录，保留业务文件和已安装的软件包。
+`list` 列出各包的安装情况。`remove` 停用软件包并清除路径确认记录，保留业务文件和已安装的软件包。
+
+`project status` 逐项检查操作所需的模型、本机凭据和推理强度。待确认路径和 Store 问题会影响包内的所有操作。就绪状态无法保证远端服务接受密钥或提供指定模型。
+
+`project status --json` 在 `result.looms` 中为每个 Loom 提供 `readiness`：
+
+| `readiness` | `ready` | 含义 |
+| --- | --- | --- |
+| `ready` | `true` | 全部操作就绪 |
+| `partial` | `false` | 部分操作可用。例如，复核操作缺少推理模型时，纯代码操作仍可运行 |
+| `unavailable` | `false` | 没有可用操作，或无法加载软件包 |
+
+所有已启用的 Loom 都就绪时，命令退出码为 `0`。只要有一个为 `partial` 或 `unavailable`，退出码就是 `1`。加载成功后，可从 `info.entries` 查看每项操作的 `entryId`、`ready`、`missingPurposes` 和 `effortPlan`。即使模型齐全，所选推理强度也可能不受支持，计划中会标明 `unsupported_effort`。
 
 ## 文件结构 {#fields}
 

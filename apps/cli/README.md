@@ -84,6 +84,8 @@ For an npm source, `add` uses `npm install -g --ignore-scripts` when the package
 
 From the source directory of a project-only Loom, inspect the build with `intloom loom info ./dist`. Bind it with `intloom project add ./dist --project ../playground` after initializing the Intloom project. The CLI saves a relative `file:` path in `intloom.json`. New Runs use the current build. A missing or damaged build blocks the Run. `project add NAME` rechecks the source; `project add NAME@RANGE` switches to npm. The real project root and package name identify the shared Store across entries and sources.
 
+`project status --json` reports `readiness` for each Loom: `ready`, `partial` or `unavailable`. It exits `0` only when all enabled Looms are ready. A partial or unavailable Loom has `ready: false` and causes exit `1`. Check each operation's `ready`, `missingPurposes` and `effortPlan` in `info.entries`. For example, a search operation can still work when the review operation needs a model. To preview `--effort` or `--step-effort`, use `loom info NAME --project DIR --entry ID` after enabling the build. The static preview of a project-only build rejects these flags.
+
 ## Check and build
 
 `intloom loom init [DIR]` creates a minimal Code entry. Replace the placeholder in `main.ts` before running it; the placeholder builds but reports that the Loom is unimplemented. Add `--usage project` for a project-only Loom.
@@ -99,7 +101,7 @@ intloom loom build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
 
-`loom init [DIR]` defaults to the current directory. Add `--usage project` to create a project-only Loom. New packages are private and use `--name` or the directory name. An existing compatible `package.json` supplies the name and must already declare a suitable SDK dependency. The CLI preserves existing files, including the README. An incompatible package or an existing `loom.yaml`, `loom.json` or `main.ts` stops initialization. No dependencies are installed and Kernel stays idle. With `--json`, success includes `sourceDir` and `result.name`. See [independent package verification](../../skills/loom-develop/references/verification.md#verify-an-independent-installation) to test a packed build.
+New packages are private, use `--name` or the directory name and declare `^0.8.0` for the SDK. An existing compatible `package.json` supplies the name and must declare a version or range that includes the CLI's SDK. The CLI preserves existing files, including the README. An incompatible package or an existing `loom.yaml`, `loom.json` or `main.ts` stops initialization. `loom init` leaves dependency installation to you and keeps Kernel idle. Its JSON receipt includes the package name in `result.name`. See [independent package verification](../../skills/loom-develop/references/verification.md#verify-an-independent-installation) to test a packed build.
 
 ```sh
 intloom loom inspect ./my-loom --entry main --json
@@ -117,7 +119,7 @@ The directory defaults to the current working directory. Relative paths are reso
 
 ## Run a Loom
 
-`run` exits once Kernel accepts the request. **Migrate scripts that captured an entire line of text to `--json`.** This example uses jq to read the ID, then checks the same Run from other processes.
+By default, `run` exits once Kernel accepts the request. Use `--json` in scripts. This example uses jq to read the ID, then checks the same Run from other processes.
 
 ```sh
 receipt=$(intloom run ./my-greeting/dist --prompt Ada --json) || exit $?
@@ -159,7 +161,8 @@ The package form uses Kernel's [discovery and project dependency rules](../../sk
 | Option | Meaning |
 | --- | --- |
 | `--package NAME` | Select an installed package. Use `--package NAME@VERSION` for an exact standalone version |
-| `--project DIR` | Select a project for `--package` |
+| `--source DIR` | Build the Loom source project and submit the new build on success |
+| `--project DIR` | Select an Intloom project for `--package` or the matching `--source` build |
 | `--entry ID` | Select one operation from the Loom. A sole entry is selected automatically |
 | `--global-modules-dir DIR` | For npm packages only. Must match the global directory if the service is running |
 | `--input JSON` | Supply a JSON value, preserving its type |
@@ -170,7 +173,8 @@ The package form uses Kernel's [discovery and project dependency rules](../../sk
 | `--step-effort STEP=LEVEL` | Override one static Agent path, e.g. `documents.review.check=high` for every iteration. Repeat for different paths |
 | `--env NAME` | Pass a named host environment variable to Code. Repeat for multiple variables |
 | `--request-id UUID` | Supply a unique submission ID. The CLI generates one by default |
-| `--json` | Write `{"command":"run","runId":"…","requestId":"…"}` on acceptance. Packages declaring `entries` also return `entryId` |
+| `--json` | On acceptance, write `{"command":"run","runId":"…","requestId":"…","entryId":"main"}` for a Loom declared with `entry`. Named entries return their own IDs |
+| `--wait` | Wait for completion or attention. In JSON, read `result.outcome.entryId` when finished or `result.entryId` when waiting for an answer |
 
 Use `loom list` and `loom info TARGET` for discovery. For multiple entries, inspect one with `loom info TARGET --entry ID --inputs`. In a terminal, `run` can prompt for a choice. Scripts, pipes and `--json` require `--entry ID` when there are several. A missing or unknown selection lists available IDs without creating a Run.
 
@@ -262,7 +266,7 @@ intloom run ./examples/meeting-notes/dist --input-file meeting.json --effort '@a
 
 The first two commands choose low effort except for the final recheck, which requests high if the Workflow reaches it. The third uses author suggestions throughout. For this example, `meeting.json` can contain `{"prompt":"Alex will ship on Friday."}`.
 
-Kernel checks every possible Agent position, including conditional steps. A step choice wins over the Run choice, then the saved model setting, the author's step suggestion, the Agent suggestion and finally the service default. Changing effort keeps the selected model and account. Existing references with no effort automatically use supported suggestions. Older builds without suggestions keep the service default. Rebuild older Workflows to enable per-step selection.
+Kernel checks every possible Agent position in the selected entry, including conditional steps. A step choice wins over the Run choice, then the saved model setting, the developer's step suggestion, the Agent suggestion and finally the service default. Changing effort keeps the selected model and account.
 
 | Choice | Effect |
 | --- | --- |
@@ -305,7 +309,7 @@ If the connection breaks during submission, `run --json` includes the request ID
 
 ## Find a Run and answer a question
 
-`intloom runs` lists Runs newest first. Text defaults to 10 entries and JSON to 100. Use `--limit N` and `--cursor CURSOR` with the same filters. `--active` selects Runs scheduled by this service. Filter with `--loom`, `--entry ID`, `--phase` or `--status`. `--entry main` includes older single-entry records. `history --entry HISTORY_ID` selects a recorded event.
+`intloom runs` lists Runs newest first. Text defaults to 10 entries and JSON to 100. Use `--limit N` and `--cursor CURSOR` with the same filters. `--active` selects Runs scheduled by this service. Filter with `--loom`, `--entry ID`, `--phase` or `--status`. `runs --entry main` selects Runs for the `main` entry. `history --entry HISTORY_ID` selects a recorded event.
 
 `intloom wait RUN_ID [--timeout SECONDS] --json` returns the same Outcome as `result` when ready, plus `result.reason`. Check for `completed`, `failed`, `cancelled` or `not-found`. The waiter also returns on `question`, `paused`, `interrupted` or `timeout`. Use 1–2147483 whole seconds or omit the timeout. A timeout or `Ctrl+C` leaves the Run intact. New outcomes identify the operation and build with `entryId`, `entryKind` and `buildId`. Check `failedStep` when present.
 
@@ -323,11 +327,11 @@ An `accepted` response means the validated answer is saved. If `result.resumeReq
 
 **Agent receipts.** History shows the requested reasoning effort, the level reported by the service and reasoning tokens. For example, a draft can request the service default and receive `medium`. The service can omit either observation. A zero is a reported count. A missing value can also mean that tool rounds supplied incomplete counts or different levels. `state RUN_ID` shows the known reasoning subtotal and how many Agent executions reported it. Reasoning tokens are already included in output tokens.
 
-In the workspace, press `h` for History or `l` for events. Press `/` and filter by model or step. Select an Agent receipt and press Enter for details or `e` for the execution. Press `c` to see token totals and reporting coverage. With `history RUN_ID --json`, read `effort.requested`, `effort.reported` and `usage.reasoningTokens` on each `agent-receipt`. These fields are optional, including on older Runs.
+In the workspace, press `h` for History or `l` for events. Press `/` and filter by model or step. Select an Agent receipt and press Enter for details or `e` for the execution. Press `c` to see token totals and reporting coverage. With `history RUN_ID --json`, check the optional `effort.requested`, `effort.reported` and `usage.reasoningTokens` fields on each `agent-receipt`.
 
 `result RUN_ID` reads the latest outcome. Use one of `--value`, `--files` or `--outputs` to narrow the receipt. A business location is a hint. A file receipt records a write. Check current availability with `result RUN_ID --locate ABSOLUTE_PATH`. The workspace checks a recorded file again with Kernel before sending it to macOS `open` or Linux `xdg-open`. Moving a file does not rewrite the original receipt.
 
-`completed` can include an explanation without a file. For Meeting Notes, read `result.outcome.value.summary` for the decision and `result.outcome.files` for confirmed writes. If `result.outcome.value.data` is present, scripts can also read its `delivered` and `reason` fields. Older builds can omit `data` even when they save a file.
+`completed` can include an explanation without a file. For Meeting Notes, read `result.outcome.value.summary` for the decision and `result.outcome.files` for confirmed writes. If `result.outcome.value.data` is present, scripts can also read its `delivered` and `reason` fields.
 
 ## Manage the local Kernel
 
@@ -345,15 +349,15 @@ On a service that supports pausing, confirmation stops standalone Code and Agent
 
 ## JSON, help and exit codes
 
-For `loom build --json`, check `result.built` and `result.issues`. A failed build returns a receipt such as:
+If `loom build` or `run --source` fails to build, check `result.built` and `result.issues` in the JSON receipt. `previousBuild: true` means the last build is still in `dist/`. No Run is submitted. For example:
 
 ```json
-{"command":"loom build","sourceDir":"/absolute/my-loom","result":{"built":false,"issues":[{"message":"Missing loom.yaml"}]}}
+{"command":"loom build","sourceDir":"/absolute/my-loom","result":{"built":false,"issues":[{"code":"SOURCE_ERROR","file":"loom.yaml","message":"Cannot read loom.yaml (ENOENT).","suggestion":"Check that loom.yaml is a readable file in the source directory."}]}}
 ```
 
 `result` includes the ordered Compiler issues on failure. An issue's relative `file` is resolved against `sourceDir`. An unexpected command failure instead returns `error: { "code": "CLI_ERROR", "message": "..." }` in place of `result`.
 
-Migrate scripts that previously read a final value from `run --json`: take its `runId`, then call `result RUN_ID --json`. The `result` field is `{ "status": "not-ready" }`, `{ "status": "not-found" }` or `{ "status": "ready", "outcome": … }`. A ready `result.outcome` is the complete [Kernel Outcome](../../packages/kernel/README.md#reading-history-and-results). `value` can be absent or explicitly `null`. Check `result.outcome.status.reason` for the technical conclusion.
+Use the `runId` from `run --json` to call `result RUN_ID --json`. The `result` field is `{ "status": "not-ready" }`, `{ "status": "not-found" }` or `{ "status": "ready", "outcome": … }`. A ready `result.outcome` is the complete [Run Outcome](../../packages/kernel/README.md#reading-history-and-results). `value` can be absent or explicitly `null`. Check `result.outcome.status.reason` for the technical conclusion.
 
 Before an Outcome is available, JSON failures use `{ "command": "run", "error": { "code": "CLI_ERROR", "message": "..." } }`. Invalid UTF-8, malformed JSON and invalid `--env` selections use `INPUT_ERROR` and exit 2. Argument errors have code `USAGE_ERROR`. With `--json`, read a single object from stdout even on failure. The CLI does not prompt in JSON mode. Help and version are always text. Successful text goes to stdout, failure text and prompts to stderr.
 

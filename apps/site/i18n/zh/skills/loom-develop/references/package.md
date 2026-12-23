@@ -42,7 +42,7 @@ Compiler 使用固定的严格 TypeScript 规则，忽略 `tsconfig.json`，无�
 - `name` 是完整的 npm 包名，`version` 是这个包自身的语义化版本。
 - `type` 设为 `"module"`。
 - `description` 向用户简要说明这项能力的用途，省去框架实现细节。
-- `dependencies` 列出生成的 JavaScript **或公开类型声明**所需的包，包括其中引用的 SDK 和业务库。
+- `dependencies` 列出生成的 JavaScript **或公开类型声明**所需的包，包括其中引用的 SDK 和业务库。要用 `loom init` 复用现有包，请为 `@intloom/loom-sdk` 声明与 CLI 所用 SDK 匹配的版本或范围，例如 `^0.8.0`。`latest` 标签无法通过这项检查。
 - `devDependencies` 列出作者使用的开发工具。要固定本地 CLI 版本，就在此处声明 `@intloom/cli`。CLI 自带 Compiler 依赖。
 - 集中提供或全局安装的 CLI 可以替代本地的工具依赖。若作者源码或已发布的声明文件需要 SDK 才能解析导入，CLI 无法替代这项 SDK 依赖。
 - 需要分发的依赖应使用可安装的包版本或 URL，避免使用仅在当前工作区有效的路径。

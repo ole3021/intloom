@@ -126,6 +126,24 @@ test("a package preflights the selected entry and only binds the selected entry'
     ids,
   );
   assert.deepEqual(preview.requiredPurposes, ["default", "reasoning"]);
+  for (const reasoningEffort of [
+    { all: { mode: "fixed", value: "high" } },
+    { steps: { noSuchStep: { mode: "fixed", value: "high" } } },
+  ]) {
+    await assert.rejects(
+      call("resolveLoom", {
+        directory,
+        inspectOnly: true,
+        entryId: "query",
+        reasoningEffort,
+      }),
+      { type: "validation", details: { reason: "project-effort-required" } },
+    );
+  }
+  await assert.rejects(call("resolveLoom", { directory }), {
+    type: "load",
+    details: { reason: "project-required" },
+  });
   await assert.rejects(
     kernel.startRun({ loom: preview.loom, entryId: "read", input: {} }),
     /project selection/,

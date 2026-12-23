@@ -64,6 +64,8 @@ intloom loom info ./my-greeting/dist --inputs --json
 
 尚未启用项目专用 Loom 时也能执行 `intloom loom info ./dist`。命令校验构建和依赖，展示入口、输入提示、模型用途、权限、已知路径和构建编号。预览不导入业务代码、不初始化 Store，也不提交 Run。启用后还要在实际项目中检查设置、路径和迁移要求。
 
+静态预览没有项目设置，因此不接受 `--effort` 和 `--step-effort`。启用后，用 `intloom loom info NAME --project DIR --entry ID --effort low` 检查所选模型是否支持该推理强度。
+
 多个入口可加 `--json` 查看 `result.entries`，或用 `intloom loom info ./dist --entry save --inputs` 只看一个入口的输入。每个入口都有自己的字段。完整预览还会列出整包需要的模型用途。
 
 不加 `--project` 时，当前目录下的同名路径优先。可以在输出的第一行核对来源，或加 `--json` 查看 `result.loom.source`。如果预期来源是 `managed` 或 `npm-global`，看到的却是 `local-build`，请换到没有同名路径的目录再查。`loom upgrade` 始终按包名查找。

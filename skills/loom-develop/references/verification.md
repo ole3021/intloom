@@ -35,7 +35,7 @@ For the greeting from the [quickstart](quickstart.md), run:
 intloom run ./dist --prompt Ada --json
 ```
 
-Pass the receipt’s `runId` to `intloom wait RUN_ID --timeout 60 --json`. Expect `Hello, Ada!` in `result.outcome.value`.
+The submission receipt includes `runId`, `requestId` and `entryId` (`main` for this example). Pass `runId` to `intloom wait RUN_ID --timeout 60 --json`. Expect `Hello, Ada!` in `result.outcome.value`.
 
 State reset is an explicit user management action, not part of build or reload. A manual per-Loom data-clearing command is planned, but its deletion scope and syntax are not finalized. Do not invent a command or delete Store, run history, generated output, package files or business working directories on the basis of that plan.
 
@@ -93,6 +93,8 @@ intloom run --package @example/notes --project ../playground --entry read --json
 intloom wait READ_RUN_ID --timeout 60 --json
 intloom runs --loom @example/notes --entry read --json
 ```
+
+Expect `readiness: "ready"` for this Loom in `project status --json`. For `partial` or `unavailable`, check `info.entries` for each operation's `ready`, `missingPurposes` and `effortPlan`. Preview reasoning effort through the enabled package with `loom info NAME --project DIR --entry ID`. A static preview of a project-only build rejects effort flags.
 
 Expect `save` and then `{"note":"Coffee"}` in `result.outcome.value`. The two Runs have different IDs and share the same Loom Store in this project. Repeat the same write and check the value again. Decide explicitly how real operations handle duplicates, conflicts, invalid input and interrupted writes. A missing or unknown entry in a scripted submission fails before a Run is created.
 

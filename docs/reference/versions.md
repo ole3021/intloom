@@ -15,7 +15,7 @@ Intloom 0.8 checks `loomProtocol` against `supportedLoomProtocols: ["0.8"]` befo
 | `@intloom/hello-loom` | No model required |
 | `@intloom/meeting-notes` | Configure `default` and `reasoning` |
 
-## Data and builds for 0.8.0 {#update}
+## Data and builds for 0.8 {#update}
 
 Use a new `--data-dir DIR` for 0.8 and configure the required models there. Kernel rejects incompatible services and databases. It leaves the old database unchanged and does not import Runs, settings or Stores. Keep the original directory and matching CLI to access older Runs.
 

@@ -5,6 +5,12 @@ import { common as english } from "./en/common.ts";
 export const common =
   locale === "zh-CN" ? (await import("./zh-CN/common.ts")).common : english;
 
+export function projectIssue(details: unknown) {
+  if (!details || typeof details !== "object" || !("reason" in details)) return;
+  if (details.reason === "project-required") return common.projectRequired;
+  if (details.reason === "project-effort-required") return common.projectEffort;
+}
+
 export function storeIssue(details: unknown) {
   if (!details || typeof details !== "object" || !("reason" in details)) return;
   switch (details.reason) {
@@ -62,6 +68,8 @@ export function busyMessage(details: unknown) {
 export function describeError(error: unknown, dataDir?: string): string {
   if (!(error instanceof Error)) return String(error);
   if ("details" in error) {
+    const project = projectIssue(error.details);
+    if (project) return project;
     const busy = busyMessage(error.details);
     if (busy) return busy;
     const store = storeIssue(error.details);

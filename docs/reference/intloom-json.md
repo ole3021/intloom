@@ -18,7 +18,19 @@ intloom project remove @example/project-loom
 
 `project add NAME` rechecks the existing source or pins the selected version for a new entry. `project add NAME@RANGE` selects npm explicitly. Check existing paths before confirming. In scripts, `--json` returns `confirmation-required` and exit code 1; repeat with `--confirm` after review. No business code runs or business directories are created at this step. Acknowledgement does not enable overwrites.
 
-`list` shows each installation. `status` also checks model selections, locally available credentials, pending paths and Store compatibility. It returns 1 if a Loom needs attention. Other Looms can still run. A ready status cannot guarantee that a remote service accepts the key or offers a particular model. `remove` disables the package and clears its path acknowledgement. It leaves business files and installed packages in place.
+`list` shows each installation. `remove` disables a package and clears its path acknowledgement. It leaves business files and installed packages in place.
+
+`project status` checks each operation's model selections, local credentials and reasoning effort. Pending path confirmations and Store issues affect every operation in the package. These checks cannot guarantee that a remote service accepts the key or offers the model.
+
+In `project status --json`, each item in `result.looms` reports `readiness`:
+
+| `readiness` | `ready` | Meaning |
+| --- | --- | --- |
+| `ready` | `true` | All operations are ready |
+| `partial` | `false` | Some operations can run. For example, a Code entry can still run when a review operation lacks a reasoning model |
+| `unavailable` | `false` | No operation is ready, or the package could not be loaded |
+
+The command exits `0` when every enabled Loom is ready and `1` if any is `partial` or `unavailable`. For a loaded package, check `info.entries` for each operation's `entryId`, `ready`, `missingPurposes` and `effortPlan`. A plan can report `unsupported_effort` even when all required models are available.
 
 ## File Structure {#fields}
 
