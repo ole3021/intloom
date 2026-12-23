@@ -59,35 +59,6 @@
     font: inherit;
     overflow-wrap: anywhere;
   }
-  .copy {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #aaa;
-    background: transparent;
-    border: 0;
-    border-left: 1px solid #444;
-    padding: 0;
-    font: var(--site-type-label);
-    min-height: var(--site-control-size);
-    min-width: var(--site-control-size);
-    flex-shrink: 0;
-  }
-  .copy[data-manual] {
-    width: var(--site-control-size);
-    font-size: 11px;
-    overflow-wrap: anywhere;
-    white-space: normal;
-  }
-  .copy:focus-visible {
-    outline-offset: -2px;
-  }
-  .copy:hover {
-    color: var(--text);
-  }
-  .copy[data-copied] {
-    color: var(--green);
-  }
   .chapter {
     border-top: 1px solid var(--rule);
   }
@@ -119,7 +90,6 @@
     text-wrap: pretty;
   }
   .split,
-  .develop,
   .faq {
     display: grid;
     grid-template-columns: var(--section-columns);
@@ -129,12 +99,9 @@
   .split {
     margin-bottom: var(--site-spacing-06);
   }
-  .split h2:lang(zh),
-  .develop h2:lang(zh) {
+  .split h2:lang(zh) {
     word-break: keep-all;
     overflow-wrap: anywhere;
-  }
-  .split h2:lang(zh) {
     font-size: min(var(--site-text-section), 8.4vw);
   }
   .principle {
@@ -217,14 +184,11 @@
     flex-wrap: wrap;
     column-gap: var(--site-spacing-02);
   }
-  .develop > div,
   .faq-intro {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: var(--site-spacing-05);
-  }
-  .faq-intro {
     max-width: 23rem;
   }
   .faq-intro p {
@@ -325,7 +289,6 @@
   }
   @media (max-width: 780px) {
     .split,
-    .develop,
     .faq {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--site-spacing-05);

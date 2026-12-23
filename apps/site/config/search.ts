@@ -90,11 +90,13 @@ export function indexSitePages(pages: PageIndexInfo[], catalog: LoomListing[]) {
         ],
         [
           "loom-develop",
-          copy.develop.title,
+          copy.develop.title.join(""),
           [
             copy.develop.label,
             copy.develop.intro,
             skillCommand,
+            copy.develop.hint,
+            copy.develop.prompt.join(" "),
             copy.develop.guide,
           ].join(" "),
         ],

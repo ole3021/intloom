@@ -82,6 +82,37 @@ html:has(.rp-doc-layout__doc) {
 .rp-doc-layout__doc .rspress-doc :is(th, td) code {
   white-space: normal;
 }
+.rp-codeblock .rp-codeblock__content {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: flex-end;
+}
+.rp-codeblock__content__scroll-container {
+  flex-grow: 1;
+}
+.code-actions {
+  display: flex;
+  margin-left: auto;
+  padding: var(--site-spacing-02);
+}
+.code-actions .rp-code-button-group {
+  position: static;
+}
+.code-actions .rp-code-wrap-button {
+  width: var(--site-control-size);
+  height: var(--site-control-size);
+  opacity: 1;
+}
+.code-actions .rp-code-button-group__icon--wrap {
+  color: var(--site-color-muted);
+}
+.code-actions .rp-code-button-group__icon--wrapped {
+  color: var(--site-color-accent);
+}
+.code-actions .rp-code-wrap-button:focus-visible {
+  outline: 2px solid var(--site-color-accent);
+  outline-offset: -3px;
+}
 .rp-doc-layout__doc .docs-diagram {
   margin: 1.5rem 0;
 }

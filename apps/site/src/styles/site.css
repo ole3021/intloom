@@ -60,6 +60,55 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+button.copy {
+  --tint: 5.5%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--site-control-size);
+  height: var(--site-control-size);
+  padding: 0;
+  border-radius: 0;
+  color: var(--site-color-accent);
+  border: 1px solid
+    color-mix(in srgb, currentColor 60%, var(--site-color-background));
+  background: color-mix(
+    in srgb,
+    currentColor var(--tint),
+    var(--site-color-background)
+  );
+}
+button.copy:focus-visible {
+  outline: 2px solid var(--site-color-accent);
+  outline-offset: -3px;
+}
+button.copy:enabled:is(:hover, :focus-visible),
+button.copy[data-state="copied"] {
+  --tint: 12%;
+  border-color: currentColor;
+}
+button.copy[data-state="failed"] {
+  color: var(--site-color-text);
+}
+button.copy:enabled:active {
+  --tint: 20%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button.copy:not([data-paused="true"] *) {
+    transition:
+      background-color 150ms,
+      border-color 150ms,
+      transform 150ms;
+    @media (hover: hover) and (pointer: fine) {
+      &:enabled:hover {
+        transform: translateY(-1px);
+      }
+      &:enabled:active {
+        transform: translateY(1px);
+      }
+    }
+  }
+}
 .site-header,
 .frame,
 .site-footer {

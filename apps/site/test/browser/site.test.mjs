@@ -1341,20 +1341,180 @@ test("the terminal can pause, continue and replay a meeting", async (t) => {
   assert.ok((await active.innerText()).includes(preview.output));
 });
 
-test("preview copy uses the selected command and manual fallback selects only the command", async (t) => {
-  const page = await visit(t, "/", 320);
-  await page.evaluate(() => {
+async function mockClipboard(page, mode = "write") {
+  await page.evaluate((mode) => {
+    window.copyMode = mode;
     Object.defineProperty(navigator, "clipboard", {
       value: {
-        writeText(text) {
+        async writeText(text) {
+          if (window.copyMode !== "write") throw new Error("denied");
           window.copied = text;
         },
       },
     });
-  });
-  await page.locator(".hero .copy").click();
+    document.execCommand = (command) => {
+      if (command !== "copy" || window.copyMode !== "selection") return false;
+      const clipboardData = new DataTransfer();
+      const event = new ClipboardEvent("copy", {
+        cancelable: true,
+        clipboardData,
+      });
+      document.dispatchEvent(event);
+      window.copied = clipboardData.getData("text/plain");
+      return event.defaultPrevented;
+    };
+  }, mode);
+}
+
+async function assertCopyIcon(button, icon, { text = "", width = 44 } = {}) {
+  await button.locator(`svg.tabler-icon-${icon}[aria-hidden=true]`).waitFor();
+  assert.equal(await button.innerText(), text);
+  assert.ok(await button.getAttribute("aria-label"));
+  assert.deepEqual(
+    await button.evaluate((el) =>
+      [el, el.querySelector("svg")].map((item) => {
+        const { width, height } = item.getBoundingClientRect();
+        return [width, height];
+      }),
+    ),
+    [
+      [width, 44],
+      [17, 17],
+    ],
+  );
+}
+
+test("the coding agent prompt copies edits independently of the install command", async (t) => {
+  for (const [lang, path, width] of [
+    ["en", "/", 320],
+    ["zh", "/zh/", 820],
+  ]) {
+    const page = await visit(t, `${path}#loom-develop`, width);
+    const panel = page.locator("#loom-develop");
+    const copy = homeCopy[lang].develop;
+    const field = panel.getByRole("textbox", { name: copy.promptLabel });
+    const button = panel.getByRole("button", { name: copy.copy, exact: true });
+    const status = panel.locator("[role=textbox] + div [role=status]");
+    const promptButton = {
+      text: copy.copy,
+      width: (await button.boundingBox()).width,
+    };
+    assert.ok(promptButton.width > 44);
+    await assertCopyIcon(button, "copy", promptButton);
+    const command = panel.locator(".command code");
+    assert.ok(
+      await command.evaluate(
+        (el) =>
+          el.clientHeight <=
+          Math.ceil(parseFloat(getComputedStyle(el).lineHeight)),
+      ),
+    );
+    assert.equal(
+      await panel.getByRole("button", { name: copy.pause }).count(),
+      0,
+    );
+    assert.equal(await field.innerText(), copy.prompt.join(" "));
+    assert.equal(await field.locator("strong").innerText(), "loom-develop");
+    assert.ok(
+      await field.evaluate(
+        (el) =>
+          getComputedStyle(el.querySelector("strong")).color ===
+          getComputedStyle(el).color,
+      ),
+    );
+    await mockClipboard(page);
+    if (width < 640) await button.tap();
+    else await button.press("Enter");
+    assert.equal(
+      await page.evaluate(() => window.copied),
+      copy.prompt.join(" "),
+    );
+    await assertCopyIcon(button, "check", promptButton);
+    assert.equal(
+      await status.textContent(),
+      lang === "zh" ? "已复制" : "Copied",
+    );
+    await field.fill("");
+    assert.ok(await button.isDisabled());
+    await assertCopyIcon(button, "copy", promptButton);
+    assert.equal(await status.textContent(), "");
+    const edited = `${copy.prompt.join(" ").replace(/…+$/, "")}\n${"输入".repeat(35)}`;
+    await field.fill(edited);
+    await panel.locator(".command .copy").click();
+    assert.equal(await page.evaluate(() => window.copied), skillCommand);
+    await field.press("Tab");
+    assert.ok(await button.evaluate((el) => el.matches(":focus-visible")));
+    await page.keyboard.press("Enter");
+    assert.equal(await page.evaluate(() => window.copied), edited);
+    await page.evaluate(() => {
+      window.copyMode = "selection";
+    });
+    await field.fill(copy.prompt.join(" "));
+    await button.click();
+    await assertCopyIcon(button, "check", promptButton);
+    assert.equal(
+      await page.evaluate(() => window.copied),
+      copy.prompt.join(" "),
+    );
+    assert.ok(await page.evaluate(() => getSelection().isCollapsed));
+    await page.evaluate(() => {
+      window.copyMode = "blocked";
+    });
+    await field.fill(edited);
+    await button.click();
+    await assertCopyIcon(button, "x", promptButton);
+    assert.equal(
+      await status.textContent(),
+      lang === "zh" ? "复制失败" : "Copy failed",
+    );
+    assert.equal(await page.evaluate(() => getSelection().toString()), edited);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+  }
+});
+
+test("coding agent logos rotate in place and respect local and site motion controls", async (t) => {
+  const page = await visit(t, "/zh/#loom-develop", 1024, "clock");
+  const panel = page.locator("#loom-develop");
+  const { pause, play } = homeCopy.zh.develop;
+  const logos = panel.getByRole("list");
+  const current = logos.locator("li:not([hidden])");
+  const prompt = panel.getByRole("textbox");
+  const tools = await logos.locator("li").allTextContents();
+  assert.equal(tools.length, 6);
+  await logos.scrollIntoViewIfNeeded();
+  await panel.locator('ul[data-rotating="true"]').waitFor();
+  const before = await prompt.boundingBox();
+  await panel.getByRole("button", { name: pause }).click();
+  await page.clock.fastForward(5000);
+  assert.equal(await current.textContent(), tools[0]);
+  await panel.getByRole("button", { name: play }).click();
+  for (const name of [...tools.slice(1), tools[0]]) {
+    await page.clock.fastForward(4000);
+    await current.filter({ hasText: name }).waitFor({ timeout: 3000 });
+    await current.locator("img").evaluate((img) => img.decode());
+    assert.deepEqual(await prompt.boundingBox(), before);
+  }
+  await page.locator(".hero .motion-toggle").click();
+  await panel.getByRole("button", { name: pause }).waitFor({ state: "hidden" });
+  await logos.scrollIntoViewIfNeeded();
+  await page.clock.fastForward(5000);
+  assert.equal(await current.textContent(), tools[0]);
+});
+
+test("command copy shows only icons and selects just the command on failure", async (t) => {
+  const page = await visit(t, "/", 320);
+  await mockClipboard(page);
+  const hero = page.getByRole("button", { name: `Copy: ${helloCommand}` });
+  const skill = page.locator("#loom-develop .command .copy");
+  await assertCopyIcon(hero, "copy");
+  await hero.tap();
+  await assertCopyIcon(hero, "check");
   assert.equal(await page.evaluate(() => window.copied), helloCommand);
-  await page.locator("#loom-develop .copy").click();
+  await skill.click();
+  await assertCopyIcon(skill, "check");
   assert.equal(await page.evaluate(() => window.copied), skillCommand);
   const install = page.locator("#cli li:first-child");
   for (const [name, command] of [
@@ -1365,15 +1525,16 @@ test("preview copy uses the selected command and manual fallback selects only th
   ]) {
     await install.getByRole("button", { name, exact: true }).click();
     assert.equal(await install.locator("code").innerText(), command);
+    await assertCopyIcon(install.locator(".copy"), "copy");
     await install.locator(".copy").click();
+    await assertCopyIcon(install.locator(".copy"), "check");
     assert.equal(await page.evaluate(() => window.copied), command);
   }
   await page.evaluate(() => {
-    navigator.clipboard.writeText = () => Promise.reject(new Error("denied"));
-    document.execCommand = () => false;
+    window.copyMode = "blocked";
   });
-  await page.locator(".hero .copy").click();
-  await page.locator(".hero [data-manual]").waitFor();
+  await hero.click();
+  await assertCopyIcon(hero, "x");
   assert.equal(
     await page.evaluate(() => getSelection().toString()),
     helloCommand,
@@ -1382,6 +1543,47 @@ test("preview copy uses the selected command and manual fallback selects only th
     await page.evaluate(() => document.documentElement.scrollWidth),
     320,
   );
+});
+
+test("documentation uses the same copy icons and preserves code wrapping and exclusions", async (t) => {
+  for (const [path, label, width] of [
+    ["/docs/guide/quick-start", "Copy code", 1280],
+    ["/zh/docs/guide/quick-start", "复制代码", 320],
+  ]) {
+    const page = await visit(t, path, width);
+    await mockClipboard(page, width < 640 ? "selection" : "write");
+    const block = page.locator(".rp-codeblock__content").nth(1);
+    const button = block.getByRole("button", { name: label, exact: true });
+    const code = block.locator("pre code");
+    const expected = await code.textContent();
+    assert.ok(expected.includes("\n"));
+    await assertCopyIcon(button, "copy");
+    await block.locator(".rp-code-wrap-button").click();
+    assert.ok(
+      await block.evaluate((el) =>
+        el.classList.contains("rp-codeblock__content--wrap-code"),
+      ),
+    );
+    await code.evaluate((el) => {
+      el.insertAdjacentHTML(
+        "afterbegin",
+        '<span class="linenumber">1</span><span class="rp-copy-ignore">$ </span>',
+      );
+    });
+    if (width < 640) await button.tap();
+    else await button.press("Enter");
+    await assertCopyIcon(button, "check");
+    assert.equal(await page.evaluate(() => window.copied), expected);
+    await page.evaluate(() => {
+      window.copyMode = "blocked";
+    });
+    await button.click();
+    await assertCopyIcon(button, "x");
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+  }
 });
 
 for (const width of [390, 1024, 1440]) {
