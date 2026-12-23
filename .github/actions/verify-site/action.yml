@@ -1,5 +1,9 @@
 name: Verify website
 description: Test one build and retain the verified static files for deployment.
+outputs:
+  artifact:
+    description: ID of the tested website build
+    value: ${{ steps.upload.outputs.artifact-id }}
 runs:
   using: composite
   steps:
@@ -24,7 +28,8 @@ runs:
         if-no-files-found: ignore
         retention-days: 5
         overwrite: true
-    - uses: actions/upload-artifact@v7
+    - id: upload
+      uses: actions/upload-artifact@v7
       if: github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository
       with:
         name: site-dist

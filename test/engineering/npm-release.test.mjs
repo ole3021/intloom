@@ -14,13 +14,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import timers from "node:timers/promises";
-import { waitForReleases } from "../../.github/scripts/wait-for-releases.mjs";
+import { waitForReleases } from "../../.github/scripts/github-releases.mjs";
 import { inspectPackage, packageSources } from "../../scripts/npm-packages.mjs";
 import {
   latestVersions,
   needsRelease,
 } from "../../scripts/prepare-release-candidate.mjs";
-import { checkBatch } from "../../.github/scripts/release-batch.mjs";
+import { checkBatch } from "../../.github/scripts/release.mjs";
 import { selectPackages } from "../../.github/scripts/npm-candidate.mjs";
 import {
   checkDependencies,
@@ -157,12 +157,15 @@ test("each package uses its highest stable release and a batch checks exact depe
     packages: [cli, launcher],
   };
   const check = () => checkBatch(candidate, "current", releases);
-  assert.deepEqual(check(), ["@intloom/cli@0.8.1", "intloom@0.8.2"]);
+  assert.deepEqual(check(), [
+    { name: "@intloom/cli", version: "0.8.1" },
+    { name: "intloom", version: "0.8.2" },
+  ]);
   assert.throws(() => checkBatch(candidate, "other", releases));
   cli.publish = false;
   assert.throws(check, /Missing dependency @intloom\/cli@0.8.1/);
   launcher.dependencies[cli.name] = "0.8.0";
-  assert.deepEqual(check(), ["intloom@0.8.2"]);
+  assert.deepEqual(check(), [{ name: "intloom", version: "0.8.2" }]);
   launcher.publish = false;
   assert.throws(check, /No npm packages/);
   launcher.publish = true;
@@ -173,8 +176,7 @@ test("each package uses its highest stable release and a batch checks exact depe
 });
 
 test("empty plans and unrelated changes never schedule an npm release", () => {
-  for (const group of ["libraries", "cli", "looms"])
-    assert.deepEqual(selectPackages([...sources.values()], group), []);
+  assert.deepEqual(selectPackages([...sources.values()]), []);
   for (const pkg of sources.values()) {
     const file = `${pkg.directory}/package.json`;
     const scripts = { ...pkg.source.scripts, test: "node --test" };
@@ -225,15 +227,9 @@ test("each publishable package owns its release version; tests and private examp
       ...p,
       publish: p.name === name,
     }));
-    for (const group of ["libraries", "cli", "looms"]) {
-      const selected = selectPackages(packages, group);
-      assert.equal(selected.length, group === pkg.group ? 1 : 0);
-      if (group !== pkg.group)
-        assert.throws(
-          () => selectPackages(packages, group, name),
-          /not scheduled/,
-        );
-    }
+    assert.deepEqual(selectPackages(packages), [
+      { name, version: pkg.version },
+    ]);
   }
 });
 
@@ -416,114 +412,47 @@ test("release waits advance only on required releases, including transitive depe
   assert.equal(elapsed, 60 * minute);
 });
 
-test("disabled publishing blocks production only while required releases are missing", async (t) => {
+test("the launcher waits for the verified CLI release before checking the registry", async (t) => {
   const sha = "a".repeat(40);
-  const packages = [
-    { name: "@intloom/cli", version: "1.0.0", group: "cli" },
-    { name: "intloom", version: "1.0.0", group: "cli" },
-  ];
-  const published = new Map([["@intloom/cli@1.0.0", sha]]);
-  let summary = "";
-  const site = {
-    enabled: false,
-    runId: "42",
-    runs: () => assert.fail("No publisher lookup needed"),
-    summary: (text) => {
-      summary += text;
-    },
+  const cli = {
+    name: "@intloom/cli",
+    version: "1.0.0",
+    publish: true,
+    integrity: "verified",
   };
-  t.mock.method(timers, "setTimeout", () => assert.fail("Unexpected wait"));
-  await waitForReleases(
-    [],
-    sha,
-    () => assert.fail("No release lookup needed"),
-    site,
-  );
-  const wait = () => waitForReleases(packages, sha, () => published, site);
-  await assert.rejects(
-    wait(),
-    /NPM_PUBLISH_ENABLED.*Missing releases: intloom@1\.0\.0/,
-  );
-  assert.match(
-    summary,
-    /Verified: @intloom\/cli@1\.0\.0\n- Pending: intloom@1\.0\.0/,
-  );
-  summary = "";
-  published.set("intloom@1.0.0", sha);
-  await wait();
-  assert.match(
-    summary,
-    /Verified: @intloom\/cli@1\.0\.0, intloom@1\.0\.0\n- Pending: none/,
-  );
-  published.set("intloom@1.0.0", "b".repeat(40));
-  await assert.rejects(wait(), /Unexpected release commit/);
-});
-
-test("website waits follow the matching publisher and package recovery for this batch", async (t) => {
-  const sha = "a".repeat(40);
-  const launcher = { name: "intloom", version: "1.0.0", group: "cli" };
-  const failure = {
-    path: ".github/workflows/cli-release.yml",
-    head_sha: sha,
-    event: "workflow_run",
-    display_title: "Publish CLI · batch 42",
-    run_started_at: "2026-01-01T01:00:00Z",
-    status: "completed",
-    conclusion: "failure",
-    html_url: "https://github.com/owner/repo/actions/runs/123",
-  };
-  const retry = {
-    ...failure,
-    event: "workflow_dispatch",
-    display_title: "Publish intloom · batch 42",
-    run_started_at: "2026-01-01T01:10:00Z",
-    status: "in_progress",
-    conclusion: null,
+  const launcher = {
+    name: "intloom",
+    dependencies: { [cli.name]: cli.version },
   };
   const published = new Map();
-  const runs = [];
-  let summary = "";
-  const site = {
-    enabled: true,
-    runId: "42",
-    runs: () => runs,
-    summary: (text) => {
-      summary += text;
-    },
-  };
-  const wait = () => waitForReleases([launcher], sha, () => published, site);
   const delay = t.mock.method(timers, "setTimeout", async () => {
-    published.set("intloom@1.0.0", sha);
+    published.set("@intloom/cli@1.0.0", sha);
   });
-  runs.push(
-    { ...failure, head_sha: "b".repeat(40) },
-    { ...failure, display_title: "Publish CLI · batch 142" },
-    { ...failure, path: ".github/workflows/loom-release.yml" },
-    {
-      ...failure,
-      event: "workflow_dispatch",
-      display_title: "Publish @intloom/cli · batch 42",
+  await checkDependencies(
+    launcher,
+    [cli],
+    sha,
+    () => published,
+    () => {
+      assert.equal(published.size, 1);
+      return { ...cli, dist: { integrity: cli.integrity } };
     },
-    { ...failure, conclusion: "success" },
   );
-  await wait();
-  assert.equal(
-    delay.mock.callCount(),
-    1,
-    "A successful workflow cannot replace the GitHub Release",
-  );
-  published.clear();
-  runs.length = 0;
-  runs.push(failure);
-  await assert.rejects(wait(), /cli-release\.yml ended with failure/);
-  assert.match(summary, /Deployment blocked: .*actions\/runs\/123/);
   assert.equal(delay.mock.callCount(), 1);
-  runs.push(retry);
-  await wait();
-  assert.equal(delay.mock.callCount(), 2);
+
   published.clear();
-  Object.assign(retry, { status: "completed", conclusion: "cancelled" });
-  await assert.rejects(wait(), /ended with cancelled/);
+  launcher.dependencies[cli.name] = "0.9.0";
+  await checkDependencies(
+    launcher,
+    [cli],
+    sha,
+    () => published,
+    (name, version) => {
+      assert.equal(published.get("@intloom/cli@1.0.0"), sha);
+      assert.equal(version, "0.9.0");
+      return { name, version };
+    },
+  );
   assert.equal(delay.mock.callCount(), 2);
 });
 
@@ -562,7 +491,7 @@ test("npm provenance identifies the release workflow, verified commit and archiv
   const workflow = {
     repository: "https://github.com/ole3021/intloom",
     ref: "refs/heads/main",
-    path: ".github/workflows/loom-release.yml",
+    path: ".github/workflows/release.yml",
   };
   const buildDefinition = {
     externalParameters: { workflow },
@@ -579,7 +508,9 @@ test("npm provenance identifies the release workflow, verified commit and archiv
       bundle: { dsseEnvelope: { payload } },
     },
   ];
-  checkProvenance(pkg, sha, entries);
+  for (const group of ["looms", "cli", "libraries"]) {
+    checkProvenance({ ...pkg, group }, sha, entries);
+  }
   assert.throws(
     () => checkProvenance(pkg, "wrong", entries),
     /commit mismatch/,
@@ -588,8 +519,15 @@ test("npm provenance identifies the release workflow, verified commit and archiv
     () => checkProvenance({ ...pkg, integrity: "sha512-other" }, sha, entries),
     /digest mismatch/,
   );
-  assert.throws(
-    () => checkProvenance({ ...pkg, group: "libraries" }, sha, entries),
-    /release\.yml/,
-  );
+  for (const filename of [
+    "publish-package.yml",
+    "loom-release.yml",
+    "cli-release.yml",
+  ]) {
+    workflow.path = `.github/workflows/${filename}`;
+    entries[0].bundle.dsseEnvelope.payload = Buffer.from(
+      JSON.stringify(statement),
+    ).toString("base64");
+    assert.throws(() => checkProvenance(pkg, sha, entries), /release\.yml/);
+  }
 });

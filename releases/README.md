@@ -1,12 +1,8 @@
 # Publishing npm packages
 
-Feature PRs can merge without a version bump. Each public package has its own stable `major.minor.patch` version. Prepare the versions and release notes together when the batch is ready. Only a manual **Release · Batch** run on `main` can start a new npm release.
+After merging the versions and release notes, run [**Release · Verify and Publish**](https://github.com/ole3021/intloom/actions/workflows/release.yml) on `main`. One run verifies the merge, publishes the planned npm packages, creates their GitHub Releases, deploys the website and reports the result.
 
-| GitHub Actions workflow | npm trusted publisher filename | Packages |
-| --- | --- | --- |
-| Publish · Libraries | `release.yml` | `@intloom/loom-sdk`, `@intloom/compiler`, `@intloom/kernel` |
-| Publish · Looms | `loom-release.yml` | Public Looms in `examples/` |
-| Publish · CLI | `cli-release.yml` | `@intloom/cli` and the `intloom` launcher |
+Feature PRs can merge without a version bump. Each public package has its own stable `major.minor.patch` version. Prepare the versions and release notes together when the batch is ready.
 
 ## Prepare a batch
 
@@ -34,28 +30,36 @@ Local preparation runs `bun run verify:product` with fresh Turbo tasks, includin
 
 ## CI and first-time setup
 
-`CI · Verify` runs [fast checks](../docs/maintainers/development.md#pull-requests-and-releases) on PRs and pushes to `main`. The product job checks types, builds and inspects the archives and exercises core behavior on Linux. It has no publishing permissions. A merge can trigger [website deployment](../apps/site/README.md#deployment) when all public versions are available.
+`CI · Quick Checks` runs [fast checks](../docs/maintainers/development.md#pull-requests-and-releases) on PRs and pushes to `main`. The product job checks types, builds and inspects the archives and exercises core behavior on Linux. It has no publishing permissions. A merge can trigger [website deployment](../apps/site/README.md#deployment) when all public versions are available.
 
-`CI · Full` runs [complete regression tests](../docs/maintainers/development.md#full-regression) on a schedule or by manual dispatch. It prepares Linux archives with `--pack-only` and tests those same files on every selected platform. On macOS, `--defer-consumers` runs the workspace tests and packs the results for comparison. Full verification has read-only repository permissions and never triggers deployment or publishing.
+`CI · Full Regression` runs [complete regression tests](../docs/maintainers/development.md#full-regression) on a schedule, by manual dispatch or as part of a release. It prepares Linux archives with `--pack-only` and tests those same files on every selected platform. On macOS, `--defer-consumers` runs the workspace tests and packs the results for comparison. Standalone regression runs have read-only repository permissions and never trigger deployment or publishing.
 
 1. Require a PR, an up-to-date branch and **Merge checks** on `main`. Restrict the `npm` environment to `main`.
 2. For a new package, have a maintainer publish an initial placeholder under a tag such as `bootstrap`, leaving `latest` for the first release.
-3. Configure each package's [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for `ole3021/intloom`, the calling filename in the table and environment `npm`. These workflows require direct `npm publish` permission (`--allow-publish` in the npm CLI). Each new configuration must complete its first successful publish within two days or it expires.
-4. Keep the repository variable `NPM_PUBLISH_ENABLED` unset until publishing has been authorized and every package is ready. Setting it to `true` enables manual batches and recovery.
+3. Configure every public package's [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for GitHub Actions, repository `ole3021/intloom`, workflow filename `release.yml`, environment `npm` and direct `npm publish` permission. This applies to the three libraries, CLI, launcher and public Loom packages. npm checks the calling workflow even though `publish-package.yml` contains the upload job. Each new configuration must complete its first successful publish within two days or it expires.
+4. Keep the repository variable `NPM_PUBLISH_ENABLED` unset until publishing has been authorized and every package in the release is ready. Set it to `true` to enable publishing.
+
+For example, to inspect and add the trusted publisher for the CLI:
+
+```sh
+npm trust list @intloom/cli
+npm trust github @intloom/cli --repo ole3021/intloom --file release.yml --env npm --allow-publish
+```
 
 ## Publish a batch
 
-1. Merge the version and release notes PR. Confirm that `CI · Verify` succeeded on the resulting `main` push. Check the strict plan at that revision.
-2. In Actions, use a successful **CI · Full** run for the current `main` commit. A scheduled Linux run qualifies. For platform-sensitive releases, manually run `both` and require macOS in the next step. A macOS-only run or a run testing an earlier revision cannot authorize a release.
-3. Start **Release · Batch** on `main`, enter that full run's numeric ID as `run_id` and select `require_macos` if needed. **This starts publication** once the checks pass. The workflow verifies the revision and coverage, rebuilds the candidate, compares its checksums with the tested files, and checks tag baselines and exact dependencies against published GitHub Releases. A missing bump or release note, a stale result, an empty plan or a mismatch stops the batch.
-4. Keep `main` at the verified revision until the publishers start. Use the **Release · Batch** run ID to follow the publishing and deployment summaries. If the head or release baselines change before publication, inspect the new plan and verify the new candidate.
+1. Merge the version and release notes PR.
+2. In Actions, open **Release · Verify and Publish**. Choose `main`, leave **Platforms** at **Linux + macOS** or select **Linux** for Linux-only verification, then click **Run workflow**. **This authorizes publication** once checks and any required environment approvals pass.
+3. Keep `main` at that commit until deployment completes. Follow the jobs and **Release summary** in the same run.
 
-The three publishers select packages from the successful batch's `npm-candidate` artifact. Each calls `Shared · Publish npm package` once per selected package. Each package waits for its selected dependencies to finish. The OIDC upload job ends when npm accepts the archive. A separate read-only job waits for the exact version, `latest` and provenance to become visible and then installs the published package. These checks share a ten-minute retry budget for propagation delays and transient registry failures. Conflicting content, provenance or access errors fail immediately. Finally, a write-enabled job creates `<full package name>@<version>` as the Git tag and GitHub Release title and attaches the archive and manifest.
+The workflow pins the selected merge, checks versions and release notes, and waits up to 20 minutes for the matching push's quick checks. It runs a fresh regression, rebuilds the candidate, compares its checksums with the tested files and checks tag baselines and exact dependencies against published GitHub Releases. An empty plan, failed check, changed baseline or mismatch stops publication. The workflow checks `main` again before each new upload and before deployment.
 
-When both CLI packages are scheduled, the launcher starts after the CLI's GitHub Release is complete. Each dependency check tracks the planned direct and transitive dependencies of that package. Website deployment tracks the entire plan. Each wait stops after 20 minutes without another required release or 60 minutes total. Drafts do not count. A required release pointing at a different commit fails the check immediately.
+Each selected package runs **Shared · Publish npm Package** with the same verified `npm-candidate` artifact. Its dependency check waits for the planned direct and transitive dependencies to have completed GitHub Releases at the same commit. When both CLI packages are scheduled, the launcher waits for the CLI release and checks its own pinned CLI version on npm. The wait stops after 20 minutes without another required release or 60 minutes total. Drafts do not count. A required release pointing at a different commit fails the check immediately.
+
+The OIDC upload job ends when npm accepts the archive. A separate read-only job waits for the exact version, `latest` and provenance to become visible and then installs the published package. These checks share a ten-minute retry budget for propagation delays and transient registry failures. Conflicting content, provenance or access errors fail immediately. Finally, a write-enabled job creates `<full package name>@<version>` as the Git tag and GitHub Release title and attaches the archive and manifest. After all packages succeed, the workflow deploys the website build tested by this run and verifies the live site.
 
 ## Recover a failed release
 
-Use the original publishing run's **Re-run failed jobs** first. For one package, dispatch its publishing workflow on `main` with the successful **Release · Batch** `run_id` and the package name without a version. Restore failed dependencies first. Both the full regression and batch retain their artifacts for 30 days.
+Use **Re-run failed jobs** in the original release run. For a failure in the automatic quick checks, rerun the failed jobs on the matching `main` push first. For a website failure, retry the failed deployment in the release run. The tested archives, candidate and website build are retained for 30 days.
 
-An existing npm version with matching integrity can resume verification or GitHub Release creation. Conflicting content, mismatched tags and expired artifacts stop the release. Uploading new bytes requires the workflow SHA to match the verified commit so npm provenance identifies the correct source. If `main` advanced before the publishing workflow started, review the pending changes and prepare a fresh version through a PR. Never move `latest` backwards.
+An existing npm version with matching integrity can resume verification or GitHub Release creation. Conflicting content, mismatched tags and expired artifacts stop the release. If `main` advances, check which packages have already shipped and review the remaining plan at the new head. Prepare any needed version changes through a PR and start a fresh release. For a website-only retry at a new head, [refresh the website checks](../apps/site/README.md#deployment). Never move `latest` backwards.

@@ -1,7 +1,6 @@
 name: Download verified npm candidate
 description: Use the same immutable artifact in each job of the release.
 inputs:
-  run-id: {required: true, description: Release batch run ID}
   artifact: {required: true, description: npm candidate artifact ID}
 runs:
   using: composite
@@ -13,8 +12,6 @@ runs:
         artifact-ids: ${{ inputs.artifact }}
         merge-multiple: true
         path: ${{ runner.temp }}/candidate
-        run-id: ${{ inputs.run-id }}
-        github-token: ${{ github.token }}
     - shell: bash
       working-directory: ${{ runner.temp }}/candidate
       run: sha256sum -c SHA256SUMS

@@ -1,19 +1,25 @@
 name: Deploy · Website
-run-name: Deploy website · run ${{ github.event.workflow_run.id || inputs.run_id }}
+run-name: Deploy website · quick checks ${{ github.event.workflow_run.id || inputs.run_id }}
 on:
+  workflow_call:
+    inputs:
+      artifact: {required: true, type: string}
+      packages: {required: true, type: string}
+    outputs:
+      url: {value: "${{ jobs.deploy.outputs.url }}"}
   workflow_run:
-    workflows: [CI · Verify, Release · Batch]
+    workflows: [CI · Quick Checks]
     types: [completed]
   workflow_dispatch:
     inputs:
-      run_id: {required: true, type: string, description: Successful main CI · Verify or Release · Batch run ID}
+      run_id: {required: true, type: string, description: Successful CI · Quick Checks run ID on main}
 permissions: {contents: read, actions: read, pull-requests: read}
 env:
-  RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+  RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id || github.run_id }}
 jobs:
   select:
     name: Choose deployment target
-    timeout-minutes: 65
+    timeout-minutes: 5
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
@@ -37,21 +43,15 @@ jobs:
         run: node .github/scripts/site-target.mjs >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
-      - uses: ./.github/actions/download-npm-candidate
-        if: steps.target.outputs.npm
-        with: {run-id: "${{ env.RUN_ID }}", artifact: "${{ steps.target.outputs.npm }}"}
-      - name: Wait for the approved batch's npm releases
-        if: steps.target.outputs.npm
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NPM_PUBLISH_ENABLED: ${{ vars.NPM_PUBLISH_ENABLED == 'true' }}
-          SHA: ${{ steps.target.outputs.sha }}
-        run: node .github/scripts/wait-for-releases.mjs "$RUNNER_TEMP/candidate" "$SHA"
+          RELEASE_ARTIFACT: ${{ inputs.artifact }}
+          RELEASE_PACKAGES: ${{ inputs.packages }}
   deploy:
     name: Deploy site
     timeout-minutes: 15
     needs: select
     if: needs.select.outputs.channel != ''
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
     runs-on: ubuntu-24.04
     permissions: {contents: read, actions: read, statuses: write, pull-requests: read}
     concurrency:
@@ -82,6 +82,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ needs.select.outputs.pr }}
           SHA: ${{ needs.select.outputs.sha }}
+          RELEASE_ARTIFACT: ${{ inputs.artifact }}
         run: node .github/scripts/site-target.mjs current >> "$GITHUB_OUTPUT"
       - id: deploy
         if: steps.current.outputs.current == 'true'

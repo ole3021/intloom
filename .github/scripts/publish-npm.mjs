@@ -2,8 +2,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
-import { publisherPaths, readCandidate } from "./npm-candidate.mjs";
-import { waitForReleases } from "./wait-for-releases.mjs";
+import {
+  readCandidate,
+  releaseWorkflow,
+  requireReleaseWorkflow,
+} from "./npm-candidate.mjs";
+import { waitForReleases } from "./github-releases.mjs";
 import {
   lookupRegistry,
   readRegistryJson,
@@ -58,8 +62,12 @@ export async function checkDependencies(pkg, packages, sha, releases, lookup) {
   const planned = new Map();
   function collect(target) {
     for (const [name, version] of Object.entries(target.dependencies ?? {})) {
+      const launcherCli = target.name === "intloom" && name === "@intloom/cli";
       const dependency = packages.find(
-        (p) => p.publish && p.name === name && p.version === version,
+        (p) =>
+          p.publish &&
+          p.name === name &&
+          (p.version === version || launcherCli),
       );
       if (!dependency || planned.has(name)) continue;
       planned.set(name, dependency);
@@ -92,7 +100,7 @@ export function checkProvenance(pkg, sha, attestations) {
   const workflow = definition.externalParameters.workflow;
   assert.equal(workflow.repository, "https://github.com/ole3021/intloom");
   assert.equal(workflow.ref, "refs/heads/main");
-  assert.equal(workflow.path, publisherPaths[pkg.group]);
+  assert.equal(workflow.path, releaseWorkflow);
   assert.ok(
     definition.resolvedDependencies.some((d) => d.digest.gitCommit === sha),
     "Provenance commit mismatch",
@@ -177,20 +185,20 @@ export async function verifyPublished(pkg, sha, install = verifyInstall) {
 }
 
 if (import.meta.main) {
-  const [action, folder, name, group, sha] = process.argv.slice(2);
+  const [action, folder, name, version] = process.argv.slice(2);
   const directory = resolve(folder);
-  assert.equal(process.env.GITHUB_REPOSITORY, "ole3021/intloom");
-  assert.equal(process.env.GITHUB_REF, "refs/heads/main");
+  requireReleaseWorkflow(process.env);
+  const sha = process.env.GITHUB_SHA;
   assert.equal(
     execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
     sha,
   );
   const packages = readCandidate(directory, sha);
   const pkg = packages.find(
-    (p) => p.name === name && p.group === group && p.publish,
+    (p) => p.name === name && p.version === version && p.publish,
   );
-  assert.ok(pkg, `Unplanned package: ${name}`);
-  const { file, version } = pkg;
+  assert.ok(pkg, `Unplanned package: ${name}@${version}`);
+  const { file } = pkg;
   const lookup = (...args) => lookupRegistry(registry, ...args);
   switch (action) {
     case "dependencies": {
@@ -218,9 +226,9 @@ if (import.meta.main) {
     case "publish":
       await publishPackage(pkg, lookup, () => {
         assert.equal(
-          process.env.GITHUB_SHA,
+          process.env.MAIN_SHA,
           sha,
-          "Publish from the exact verified main revision",
+          "main advanced before npm upload",
         );
         execFileSync(
           "npm",
