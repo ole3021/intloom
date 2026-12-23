@@ -1,6 +1,9 @@
 // biome-ignore-all lint/suspicious/noUndeclaredEnvVars: GitHub Actions supplies the workflow and repository identity.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { appendFileSync } from "node:fs";
+import { packageSources } from "../../scripts/npm-packages.mjs";
+import { publishedReleases } from "./wait-for-releases.mjs";
 
 export function isCurrent({ sha, pr }, repo, api) {
   if (!pr) return api("git/ref/heads/main").object.sha === sha;
@@ -13,18 +16,24 @@ export function isCurrent({ sha, pr }, repo, api) {
   );
 }
 
-export function siteTarget({ runId, repo, manual }, api) {
+export function siteTarget(
+  { runId, repo, manual },
+  api,
+  releases = publishedReleases,
+) {
   assert.match(runId, /^[1-9]\d*$/);
   const path = `actions/runs/${runId}`;
   const run = api(path);
-  assert.equal(run.path, ".github/workflows/verify.yml");
+  const batch = run.path === ".github/workflows/release-batch.yml";
+  if (batch) assert.equal(run.event, "workflow_dispatch");
+  else assert.equal(run.path, ".github/workflows/verify.yml");
   assert.equal(run.head_repository.full_name, repo);
   assert.equal(run.conclusion, "success");
   const sha = run.head_sha;
   assert.match(sha, /^[a-f0-9]{40}$/);
   const preview = run.event === "pull_request" && !manual;
   if (!preview) {
-    assert.equal(run.event, "push");
+    assert.ok(["push", "workflow_dispatch"].includes(run.event));
     assert.equal(run.head_branch, "main");
   }
 
@@ -60,11 +69,25 @@ export function siteTarget({ runId, repo, manual }, api) {
       pull.base.repo.full_name === repo,
   );
   assert.ok(merged, "Production requires a merged PR on main");
+  const npm = artifact("npm-candidate");
+  if (batch) {
+    assert.ok(npm, "Missing batch candidate");
+  } else {
+    const published = releases();
+    const missing = [...packageSources().values()]
+      .map(({ name, version }) => `${name}@${version}`)
+      .filter((tag) => !published.has(tag));
+    if (missing.length) {
+      const deferred = `Website held for release: ${missing.join(", ")}`;
+      assert.ok(!manual, deferred);
+      return { deferred };
+    }
+  }
   return {
     channel: "production",
     sha,
     artifact: site,
-    npm: artifact("npm-candidate"),
+    npm: batch ? npm : undefined,
   };
 }
 
@@ -84,6 +107,10 @@ if (import.meta.main) {
       },
       api,
     );
+    if (target?.deferred) {
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${target.deferred}\n`);
+      process.exit(0);
+    }
     for (const [key, value] of Object.entries(target ?? {})) {
       if (value !== undefined) console.log(`${key}=${value}`);
     }

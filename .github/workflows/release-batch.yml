@@ -1,0 +1,87 @@
+name: Release · Batch
+run-name: Release main · full regression ${{ inputs.run_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful CI · Full run ID for the current main commit
+        type: string
+        required: true
+      require_macos:
+        description: Require both Linux and macOS in this run
+        type: boolean
+        default: false
+permissions: {contents: read, actions: read}
+concurrency:
+  group: release-batch
+  cancel-in-progress: false
+jobs:
+  prepare:
+    name: Check regression evidence and rebuild the release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      FULL_RUN_ID: ${{ inputs.run_id }}
+      INTLOOM_ARCHIVES_DIR: .release/npm-candidate
+      TURBO_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Require enabled publishing on main
+        env:
+          ENABLED: ${{ vars.NPM_PUBLISH_ENABLED }}
+        run: |
+          [[ "$GITHUB_REF" == refs/heads/main && "$ENABLED" == true ]] || {
+            echo "::error::Batch release requires main and NPM_PUBLISH_ENABLED=true"
+            exit 1
+          }
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version-file: .node-version, package-manager-cache: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version-file: package.json}
+      - run: bun install --frozen-lockfile
+      - id: verified
+        name: Check fast CI, platform coverage and full regression
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUIRE_MAC: ${{ inputs.require_macos }}
+        run: node .github/scripts/release-batch.mjs find >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ steps.verified.outputs.archives }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/verified
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Rebuild with strict version and release note checks
+        run: bun run release:prepare --pack-only
+      - name: Require the tested plan and identical package bytes
+        working-directory: .release/npm-candidate
+        run: |
+          cmp SHA256SUMS "$RUNNER_TEMP/verified/SHA256SUMS"
+          sha256sum -c SHA256SUMS
+      - name: Check each baseline against completed GitHub Releases
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: node .github/scripts/release-batch.mjs "$INTLOOM_ARCHIVES_DIR/candidate.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ steps.verified.outputs.site }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/site
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site-dist
+          path: ${{ runner.temp }}/site
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-candidate
+          path: .release/npm-candidate
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true

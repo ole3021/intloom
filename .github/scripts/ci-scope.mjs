@@ -2,14 +2,6 @@
 import { execFileSync } from "node:child_process";
 import { publisherPaths } from "./npm-candidate.mjs";
 
-const product = [
-  "verify",
-  "verify-macos",
-  "library-consumers",
-  "npm-consumers",
-  "rehearse",
-];
-
 const automationOnly = new Set([
   ".gitignore",
   "AGENTS.md",
@@ -19,9 +11,13 @@ const automationOnly = new Set([
   "examples/README.md",
   "releases/README.md",
   ".github/actions/select-npm-packages/action.yml",
+  ".github/actions/test-libraries/action.yml",
   ...Object.values(publisherPaths),
+  ".github/workflows/full.yml",
   ".github/workflows/publish-package.yml",
+  ".github/workflows/release-batch.yml",
   ".github/scripts/npm-registry.mjs",
+  ".github/scripts/release-batch.mjs",
   ".github/scripts/publish-github-release.mjs",
   ".github/scripts/publish-npm.mjs",
   ".github/scripts/verify-npm-install.mjs",
@@ -35,6 +31,7 @@ const automationOnly = new Set([
 
 const deployment = new Set([
   ".github/actions/download-npm-candidate/action.yml",
+  ".github/actions/verify-site/action.yml",
   ".github/scripts/site-target.mjs",
   ".github/scripts/verify-site.sh",
   ".github/scripts/wait-for-releases.mjs",
@@ -73,28 +70,19 @@ export function checksFor(files) {
       }
     }
   }
-  // Full workspace verification already runs the engineering tests.
-  const jobs = workspace ? [...product] : automation ? ["automation"] : [];
+  const jobs = workspace ? ["verify"] : automation ? ["automation"] : [];
   if (site) jobs.push("site");
   return jobs;
 }
 
-export function failedChecks(jobs, main) {
+export function failedChecks(jobs) {
   if (jobs.scope?.result !== "success") return ["scope"];
-  let required = JSON.parse(jobs.scope.outputs.jobs);
-  if (main && required.includes("verify")) {
-    if (jobs["main-candidate"]?.outputs?.verified === "true")
-      required = required.filter((job) => !product.includes(job));
-    required.push("main-candidate");
-  }
+  const required = JSON.parse(jobs.scope.outputs.jobs);
   return required.filter((job) => jobs[job]?.result !== "success");
 }
 
 if (import.meta.main && process.argv[2] === "--check") {
-  const failed = failedChecks(
-    JSON.parse(process.env.RESULTS),
-    process.env.MAIN === "true",
-  );
+  const failed = failedChecks(JSON.parse(process.env.RESULTS));
   if (failed.length)
     throw new Error(`Required checks did not pass: ${failed.join(", ")}`);
 } else if (import.meta.main) {

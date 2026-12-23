@@ -1,13 +1,13 @@
 name: Publish · CLI
-run-name: Publish ${{ inputs.package || 'CLI' }} · CI ${{ github.event.workflow_run.id || inputs.run_id }}
+run-name: Publish ${{ inputs.package || 'CLI' }} · batch ${{ github.event.workflow_run.id || inputs.run_id }}
 on:
   workflow_run:
-    workflows: [CI · Verify]
+    workflows: [Release · Batch]
     types: [completed]
     branches: [main]
   workflow_dispatch:
     inputs:
-      run_id: {required: true, type: string, description: Successful main CI run ID}
+      run_id: {required: true, type: string, description: Successful Release · Batch run ID}
       package: {required: true, type: string, description: CLI package name to resume}
 permissions: {contents: read, actions: read, pull-requests: read}
 jobs:
@@ -17,7 +17,7 @@ jobs:
     if: >-
       vars.NPM_PUBLISH_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository))
+      github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-24.04
     outputs:
       cli: ${{ steps.versions.outputs.cli }}

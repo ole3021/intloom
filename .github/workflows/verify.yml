@@ -5,6 +5,7 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -12,7 +13,6 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 env:
   TURBO_TELEMETRY_DISABLED: "1"
-  BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
 jobs:
   scope:
     name: Detect changes
@@ -26,8 +26,15 @@ jobs:
       - uses: actions/setup-node@v7
         with: {node-version-file: .node-version, package-manager-cache: false}
       - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          jobs=$(node .github/scripts/ci-scope.mjs "$BASE")
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$GITHUB_REF" == refs/heads/main ]] || exit 1
+            jobs='["verify","site"]'
+          else
+            jobs=$(node .github/scripts/ci-scope.mjs "$BASE")
+          fi
           echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
           jq -r '"Selected checks: " + (if length == 0 then "none" else join(", ") end)' <<< "$jobs" >> "$GITHUB_STEP_SUMMARY"
   automation:
@@ -45,19 +52,12 @@ jobs:
         with: {bun-version-file: package.json}
       - run: bun install --frozen-lockfile
       - run: bun run verify:automation
-  main-candidate:
-    name: Verify the main release candidate
-    timeout-minutes: 20
+  verify:
+    name: Check types, archives and core behavior
+    timeout-minutes: 10
     needs: scope
-    if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      contains(fromJSON(needs.scope.outputs.jobs), 'verify')
+    if: contains(fromJSON(needs.scope.outputs.jobs), 'verify')
     runs-on: ubuntu-24.04
-    permissions: {contents: read, actions: read, pull-requests: read}
-    env:
-      INTLOOM_ARCHIVES_DIR: .release/npm-candidate
-    outputs:
-      verified: ${{ steps.result.outputs.verified }}
     steps:
       - uses: actions/checkout@v7
         with: {fetch-depth: 0, persist-credentials: false}
@@ -66,172 +66,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with: {bun-version-file: package.json}
       - run: bun install --frozen-lockfile
-      - id: find
-        name: Find the merged PR's successful CI candidate
-        continue-on-error: true
-        env: {GH_TOKEN: "${{ github.token }}"}
-        run: node .github/scripts/pr-npm-candidate.mjs find >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v8
-        id: download
-        if: steps.find.outputs.artifact != ''
-        continue-on-error: true
-        with:
-          artifact-ids: ${{ steps.find.outputs.artifact }}
-          run-id: ${{ steps.find.outputs.run }}
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/pr-candidate
-      - name: Check the tested source tree and npm release plan
-        id: plan
-        if: steps.download.outcome == 'success'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_HEAD: ${{ steps.find.outputs.head }}
-        run: node .github/scripts/pr-npm-candidate.mjs plan "$RUNNER_TEMP/pr-candidate/candidate.json" >> "$GITHUB_OUTPUT"
-      - name: Rebuild npm archives from the main commit
-        id: pack
-        if: steps.plan.outputs.publish == 'true'
-        continue-on-error: true
-        run: bun run release:prepare --base "$BASE" --pack-only
-      - name: Compare main and PR tarballs
-        id: compare
-        if: steps.pack.outcome == 'success'
-        continue-on-error: true
-        run: node .github/scripts/pr-npm-candidate.mjs compare "$RUNNER_TEMP/pr-candidate/candidate.json" "$INTLOOM_ARCHIVES_DIR/candidate.json"
-      - name: Rehearse installs from the rebuilt main archives
-        if: steps.compare.outcome == 'success'
-        run: node test/e2e/npm/rehearse-release.mjs "$INTLOOM_ARCHIVES_DIR" "$GITHUB_SHA"
-      - uses: actions/upload-artifact@v7
-        if: steps.compare.outcome == 'success'
-        with:
-          name: npm-candidate
-          path: .release/npm-candidate
-          retention-days: 30
-          if-no-files-found: error
-      - id: result
-        if: steps.plan.outputs.publish == 'false' || steps.compare.outcome == 'success'
-        env:
-          PR_RUN: ${{ steps.find.outputs.run }}
-          RELEASE_PLANNED: ${{ steps.plan.outputs.publish }}
-        run: |
-          echo "verified=true" >> "$GITHUB_OUTPUT"
-          echo "Verified against PR CI $PR_RUN · npm release planned: $RELEASE_PLANNED" >> "$GITHUB_STEP_SUMMARY"
-  verify:
-    name: Verify product · ubuntu-24.04
-    timeout-minutes: 20
-    needs: [scope, main-candidate]
-    if: &verify-product >-
-      !cancelled() && needs.scope.result == 'success' &&
-      contains(fromJSON(needs.scope.outputs.jobs), 'verify') &&
-      (needs.main-candidate.result == 'skipped' ||
-      (needs.main-candidate.result == 'success' && needs.main-candidate.outputs.verified != 'true'))
-    runs-on: ubuntu-24.04
-    env: &product-env
-      TURBO_FORCE: "true"
-      INTLOOM_ARCHIVES_DIR: .release/npm-candidate
-    steps: &product-steps
-      - uses: actions/checkout@v7
-        with: {fetch-depth: 0, persist-credentials: false}
-      - uses: ./.github/actions/setup-workspace
-      - name: Verify and prepare npm candidate
-        run: bun run release:prepare --base "$BASE" --defer-consumers
-      - name: Show release plan
-        run: jq -r '.packages[] | "\(.name)@\(.version) · \(if .publish then "publish" else "test only" end)"' "$INTLOOM_ARCHIVES_DIR/candidate.json" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
-        if: runner.os == 'Linux'
-        with:
-          name: npm-candidate
-          path: .release/npm-candidate
-          retention-days: 30
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        if: runner.os == 'macOS'
-        with:
-          name: macos-checksums
-          path: .release/npm-candidate/SHA256SUMS
-          retention-days: 30
-          if-no-files-found: error
-  verify-macos:
-    name: Verify product · macos-26
-    timeout-minutes: 20
-    needs: [scope, main-candidate]
-    if: *verify-product
-    runs-on: &macos macos-26
-    env: *product-env
-    steps: *product-steps
-  rehearse:
-    name: Rehearse npm installs
-    timeout-minutes: 20
-    needs: [verify, verify-macos]
-    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.verify-macos.result == 'success' }}
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-        with: {persist-credentials: false}
-      - uses: actions/setup-node@v7
-        with: {node-version-file: .node-version, package-manager-cache: false}
-      - uses: actions/download-artifact@v8
-        with: {name: npm-candidate, path: "${{ runner.temp }}/candidate"}
-      - uses: actions/download-artifact@v8
-        with: {name: macos-checksums, path: "${{ runner.temp }}/macos"}
-      - name: Compare Linux and macOS archives and manifests
-        run: |
-          cd "$RUNNER_TEMP/candidate"
-          cmp SHA256SUMS "$RUNNER_TEMP/macos/SHA256SUMS"
-          sha256sum -c SHA256SUMS
-      - run: node test/e2e/npm/rehearse-release.mjs "$RUNNER_TEMP/candidate" "$GITHUB_SHA"
-  npm-consumers:
-    name: Install CLI and Looms · ${{ matrix.os }} · Node ${{ matrix.node }}
-    timeout-minutes: 20
-    needs: verify
-    if: ${{ !cancelled() && needs.verify.result == 'success' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, *macos]
-        node: ["26.4.0", "26.13.0"]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-        with: {persist-credentials: false}
-      - uses: actions/setup-node@v7
-        with: {node-version: "${{ matrix.node }}", package-manager-cache: false}
-      - uses: actions/download-artifact@v8
-        with: {name: npm-candidate, path: "${{ runner.temp }}/candidate"}
-      - run: npm run test:e2e
-        env:
-          INTLOOM_ARCHIVES_DIR: ${{ runner.temp }}/candidate
-          INTLOOM_REQUIRE_ARCHIVES: "1"
-  library-consumers:
-    name: Install libraries · ${{ matrix.os }}
-    timeout-minutes: 15
-    needs: verify
-    if: ${{ !cancelled() && needs.verify.result == 'success' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, *macos]
-    runs-on: ${{ matrix.os }}
-    env:
-      INTLOOM_ARCHIVES_DIR: ${{ github.workspace }}/.release/npm-candidate
-      INTLOOM_REQUIRE_ARCHIVES: "1"
-    steps:
-      - uses: actions/checkout@v7
-        with: {persist-credentials: false}
-      - uses: actions/download-artifact@v8
-        with: {name: npm-candidate, path: .release/npm-candidate}
-      - uses: actions/setup-node@v7
-        with: {node-version: "22.22.0", package-manager-cache: false}
-      - name: Node 22.22.0
-        run: node test/e2e/npm/library-consumers.mjs
-      - uses: actions/setup-node@v7
-        with: {node-version: "24.0.0", package-manager-cache: false}
-      - name: Node 24.0.0
-        run: node test/e2e/npm/library-consumers.mjs
-      - uses: actions/setup-node@v7
-        with: {node-version: "26.0.0", package-manager-cache: false}
-      - name: Node 26.0.0
-        run: node test/e2e/npm/library-consumers.mjs
+      - run: bun run verify:quick
   site:
     name: Verify website and browser
     timeout-minutes: 12
@@ -241,38 +76,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: {persist-credentials: false}
-      - uses: actions/setup-node@v7
-        with: {node-version-file: .node-version, package-manager-cache: false}
-      - uses: oven-sh/setup-bun@v2
-        with: {bun-version-file: package.json}
-      - run: bun install --frozen-lockfile
-      - run: bun run --cwd apps/site playwright-core install --only-shell chromium
-      - name: Verify static output and browser behavior on one build
-        env:
-          INTLOOM_BROWSER_DIAGNOSTICS: ${{ runner.temp }}/browser-diagnostics
-        run: bun run verify:site
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: browser-diagnostics
-          path: ${{ runner.temp }}/browser-diagnostics
-          if-no-files-found: ignore
-          retention-days: 5
-          overwrite: true
-      - uses: actions/upload-artifact@v7
-        if: github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository
-        with:
-          name: site-dist
-          path: apps/site/dist
-          include-hidden-files: true
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 30
+      - uses: ./.github/actions/verify-site
   checks:
     timeout-minutes: 5
     name: Merge checks
     if: always()
-    needs: [scope, automation, main-candidate, verify, verify-macos, library-consumers, npm-consumers, rehearse, site]
+    needs: [scope, automation, verify, site]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -281,6 +90,5 @@ jobs:
         with: {node-version-file: .node-version, package-manager-cache: false}
       - name: Require every selected check
         env:
-          MAIN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           RESULTS: ${{ toJSON(needs) }}
         run: node .github/scripts/ci-scope.mjs --check

@@ -1,6 +1,6 @@
 {
   "name": "@intloom/cli",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Build Looms and manage Intloom Runs in a terminal or from scripts.",
   "type": "module",
   "license": "Apache-2.0",

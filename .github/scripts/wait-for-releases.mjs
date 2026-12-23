@@ -17,7 +17,7 @@ function githubRows(path, query) {
     .map((row) => JSON.parse(row));
 }
 
-function publishedReleases() {
+export function publishedReleases() {
   return new Map(
     githubRows(
       "releases?per_page=100",
@@ -35,7 +35,7 @@ function publisherFailure(pending, sha, site) {
     .filter(
       (run) =>
         run.head_sha === sha &&
-        run.display_title.endsWith(` · CI ${site.runId}`),
+        run.display_title.endsWith(` · batch ${site.runId}`),
     )
     .sort((a, b) => b.run_started_at.localeCompare(a.run_started_at));
   for (const { group, name } of pending.values()) {
@@ -44,7 +44,7 @@ function publisherFailure(pending, sha, site) {
         item.path === publisherPaths[group] &&
         (item.event === "workflow_run" ||
           (item.event === "workflow_dispatch" &&
-            item.display_title === `Publish ${name} · CI ${site.runId}`)),
+            item.display_title === `Publish ${name} · batch ${site.runId}`)),
     );
     if (
       run?.status === "completed" &&
@@ -100,7 +100,7 @@ export async function waitForReleases(
     }
   } finally {
     site?.summary(
-      `### npm releases for CI ${site.runId}\n\n` +
+      `### npm releases for batch ${site.runId}\n\n` +
         `- Verified: ${verified.join(", ") || "none"}\n` +
         `- Pending: ${[...pending.keys()].join(", ") || "none"}\n`,
     );

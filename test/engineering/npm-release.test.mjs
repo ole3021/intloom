@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  copyFileSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,7 +16,11 @@ import { test } from "node:test";
 import timers from "node:timers/promises";
 import { waitForReleases } from "../../.github/scripts/wait-for-releases.mjs";
 import { inspectPackage, packageSources } from "../../scripts/npm-packages.mjs";
-import { needsRelease } from "../../scripts/prepare-release-candidate.mjs";
+import {
+  latestVersions,
+  needsRelease,
+} from "../../scripts/prepare-release-candidate.mjs";
+import { checkBatch } from "../../.github/scripts/release-batch.mjs";
 import { selectPackages } from "../../.github/scripts/npm-candidate.mjs";
 import {
   checkDependencies,
@@ -23,6 +29,148 @@ import {
 } from "../../.github/scripts/publish-npm.mjs";
 
 const sources = packageSources();
+
+test("the planner finds earlier deliveries even when another package has since shipped", (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "intloom-release-plan-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const options = {
+    cwd,
+    encoding: "utf8",
+    stdio: "pipe",
+    env: { PATH: process.env.PATH, HOME: cwd, GIT_CONFIG_NOSYSTEM: "1" },
+  };
+  const git = (...args) => execFileSync("git", args, options);
+  const plan = (...args) =>
+    execFileSync(
+      process.execPath,
+      ["scripts/prepare-release-candidate.mjs", "--plan-only", ...args],
+      options,
+    );
+  const manifest = (name, version) => {
+    const directory = join(cwd, "packages", name);
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(
+      join(directory, "package.json"),
+      JSON.stringify({
+        name: `@intloom/${name}`,
+        version,
+        publishConfig: { access: "public" },
+      }),
+    );
+  };
+  git("init", "-q", "-b", "main");
+  git("config", "user.name", "Fixture");
+  git("config", "user.email", "fixture@example.invalid");
+  manifest("kernel", "1.0.0");
+  manifest("compiler", "1.0.0");
+  git("add", "packages");
+  git("commit", "-qm", "Initial releases");
+  git("tag", "@intloom/kernel@1.0.0");
+  git("tag", "@intloom/compiler@1.0.0");
+  writeFileSync(join(cwd, "packages/kernel/README.md"), "New behavior");
+  git("add", "packages");
+  git("commit", "-qm", "Change Kernel without a version bump");
+  manifest("compiler", "1.0.1");
+  git("commit", "-qam", "Release Compiler");
+  git("tag", "@intloom/compiler@1.0.1");
+
+  mkdirSync(join(cwd, "scripts"));
+  for (const file of [
+    "prepare-release-candidate.mjs",
+    "npm-packages.mjs",
+    "npm-archives.mjs",
+  ]) {
+    const source = new URL(`../../scripts/${file}`, import.meta.url);
+    copyFileSync(source, join(cwd, "scripts", file));
+  }
+  symlinkSync(
+    new URL("../../node_modules", import.meta.url),
+    join(cwd, "node_modules"),
+  );
+  const pending = plan("--allow-pending");
+  assert.match(pending, /Pending: packages\/kernel\/README.md/);
+  assert.match(pending, /Planned npm releases: none/);
+  assert.match(plan("--base", "HEAD"), /Planned npm releases: none/);
+  assert.throws(() => plan(), /Increase its version/);
+  manifest("kernel", "1.0.1");
+  assert.throws(() => plan(), /Add release notes/);
+  const notes = join(cwd, "releases/npm/@intloom/kernel");
+  mkdirSync(notes, { recursive: true });
+  writeFileSync(join(notes, "1.0.1.md"), "New behavior");
+  assert.equal(plan().trim(), "Planned npm releases: @intloom/kernel@1.0.1");
+});
+
+test("unversioned deliveries can accumulate during development; the batch requires a version", () => {
+  const cli = sources.get("@intloom/cli");
+  const files = ["apps/cli/src/bin.ts", "docs/README.md"];
+  const pending = [];
+  assert.equal(needsRelease(cli, cli.source, files, pending), false);
+  assert.equal(pending.length, 1);
+  assert.match(pending[0], /apps\/cli\/src\/bin.ts changes @intloom\/cli/);
+  assert.throws(
+    () => needsRelease(cli, cli.source, files),
+    /Increase its version/,
+  );
+  assert.throws(
+    () => needsRelease(cli, { ...cli.source, version: "999.0.0" }, files, []),
+    /must increase/,
+  );
+  assert.equal(
+    needsRelease(cli, { ...cli.source, version: "0.0.1" }, files),
+    true,
+  );
+});
+
+test("each package uses its highest stable release and a batch checks exact dependencies", () => {
+  const releases = new Map([
+    ["intloom@0.7.10", "launcher-base"],
+    ["intloom@0.7.9", "older"],
+    ["@intloom/cli@0.8.0", "cli-base"],
+    ["@intloom/cli@0.9.0-rc.1", "preview"],
+    ["app-v0.4.0", "unrelated"],
+  ]);
+  assert.deepEqual(
+    [...latestVersions(releases.keys())],
+    [
+      ["intloom", "0.7.10"],
+      ["@intloom/cli", "0.8.0"],
+    ],
+  );
+  const cli = {
+    name: "@intloom/cli",
+    version: "0.8.1",
+    publish: true,
+    dependencies: {},
+  };
+  const launcher = {
+    name: "intloom",
+    version: "0.8.2",
+    publish: true,
+    dependencies: { "@intloom/cli": "0.8.1" },
+  };
+  const candidate = {
+    commit: "current",
+    base: {
+      intloom: { tag: "intloom@0.7.10", commit: "launcher-base" },
+      "@intloom/cli": { tag: "@intloom/cli@0.8.0", commit: "cli-base" },
+    },
+    packages: [cli, launcher],
+  };
+  const check = () => checkBatch(candidate, "current", releases);
+  assert.deepEqual(check(), ["@intloom/cli@0.8.1", "intloom@0.8.2"]);
+  assert.throws(() => checkBatch(candidate, "other", releases));
+  cli.publish = false;
+  assert.throws(check, /Missing dependency @intloom\/cli@0.8.1/);
+  launcher.dependencies[cli.name] = "0.8.0";
+  assert.deepEqual(check(), ["intloom@0.8.2"]);
+  launcher.publish = false;
+  assert.throws(check, /No npm packages/);
+  launcher.publish = true;
+  releases.set("intloom@0.7.10", "unexpected");
+  assert.throws(check, /baseline changed/);
+  releases.set("intloom@0.8.1", "newer");
+  assert.throws(check, /baseline changed/);
+});
 
 test("empty plans and unrelated changes never schedule an npm release", () => {
   for (const group of ["libraries", "cli", "looms"])
@@ -311,14 +459,14 @@ test("disabled publishing blocks production only while required releases are mis
   await assert.rejects(wait(), /Unexpected release commit/);
 });
 
-test("website waits follow the matching publisher and package recovery for this CI run", async (t) => {
+test("website waits follow the matching publisher and package recovery for this batch", async (t) => {
   const sha = "a".repeat(40);
   const launcher = { name: "intloom", version: "1.0.0", group: "cli" };
   const failure = {
     path: ".github/workflows/cli-release.yml",
     head_sha: sha,
     event: "workflow_run",
-    display_title: "Publish CLI · CI 42",
+    display_title: "Publish CLI · batch 42",
     run_started_at: "2026-01-01T01:00:00Z",
     status: "completed",
     conclusion: "failure",
@@ -327,7 +475,7 @@ test("website waits follow the matching publisher and package recovery for this 
   const retry = {
     ...failure,
     event: "workflow_dispatch",
-    display_title: "Publish intloom · CI 42",
+    display_title: "Publish intloom · batch 42",
     run_started_at: "2026-01-01T01:10:00Z",
     status: "in_progress",
     conclusion: null,
@@ -349,12 +497,12 @@ test("website waits follow the matching publisher and package recovery for this 
   });
   runs.push(
     { ...failure, head_sha: "b".repeat(40) },
-    { ...failure, display_title: "Publish CLI · CI 142" },
+    { ...failure, display_title: "Publish CLI · batch 142" },
     { ...failure, path: ".github/workflows/loom-release.yml" },
     {
       ...failure,
       event: "workflow_dispatch",
-      display_title: "Publish @intloom/cli · CI 42",
+      display_title: "Publish @intloom/cli · batch 42",
     },
     { ...failure, conclusion: "success" },
   );

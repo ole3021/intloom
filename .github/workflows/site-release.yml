@@ -1,12 +1,12 @@
 name: Deploy · Website
-run-name: Deploy website · CI ${{ github.event.workflow_run.id || inputs.run_id }}
+run-name: Deploy website · run ${{ github.event.workflow_run.id || inputs.run_id }}
 on:
   workflow_run:
-    workflows: [CI · Verify]
+    workflows: [CI · Verify, Release · Batch]
     types: [completed]
   workflow_dispatch:
     inputs:
-      run_id: {required: true, type: string, description: Successful main CI run ID}
+      run_id: {required: true, type: string, description: Successful main CI · Verify or Release · Batch run ID}
 permissions: {contents: read, actions: read, pull-requests: read}
 env:
   RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
@@ -20,7 +20,8 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       (github.event.workflow_run.event == 'pull_request' ||
-      (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))))
+      ((github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
+      github.event.workflow_run.head_branch == 'main'))))
     runs-on: ubuntu-24.04
     outputs:
       channel: ${{ steps.target.outputs.channel }}
@@ -39,7 +40,7 @@ jobs:
       - uses: ./.github/actions/download-npm-candidate
         if: steps.target.outputs.npm
         with: {run-id: "${{ env.RUN_ID }}", artifact: "${{ steps.target.outputs.npm }}"}
-      - name: Wait for this commit's planned npm releases
+      - name: Wait for the approved batch's npm releases
         if: steps.target.outputs.npm
         env:
           GH_TOKEN: ${{ github.token }}

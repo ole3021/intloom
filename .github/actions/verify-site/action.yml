@@ -1,0 +1,35 @@
+name: Verify website
+description: Test one build and retain the verified static files for deployment.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with: {node-version-file: .node-version, package-manager-cache: false}
+    - uses: oven-sh/setup-bun@v2
+      with: {bun-version-file: package.json}
+    - shell: bash
+      run: |
+        bun install --frozen-lockfile
+        bun run --cwd apps/site playwright-core install --only-shell chromium
+    - name: Verify static output and browser behavior on one build
+      shell: bash
+      env:
+        INTLOOM_BROWSER_DIAGNOSTICS: ${{ runner.temp }}/browser-diagnostics
+      run: bun run verify:site
+    - uses: actions/upload-artifact@v7
+      if: failure()
+      with:
+        name: browser-diagnostics
+        path: ${{ runner.temp }}/browser-diagnostics
+        if-no-files-found: ignore
+        retention-days: 5
+        overwrite: true
+    - uses: actions/upload-artifact@v7
+      if: github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository
+      with:
+        name: site-dist
+        path: apps/site/dist
+        include-hidden-files: true
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 30

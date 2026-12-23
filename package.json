@@ -1,6 +1,6 @@
 {
   "name": "intloom-workspace",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "private": true,
   "type": "module",
   "packageManager": "bun@1.4.4",
@@ -29,6 +29,7 @@
     "test:built": "bun run --filter='!intloom-site' --if-present test && node --test test/engineering/*.test.* test/integration/*.test.mjs",
     "test:e2e": "node test/e2e/npm/run.mjs",
     "verify:automation": "bun run check:source && node --test test/engineering/authoring-docs.test.mjs test/engineering/workflows.test.mjs test/engineering/npm-*.test.mjs test/engineering/release-assets.test.mjs",
+    "verify:quick": "bun run verify:automation && bun run release:prepare --allow-pending --pack-only && bun run typecheck && node --test --test-concurrency=3 'packages/loom-sdk/test/*.test.mjs' packages/compiler/test/entries.test.ts packages/kernel/test/entry-output.test.mjs apps/cli/test/command.test.ts test/integration/workflow-docs.test.mjs",
     "verify:workspace": "bun run check:source && turbo run build typecheck --filter='!intloom-site' && tsc -p tsconfig.test.json && bun run test:built",
     "verify:product": "bun run verify:workspace && bun run test:e2e",
     "verify:site": "biome check apps/site && node --test test/engineering/authoring-docs.test.mjs && bun run --cwd apps/site typecheck && bun run --cwd apps/site test && node --test apps/site/test/browser/*.test.mjs",

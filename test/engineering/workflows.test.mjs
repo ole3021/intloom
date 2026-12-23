@@ -19,12 +19,17 @@ import { promisify } from "node:util";
 import { parseDocument } from "yaml";
 import { checksFor, failedChecks } from "../../.github/scripts/ci-scope.mjs";
 import { publisherPaths } from "../../.github/scripts/npm-candidate.mjs";
-import {
-  assertMatchingCandidate,
-  assertPrPlan,
-  findPrCandidate,
-} from "../../.github/scripts/pr-npm-candidate.mjs";
+import { regressionArtifacts } from "../../.github/scripts/release-batch.mjs";
 import { siteTarget } from "../../.github/scripts/site-target.mjs";
+import { packageSources } from "../../scripts/npm-packages.mjs";
+
+function action(name) {
+  const url = new URL(
+    `../../.github/actions/${name}/action.yml`,
+    import.meta.url,
+  );
+  return parseDocument(readFileSync(url, "utf8")).toJS().runs.steps;
+}
 
 test("GitHub actions and repository configuration use valid YAML", () => {
   const cwd = new URL("../../.github/", import.meta.url);
@@ -37,7 +42,7 @@ test("GitHub actions and repository configuration use valid YAML", () => {
   }
 });
 
-test("CI gates the three npm publishers and website deployment", () => {
+test("only an approved release batch feeds npm publishers; automatic CI stays fast", () => {
   const directory = new URL("../../.github/workflows/", import.meta.url);
   const groups = {
     "release.yml": "libraries",
@@ -49,6 +54,8 @@ test("CI gates the three npm publishers and website deployment", () => {
     names,
     [
       ...Object.keys(groups),
+      "full.yml",
+      "release-batch.yml",
       "publish-package.yml",
       "site-release.yml",
       "verify.yml",
@@ -76,63 +83,40 @@ test("CI gates the three npm publishers and website deployment", () => {
       assert.deepEqual(workflow.on, {
         pull_request: { branches: ["main"] },
         push: { branches: ["main"] },
+        workflow_dispatch: null,
       });
       assert.deepEqual(workflow.permissions, { contents: "read" });
-      const main = workflow.jobs["main-candidate"];
-      assert.match(main.if, /github\.event_name == 'push'.*refs\/heads\/main/);
-      assert.deepEqual(main.permissions, {
-        contents: "read",
-        actions: "read",
-        "pull-requests": "read",
-      });
-      const upload = main.steps.find(
-        (step) => step.with?.name === "npm-candidate",
-      );
-      assert.equal(upload.if, "steps.compare.outcome == 'success'");
-      assert.ok(main.steps.some((step) => step.run?.includes("--pack-only")));
-      assert.match(
-        workflow.jobs.verify.if,
-        /needs\.main-candidate\.outputs\.verified != 'true'/,
-      );
-      const {
-        verify,
-        "verify-macos": mac,
-        rehearse,
-        automation,
-      } = workflow.jobs;
-      assert.equal(verify["runs-on"], "ubuntu-24.04");
-      assert.equal(mac["runs-on"], "macos-26");
-      assert.equal(mac.name, `Verify product · ${mac["runs-on"]}`);
-      assert.equal(mac.if, verify.if);
-      assert.deepEqual(mac.steps, verify.steps);
-      assert.ok(
-        verify.steps.some((step) => step.run?.includes("--defer-consumers")),
-      );
-      assert.deepEqual(rehearse.needs, ["verify", "verify-macos"]);
-      for (const id of ["npm-consumers", "library-consumers"]) {
-        const job = workflow.jobs[id];
-        assert.equal(job.needs, "verify");
-        assert.deepEqual(job.strategy.matrix.os, [
-          verify["runs-on"],
-          mac["runs-on"],
-        ]);
-        assert.ok(
-          job.env?.INTLOOM_REQUIRE_ARCHIVES === "1" ||
-            job.steps.some(
-              (step) => step.env?.INTLOOM_REQUIRE_ARCHIVES === "1",
-            ),
-        );
-      }
-      assert.deepEqual(workflow.jobs["npm-consumers"].strategy.matrix.node, [
-        "26.4.0",
-        "26.13.0",
+      assert.deepEqual(Object.keys(workflow.jobs).sort(), [
+        "automation",
+        "checks",
+        "scope",
+        "site",
+        "verify",
       ]);
-      assert.ok(
-        workflow.jobs.site.steps.some(
-          (step) => step.run === "bun run verify:site",
-        ),
+      for (const job of Object.values(workflow.jobs)) {
+        assert.equal(job["runs-on"], "ubuntu-24.04");
+        assert.equal(job.strategy, undefined);
+      }
+      const { verify, automation } = workflow.jobs;
+      assert.equal(verify.needs, "scope");
+      assert.equal(verify.steps[0].with["fetch-depth"], 0);
+      assert.equal(verify.steps.at(-1).run, "bun run verify:quick");
+      const { scripts } = JSON.parse(
+        readFileSync(new URL("../../package.json", import.meta.url)),
       );
-      assert.equal(workflow.jobs.branch, undefined);
+      const quick = scripts["verify:quick"];
+      assert.match(quick, /verify:automation/);
+      assert.match(quick, /release:prepare --allow-pending --pack-only/);
+      assert.match(quick, /typecheck/);
+      assert.match(quick, /node --test/);
+      assert.doesNotMatch(
+        quick,
+        /verify:workspace|verify:product|e2e|rehearse/,
+      );
+      assert.doesNotMatch(
+        JSON.stringify(workflow),
+        /npm-candidate|macos|rehearse/,
+      );
       assert.deepEqual(automation.needs, "scope");
       assert.match(automation.if, /'automation'/);
       assert.equal(automation.steps.at(-1).run, "bun run verify:automation");
@@ -140,7 +124,13 @@ test("CI gates the three npm publishers and website deployment", () => {
         workflow.concurrency["cancel-in-progress"],
         /github.ref != 'refs\/heads\/main'/,
       );
-      const site = workflow.jobs.site.steps.at(-1);
+      assert.equal(
+        workflow.jobs.site.steps.at(-1).uses,
+        "./.github/actions/verify-site",
+      );
+      const siteSteps = action("verify-site");
+      assert.ok(siteSteps.some((step) => step.run === "bun run verify:site"));
+      const site = siteSteps.at(-1);
       assert.equal(site.uses, "actions/upload-artifact@v7");
       assert.equal(site.with.name, "site-dist");
       assert.equal(site.with.path, "apps/site/dist");
@@ -152,7 +142,7 @@ test("CI gates the three npm publishers and website deployment", () => {
         workflow.jobs.checks.steps.at(-1).run,
         "node .github/scripts/ci-scope.mjs --check",
       );
-      const diagnostics = workflow.jobs.site.steps.find(
+      const diagnostics = siteSteps.find(
         (step) => step.with?.name === "browser-diagnostics",
       );
       assert.equal(diagnostics.if, "failure()");
@@ -163,22 +153,103 @@ test("CI gates the three npm publishers and website deployment", () => {
           .filter((key) => key !== "checks")
           .sort(),
       );
-      for (const job of [
-        "verify",
-        "npm-consumers",
-        "library-consumers",
-        "rehearse",
-      ]) {
-        assert.ok(
-          workflow.jobs[job].steps.some(
-            (step) => step.with?.name === "npm-candidate",
-          ),
-          job,
+    } else if (name === "full.yml") {
+      assert.equal(workflow.name, "CI · Full");
+      assert.deepEqual(Object.keys(workflow.on).sort(), [
+        "schedule",
+        "workflow_dispatch",
+      ]);
+      assert.deepEqual(
+        workflow.on.schedule.map(({ cron }) => cron),
+        ["17 18 * * *", "17 19 * * 1,5"],
+      );
+      assert.deepEqual(workflow.on.workflow_dispatch.inputs.platform.options, [
+        "linux",
+        "macos",
+        "both",
+      ]);
+      assert.deepEqual(workflow.permissions, { contents: "read" });
+      const { archives, linux, macos, rehearse, site } = workflow.jobs;
+      const target = archives.steps.find((step) => step.id === "target");
+      assert.match(target.run, /git merge-base --is-ancestor/);
+      assert.match(target.run, /refs\/heads\/main/);
+      assert.match(target.run, /full-\$PLATFORM-\$VERIFY_SHA/);
+      assert.match(target.env.PLATFORM, /17 19 \* \* 1,5.*macos.*linux/);
+      assert.equal(
+        Object.values(workflow.jobs).filter((job) =>
+          job["runs-on"].startsWith("macos"),
+        ).length,
+        1,
+      );
+      for (const [id, job] of Object.entries(workflow.jobs)) {
+        assert.equal(job.permissions, undefined);
+        if (id === "archives") continue;
+        assert.equal(job.needs, "archives");
+        assert.match(job.steps[0].with.ref, /needs.archives.outputs.sha/);
+        if (job === linux || job === site) continue;
+        const download = job.steps.find(
+          (step) => step.uses === "actions/download-artifact@v8",
         );
+        assert.match(download.with.name, /needs.archives.outputs.artifact/);
       }
+      for (const id of ["linux", "npm-consumers", "library-consumers"])
+        assert.match(workflow.jobs[id].if, /platform != 'macos'/);
+      assert.match(linux.steps.at(-1).run, /verify:workspace/);
+      assert.match(macos.if, /platform != 'linux'/);
+      assert.equal(macos["runs-on"], "macos-26");
+      const macSteps = JSON.stringify(macos.steps);
+      assert.match(macSteps, /--allow-pending --defer-consumers/);
+      assert.match(macSteps, /cmp SHA256SUMS/);
+      assert.match(macSteps, /INTLOOM_REQUIRE_ARCHIVES=1/);
+      assert.equal(
+        macos.steps.filter((step) => step.run === "npm run test:e2e").length,
+        2,
+      );
+      assert.deepEqual(workflow.jobs["npm-consumers"].strategy.matrix.node, [
+        "26.4.0",
+        "26.13.0",
+      ]);
+      for (const job of [macos, workflow.jobs["library-consumers"]])
+        assert.equal(job.steps.at(-1).uses, "./.github/actions/test-libraries");
+      assert.deepEqual(
+        action("test-libraries")
+          .filter((step) => step.uses)
+          .map((step) => step.with["node-version"]),
+        ["22.22.0", "24.0.0", "26.0.0"],
+      );
+      assert.match(rehearse.steps.at(-1).run, /rehearse-release.*VERIFY_SHA/);
+      assert.equal(site.steps.at(-1).uses, "./.github/actions/verify-site");
+    } else if (name === "release-batch.yml") {
+      assert.equal(workflow.name, "Release · Batch");
+      assert.deepEqual(Object.keys(workflow.on), ["workflow_dispatch"]);
+      assert.equal(workflow.on.workflow_dispatch.inputs.run_id.required, true);
+      assert.deepEqual(workflow.permissions, {
+        contents: "read",
+        actions: "read",
+      });
+      const { steps } = workflow.jobs.prepare;
+      const commands = steps.map((step) => step.run).join("\n");
+      assert.match(commands, /refs\/heads\/main.*ENABLED/);
+      assert.match(commands, /release-batch\.mjs find/);
+      assert.match(commands, /release:prepare --pack-only/);
+      assert.doesNotMatch(commands, /--allow-pending|--base/);
+      assert.match(commands, /cmp SHA256SUMS/);
+      assert.deepEqual(
+        steps
+          .filter((step) => step.uses === "actions/upload-artifact@v7")
+          .map((step) => step.with.name),
+        ["site-dist", "npm-candidate"],
+      );
+      const selector = action("select-npm-packages").find(
+        (step) => step.id === "ci",
+      ).run;
+      assert.match(selector, /release-batch\.yml/);
+      assert.match(selector, /workflow_dispatch/);
+      assert.match(selector, /merge_commit_sha/);
+      assert.doesNotMatch(selector, /verify\.yml|full\.yml/);
     } else if (name === "site-release.yml") {
       assert.deepEqual(workflow.on.workflow_run, {
-        workflows: ["CI · Verify"],
+        workflows: ["CI · Verify", "Release · Batch"],
         types: ["completed"],
       });
       assert.equal(workflow.on.workflow_dispatch.inputs.run_id.required, true);
@@ -242,9 +313,10 @@ test("CI gates the three npm publishers and website deployment", () => {
       assert.equal(publisherPaths[groups[name]], `.github/workflows/${name}`);
       assert.match(
         workflow["run-name"],
-        /^Publish \$\{\{ inputs\.package \|\| '.+' \}\} · CI \$\{\{ github\.event\.workflow_run\.id \|\| inputs\.run_id \}\}$/,
+        /^Publish \$\{\{ inputs\.package \|\| '.+' \}\} · batch \$\{\{ github\.event\.workflow_run\.id \|\| inputs\.run_id \}\}$/,
       );
-      assert.deepEqual(workflow.on.workflow_run.workflows, ["CI · Verify"]);
+      assert.deepEqual(workflow.on.workflow_run.workflows, ["Release · Batch"]);
+      assert.match(select.if, /workflow_run.event == 'workflow_dispatch'/);
       assert.deepEqual(workflow.on.workflow_run.branches, ["main"]);
       assert.match(select.if, /NPM_PUBLISH_ENABLED == 'true'/);
       assert.match(select.if, /github\.ref == 'refs\/heads\/main'/);
@@ -273,100 +345,67 @@ test("CI gates the three npm publishers and website deployment", () => {
   }
 });
 
-test("main can reuse only a successful verification of the merged PR head", () => {
+test("a batch needs matching fast CI and a successful full Linux or dual-platform run", () => {
   const repo = "owner/project";
   const sha = "a".repeat(40);
-  const head = "b".repeat(40);
+  const other = "b".repeat(40);
   const run = {
-    id: 32,
-    path: ".github/workflows/verify.yml",
-    event: "pull_request",
+    path: ".github/workflows/full.yml",
+    event: "schedule",
     conclusion: "success",
-    head_sha: head,
+    head_sha: sha,
+    head_branch: "main",
     head_repository: { full_name: repo },
-    pull_requests: [],
   };
-  const artifact = { id: 45, name: "npm-candidate", expired: false };
+  const fast = { ...run, event: "push", path: ".github/workflows/verify.yml" };
+  const artifact = { id: 45, name: `full-linux-${sha}`, expired: false };
+  const site = { id: 46, name: "site-dist", expired: false };
+  const head = { sha };
   const responses = {
-    [`commits/${sha}/pulls`]: [
-      {
-        merged_at: "2026-01-01T00:00:00Z",
-        merge_commit_sha: sha,
-        base: { ref: "main", repo: { full_name: repo } },
-        head: { sha: head, repo: { full_name: repo } },
-      },
-    ],
-    [`actions/workflows/verify.yml/runs?event=pull_request&status=success&head_sha=${head}`]:
-      {
-        workflow_runs: [run],
-      },
-    "actions/runs/32/artifacts?name=npm-candidate": {
-      total_count: 1,
-      artifacts: [artifact],
-    },
+    "git/ref/heads/main": { object: head },
+    "actions/runs/32": run,
+    [`actions/workflows/verify.yml/runs?event=push&status=success&head_sha=${sha}`]:
+      { workflow_runs: [fast] },
+    "actions/runs/32/artifacts": { artifacts: [artifact, site] },
   };
-  const find = () => findPrCandidate({ repo, sha }, (path) => responses[path]);
-  assert.deepEqual(find(), { run: run.id, artifact: artifact.id, head });
-  run.conclusion = "failure";
-  assert.equal(find(), undefined);
-  run.conclusion = "success";
+  const find = (requireMac = false) =>
+    regressionArtifacts(
+      { repo, sha, runId: "32", requireMac },
+      (path) => responses[path],
+    );
+  assert.deepEqual(find(), { archives: 45, site: 46 });
+  assert.throws(() => find(true), /full-both/);
+  run.event = "workflow_dispatch";
+  for (const invalid of [
+    `full-macos-${sha}`,
+    `full-both-${other}`,
+    "npm-candidate",
+  ]) {
+    artifact.name = invalid;
+    assert.throws(() => find(), /Expected one/);
+  }
+  artifact.name = `full-both-${sha}`;
+  assert.deepEqual(find(true), { archives: 45, site: 46 });
   artifact.expired = true;
-  assert.equal(find(), undefined);
-});
-
-test("the main release plan and rebuilt bytes must match the test merge", () => {
-  const sha = "a".repeat(40);
-  const base = "b".repeat(40);
-  const head = "c".repeat(40);
-  const commit = "d".repeat(40);
-  const tree = "e".repeat(40);
-  const item = { name: "intloom", publish: true, sha256: "pr-digest" };
-  const reviewed = { commit, base, packages: [item] };
-  const plan = { base, head, tree, selected: [item.name] };
-  const tested = {
-    tree: { sha: tree },
-    parents: [{ sha: base }, { sha: head }],
-  };
-  const api = (path) => {
-    assert.equal(path, `git/commits/${commit}`);
-    return tested;
-  };
-
-  assertPrPlan(reviewed, plan, api);
-  assertPrPlan(
-    { ...reviewed, packages: [{ ...item, publish: false }] },
-    { ...plan, selected: [] },
-    api,
-  );
-  assert.throws(
-    () => assertPrPlan(reviewed, { ...plan, selected: [] }, api),
-    /release plan changed/,
-  );
-  assert.throws(
-    () => assertPrPlan(reviewed, { ...plan, tree: "f".repeat(40) }, api),
-    /different source tree/,
-  );
-  assert.throws(
-    () => assertPrPlan(reviewed, { ...plan, base: sha }, api),
-    /different main base/,
-  );
-  assert.throws(() => assertPrPlan(reviewed, { ...plan, head: sha }, api));
-
-  const candidate = { ...reviewed, commit: sha };
-  assertMatchingCandidate(candidate, reviewed, sha);
-  assert.throws(
-    () => assertMatchingCandidate(reviewed, reviewed, sha),
-    /not built from main/,
-  );
-  assert.throws(
-    () =>
-      assertMatchingCandidate(
-        { ...candidate, packages: [{ ...item, sha256: "different" }] },
-        reviewed,
-        sha,
-      ),
-    /differ from the tested PR/,
-  );
+  assert.throws(() => find(), /Expired/);
+  artifact.expired = false;
+  for (const [key, value] of Object.entries({
+    head_repository: { full_name: "fork/project" },
+    event: "pull_request",
+    path: fast.path,
+    head_branch: "feature",
+    head_sha: other,
+    conclusion: "cancelled",
+  })) {
+    const previous = run[key];
+    run[key] = value;
+    assert.throws(() => find(), key);
+    run[key] = previous;
+  }
+  fast.conclusion = "failure";
+  assert.throws(() => find(), /Missing successful CI/);
+  head.sha = other;
+  assert.throws(() => find(), /advanced/);
 });
 
 test("site verification requires consecutive byte matches across both hosts after propagation", async (t) => {
@@ -496,8 +535,16 @@ test("site deployment accepts a current main merge or an open same-repository PR
     [`commits/${sha}/pulls`]: [pull],
     "pulls/8": pull,
   };
+  const available = [...packageSources().values()].map(
+    ({ name, version }) => `${name}@${version}`,
+  );
+  const published = new Set(available);
   const select = (manual = false) =>
-    siteTarget({ repo, runId: "1", manual }, (path) => responses[path]);
+    siteTarget(
+      { repo, runId: "1", manual },
+      (path) => responses[path],
+      () => published,
+    );
 
   assert.deepEqual(select(), {
     channel: "production",
@@ -505,8 +552,19 @@ test("site deployment accepts a current main merge or an open same-repository PR
     artifact: site.id,
     npm: undefined,
   });
+  published.delete(available[0]);
+  assert.ok(select().deferred.includes(available[0]));
+  assert.throws(() => select(true), /Website held/);
+  run.path = ".github/workflows/full.yml";
+  assert.throws(() => select());
+  run.path = ".github/workflows/release-batch.yml";
+  run.event = "workflow_dispatch";
+  assert.throws(() => select(), /Missing batch/);
   artifacts.push({ name: "npm-candidate", id: 13, expired: false });
   assert.equal(select(true).npm, 13);
+  run.path = ".github/workflows/verify.yml";
+  assert.ok(select().deferred);
+  run.event = "push";
   main.object.sha = "b".repeat(40);
   assert.equal(select(), undefined);
   assert.throws(() => select(true), /no longer matches/);
@@ -533,13 +591,7 @@ test("site deployment accepts a current main merge or an open same-repository PR
   assert.throws(() => select());
 });
 
-const product = [
-  "verify",
-  "verify-macos",
-  "library-consumers",
-  "npm-consumers",
-  "rehearse",
-];
+const product = ["verify"];
 
 test("repository and release checks run without product builds or npm candidates", () => {
   for (const file of [
@@ -553,17 +605,22 @@ test("repository and release checks run without product builds or npm candidates
     ".github/dependabot.yml",
     ".github/ISSUE_TEMPLATE/bug.yml",
     ".github/pull_request_template.md",
+    ".github/workflows/full.yml",
     ".github/workflows/publish-package.yml",
+    ".github/workflows/release-batch.yml",
     ...Object.values(publisherPaths),
     ".github/actions/select-npm-packages/action.yml",
+    ".github/actions/test-libraries/action.yml",
     ".github/scripts/publish-npm.mjs",
     ".github/scripts/publish-github-release.mjs",
+    ".github/scripts/release-batch.mjs",
     "test/engineering/authoring-docs.test.mjs",
     "test/engineering/npm-release.test.mjs",
   ]) {
     assert.deepEqual(checksFor([file]), ["automation"], file);
   }
   for (const file of [
+    ".github/actions/verify-site/action.yml",
     ".github/scripts/site-target.mjs",
     ".github/scripts/verify-site.sh",
     ".github/scripts/wait-for-releases.mjs",
@@ -604,18 +661,14 @@ test("mixed changes retain website and product coverage without duplicating the 
 });
 
 test("a failed, skipped, cancelled or missing required job blocks the merge", () => {
-  for (const [files, mode, required] of [
-    [[], "pr", []],
-    [["AGENTS.md"], "pr", ["automation"]],
-    [[".github/workflows/site-release.yml"], "main", ["automation", "site"]],
-    [["apps/site/package.json"], "main", ["site"]],
-    [["scripts/build.mjs"], "pr", product],
-    [["bun.lock"], "pr", [...product, "site"]],
-    [["bun.lock"], "main", ["main-candidate", ...product, "site"]],
-    [["bun.lock"], "reuse", ["main-candidate", "site"]],
-    [["scripts/build.mjs"], "reuse", ["main-candidate"]],
+  for (const [files, required] of [
+    [[], []],
+    [["AGENTS.md"], ["automation"]],
+    [[".github/workflows/site-release.yml"], ["automation", "site"]],
+    [["apps/site/package.json"], ["site"]],
+    [["scripts/build.mjs"], product],
+    [["bun.lock"], [...product, "site"]],
   ]) {
-    const main = mode === "main" || mode === "reuse";
     const jobs = Object.fromEntries(
       required.map((job) => [job, { result: "success" }]),
     );
@@ -623,14 +676,13 @@ test("a failed, skipped, cancelled or missing required job blocks the merge", ()
       result: "success",
       outputs: { jobs: JSON.stringify(checksFor(files)) },
     };
-    if (mode === "reuse") jobs["main-candidate"].outputs = { verified: "true" };
-    assert.deepEqual(failedChecks(jobs, main), [], `${mode} ${files}`);
+    assert.deepEqual(failedChecks(jobs), [], `${files}`);
     for (const job of ["scope", ...required]) {
       for (const result of ["skipped", "failure", "cancelled", undefined]) {
         const changed = { ...jobs, [job]: result && { ...jobs[job], result } };
         assert.ok(
-          failedChecks(changed, main).includes(job),
-          `${mode} ${files}: ${job} ${result}`,
+          failedChecks(changed).includes(job),
+          `${files}: ${job} ${result}`,
         );
       }
     }
