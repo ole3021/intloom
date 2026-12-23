@@ -1,6 +1,4 @@
 import {
-  IconCopy,
-  IconCopyCheck,
   IconMessages,
   IconPencil,
   IconPlayerPause,
@@ -14,11 +12,11 @@ import copilot from "../../assets/coding-agents/github-copilot.svg";
 import gemini from "../../assets/coding-agents/googlegemini.svg";
 import opencode from "../../assets/coding-agents/opencode.svg";
 import { type HomeCopy, skillCommand } from "../../content/home.ts";
+import { CopyButton, useCopy } from "../components/copy-button.tsx";
 import { SectionLabel } from "../components/section-label.tsx";
 import { TerminalLink } from "../components/terminal-link.tsx";
 import { useMotionControl } from "../motion/motion-provider.tsx";
 import { Command } from "./Command.tsx";
-import { useCopy } from "./use-copy.ts";
 import styles from "./develop.module.css";
 
 type DevelopProps = { copy: HomeCopy["develop"] };
@@ -92,8 +90,7 @@ function ChatWelcome({ copy }: DevelopProps) {
 function Prompt({ copy }: DevelopProps) {
   const field = useRef<HTMLDivElement>(null);
   const [empty, setEmpty] = useState(false);
-  const { state, label, copy: copyPrompt, reset } = useCopy(field, copy.copy);
-  const CopyIcon = state === "copied" ? IconCopyCheck : IconCopy;
+  const action = useCopy(field);
 
   return (
     <div className={styles.composer}>
@@ -111,28 +108,22 @@ function Prompt({ copy }: DevelopProps) {
         data-empty={empty || undefined}
         onInput={(event) => {
           setEmpty(!event.currentTarget.innerText.trim());
-          reset();
+          action.reset();
         }}
       >
-        {copy.prompt[0]} <em>{copy.prompt[1]}</em> {copy.prompt[2]}
+        {copy.prompt[0]} <strong>{copy.prompt[1]}</strong> {copy.prompt[2]}
       </div>
       <div className={styles.actions}>
         <span>
           <IconPencil size={15} aria-hidden="true" />
           {copy.editable}
         </span>
-        <button
-          type="button"
+        <CopyButton
+          action={action}
           disabled={empty}
-          data-copied={state === "copied" || undefined}
-          onClick={copyPrompt}
-        >
-          <CopyIcon size={17} aria-hidden="true" />
-          {label}
-        </button>
-        <span role="status" className="sr-only">
-          {state === "idle" ? "" : label}
-        </span>
+          label={copy.copy}
+          showLabel
+        />
       </div>
     </div>
   );
