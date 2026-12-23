@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createAgentAdapter } from "../dist/executions/agent/model.js";
 import { mergeRunStateUpdate } from "../dist/index.js";
+import { decodeEvent } from "../dist/protocol/decode.js";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
 
@@ -48,10 +50,26 @@ test("four Step attempts record three Executions and two tool calls in one Run",
   const result = await kernel.waitRun(runId);
   assert.deepEqual(result.value, { exeId: "business key", exes: ["checked"] });
   const final = await kernel.getRunState(runId);
-  for await (const { updateState } of kernel.subscribeRunState(runId, {
+  for await (const event of kernel.subscribeRunState(runId, {
     cursor: snapshot.cursor,
     signal: AbortSignal.timeout(3000),
   })) {
+    const { entry, updateState } = decodeEvent(event, runId);
+    if (entry.type === "tool-call" && updateState) {
+      assert.throws(
+        () =>
+          decodeEvent({
+            ...event,
+            entry: { ...entry, executionId: randomUUID() },
+          }),
+        /executionId/,
+      );
+      assert.throws(
+        () =>
+          decodeEvent({ ...event, entry: { ...entry, status: "succeeded" } }),
+        /Unexpected execution delta/,
+      );
+    }
     if (updateState) snapshot = mergeRunStateUpdate(snapshot, updateState);
     if (snapshot.revision === final.revision) break;
   }
