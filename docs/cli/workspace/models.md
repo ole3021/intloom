@@ -1,6 +1,6 @@
 # Configuring Models {#models}
 
-To change the model used for future minutes, select Meeting Notes in the explorer list and press `m`. To adjust reasoning effort for this review only, press `f` in Run Setup.
+To change the model used for future minutes, select Meeting Notes in **Looms** and press `m`. To adjust reasoning effort for this review only, press `f` in Run Setup.
 
 ## Fill Missing Selections {#required}
 

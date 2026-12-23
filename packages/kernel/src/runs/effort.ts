@@ -1,11 +1,12 @@
-import type { CompiledAgent, LoomArtifact } from "@intloom/loom-sdk/framework";
+import {
+  type CompiledAgent,
+  type CompiledEntry,
+  formatStepPath,
+  walkWorkflow,
+} from "@intloom/loom-sdk/framework";
 import { LoomError } from "../errors.ts";
 import type { EffortPlanEntry, RunEffort } from "../protocol/effort.ts";
-import {
-  canonicalPurpose,
-  selectPurpose,
-  type EffectiveModels,
-} from "../protocol/settings.ts";
+import type { EffectiveModels } from "../protocol/settings.ts";
 import type { ExecutionModels, ResolvedModel } from "../settings.ts";
 import { effortChoices } from "../providers/catalog.ts";
 
@@ -15,40 +16,30 @@ export interface ExecutionPlan {
 }
 
 export function planEffort(
-  definition: LoomArtifact["definition"],
+  definition: CompiledEntry["definition"],
   models: ExecutionModels,
   bindings: EffectiveModels,
   request?: RunEffort,
 ): EffortPlanEntry[] {
   const positions: (CompiledAgent & { step?: string })[] = [];
   if (definition.entryAgent) positions.push(definition.entryAgent);
-  for (const step of definition.steps ?? []) {
-    if (step.agent) positions.push({ ...step.agent, step: step.name });
+  for (const { node, path } of walkWorkflow(definition.steps ?? [])) {
+    if (node.kind === "agent")
+      positions.push({ ...node.agent, step: formatStepPath(path, "static") });
   }
-  // Older artifacts only recorded the union of purposes, not each Step's binding.
-  const legacy = !positions.length && definition.requiredModels.length > 0;
-  if (legacy)
-    for (const modelPurpose of definition.requiredModels)
-      positions.push({ modelPurpose });
   if (request && !positions.length)
     throw new LoomError("validation", "Reasoning effort requires an Agent");
   for (const name of Object.keys(request?.steps ?? {})) {
     if (!positions.some((p) => p.step === name))
-      throw new LoomError(
-        "validation",
-        legacy && definition.steps
-          ? "Rebuild this Workflow to adjust reasoning effort by Step"
-          : `Unknown Agent Step: ${name}`,
-        {
-          details: {
-            steps: positions.flatMap((p) => (p.step ? [p.step] : [])),
-          },
+      throw new LoomError("validation", `Unknown Agent Step: ${name}`, {
+        details: {
+          steps: positions.flatMap((p) => (p.step ? [p.step] : [])),
         },
-      );
+      });
   }
   return positions.map(({ step, modelPurpose, suggestion }) => {
-    const model = models[canonicalPurpose(modelPurpose)];
-    const binding = bindings[selectPurpose(modelPurpose, bindings)];
+    const model = models[modelPurpose];
+    const binding = bindings[modelPurpose];
     const saved =
       binding && "model" in binding.model
         ? binding.model.options?.reasoningEffort

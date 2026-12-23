@@ -1,7 +1,10 @@
 import { createProviderStore } from "./providers/store.ts";
 import { setImmediate } from "node:timers/promises";
 import type { KeyValueStorage } from "@intloom/loom-sdk/framework";
-import type { ExeQuery, ExeRecord } from "./executions/contracts.ts";
+import type {
+  ExecutionQuery,
+  ExecutionRecord,
+} from "./executions/contracts.ts";
 import type { Page } from "./persistence/pagination.ts";
 import type { StoreHandle } from "./store/contracts.ts";
 import { realpath } from "node:fs/promises";
@@ -48,8 +51,8 @@ import { serverSettings } from "./settings.ts";
 
 export interface KernelData {
   readonly dataDir: string;
-  getExe(exeId: string): Promise<ExeRecord | undefined>;
-  listExes(options?: ExeQuery): Promise<Page<ExeRecord>>;
+  getExecution(executionId: string): Promise<ExecutionRecord | undefined>;
+  listExecutions(options?: ExecutionQuery): Promise<Page<ExecutionRecord>>;
   getRun(runId: string): Promise<RunRecord | undefined>;
   getRunResult(runId: string): Promise<RunResultRead>;
   getRunOutcome(runId: string): Promise<RunOutcomeRead>;
@@ -99,11 +102,11 @@ function readData(
 
   const data: KernelData = {
     dataDir,
-    async getExe(exeId) {
+    async getExecution(executionId) {
       ensureOpen();
-      return executions.get(exeId);
+      return executions.get(executionId);
     },
-    async listExes(options) {
+    async listExecutions(options) {
       ensureOpen();
       return executions.list(options);
     },
@@ -117,7 +120,7 @@ function readData(
     },
     async getRunResult(runId) {
       ensureOpen();
-      const run = runs.get(runId);
+      const run = runs.get(runId, "result");
       if (!run) return { status: "not-found" };
       return run.result
         ? { status: "ready", result: run.result }
@@ -125,7 +128,7 @@ function readData(
     },
     async getRunOutcome(runId) {
       ensureOpen();
-      const run = runs.get(runId);
+      const run = runs.get(runId, "result");
       if (!run) return { status: "not-found" };
       const outcome = runOutcome(run);
       return outcome ? { status: "ready", outcome } : { status: "not-ready" };
@@ -176,12 +179,6 @@ export async function openDataResources(options: DataOptions = {}) {
   const executions = records(database, dataDir);
   const runs = runRecords(database, dataDir, executions);
   const stores = new Map<string, Promise<StoreHandle>>();
-  const storedSettings = database.prepare(
-    "SELECT settings FROM settings WHERE owner = ?",
-  );
-  const retireSettings = database.prepare(
-    "DELETE FROM settings WHERE owner = ?",
-  );
   const { data, ensureOpen } = readData(
     database,
     dataDir,
@@ -233,18 +230,7 @@ export async function openDataResources(options: DataOptions = {}) {
     data,
     runs,
     providers,
-    settings: serverSettings(
-      dataDir,
-      providers,
-      ensureOpen,
-      (owner) => {
-        const row = storedSettings.get(owner);
-        return row ? JSON.parse(String(row.settings)) : undefined;
-      },
-      (owner) => {
-        retireSettings.run(owner);
-      },
-    ),
+    settings: serverSettings(dataDir, providers, ensureOpen),
     getStore,
     catalog,
     generations,

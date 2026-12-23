@@ -1,10 +1,13 @@
 import { rm } from "node:fs/promises";
 import type { KernelData } from "../data.ts";
-import type { CompleteExe, ExeResult } from "../executions/contracts.ts";
+import type {
+  ExecutionResult,
+  ExecutionConclusion,
+} from "../executions/contracts.ts";
 import { errorMessage } from "../executions/process/protocol.ts";
 import { LoomError, toErrorData } from "../errors.ts";
 import type { CleanupFailure } from "../tools/fs.ts";
-import type { RunRecord } from "./contracts.ts";
+import { canContinue, type RunRecord } from "./contracts.ts";
 import type { RunRecords } from "./records.ts";
 import { collectOutputs } from "./outputs.ts";
 import type { RunResult } from "./result.ts";
@@ -14,7 +17,7 @@ export async function finalizeInterrupted(
   records: RunRecords,
   run: RunRecord,
 ) {
-  const outputs = run.declaredOutputs ?? records.legacyOutputs(run);
+  const outputs = run.declaredOutputs;
   if (run.entryKind === "code" && outputs === undefined)
     throw new LoomError(
       "load",
@@ -23,18 +26,18 @@ export async function finalizeInterrupted(
         details: { runId: run.runId, stage: "finalization" },
       },
     );
-  // An EXE is the delivery only for an entry without an output adapter.
-  let delivered: CompleteExe | undefined;
-  if (run.entryOutput === undefined && run.entryExeId)
-    delivered = (await data.getExe(run.entryExeId))?.completion;
+  // An Execution is the delivery only for an entry without an output adapter.
+  let delivered: ExecutionResult | undefined;
+  if (run.entryOutput === undefined && run.entryExecutionId)
+    delivered = (await data.getExecution(run.entryExecutionId))?.completion;
   else if (run.entryOutput !== "pending") delivered = run.entryOutput;
   const reason = records.cancellationReason(run);
   const workflow = run.workflow;
   const committed =
     workflow?.next === null &&
-    workflow.previous !== undefined &&
-    Object.hasOwn(workflow.steps, workflow.previous);
-  const conclusion: ExeResult =
+    !workflow.exhausted &&
+    workflow.returned !== undefined;
+  const conclusion: ExecutionConclusion =
     reason !== undefined
       ? {
           status: "cancelled",
@@ -86,7 +89,7 @@ export async function finishPause(
     },
     true,
   );
-  const run = records.require(runId);
+  const run = records.progress(runId);
   if (run.phase !== "pausing" || !run.pause) return;
   records.update(
     runId,
@@ -106,12 +109,12 @@ export async function finalizeRun(
     declaredOutputs,
     completion,
     failures,
-    activeExeId,
+    activeExecutionId,
   }: {
     declaredOutputs: RunRecord["declaredOutputs"];
-    completion: CompleteExe;
+    completion: ExecutionResult;
     failures: readonly CleanupFailure[];
-    activeExeId?: string | undefined;
+    activeExecutionId?: string | undefined;
   },
 ): Promise<RunResult> {
   const run = records.require(runId);
@@ -129,13 +132,15 @@ export async function finalizeRun(
         }
       : undefined,
   );
-  if (activeExeId) records.completeExe(runId, activeExeId, completion);
-  try {
-    await rm(run.tempDir, { recursive: true, force: true });
-  } catch (error) {
-    cleanupFailures.push({ path: run.tempDir, message: errorMessage(error) });
-  }
-  const execution: ExeResult =
+  if (activeExecutionId)
+    records.completeExecution(runId, activeExecutionId, completion);
+  if (conclusion.status !== "failed" || !canContinue(run))
+    try {
+      await rm(run.tempDir, { recursive: true, force: true });
+    } catch (error) {
+      cleanupFailures.push({ path: run.tempDir, message: errorMessage(error) });
+    }
+  const execution: ExecutionConclusion =
     conclusion.status === "succeeded" && cleanupFailures.length
       ? {
           status: "failed",
@@ -149,8 +154,8 @@ export async function finalizeRun(
   await closeAttempt(data, records, runId, execution, false);
   const workflow = run.workflow;
   const terminal =
-    workflow?.next === null && workflow.previous !== undefined
-      ? workflow.steps[workflow.previous]
+    workflow?.next === null && !workflow.exhausted
+      ? workflow.returned
       : undefined;
   const value =
     run.entryKind === "code"
@@ -159,11 +164,7 @@ export async function finalizeRun(
         ? conclusion.status === "succeeded" && rawValue !== undefined
           ? { data: rawValue }
           : undefined
-        : terminal?.data !== undefined
-          ? { data: terminal.data }
-          : terminal?.error !== undefined
-            ? { error: terminal.error }
-            : undefined;
+        : terminal;
   const result = {
     ...(await collectOutputs(run, declaredOutputs, execution, data.dataDir)),
     ...(value === undefined ? {} : { value }),
@@ -180,19 +181,19 @@ async function closeAttempt(
   data: KernelData,
   records: RunRecords,
   runId: string,
-  execution: ExeResult,
+  execution: ExecutionConclusion,
   pausing: boolean,
 ) {
   let cursor: string | undefined;
   do {
-    const page = await data.listExes({
+    const page = await data.listExecutions({
       runId,
       mode: "run",
       ...(cursor ? { cursor } : {}),
     });
     for (const record of page.entries) {
       if (!record.completion) {
-        const unfinished: CompleteExe = {
+        const unfinished: ExecutionResult = {
           result:
             execution.status === "succeeded"
               ? {
@@ -206,12 +207,12 @@ async function closeAttempt(
                 }
               : execution,
         };
-        records.completeExe(runId, record.exeId, unfinished);
+        records.completeExecution(runId, record.executionId, unfinished);
       }
     }
     cursor = page.nextCursor;
   } while (cursor);
-  const run = records.require(runId);
+  const run = records.require(runId, "state");
   for (const question of run.questions) {
     if (pausing && question.origin === "workflow") continue;
     if (question.status === "pending" || question.status === "deferred")

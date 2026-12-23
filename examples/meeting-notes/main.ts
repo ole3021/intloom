@@ -1,132 +1,102 @@
-import { workflow, outcome, entry } from "@intloom/loom-sdk";
-import type { z } from "@intloom/loom-sdk/zod";
+import {
+  entry,
+  outcome,
+  outcomeSchema,
+  workflow,
+  type WorkflowInput,
+} from "@intloom/loom-sdk";
+import { z } from "@intloom/loom-sdk/zod";
 import { analyst, writer, reviewer } from "./agents/minutes.ts";
 import { prepare } from "./codes/prepare.ts";
 import { save } from "./codes/save-minutes.ts";
 import { inputSchema } from "./schemas/input.ts";
 
-export type MeetingInput = z.input<typeof inputSchema>;
+const outputSchema = outcomeSchema(
+  z.union([
+    z.strictObject({
+      delivered: z.literal(true),
+      reason: z.literal("delivered"),
+    }),
+    z.strictObject({
+      delivered: z.literal(false),
+      reason: z.enum(["empty_input", "not_meeting", "review_failed"]),
+    }),
+  ]),
+);
 
-function data<T>(result: { readonly data?: T } | undefined): T {
-  if (result?.data === undefined)
+function required<T>(value: T | undefined): T {
+  if (value === undefined)
     throw new Error("Required meeting material is missing");
-  return result.data;
+  return value;
 }
 
-const minutes = workflow(inputSchema)
-  .step("prepare", {
-    exec: prepare,
-    output: {
-      transform: (material) =>
-        material
-          ? { data: material }
-          : {
-              error: outcome({
-                summary: "The selected file contains no meeting text.",
-                data: { delivered: false, reason: "empty_input" },
-              }),
-              next: "_completed_",
-            },
-    },
+const minutes = workflow({ inputSchema, outputSchema })
+  .step("prepare", prepare, {
+    route: { by: "kind", cases: { ready: "analyze", empty: "explain" } },
   })
-  .step("analyze", {
-    exec: analyst,
-    input: {
-      transform: ({ data: material }) =>
-        JSON.stringify({ source: material.source }),
-    },
-    output: {
-      transform: (result) =>
-        result.valid
-          ? { data: result }
-          : {
-              error: outcome({
-                summary: result.reason,
-                data: { delivered: false, reason: "not_meeting" },
-              }),
-              next: "_completed_",
-            },
-    },
+  .step("analyze", analyst, {
+    input: ({ source }) => JSON.stringify({ source }),
+    route: { by: "valid", cases: { true: "draft", false: "explain" } },
   })
-  .step("draft", {
-    exec: writer,
-    input: {
-      transform: ({ data: analysis }, step) =>
-        JSON.stringify({
-          source: data(step.steps.prepare).source,
-          type: analysis.type,
-        }),
-    },
+  .step("draft", writer, {
+    input: ({ type }, { steps }) =>
+      JSON.stringify({ source: required(steps.prepare?.source), type }),
   })
-  .step("review", {
-    exec: reviewer,
-    input: {
-      transform: ({ data: draft }, step) =>
-        JSON.stringify({
-          source: data(step.steps.prepare).source,
-          draft,
-        }),
-    },
-    output: {
-      transform: (verdict) =>
-        verdict.passed ? { data: verdict, next: "deliver" } : { data: verdict },
-    },
-    next: { deliver: "save" },
+  .step("review", reviewer, {
+    input: (draft, { steps }) =>
+      JSON.stringify({ source: required(steps.prepare?.source), draft }),
+    route: { by: "passed", cases: { true: "save", false: "revise" } },
   })
-  .step("revise", {
-    exec: writer,
+  .step("revise", writer, {
     modelOptions: { reasoningEffort: "medium" },
-    input: {
-      transform: ({ data: review }, step) =>
-        JSON.stringify({
-          source: data(step.steps.prepare).source,
-          type: data(step.steps.analyze).type,
-          priorDraft: data(step.steps.draft),
-          issues: review.issues,
-        }),
-    },
-  })
-  .step("recheck", {
-    exec: reviewer,
-    modelOptions: { reasoningEffort: "high" },
-    input: {
-      transform: ({ data: draft }, step) =>
-        JSON.stringify({
-          source: data(step.steps.prepare).source,
-          draft,
-        }),
-    },
-    output: {
-      transform: (verdict) =>
-        verdict.passed
-          ? { data: verdict }
-          : {
-              error: outcome({
-                summary: "The revised minutes did not pass review.",
-                data: { delivered: false, reason: "review_failed" },
-                items: verdict.issues.map(({ problem, revision }) => ({
-                  label: problem,
-                  text: revision,
-                })),
-              }),
-              next: "_completed_",
-            },
-    },
-  })
-  .step("save", {
-    exec: save,
-    input: {
-      transform: (_, step) => ({
-        date: data(step.steps.prepare).date,
-        draft: data(step.steps.revise ?? step.steps.draft),
+    input: ({ issues }, { steps }) =>
+      JSON.stringify({
+        source: required(steps.prepare?.source),
+        type: required(steps.analyze).type,
+        priorDraft: required(steps.draft),
+        issues,
       }),
-    },
+  })
+  .step("recheck", reviewer, {
+    modelOptions: { reasoningEffort: "high" },
+    input: (draft, { steps }) =>
+      JSON.stringify({ source: required(steps.prepare?.source), draft }),
+    route: { by: "passed", cases: { true: "save", false: "explain" } },
+  })
+  .step("save", save, {
+    input: (_, { steps }) => ({
+      date: required(steps.prepare?.date),
+      draft: required(steps.revise ?? steps.draft),
+    }),
+    route: "[END_WORKFLOW]",
+  })
+  .map("explain", (decision) => {
+    if ("kind" in decision)
+      return outcome({
+        summary: "The selected file contains no meeting text.",
+        data: { delivered: false, reason: "empty_input" } as const,
+      });
+    if ("valid" in decision)
+      return outcome({
+        summary: decision.reason,
+        data: { delivered: false, reason: "not_meeting" } as const,
+      });
+    return outcome({
+      summary: "The revised minutes did not pass review.",
+      data: { delivered: false, reason: "review_failed" } as const,
+      items: decision.issues.map(({ problem, revision }) => ({
+        label: problem,
+        text: revision,
+      })),
+    });
   })
   .build();
 
+export type MeetingInput = WorkflowInput<typeof minutes>;
+
 export default entry({
-  exec: minutes,
-  inputDescription: {
+  component: minutes,
+  inputHints: {
     fields: { prompt: { control: "multiline" }, files: { control: "file" } },
   },
 });

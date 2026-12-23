@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { isWithin, resolvePath } from "../paths.ts";
 import type { RunRecord } from "./contracts.ts";
 import type { ArtifactRef, OutputIssue, RunResult } from "./result.ts";
-import type { ExeResult } from "../executions/contracts.ts";
+import type { ExecutionConclusion } from "../executions/contracts.ts";
 import type { RunFileLocation } from "../protocol/response.ts";
 
 export async function locateRunFile(
@@ -28,7 +28,7 @@ export async function locateRunFile(
 export async function collectOutputs(
   run: RunRecord,
   declaredOutputs: RunRecord["declaredOutputs"],
-  execution: ExeResult,
+  execution: ExecutionConclusion,
   dataDir: string,
 ): Promise<RunResult> {
   const issues: OutputIssue[] = [];

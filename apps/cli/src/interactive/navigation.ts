@@ -27,10 +27,10 @@ export type ModelTarget =
   | { name: string; projectDir?: string };
 
 export async function loadTarget(api: WorkspaceApi, target: ModelTarget) {
-  if (!("loom" in target)) return api.loadLoom(target);
+  if (!("loom" in target)) return api.resolveLoom(target);
   const { loom, entryId, reasoningEffort } = target;
   if (loom.source === "installed") throw new Error(t.bindingChanged);
-  const loaded = await api.loadLoom({
+  const loaded = await api.resolveLoom({
     ...(loom.source === "local-build"
       ? { directory: loom.directory }
       : {

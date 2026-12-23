@@ -12,7 +12,11 @@ const metadata = (project) =>
 
 test("Loom examples use the CLI for development and ship the SDK for consumers", () => {
   const cli = metadata("apps/cli");
-  assert.ok(cli.bin.intloom);
+  assert.deepEqual(cli.bin, { intloom: "./dist/bin.js" });
+  assert.deepEqual(metadata("apps/cli/launcher").bin, {
+    intloom: "./dist/bin.js",
+    int: "./dist/bin.js",
+  });
   assert.ok(cli.dependencies["@intloom/compiler"]);
   assert.ok(cli.dependencies["@intloom/kernel"]);
 
@@ -25,8 +29,7 @@ test("Loom examples use the CLI for development and ship the SDK for consumers",
     const { scripts, dependencies, devDependencies } = metadata(
       `examples/${name}`,
     );
-    assert.equal(scripts.typecheck, "intloom dev check", name);
-    assert.equal(scripts.build, "intloom dev build", name);
+    assert.equal(scripts.build, "intloom loom build", name);
     assert.ok(devDependencies["@intloom/cli"], name);
     assert.equal(devDependencies["@intloom/loom-sdk"], undefined, name);
     assert.equal(devDependencies["@intloom/compiler"], undefined, name);

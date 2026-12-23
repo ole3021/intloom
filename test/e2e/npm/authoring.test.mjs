@@ -29,7 +29,7 @@ import { verifyCliPackages } from "./fixtures/cli-packages.mjs";
 import { npm } from "./fixtures/npm.mjs";
 import { toolbox, writeToolbox } from "./fixtures/toolbox.mjs";
 
-test("the framework archives run all three artifact formats and installed project Looms", async (t) => {
+test("the framework archives run format 5 standalone and installed project-only Looms", async (t) => {
   const scratch = mkdtempSync(join(tmpdir(), "intloom-authoring-"));
   t.after(() => rmSync(scratch, { recursive: true, force: true }));
   const framework = archiveDependencies(scratch, {
@@ -41,6 +41,7 @@ test("the framework archives run all three artifact formats and installed projec
   const cliVersion = sources.get("@intloom/cli").version;
   const env = {
     ...process.env,
+    HOME: scratch,
     INTLOOM_CLI_LANG: "en",
     npm_config_cache:
       process.env.npm_config_cache ?? join(scratch, "npm-cache"),
@@ -141,8 +142,14 @@ test("the framework archives run all three artifact formats and installed projec
         { ...authorOptions, cwd: tools },
       );
     }
-    if (installed.bin) {
-      const bin = join(directory, Object.values(installed.bin)[0]);
+    if (item.name === "intloom" || item.name === "@intloom/cli") {
+      assert.deepEqual(
+        Object.keys(installed.bin).sort(),
+        item.name === "intloom" ? ["int", "intloom"] : ["intloom"],
+      );
+      if (item.name === "intloom")
+        assert.equal(installed.bin.int, installed.bin.intloom);
+      const bin = join(directory, installed.bin.intloom);
       assert.equal(
         execFileSync(
           process.execPath,
@@ -166,11 +173,30 @@ test("the framework archives run all three artifact formats and installed projec
     [
       "--input-type=module",
       "--eval",
-      `import assert from "node:assert/strict";import * as sdk from "@intloom/loom-sdk";import {readDefinition} from "@intloom/loom-sdk/framework";assert.deepEqual(Object.keys(sdk).sort(),["agent","code","entry","migration","outcome","readLoomOutcome","workflow"]);assert.equal(readDefinition({main:sdk.code({fn(){}})},"main").kind,"code");`,
+      `import assert from "node:assert/strict";
+       import * as sdk from "@intloom/loom-sdk";
+       import {readDefinition} from "@intloom/loom-sdk/framework";
+       assert.deepEqual(Object.keys(sdk).sort(), [
+         "agent","ask","code","entry","formatStepPath","loomInputSchema",
+         "migration","outcome","outcomeSchema","readLoomOutcome","workflow"
+       ]);
+       assert.equal(readDefinition({main:sdk.code({fn(){}})},"main").kind,"code");`,
     ],
     authorOptions,
   );
   const cli = join(tools, "node_modules/.bin/intloom");
+  const shortcut = join(tools, "node_modules/.bin/int");
+  // With hoisting, npm can link the shared intloom name to @intloom/cli.
+  assert.equal(
+    realpathSync(shortcut),
+    realpathSync(join(tools, "node_modules/intloom/dist/bin.js")),
+  );
+  for (const flag of ["--version", "--help"]) {
+    assert.equal(
+      execFileSync(shortcut, [flag], authorOptions),
+      execFileSync(cli, [flag], authorOptions),
+    );
+  }
   execFileSync(
     process.execPath,
     [
@@ -194,24 +220,28 @@ test("the framework archives run all three artifact formats and installed projec
   );
   writeFileSync(
     join(invalidProject, "loom.yaml"),
-    'schemaVersion: "0.6"\nname: Invalid\nentry: ./missing.ts\nfromEntryInput: ./missing-input.ts\n',
+    'loomProtocol: "0.8"\nname: Invalid\nentry: ./missing.ts\nmapInput: ./missing-input.ts\n',
   );
-  for (const command of ["check", "build"]) {
-    const invalid = spawnSync(cli, [command, "--details"], authorOptions);
+  {
+    const invalid = spawnSync(
+      cli,
+      ["loom", "build", "--details"],
+      authorOptions,
+    );
     assert.equal(invalid.status, 2);
     assert.equal(invalid.stdout, "");
     const failed = spawnSync(
       cli,
-      [command, invalidProject, "--json"],
+      ["loom", "build", invalidProject, "--json"],
       authorOptions,
     );
     assert.equal(failed.status, 1, failed.stderr);
     const receipt = JSON.parse(failed.stdout);
-    assert.equal(receipt.projectDir, invalidProject);
+    assert.equal(receipt.sourceDir, invalidProject);
     const { issues } = receipt.result;
     assert.deepEqual(
       issues.map((issue) => issue.path),
-      [["entry"], ["fromEntryInput"]],
+      [["entry"], ["mapInput"]],
     );
     for (const issue of issues) {
       assert.equal(issue.code, "MISSING_MODULE");
@@ -226,7 +256,7 @@ test("the framework archives run all three artifact formats and installed projec
     const destination = join(author, `invalid-${name}`);
     const attempt = spawnSync(
       cli,
-      ["dev", "init", destination, "--name", name, "--json"],
+      ["loom", "init", destination, "--name", name, "--json"],
       authorOptions,
     );
     assert.equal(attempt.status, 2, attempt.stderr);
@@ -239,14 +269,14 @@ test("the framework archives run all three artifact formats and installed projec
   const starter = join(author, "new greeting");
   const initialized = JSON.parse(
     execFileSync(
-      cli,
-      ["dev", "init", "new greeting", "--name", starterName, "--json"],
+      shortcut,
+      ["loom", "init", "new greeting", "--name", starterName, "--json"],
       authorOptions,
     ),
   );
   assert.deepEqual(initialized, {
-    command: "dev init",
-    projectDir: realpathSync(starter),
+    command: "loom init",
+    sourceDir: realpathSync(starter),
     result: { name: starterName },
   });
   const starterMetadata = JSON.parse(
@@ -256,13 +286,20 @@ test("the framework archives run all three artifact formats and installed projec
     "@intloom/loom-sdk": version,
   });
   assert.equal(starterMetadata.private, true);
-  for (const command of ["check", "build"])
-    execFileSync(cli, ["dev", command, starter], authorOptions);
+  assert.match(
+    readFileSync(join(starter, "main.ts"), "utf8"),
+    /not implemented/,
+  );
+  writeFileSync(
+    join(starter, "main.ts"),
+    `import {code} from "@intloom/loom-sdk";export default code({fn({prompt}){return "Hello, "+(prompt || "world")+"!";}});`,
+  );
+  execFileSync(cli, ["loom", "build", starter], authorOptions);
   const starterManifest = JSON.parse(
     readFileSync(join(starter, "dist/loom.json"), "utf8"),
   );
-  assert.equal(starterManifest.schemaVersion, "0.7");
-  assert.equal(starterManifest.artifact.formatVersion, 2);
+  assert.equal(starterManifest.loomProtocol, "0.8");
+  assert.equal(starterManifest.artifact.formatVersion, 5);
   const starterArchive = packLoomArchive(join(starter, "dist"), scratch, env);
   assert.ok(starterArchive.files.some((file) => file.path === "main.d.ts"));
   builtPackages[starterName] = `file:${join(scratch, starterArchive.filename)}`;
@@ -270,11 +307,11 @@ test("the framework archives run all three artifact formats and installed projec
   const notes = join(author, "notes");
   execFileSync(
     cli,
-    ["dev", "init", notes, "--project", "--name", toolbox],
+    ["loom", "init", notes, "--usage", "project", "--name", toolbox],
     authorOptions,
   );
   writeToolbox(notes);
-  execFileSync(cli, ["dev", "build", notes], authorOptions);
+  execFileSync(cli, ["loom", "build", notes], authorOptions);
   const toolboxArchive = packLoomArchive(join(notes, "dist"), scratch, env);
   builtPackages[toolbox] = `file:${join(scratch, toolboxArchive.filename)}`;
   rmSync(notes, { recursive: true });
@@ -300,14 +337,9 @@ test("the framework archives run all three artifact formats and installed projec
       install(runtime, source.dependencies);
       renameSync(join(runtime, "node_modules"), join(project, "node_modules"));
     }
-    const checked = JSON.parse(
-      execFileSync(cli, ["dev", "check", project, "--json"], authorOptions),
-    );
-    assert.equal(checked.projectDir, project);
-    assert.equal(checked.result.passed, true);
     const dist = join(project, "dist");
     const built = JSON.parse(
-      execFileSync(cli, ["dev", "build", project, "--json"], authorOptions),
+      execFileSync(cli, ["loom", "build", project, "--json"], authorOptions),
     );
     assert.equal(built.result.built, true);
     assert.equal(built.result.outputDir, dist);
@@ -336,12 +368,12 @@ test("the framework archives run all three artifact formats and installed projec
       assert.equal(metadata.license, "Apache-2.0");
       if (name === "meeting-notes")
         assert.equal(
-          manifest.artifact.definition.input.display.fields.files.control,
+          manifest.entries.main.definition.input.display.fields.files.control,
           "file",
         );
       if (name === "hello-loom")
         assert.equal(
-          manifest.artifact.definition.input.display.fields.nickname
+          manifest.entries.main.definition.input.display.fields.nickname
             .placeholder,
           "Ada",
         );
@@ -357,12 +389,13 @@ test("the framework archives run all three artifact formats and installed projec
       name: metadata.name,
       version: source.version,
     });
-    assert.equal(manifest.schemaVersion, "0.6");
+    assert.equal(manifest.loomProtocol, "0.8");
     assert.equal(manifest.usage, "standalone");
-    if (name === "hello-loom") assert.equal(manifest.entry.kind, "code");
+    if (name === "hello-loom")
+      assert.equal(manifest.entries.main.entry.kind, "code");
     const packed = packLoomArchive(dist, scratch, env);
     const files = packed.files.map(({ path }) => path);
-    assert.equal(manifest.artifact.formatVersion, 1);
+    assert.equal(manifest.artifact.formatVersion, 5);
     assert.match(manifest.artifact.buildId, /^[a-f0-9]{64}$/);
     assert.deepEqual(
       [...files].sort(),
@@ -372,9 +405,9 @@ test("the framework archives run all three artifact formats and installed projec
       "package.json",
       "loom.json",
       "README.md",
-      manifest.entry.module.slice(2),
+      manifest.entries.main.entry.module.slice(2),
       metadata.exports["."].types.slice(2),
-      `${manifest.entry.module.slice(2)}.map`,
+      `${manifest.entries.main.entry.module.slice(2)}.map`,
     ])
       assert.ok(files.includes(file), `${name}: ${file}`);
     assert.ok(
@@ -386,11 +419,16 @@ test("the framework archives run all three artifact formats and installed projec
       ),
     );
     if (name === "meeting-notes") {
-      assert.equal(manifest.entry.kind, "workflow");
+      assert.equal(manifest.entries.main.entry.kind, "workflow");
       assert.deepEqual(manifest.permissions, ["input.read", "storage.create"]);
       assert.ok(files.includes("skills/meeting-minutes/SKILL.md"));
-      const { requiredModels, steps } = manifest.artifact.definition;
-      assert.deepEqual(requiredModels, ["reasoning", "default"]);
+      const { requiredPurposes, steps } = manifest.entries.main.definition;
+      assert.equal(
+        manifest.entries.main.definition.result.schema.type,
+        "object",
+      );
+      assert.equal(steps.at(-1).kind, "map");
+      assert.deepEqual(requiredPurposes, ["reasoning", "default"]);
       assert.deepEqual(
         steps
           .filter((step) => step.kind === "agent")
@@ -410,13 +448,19 @@ test("the framework archives run all three artifact formats and installed projec
       );
     }
     if (exampleOnly) {
-      assert.equal(manifest.entry.kind, "agent");
+      assert.equal(manifest.entries.main.entry.kind, "agent");
       assert.equal(manifest.agent, undefined);
       assert.deepEqual(manifest.permissions, []);
     }
     if (name === "trip-planner") {
-      assert.equal(manifest.tools.entry[0].name, "get_pace_guidance");
-      assert.equal(manifest.tools.entry[0].parameters.type, "object");
+      assert.equal(
+        manifest.entries.main.tools.entry[0].name,
+        "get_pace_guidance",
+      );
+      assert.equal(
+        manifest.entries.main.tools.entry[0].parameters.type,
+        "object",
+      );
       assert.ok(files.includes("skills/trip-planning/SKILL.md"));
       for (const pace of ["relaxed", "balanced"])
         assert.ok(
@@ -443,7 +487,7 @@ test("the framework archives run all three artifact formats and installed projec
   );
   writeFileSync(
     join(hiddenSchema, "loom.yaml"),
-    'schemaVersion: "0.6"\nname: Hidden schema\nentry: ./main.ts\n',
+    'loomProtocol: "0.8"\nname: Hidden schema\nentry: ./main.ts\n',
   );
   writeFileSync(
     join(hiddenSchema, "tsconfig.json"),
@@ -459,10 +503,10 @@ test("the framework archives run all three artifact formats and installed projec
     export const inputSchema = z.string();
     export default {kind: "code" as const, fn: (text: string) => text};`,
   );
-  for (const command of ["check", "build"]) {
+  {
     const checked = spawnSync(
       cli,
-      [command, hiddenSchema, "--json"],
+      ["loom", "build", hiddenSchema, "--json"],
       authorOptions,
     );
     assert.equal(checked.status, 0, checked.stdout);
@@ -487,7 +531,7 @@ test("the framework archives run all three artifact formats and installed projec
   );
   writeFileSync(
     join(projectAuthor, "loom.yaml"),
-    'schemaVersion: "0.6"\nname: Project fixture\nentry: ./src/main.ts\nfromEntryInput: ./src/adapt.ts\nusage: project\n',
+    'loomProtocol: "0.8"\nname: Project fixture\nentry: ./src/main.ts\nmapInput: ./src/adapt.ts\nusage: project\n',
   );
   writeFileSync(
     join(projectAuthor, "tsconfig.json"),
@@ -505,12 +549,12 @@ test("the framework archives run all three artifact formats and installed projec
   writeFileSync(
     join(projectAuthor, "src/main.ts"),
     `
-    import { code, workflow, type CodeContext } from "@intloom/loom-sdk";
+    import { code, workflow, loomInputSchema, type CodeContext } from "@intloom/loom-sdk";
+    import {z} from "@intloom/loom-sdk/zod";
     export const setFor = (context: CodeContext) => context.storage.set;
     export const askFor = (context: CodeContext) => context.user.ask;
-    export const reusable = workflow().step("list", {
-      exec: code({fn: (_, context) => context.fs.list({path:context.workDir})}),
-    });
+    export const reusable = workflow({inputSchema:loomInputSchema,outputSchema:z.number()})
+      .step("list",code({fn: (_, context) => context.fs.list({path:context.workDir})}));
     export type { ProjectInput } from "./adapt.js";
     export default code({ async fn(text: string, context) {
       if (context.mode !== "run") throw new Error("Expected a Run");
@@ -533,12 +577,12 @@ test("the framework archives run all three artifact formats and installed projec
   );
   const brokenTypes = spawnSync(
     cli,
-    ["check", projectAuthor, "--json"],
+    ["loom", "build", projectAuthor, "--json"],
     authorOptions,
   );
   assert.equal(brokenTypes.status, 1, brokenTypes.stderr);
   const broken = JSON.parse(brokenTypes.stdout);
-  assert.equal(broken.projectDir, projectAuthor);
+  assert.equal(broken.sourceDir, projectAuthor);
   const problem = broken.result.issues.find((issue) => issue.code === "TS2614");
   assert.equal(problem.file, "src/main.ts");
   assert.match(problem.message, /has no exported member 'ProjectInput'/);
@@ -546,7 +590,11 @@ test("the framework archives run all three artifact formats and installed projec
   writeFileSync(adapterFile, adapterSource);
   assert.equal(
     JSON.parse(
-      execFileSync(cli, ["build", projectAuthor, "--json"], authorOptions),
+      execFileSync(
+        cli,
+        ["loom", "build", projectAuthor, "--json"],
+        authorOptions,
+      ),
     ).result.built,
     true,
   );
@@ -600,43 +648,73 @@ test("the framework archives run all three artifact formats and installed projec
   );
   const runtimeOptions = { cwd: runtime, env, encoding: "utf8" };
   execFileSync(process.execPath, [tsc, "-p", "tsconfig.json"], runtimeOptions);
-  await t.test("run the freshly packed starter", (t) => {
-    const starterData = join(scratch, "starter-data");
-    t.after(() => {
-      execFileSync(
-        cli,
-        ["kernel", "stop", "--force", "--data-dir", starterData],
-        { ...runtimeOptions, timeout: 20_000 },
-      );
-    });
-    const { runId } = JSON.parse(
-      execFileSync(
-        cli,
-        [
+  await t.test(
+    "both installed commands share the Kernel, history and results",
+    (t) => {
+      const starterData = join(scratch, "starter-data");
+      const json = (bin, ...args) =>
+        JSON.parse(
+          execFileSync(
+            bin,
+            [...args, "--json", "--data-dir", starterData],
+            runtimeOptions,
+          ),
+        );
+      t.after(() => {
+        execFileSync(
+          cli,
+          ["kernel", "stop", "--force", "--data-dir", starterData],
+          { ...runtimeOptions, timeout: 20_000 },
+        );
+      });
+      for (const [submit, observe, prompt] of [
+        [shortcut, cli, "Ada"],
+        [cli, shortcut, "Lin"],
+      ]) {
+        const { command, runId } = json(
+          submit,
           "run",
           "--package",
           starterName,
           "--global-modules-dir",
           join(runtime, "node_modules"),
-          "--input",
-          '{"prompt":"Ada"}',
-          "--data-dir",
-          starterData,
-          "--json",
-        ],
-        runtimeOptions,
-      ),
-    );
-    assert.ok(runId);
-    const watched = execFileSync(cli, [runId, "--data-dir", starterData], {
-      ...runtimeOptions,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    assert.equal(watched.trim(), "Hello, Ada!");
-    t.diagnostic(
-      "Installed dev init: fresh Code source checked, built, packed and consumed with strict declarations and a Run from the independent installation.",
-    );
-  });
+          "--prompt",
+          prompt,
+        );
+        assert.equal(command, "run");
+        assert.ok(runId);
+        const watched = execFileSync(
+          observe,
+          [runId, "--data-dir", starterData],
+          {
+            ...runtimeOptions,
+            stdio: ["ignore", "pipe", "pipe"],
+          },
+        );
+        assert.equal(watched.trim(), `Hello, ${prompt}!`);
+        assert.equal(
+          json(observe, "state", runId).result.snapshot.state.runId,
+          runId,
+        );
+        const receipt = json(observe, "result", runId);
+        assert.equal(receipt.command, "result");
+        assert.equal(receipt.result.outcome.value, `Hello, ${prompt}!`);
+        assert.deepEqual(
+          json(submit, "history", runId),
+          json(observe, "history", runId),
+        );
+      }
+      const { instanceId } = json(cli, "kernel", "status").result;
+      assert.ok(instanceId);
+      assert.equal(
+        json(shortcut, "kernel", "status").result.instanceId,
+        instanceId,
+      );
+      t.diagnostic(
+        "Installed loom init: fresh Code source checked, built, packed and consumed with strict declarations and a Run from the independent installation.",
+      );
+    },
+  );
   for (const args of [
     ["data-consumer.mjs"],
     ["run-consumer.mjs", join(author, "trip-planner-simple", "dist")],

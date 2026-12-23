@@ -1,10 +1,6 @@
-import type {
-  ProviderInfo,
-  RecordedModelPurpose,
-  SettingsScope,
-} from "@intloom/kernel/protocol";
+import type { ProviderInfo, SettingsScope } from "@intloom/kernel/protocol";
 import { t } from "../ui/messages.ts";
-import type { SettingsData } from "./data.ts";
+import { purposes, type SettingsData } from "./data.ts";
 
 export function references(data: SettingsData | undefined, info: ProviderInfo) {
   const refs: {
@@ -19,25 +15,19 @@ export function references(data: SettingsData | undefined, info: ProviderInfo) {
     ? (["global"] as const)
     : (["global", local] as const)) {
     const saved = source === "global" ? data.global : data.saved;
-    for (const [key, ref] of Object.entries(saved)) {
+    for (const purpose of purposes) {
+      const ref = saved[purpose];
       if (
         !ref ||
-        typeof ref === "string" ||
         !("model" in ref) ||
         ref.type !== info.type ||
         ref.instance !== info.instance
       )
         continue;
-      const purpose = key as RecordedModelPurpose;
       refs.push({
         id: ref.model,
         source,
-        purpose:
-          purpose === "default" ||
-          purpose === "reasoning" ||
-          purpose === "coding"
-            ? t.purposes[purpose]
-            : purpose,
+        purpose: t.purposes[purpose],
         inherited:
           source === "global" &&
           local !== "global" &&

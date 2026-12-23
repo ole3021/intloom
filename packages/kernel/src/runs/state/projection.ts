@@ -1,30 +1,36 @@
 import type { DatabaseSync } from "node:sqlite";
 import { isDeepStrictEqual } from "node:util";
-import type { AgentFacts, ExeResult } from "../../executions/contracts.ts";
-import type { RunFact, RunRecord } from "../contracts.ts";
+import type {
+  AgentFacts,
+  ExecutionConclusion,
+} from "../../executions/contracts.ts";
+import {
+  activeLoop,
+  resumeReason,
+  type RunFact,
+  type RunRecord,
+} from "../contracts.ts";
 import { runStatus } from "../outcome.ts";
 import type {
-  ExeState,
+  ExecutionState,
   RunState,
   RunStateChange,
   RunStateFields,
 } from "../../protocol/event.ts";
 
-import { summarizeExes } from "../../protocol/event.ts";
+import { summarizeExecutions } from "../../protocol/event.ts";
 
-function exeStates(database: DatabaseSync, runId: string, only?: string) {
-  const executions: ExeState[] = [];
+function executionStates(database: DatabaseSync, runId: string, only?: string) {
+  const executions: ExecutionState[] = [];
   for (const row of database
     .prepare(
       `SELECT e.execution_id, json_extract(e.record, '$.kind') AS kind,
-      json_extract(e.record, '$.createdAt') AS createdAt,
+       json_extract(e.record, '$.createdAt') AS createdAt,
+       json_extract(e.record, '$.stepPath') AS stepPath,
       json_extract(e.record, '$.completion.completedAt') AS completedAt,
       json_extract(e.record, '$.completion.result') AS result,
-      COALESCE((SELECT json_extract(record, '$.data.facts') FROM run_events
-        WHERE run_id=e.run_id AND json_extract(record, '$.type')='agent-receipt'
-          AND json_extract(record, '$.data.exeId')=e.execution_id
-        ORDER BY sequence DESC LIMIT 1),
-        json_extract(e.record, '$.completion.agent')) AS agent
+      json_array_length(e.record,'$.toolCalls') AS tools,
+      COALESCE(e.agent,json_extract(e.record, '$.completion.agent')) AS agent
      FROM executions e WHERE e.run_id = ? AND e.mode = 'run'
      ${only === undefined ? "" : "AND e.execution_id=?"} ORDER BY e.position`,
     )
@@ -34,15 +40,18 @@ function exeStates(database: DatabaseSync, runId: string, only?: string) {
         ? undefined
         : (JSON.parse(row.agent as string) as AgentFacts);
     executions.push({
-      exeId: row.execution_id as string,
-      kind: row.kind as ExeState["kind"],
+      executionId: row.execution_id as string,
+      kind: row.kind as ExecutionState["kind"],
+      ...(row.stepPath && { stepPath: JSON.parse(String(row.stepPath)) }),
       ...(facts?.usage && { usage: facts.usage }),
+      ...(facts?.metrics && { metrics: facts.metrics }),
+      ...(row.tools && { toolCalls: Number(row.tools) }),
       createdAt: row.createdAt as string,
       ...(row.completedAt === null
         ? {}
         : {
             completedAt: row.completedAt as string,
-            result: JSON.parse(row.result as string) as ExeResult,
+            result: JSON.parse(row.result as string) as ExecutionConclusion,
           }),
     });
   }
@@ -51,18 +60,34 @@ function exeStates(database: DatabaseSync, runId: string, only?: string) {
 
 function stateFields(run: RunRecord): Omit<RunStateFields, "status"> {
   const { workflow, result } = run;
+  const loop = workflow && (activeLoop(workflow) ?? workflow.finishedLoop);
+  const resume = resumeReason(run);
+  const elapsedMs = Math.max(
+    0,
+    Date.parse(run.updatedAt) - Date.parse(run.createdAt),
+  );
+  const { waitingMs, pausedMs } = run.timing ?? { waitingMs: 0, pausedMs: 0 };
   return {
     phase: run.phase,
+    ...(resume && { resumeReason: resume }),
     ...(run.resumeAbandonedAt && { resumeAbandonedAt: run.resumeAbandonedAt }),
     ...(run.pause && { pause: run.pause }),
     updatedAt: run.updatedAt,
     ...(result && {
-      elapsedMs: Date.parse(run.updatedAt) - Date.parse(run.createdAt),
+      elapsedMs,
+      timing: {
+        waitingMs,
+        pausedMs,
+        executionMs: Math.max(0, elapsedMs - waitingMs - pausedMs),
+      },
     }),
     ...(workflow && {
       workflow: {
+        ...(loop && { loop }),
+        ...(workflow.stepPath && { stepPath: workflow.stepPath }),
+        ...(workflow.label && { label: workflow.label }),
         ...(workflow.waitingFor && { waitingFor: workflow.waitingFor }),
-        ...(workflow.previous !== undefined && { previous: workflow.previous }),
+        ...(workflow.lastStep && { previous: workflow.lastStep }),
         ...(workflow.current !== undefined && { current: workflow.current }),
         next: workflow.next,
       },
@@ -83,12 +108,12 @@ function stateFields(run: RunRecord): Omit<RunStateFields, "status"> {
 }
 
 export function readRunState(database: DatabaseSync, run: RunRecord): RunState {
-  return projectRunState(run, exeStates(database, run.runId));
+  return projectRunState(run, executionStates(database, run.runId));
 }
 
 export function projectRunState(
   run: RunRecord,
-  executions: readonly ExeState[],
+  executions: readonly ExecutionState[],
 ): RunState {
   return {
     runId: run.runId,
@@ -100,7 +125,7 @@ export function projectRunState(
     createdAt: run.createdAt,
     status: runStatus(run.result?.execution.status),
     ...stateFields(run),
-    ...summarizeExes(executions),
+    ...summarizeExecutions(executions),
   };
 }
 
@@ -133,6 +158,8 @@ export function recordStateChange(
     for (const key of [
       "workflow",
       "elapsedMs",
+      "timing",
+      "resumeReason",
       "conclusion",
       "outputStatus",
       "interruption",
@@ -140,15 +167,23 @@ export function recordStateChange(
     ] as const)
       if (key in previous && !(key in current)) removed.push(key);
   }
-  const exeId =
-    event.type === "exe" || event.type === "agent-receipt"
-      ? event.data.exeId
+  const executionId =
+    event.type === "execution" ||
+    event.type === "agent-receipt" ||
+    event.type === "tool-call"
+      ? event.data.executionId
       : undefined;
-  const exe =
-    exeId === undefined
+  const execution =
+    executionId === undefined
       ? undefined
-      : exeStates(database, after.runId, exeId)[0];
-  if (!question && !file && !exe && !removed.length && !Object.keys(set).length)
+      : executionStates(database, after.runId, executionId)[0];
+  if (
+    !question &&
+    !file &&
+    !execution &&
+    !removed.length &&
+    !Object.keys(set).length
+  )
     return;
   database
     .prepare(`INSERT INTO run_state_updates (run_id, revision, change, history_id)
@@ -161,7 +196,7 @@ export function recordStateChange(
         removed,
         ...(question && { question }),
         ...(file && { file }),
-        ...(exe && { exe }),
+        ...(execution && { execution }),
       } satisfies RunStateChange),
       historyId,
       after.runId,

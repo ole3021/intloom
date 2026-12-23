@@ -1,8 +1,10 @@
 # Starting a Task: run {#run}
 
-`intloom run` submits a new task. As soon as the local service accepts it, the command returns a `runId` for [reading the result](result.md) and a `requestId` for [looking up the submission](receipt.md).
+By default, `intloom run` returns as soon as the local service accepts the task. Use the `runId` to [read the result](result.md) and the `requestId` to [look up the submission](receipt.md).
 
 ## Choose the Loom to Run {#target}
+
+`intloom run --source DIR --wait` builds the source and waits for completion or a request for attention. A failed build stops submission even if `dist/` exists. For `usage: project`, pass `--project ROOT` and first bind the same `dist/` with `project add`. Running never initializes a project or changes its binding. `--wait` uses the same reasons and exit codes as `wait RUN_ID`. Use `intloom runs --project ROOT` to filter by the real project directory.
 
 The following are alternatives. Each line attempts to create a new run:
 
@@ -16,12 +18,12 @@ When you put the target directly after `run`, the CLI checks for a matching path
 
 | Form | Selection rule |
 | --- | --- |
-| `--package NAME` | Use only an existing installation. For standalone Looms you can specify `--package NAME@VERSION`. For project packages use the bare name and `--project DIR` |
+| `--package NAME` | Use only an existing installation. For standalone Looms you can specify `--package NAME@VERSION`. For project-only Looms use the bare name and `--project DIR` |
 | `./path` | Explicitly select a local build directory |
 | `NAME` with no matching path | Use the default, import a complete global installation, or install from npm using its configured tag, in that order |
 | `NAME@VERSION` with no matching path | Use or acquire that exact version alongside the others. This leaves the default unchanged, even on the first run |
 
-Choose either a positional target or `--package`. If the diagnostic recommends [loom upgrade](loom.md#upgrade), update the installed Loom before retrying. A version that needs a shared data migration cannot start until you select it with `loom use NAME@VERSION`. Check the [source](../../guide/security.md) before running a Loom or migrating its data.
+Choose one target: a positional argument, `--package` or `--source`. If the diagnostic recommends [loom upgrade](loom.md#upgrade), update the installed Loom before retrying. A version that needs a shared data migration cannot start until you select it with `loom use NAME@VERSION`. Check the [source](../../guide/security.md) before running a Loom or migrating its data.
 
 ## Choose an Operation {#entry}
 
@@ -59,6 +61,8 @@ In a terminal, the CLI can prompt for missing simple fields. A noninteractive ru
 
 ## Override Reasoning Effort {#effort}
 
-`--effort LEVEL` applies to all Agents in this run. `--step-effort STEP=LEVEL` takes priority for one named step. Repeat it for different steps. `@author` uses supported author suggestions. `@service` omits the effort parameter. `none` is a literal level supported by some models.
+`--effort LEVEL` applies to all Agents in this run. `--step-effort STEP=LEVEL` takes priority for one static Agent path. Repeat it for different positions. Use `--step-effort documents.review.check=high` for all iterations of a nested Agent. Find the path with [loom inspect](../dev/inspect.md) or `loom info`. `@author` uses supported author suggestions. `@service` omits the effort parameter. `none` is a literal level supported by some models.
 
-Kernel checks the model purposes of every entry and conditional branch before acceptance, even for a Code entry in a package with Agents. An entirely Code-based package needs no model. Effort options apply only to the selected entry. Two Workflows can use the same step name. For automation, specify a request ID in advance with `--request-id UUID`. See [Scripts and Exit Codes](scripts.md).
+Before accepting a Run or resuming it, Kernel checks every model purpose on the selected entry, including conditional branches and loop Steps. A Code-only entry needs no model. Missing purposes are reported together.
+
+Code and Workflow entries receive real absolute paths for standard file and folder inputs. Kernel keeps references to external files. Keep the originals accessible through completion and any continuation. Custom JSON strings retain their business meaning.

@@ -33,7 +33,7 @@ intloom
 
 1. 在运行列表中按 `n`，打开「浏览 Loom」。
 2. 输入 `Hello` 搜索，按 `↓` 进入列表，选中 **Hello Loom**，按 `Enter`。
-3. 在启动表单中选中 `nickname`，按 `Enter`，输入昵称，例如 `Ada`。昵称写在一行里，最多 50 个字符。有些表情符号会[算作多个字符](/zh/examples/hello-loom/README#what-you-provide)。
+3. 在运行设置中选中 `nickname`，按 `Enter`，输入昵称，例如 `Ada`。昵称写在一行里，最多 50 个字符。有些表情符号会[算作多个字符](/zh/examples/hello-loom/README#what-you-provide)。
 4. 按 `Tab` 移到「启动 Run」，按 `Enter` 开始。这里的 Run 指这一次任务。
 
 ## 查看第一份结果 {#result}

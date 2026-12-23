@@ -41,7 +41,7 @@ const global = {
 };
 const saved = {
   reasoning: ref("beta"),
-  thinkingLow: ref("gamma"),
+  coding: ref("gamma"),
   workDir: "/tmp/notes",
 };
 const loom = {
@@ -69,11 +69,11 @@ async function open(context, providers = [personal, work], width = 106) {
         },
       },
     }),
-    loadLoom: async () => ({
+    resolveLoom: async () => ({
       loom,
       name: "Notes",
-      missingModels: [],
-      requiredModels: ["default", "reasoning"],
+      missingPurposes: [],
+      requiredPurposes: ["default", "reasoning"],
       effectiveModels: {
         default: { source: "global", model: global.default },
         reasoning: { source: "loom", model: saved.reasoning },
@@ -124,6 +124,7 @@ test("provider management keeps matching connection and tab filters, reports dir
   assert.match(filtered, /Company \/ work/);
   assert.doesNotMatch(filtered, /Company \/ lab/);
   const preview = await press("x");
+  assert.ok(preview.includes(t.removeConfirm), preview);
   assert.ok(preview.includes(m.inherited), preview);
   assert.match(preview, /Notes/);
   assert.ok(
@@ -138,7 +139,7 @@ test("provider management keeps matching connection and tab filters, reports dir
     ),
     preview,
   );
-  assert.match(preview, /thinkingLow · gamma/);
+  assert.ok(preview.includes(`${t.purposes.coding} · gamma`), preview);
   assert.ok(
     preview.includes(
       m.checked(

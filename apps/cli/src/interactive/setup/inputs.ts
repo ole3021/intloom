@@ -74,7 +74,7 @@ export function canStart(loaded: SelectedLoom) {
   return (
     noInput(loaded) &&
     !loaded.effortPlan?.length &&
-    !loaded.missingModels.length &&
+    !loaded.missingPurposes.length &&
     loaded.workDir.source !== "required"
   );
 }

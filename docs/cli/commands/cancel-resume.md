@@ -32,7 +32,7 @@ For example, the step saving minutes might write a file before an interruption p
 intloom resume RUN_ID --json
 ```
 
-The service checks that previous execution stopped and verifies the retained build, dependencies, working directory, inputs, shared data and model access. A paused Workflow keeps its model references. An uncommitted Code or Agent step gets a new attempt. A dedicated question step keeps its question and any accepted answer. Use `result.runId` to follow progress.
+The service checks that previous execution stopped and verifies the retained build, dependencies, working directory, inputs, shared data and model access. A paused Workflow keeps its model references. A failed invocation gets a new attempt. A mapping or routing failure can reuse the successful Execution or child return. Committed Maps and earlier loop rounds are preserved. A dedicated question step keeps its question and any accepted answer. Use `result.runId` to follow progress.
 
 ## Change Settings for This Attempt {#options}
 

@@ -103,6 +103,7 @@ export async function verifyCliRuns({
     if (status === 0)
       assert.deepEqual(Object.keys(output).sort(), [
         "command",
+        "entryId",
         "requestId",
         "runId",
       ]);
@@ -159,7 +160,7 @@ export async function verifyCliRuns({
     result: global.output.result,
     kind: "code",
     source: "npm-global",
-    exes: ["code"],
+    executions: ["code"],
   });
 
   const projectName = "@intloom-fixture/project-loom";
@@ -220,7 +221,7 @@ export async function verifyCliRuns({
     result: project.output.result,
     kind: "code",
     source: "npm-project",
-    exes: ["code"],
+    executions: ["code"],
   });
 
   const sdk = JSON.parse(
@@ -230,7 +231,7 @@ export async function verifyCliRuns({
     ),
   );
   const build = (project) => {
-    const result = spawnSync(cli, ["build", project], {
+    const result = spawnSync(cli, ["loom", "build", project], {
       cwd: tools,
       env,
       encoding: "utf8",
@@ -253,19 +254,19 @@ export async function verifyCliRuns({
   );
   writeFileSync(
     join(thinking, "loom.yaml"),
-    'schemaVersion: "0.6"\nname: Thinking model selection\nentry: ./main.ts\n',
+    'loomProtocol: "0.8"\nname: Thinking model selection\nentry: ./main.ts\n',
   );
   writeFileSync(
     join(thinking, "main.ts"),
     `import {agent} from "@intloom/loom-sdk";
     const rule = "Reply briefly";
-    export default agent({ thinking: "high", tools: [], instructions({prompt}) {
+    export default agent({ modelPurpose: "reasoning", tools: [], instructions({prompt}) {
       if (this !== undefined) throw new Error("Unexpected instructions receiver");
       return rule + ": " + prompt;
     }});`,
   );
   build(thinking);
-  configure({ thinkingHigh: { id: "openai/gpt-4o" } });
+  configure({ reasoning: { id: "openai/gpt-4o" } });
   const thinkingRun = invocation(
     "thinking-agent",
     [
@@ -287,7 +288,7 @@ export async function verifyCliRuns({
     result: thinkingRun.output.result,
     kind: "agent",
     source: "local-build",
-    exes: ["agent"],
+    executions: ["agent"],
   });
   const controls = join(author, "cli-controls");
   mkdirSync(join(controls, "src"), { recursive: true });
@@ -303,7 +304,7 @@ export async function verifyCliRuns({
   );
   writeFileSync(
     join(controls, "loom.yaml"),
-    'schemaVersion: "0.6"\nname: CLI controls\nentry: ./src/main.ts\n',
+    'loomProtocol: "0.8"\nname: CLI controls\nentry: ./src/main.ts\n',
   );
   const commandScript =
     'require("node:fs").writeFileSync("command.pid.tmp",String(process.pid));require("node:fs").renameSync("command.pid.tmp","command.pid");setInterval(()=>{},1000);';
@@ -389,7 +390,7 @@ export async function verifyCliRuns({
     result: answerOutcome,
     kind: "code",
     source: "local-build",
-    exes: ["code"],
+    executions: ["code"],
   });
 
   if (process.platform !== "win32") {
@@ -462,7 +463,7 @@ export async function verifyCliRuns({
         result,
         kind: "code",
         source: "local-build",
-        exes: ["code"],
+        executions: ["code"],
       });
     } finally {
       clearTimeout(timeout);
@@ -506,15 +507,15 @@ export async function verifyCliRuns({
       assert.equal(run.entryKind,item.kind);assert.equal(run.phase,"finished");assert.equal(run.loom.source,item.source);
       assert.deepEqual((await kernel.getRunState(run.runId)).state.status,result.status);assert.deepEqual(run.processes,[]);assert.deepEqual(run.cleanupFailures,[]);
       if(item.input)assert.deepEqual(run.input,item.input);
-      const {entries:exes}=await kernel.listExes({runId:result.runId});
-      assert.deepEqual(exes.map(exe=>exe.kind),item.exes);
-      for(const exe of exes){assert.ok(exe.completion);if(exe.kind==="agent")assert.equal(exe.completion.agent.usage.totalTokens,item.tokens ?? 15);}
+      const {entries:executions}=await kernel.listExecutions({runId:result.runId});
+      assert.deepEqual(executions.map(execution=>execution.kind),item.executions);
+      for(const execution of executions){assert.ok(execution.completion);if(execution.kind==="agent")assert.equal(execution.completion.agent.usage.totalTokens,item.tokens ?? 15);}
       if(item.steps)assert.deepEqual(Object.keys(run.workflow.steps),item.steps);
       const history=await kernel.listHistory(result.runId);assert.equal(history.at(-1).type,"finished");
       assert.deepEqual((await kernel.getHistoryEntry(history.at(-1).historyId)).data,run.result);
       for(const file of result.files)assert.match(await readFile(file.path,"utf8"),/Ada will confirm the rollout on Friday/);
     }}finally{await kernel.stop();}
-    console.log("Archived CLI Run, EXE, source binding, Step and file records passed.");`,
+    console.log("Archived CLI Run, Execution, source binding, Step and file records passed.");`,
   );
   const persisted = spawnSync(process.execPath, [readback, dataDir, expected], {
     cwd: runtime,

@@ -34,7 +34,7 @@ export async function fixture(
   t: TestContext,
   kind: "code" | "agent" | "workflow" = "code",
 ) {
-  const root = await mkdtemp(join(tmpdir(), "intloom-project-"));
+  const root = await mkdtemp(join(tmpdir(), "intloom-source-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const { version: sdkVersion } = JSON.parse(
     await readFile(
@@ -50,7 +50,7 @@ export async function fixture(
       type: "module",
       private: true,
       dependencies: { "@intloom/loom-sdk": sdkVersion },
-      scripts: { build: "intloom build" },
+      scripts: { build: "intloom loom build" },
       publishConfig: { access: "public" },
       keywords: ["fixture"],
     }),
@@ -69,7 +69,7 @@ export async function fixture(
         : "./src/main.ts";
   await writeFile(
     join(root, "loom.yaml"),
-    `schemaVersion: "0.6"\nname: Fixture\nentry: ${entry}\n${kind === "agent" ? `agent: ${entry}\nresources: [./assets/report-template.md]\n` : ""}`,
+    `loomProtocol: "0.8"\nname: Fixture\nentry: ${entry}\n${kind === "agent" ? `agent: ${entry}\nresources: [./assets/report-template.md]\n` : ""}`,
   );
   if (kind === "agent") {
     await mkdir(join(root, "skills/research/references"), { recursive: true });
@@ -90,12 +90,13 @@ export async function fixture(
   } else if (kind === "workflow") {
     await writeFile(
       join(root, "src/report.ts"),
-      `import { agent, workflow, code } from "@intloom/loom-sdk";
+      `import { agent, workflow, code, loomInputSchema } from "@intloom/loom-sdk";
+      import {z} from "@intloom/loom-sdk/zod";
       const worker = agent({ instructions: "Work." });
-      export default workflow()
-         .step("draft", { exec: worker, input: { transform: () => "draft" } })
-         .step("polish", { exec: worker, input: { transform: () => "polish" }, next: { publish: "save" } })
-         .step("save", { exec: code({ fn: (_input: Record<string, never>) => {} }), input: { transform: () => ({}) } }).build();`,
+      export default workflow({inputSchema:loomInputSchema,outputSchema:z.null()})
+         .step("draft", worker, { input: () => "draft" })
+         .step("polish", worker, { input: () => "polish", route:{select:()=>"publish" as const, cases:{ publish: "save" }} })
+         .step("save", code({ fn: (_input: Record<string, never>) => null }), { input: () => ({}) }).build();`,
     );
   } else {
     await writeFile(

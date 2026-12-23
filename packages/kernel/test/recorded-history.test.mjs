@@ -7,7 +7,7 @@ import { applicationOperations } from "../dist/operations.js";
 import { decodeResult } from "../dist/protocol/decode.js";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 
-test("readers preserve old package identities, questions and business values without the package or an execution-compatible manifest", async (t) => {
+test("readers preserve recorded package identities, questions and business values without the package or an execution-compatible manifest", async (t) => {
   const { start, kernel, directory, dataDir } = await runtimeFixture(t, {
     source: `export default {kind:"code",async fn(_,ctx){return (await ctx.user.ask({mode:"confirm",question:"Continue?"})).value}}`,
   });
@@ -27,10 +27,10 @@ test("readers preserve old package identities, questions and business values wit
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
   t.after(() => db.close());
   db.prepare(
-    "UPDATE runs SET record=json_set(record,'$.loom.schemaVersion','0.5') WHERE run_id=?",
+    "UPDATE runs SET record=json_set(record,'$.loom.loomProtocol','0.5') WHERE run_id=?",
   ).run(runId);
   db.prepare(
-    "UPDATE run_events SET record=json_set(record,'$.data.loom.schemaVersion','0.5') WHERE run_id=? AND json_extract(record,'$.type')='created'",
+    "UPDATE run_events SET record=json_set(record,'$.data.loom.loomProtocol','0.5') WHERE run_id=? AND json_extract(record,'$.type')='created'",
   ).run(runId);
   db.prepare(
     "UPDATE runs SET record=json_set(record,'$.loom.source','unsupported') WHERE run_id=?",
@@ -58,7 +58,7 @@ test("readers preserve old package identities, questions and business values wit
     first.entries.map((r) => r.runId),
     [runId],
   );
-  assert.equal(first.entries[0].loom.schemaVersion, "0.5");
+  assert.equal(first.entries[0].loom.loomProtocol, "0.5");
   assert.deepEqual(first.issues, [
     { runId: bad.runId, reason: "unsupported-record" },
   ]);
@@ -68,7 +68,7 @@ test("readers preserve old package identities, questions and business values wit
     good.runId,
   );
   const state = (await read("state", { runId })).snapshot.state;
-  assert.equal(state.loom.schemaVersion, "0.5");
+  assert.equal(state.loom.loomProtocol, "0.5");
   assert.equal(
     (await read("question", { questionId })).question.answer.value,
     false,

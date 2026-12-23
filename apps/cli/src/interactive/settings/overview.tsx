@@ -79,7 +79,7 @@ export function Overview({
   const canAdjust = canChange && !!model && "type" in model;
   const action = first
     ? t.guide.first
-    : data.loaded?.missingModels.length
+    : data.loaded?.missingPurposes.length
       ? t.guide.fill
       : t.guide.batch;
   const layer = t.applyModels.targets[scope.scope];
@@ -192,20 +192,6 @@ export function Overview({
           >{`g ${action}   ${data.loaded ? m.required : ""}`}</Line>
         )
       )}
-      {[...required].map((k) => {
-        const binding = data.effective[k];
-        return binding && !purposes.some((p) => p === k) ? (
-          <Line key={k} fg={color.pending}>
-            {plain(
-              [
-                t.legacyModel,
-                k,
-                binding.issue ?? describeModel(binding.model, providers),
-              ].join(" · "),
-            )}
-          </Line>
-        ) : null;
-      })}
       {purposes.map((p) => {
         const binding = effective[p];
         const ref = binding?.model;

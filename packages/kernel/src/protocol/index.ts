@@ -30,19 +30,17 @@ export type { RunHit } from "../runs/contracts.ts";
 export type {
   ProviderCatalog,
   ProviderField,
-  ProviderInstance,
+  ProviderConfig,
   ProviderInfo,
   ModelRef,
   Model,
 } from "../providers/contracts.ts";
 export {
-  selectPurpose,
   modelSettingsSchema,
   loomSettingsSchema,
 } from "./settings.ts";
 export type {
   ModelPurpose,
-  RecordedModelPurpose,
   ModelSelection,
   ModelSettings,
   LoomSettings,
@@ -76,7 +74,7 @@ export {
   type RunStateEvent,
   type RunStateUpdate,
   type RunStateChange,
-  type ExeState,
+  type ExecutionState,
   type SubscribeRunStateOptions,
 } from "./event.ts";
-export { providerInstanceSchema } from "../providers/contracts.ts";
+export { providerConfigSchema } from "../providers/contracts.ts";

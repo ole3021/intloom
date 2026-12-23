@@ -1,21 +1,33 @@
-import type { AgentFacts, ExeResult } from "../executions/contracts.ts";
-import type { DefinitionKind } from "@intloom/loom-sdk/framework";
+import type {
+  AgentFacts,
+  ExecutionConclusion,
+} from "../executions/contracts.ts";
+import type { DefinitionKind, StepPath } from "@intloom/loom-sdk/framework";
 import type { LoomBinding } from "../installations/contracts.ts";
 import type { PauseReason, Question, RunPhase } from "../runs/contracts.ts";
 import type { HistorySummary } from "../runs/history/view.ts";
 import { withRunFile, type RunFile, type RunOutcome } from "./outcome.ts";
 import type { RunStatus } from "./status.ts";
 
-export interface ExeState {
-  readonly exeId: string;
+export interface ExecutionState {
+  readonly stepPath?: StepPath;
+  readonly metrics?: NonNullable<AgentFacts["metrics"]>;
+  readonly toolCalls?: number;
+  readonly executionId: string;
   readonly kind: "code" | "agent";
   readonly createdAt: string;
   readonly completedAt?: string;
-  readonly result?: ExeResult;
+  readonly result?: ExecutionConclusion;
   readonly usage?: NonNullable<AgentFacts["usage"]>;
 }
 
 export interface RunStateFields {
+  readonly resumeReason?: "failure" | "pause" | "answer" | "interruption";
+  readonly timing?: {
+    readonly executionMs: number;
+    readonly waitingMs: number;
+    readonly pausedMs: number;
+  };
   readonly resumeAbandonedAt?: string;
   readonly phase: RunPhase;
   readonly pause?: PauseReason;
@@ -35,13 +47,16 @@ export interface RunStateFields {
   /** Includes closed questions. `questions` remains the pending/deferred list. */
   readonly recordedQuestions?: readonly Question[];
   readonly workflow?: {
+    readonly stepPath?: StepPath;
+    readonly loop?: import("../runs/contracts.ts").LoopPosition;
+    readonly label?: string;
     readonly waitingFor?: string;
     readonly previous?: string | undefined;
     readonly current?: string | undefined;
     readonly next: string | null;
   };
   readonly elapsedMs?: number;
-  readonly conclusion?: ExeResult;
+  readonly conclusion?: ExecutionConclusion;
   readonly resultReady: boolean;
   readonly outputStatus?: RunOutcome["outputs"]["status"];
 }
@@ -54,8 +69,9 @@ export interface RunState extends RunStateFields {
   readonly entryName?: string;
   readonly entryKind: DefinitionKind;
   readonly createdAt: string;
-  readonly exes: readonly ExeState[];
-  readonly agentExes: number;
+  readonly executions: readonly ExecutionState[];
+  readonly agentExecutionCount: number;
+  readonly metrics?: NonNullable<AgentFacts["metrics"]> & { toolCalls: number };
   readonly usage: Partial<
     Record<
       keyof NonNullable<AgentFacts["usage"]>,
@@ -78,16 +94,20 @@ export interface SubscribeRunStateOptions {
 }
 
 export interface RunStateChange {
-  readonly set: Partial<RunStateFields & Pick<RunState, "agentExes" | "usage">>;
+  readonly set: Partial<
+    RunStateFields & Pick<RunState, "agentExecutionCount" | "usage">
+  >;
   readonly removed: readonly (
     | "workflow"
     | "elapsedMs"
+    | "timing"
+    | "resumeReason"
     | "conclusion"
     | "outputStatus"
     | "interruption"
     | "pause"
   )[];
-  readonly exe?: ExeState;
+  readonly execution?: ExecutionState;
   readonly file?: RunFile;
   /** Latest value for one question, including answered, skipped or cancelled. */
   readonly question?: Question;
@@ -117,19 +137,38 @@ export class RunStateGapError extends Error {
   }
 }
 
-export function summarizeExes(exes: readonly ExeState[]) {
+export function summarizeExecutions(executions: readonly ExecutionState[]) {
   const usage: RunState["usage"] = {};
-  let agentExes = 0;
-  for (const exe of exes) {
-    if (exe.kind !== "agent") continue;
-    agentExes++;
+  let agentExecutionCount = 0;
+  const metrics = {
+    generations: 0,
+    corrections: 0,
+    requests: 0,
+    toolCalls: 0,
+    modelMs: 0,
+    incomplete: false,
+  };
+  for (const execution of executions) {
+    if (execution.kind !== "agent") continue;
+    agentExecutionCount++;
+    metrics.toolCalls += execution.toolCalls ?? 0;
+    for (const key of [
+      "generations",
+      "corrections",
+      "requests",
+      "modelMs",
+    ] as const)
+      metrics[key] += execution.metrics?.[key] ?? 0;
+    metrics.incomplete ||=
+      execution.metrics?.incomplete ??
+      execution.usage?.totalTokens === undefined;
     for (const field of [
       "inputTokens",
       "outputTokens",
       "reasoningTokens",
       "totalTokens",
     ] as const) {
-      const count = exe.usage?.[field];
+      const count = execution.usage?.[field];
       if (count === undefined) continue;
       const previous = usage[field];
       usage[field] = {
@@ -138,7 +177,12 @@ export function summarizeExes(exes: readonly ExeState[]) {
       };
     }
   }
-  return { exes, agentExes, usage };
+  return {
+    executions,
+    agentExecutionCount,
+    usage,
+    ...(executions.some((e) => e.metrics || e.toolCalls) && { metrics }),
+  };
 }
 
 export function mergeRunStateUpdate(
@@ -168,13 +212,15 @@ export function mergeRunStateUpdate(
       (item) => item.status === "pending" || item.status === "deferred",
     );
   }
-  const exe = update.change.exe;
-  if (exe) {
-    const exes = [...state.exes];
-    const index = exes.findIndex((item) => item.exeId === exe.exeId);
-    if (index < 0) exes.push(exe);
-    else exes[index] = exe;
-    Object.assign(state, summarizeExes(exes));
+  const execution = update.change.execution;
+  if (execution) {
+    const executions = [...state.executions];
+    const index = executions.findIndex(
+      (item) => item.executionId === execution.executionId,
+    );
+    if (index < 0) executions.push(execution);
+    else executions[index] = execution;
+    Object.assign(state, summarizeExecutions(executions));
   }
   return { state, revision: update.revision, cursor: update.cursor };
 }

@@ -1,9 +1,9 @@
 # loom.yaml: Loom Declaration {#manifest}
 
-The source package's root `loom.yaml` selects the public entry and declares usage, working directory requirements, and resources. New packages use `0.7`. Meeting Notes illustrates the supported `0.6` declaration:
+Declare the protocol, entry, usage, working directory and resources in the package root. Meeting Notes uses:
 
 ```yaml
-schemaVersion: "0.6"
+loomProtocol: "0.8"
 name: Meeting Notes
 description: Turn meeting text into reviewed Markdown minutes and a short summary.
 entry: ./main.ts
@@ -16,25 +16,25 @@ permissions:
 
 | Name | Type, default, and purpose |
 | --- | --- |
-| `schemaVersion` | String `"0.7"` or `"0.6"`. Keep the quotes |
+| `loomProtocol` | Required string `"0.8"`; keep the quotes |
 | `name` | Nonblank display name, trimmed |
-| `entry` or `entries` | Exactly one. A module reference for one entry, or a nonempty map of named operations in `"0.7"` |
+| `entry` or `entries` | Exactly one. A module reference for one entry, or a nonempty map of named operations in `"0.8"` |
 | `description?` | User-facing description |
-| `fromEntryInput?` | Input adapter reference for a bare component. With `entry()`, declare it in code |
+| `mapInput?` | Input adapter for a bare Code or Agent. For a wrapped Code or Agent, declare it on `entry()`. Workflows reject entry adapters |
 | `agent?` | Optional main Agent reference. Conversational execution remains unavailable |
 | `usage?` | `standalone` by default, or `project` for a Loom that must be enabled in a project |
 | `requireWorkDir?` | Boolean, default `false`. A standalone Loom setting this to `true` needs a usable requested or saved directory |
 | `permissions?` | Array of `input.read` and `storage.create`, default `[]` in source |
 | `output?` | Static output declarations for Code, default `{}`. See [file delivery](files.md#declared) |
 | `resources?` | Array of relative file or directory paths, default `[]` |
-| `migrations?` | In `"0.7"`, map complete package versions to [shared Store migration modules](../loom-authoring/references/package.md#shared-store-migrations). Append changes in SemVer order |
+| `migrations?` | In `"0.8"`, map complete package versions to [shared Store migration modules](../loom-authoring/references/package.md#shared-store-migrations). Append changes in SemVer order |
 
 Omit YAML `input`, `inputSchema`, and legacy `execution.scope`. Declare public input in the [entry module](entry.md).
 
 ## Named Entries {#entries}
 
 ```yaml
-schemaVersion: "0.7"
+loomProtocol: "0.8"
 name: Notes
 usage: project
 entries:
@@ -48,11 +48,11 @@ entries:
 
 Each key is a stable ID and the package's named export. Use an ASCII letter, `_` or `$` first, then letters, digits, `_` or `$`. Avoid the reserved IDs `default` and `__proto__`. If `name` is absent, the interface displays the ID. A single `entry` has ID `main`.
 
-Each value selects a module directly or supplies an object with `entry`, optional `name`, `description`, `fromEntryInput` and `output`. With `entries`, put adapters and outputs on the relevant entry. Each operation can have its own input, tools and Step names. Settings, permissions, resources, migrations and shared data belong to the package. See [a working example](../develop/entry.md#operations).
+Each value selects a module directly or supplies an object with `entry`, optional `name`, `description`, `mapInput` and `output`. With `entries`, put adapters and outputs on the relevant entry. Each operation can have its own input, tools and Step names. Settings, permissions, resources, migrations and shared data belong to the package. See [a working example](../develop/entry.md#operations).
 
 ## Module References {#modules}
 
-References start with `./` and select a `.ts` or `.mts` implementation inside the package. `./main.ts` selects the default export. `./main.ts#review` selects the named export `review`. Package names, URLs, declaration files, and paths outside the package are invalid. The values selected by `entry`, `agent`, and `fromEntryInput` must match their respective types.
+References start with `./` and select a `.ts` or `.mts` implementation inside the package. `./main.ts` selects the default export. `./main.ts#review` selects the named export `review`. Package names, URLs, declaration files, and paths outside the package are invalid. The values selected by `entry`, `agent`, and `mapInput` must match their respective types.
 
 ## Resources and Permission Summary {#resources}
 

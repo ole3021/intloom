@@ -1,26 +1,13 @@
 import type { JsonData, JsonResult } from "../json.ts";
-import type { ToolDefinition } from "../tools/definition.ts";
-import type { FileInput } from "../tools/fs.ts";
 import type { AgentDefinition, AgentInput } from "./agent.ts";
 import type { CodeDefinition } from "./code.ts";
-import type { CodeContext } from "./context.ts";
 
 export type Exec<Input = never> =
   | CodeDefinition<Input, unknown>
   | ([Input] extends [AgentInput] ? AgentDefinition : never);
 
-// CheckedEntry also accepts declarations from older SDKs. Only the runtime
-// supplies the legacy file method; new Code authors see CodeContext.
-type RuntimeContext = CodeContext & {
-  readonly fs: { save(input: FileInput<"save">): Promise<void> };
-};
-type RuntimeCode<T> = Omit<T, "fn"> & {
-  readonly fn: (this: void, input: never, context: RuntimeContext) => unknown;
-};
-export type EntryCode = RuntimeCode<CodeDefinition<never, unknown>>;
-export type EntryAgent = Omit<AgentDefinition, "tools"> & {
-  readonly tools?: readonly RuntimeCode<ToolDefinition>[];
-};
+export type EntryCode = CodeDefinition<never, unknown>;
+export type EntryAgent = AgentDefinition;
 
 export type ExecInput<E> = E extends AgentDefinition
   ? AgentInput
@@ -65,7 +52,7 @@ export type AgentFields<E, T> = [Extract<E, AgentDefinition>] extends [never]
   ? unknown
   : [ExtraAgentKeys<T>] extends [never]
     ? unknown
-    : DefinitionIssue<`Unexpected Agent field '${ExtraAgentKeys<T> & string}'. Select prompt and optional instructions in fromEntryInput or input.transform.`>;
+    : DefinitionIssue<`Unexpected Agent field '${ExtraAgentKeys<T> & string}'. Select prompt and optional instructions in mapInput or input.transform.`>;
 
 export type ValidExec<E> =
   E extends AgentDefinition<infer R>

@@ -1069,6 +1069,9 @@ for (const width of [390, 1440]) {
     const manual = group("Intloom CLI 使用手册");
     await toggle(manual);
     assert.equal(await nav.getByRole("link").count(), 31);
+    assert.ok(
+      await nav.locator('a[href="/zh/docs/cli/dev/inspect"]').isVisible(),
+    );
     await toggle(nav.locator('a[href="/zh/docs/cli/commands/run"]'));
     await page.waitForURL("/zh/docs/cli/commands/run");
     await page.locator(".rspress-doc h1#run").waitFor();

@@ -4,9 +4,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { compiledLoomSchema } from "@intloom/loom-sdk/framework";
 import { build, check } from "../src/index.ts";
-import { fixture } from "./fixtures/project.ts";
+import { fixture } from "./fixtures/source.ts";
 
-const header = `schemaVersion: "0.7"
+const header = `loomProtocol: "0.8"
 name: Report
 entry: ./src/main.ts
 migrations:
@@ -33,7 +33,7 @@ test("Compiler seals ordered migration roots and checks definitions without runn
   );
   const result = await build(root);
   assert.ok(result.built, JSON.stringify(result));
-  const manifest = result.loomJson;
+  const manifest = result.manifest;
   assert.deepEqual(Object.keys(manifest.migrations ?? {}), [
     "0.2.0",
     "0.10.0",
@@ -66,25 +66,25 @@ test("Compiler seals ordered migration roots and checks definitions without runn
   assert.deepEqual(bad.issues[0].path, ["migrations", "0.10.0"]);
 });
 
-test("a migration needs schema 0.7, a released version and a real local definition", async (t) => {
+test("a migration needs protocol 0.8, a released version and a real local definition", async (t) => {
   const root = await fixture(t);
   for (const [schema, version, ref] of [
     ["0.6", "1.0.0", "./src/main.ts"],
-    ["0.7", "next", "./src/main.ts"],
-    ["0.7", "1.0.1", "./src/main.ts"],
-    ["0.7", "1.0.0", "../external.ts"],
-    ["0.7", "1.0.0", "./src/missing.ts"],
-    ["0.7", "1.0.0", "./src/main.ts"],
+    ["0.8", "next", "./src/main.ts"],
+    ["0.8", "1.0.1", "./src/main.ts"],
+    ["0.8", "1.0.0", "../external.ts"],
+    ["0.8", "1.0.0", "./src/missing.ts"],
+    ["0.8", "1.0.0", "./src/main.ts"],
   ] as const) {
     await writeFile(
       join(root, "loom.yaml"),
-      `${header.replace("0.7", schema)}  "${version}": ${ref}\n`,
+      `${header.replace("0.8", schema)}  "${version}": ${ref}\n`,
     );
     const result = await check(root);
     assert.ok(!result.passed, JSON.stringify(result));
     assert.equal(
       result.issues[0].path?.[0],
-      "migrations",
+      schema === "0.8" ? "migrations" : "loomProtocol",
       JSON.stringify(result),
     );
   }

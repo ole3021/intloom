@@ -11,14 +11,13 @@ export async function assertHistoryRebuild(kernel, runId) {
     );
     db.exec(`BEGIN;
       CREATE TABLE run_events AS SELECT * FROM original.run_events;
-      CREATE TABLE run_journal_baselines AS SELECT * FROM original.run_journal_baselines;
       COMMIT; DETACH DATABASE original`);
     const rebuilt = rebuildRun(db, runId);
     assert.deepEqual(rebuilt.run, await kernel.getRun(runId));
     assert.deepEqual(rebuilt.state, (await kernel.getRunState(runId)).state);
     assert.deepEqual(
-      rebuilt.exes,
-      (await kernel.listExes({ runId, mode: "run" })).entries,
+      rebuilt.executions,
+      (await kernel.listExecutions({ runId, mode: "run" })).entries,
     );
   } finally {
     db.close();

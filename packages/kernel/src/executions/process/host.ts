@@ -1,21 +1,16 @@
 import { z } from "zod";
-import { join } from "node:path";
-import {
-  storageSaveSchema,
-  type KeyValueStorage,
-} from "@intloom/loom-sdk/framework";
+import type { KeyValueStorage } from "@intloom/loom-sdk/framework";
 import type { ToolScope } from "../../tools/scope.ts";
-import { LoomError } from "../../errors.ts";
 import type { Operation } from "./protocol.ts";
 import type { RunRecord } from "../../runs/contracts.ts";
 import type { BoundEntry, BoundLoom } from "../../installations/compiled.ts";
-import type { ExeContextInfo } from "../contracts.ts";
+import type { ExecutionContextInfo } from "../contracts.ts";
 
 export function processBinding(
   run: RunRecord,
   { entryId, references, definition, tools }: BoundEntry,
   skills: BoundLoom["skills"],
-  context: ExeContextInfo,
+  context: ExecutionContextInfo,
 ) {
   const { workDir, tempDir, input, runId, workflow } = run;
   const stepAnswer =
@@ -44,36 +39,20 @@ export function processBinding(
   };
 }
 export const callSchema = z.strictObject({
-  exeId: z.uuid(),
+  executionId: z.uuid(),
   input: z.unknown(),
 });
 
 export async function handleToolRequest(
   operation: Operation,
   raw: unknown,
-  activeExeId: string,
+  activeExecutionId: string,
   scope: ToolScope,
-  workDir: string,
   getStore: (scope: "run" | "loom") => Promise<KeyValueStorage>,
 ): Promise<unknown> {
-  const { exeId, input } = callSchema.parse(raw);
-  if (exeId !== activeExeId) throw new Error("Unknown execution");
+  const { executionId, input } = callSchema.parse(raw);
+  if (executionId !== activeExecutionId) throw new Error("Unknown execution");
   scope.signal.throwIfAborted();
-  if (operation === "storage.save") {
-    const { filename, content, description } = storageSaveSchema.parse(input);
-    try {
-      await scope.fs.save({
-        path: join(workDir, filename),
-        content,
-        description,
-      });
-      return "saved";
-    } catch (error) {
-      if (error instanceof LoomError && error.details?.code === "EEXIST")
-        return "exists";
-      throw error;
-    }
-  }
   if (operation.startsWith("fs.")) {
     const name = operation.slice(3) as keyof ToolScope["fs"];
     return scope.fs[name](input as never);

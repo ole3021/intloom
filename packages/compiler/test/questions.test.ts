@@ -3,33 +3,30 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { build, check } from "../src/index.ts";
-import { fixture } from "./fixtures/project.ts";
+import { fixture } from "./fixtures/source.ts";
 
-test("Workflow questions and the Agent ask tool belong to Format 2; checking never invokes a question factory", async (t) => {
+test("Workflow questions and Agent ask metadata never invoke a question factory during inspection", async (t) => {
   const root = await fixture(t, "workflow");
   await writeFile(
     join(root, "src/report.ts"),
-    `import {workflow,agent} from "@intloom/loom-sdk";
-    export default workflow()
-      .step("review",{ask:():{mode:"confirm";question:string}=>{throw new Error("not during inspection")}})
-      .step("plan",{exec:agent({instructions:"Plan.",ask:true}),input:{transform:()=> "Review"}})
+    `import {workflow,agent,ask} from "@intloom/loom-sdk";
+    import {z} from "@intloom/loom-sdk/zod";
+    export default workflow({inputSchema:z.string(),outputSchema:z.string()})
+      .step("review",ask(():{mode:"confirm";question:string}=>{throw new Error("not during inspection")}))
+      .step("plan",agent({instructions:"Plan.",ask:true}),{input:{transform:()=> "Review"}})
       .build();`,
   );
-  const old = await check(root);
-  assert.ok(!old.passed);
-  assert.equal(
-    old.issues[0]?.code,
-    "UNSUPPORTED_SCHEMA_FEATURE",
-    JSON.stringify(old),
-  );
-  await writeFile(
-    join(root, "loom.yaml"),
-    'schemaVersion: "0.7"\nname: Fixture\nentry: ./src/report.ts\n',
-  );
+  assert.ok((await check(root)).passed);
   const result = await build(root);
   assert.ok(result.built, JSON.stringify(result));
-  assert.ok("entry" in result.loomJson);
-  assert.equal(result.loomJson.artifact.formatVersion, 2);
-  assert.equal(result.loomJson.artifact.definition.steps?.[0]?.kind, "ask");
-  assert.equal(result.loomJson.tools?.steps?.plan?.[0]?.name, "askUser");
+  assert.ok("entries" in result.manifest);
+  assert.equal(result.manifest.artifact.formatVersion, 5);
+  assert.equal(
+    result.manifest.entries.main?.definition.steps?.[0]?.kind,
+    "ask",
+  );
+  assert.equal(
+    result.manifest.entries.main?.tools?.steps?.plan?.[0]?.name,
+    "askUser",
+  );
 });

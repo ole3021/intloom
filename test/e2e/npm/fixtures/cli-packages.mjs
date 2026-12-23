@@ -13,7 +13,7 @@ import {
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { sealFixture } from "./artifact.mjs";
+import { sealFixture, workflowImports } from "./artifact.mjs";
 import { promisify } from "node:util";
 
 export async function verifyCliPackages(t, { cli, scratch, env }) {
@@ -113,7 +113,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
   const global = {
     default: { id: "fixture/global", capabilities: { tools: true } },
   };
-  const local = { thinkingHigh: { id: "fixture/standalone" }, workDir: work };
+  const local = { reasoning: { id: "fixture/standalone" }, workDir: work };
   async function save(settings, ...args) {
     writeFileSync(join(root, "settings.json"), JSON.stringify(settings));
     await call(["config", "set", "--input-file", "settings.json", ...args]);
@@ -127,7 +127,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       writeFileSync(
         join(dir, "loom.json"),
         JSON.stringify({
-          schemaVersion: "0.6",
+          loomProtocol: "0.8",
           package: { name, version },
           name: "Selection",
           entry: {
@@ -148,10 +148,12 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
             return {actual:(await import("./implementation.js")).version, recorded:c.loom.version};
           }};`
             : `${version === "1.0.0" ? `await (await fetch(${JSON.stringify(`${url}/fixture-import`)})).text();` : ""}
-          export default {kind:"workflow",steps:[
-         {name:"version",exec:{kind:"code",fn:input=>input.prompt==="env" ? (process.env.INTLOOM_SELECTION_MARKER ?? null) : ${JSON.stringify(version)}},output:{transform:value=>({data:value,next:"_completed_"})}},
-         {name:"draft",exec:{kind:"agent",instructions:"Draft"}},
-         {name:"review",exec:{kind:"agent",thinking:"high",instructions:"Review"}}]};`,
+          ${workflowImports(scratch)}
+          export default workflow({inputSchema:loomInputSchema,outputSchema:z.string().nullable()})
+            .step("version",code({fn:input=>input.prompt==="env" ? (process.env.INTLOOM_SELECTION_MARKER ?? null) : ${JSON.stringify(version)}}),
+              {route:"[END_WORKFLOW]"})
+            .step("draft",agent({instructions:"Draft"}))
+            .step("review",agent({modelPurpose:"reasoning",instructions:"Review"})).build();`,
       );
       writeFileSync(
         join(dir, "implementation.js"),
@@ -222,7 +224,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     const service = (await call(["kernel", "status"])).result;
     assert.equal(service.globalModulesDir, modules);
     assert.equal(service.supportsLoomUpgrade, true);
-    assert.equal(service.protocolVersion, "0.16");
+    assert.equal(service.protocolVersion, "0.18");
     function post(operation, input) {
       return fetch(
         `http://127.0.0.1:${service.port}/v${service.protocolVersion}/${operation}`,
@@ -248,9 +250,9 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     assert.deepEqual(requests, []);
     assert.equal(existsSync(prefix), false);
     const first = await call(["run", name], 1);
-    assert.deepEqual(first.error.details.missingModels, [
+    assert.deepEqual(first.error.details.missingPurposes, [
       "default",
-      "thinkingHigh",
+      "reasoning",
     ]);
     assert.equal(first.runId, undefined);
     const installations = async () =>
@@ -270,13 +272,13 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     requests.length = 0;
     await save(global);
     const unconfigured = await inspect();
-    assert.deepEqual(unconfigured.missingModels, ["thinkingHigh"]);
+    assert.deepEqual(unconfigured.missingPurposes, ["reasoning"]);
     assert.deepEqual(unconfigured.workDir, { source: "run" });
     await save(local, "--loom", name);
     const firstSelection = await inspect();
     assert.deepEqual(firstSelection.models, {
       default: { model: global.default, source: "global" },
-      thinkingHigh: { model: local.thinkingHigh, source: "loom" },
+      reasoning: { model: local.reasoning, source: "loom" },
     });
     assert.deepEqual(firstSelection.workDir, { source: "loom", path: work });
     assert.deepEqual((await inspect("--work-dir", ".")).workDir, {
@@ -284,7 +286,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       path: root,
     });
     await save({});
-    assert.deepEqual((await submit(firstSelection)).details.missingModels, [
+    assert.deepEqual((await submit(firstSelection)).details.missingPurposes, [
       "default",
     ]);
     assert.deepEqual((await call(["runs"])).result.entries, []);
@@ -369,7 +371,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     assert.equal(original.status, 200);
     const originalRun = await original.json();
     assert.equal((await outcome(originalRun.runId)).value, "1.0.0");
-    await save({ thinkingHigh: local.thinkingHigh }, "--loom", name);
+    await save({ reasoning: local.reasoning }, "--loom", name);
     assert.deepEqual((await inspect()).workDir, { source: "required" });
     await call(["run", name], 1);
     assert.equal((await call(["run", `${name}@9.0.0`], 1)).runId, undefined);
@@ -457,7 +459,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       await import(pathToFileURL(join(projectDir, "main.js"))),
     );
     const projectHigh = { id: "fixture/project" };
-    await save({ thinkingHigh: projectHigh }, "--project", project);
+    await save({ reasoning: projectHigh }, "--project", project);
     const projectSelection = await inspect("--project", project);
     assert.deepEqual(projectSelection.workDir, {
       source: "project",
@@ -465,11 +467,11 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     });
     assert.deepEqual(projectSelection.models, {
       default: { model: global.default, source: "global" },
-      thinkingHigh: { model: projectHigh, source: "project" },
+      reasoning: { model: projectHigh, source: "project" },
     });
     assert.equal(projectSelection.loom.source, "npm-project");
     assert.equal(
-      (await call(["config", "show", "--project", project])).result.thinkingHigh
+      (await call(["config", "show", "--project", project])).result.reasoning
         .id,
       projectHigh.id,
     );
@@ -554,7 +556,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       writeFileSync(
         join(dir, "loom.json"),
         JSON.stringify({
-          schemaVersion: "0.6",
+          loomProtocol: "0.8",
           name: "Migrated",
           package: { name: oldName, version: pkg.version },
           entry: { kind: "code", module: "main.js", export: "default" },

@@ -16,7 +16,7 @@ test("Run-scoped History on both sides of a restart and explicit Workflow contin
   const directory = await prepared(root);
   const manifest = join(directory, "loom.json");
   const declaration = JSON.parse(await readFile(manifest, "utf8"));
-  declaration.entry.kind = "workflow";
+  declaration.entries.main.entry.kind = "workflow";
   await writeFile(manifest, JSON.stringify(declaration));
   const first = randomUUID();
   const second = randomUUID();
@@ -25,7 +25,8 @@ test("Run-scoped History on both sides of a restart and explicit Workflow contin
     join(directory, "main.js"),
     `
     import { createHash } from "node:crypto";
-    export default {kind:"workflow",steps:[{name:"format",exec:{kind:"code",async fn(_, c) {
+    import { z } from ${JSON.stringify(import.meta.resolve("zod"))};
+    export default {kind:"workflow",inputSchema:z.strictObject({prompt:z.string()}),outputSchema:z.string(),steps:[{name:"format",component:{kind:"code",async fn(_, c) {
       const attempt = (await c.storage.get("attempt") ?? 0) + 1;
       const value = createHash("sha256").update(process.env.FORMAT_KEY ?? "").digest("hex");
       if (value !== (attempt === 1 ? "${digest(first)}" : "${digest(second)}") ||
@@ -33,8 +34,10 @@ test("Run-scoped History on both sides of a restart and explicit Workflow contin
       await c.storage.set("attempt",attempt);
       return attempt;
     }}, output:{transform(value) {
-      if (value === 1) throw Error("Formatting failed");
-      return {data:"formatted"};
+      const key=createHash("sha256").update(process.env.FORMAT_KEY ?? "").digest("hex");
+      if (key === "${digest(first)}") throw Error("Formatting failed");
+      if (value!==1 || process.env.EMPTY!=="" || key!=="${digest(second)}") throw Error("Invalid worker environment");
+      return "formatted";
     }}}]};
   `,
   );
@@ -59,7 +62,7 @@ test("Run-scoped History on both sides of a restart and explicit Workflow contin
     return (await client.call("result", run)).outcome;
   }
   try {
-    const preview = await client.call("loadLoom", { directory });
+    const preview = await client.call("resolveLoom", { directory });
     assert.equal(preview.entryKind, "workflow");
     const input = { prompt: "private launch input" };
     const start = () =>
@@ -100,15 +103,15 @@ test("Run-scoped History on both sides of a restart and explicit Workflow contin
     assert.deepEqual(creation.input, input);
     assert.equal(creation.workDirSource, "run");
     assert.equal(creation.displayName, preview.name);
-    const exes = entries.filter(
-      (e) => e.type === "exe" && e.action === "created",
+    const executions = entries.filter(
+      (e) => e.type === "execution" && e.action === "created",
     );
     const calls = await Promise.all(
-      exes.map((e) => detail({ exeId: e.exeId })),
+      executions.map((e) => detail({ executionId: e.executionId })),
     );
     assert.deepEqual(
       calls.map((c) => c.execution.completion.value),
-      [1, 2],
+      [1],
     );
     assert.ok(
       calls.every((c) => c.execution.completion.result.status === "succeeded"),
@@ -139,9 +142,9 @@ test("Run-scoped History on both sides of a restart and explicit Workflow contin
     );
     for (const selector of [
       { historyId: created.historyId },
-      { exeId: exes[0].exeId },
+      { executionId: executions[0].executionId },
       { historyId: Number.MAX_SAFE_INTEGER },
-      { exeId: randomUUID() },
+      { executionId: randomUUID() },
     ]) {
       assert.deepEqual(
         await client.call("historyDetail", { ...other, ...selector }),
@@ -166,8 +169,11 @@ test("Execution detail preserves absent values, null, false and zero", async (t)
       value === undefined ? {} : { prompt: JSON.stringify(value) },
     );
     await kernel.waitRun(runId);
-    const [{ exeId }] = (await kernel.listExes({ runId })).entries;
-    const { execution } = await dispatch("historyDetail", { runId, exeId });
+    const [{ executionId }] = (await kernel.listExecutions({ runId })).entries;
+    const { execution } = await dispatch("historyDetail", {
+      runId,
+      executionId,
+    });
     assert.equal(execution.completion.value, value);
     assert.equal(
       Object.hasOwn(execution.completion, "value"),
@@ -177,7 +183,7 @@ test("Execution detail preserves absent values, null, false and zero", async (t)
   }
 });
 
-test("Legacy authorizations stay private and unrelated chat and patch executions stay unavailable", async (t) => {
+test("Recovery material stays private and unrelated chat and patch executions stay unavailable", async (t) => {
   const { kernel, start, dataDir } = await runtimeFixture(t, {
     inputSchema: true,
     source:
@@ -188,78 +194,36 @@ test("Legacy authorizations stay private and unrelated chat and patch executions
   const { runId } = await start(input);
   await kernel.waitRun(runId);
   const { dispatch } = applicationOperations(kernel, () => {});
-  const { cursor } = await kernel.getRunState(runId);
   const entries = await kernel.listHistory(runId);
   const { historyId } = entries.find((e) => e.type === "created");
-  const exe = (await kernel.listExes({ runId })).entries[0];
+  const execution = (await kernel.listExecutions({ runId })).entries[0];
   const db = new DatabaseSync(join(dataDir, "system.sqlite"));
-  const marker = "legacy-secret";
-  const auth = {
-    kind: "authorization",
-    id: randomUUID(),
-    exeId: exe.exeId,
-    status: "answered",
-    createdAt: exe.createdAt,
-    updatedAt: exe.createdAt,
-    request: {
-      kind: "command",
-      command: marker,
-      args: [marker],
-      cwd: marker,
-      env: { SECRET: marker },
-    },
-  };
+  const marker = "private-material";
   try {
     db.prepare(
-      "UPDATE run_events SET record=json_set(record, '$.data.authorizations', json(?)) WHERE sequence=?",
-    ).run(JSON.stringify([auth]), historyId);
-    const append = db.prepare(
-      "INSERT INTO run_events (run_id, record, material) VALUES (?, ?, ?)",
-    );
-    for (const request of [
-      auth.request,
-      { kind: "path", path: marker, operation: "write" },
-    ]) {
-      const { lastInsertRowid } = append.run(
-        runId,
-        JSON.stringify({
-          runId,
-          at: auth.createdAt,
-          type: "authorization",
-          data: { ...auth, request },
-        }),
-        JSON.stringify({ marker }),
-      );
-      const { entry } = await dispatch("historyDetail", {
-        runId,
-        historyId: lastInsertRowid,
-      });
-      assert.deepEqual(
-        entry.data.request,
-        request.kind === "path"
-          ? { kind: "path", operation: "write" }
-          : { kind: "command" },
-      );
-      assert.ok(!JSON.stringify(entry).includes(marker));
-    }
+      "UPDATE run_events SET material=json_set(COALESCE(material,'{}'), '$.marker', ?) WHERE sequence=?",
+    ).run(marker, historyId);
     for (const mode of ["chat", "patch"]) {
-      const exeId = randomUUID();
-      const stored = { ...exe, exeId, mode, patchId: "PCH-0123" };
+      const executionId = randomUUID();
+      const stored = { ...execution, executionId, mode, patchId: "PCH-0123" };
       if (mode === "chat") delete stored.runId;
       db.prepare(
         "INSERT INTO executions (execution_id,mode,run_id,loom_id,version,status,record) VALUES (?,?,?,?,?,?,?)",
       ).run(
-        exeId,
+        executionId,
         mode,
         stored.runId ?? null,
-        exe.package.name,
-        exe.package.version,
+        execution.package.name,
+        execution.package.version,
         "succeeded",
         JSON.stringify(stored),
       );
-      assert.deepEqual(await dispatch("historyDetail", { runId, exeId }), {
-        status: "not-found",
-      });
+      assert.deepEqual(
+        await dispatch("historyDetail", { runId, executionId }),
+        {
+          status: "not-found",
+        },
+      );
     }
   } finally {
     db.close();
@@ -267,26 +231,14 @@ test("Legacy authorizations stay private and unrelated chat and patch executions
   const { entry } = await dispatch("historyDetail", { runId, historyId });
   assert.deepEqual(entry.data.input, input);
   assert.equal(entry.data.workDirSource, "request");
-  for (const key of [
-    "owner",
-    "tempDir",
-    "authorizations",
-    "workflow",
-    "processes",
-  ]) {
+  for (const key of ["owner", "tempDir", "material", "workflow", "processes"]) {
     assert.ok(!Object.hasOwn(entry.data, key));
   }
-  const stream = kernel.subscribeRunState(runId, {
-    cursor,
-    signal: AbortSignal.timeout(5000),
-  });
   const exposed = [
     entry,
     await dispatch("history", { runId }),
-    await stream.next(),
-    await stream.next(),
+    await kernel.getRunState(runId),
   ];
-  await stream.return();
   assert.ok(!JSON.stringify(exposed).includes(marker));
   for (const text of [marker, input.env])
     assert.deepEqual(await dispatch("runs", { text }), { entries: [] });

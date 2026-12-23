@@ -1,8 +1,10 @@
 # 启动任务：run {#run}
 
-`intloom run` 提交一次新任务。本地服务受理后，命令立即返回 `runId` 和 `requestId`。用前者[读取结果](/zh/docs/cli/commands/result)，用后者[查询受理回执](/zh/docs/cli/commands/receipt)。
+默认情况下，本地服务受理任务后，`intloom run` 立即返回 `runId` 和 `requestId`。用前者[读取结果](/zh/docs/cli/commands/result)，用后者[查询受理回执](/zh/docs/cli/commands/receipt)。
 
 ## 选择要运行的 Loom {#target}
+
+`intloom run --source DIR --wait` 先构建源码，再等待完成或需要处理的情况。构建失败即停止提交，即使已有 `dist/`。`usage: project` 需要加 `--project ROOT`，并事先用 `project add` 绑定同一份 `dist/`。运行不会初始化项目或更改绑定。`--wait` 与 `wait RUN_ID` 使用相同的原因和退出码。`intloom runs --project ROOT` 按真实项目目录筛选。
 
 下面几行是不同的启动方式，每执行一行都会尝试创建新任务：
 
@@ -16,12 +18,12 @@ intloom run ./my-greeting/dist --prompt Ada
 
 | 写法 | 选择规则 |
 | --- | --- |
-| `--package NAME` | 只用已安装的版本。独立 Loom 可写成 `--package NAME@VERSION`。项目包使用不带版本的包名和 `--project DIR` |
+| `--package NAME` | 只用已安装的版本。独立 Loom 可写成 `--package NAME@VERSION`。项目专用 Loom 使用不带版本的包名和 `--project DIR` |
 | `./path` | 明确指定本地构建目录 |
 | `NAME`，无同名路径 | 优先使用默认版本，其次导入完整的全局安装，最后按 npm 配置的标签安装 |
 | `NAME@VERSION`，无同名路径 | 使用或获取指定版本，与其他版本共存。即使首次运行也不会设置或更换默认版本 |
 
-位置参数与 `--package` 二选一。如果提示使用 [loom upgrade](/zh/docs/cli/commands/loom#upgrade)，请升级后再试。已安装的版本若需要迁移共享数据，先用 `loom use NAME@VERSION` 切换并迁移，才能启动。运行 Loom 或迁移数据前，请先[确认来源](/zh/docs/guide/security)。
+位置参数、`--package` 与 `--source` 三选一。如果提示使用 [loom upgrade](/zh/docs/cli/commands/loom#upgrade)，请升级后再试。已安装的版本若需要迁移共享数据，先用 `loom use NAME@VERSION` 切换并迁移，才能启动。运行 Loom 或迁移数据前，请先[确认来源](/zh/docs/guide/security)。
 
 ## 选择操作 {#entry}
 
@@ -59,6 +61,8 @@ intloom run --package @intloom/meeting-notes --file "./Team Notes.txt" --json
 
 ## 临时调整推理强度 {#effort}
 
-`--effort LEVEL` 适用于这次任务的所有 Agent，`--step-effort STEP=LEVEL` 优先用于指定步骤，可为不同步骤重复填写。`@author` 采用受支持的作者建议，`@service` 省略强度参数。`none` 是某些模型支持的一个实际值。
+`--effort LEVEL` 适用于这次任务的所有 Agent，`--step-effort STEP=LEVEL` 优先用于指定的静态 Agent 路径，可为不同位置重复填写。用 `--step-effort documents.review.check=high` 调整嵌套 Agent 的所有轮次。可以用 [loom inspect](/zh/docs/cli/dev/inspect) 或 `loom info` 查找路径。`@author` 采用受支持的作者建议，`@service` 省略强度参数。`none` 是某些模型支持的一个实际值。
 
-受理前，Kernel 检查所有入口和条件分支的模型用途。包里只要有 Agent，选择 Code 入口也要通过整包检查。整个包都只用 Code 时无需模型。强度选项只作用于选中的入口，两个 Workflow 可以使用相同的步骤名。自动化提交时可以用 `--request-id UUID` 预先指定请求编号，参阅[脚本与退出码](/zh/docs/cli/commands/scripts)。
+Kernel 在受理和续跑前检查选中入口的全部模型用途，包括条件分支和循环内的步骤。纯 Code 入口无需配置模型。缺少的用途会一次列出。
+
+Code 和 Workflow 入口收到的标准文件和目录输入是真实绝对路径。Kernel 保留外部文件引用。执行和续跑期间请保持原件可用。自定义 JSON 中的字符串仍由业务解释。

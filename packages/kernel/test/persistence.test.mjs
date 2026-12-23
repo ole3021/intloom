@@ -1,4 +1,3 @@
-import { downgradeToV13, downgradeToV14 } from "./fixtures/legacy-data.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, rename } from "node:fs/promises";
 import { join } from "node:path";
@@ -11,7 +10,7 @@ import { fixture } from "./fixtures/data.mjs";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
 
-test("upgrading schema 14 preserves Run, answers, history, receipts and EXEs", async (t) => {
+test("reopening the database preserves Run, answers, history, receipts and Executions", async (t) => {
   const { kernel, dataDir, start } = await runtimeFixture(t, {
     source: `export default {kind:"code",async fn(_,ctx){return (await ctx.user.ask({mode:"text",question:"Name?"})).value}}`,
   });
@@ -25,9 +24,6 @@ test("upgrading schema 14 preserves Run, answers, history, receipts and EXEs", a
   const run = await kernel.getRun(runId);
   const history = await kernel.listHistory(runId);
   await kernel.stop();
-  const db = new DatabaseSync(join(dataDir, "system.sqlite"));
-  downgradeToV14(db);
-  db.close();
   const next = await startServer({ dataDir });
   try {
     assert.equal(await next.receipt(requestId), runId);
@@ -66,7 +62,7 @@ test("Run phase and event roll back together if an event write fails", {
 });
 
 test("old system databases are refused without modifying user records or schema", async (t) => {
-  for (const version of [1, 2, 3]) {
+  for (const version of [1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]) {
     await t.test(`schema ${version}`, async (t) => {
       const { dataDir } = await fixture(t);
       await mkdir(dataDir);
@@ -79,6 +75,10 @@ test("old system databases are refused without modifying user records or schema"
       const before = await readFile(path);
       await assert.rejects(
         openKernelData({ dataDir }),
+        /Unsupported database schema version/,
+      );
+      await assert.rejects(
+        startServer({ dataDir }),
         /Unsupported database schema version/,
       );
       assert.deepEqual(await readFile(path), before);
@@ -167,7 +167,7 @@ test("interruption during finalization retains the committed cancellation and ca
 }, async (t) => {
   const { dataDir, directory, kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow", steps:[{name:"decide",exec:{kind: "code", async fn(_,ctx){ await ctx.user.ask({mode:"confirm",question:"Continue?"}); }}}]};`,
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(), steps:[{name:"decide",component:{kind: "code", async fn(_,ctx){ await ctx.user.ask({mode:"confirm",question:"Continue?"});return null; }}}]};`,
   });
   const { runId } = await start();
   const question = await interaction(kernel, runId);
@@ -207,7 +207,7 @@ test("interruption during finalization retains the committed cancellation and ca
       ).status,
       "cancelled",
     );
-    assert.equal((await reopened.listExes({ runId })).entries.length, 1);
+    assert.equal((await reopened.listExecutions({ runId })).entries.length, 1);
     const entries = await reopened.listHistory(runId);
     assert.deepEqual(
       entries.filter((item) => item.type === "step").map((item) => item.action),
@@ -224,7 +224,7 @@ for (const command of ["resumeRun", "finalizeInterruptedRun"]) {
   }, async (t) => {
     const { dataDir, directory, kernel, start } = await runtimeFixture(t, {
       entryKind: "workflow",
-      source: `export default {kind:"workflow",steps:[{name:"end",exec:{kind: "code", async fn(_,ctx){await ctx.user.ask({mode:"confirm",question:"Finish?"});return "approved"}}}]};`,
+      source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:"end",component:{kind: "code", async fn(_,ctx){await ctx.user.ask({mode:"confirm",question:"Finish?"});return "approved"}}}]};`,
     });
     const { runId } = await start();
     const question = await interaction(kernel, runId);
@@ -244,13 +244,6 @@ for (const command of ["resumeRun", "finalizeInterruptedRun"]) {
       snapshot = await kernel.getRunState(runId);
       await kernel.stop();
       db.exec("DROP TRIGGER fail_terminal");
-      // Exercise a v7 baseline at an unfinished Run, then append native facts after upgrading.
-      if (command === "resumeRun") {
-        downgradeToV13(db);
-        db.exec(
-          "ALTER TABLE runs DROP COLUMN process_tracking; DROP TABLE settings; DROP INDEX state_update_fact; ALTER TABLE run_state_updates DROP COLUMN history_id; DROP TABLE run_journal_baselines; ALTER TABLE run_events DROP COLUMN material; PRAGMA user_version=7",
-        );
-      }
     } finally {
       db.close();
     }
@@ -260,7 +253,7 @@ for (const command of ["resumeRun", "finalizeInterruptedRun"]) {
       await recovered[command](runId, { processesStopped: true });
       const { result } = await recovered.getRunResult(runId);
       assert.equal(result.execution.status, "succeeded");
-      assert.deepEqual(result.value, { data: "approved" });
+      assert.equal(result.value, "approved");
       const finished = await recovered.getRunState(runId);
       for await (const { updateState: update } of recovered.subscribeRunState(
         runId,

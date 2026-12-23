@@ -29,6 +29,6 @@ To add more notes or start over, press `n` to open a new draft. The original inp
 
 Check the material, models, and working directory before starting. A file at the original location may have changed.
 
-If the installed Loom or its dependencies have changed, the workspace may ask you to select it again. Return to Loom Explorer and check the current version before starting a new run.
+If the installed Loom or its dependencies have changed, the workspace may ask you to select it again. Return to Looms and check the current version before starting a new run.
 
 Another run can incur additional charges. If you're unsure whether the last submission went through, [look up the run](records.md) first.

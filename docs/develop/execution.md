@@ -25,4 +25,4 @@ Let the model decide whether to call a tool when that choice doesn't affect acce
 
 A [Workflow](workflow.md) makes the order and stopping conditions explicit. You can reuse one Agent definition for both reviews. Each invocation has its own input and record.
 
-Give users a separate [public entry](entry.md#operations) for each operation they can start independently. Use a flat Workflow for steps that belong in one Run. It can combine same-package Code, Agents and [questions](interaction.md) in sequence. Reuse ordinary functions or components for shared logic. Nested Workflows and cross-Loom calls remain unavailable.
+Give users a separate [public entry](entry.md#operations) for each operation they can start independently. Within one Run, combine Code, Agents, [questions](interaction.md) and child Workflows from the same Loom. Use Map for a synchronous calculation, `forEach` for a sequence of items and `repeat` for a bounded sequence of revisions. A child can return early to its caller. Calls across Looms are unavailable.

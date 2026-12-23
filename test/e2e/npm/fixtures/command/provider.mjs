@@ -11,12 +11,6 @@ export async function verifyProvider(t, { author, instance }) {
     "agent",
     'export default {kind:"agent",instructions:"Review",modelPurpose:"reasoning"}',
   );
-  const legacyLoom = built(
-    author,
-    "legacy-provider-review",
-    "agent",
-    'export default {kind:"agent",instructions:"Review",modelPurpose:"reasoning_high"}',
-  );
   const server = createServer();
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -52,7 +46,10 @@ export async function verifyProvider(t, { author, instance }) {
         model: "deployment-42",
         status: "completed",
         reasoning: { effort: "medium" },
-        usage: { output_tokens_details: { reasoning_tokens: 0 } },
+        usage: {
+          total_tokens: 15,
+          output_tokens_details: { reasoning_tokens: 0 },
+        },
         output: [
           {
             type: "message",
@@ -69,7 +66,7 @@ export async function verifyProvider(t, { author, instance }) {
   }
   for (const [target, requestedPurpose, effort] of [
     [loom, purpose, "high"],
-    [legacyLoom, "reasoning_high", undefined],
+    [loom, purpose, undefined],
   ]) {
     call([
       "config",
@@ -102,13 +99,14 @@ export async function verifyProvider(t, { author, instance }) {
     author,
     "provider-workflow",
     "workflow",
-    `const review = {kind:"agent", instructions:"Review", modelPurpose:"reasoning",
-        modelOptions:{reasoningEffort:"low"}};
-      export default {kind:"workflow",steps:[
-        {name:"review",exec:review},
-        {name:"again",exec:review,modelOptions:{reasoningEffort:"high"},
-          input:{transform:()=>({prompt:"Review again"})}}
-      ]};`,
+    `import {agent,workflow,loomInputSchema} from "@intloom/loom-sdk";
+      import {z} from "@intloom/loom-sdk/zod";
+      const review = agent({instructions:"Review",modelPurpose:"reasoning",modelOptions:{reasoningEffort:"low"}});
+      const check = workflow({inputSchema:z.string(),outputSchema:z.string()})
+        .step("again",review,{modelOptions:{reasoningEffort:"high"}, input:()=>"Review again"}).build();
+      export default workflow({inputSchema:loomInputSchema,outputSchema:z.string()})
+        .step("review",review,{input:({prompt})=>prompt})
+        .step("check",check).build();`,
   );
   call(["provider", "update", type, "team", "--input-file", "-"], 0, {
     input: JSON.stringify({
@@ -124,8 +122,12 @@ export async function verifyProvider(t, { author, instance }) {
   });
   call(["config", "model", purpose, type, "team", model, "--effort", "none"]);
   const saved = call(["config", "show"]).result;
-  const override = ["--effort", "low", "--step-effort", "again=@author"];
+  const override = ["--effort", "low", "--step-effort", "check.again=@author"];
   const plan = call(["loom", "info", workflow, ...override]).result.effortPlan;
+  assert.deepEqual(
+    plan.map((row) => row.step),
+    ["review", "check.again"],
+  );
   assert.deepEqual(
     plan.map((x) => x.effective),
     [
@@ -157,13 +159,28 @@ export async function verifyProvider(t, { author, instance }) {
   const receipts = call(["history", run]).result.entries.filter(
     (e) => e.type === "agent-receipt",
   );
+  assert.deepEqual(receipts.at(-1).stepPath, [
+    { kind: "workflow", name: "check" },
+    { kind: "step", name: "again" },
+  ]);
   assert.deepEqual(
     receipts.map((r) => r.effort.effective),
     [
       { source: "run", value: "low" },
+      { source: "step", value: "high" },
+      { source: "step", value: "high" },
+      { source: "service_default" },
       { source: "settings", value: "none" },
     ],
   );
+  assert.deepEqual(
+    receipts.map((r) => r.usage?.totalTokens),
+    [15, undefined, undefined, undefined, 15],
+  );
+  const { state } = call(["state", run]).result.snapshot;
+  assert.equal(state.metrics.requests, 5);
+  assert.equal(state.metrics.incomplete, true);
+  assert.deepEqual(state.usage.totalTokens, { known: 30, reportedBy: 2 });
   assert.deepEqual(call(["config", "show"]).result, saved);
   call(["provider", "update", type, "team", "--no-models"]);
   const preview = call([
@@ -173,7 +190,12 @@ export async function verifyProvider(t, { author, instance }) {
     "--loom",
     loom,
   ]).result;
-  assert.deepEqual(preview.missingModels, [purpose]);
+  assert.deepEqual(preview.missingPurposes, [purpose]);
   assert.equal(preview.models[purpose].source, "global");
   assert.ok(preview.models[purpose].issue);
+  call(["provider", "remove", type, "team"]);
+  assert.deepEqual(call(["config", "show"]).result, saved);
+  const { models } = call(["config", "show", "--effective"]).result;
+  assert.equal(models[purpose].model.instance, "team");
+  assert.equal(models[purpose].issue, `Connection not found: ${type}/team`);
 }

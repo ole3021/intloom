@@ -20,7 +20,7 @@ import {
   upgradeLoomSchema,
   type AcquireLoomInput,
   type InstallLoomInput,
-  type LoadedLoom,
+  type ResolvedLoom,
   type LoomUpgrade,
   type ManagedLoomBinding,
   type UpgradeLoomInput,
@@ -151,7 +151,7 @@ export function npmAcquisition({
   builds: ReturnType<typeof openBuilds>;
   nodePath: string;
   signal: AbortSignal;
-  load: (input: AcquireLoomInput) => Promise<LoadedLoom>;
+  load: (input: AcquireLoomInput) => Promise<ResolvedLoom>;
 }) {
   const base = packagesDirectory(dataDir);
   const { globalRoot } = npmLooms;
@@ -355,7 +355,7 @@ export function npmAcquisition({
           ...identity,
           ...location,
           installationId,
-          schemaVersion: bound.manifest.schemaVersion,
+          loomProtocol: bound.manifest.loomProtocol,
         },
         managed,
         makeDefault,

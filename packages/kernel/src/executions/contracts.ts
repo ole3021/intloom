@@ -1,12 +1,13 @@
 import {
-  agentPurposeSchema,
+  modelPurposeSchema,
   loomIdSchema,
   packageIdentitySchema,
   compiledToolSchema,
   toolNameSchema,
-  type ExecutionRuntimeInfo,
+  type RuntimeInfo,
   type JsonValue,
   type KernelInfo,
+  type StepPath,
   type LoomInfo,
   type PackageIdentity,
 } from "@intloom/loom-sdk/framework";
@@ -19,16 +20,16 @@ import {
   type PageOptions,
 } from "../persistence/pagination.ts";
 
-export const exeIdSchema = z.uuid();
+export const executionIdSchema = z.uuid();
 
-export const exeResultSchema = z.discriminatedUnion("status", [
+export const executionConclusionSchema = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("succeeded") }),
   z.strictObject({
     status: z.enum(["failed", "cancelled"]),
     error: loomErrorDataSchema,
   }),
 ]);
-export type ExeResult = z.infer<typeof exeResultSchema>;
+export type ExecutionConclusion = z.infer<typeof executionConclusionSchema>;
 
 export const runtimeInfoSchema = z.strictObject({
   locale: z.string(),
@@ -38,27 +39,28 @@ export const runtimeInfoSchema = z.strictObject({
   nodeVersion: z.string(),
 });
 
-export const exeContextInfoSchema = z.strictObject({
+export const executionContextInfoSchema = z.strictObject({
   kernel: z.strictObject({ version: z.string() }),
-  loom: packageIdentitySchema.extend({ schemaVersion: z.string() }),
+  loom: packageIdentitySchema.extend({ loomProtocol: z.string() }),
   runtime: runtimeInfoSchema,
 });
-export interface ExeContextInfo {
+export interface ExecutionContextInfo {
   readonly kernel: KernelInfo;
   readonly loom: LoomInfo;
-  readonly runtime: ExecutionRuntimeInfo;
+  readonly runtime: RuntimeInfo;
 }
 
-export const exeMetadataSchema = z.strictObject({
-  context: exeContextInfoSchema,
+export const executionMetadataSchema = z.strictObject({
+  context: executionContextInfoSchema,
   runtime: runtimeInfoSchema,
 });
-export interface ExeMetadata {
-  readonly context: ExeContextInfo;
-  readonly runtime: ExecutionRuntimeInfo;
+export interface ExecutionMetadata {
+  readonly context: ExecutionContextInfo;
+  readonly runtime: RuntimeInfo;
 }
 
 export const agentRequestSchema = z.strictObject({
+  correction: z.literal(true).optional(),
   prompt: z.string(),
   instructions: z.string(),
   tools: z
@@ -70,7 +72,7 @@ export type AgentRequest = z.infer<typeof agentRequestSchema> & {
 };
 
 export const agentToolInvocationSchema = z.strictObject({
-  exeId: exeIdSchema,
+  executionId: executionIdSchema,
   name: toolNameSchema,
   input: z.json(),
 });
@@ -109,7 +111,15 @@ export type AgentToolCall = {
 );
 
 const count = z.number().int().nonnegative().optional();
+export const metricsSchema = z.strictObject({
+  generations: z.int().nonnegative(),
+  corrections: z.int().nonnegative(),
+  requests: z.int().nonnegative(),
+  modelMs: z.int().nonnegative(),
+  incomplete: z.boolean(),
+});
 export const agentFactsSchema = z.strictObject({
+  metrics: metricsSchema.optional(),
   effort: effortPlanEntrySchema
     .extend({
       requested: effortSchema.optional(),
@@ -117,7 +127,7 @@ export const agentFactsSchema = z.strictObject({
     })
     .optional(),
   modelRef: modelRefSchema.optional(),
-  modelPurpose: agentPurposeSchema.optional(),
+  modelPurpose: modelPurposeSchema.optional(),
   model: z.string(),
   usage: z
     .strictObject({
@@ -130,6 +140,7 @@ export const agentFactsSchema = z.strictObject({
 });
 export type AgentFacts = z.infer<typeof agentFactsSchema>;
 export type AgentObservation = Pick<AgentFacts, "model" | "usage"> & {
+  modelMs?: number;
   reportedEffort?: string;
 };
 export type AgentAdapter = (
@@ -137,57 +148,59 @@ export type AgentAdapter = (
   signal: AbortSignal,
   invokeTool?: AgentToolInvoker,
   recordReceipt?: (facts: AgentObservation) => void,
+  requestStarted?: () => void,
 ) => Promise<{ text: string; facts: AgentObservation }>;
 
-export type ExeAssociation = { mode: "run"; runId: string };
+export type ExecutionAssociation = { mode: "run"; runId: string };
 
-export interface CompleteExe {
-  readonly result: ExeResult;
+export interface ExecutionResult {
+  readonly result: ExecutionConclusion;
   readonly value?: JsonValue;
   readonly agent?: AgentFacts;
 }
 
-export const completeExeSchema = z.strictObject({
-  result: exeResultSchema,
+export const executionResultSchema = z.strictObject({
+  result: executionConclusionSchema,
   value: z.json().optional(),
   agent: agentFactsSchema.optional(),
 });
 
-export interface ExecResult extends CompleteExe {
-  readonly metadata: ExeMetadata;
+export interface InvocationResult extends ExecutionResult {
+  readonly metadata: ExecutionMetadata;
 }
-export const execResultSchema = completeExeSchema.extend({
-  metadata: exeMetadataSchema,
+export const invocationResultSchema = executionResultSchema.extend({
+  metadata: executionMetadataSchema,
 });
 
-export interface ExeCompletion extends CompleteExe {
+export interface ExecutionCompletion extends ExecutionResult {
   readonly completedAt: string;
 }
 
-export type ExeRecord = ExeAssociation & {
+export type ExecutionRecord = ExecutionAssociation & {
+  readonly stepPath?: StepPath;
   readonly package: PackageIdentity;
   readonly kind: "code" | "agent";
   readonly input?: JsonValue;
   readonly parentId?: string;
-  readonly exeId: string;
+  readonly executionId: string;
   readonly createdAt: string;
-  readonly metadata?: ExeMetadata;
+  readonly metadata?: ExecutionMetadata;
   readonly toolCalls?: readonly AgentToolCall[];
-  readonly completion?: ExeCompletion;
+  readonly completion?: ExecutionCompletion;
 };
 
-export type RunExecution = ExeRecord;
+export type RunExecution = ExecutionRecord;
 
-export interface ExeQuery extends PageOptions {
+export interface ExecutionQuery extends PageOptions {
   readonly loomId?: string;
   readonly runId?: string;
-  readonly mode?: ExeAssociation["mode"];
-  readonly status?: "recorded" | ExeResult["status"];
+  readonly mode?: ExecutionAssociation["mode"];
+  readonly status?: "recorded" | ExecutionConclusion["status"];
 }
 
-export const exeQuerySchema = pageOptionsSchema.extend({
+export const executionQuerySchema = pageOptionsSchema.extend({
   loomId: loomIdSchema.optional(),
-  runId: exeIdSchema.optional(),
+  runId: executionIdSchema.optional(),
   mode: z.literal("run").optional(),
   status: z.enum(["recorded", "succeeded", "failed", "cancelled"]).optional(),
 });

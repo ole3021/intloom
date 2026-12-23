@@ -3,7 +3,7 @@ import type project from "@intloom-fixture/project-loom";
 import type { ProjectInput } from "@intloom-fixture/project-loom";
 // @ts-expect-error The adapter ships in the archive, but has no npm subpath.
 export type { ProjectInput as PrivateInput } from "@intloom-fixture/project-loom/src/adapt.js";
-import type { LoomListEntry, NpmLoomBinding } from "@intloom/kernel";
+import type { LoomListEntry, NamedLoomBinding } from "@intloom/kernel";
 import type { ExecInput } from "@intloom/loom-sdk/framework";
 import { askFor, setFor, reusable } from "@intloom-fixture/project-loom";
 import { save, read, query, approve } from "@intloom-fixture/notes";
@@ -12,7 +12,7 @@ import {
   code,
   type CodeContext,
   type StorageSet,
-  type InputDescription,
+  type InputHints,
 } from "@intloom/loom-sdk";
 
 interface Draft {
@@ -26,9 +26,9 @@ const kinds: ["entry", "code", "agent", "workflow"] = [
   query.kind,
   approve.kind,
 ];
-const note: ExecInput<typeof save.exec> = "New note";
+const note: ExecInput<typeof save.component> = "New note";
 // @ts-expect-error The adapter converts the public object to a string.
-const invalid: ExecInput<typeof save.exec> = { note: "New note" };
+const invalid: ExecInput<typeof save.component> = { note: "New note" };
 const stored = await context.storage.get("latest", { scope: "loom" });
 if (stored !== undefined) await context.storage.set("draft", stored);
 void [kinds, entryId, note, invalid];
@@ -46,12 +46,11 @@ void answer;
 await ask({ ...question, schema: z.number().transform(String) });
 const hint = {
   fields: { prompt: { control: "multiline" } },
-} satisfies InputDescription;
+} satisfies InputHints;
 void hint;
 reusable
-  .step("count", {
-    exec: code({ fn: (count: number) => count }),
-    input: { transform: ({ data }) => data.length },
+  .step("count", code({ fn: (count: number) => count }), {
+    input: (files) => files.length,
   })
   .build();
 
@@ -67,7 +66,7 @@ export async function consumeProject(
       candidate.status === "available" && candidate.usage === "project",
   );
   if (!eligible) return;
-  const { loom }: { loom: NpmLoomBinding } = await runtime.loadLoom({
+  const { loom }: { loom: NamedLoomBinding } = await runtime.resolveLoom({
     projectDir,
     name: eligible.packageName,
   });

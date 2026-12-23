@@ -147,7 +147,14 @@ test("Provider subprocess runs a stateless Responses tool round and reports only
       },
     },
   });
-  assert.deepEqual(receipts, [result.facts]);
+  assert.deepEqual(
+    receipts.map((r) => r.usage.totalTokens),
+    [5, 5],
+  );
+  assert.deepEqual(
+    receipts.map((r) => r.usage.reasoningTokens),
+    [1, 2],
+  );
 });
 
 test("a tool sequence needs complete counts and a consistent reported level", async (t) => {
@@ -199,7 +206,7 @@ test("a tool sequence needs complete counts and a consistent reported level", as
     [[["not a level", -2]], {}],
     [[["none", 0]], { reportedEffort: "none", usage: { reasoningTokens: 0 } }],
   ]) {
-    rounds = sequence;
+    rounds = [...sequence];
     const receipts = [];
     const result = await adapter(
       { ...request, tools: [tool] },
@@ -208,7 +215,7 @@ test("a tool sequence needs complete counts and a consistent reported level", as
       (receipt) => receipts.push(receipt),
     );
     assert.deepEqual(result.facts, { model: ref.model, ...expected });
-    assert.deepEqual(receipts, [result.facts]);
+    assert.equal(receipts.length, sequence.length);
   }
 });
 
@@ -291,6 +298,7 @@ test("No secret-bearing provider failure details or redirected requests reach th
     adapter(request, signal),
     (error) =>
       error.type === "authorization" &&
+      error.message.includes("credentials for this connection") &&
       !JSON.stringify(error).includes("PRIVATE DETAIL"),
   );
   const receipts = [];
@@ -298,9 +306,11 @@ test("No secret-bearing provider failure details or redirected requests reach th
     adapter(request, signal, undefined, (facts) => receipts.push(facts)),
     /response did not complete/,
   );
-  assert.deepEqual(receipts, [
-    { model: ref.model, usage: { inputTokens: 10 } },
-  ]);
+  assert.ok(Number.isInteger(receipts[0].modelMs));
+  assert.deepEqual(
+    receipts.map(({ modelMs: _, ...rest }) => rest),
+    [{ model: ref.model, usage: { inputTokens: 10 } }],
+  );
   assert.equal(requests.length, 3);
   assert.ok(
     requests.every((r) => r.path === "/v1/responses" && !r.body.reasoning),
@@ -336,10 +346,13 @@ test("Aborting a Provider kills the pending HTTP request and keeps prior receipt
   controller.abort(new Error("cancel test"));
   await assert.rejects(result, /cancel test/);
   await closed.promise;
-  assert.deepEqual(receipts, [{ model: ref.model, usage: { inputTokens: 6 } }]);
+  assert.deepEqual(
+    receipts.map(({ modelMs: _, ...rest }) => rest),
+    [{ model: ref.model, usage: { inputTokens: 6 } }],
+  );
 });
 
-test("Provider API keys are bound to one root, instance, endpoint and billing scope", async () => {
+test("API keys are bound to one data directory, connection, endpoint and billing scope", async () => {
   const records = new Map();
   const open = (id) => ({
     getPassword: () => records.get(id) ?? null,
@@ -368,7 +381,7 @@ test("Provider API keys are bound to one root, instance, endpoint and billing sc
   ]) {
     const changed = sessionStore({ ...api, ...patch }, open);
     assert.deepEqual(changed.session(), { status: "required" });
-    await assert.rejects(changed.token(), /Authorize/);
+    await assert.rejects(changed.token(), /Authorize this connection/);
   }
   await assert.rejects(
     store.login(true, Readable.from(["first\nsecond"])),
@@ -386,7 +399,7 @@ test("Provider API keys are bound to one root, instance, endpoint and billing sc
   );
   await assert.rejects(
     authorizeProvider(connection, "login"),
-    /no authentication/,
+    /This connection needs no authorization/,
   );
   await assert.rejects(accountModels(connection), /catalog source/);
 });
@@ -555,7 +568,7 @@ test("ChatGPT sign-in checks state, PKCE, issuer, signature, identity, scopes an
     clientId: "oaiapp_test",
     subject: "account",
   });
-  await assert.rejects(store.token(), /Authorize/);
+  await assert.rejects(store.token(), /Authorize this connection/);
   await store.login();
   const second = store.session();
   assert.equal(second.status, "authorized");

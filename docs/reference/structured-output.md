@@ -28,6 +28,6 @@ The model returns `{"issues":[]}`. The caller gets `{"issues":[],"passed":true}`
 
 ## Failure Conditions {#errors}
 
-An unprojectable shape, missing final response, Markdown code fences, surrounding prose, invalid JSON, or a schema violation can fail the invocation. There is no automatic repair, fallback to plain text, or second model. A `description` guides generation. Enforce mandatory conditions with schema rules.
+Malformed JSON (including code fences or extra prose) and ordinary schema mismatches trigger one correction by default. Use `resultRetries: false` or `0` to disable it, or choose `1`–`5`. Each correction stays in the same Agent execution and uses the previous reply and validation issues. Tools and questions are disabled. An unprojectable shape, missing final response, thrown schema error, failed Step check or exhausted correction budget fails the invocation.
 
 For a valid business rejection, return a value the schema accepts and choose the next action in the [Workflow](routing.md). See [testing with scripted replies](../develop/testing.md#branches).

@@ -1,6 +1,6 @@
 # LoomInput and Input Resources {#loom-input}
 
-Without a custom public schema, an entry uses the SDK's `LoomInput`. This readonly object has three optional fields and rejects extra keys.
+Code and Agent entries default to the SDK's `LoomInput`. For a Workflow entry, import `loomInputSchema` from `@intloom/loom-sdk` and set `inputSchema: loomInputSchema` to use the same path handling and `input.read` permission summary. This readonly object has three optional fields and rejects extra keys.
 
 ```ts
 type LoomInput = {

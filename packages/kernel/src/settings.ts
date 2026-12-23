@@ -1,9 +1,8 @@
-export { modelPurpose } from "@intloom/loom-sdk/framework";
 import { isDeepStrictEqual } from "node:util";
 import { requireProject } from "./installations/project.ts";
 import { readConfig, writeConfig } from "./persistence/config.ts";
 import type { ProviderStore } from "./providers/store.ts";
-import { purposeSchema } from "@intloom/loom-sdk/framework";
+import { modelPurposeSchema } from "@intloom/loom-sdk/framework";
 import {
   modelRefSchema,
   type ModelRef,
@@ -14,10 +13,10 @@ import {
 import { z } from "zod";
 import { LoomError } from "./errors.ts";
 import {
-  localLoomBindingSchema,
-  npmLoomBindingSchema,
-  type LocalLoomBinding,
-  type NpmLoomBinding,
+  localBuildBindingSchema,
+  namedLoomBindingSchema,
+  type LocalBuildBinding,
+  type NamedLoomBinding,
   type LoomBinding,
 } from "./installations/contracts.ts";
 import {
@@ -29,17 +28,13 @@ import {
 
 import {
   settingsScopeSchema,
-  canonicalPurpose,
-  selectPurpose,
   type LlmModel,
-  type ModelSelection,
   modelSettingsSchema,
   loomSettingsSchema,
   type LoomSettings,
   type SettingsScope,
   type ModelSettings,
   type ModelPurpose,
-  type RecordedModelPurpose,
   type EffectiveModels,
 } from "./protocol/settings.ts";
 export {
@@ -48,14 +43,13 @@ export {
   type LlmModel,
   type ModelSettings,
   type ModelPurpose,
-  type RecordedModelPurpose,
   type LoomSettings,
   type SettingsScope,
   type EffectiveModels,
   type WorkDirectoryChoice,
 } from "./protocol/settings.ts";
 
-type SelectedLoom = LocalLoomBinding | NpmLoomBinding;
+type SelectedLoom = LocalBuildBinding | NamedLoomBinding;
 
 export function scopeForLoom(loom: LoomBinding): SettingsScope {
   if ("projectDir" in loom && loom.projectDir)
@@ -72,16 +66,14 @@ export type ResolvedModel =
       ref: ModelRef;
       catalogStatus?: ProviderInfo["catalogStatus"];
     });
-export type ExecutionModels = Partial<
-  Record<RecordedModelPurpose, ResolvedModel>
->;
+export type ExecutionModels = Partial<Record<ModelPurpose, ResolvedModel>>;
 
 export async function resolveSettings(
   settings: ServerSettings,
   scope: SettingsScope,
   providers: ProviderStore,
   host: ModelSettings = {},
-  execute?: readonly RecordedModelPurpose[],
+  execute?: readonly ModelPurpose[],
   deferEffort = false,
   recorded?: EffectiveModels,
 ) {
@@ -103,43 +95,28 @@ export async function resolveSettings(
     scope.scope === "project"
       ? providers.createModelResolver(mode, scope.projectDir)
       : resolveModel;
-  const winning = new Map<
-    ReturnType<typeof canonicalPurpose>,
-    {
-      purpose: RecordedModelPurpose;
-      model: ModelSelection;
-      source: SettingsScope["scope"] | "host";
-    }
-  >();
   for (const [source, layer] of [
     ["global", global],
     [scope.scope, local],
     ["host", recorded ? {} : host],
   ] as const) {
-    for (const purpose of modelSettingsSchema.keyof().options) {
+    for (const purpose of modelPurposeSchema.options) {
       const model = layer[purpose];
       if (!model) continue;
-      winning.set(canonicalPurpose(purpose), { purpose, model, source });
+      effectiveModels[purpose] = { model, source };
     }
   }
-  for (const { purpose, model, source } of winning.values())
-    effectiveModels[purpose] = { model, source };
-  for (const requested of execute ?? modelSettingsSchema.keyof().options) {
-    const purpose = selectPurpose(requested, effectiveModels);
+  for (const purpose of execute ?? modelPurposeSchema.options) {
     const binding = effectiveModels[purpose];
     if (!binding || binding.issue) continue;
-    const key = canonicalPurpose(purpose);
     try {
       const { model } = binding;
-      const resolved =
-        models[key] ??
-        ("model" in model
+      models[purpose] =
+        "model" in model
           ? await (binding.source === "project"
               ? resolveProjectModel
               : resolveModel)(model, deferEffort)
-          : model);
-      models[key] = resolved;
-      models[canonicalPurpose(requested)] = resolved;
+          : model;
     } catch (error) {
       if (execute || !(error instanceof LoomError)) throw error;
       const status = error.details?.catalogStatus;
@@ -155,12 +132,12 @@ export async function resolveSettings(
   return { models, effectiveModels, workDir: local.workDir };
 }
 
-export function missingModelsError(missingModels: RecordedModelPurpose[]) {
+export function missingPurposesError(missingPurposes: ModelPurpose[]) {
   return new LoomError(
     "validation",
-    `Missing model configuration: ${missingModels.join(", ")}`,
+    `Missing model configuration: ${missingPurposes.join(", ")}`,
     {
-      details: { missingModels },
+      details: { missingPurposes },
       info: "Configure the listed model purposes for this Loom before running it.",
     },
   );
@@ -193,35 +170,30 @@ export function serverSettings(
   dataDir: string,
   providers: ProviderStore,
   ensureOpen: () => void,
-  legacy: (owner: string) => unknown,
-  retire: (owner: string) => void,
 ): ServerSettings {
   function snapshot(scope: SettingsScope) {
     ensureOpen();
     if (scope.scope === "project") {
-      const owner = `project:${scope.projectDir}`;
       const file = projectConfigFile(scope.projectDir);
       const { models, ...project } = requireProject(scope.projectDir);
       return {
         file,
-        owner,
         header: project,
-        settings: models ?? modelSettingsSchema.parse(legacy(owner) ?? {}),
+        settings: models ?? {},
       };
     }
     let key: string | undefined;
     if (scope.scope === "loom") {
       const loom = z
-        .union([localLoomBindingSchema, npmLoomBindingSchema])
+        .union([localBuildBindingSchema, namedLoomBindingSchema])
         .parse(scope.loom);
       if ("projectDir" in loom && loom.projectDir !== undefined)
         throw new LoomError(
           "validation",
-          "A project Loom uses project settings",
+          "A project-only Loom uses project settings",
         );
       key = loomDataKey(loom);
     }
-    const owner = key ? `loom:${key}` : "global";
     const file = settingsFile(dataDir, key);
     const saved =
       scope.scope === "global"
@@ -233,11 +205,8 @@ export function serverSettings(
           ...("workDir" in saved &&
             typeof saved.workDir === "string" && { workDir: saved.workDir }),
         }
-      : (scope.scope === "global"
-          ? modelSettingsSchema
-          : loomSettingsSchema
-        ).parse(legacy(owner) ?? {});
-    return { owner, file, header: { schemaVersion: 1 }, settings };
+      : {};
+    return { file, header: { schemaVersion: 1 }, settings };
   }
 
   function write(current: ReturnType<typeof snapshot>, settings: LoomSettings) {
@@ -247,7 +216,6 @@ export function serverSettings(
       ...(Object.keys(models).length && { models }),
       ...(workDir && { workDir }),
     });
-    retire(current.owner);
   }
 
   async function project(directory: string): Promise<SettingsScope> {
@@ -269,7 +237,7 @@ export function serverSettings(
         : modelSettingsSchema.parse(next);
     if (scope.scope === "loom" && next.workDir !== undefined)
       value.workDir = await resolveWorkDirectory(next.workDir, dataDir);
-    for (const purpose of modelSettingsSchema.keyof().options) {
+    for (const purpose of modelPurposeSchema.options) {
       const m = value[purpose];
       if (
         m &&
@@ -289,7 +257,7 @@ export function serverSettings(
   return {
     async setModel(raw, requested, selection) {
       const target = settingsScopeSchema.parse(raw);
-      const purpose = purposeSchema.parse(requested);
+      const purpose = modelPurposeSchema.parse(requested);
       const model = modelRefSchema.nullable().parse(selection);
       const scope =
         target.scope === "project" ? await project(target.projectDir) : target;

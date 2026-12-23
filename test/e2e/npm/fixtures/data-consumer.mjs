@@ -9,7 +9,7 @@ const dataDir = await mkdtemp(join(tmpdir(), "intloom-data-consumer-"));
 const projectDir = await realpath(process.cwd());
 const globalModulesDir = join(projectDir, "node_modules");
 const name = "@intloom-fixture/project-loom";
-let run, exe, history;
+let run, execution, history;
 try {
   for (const removed of [
     "startServer",
@@ -30,8 +30,8 @@ try {
         "close",
         "registerInstallation",
         "getInstallation",
-        "createExe",
-        "completeExe",
+        "createExecution",
+        "completeExecution",
         "getStore",
         "listEvents",
         "listRunEvents",
@@ -42,10 +42,13 @@ try {
         assert.equal(removed in server, false, removed);
       if (run) {
         assert.deepEqual(await server.getRun(run.runId), run);
-        assert.deepEqual(await server.getExe(exe.exeId), exe);
+        assert.deepEqual(
+          await server.getExecution(execution.executionId),
+          execution,
+        );
         assert.deepEqual(await server.listHistory(run.runId), history);
       }
-      const { loom } = await server.loadLoom({ name, projectDir });
+      const { loom } = await server.resolveLoom({ name, projectDir });
       assert.equal(
         loom.directory,
         await realpath(join(globalModulesDir, name)),
@@ -62,7 +65,7 @@ try {
         prompt === "remember" ? "remembered" : JSON.stringify([null, "纪要"]),
       );
       run = await server.getRun(runId);
-      [exe] = (await server.listExes({ runId })).entries;
+      [execution] = (await server.listExecutions({ runId })).entries;
       history = await server.listHistory(runId);
     } finally {
       await server.stop();
@@ -90,7 +93,7 @@ try {
     await application.close();
   }
   console.log(
-    "Archived server: removed host APIs, Run-scoped and Loom-scoped KV, EXE and History across restart passed.",
+    "Archived server: removed host APIs, Run-scoped and Loom-scoped KV, Execution and History across restart passed.",
   );
 } finally {
   await rm(dataDir, { recursive: true, force: true });

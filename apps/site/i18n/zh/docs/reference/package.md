@@ -1,8 +1,8 @@
 # package.json：软件包与依赖 {#package}
 
-源码根目录的 `package.json` 定义 npm 包身份、依赖和公开元数据。Compiler 据此生成交付包的 `package.json`。工作台显示名称和入口位置由 [loom.yaml](/zh/docs/reference/loom-yaml) 指定。
+源码根目录的 npm 包配置 `package.json` 定义包标识、依赖和公开元数据。Compiler 据此生成交付包的 `package.json`。工作台显示名称和入口位置由 [loom.yaml](/zh/docs/reference/loom-yaml) 中的 Loom 声明指定。
 
-## 最小项目 {#fields}
+## 最小包配置 {#fields}
 
 ```json
 {
@@ -15,7 +15,7 @@
 }
 ```
 
-`latest` 是 npm 标签，以后安装时可能指向不同的版本。如果用 [init](/zh/docs/cli/dev/init) 创建项目，建议先保留它写入的 SDK 版本，确认新版兼容后再更新。
+`latest` 是 npm 标签，以后安装时可能指向不同的版本。如果用 [loom init](/zh/docs/cli/dev/init) 创建源码工程，建议先保留它写入的 SDK 版本，确认新版兼容后再更新。
 
 | 字段 | 类型与约束 |
 | --- | --- |

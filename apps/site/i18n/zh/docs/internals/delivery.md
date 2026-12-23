@@ -11,13 +11,13 @@ Kernel 分别记录业务返回值、已确认的文件写入和声明输出检�
 
 ## 怎样确定业务返回值？ {#value}
 
-Code 和 Agent 入口可以用 `toEntryOutput` 转换成功返回的值。组件记录保留自身的结果。如果转换失败，内部结果不会代替公开结果交付。Workflow 则选择已提交的最后一步中的 `data` 或 `error`。Kernel 只去掉自己加的一层包装，业务对象中的同名字段仍会保留。
+Code 和 Agent 入口可以用 `mapOutput` 转换成功返回的值。组件记录保留自身的结果。如果转换失败，内部结果不会代替公开结果交付。Workflow 在每个正常出口按 `outputSchema` 校验，成功后才提交返回值。调用方收到完整的值，包括 `null` 和业务对象中的 `data`、`error` 或 `next` 字段。
 
 以 Meeting Notes 为例，再次复核未通过时，Workflow 返回复核意见并结束。`status.reason` 为 `completed`，使用者可以从 `value` 读到具体问题。因为没有执行 `save`，`files` 为空。
 
 ## 怎样登记一次写入？ {#write}
 
-复核通过后，Meeting Notes 生成 Markdown 并调用 `fs.save`。Kernel 先把文字写入目标目录中的临时文件，再尝试创建目标文件，默认保留已经存在的文件。遇到 `EEXIST` 时，Loom 改用下一个带序号的名字。只有保存成功后，才会报告选定的文件名。
+复核通过后，Meeting Notes 生成 Markdown 并调用 `fs.write` (`deliver: true`)。Kernel 先把文字写入目标目录中的临时文件，再尝试创建目标文件，默认保留已经存在的文件。遇到 `EEXIST` 时，Loom 改用下一个带序号的名字。只有保存成功后，才会报告选定的文件名。
 
 Kernel 会在 Workflow 步骤提交之前，及时记录符合条件的写入。历史保留每次写入，`files` 按路径保留最后一次。之后取消或失败都无法撤销已经完成的写入。
 

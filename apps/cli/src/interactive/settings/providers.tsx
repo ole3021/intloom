@@ -1,6 +1,6 @@
 import { useTerminalDimensions } from "@opentui/react";
 import { useState } from "react";
-import type { ProviderInfo, ProviderInstance } from "@intloom/kernel/protocol";
+import type { ProviderInfo, ProviderConfig } from "@intloom/kernel/protocol";
 import { describeError } from "../../i18n/common.ts";
 import { color, Line } from "../ui/chrome.tsx";
 import { t } from "../ui/messages.ts";
@@ -90,7 +90,7 @@ export function Providers({
   const provider = panel && "info" in panel ? panel.info : undefined;
   const type = provider?.type ?? (panel?.page === "create" ? panel.type : "");
   const template = templates[type];
-  function save(instance: string, config: ProviderInstance) {
+  function save(instance: string, config: ProviderConfig) {
     perform(async () => {
       const result = await api.saveProvider({
         type,

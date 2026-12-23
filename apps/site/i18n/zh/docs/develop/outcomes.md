@@ -16,7 +16,7 @@ const input = z.strictObject({ minutes: z.string().trim().min(1) });
 
 export default entry({
   inputSchema: input,
-  exec: code({
+  component: code({
     inputSchema: input,
     async fn({ minutes }, context) {
       const path = "minutes.md";

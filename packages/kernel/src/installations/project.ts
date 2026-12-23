@@ -1,7 +1,6 @@
-import { lstat, readFile, rm, writeFile } from "node:fs/promises";
+import { lstat, readFile, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import {
-  unsealedLoomSchema,
   packageIdentitySchema,
   decodeUtf8,
   type CompiledLoom,
@@ -11,7 +10,6 @@ import { LoomError } from "../errors.ts";
 import { readConfig, writeConfig } from "../persistence/config.ts";
 import {
   projectConfigFile,
-  projectPathsFile,
   resolveDirectory,
   resolveWorkDirectory,
 } from "../paths.ts";
@@ -33,7 +31,7 @@ export function requireProject(directory: string) {
   if (!config)
     throw new LoomError(
       "load",
-      "No intloom.json in the selected directory. Run intloom init to initialize this project.",
+      "No intloom.json in the selected directory. Run intloom project init to initialize this project.",
       {
         details: { file, reason: "project-not-found" },
       },
@@ -49,7 +47,7 @@ const packageDependencies = z.object({
   peerDependencies: requirements,
 });
 
-export async function readLoomProject(
+export async function readIntloomProject(
   directory: string,
   dataDir: string,
   candidate?: string,
@@ -58,7 +56,7 @@ export async function readLoomProject(
   try {
     projectDir = await resolveWorkDirectory(directory, dataDir);
   } catch (cause) {
-    throw new LoomError("load", "Invalid Loom project directory", {
+    throw new LoomError("load", "Invalid Intloom project directory", {
       cause,
       info: "Choose an existing project root outside Kernel data.",
       details: { directory },
@@ -88,16 +86,15 @@ export async function readLoomProject(
   return { projectDir, looms: config.looms, packageFile, npm };
 }
 
-export type LoomProject = Awaited<ReturnType<typeof readLoomProject>>;
+export type IntloomProject = Awaited<ReturnType<typeof readIntloomProject>>;
 
 export async function checkProjectPaths(
-  dataDir: string,
   projectDir: string,
   manifest: CompiledLoom,
 ) {
-  const file = projectPathsFile(dataDir, manifest.package.name, projectDir);
+  const { name } = manifest.package;
   const previous =
-    readConfig(file, unsealedLoomSchema.shape.fileOperations) ?? [];
+    requireProject(projectDir).approvedFileOperations?.[name] ?? [];
   const operations = manifest.fileOperations ?? [];
   const added = operations.filter(
     (op) =>
@@ -122,9 +119,11 @@ export async function checkProjectPaths(
   }
   return {
     existingPaths,
-    accept() {
-      if (added.length || previous.length !== operations.length)
-        writeConfig(file, operations);
+    accept(current = requireProject(projectDir)) {
+      if (!added.length && previous.length === operations.length) return false;
+      current.approvedFileOperations ??= {};
+      current.approvedFileOperations[name] = operations;
+      return true;
     },
   };
 }
@@ -158,8 +157,12 @@ export async function manageProject(
         `${name} is not enabled in intloom.json`,
       );
     delete config.looms[name];
+    if (config.approvedFileOperations) {
+      delete config.approvedFileOperations[name];
+      if (!Object.keys(config.approvedFileOperations).length)
+        delete config.approvedFileOperations;
+    }
     writeConfig(file, config);
-    await rm(projectPathsFile(dataDir, name, projectDir), { force: true });
     return { projectDir, config, status: "removed" };
   }
   let name: string;
@@ -174,10 +177,10 @@ export async function manageProject(
         `file:${path.startsWith("../") || path === "." ? path : `./${path}`}`,
       );
     } catch (cause) {
-      throw new LoomError("load", "Invalid local Project Loom directory", {
+      throw new LoomError("load", "Invalid local project-only Loom directory", {
         cause,
         details: { directory: request.directory },
-        info: "Select the complete dist directory produced by intloom dev build.",
+        info: "Select the complete dist directory produced by intloom loom build.",
       });
     }
   } else {
@@ -186,7 +189,7 @@ export async function manageProject(
       request.range ??
       (Object.hasOwn(config.looms, name) ? config.looms[name] : undefined);
   }
-  const project = await readLoomProject(projectDir, dataDir, name);
+  const project = await readIntloomProject(projectDir, dataDir, name);
   project.looms[name] = range ?? "*";
   const candidate = await npm.projectCandidate(project, name, signal);
   const { loom, bound, check } = await builds.pin(
@@ -194,7 +197,6 @@ export async function manageProject(
     candidate.bound,
   );
   const { existingPaths, accept } = await checkProjectPaths(
-    dataDir,
     projectDir,
     bound.manifest,
   );
@@ -211,15 +213,14 @@ export async function manageProject(
   check();
   const selected = range ?? bound.manifest.package.version;
   const current = requireProject(projectDir);
-  if (selected !== current.looms[name]) {
+  if (accept(current) || selected !== current.looms[name]) {
     current.looms[name] = selected;
     writeConfig(file, current);
   }
-  accept();
   return { ...result, config: current, status: "added" };
 }
 
-export function projectDependency(project: LoomProject, name: string) {
+export function projectDependency(project: IntloomProject, name: string) {
   const { npm } = project;
   if (!npm) return;
   const has = (field: keyof typeof npm) =>
@@ -233,7 +234,7 @@ export function projectDependency(project: LoomProject, name: string) {
       "load",
       `Unsupported local dependency declaration for ${name}`,
       {
-        info: "Declare a project Loom under package.json dependencies.",
+        info: "Declare a project-only Loom under package.json dependencies.",
         details: { file: project.packageFile, name },
       },
     );

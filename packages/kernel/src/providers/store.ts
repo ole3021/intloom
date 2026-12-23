@@ -18,7 +18,7 @@ import {
   type ProviderConnection,
   type ModelRef,
   type ProviderInfo,
-  type ProviderInstance,
+  type ProviderConfig,
 } from "./contracts.ts";
 import { accountModels, providerSession } from "./auth.ts";
 import { requireProject } from "../installations/project.ts";
@@ -40,7 +40,7 @@ export function getConnection(
   if (!config)
     throw new LoomError(
       "validation",
-      `Provider instance not found: ${type}/${instance}`,
+      `Connection not found: ${type}/${instance}`,
     );
   return { config, connection: connectionFor(dataDir, type, instance, config) };
 }
@@ -91,7 +91,7 @@ export function createProviderStore(
       if (status === "required")
         throw new LoomError(
           "authorization",
-          `Authorize provider ${id} before running`,
+          `Authorize connection ${id} before running`,
         );
     }
     if (source !== "account") return { status, source };
@@ -122,7 +122,7 @@ export function createProviderStore(
   async function inspect(
     type: string,
     instance: string,
-    config: ProviderInstance,
+    config: ProviderConfig,
     refresh = false,
   ): Promise<ProviderInfo> {
     const connection = connectionFor(dataDir, type, instance, config);
@@ -165,15 +165,15 @@ export function createProviderStore(
   }
 
   function checkPrevious(
-    previous: ProviderInstance | undefined,
-    current: ProviderInstance | undefined,
+    previous: ProviderConfig | undefined,
+    current: ProviderConfig | undefined,
   ) {
     if (!current)
-      throw new LoomError("validation", "Provider instance does not exist");
+      throw new LoomError("validation", "Connection does not exist");
     if (previous && !isDeepStrictEqual(previous, current))
       throw new LoomError(
         "validation",
-        "Provider configuration changed. Reload and try again.",
+        "Connection settings changed. Reload and try again.",
       );
   }
 
@@ -188,7 +188,7 @@ export function createProviderStore(
     if (!create && !specified)
       throw new LoomError(
         "validation",
-        "An instance ID is required to edit a provider",
+        "Specify the connection ID (instance) to update its settings",
       );
     const instance =
       specified ?? `p_${randomUUID().replaceAll("-", "").slice(0, 12)}`;
@@ -198,7 +198,7 @@ export function createProviderStore(
       if (instances[instance])
         throw new LoomError(
           "validation",
-          `Provider already exists: ${type}/${instance}`,
+          `Connection already exists: ${type}/${instance}`,
         );
     } else checkPrevious(previous, instances[instance]);
     connectionFor(dataDir, type, instance, config);
@@ -223,7 +223,7 @@ export function createProviderStore(
   }
 
   // A single preview or admission resolves all its references against one
-  // snapshot per instance. Execution always requests a fresh account list.
+  // snapshot per connection. Execution always requests a fresh account list.
   function createModelResolver(
     mode: "list" | "check" | "execute" = "list",
     projectDir?: string,
@@ -235,7 +235,7 @@ export function createProviderStore(
       if (projectDir) project ??= requireProject(projectDir);
       const local = project?.providers?.[ref.type]?.[ref.instance];
       let connection: ProviderConnection;
-      let config: ProviderInstance;
+      let config: ProviderConfig;
       if (local && projectDir) {
         const { apiKeyEnv, ...fields } = local;
         config = fields;
@@ -243,12 +243,12 @@ export function createProviderStore(
         if (connection.authMethod === "chatgpt_oauth")
           throw new LoomError(
             "validation",
-            "Use a global Provider for subscription authentication.",
+            "Use a global connection for subscription authentication.",
           );
         if ((connection.authMethod === "api_key") !== Boolean(apiKeyEnv))
           throw new LoomError(
             "validation",
-            "Project API key Providers require apiKeyEnv; unauthenticated Providers must omit it.",
+            "Set apiKeyEnv for project connections that use an API key. Omit it for unauthenticated connections.",
           );
         if (apiKeyEnv)
           connection.projectKey = {

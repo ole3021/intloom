@@ -68,7 +68,7 @@ export async function npmLoom(modules, options = {}) {
     exports: "./main.js",
   });
   await writeJson(join(directory, "loom.json"), {
-    schemaVersion: "0.6",
+    loomProtocol: "0.8",
     name: `Fixture ${name}`,
     package: { name, version },
     usage,
@@ -84,11 +84,12 @@ export async function npmLoom(modules, options = {}) {
     join(directory, "main.js"),
     `
     ${schema ? `import { z } from ${JSON.stringify(import.meta.resolve("zod"))}; export const inputSchema = z.object(${schema});` : ""}
+    ${entryKind === "workflow" && !schema ? `import {z} from ${JSON.stringify(import.meta.resolve("zod"))};` : ""}
     ${
       source ??
       `export default { kind: "code", async fn(input, context) {
-      const count = (await context.store.get("count") ?? 0) + 1;
-      await context.store.set("count", count);
+      const count = (await context.storage.get("count",{scope:"loom"}) ?? 0) + 1;
+      await context.storage.set("count", count,{scope:"loom"});
       return { input, count, workDir: context.workDir, version: context.loom.version };
     } };`
     }

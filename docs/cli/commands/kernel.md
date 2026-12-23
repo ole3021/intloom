@@ -22,7 +22,7 @@ intloom kernel upgrade --plan --json
 `result.status` is `stopped`, `current` or `upgrade-available`. For an available upgrade, review `result.plan.runs` and `result.plan.busy`. The plan leaves the service alone. An idle service can switch automatically when a command needs the new Kernel.
 
 - `intloom kernel upgrade --wait` keeps the service available until the work finishes. Respond to pending questions from a compatible client.
-- `intloom kernel upgrade --confirm` authorizes the listed actions. `pause` stops a Workflow attempt. `terminate` cancels standalone Code and Agent runs. `wait` lets work already finishing settle. A `0.6.x` Kernel cannot pause: confirmation terminates **all active runs**, including Workflows.
+- `intloom kernel upgrade --confirm` applies the compatible service upgrade plan. It pauses eligible Workflows and terminates active standalone executions.
 
 Retrying an uncommitted step can repeat file writes, Store changes, model charges and external requests. Prefer waiting if you cannot safely repeat the work. If the impact changes or the service is busy, inspect a fresh plan. A script with no confirmation receives `kernel-upgrade-required` when a decision is needed.
 
@@ -38,7 +38,7 @@ intloom kernel stop
 intloom kernel restart
 ```
 
-With active runs or submissions in progress, ordinary stop and restart return `confirmation-required` and exit `1`. `--force` agrees to cancel **all active executions on this instance**. Pending submissions may also be rejected. Paused Workflows and dedicated Workflow question waits can remain open while the service is stopped. To cancel one run, use [cancel](cancel-resume.md#cancel).
+With active Runs or submissions in progress, ordinary stop and restart return `confirmation-required` and exit `1`. Use `--force` only if you agree to cancel **all active Runs on this Kernel instance**. Pending submissions may also be rejected. Paused Workflows and Workflows waiting at a question step can remain open while the service is stopped. To cancel one Run, use [cancel](cancel-resume.md#cancel).
 
 For a backup, stop the service and confirm it's stopped before copying the entire data directory. Restarting won't retry failed steps automatically.
 
@@ -71,7 +71,7 @@ Changing the global npm directory can affect which global packages are available
 
 ## Troubleshoot Connections {#errors}
 
-Run operations use protocol `0.16`. Control protocol `1` handles upgrades separately. Older clients cannot automatically downgrade a newer Kernel. For a protocol mismatch, follow the [version change instructions](../../guide/faq.md#version). Use [loom upgrade](loom.md#upgrade) to update an individual Loom.
+For 0.8, finish older Runs with the original CLI, stop that service and back up its entire data directory. Use a new `--data-dir DIR` for 0.8 and configure the required models again. Keep the old directory for access through the matching version. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.
 
 For `SQLITE_BUSY`, inspect `error.details.stage` in JSON: `discovery` locates the service, `startup` starts it, and `operation` and `store` refer to runtime operations and data storage. Check the original run before retrying.
 

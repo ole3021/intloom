@@ -8,12 +8,12 @@ import {
 } from "typescript/unstable/ast";
 import type { CompilerIssue } from "../contracts.ts";
 import type { Inspection } from "../components/inspect.ts";
-import type { SourcePackage } from "../project/source.ts";
+import type { SourcePackage } from "../source/package.ts";
 import {
   importPackageName,
   isWithin,
   selfReferenceIssue,
-} from "../project/resolve.ts";
+} from "../source/resolve.ts";
 import { compilerOptions, runTypeScript } from "./program.ts";
 import { typeScriptIssues } from "./diagnostics.ts";
 
@@ -88,7 +88,7 @@ function declarationImports(text: string) {
 }
 
 export async function checkDeclarations(
-  project: SourcePackage,
+  sourcePackage: SourcePackage,
   stage: string,
   publicEntry: string,
   declarations: ReadonlyMap<string, string>,
@@ -97,17 +97,19 @@ export async function checkDeclarations(
   const config = resolve(dirname(stage), "declaration-check.json");
   const declaration = resolve(stage, publicEntry);
   const consumer = resolve(dirname(stage), "entry-consumer.mts");
-  const entries = Object.entries(project.entries).map(([id, { entry }]) => ({
-    id,
-    ...entry,
-    exposed: project.manifest.entries ? id : entry.export,
-  }));
+  const entries = Object.entries(sourcePackage.entries).map(
+    ([id, { entry }]) => ({
+      id,
+      ...entry,
+      exposed: sourcePackage.declaration.entries ? id : entry.export,
+    }),
+  );
   const entrySource = entries[0]?.source ?? "loom.yaml";
-  const packageName = JSON.stringify(project.package.name);
+  const packageName = JSON.stringify(sourcePackage.package.name);
   const options = {
     ...compilerOptions,
     noEmit: true,
-    types: project.dependencies.has("@types/node") ? ["node"] : [],
+    types: sourcePackage.dependencies.has("@types/node") ? ["node"] : [],
     skipLibCheck: false,
   };
   await writeFile(
@@ -124,7 +126,7 @@ export async function checkDeclarations(
     JSON.stringify({
       compilerOptions: {
         ...options,
-        paths: { [project.package.name]: [declaration] },
+        paths: { [sourcePackage.package.name]: [declaration] },
       },
       files: [consumer],
     }),
@@ -200,14 +202,14 @@ export async function checkDeclarations(
         continue;
       }
       const name = importPackageName(specifier);
-      if (name === project.package.name) {
+      if (name === sourcePackage.package.name) {
         diagnostics.push(
           selfReferenceIssue(source, specifier, "Declaration reference"),
         );
         continue;
       }
       if (!directive && isBuiltin(specifier)) {
-        if (!project.dependencies.has("@types/node"))
+        if (!sourcePackage.dependencies.has("@types/node"))
           diagnostics.push({
             code: "UNDECLARED_DEPENDENCY",
             file: source,
@@ -270,7 +272,7 @@ export async function checkDeclarations(
         if (
           owner &&
           candidates.some(
-            (key) => project.dependencies.get(key)?.name === owner,
+            (key) => sourcePackage.dependencies.get(key)?.name === owner,
           )
         )
           continue;
@@ -285,7 +287,7 @@ export async function checkDeclarations(
     }
   }
   if (diagnostics.length) return;
-  if (result.code === 0) return { checkInputSchemas };
+  if (result.code === 0) return { checkSchemas };
   for (const issue of typeScriptIssues(result, stage)) {
     const entry = entries[Number(issue.line) - 1];
     const file =
@@ -304,26 +306,32 @@ export async function checkDeclarations(
         : "Check the installed type dependencies and their versions.",
     });
   }
-  async function checkInputSchemas(inspected: Inspection["entries"]) {
+  async function checkSchemas(inspected: Inspection["entries"]) {
     const checks = entries.flatMap(({ id, exposed, source, module }, i) => {
       const owner = inspected[id]?.inputSchemaOwner;
       if (!owner) return [];
       const path = {
         module: "inputSchema",
         entry: `${exposed}.inputSchema`,
-        exec: `${exposed}.exec.inputSchema`,
+        component: `${exposed}.component.inputSchema`,
       }[owner];
       const specifier =
-        owner === "module" && project.manifest.entries
+        owner === "module" && sourcePackage.declaration.entries
           ? JSON.stringify(`./package/${module.slice(2)}`)
           : packageName;
-      return [
-        {
+      const workflow = inspected[id]?.entryKind === "workflow";
+      const paths = workflow
+        ? [path, path.replace(/inputSchema$/, "outputSchema")]
+        : [path];
+      return paths.map((path, index) => {
+        const key = `${i}_${index}`;
+        return {
           source,
           path,
-          statement: `import * as loom${i} from ${specifier}; const schema${i} = loom${i}.${path}; if (schema${i} !== undefined) schema${i}.parse satisfies (input: unknown) => unknown;`,
-        },
-      ];
+          field: index ? "output" : "input",
+          statement: `import * as loom${key} from ${specifier}; const schema${key} = loom${key}.${path}; ${workflow ? "" : `if (schema${key} !== undefined) `}schema${key}.parse satisfies (input: unknown) => unknown;`,
+        };
+      });
     });
     if (!checks.length) return;
     await writeFile(consumer, checks.map((item) => item.statement).join("\n"));
@@ -339,9 +347,9 @@ export async function checkDeclarations(
       diagnostics.push({
         code: issue.code,
         file: check.source,
-        message: `The public declaration must expose the input schema at '${check.path}'.`,
+        message: `The public declaration must expose the ${check.field} schema at '${check.path}'.`,
         suggestion:
-          "Expose the input schema and its parse method in the exported entry type.",
+          "Expose the schema and its parse method in the exported entry type.",
       });
     }
   }

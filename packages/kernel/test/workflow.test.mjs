@@ -12,21 +12,20 @@ import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 import { getRuntimeInfo } from "../src/executions/runtime-info.ts";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
 
-test("a retry preserves Run and Step identity, starts a new EXE and omits absent controls", async (t) => {
+test("a retry preserves Run and Step identity and starts a new Execution", async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow", steps:[{
-      name:"deliver", exec:{kind:"code", async fn(_, context) {
-        const {runId, stepName, exeId} = context;
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.array(z.record(z.string(),z.string())), steps:[{
+      name:"deliver", component:{kind:"code", async fn(_, context) {
+        const {runId, stepName, executionId} = context;
         const previous = await context.storage.get("first");
         if (!previous) {
-          await context.storage.set("first", {runId, stepName, exeId});
+          await context.storage.set("first", {runId, stepName, executionId});
           throw new Error("retry");
         }
         await context.user.ask({mode:"confirm", question:"Ready?", context:undefined, allowSkip:undefined});
-        return [previous, {runId, stepName, exeId}];
+        return [previous, {runId, stepName, executionId}];
       }},
-      output:{transform: data => ({data, next:undefined})}
     }]};`,
   });
   const { runId } = await start();
@@ -40,28 +39,32 @@ test("a retry preserves Run and Step identity, starts a new EXE and omits absent
   });
   const result = await kernel.waitRun(runId);
   assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
-  const records = (await kernel.listExes({ runId })).entries;
+  const records = (await kernel.listExecutions({ runId })).entries;
   assert.equal(records.length, 2);
-  assert.notEqual(records[0].exeId, records[1].exeId);
-  assert.deepEqual(result.value, {
-    data: records.map(({ exeId }) => ({ runId, stepName: "deliver", exeId })),
-  });
+  assert.notEqual(records[0].executionId, records[1].executionId);
+  assert.deepEqual(
+    result.value,
+    records.map(({ executionId }) => ({
+      runId,
+      stepName: "deliver",
+      executionId,
+    })),
+  );
 });
 
-test("package conversion feeds only the first Step and survives a failed first attempt", async (t) => {
+test("a committed Map feeds the next Step and preserves the original Workflow input across retries", async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    inputSchema: true,
-    fromEntryInput: true,
     source: `
-      export const inputSchema = z.object({city: z.string().trim()});
-      export function adapt(input) { input.city = "changed"; return null; }
-      export default {kind: "workflow", steps: [
-        {name:"first", input:{transform:(value, step) => [value, step.input.city]}, exec:{kind:"code", async fn(value, context) {
-          if (!await context.store.get("retried")) { await context.store.set("retried", true); throw new Error("retry"); }
+      const inputSchema = z.strictObject({city: z.string()});
+      const outputSchema = z.strictObject({prev:z.tuple([z.null(),z.string()]),city:z.string()});
+      export default {kind: "workflow",inputSchema,outputSchema, steps: [
+        {kind:"map",name:"adapt",transform: input=>input.city.trim()?null:"unexpected"},
+        {name:"first", input:{transform:(value, step) => [value, step.input.city]}, component:{kind:"code", async fn(value, context) {
+          if (!await context.storage.get("retried",{scope:"loom"})) { await context.storage.set("retried", true,{scope:"loom"}); throw new Error("retry"); }
           return value;
         }}},
-        {name:"second", input:{transform:(prev, step) => ({prev, city:step.input.city})}, exec:{kind:"code",fn:value=>value}}
+        {name:"second", input:{transform:(prev, step) => ({prev, city:step.input.city})}, component:{kind:"code",fn:value=>value}}
       ]};`,
   });
   const { runId } = await start({ city: " Suzhou " });
@@ -69,14 +72,15 @@ test("package conversion feeds only the first Step and survives a failed first a
   await kernel.resumeRun(runId);
   const result = await kernel.waitRun(runId);
   assert.deepEqual(result.value, {
-    data: { prev: { data: [null, "Suzhou"] }, city: "Suzhou" },
+    prev: [null, " Suzhou "],
+    city: " Suzhou ",
   });
   const history = await kernel.listHistory(runId);
   assert.equal(
     history.filter(
       (item) =>
         item.type === "boundary" &&
-        item.boundary === "entry.input.transform" &&
+        item.boundary === "step.map" &&
         item.status === "started",
     ).length,
     1,
@@ -87,16 +91,16 @@ test("package conversion feeds only the first Step and survives a failed first a
 test("a failed Step output transform preserves the execution error and can be retried", async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default { kind: "workflow", steps: [{
+    source: `export default { kind: "workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(), steps: [{
       name: "format",
-      exec: { kind: "code", async fn(_, context) {
+      component: { kind: "code", async fn(_, context) {
         const attempt = (await context.storage.get("attempt") ?? 0) + 1;
         await context.storage.set("attempt", attempt);
         return attempt;
       } },
       output: { transform(attempt) {
         if (attempt === 1) throw new Error("Formatting failed");
-        return { data: "formatted" };
+        return "formatted";
       } },
     }] };`,
   });
@@ -110,7 +114,7 @@ test("a failed Step output transform preserves the execution error and can be re
   });
   assert.equal(result.execution.error.cause.message, "Formatting failed");
   assert.equal(Object.hasOwn(result, "value"), false);
-  const [execution] = (await kernel.listExes({ runId })).entries;
+  const [execution] = (await kernel.listExecutions({ runId })).entries;
   assert.equal(execution.completion.result.status, "succeeded");
   const failure = (await kernel.listHistory(runId)).find(
     (entry) => entry.type === "boundary" && entry.status === "failed",
@@ -121,7 +125,11 @@ test("a failed Step output transform preserves the execution error and can be re
   );
   assert.deepEqual((await kernel.getRun(runId)).workflow.steps, {});
   await kernel.resumeRun(runId);
-  assert.deepEqual((await kernel.waitRun(runId)).value, { data: "formatted" });
+  assert.equal(
+    (await kernel.waitRun(runId)).execution.error.cause.message,
+    "Formatting failed",
+  );
+  assert.equal((await kernel.listExecutions({ runId })).entries.length, 1);
   await assertHistoryRebuild(kernel, runId);
 });
 
@@ -131,12 +139,12 @@ test("continuing a failed Step preserves committed data and earlier writes", {
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
     permissions: ["storage.create"],
-    source: `export default { kind: "workflow", steps: [
-      { name: "prepare", exec: { kind: "code", fn: input => input.prompt } },
-      { name: "save", exec: { kind: "code", async fn(input, context) {
-        if (await context.storage.save({ filename: "notes.md", content: input.data }) === "saved") throw new Error("stop after writing");
-        await context.storage.save({ filename: "notes-2.md", content: input.data });
-        return input.data;
+    source: `export default { kind: "workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(), steps: [
+      { name: "prepare", component: { kind: "code", fn: input => input.prompt } },
+      { name: "save", component: { kind: "code", async fn(input, context) {
+        if (!await context.fs.stat({path:"notes.md"}) && (await context.fs.write({path:"notes.md",content:input,deliver:true}))===undefined) throw new Error("stop after writing");
+        await context.fs.write({deliver:true,path: "notes-2.md", content: input });
+        return input;
       } } }
     ] };`,
   });
@@ -149,28 +157,28 @@ test("continuing a failed Step preserves committed data and earlier writes", {
   ]);
   assert.equal(checkpoint.workflow.next, "save");
   assert.deepEqual(checkpoint.workflow.steps, {
-    prepare: { data: "original" },
+    prepare: "original",
   });
-  const { entries: before } = await kernel.listExes({ runId });
+  const { entries: before } = await kernel.listExecutions({ runId });
   assert.equal(before.length, 2);
   await assertHistoryRebuild(kernel, runId);
-  const failedCall = before[1].exeId;
+  const failedCall = before[1].executionId;
   const failedFacts = (await kernel.listHistory(runId)).filter(
-    (item) => item.exeId === failedCall,
+    (item) => item.executionId === failedCall,
   );
   const receipt = failedFacts.find((item) => item.type === "storage");
   assert.equal(receipt.path, first.files[0].path);
   assert.ok(receipt.attempt);
   assert.equal(
     receipt.attempt,
-    failedFacts.find((item) => item.type === "exe").attempt,
+    failedFacts.find((item) => item.type === "execution").attempt,
   );
   await kernel.resumeRun(runId);
   const result = await kernel.waitRun(runId);
   assert.equal(result.execution.status, "succeeded");
   assert.equal(result.runId, runId);
   await assertHistoryRebuild(kernel, runId);
-  assert.deepEqual(result.value, { data: "original" });
+  assert.equal(result.value, "original");
   assert.equal((await kernel.getRun(runId)).workDir, checkpoint.workDir);
   assert.deepEqual(result.files, [
     ...first.files,
@@ -178,7 +186,7 @@ test("continuing a failed Step preserves committed data and earlier writes", {
   ]);
   for (const file of result.files)
     assert.equal(await readFile(file.path, "utf8"), "original");
-  const { entries: after } = await kernel.listExes({ runId });
+  const { entries: after } = await kernel.listExecutions({ runId });
   assert.deepEqual(after.slice(0, 2), before);
   assert.deepEqual(
     after.map(({ completion }) => completion.result.status),
@@ -212,12 +220,13 @@ test("cancel after Storage keeps the receipt, stops the Step, and does not conti
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
     permissions: ["storage.create"],
-    source: `export default { kind: "workflow", steps: [
-      { name: "save", exec: { kind: "code", async fn(_, context) {
-        await context.storage.save({ filename: "notes.md", content: "saved", description: "Minutes" });
+    source: `export default { kind: "workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.null(), steps: [
+      { name: "save", component: { kind: "code", async fn(_, context) {
+        await context.fs.write({deliver:true,path: "notes.md", content: "saved" });
         await context.user.ask({ question: "Wait", mode: "confirm" });
+        return null;
       } } },
-      { name: "next", exec: { kind: "code", fn: () => { throw new Error("must not run"); } } }
+      { name: "next", component: { kind: "code", fn: () => { throw new Error("must not run"); } } }
     ] };`,
   });
   const { runId } = await start();
@@ -257,11 +266,10 @@ test("cancel after Storage keeps the receipt, stops the Step, and does not conti
     {
       path: join(run.workDir, "notes.md"),
       change: "created",
-      description: "Minutes",
     },
   ]);
   assert.deepEqual(run.workflow.steps, {});
-  assert.equal((await kernel.listExes({ runId })).entries.length, 1);
+  assert.equal((await kernel.listExecutions({ runId })).entries.length, 1);
   await assert.rejects(kernel.resumeRun(runId), /no failed Workflow Step/);
 });
 
@@ -281,7 +289,7 @@ test("shared external workspaces are noticed but not claimed by one Loom", {
     "1.0.0",
     "@fixture/other",
   );
-  const { loom } = await kernel.loadLoom({ directory: otherDirectory });
+  const { loom } = await kernel.resolveLoom({ directory: otherDirectory });
   await assert.rejects(
     kernel.startRun({ loom, input: {}, workDir: dataDir }),
     /Invalid workDir/,
@@ -318,17 +326,17 @@ test("Agent JSON guidance is data and an identical Step schema never repeats the
     },
     source: `let checks = 0;
       const schema = z.strictObject({ text: z.string() }).superRefine(async () => { checks++; }).transform(({ text }) => ({ text: text.trim() }));
-      export default { kind: "workflow", steps: [{ name: "review",
-        exec: { kind: "agent", instructions: "Review", resultSchema: schema },
+      export default { kind: "workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.strictObject({checks:z.int(),text:z.string()}), steps: [{ name: "review",
+        component: { kind: "agent", instructions: "Review", resultSchema: schema },
         input: { transform: () => "source" },
-        output: { schema, transform: ({ text }) => ({ data: { checks, text } }) }
+        output: { schema, transform: ({ text }) => ({ checks, text }) }
       }] };`,
   });
   const { runId } = await start();
   const result = await kernel.waitRun(runId);
-  assert.deepEqual(result.value, { data: { checks: 1, text: "draft" } });
-  const [record] = (await kernel.listExes({ runId })).entries;
-  assert.deepEqual(record.completion.agent, { model: "fixture" });
+  assert.deepEqual(result.value, { checks: 1, text: "draft" });
+  const [record] = (await kernel.listExecutions({ runId })).entries;
+  assert.equal(record.completion.agent.model, "fixture");
   assert.deepEqual(record.metadata.context.runtime, hostRuntime);
   assert.deepEqual(record.metadata.runtime, hostRuntime);
 });
@@ -339,17 +347,17 @@ test("reopening Kernel can continue the interrupted Step from durable progress",
   const { kernel, dataDir, loom } = await runtimeFixture(t, {
     entryKind: "workflow",
     permissions: ["storage.create"],
-    source: `export default { kind: "workflow", steps: [
-      { name: "prepare", exec: { kind: "code", fn: (_, context) => context.startedAt } },
-      { name: "save", exec: { kind: "code", async fn({ data }, context) {
+    source: `export default { kind: "workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(), steps: [
+      { name: "prepare", component: { kind: "code", fn: (_, context) => context.startedAt } },
+      { name: "save", component: { kind: "code", async fn(data, context) {
         const answer = await context.user.ask({question:"Save?",mode:"confirm"});
         if (!answer.value) throw new Error("not confirmed");
-        if (await context.storage.save({ filename: "notes.md", content: data }) === "saved")
+        if (!await context.fs.stat({path:"notes.md"}) && (await context.fs.write({path:"notes.md",content:data,deliver:true}))===undefined)
           await context.user.ask({ question: "Pause after saving", mode: "confirm" });
-         else await context.storage.save({ filename: "notes-2.md", content: data });
+         else await context.fs.write({deliver:true,path: "notes-2.md", content: data });
          return data;
-      } }, output: { transform: data => ({ data, next: "_completed_" }) } },
-      { name: "review", exec: { kind: "agent", instructions: "Review notes" } }
+      } }, route:"[END_WORKFLOW]" },
+      { name: "review", component: { kind: "agent", instructions: "Review notes" } }
     ] };`,
   });
   const models = { default: { id: "fixture/review" } };
@@ -402,7 +410,7 @@ test("reopening Kernel can continue the interrupted Step from durable progress",
     const historyBeforeResume = await reopened.listHistory(message.runId);
     await assert.rejects(
       reopened.resumeRun(message.runId, { processesStopped: true }),
-      { type: "validation", details: { missingModels: ["default"] } },
+      { type: "validation", details: { missingPurposes: ["default"] } },
     );
     assert.deepEqual(await reopened.getRun(message.runId), interrupted);
     assert.deepEqual(await reopened.getRunState(message.runId), snapshot);
@@ -441,7 +449,7 @@ test("reopening Kernel can continue the interrupted Step from durable progress",
     });
     const result = await reopened.waitRun(message.runId);
     assert.equal(result.execution.status, "succeeded");
-    assert.deepEqual(result.value, { data: message.record.createdAt });
+    assert.equal(result.value, message.record.createdAt);
     assert.equal(result.files.length, 2);
     const finished = await reopened.getRunState(message.runId);
     while (snapshot.revision < finished.revision) {
@@ -454,7 +462,7 @@ test("reopening Kernel can continue the interrupted Step from durable progress",
     assert.equal(snapshot.state.questions.length, 0);
     assert.deepEqual(snapshot.state.files, result.files);
     assert.deepEqual(
-      (await reopened.listExes({ runId: message.runId })).entries.map(
+      (await reopened.listExecutions({ runId: message.runId })).entries.map(
         ({ completion }) => completion.result.status,
       ),
       ["succeeded", "failed", "succeeded"],
@@ -462,9 +470,9 @@ test("reopening Kernel can continue the interrupted Step from durable progress",
     const entries = await reopened.listHistory(message.runId);
     const settled = entries.find(
       (entry) =>
-        entry.type === "exe" &&
+        entry.type === "execution" &&
         entry.action === "completed" &&
-        entry.exeId === prior.exeId,
+        entry.executionId === prior.executionId,
     );
     const attempt = settled.attempt;
     assert.deepEqual((await reopened.getHistoryEntry(attempt)).data, {

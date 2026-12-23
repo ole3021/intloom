@@ -3,7 +3,7 @@ import type {
   Model,
   ProviderCatalog,
   ProviderInfo,
-  ProviderInstance,
+  ProviderConfig,
 } from "@intloom/kernel/protocol";
 import {
   buildCommand,
@@ -298,14 +298,14 @@ function save(
             : {}),
         };
     // Reject credential fields and embedded URL credentials before contacting Kernel.
-    const { providerInstanceSchema } = await import("@intloom/kernel/protocol");
-    const parsed = providerInstanceSchema.safeParse(input);
+    const { providerConfigSchema } = await import("@intloom/kernel/protocol");
+    const parsed = providerConfigSchema.safeParse(input);
     if (!parsed.success) throw new CommandInputError((t) => t.providerObject);
     const client = await clientFor(flags, signal);
     const previous = instance
       ? (await lookup(client, type, instance, signal)).config
       : undefined;
-    let config: ProviderInstance;
+    let config: ProviderConfig;
     if (inputFile) config = parsed.data;
     else {
       const { models, ...fields } = parsed.data;

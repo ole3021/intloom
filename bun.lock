@@ -15,25 +15,9 @@
         "yaml": "2.9.1",
       },
     },
-    "apps/app": {
-      "name": "intloom-desktop",
-      "version": "0.6.0",
-      "dependencies": {
-        "electrobun": "1.18.1",
-        "react": "19.3.0",
-        "react-dom": "19.3.0",
-      },
-      "devDependencies": {
-        "@tailwindcss/vite": "4.3.1",
-        "@types/react": "19.3.0",
-        "@types/react-dom": "^19.2.0",
-        "tailwindcss": "4.3.1",
-        "vite": "8.3.5",
-      },
-    },
     "apps/cli": {
       "name": "@intloom/cli",
-      "version": "0.7.2",
+      "version": "0.8.0",
       "bin": {
         "intloom": "./dist/bin.js",
       },
@@ -73,50 +57,66 @@
         "zod": "4.6.7",
       },
     },
-    "examples/hello-loom": {
-      "name": "@intloom/hello-loom",
-      "version": "0.6.1",
+    "apps/studio": {
+      "name": "intloom-desktop",
+      "version": "0.6.0",
       "dependencies": {
-        "@intloom/loom-sdk": "0.6.0",
+        "electrobun": "1.18.1",
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
       },
       "devDependencies": {
-        "@intloom/cli": "0.7.2",
+        "@tailwindcss/vite": "4.3.1",
+        "@types/react": "19.3.0",
+        "@types/react-dom": "^19.2.0",
+        "tailwindcss": "4.3.1",
+        "vite": "8.3.5",
+      },
+    },
+    "examples/hello-loom": {
+      "name": "@intloom/hello-loom",
+      "version": "0.8.0",
+      "dependencies": {
+        "@intloom/loom-sdk": "0.8.0",
+      },
+      "devDependencies": {
+        "@intloom/cli": "0.8.0",
       },
     },
     "examples/meeting-notes": {
       "name": "@intloom/meeting-notes",
-      "version": "2.0.1",
+      "version": "3.0.0",
       "dependencies": {
-        "@intloom/loom-sdk": "0.6.0",
+        "@intloom/loom-sdk": "0.8.0",
       },
       "devDependencies": {
-        "@intloom/cli": "0.7.2",
+        "@intloom/cli": "0.8.0",
       },
     },
     "examples/trip-planner": {
       "name": "@intloom-example/trip-planner",
-      "version": "0.6.0",
+      "version": "0.8.0",
       "dependencies": {
-        "@intloom/loom-sdk": "0.7.2",
+        "@intloom/loom-sdk": "0.8.0",
       },
       "devDependencies": {
-        "@intloom/cli": "0.7.2",
+        "@intloom/cli": "0.8.0",
         "@types/node": "26.6.6",
       },
     },
     "examples/trip-planner-simple": {
       "name": "@intloom-example/trip-planner-simple",
-      "version": "0.6.0",
+      "version": "0.8.0",
       "dependencies": {
-        "@intloom/loom-sdk": "0.7.2",
+        "@intloom/loom-sdk": "0.8.0",
       },
       "devDependencies": {
-        "@intloom/cli": "0.7.2",
+        "@intloom/cli": "0.8.0",
       },
     },
     "packages/compiler": {
       "name": "@intloom/compiler",
-      "version": "0.7.2",
+      "version": "0.8.0",
       "dependencies": {
         "@intloom/loom-sdk": "workspace:*",
         "acorn": "8.19.0",
@@ -134,7 +134,7 @@
     },
     "packages/kernel": {
       "name": "@intloom/kernel",
-      "version": "0.7.2",
+      "version": "0.8.0",
       "dependencies": {
         "@intloom/loom-sdk": "workspace:*",
         "@mastra/core": "1.86.0",
@@ -147,7 +147,7 @@
     },
     "packages/loom-sdk": {
       "name": "@intloom/loom-sdk",
-      "version": "0.7.2",
+      "version": "0.8.0",
       "dependencies": {
         "semver": "7.8.6",
         "zod": "4.6.7",
@@ -718,7 +718,7 @@
 
     "inline-style-parser": ["inline-style-parser@0.2.9", "", {}, "sha512-IttN8BqKLxzUrnTqHI+/hwAJQItBAUjdoHERCDv+oOuX48VP6bzW8+QjOXSfoevzq3YrYAwX1uLHp8TqO9yIeg=="],
 
-    "intloom-desktop": ["intloom-desktop@workspace:apps/app"],
+    "intloom-desktop": ["intloom-desktop@workspace:apps/studio"],
 
     "intloom-site": ["intloom-site@workspace:apps/site"],
 
@@ -1157,10 +1157,6 @@
     "zwitch": ["zwitch@2.0.4", "", {}, "sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A=="],
 
     "@ai-sdk/provider-utils-v7/@ai-sdk/provider": ["@ai-sdk/provider@4.0.38", "", { "dependencies": { "json-schema": "^0.4.0" } }, "sha512-GElz70UUCuDFFyD6m6aQJFgRY0HEABQzB5otzgkrisYaF5mnss7o0upAmbBTSD6KWiM9h7lZm1ls2c7xzHR8CA=="],
-
-    "@intloom/hello-loom/@intloom/loom-sdk": ["@intloom/loom-sdk@0.6.0", "", { "dependencies": { "semver": "7.8.6", "zod": "4.6.7" } }, "sha512-FrlyFz6889vSTVvpXVz20I5oY/abnUZBPmt4HQAernt/UeQZNhq1uz3JM+wMfIdaZJmKZs99PO8bOeZHiqOFQw=="],
-
-    "@intloom/meeting-notes/@intloom/loom-sdk": ["@intloom/loom-sdk@0.6.0", "", { "dependencies": { "semver": "7.8.6", "zod": "4.6.7" } }, "sha512-FrlyFz6889vSTVvpXVz20I5oY/abnUZBPmt4HQAernt/UeQZNhq1uz3JM+wMfIdaZJmKZs99PO8bOeZHiqOFQw=="],
 
     "@mastra/core/ws": ["ws@8.23.0", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ=="],
 

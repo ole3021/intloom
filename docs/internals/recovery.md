@@ -17,7 +17,7 @@ The service probes for remaining processes without terminating them. Insufficien
 
 ## Settling from Records {#settle}
 
-An accepted cancellation takes priority. Otherwise a recorded entry delivery or a committed terminal step can supply the result. For an entry with an output adapter, a successful EXE alone doesn't establish delivery. An unfinished invocation can be finalized as failed. If required finalization information is missing, the result can remain pending.
+An accepted cancellation takes priority. Otherwise a recorded entry delivery or a committed terminal step can supply the result. For an entry with an output adapter, a successful Execution alone doesn't establish delivery. An unfinished invocation can be finalized as failed. If required finalization information is missing, the result can remain pending.
 
 No additional model reply is needed to settle a committed review decision. Cleanup and declared output checks can still affect the reported outcome. See [delivery](delivery.md).
 
@@ -25,14 +25,18 @@ No additional model reply is needed to settle a committed review decision. Clean
 
 `pausing` stops the current attempt and any managed commands. Once stopped, a Workflow can remain `paused` without final cleanup. Both phases are `open`. Cancellation takes priority. A user pause stays in effect through a service restart or upgrade.
 
-When you confirm an upgrade, the old service stops accepting work, pauses eligible Workflows and cancels active standalone Code and Agent Runs. The new service tries to continue only Workflows paused for that `upgradeId`. Missing inputs or environment variables can leave a Workflow paused. A `0.6.x` service cannot pause. Wait for its active work or explicitly confirm termination.
+For 0.8, finish older Runs with the original CLI, stop that service and back up its entire data directory. Use a new `--data-dir DIR` for 0.8 and configure the required models again. Keep the old directory for access through the matching version. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.
 
 ## Retrying an Uncommitted Step {#resume}
 
-Suppose the review reply in Meeting Notes is malformed. `prepare`, `analyze`, and `draft` have committed. `review` has a failed EXE and no step commit. After an explicit [resume](../cli/commands/cancel-resume.md#resume), the same Run reopens and starts a new `review` attempt. It reuses the committed draft and gets a new EXE ID. The earlier failure remains in history.
+Suppose the review reply in Meeting Notes is malformed. `prepare`, `analyze`, and `draft` have committed. `review` has a failed Execution and no step commit. After an explicit [resume](../cli/commands/cancel-resume.md#resume), the same Run reopens and starts a new `review` attempt. It reuses the committed draft and gets a new Execution ID. The earlier failure remains in history.
 
-Kernel verifies the retained installation, step, original working directory, and current model requirements before accepting the continuation. Supply per-attempt environment variables again. Cancelled and normally completed tasks, standalone Code or Agent entries, and Workflows without a retryable position can't use this path.
+Resume uses the original Run ID, entry, pinned build, working directory and committed inputs. Kernel restores the [execution stack](execution.md#scope) from records and resolves references to committed values. If a successful Execution or child return is already recorded, the caller can retry output conversion and routing with that value. A committed Map is skipped.
+
+If a loop's `map`, `reduce` or `until` fails, continuation retries the end of the round with the committed body result. For nested loops, Kernel collects only the items belonging to the active loop instance. For example, the inner loop at `batches[1].documents` starts without the items from `batches[0].documents`.
+
+`tempDir` survives a pause, a pending question, a recoverable failure and an interruption awaiting recovery. Kernel removes it after completion, cancellation, permanent failure or explicit `abandon`. Keep durable files in the working directory.
 
 ## External Effects Survive {#effects}
 
-A file save or storage update can succeed just before the step commit is interrupted. The next attempt might repeat it. Meeting Notes preserves an existing file by choosing another name. For external writes that must happen only once, use a stable business key and check the remote system before retrying. See [designing safe retries](../develop/errors.md#retry).
+A file save or storage update can succeed just before an interruption prevents the invocation from recording success. The next attempt might repeat it. Meeting Notes preserves an existing file by choosing another name. For external writes that must happen only once, use a stable business key and check the remote system before retrying. See [designing safe retries](../develop/errors.md#retry).

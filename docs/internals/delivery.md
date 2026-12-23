@@ -11,13 +11,13 @@ Kernel records business values, confirmed file writes, and declared-output check
 
 ## Choosing the Business Value {#value}
 
-Code and Agent entries may adapt a successful return with `toEntryOutput`. The component record keeps its own value. If the adapter fails, the internal value isn't delivered as a fallback. A Workflow selects the last committed terminal step's `data` or `error`. Kernel removes its own wrapper once, preserving business objects with identically named keys.
+Code and Agent entries may adapt a successful return with `mapOutput`. The component record keeps its own value. If the adapter fails, the internal value isn't delivered as a fallback. A Workflow validates every normal exit against `outputSchema` before committing the return. Its caller receives the entire value, including `null` or business fields named `data`, `error` or `next`.
 
 For Meeting Notes, a second failed review ends the Workflow with review feedback. `status.reason` is `completed`. The user can read the issues in `value`, and `files` is empty because `save` never ran.
 
 ## Recording a Write {#write}
 
-On approval, Meeting Notes renders Markdown and calls `fs.save`. Kernel writes the text to a temporary file in the target directory, then tries to create the destination without replacing an existing file. On `EEXIST`, the Loom tries the next numbered name. It reports the chosen name only after success.
+On approval, Meeting Notes renders Markdown and calls `fs.write` (`deliver: true`). Kernel writes the text to a temporary file in the target directory, then tries to create the destination without replacing an existing file. On `EEXIST`, the Loom tries the next numbered name. It reports the chosen name only after success.
 
 Kernel records an eligible write immediately, before the Workflow step commits. History keeps each write; `files` keeps the latest per path. Cancellation or a subsequent failure can't undo a completed write.
 

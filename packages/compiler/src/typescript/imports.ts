@@ -11,12 +11,12 @@ import {
   tokenIsIdentifierOrKeyword,
 } from "typescript/unstable/ast";
 import type { CompilerIssue } from "../contracts.ts";
-import type { Project } from "../project/read.ts";
+import type { SourceMetadata } from "../source/read.ts";
 import {
   importPackageName,
   isWithin,
   selfReferenceIssue,
-} from "../project/resolve.ts";
+} from "../source/resolve.ts";
 
 function invalidJsonAttributes(code: string, imported: DynamicImport): boolean {
   if (imported.attributesStart < 0) return true;
@@ -71,7 +71,7 @@ function invalidJsonAttributes(code: string, imported: DynamicImport): boolean {
 const identity = z.object({ name: z.string(), version: z.string() });
 
 export async function checkImports(
-  project: Project,
+  metadata: SourceMetadata,
   stage: string,
   modules: readonly string[],
   sourceFiles: ReadonlyMap<string, string>,
@@ -137,8 +137,8 @@ export async function checkImports(
         }
       } else {
         const name = importPackageName(specifier);
-        const spec = project.dependencies.get(name);
-        if (name === project.package.name)
+        const spec = metadata.dependencies.get(name);
+        if (name === metadata.package.name)
           diagnostics.push(
             selfReferenceIssue(source, specifier, "Runtime import"),
           );
@@ -151,18 +151,18 @@ export async function checkImports(
           });
         else if (spec.range !== null && !checked.has(name)) {
           checked.add(name);
-          let metadata: string | undefined;
+          let packageFile: string | undefined;
           try {
-            metadata = findPackageJSON(name, pathToFileURL(file));
+            packageFile = findPackageJSON(name, pathToFileURL(file));
           } catch (error) {
             if (
               (error as NodeJS.ErrnoException).code !== "ERR_MODULE_NOT_FOUND"
             )
               throw error;
           }
-          if (!metadata) continue;
+          if (!packageFile) continue;
           const installed = identity.safeParse(
-            JSON.parse(await readFile(metadata, "utf8")),
+            JSON.parse(await readFile(packageFile, "utf8")),
           );
           if (!installed.success) continue;
           const actual = installed.data;
@@ -174,7 +174,7 @@ export async function checkImports(
               code: "DEPENDENCY_VERSION_MISMATCH",
               file: "package.json",
               path: ["dependencies", name],
-              message: `'${name}' declares '${project.package.dependencies?.[name]}' but resolves to ${actual.name}@${actual.version}.`,
+              message: `'${name}' declares '${metadata.package.dependencies?.[name]}' but resolves to ${actual.name}@${actual.version}.`,
               suggestion:
                 "Install the declared dependency or update its version in package.json.",
             });

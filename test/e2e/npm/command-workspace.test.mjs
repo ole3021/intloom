@@ -88,11 +88,13 @@ require("node:fs").appendFileSync(${JSON.stringify(log)},JSON.stringify(process.
           author,
           "first-notes",
           "workflow",
-          `export default {kind:"workflow",steps:[
-          {name:"draft",exec:{kind:"agent",instructions:"Write"}},
-          {name:"review",exec:{kind:"agent",instructions:"Check",modelPurpose:"reasoning"}}
-        ]};`,
+          `import {agent,workflow,loomInputSchema} from "@intloom/loom-sdk";
+          import {z} from "@intloom/loom-sdk/zod";
+          export default workflow({inputSchema:loomInputSchema,outputSchema:z.string()})
+            .step("draft",agent({instructions:"Write"}),{input:({prompt})=>prompt})
+            .step("review",agent({instructions:"Check",modelPurpose:"reasoning"})).build();`,
         );
+        fresh.call(["kernel", "start"]);
         terminal(
           fresh.dataDir,
           "en",
@@ -300,7 +302,7 @@ require("node:fs").appendFileSync(${JSON.stringify(log)},JSON.stringify(process.
           [60, 18],
           // The empty message may be a partial repaint over "Loading…".
           // Synchronize on the title, then check the empty list through the service.
-          "Run Session",
+          "Runs",
           { keys: " " },
           "Settings",
           { resize: [144, 40] },
@@ -481,7 +483,7 @@ require("node:fs").appendFileSync(${JSON.stringify(log)},JSON.stringify(process.
           "en",
           [],
           [100, 28],
-          "Run Session",
+          "Runs",
           { keys: " " },
           "Settings",
           { keys: "settings" },

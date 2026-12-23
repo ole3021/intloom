@@ -4,7 +4,7 @@ Every new task gets a unique **Run ID**. If you prepare minutes for several meet
 
 ## Find an Earlier Run {#find}
 
-1. Open Run Session in the workspace. Use `←` and `→` to switch to **All** or **Ended**.
+1. Open Runs in the workspace. Use `←` and `→` to switch to **All** or **Ended**.
 2. Press `/` to search. Try `Meeting Notes`, a word from the result, or the full Run ID.
 3. Press `↓` to enter the list. Use the creation time and preview to identify the run, then press `Enter` for details.
 

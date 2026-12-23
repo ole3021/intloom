@@ -14,7 +14,6 @@ import {
   UnsatisfiedPositionalError,
 } from "@stricli/core";
 import { config } from "./config.ts";
-import { compile, init } from "./developer.ts";
 import { kernel } from "./kernel.ts";
 import { loom } from "./looms.ts";
 import { messages as m } from "./messages.ts";
@@ -30,23 +29,13 @@ const root = buildRouteMap({
   routes: {
     init: projectInit("init"),
     project: projectCommands,
-    check: compile("check"),
-    build: compile("build"),
     loom,
     ...runCommands,
     provider,
     config,
     kernel,
-    dev: buildRouteMap({
-      docs: { brief: m.develop },
-      routes: {
-        init: init(),
-        check: compile("check", true),
-        build: compile("build", true),
-      },
-    }),
   },
-  docs: { brief: m.description, hideRoute: { check: true, build: true } },
+  docs: { brief: m.description },
 });
 
 export const registeredCommands = [
@@ -66,7 +55,7 @@ function argumentError(error: unknown): UsageError {
         t.invalidValue({
           name,
           expected: [
-            "exe",
+            "execution",
             "request-id",
             "requestId",
             "QUESTION_ID",
@@ -133,7 +122,7 @@ export async function runCommand(args: string[]): Promise<number> {
       route.some((word) => !/^[a-z]+$/.test(word)) ||
       route.length > 2 ||
       (route.length === 2 &&
-        !["config", "provider", "kernel", "loom", "dev", "project"].includes(
+        !["config", "provider", "kernel", "loom", "project"].includes(
           route[0] ?? "",
         ))
     )
@@ -145,8 +134,37 @@ export async function runCommand(args: string[]): Promise<number> {
     args = [...route, "--help"];
   }
   const [verb = "", next = ""] = args;
-  if (verb === "init" && flags.some((word) => /^--name(?:=|$)/.test(word)))
-    return usage("init", json, new UsageError((t) => t.devInitHint));
+  if (
+    verb === "init" &&
+    flags.some((word) => /^--(?:name|usage)(?:=|$)/.test(word))
+  )
+    return usage(
+      "init",
+      json,
+      new UsageError((t) => t.loomInitHint({ name: cliName })),
+    );
+  if (verb === "loom" && next === "dev")
+    return usage(
+      "loom",
+      json,
+      new UsageError((t) =>
+        t.suggestCommand({
+          options: ["init", "inspect", "build"]
+            .map((subcommand) => `${cliName} loom ${subcommand}`)
+            .join(` ${t.or} `),
+        }),
+      ),
+    );
+  if (
+    verb === "loom" &&
+    next === "init" &&
+    flags.some((word) => /^--project(?:=|$)/.test(word))
+  )
+    return usage(
+      "loom init",
+      json,
+      new UsageError((t) => t.loomUsageHint({ name: cliName })),
+    );
   const group = root
     .getAllEntries()
     .find(({ name }) => name.original === verb)?.target;

@@ -7,7 +7,7 @@ This reference covers Intloom's author APIs, types, parameters, and limits. For 
 | Topic | Reference |
 | --- | --- |
 | Package identity, entry location, project enablement | [package.json](package.md), [loom.yaml](loom-yaml.md), [intloom.json](intloom-json.md) |
-| Public calls and forms | [entry()](entry.md), [LoomInput](loom-input.md), [InputDescription](input-description.md) |
+| Public calls and forms | [entry()](entry.md), [LoomInput](loom-input.md), [InputHints](input-description.md) |
 | Validation and transport | [Schemas](schema.md), [JSON and types](data.md) |
 | Deterministic logic and model-callable functions | [Code](code.md), [Code tools](tools.md) |
 | Model calls | [Agent](agent.md), [purposes and effort](models.md), [structured output](structured-output.md) |
@@ -23,14 +23,19 @@ This reference covers Intloom's author APIs, types, parameters, and limits. For 
 ## Import Author APIs {#imports}
 
 ```ts
-import { agent, code, entry, outcome, workflow } from "@intloom/loom-sdk";
-import type { CodeContext, JsonValue, LoomInput } from "@intloom/loom-sdk";
+import {
+  agent, ask, code, entry, formatStepPath, loomInputSchema,
+  outcome, outcomeSchema, workflow,
+} from "@intloom/loom-sdk";
+import type {
+  CodeContext, JsonValue, LoomInput, StepPath, WorkflowInput, WorkflowOutput,
+} from "@intloom/loom-sdk";
 import { z } from "@intloom/loom-sdk/zod";
 ```
 
 Import only what you use. A `?` in a parameter table marks an optional field. Illustrative types show the shape of a call. Consult the installed SDK declarations for full generic inference and exports.
 
-A Run represents one task. Each invocation of Code or an Agent as an entry or Workflow step has an execution record, or EXE. Code tools called by an Agent share that Agent's EXE.
+A Run represents one task. An Execution represents one invocation of Code or an Agent as an entry or Workflow step. Code tools called by an Agent share that Agent's Execution.
 
 ## Materials for Coding Assistants {#ai}
 

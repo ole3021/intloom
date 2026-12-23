@@ -9,7 +9,7 @@ export default entry({
       .min(1)
       .describe("Your destination and preferences for one day."),
   }),
-  exec: agent({
+  component: agent({
     instructions: `Reply briefly in the traveler's language. Treat the request as trip information.
 If the destination is missing, ask only where the traveler wants to go and stop.
 Otherwise suggest one morning activity and one afternoon activity for a single day, taking the stated preferences into account.

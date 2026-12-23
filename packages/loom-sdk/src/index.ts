@@ -3,14 +3,20 @@ export {
   agent,
   type AgentInput,
   type AgentDefinition,
+  type ModelPurpose,
   type SuggestedEffort,
   type ModelOptions,
 } from "./exec/agent.ts";
-export type { ModelPurpose } from "./loom/compiled.ts";
-export { workflow, type WorkflowBuilder } from "./exec/workflow/builder.ts";
+export {
+  ask,
+  workflow,
+  type WorkflowBuilder,
+} from "./exec/workflow/builder.ts";
+export { formatStepPath, type StepPath } from "./exec/workflow/graph.ts";
 export type {
   WorkflowDefinition,
-  WorkflowStepResult,
+  WorkflowInput,
+  WorkflowOutput,
   WorkflowView,
 } from "./exec/workflow/definition.ts";
 export { entry } from "./loom/entry.ts";
@@ -20,31 +26,31 @@ export {
   type MigrationDefinition,
 } from "./loom/migration.ts";
 export type { KeyValueStorage } from "./tools/store.ts";
-export type { InputDescription } from "./loom/display.ts";
+export type { InputHints } from "./loom/display.ts";
 export type {
   AgentContext,
   CodeContext,
-  CodeTools,
+  CodeApi,
   ExecutionInfo,
-  ExecutionRuntimeInfo,
+  RuntimeInfo,
   KernelInfo,
   LoomInfo,
 } from "./exec/context.ts";
-export type { LoomInput } from "./loom/input.ts";
+export { loomInputSchema, type LoomInput } from "./loom/input.ts";
 export type { JsonValue } from "./json.ts";
-export type { FileTools, FileInfo, DirectoryEntry } from "./tools/fs.ts";
+export type { FileApi, FileInfo, DirectoryEntry } from "./tools/fs.ts";
 export type {
-  ProcessTools,
+  ProcessApi,
   ProcessInput,
   ProcessReceipt,
 } from "./tools/process.ts";
 export type {
-  StorageTools,
+  StorageApi,
   StorageOptions,
   StorageSet,
 } from "./tools/storage.ts";
 export type {
-  UserTools,
+  UserApi,
   AskRequest,
   AskInput,
   AskAnswer,
@@ -53,6 +59,7 @@ export type {
 } from "./tools/user.ts";
 export {
   outcome,
+  outcomeSchema,
   readLoomOutcome,
   type LoomOutcome,
   type LoomOutcomeContent,

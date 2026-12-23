@@ -18,7 +18,7 @@ export {
   type RunStateChange,
   type RunStateSnapshot,
   type RunStateUpdate,
-  type ExeState,
+  type ExecutionState,
   type SubscribeRunStateOptions,
   type RunStateEvent,
 } from "./protocol/index.ts";
@@ -26,16 +26,15 @@ export type {
   ModelSelection,
   ProviderCatalog,
   ProviderField,
-  ProviderInstance,
+  ProviderConfig,
   ProviderInfo,
   ModelRef,
   Model,
 } from "./protocol/index.ts";
-export type { ServerOptions } from "./runtime.ts";
+export type { KernelOptions } from "./runtime.ts";
 export type {
   LlmModel,
   ModelPurpose,
-  RecordedModelPurpose,
   ModelSettings,
   LoomSettings,
 } from "./settings.ts";
@@ -53,8 +52,6 @@ export type {
   PauseReason,
   RunQuery,
   Question,
-  AuthorizationRequest,
-  AuthorizationAnswer,
   InputResources,
   WorkflowProgress,
 } from "./runs/contracts.ts";
@@ -76,27 +73,27 @@ export type { DataOptions } from "./paths.ts";
 export type { PageOptions, Page } from "./persistence/pagination.ts";
 export type {
   LoomBinding,
-  LocalLoomBinding,
-  NpmLoomBinding,
+  LocalBuildBinding,
+  NamedLoomBinding,
   ManagedLoomBinding,
   InstallLoomInput,
   LoomInstallation,
   StoreStatus,
   LoomInputDescription,
   LoomEntryPreview,
-  LoadedLocalLoom,
-  LoadedLoom,
+  ResolvedLocalLoom,
+  ResolvedLoom,
   LoomListEntry,
   ListLoomsOptions,
-  LoadLoomInput,
+  ResolveLoomInput,
 } from "./installations/contracts.ts";
 export type {
-  ExeAssociation,
-  ExeCompletion,
-  ExeQuery,
-  ExeResult,
-  ExeContextInfo,
-  ExeMetadata,
+  ExecutionAssociation,
+  ExecutionCompletion,
+  ExecutionQuery,
+  ExecutionConclusion,
+  ExecutionContextInfo,
+  ExecutionMetadata,
   AgentFacts,
   AgentToolCall,
 } from "./executions/contracts.ts";

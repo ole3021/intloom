@@ -9,7 +9,7 @@ export const connect = {
   save: "y 保存并继续",
   authorize: "y 保存连接并授权",
   browser: "将在默认浏览器中登录，授权后自动同步账号模型。",
-  key: "仅在 Provider 接管终端后输入 API Key，输入时不回显。",
+  key: "仅在授权程序接管终端后输入 API Key，输入时不回显。",
   continue: "继续授权",
   saved: "连接已保存",
   unknown: "无法确认连接是否已保存。请返回检查连接，避免重复创建。",

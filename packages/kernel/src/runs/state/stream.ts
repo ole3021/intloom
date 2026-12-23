@@ -5,8 +5,6 @@ import { encodeCursor } from "../../persistence/pagination.ts";
 import type { RunRecords } from "../records.ts";
 import { readRunState } from "./projection.ts";
 import { runStatus } from "../outcome.ts";
-import { projectQuestion } from "../projection.ts";
-import { withRunFile, type RunFile } from "../../protocol/outcome.ts";
 import { historyDetail } from "../history/query.ts";
 import { historySummary } from "../history/view.ts";
 import {
@@ -28,43 +26,12 @@ export function runStateStream(
       LEFT JOIN run_state_updates u ON u.history_id=e.sequence
       WHERE e.run_id=? AND e.sequence>? ORDER BY e.sequence LIMIT 100`,
   );
-  // A 0.6 reader can reconnect between deliveries and still expect the full list
-  // as it stood at each revision. Seed that list once from durable history.
-  function filesBefore(runId: string, sequence: number): readonly RunFile[] {
-    const baseline = database
-      .prepare(
-        `SELECT through_sequence, json_extract(record, '$.files') AS files
-       FROM run_journal_baselines WHERE run_id=? AND through_sequence<?`,
-      )
-      .get(runId, sequence);
-    const files = new Map<string, RunFile>();
-    if (baseline) {
-      for (const file of JSON.parse(String(baseline.files)) as RunFile[])
-        files.set(file.path, file);
-    }
-    const receipts = database.prepare(
-      `SELECT json_extract(record, '$.data') AS file FROM run_events
-       WHERE run_id=? AND sequence>? AND sequence<? AND json_extract(record, '$.type')='storage'
-       ORDER BY sequence`,
-    );
-    for (const row of receipts.iterate(
-      runId,
-      baseline?.through_sequence ?? 0,
-      sequence,
-    )) {
-      const file = JSON.parse(String(row.file)) as RunFile;
-      files.delete(file.path);
-      files.set(file.path, file);
-    }
-    return [...files.values()];
-  }
-
   return {
     snapshot(runId: string): RunStateSnapshot {
       return transaction(
         database,
         () => {
-          const state = readRunState(database, runs.require(runId));
+          const state = readRunState(database, runs.require(runId, "state"));
           const current = runPosition(database, dataDir, runId);
           return {
             state,
@@ -97,7 +64,6 @@ export function runStateStream(
       ]);
       async function* follow(position: number, applied: number) {
         let previousCursor = options.cursor;
-        let files: readonly RunFile[] | undefined;
         while (!signal.aborted) {
           const rows = updates.all(runId, position);
           for (const row of rows) {
@@ -122,19 +88,8 @@ export function runStateStream(
               row.change as string,
             ) as RunStateChange;
             const set = { ...change.set };
-            if (!options.fileDeltas) {
-              if (file)
-                set.files = withRunFile(
-                  files ?? filesBefore(runId, position),
-                  file,
-                );
-              if (set.files) files = set.files;
-            }
             if (set.resultReady !== undefined)
               set.status = runStatus(set.conclusion?.status);
-            if (set.recordedQuestions)
-              set.recordedQuestions =
-                set.recordedQuestions.map(projectQuestion);
             const updateState = {
               runId,
               previousCursor,
@@ -142,11 +97,8 @@ export function runStateStream(
               revision: next,
               change: {
                 ...change,
-                ...(change.question && {
-                  question: projectQuestion(change.question),
-                }),
                 set,
-                ...(options.fileDeltas && file && { file }),
+                ...(file && { file }),
               },
             };
             previousCursor = cursor;

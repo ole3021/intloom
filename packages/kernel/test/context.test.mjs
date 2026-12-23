@@ -63,11 +63,11 @@ test("omitted and explicitly undefined options produce the same file and command
       const file = { path: "draft.md", content: "Draft", overwrite: false };
       const command = { command: process.execPath, args: ["-p", "42"], cwd: "." };
       if (prompt === "explicit") {
-        file.description = undefined;
+        file.overwrite = undefined;
         command.timeoutMs = undefined;
         command.env = undefined;
       }
-      await ctx.fs.save(file);
+      await ctx.fs.write({...file,deliver:true});
       const { exitCode, stdout } = await ctx.process.run(command);
       return { exitCode, stdout: stdout.trim() };
     } };`,
@@ -99,7 +99,7 @@ test("invalid file and process options fail validation before any request reache
       },
     },
     { workDir: process.cwd() },
-    "exe",
+    "execution",
     new AbortController().signal,
   );
   const file = { path: "draft.md", content: "" };
@@ -108,8 +108,8 @@ test("invalid file and process options fail validation before any request reache
     ["fs.write", { ...file, description: "draft" }, [], "unrecognized_keys"],
     ["fs.write", { ...file, deliver: 1 }, ["deliver"], "invalid_type"],
     ["fs.write", { ...file, overwrite: "yes" }, ["overwrite"], "invalid_type"],
-    ["fs.save", { ...file, descrption: undefined }, [], "unrecognized_keys"],
-    ["fs.save", { ...file, content: undefined }, ["content"], "invalid_type"],
+    ["fs.write", { ...file, descrption: undefined }, [], "unrecognized_keys"],
+    ["fs.write", { ...file, content: undefined }, ["content"], "invalid_type"],
     ["process.run", { ...command, cwd: undefined }, ["cwd"], "invalid_type"],
     [
       "process.run",
@@ -159,7 +159,7 @@ test("write creates parents, preserves conflicts and records only requested deli
       if(await ctx.fs.write({path,content:"second",overwrite:true,deliver:true}) !== undefined) throw new Error("overwrite return");
       await ctx.fs.write({path:ctx.tempDir+"/scratch",content:"temporary",deliver:true});
       const temporary = await ctx.fs.mkdtemp({directory:ctx.workDir});
-      await ctx.fs.save({path:temporary+"/scratch",content:"also temporary"});
+      await ctx.fs.write({deliver:true,path:temporary+"/scratch",content:"also temporary"});
     }}`,
   });
   const { runId } = await start();
@@ -190,7 +190,7 @@ test("temporary directories reached through a symlink never register scratch fil
     useWorkDir: true,
     source: `export default { kind: "code", async fn(_, context) {
       const temporary = await context.fs.mkdtemp({ directory: "alias" });
-      await context.fs.save({ path: temporary + "/scratch.txt", content: "temporary" });
+      await context.fs.write({deliver:true, path: temporary + "/scratch.txt", content: "temporary" });
       return temporary;
     } };`,
   });
@@ -212,7 +212,6 @@ test("file failures and invalid tool arguments retain their execution or validat
   const { kernel, start } = await runtimeFixture(t, {
     source: `export default { kind: "code", async fn({ prompt }, context) {
       if (prompt === "read") return context.fs.read({ path: "missing.txt" });
-      if (prompt === "legacy-save") return context.fs.save({ path: "missing/notes.txt", content: "text" });
       if (prompt === "invalid-file") return context.fs.write({ path: "notes.txt", content: 42 });
       if (prompt === "invalid-process") return context.process.run({ command: "", args: [], cwd: context.workDir });
       if (prompt === "invalid-path") return context.fs.read({ path: 42 });
@@ -221,7 +220,7 @@ test("file failures and invalid tool arguments retain their execution or validat
       return "working";
     } };`,
   });
-  for (const prompt of ["read", "legacy-save"]) {
+  for (const prompt of ["read"]) {
     const { runId } = await start({ prompt });
     const { execution } = await kernel.waitRun(runId);
     assert.equal(execution.status, "failed");

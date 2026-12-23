@@ -1,4 +1,4 @@
-# context.fs: FileTools {#fs}
+# context.fs: FileApi {#fs}
 
 `context.fs` provides asynchronous UTF-8 file and directory operations. Each method takes one object. Relative `path` and `directory` strings resolve against `context.workDir`. Absolute paths refer to the local execution environment.
 

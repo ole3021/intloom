@@ -1,6 +1,6 @@
 # Viewing Run Details {#details}
 
-Select a row in Run Session and press `Enter`. A running task usually opens on its history. A finished task usually opens on its result. Opening a search match takes you to the relevant information first.
+Select a row in Runs and press `Enter`. A running task usually opens on its history. A finished task usually opens on its result. Opening a search match takes you to the relevant information first.
 
 ## Switch Views {#panels}
 

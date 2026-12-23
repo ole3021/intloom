@@ -18,17 +18,22 @@ export function verifyHistory(t, installation) {
     "workflow",
     `
     import { createHash } from "node:crypto";
+    import {workflow,loomInputSchema,code} from "@intloom/loom-sdk";
+    import {z} from "@intloom/loom-sdk/zod";
     const digest = value => createHash("sha256").update(value || "").digest("hex");
-    export default {kind:"workflow",steps:[{name:"format",exec:{kind:"code", async fn(input,c){
+    export default workflow({inputSchema:loomInputSchema,outputSchema:z.string()})
+      .step("format",code({async fn(input,c){
       const attempt = (await c.storage.get("attempt") ?? 0) + 1;
       if (digest(process.env.INTLOOM_TEST_ONCE) !== (attempt === 1 ? "${hash(first)}" : "${hash(second)}") ||
           digest(process.env.INTLOOM_TEST_SECOND) !== "${hash(shared)}") throw new Error("Fresh variables required");
       await c.storage.set("attempt",attempt);
       return attempt;
-    }}, output:{transform(value){
-      if(value===1) throw new Error("Formatting failed");
-      return {data:"formatted"};
-    }}}]};`,
+    }}),{output(value){
+      if(digest(process.env.INTLOOM_TEST_ONCE)==="${hash(first)}") throw new Error("Formatting failed");
+      if(value!==1 || digest(process.env.INTLOOM_TEST_ONCE)!=="${hash(second)}" ||
+         digest(process.env.INTLOOM_TEST_SECOND)!=="${hash(shared)}") throw new Error("Fresh variables required");
+      return "formatted";
+    }}).build();`,
   );
   const probe = join(installation.scratch, "host-check.mjs"),
     log = join(installation.scratch, "host-check.txt");
@@ -84,17 +89,19 @@ export function verifyHistory(t, installation) {
     entry(runId, failure.historyId).data.outcome.error.cause.message,
     "Formatting failed",
   );
-  const exes = call(["state", runId]).result.snapshot.state.exes;
-  const details = exes.map(
-    (exe) => call(["history", runId, "--exe", exe.exeId]).result.execution,
+  const executions = call(["state", runId]).result.snapshot.state.executions;
+  const details = executions.map(
+    (execution) =>
+      call(["history", runId, "--execution", execution.executionId]).result
+        .execution,
   );
   assert.deepEqual(
     details.map((e) => e.completion.value),
-    [1, 2],
+    [1],
   );
   assert.deepEqual(
     details.map((e) => e.completion.result.status),
-    ["succeeded", "succeeded"],
+    ["succeeded"],
   );
   assert.deepEqual(details[0].input, input);
 
@@ -102,9 +109,9 @@ export function verifyHistory(t, installation) {
   outcome(other, 1);
   for (const [flag, key] of [
     ["--entry", created.historyId],
-    ["--exe", exes[0].exeId],
+    ["--execution", executions[0].executionId],
     ["--entry", Number.MAX_SAFE_INTEGER],
-    ["--exe", randomUUID()],
+    ["--execution", randomUUID()],
   ]) {
     assert.deepEqual(call(["history", other, flag, String(key)], 1).result, {
       status: "not-found",
@@ -131,6 +138,6 @@ export function verifyHistory(t, installation) {
       );
   }
   t.diagnostic(
-    `Run ${runId}: format → Formatting failed; same ID → formatted; historical Code values 1 and 2.`,
+    `Run ${runId}: resumed formatting uses the single successful Code execution.`,
   );
 }

@@ -37,7 +37,7 @@ test("search keeps all matching questions, accepted receipts and labels, excludi
   const answer = (q, answer) => kernel.submitAnswer(q.questionId, answer);
   const { execution } = await dispatch("historyDetail", {
     runId,
-    exeId: date.exeId,
+    executionId: date.executionId,
   });
   assert.equal(Object.hasOwn(execution, "completion"), false);
   assert.equal(
@@ -84,7 +84,7 @@ test("only recorded output paths and business values are searchable, with bounde
   const { kernel, start } = await runtimeFixture(t, {
     output: { report: { type: "markdown", path: "declared.md" } },
     source: `export default {kind:"code",async fn(_,c) {
-      await c.fs.save({path:"written.md",content:"hidden-file-content"});
+      await c.fs.write({deliver:true,path:"written.md",content:"hidden-file-content"});
       await c.fs.write({path:"declared.md",content:"another-hidden-content"});
       return "🌐".repeat(180)+"\\nSome FIND-ME result written.md 🌐"+"🌐".repeat(170);
     }};`,
@@ -126,7 +126,7 @@ test("text filters the complete ordered candidate set before Run pagination and 
           source,
           directory: join(root, "removed"),
           version: "4.2.0",
-          schemaVersion: "0.6",
+          loomProtocol: "0.8",
           ...(projectDir && { projectDir }),
           ...(source === "npm-global" && { globalModulesDir: root }),
         },

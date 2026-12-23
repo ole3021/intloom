@@ -15,14 +15,19 @@ npm --version
 
 ## 安装并检查版本 {#cli}
 
-如果你刚用 `npx intloom run @intloom/hello-loom` 试过 Hello Loom，请保留提交回执里的 Run ID。在本机安装一次 CLI，后续就可以直接使用 `intloom`：
+如果你刚用 `npx intloom run @intloom/hello-loom` 试过 Hello Loom，请保留提交回执里的 Run ID。安装前，用 `type -a int intloom` 检查已有的程序或 Shell 别名。如果其中一个名称已被其他工具占用，请保留原命令，另选安装目录或使用 `npx intloom`。
 
 ```sh
 npm install -g intloom
 intloom --version
+int --version
 ```
 
-使用 Bun 时，把第一条换成 `bun add -g intloom` 即可。请保留 Node.js 和 npm：CLI 在 Node.js 上运行，本地服务用 npm 管理 Loom。检查 `intloom --version` 是否显示已安装的版本。
+使用 Bun 时，把第一条换成 `bun add -g intloom` 即可。请保留 Node.js 和 npm：CLI 在 Node.js 上运行，本地服务用 npm 管理 Loom。
+
+`intloom` 包同时安装标准命令 `intloom` 和快捷命令 `int`。两者应显示相同版本。打开工作台或执行命令时可以互换使用，例如 `int runs` 和 `intloom runs` 共用同一个内核、配置、运行历史和数据目录。脚本中使用 `intloom`，临时调用使用 `npx intloom`。npm 上名为 `int` 的包属于其他项目。
+
+如果安装时报 `EEXIST`，请再次执行 `type -a int intloom`。在已存在 `int` 文件或符号链接的测试中，npm 11.20 保持两个名称的原状；Bun 1.4.4 保留了 `int`，但报错前已经创建了 `intloom` 链接。重试前请核对两个命令的来源，避免强制覆盖。
 
 如果保留了试跑的任务编号，用它替换 `intloom state RUN_ID` 或 `intloom result RUN_ID` 中的 `RUN_ID`，就能查看原任务的进度或结果。如果试跑时指定了 `--data-dir`，后续命令要沿用同一目录。
 
@@ -40,13 +45,13 @@ intloom --version
 intloom runs --active
 ```
 
-如需备份，请等活动任务结束，退出工作台，执行 `intloom kernel stop`，再复制[本地数据目录](/zh/docs/guide/security#where)和另行保存的文件。按上方安装命令更新 CLI。用新版 CLI 查看计划，等待安全切换：
+**从旧版本切换到 0.8：** 用原版 CLI 完成旧任务，退出工作台，执行 `intloom kernel stop`，备份完整的[本地数据目录](/zh/docs/guide/security#where)和另行保存的文件。保留旧目录，以便用对应版本访问原有数据。安装新版 CLI 后，每条命令都指定新的 `--data-dir DIR`，重新配置所需模型，使用按 `0.8` 协议构建的 Loom。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
+
+在兼容版本之间更新时，先备份数据，再按上方命令安装新版 CLI，查看计划并等待安全切换：
 
 ```sh
 intloom kernel upgrade --plan
 intloom kernel upgrade --wait
 ```
-
-空闲的 Kernel 可以自动切换。若正在运行的服务是 `0.6.x`，用旧 CLI 先处理待答问题。确认终止会取消全部活动任务。新版服务可以暂停 Workflow，之后重试未完成的步骤。确认前请[查看具体影响](/zh/docs/cli/commands/kernel#upgrade)。
 
 更新 Intloom 和更新某个 Loom 是两件事。如果出现版本不兼容的提示，先查看[常见问题](/zh/docs/guide/faq#version)。

@@ -6,8 +6,9 @@ import {
   type JsonValue,
   type ReadIssue,
   type LoomSchema,
+  type WorkflowStep,
   loomInputSchema,
-  describeBoundDefinition,
+  describeDefinition,
   readDefinition,
   readEntryTransform,
   readSchema,
@@ -15,7 +16,7 @@ import {
 import { LoomError } from "../errors.ts";
 
 import { assertJsonValue } from "../persistence/json.ts";
-import type { ExecResult, ExeMetadata } from "./contracts.ts";
+import type { InvocationResult, ExecutionMetadata } from "./contracts.ts";
 import type { executionContext } from "./context.ts";
 import { executeCode } from "./execute.ts";
 import type { Peer, RunProcessBinding } from "./process/protocol.ts";
@@ -37,7 +38,7 @@ function invalidExport(issues: readonly ReadIssue[], module: string): never {
 }
 
 export async function transformEntryInput(
-  reference: NonNullable<RunProcessBinding["fromEntryInput"]>,
+  reference: NonNullable<RunProcessBinding["mapInput"]>,
   input: JsonValue,
   peer: Peer,
 ) {
@@ -56,7 +57,7 @@ export async function transformEntryInput(
     } catch (cause) {
       throw new LoomError(
         cause instanceof LoomError ? cause.type : "execution",
-        `fromEntryInput failed at ${location}`,
+        `mapInput failed at ${location}`,
         { cause, details: { stage: "entry.input.transform" } },
       );
     }
@@ -97,10 +98,9 @@ async function loadDefinition(
 
 export async function prepareCall(binding: RunProcessBinding) {
   const loaded = await loadDefinition(binding);
-  const actual = describeBoundDefinition(
+  const actual = describeDefinition(
     loaded.entry,
     binding.inputSchema ? loaded.inputSchema : undefined,
-    binding.definition,
   );
   if (
     !isDeepStrictEqual(binding.definition, actual.definition) ||
@@ -169,14 +169,14 @@ export function validateData(
 export async function deliverEntry(
   entry: Extract<ReturnType<typeof readDefinition>, { ok: true }>["entry"],
   input: JsonValue,
-  exeId: string,
-  completion: ExecResult,
+  executionId: string,
+  completion: InvocationResult,
   signal: AbortSignal,
   peer: Peer,
-): Promise<ExecResult> {
-  const transform = entry?.toEntryOutput;
+): Promise<InvocationResult> {
+  const transform = entry?.mapOutput;
   if (!transform || completion.result.status !== "succeeded") return completion;
-  await peer.request("exe.complete", { exeId, completion });
+  await peer.request("execution.complete", { executionId, completion });
   return captureExecResult(completion.metadata, signal, () =>
     observeBoundary(peer, "entry.output.transform", async () => {
       try {
@@ -186,7 +186,7 @@ export async function deliverEntry(
       } catch (cause) {
         throw new LoomError(
           cause instanceof LoomError ? cause.type : "execution",
-          "toEntryOutput failed",
+          "mapOutput failed",
           {
             cause,
             details: { stage: "entry.output.transform" },
@@ -205,12 +205,12 @@ export async function callCode(
     input: JsonValue,
     publicInput?: JsonValue,
   ) => Promise<{
-    exeId: string;
+    executionId: string;
     input: JsonValue;
     execution: ReturnType<typeof executionContext>;
-    metadata: ExeMetadata;
+    metadata: ExecutionMetadata;
   }>,
-): Promise<ExecResult> {
+): Promise<InvocationResult> {
   let prepared: Awaited<ReturnType<typeof prepareCall>>;
   try {
     prepared = await prepareCall(binding);
@@ -227,9 +227,9 @@ export async function callCode(
   );
   signal.throwIfAborted();
   const validated = await validateBoundaryData(peer, parsed, "input");
-  const { input, execution, metadata, exeId } = binding.fromEntryInput
+  const { input, execution, metadata, executionId } = binding.mapInput
     ? await begin(
-        await transformEntryInput(binding.fromEntryInput, validated, peer),
+        await transformEntryInput(binding.mapInput, validated, peer),
         validated,
       )
     : await begin(validated);
@@ -244,7 +244,7 @@ export async function callCode(
   return deliverEntry(
     prepared.entry.entry,
     validated,
-    exeId,
+    executionId,
     completion,
     signal,
     peer,
@@ -266,11 +266,12 @@ export async function execCode(
   definition: CodeDefinition<never, unknown>,
   input: JsonValue,
   execution: ReturnType<typeof executionContext>,
-  metadata: ExeMetadata,
+  metadata: ExecutionMetadata,
   signal: AbortSignal,
   peer: Peer,
-  outputSchema = definition.outputSchema,
-): Promise<ExecResult> {
+  step?: WorkflowStep,
+): Promise<InvocationResult> {
+  const outputSchema = step?.output?.schema ?? definition.outputSchema;
   return captureExecResult(metadata, signal, async () => {
     let raw: unknown;
     try {
@@ -282,6 +283,7 @@ export async function execCode(
         ),
       );
     } catch (cause) {
+      await execution.drainWrites();
       throw cause instanceof LoomError && cause.type !== "cancelled"
         ? cause
         : new LoomError("execution", "Code execution failed", {
@@ -289,9 +291,10 @@ export async function execCode(
             details: { stage: "fn" },
           });
     }
+    await execution.drain();
     signal.throwIfAborted();
     let value =
-      raw === undefined
+      raw === undefined && !step
         ? undefined
         : await validateBoundaryData(peer, raw, "raw-output");
     if (outputSchema) {
@@ -302,11 +305,10 @@ export async function execCode(
       );
       signal.throwIfAborted();
       value =
-        parsedOutput === undefined
+        parsedOutput === undefined && !step
           ? undefined
           : await validateBoundaryData(peer, parsedOutput, "output");
     }
-    await execution.drain();
     return value;
   });
 }

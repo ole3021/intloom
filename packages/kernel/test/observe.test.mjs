@@ -25,7 +25,7 @@ test("observation survives a lost snapshot, a broken stream and failed handshake
   );
   await seal(directory);
   host = await acquireKernel({ dataDir });
-  const { loom } = await host.call("loadLoom", { directory });
+  const { loom } = await host.call("resolveLoom", { directory });
   const run = await host.call("startRun", { loom, input: {} });
   const question = await t.waitFor(
     async () => {
@@ -122,7 +122,7 @@ test("observation survives a lost snapshot, a broken stream and failed handshake
   assert.equal(paths.filter((p) => p === "/service").length, 7);
   assert.deepEqual(
     paths.filter((p) => p !== "/service"),
-    ["/v0.16/state", "/v0.16/state", "/v0.16/events", "/v0.16/events"],
+    ["/v0.18/state", "/v0.18/state", "/v0.18/events", "/v0.18/events"],
   );
 });
 
@@ -139,7 +139,7 @@ test("an observer rediscovering the same directory after a restart follows the o
   );
   await seal(directory);
   host = await acquireKernel({ dataDir });
-  const { loom } = await host.call("loadLoom", { directory });
+  const { loom } = await host.call("resolveLoom", { directory });
   const run = await host.call("startRun", { loom, input: {} });
   const observer = observeRun(host, run.runId, {
     signal: AbortSignal.timeout(10000),

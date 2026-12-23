@@ -10,7 +10,6 @@ export function upgradeText(plan: KernelUpgradePlan) {
   const lines = [`Kernel  ${plan.fromVersion} → ${plan.toVersion}`];
   if (plan.busy) lines.push(m.upgradeBusy);
   if (plan.runs.length) {
-    if (plan.legacy) lines.push(m.legacyKernel);
     for (const run of plan.runs) {
       lines.push(
         [

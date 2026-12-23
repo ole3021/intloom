@@ -228,7 +228,9 @@ export function QuestionForm({
         focused={false}
       >
         <text fg={color.ink} wrapMode="char">
-          {[question.question, question.context].filter(Boolean).join("\n")}
+          {[item.step, question.question, question.context]
+            .filter(Boolean)
+            .join("\n")}
         </text>
       </scrollbox>
       {editing ? (

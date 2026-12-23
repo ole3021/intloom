@@ -142,7 +142,7 @@ test("each of the eight chapters links directly to its articles in reading order
       [3, 5, 8, 11, 31, 18, 30, 8],
     );
     const articlesInOutline = new Set(paths);
-    assert.equal(articlesInOutline.size, 114);
+    assert.equal(articlesInOutline.size, paths.length);
     assert.equal(paths[0], `${home}docs/`);
     const reachable = new Set([paths[0]]);
     for (const path of reachable)
@@ -511,6 +511,30 @@ test("translated articles and supplements preserve structure, code and links", (
     assert.ok(pages.has(item.guide), item.guide);
     assert.ok(pages.has(`/zh${item.guide}`), item.guide);
   }
+});
+
+test("the translated glossary keeps the canonical term pairs in order", () => {
+  function terms(lang) {
+    const { filepath } = documentation(lang).pages.find(({ routePath }) =>
+      routePath.endsWith("/docs/maintainers/glossary"),
+    );
+    const pairs = new Map();
+    for (const line of readFileSync(filepath, "utf8").split("\n")) {
+      if (!line.startsWith("|") || /^\| (English |--- )\|/.test(line)) continue;
+      const cells = line
+        .slice(1, -1)
+        .split("|")
+        .map((cell) => cell.trim());
+      assert.equal(cells.length, 3, line);
+      assert.ok(cells.every(Boolean), line);
+      const [english, chinese] = cells;
+      assert.ok(!pairs.has(english), `Duplicate term: ${english}`);
+      pairs.set(english, chinese);
+    }
+    assert.ok(pairs.size > 0);
+    return [...pairs];
+  }
+  assert.deepEqual(terms("zh"), terms("en"));
 });
 
 test("documentation figures and both published SVG layouts match their drawings", () => {

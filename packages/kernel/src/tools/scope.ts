@@ -1,7 +1,4 @@
-import {
-  absolutePathSchema,
-  type CodeTools,
-} from "@intloom/loom-sdk/framework";
+import { absolutePathSchema, type CodeApi } from "@intloom/loom-sdk/framework";
 import { LoomError } from "../errors.ts";
 import { createFileTools, type CleanupFailure } from "./fs.ts";
 import { Interactions, type PendingQuestion } from "./interactions.ts";
@@ -19,7 +16,7 @@ export interface ToolScopeOptions {
 }
 
 export interface ToolScope
-  extends Pick<CodeTools, "signal" | "fs" | "process" | "user"> {
+  extends Pick<CodeApi, "signal" | "fs" | "process" | "user"> {
   readonly fs: ReturnType<typeof createFileTools>["tools"];
   readonly tempDir: string;
   readonly interactions: Interactions;

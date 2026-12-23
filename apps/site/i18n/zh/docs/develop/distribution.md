@@ -4,10 +4,10 @@
 
 ## 检查实际打包内容 {#pack}
 
-在问候项目根目录执行：
+在问候示例的源码目录执行：
 
 ```sh
-intloom dev build
+intloom loom build
 npm pack ./dist --json
 ```
 
@@ -17,7 +17,7 @@ npm pack ./dist --json
 
 ## 在独立目录安装 {#consumer}
 
-在开发项目和工作区之外新建一个空目录。进入该目录，把下面的示例路径换成压缩包的实际绝对路径：
+在源码工程和工作区之外新建一个空目录。进入该目录，把下面的示例路径换成压缩包的实际绝对路径：
 
 ```sh
 npm init -y
@@ -41,10 +41,10 @@ intloom run ./node_modules/@example/my-greeting --entry check --field nickname=A
 
 读取 [result](/zh/docs/cli/commands/result)，确认得到 `Hello, Ada!`。独立安装可以帮助你发现只在开发目录里才找得到的依赖。
 
-如果还向其他 TypeScript 项目提供类型，请从这个独立目录导入公开类型，用严格的 NodeNext 配置检查。项目专用的 Loom 需要按 [intloom.json](/zh/docs/reference/intloom-json) 启用后再运行。
+如果还向其他 TypeScript 项目提供类型，请从这个独立目录导入公开类型，用严格的 NodeNext 配置检查。项目专用 Loom 需要按 [intloom.json](/zh/docs/reference/intloom-json) 启用后再运行。
 
 ## 交给使用者 {#share}
 
 一并提供包名、准确版本、适用的 Intloom 版本、安装方式和使用说明。对接收方说明所需模型、外部服务、工作目录和可能写出的文件。分享目录时要保留完整构建和依赖安装说明。
 
-`dev init` 创建的包默认 `private: true`，构建会保留它，不能直接发布。Intloom CLI 没有发布命令。公开发布需要另外确认权限、版本和发布范围。有关消费入口和资源限制，见[构建产物](/zh/docs/reference/artifact)。
+`loom init` 创建的包默认 `private: true`，构建会保留它，不能直接发布。Intloom CLI 没有发布命令。公开发布需要另外确认权限、版本和发布范围。有关消费入口和资源限制，见[构建产物](/zh/docs/reference/artifact)。

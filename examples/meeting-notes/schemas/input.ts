@@ -3,7 +3,7 @@ import { z } from "@intloom/loom-sdk/zod";
 
 export const inputSchema = z.union([
   z.strictObject({
-    prompt: z.string().trim().min(1).describe("Original meeting text"),
+    prompt: z.string().regex(/\S/u).describe("Original meeting text"),
   }),
   z.strictObject({
     files: z

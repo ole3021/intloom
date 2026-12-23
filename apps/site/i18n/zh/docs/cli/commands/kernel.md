@@ -22,7 +22,7 @@ intloom kernel upgrade --plan --json
 `result.status` 为 `stopped`、`current` 或 `upgrade-available`。有可用升级时，查看 `result.plan.runs` 和 `result.plan.busy`。查看计划不会改变服务。服务空闲时，需要新版 Kernel 的命令可以自动完成切换。
 
 - `intloom kernel upgrade --wait` 等待任务结束，期间服务仍可使用。用兼容的客户端处理待答问题。
-- `intloom kernel upgrade --confirm` 同意执行计划中列出的操作。`pause` 暂停 Workflow 的当前尝试，`terminate` 取消独立的 Code 和 Agent 任务，`wait` 等待正在收尾的工作结束。`0.6.x` 的 Kernel 无法暂停，确认后会终止**所有活动任务**，包括 Workflow。
+- `intloom kernel upgrade --confirm` 执行兼容服务的升级计划，暂停符合条件的 Workflow，终止运行中的独立执行。
 
 重试未提交的步骤可能再次写入文件、修改 Store、产生模型费用或发送外部请求。不能安全重复执行时，建议等待。若影响范围变化或服务正忙，请重新查看计划。需要决定时，未提供确认的脚本会收到 `kernel-upgrade-required`。
 
@@ -38,7 +38,7 @@ intloom kernel stop
 intloom kernel restart
 ```
 
-有活动任务或正在提交的请求时，普通停止或重启会返回 `confirmation-required`，退出码为 `1`。`--force` 表示同意取消这个实例上**全部正在执行的任务**，尚未受理的请求也可能被拒绝。已暂停的 Workflow 和等待独立问题回答的 Workflow 可以保留到下次启动。要取消一项任务，请用 [cancel](/zh/docs/cli/commands/cancel-resume#cancel)。
+有活动任务或正在提交的请求时，普通停止或重启会返回 `confirmation-required`，退出码为 `1`。`--force` 表示同意取消**当前 Kernel 实例的全部活动 Run**，尚未受理的请求也可能被拒绝。已暂停的 Workflow 和在提问步骤等待回答的 Workflow 可以保留到下次启动。要取消一项任务，请用 [cancel](/zh/docs/cli/commands/cancel-resume#cancel)。
 
 备份数据时只需停止服务。确认已停止后再复制整个数据目录。重启不会自动重试失败的步骤。
 
@@ -71,7 +71,7 @@ npm config get cache
 
 ## 连接问题 {#errors}
 
-任务操作使用协议 `0.16`。独立的控制协议 `1` 负责升级。旧客户端无法自动降级新版 Kernel。遇到协议版本不匹配的提示，请按[版本切换说明](/zh/docs/guide/faq#version)处理。要更新单个 Loom，使用 [loom upgrade](/zh/docs/cli/commands/loom#upgrade)。
+切换到 0.8 前，请用原版 CLI 完成旧任务、停止服务并备份整个数据目录。为 0.8 指定新的 `--data-dir DIR`，重新配置所需模型。保留旧目录，以便用对应版本访问原有数据。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
 
 出现 `SQLITE_BUSY` 时，查看 JSON 中的 `error.details.stage`：`discovery` 是查找服务，`startup` 是启动，`operation` 和 `store` 分别涉及运行操作和数据存储。先核对原任务，再决定是否重试。
 

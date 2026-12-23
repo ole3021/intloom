@@ -3,7 +3,7 @@ import manifest from "./package.json";
 
 export default {
   app: {
-    name: "IntLoom Studio",
+    name: "Intloom Studio",
     identifier: "dev.intloom.studio",
     version: manifest.version,
   },

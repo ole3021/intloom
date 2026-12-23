@@ -30,7 +30,7 @@ export default code({
 | 内容 | 推荐做法 |
 | --- | --- |
 | 用户选择的原文 | 按入口约定取到路径，再用 `context.fs.read` 读取 |
-| 中间转换文件 | 放在 `context.tempDir` 下，任务关闭时会清理 |
+| 中间转换文件 | 放在 `context.tempDir` 下，能续跑时保留，正常完成、取消、永久失败或放弃续跑后清理 |
 | 要交付的纪要 | 用 `context.fs.write` 写入工作目录，指定 `deliver: true` |
 | 当前任务要保留的业务数据 | 使用 `context.storage` 的默认范围 |
 | 经用户同意长期保留的偏好 | 明确选用 `{ scope: "loom" }`，避免跨任务保存原文 |

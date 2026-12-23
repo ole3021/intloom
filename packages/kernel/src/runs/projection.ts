@@ -1,43 +1,104 @@
-import type { ExeCompletion, ExeRecord } from "../executions/contracts.ts";
+import { formatStepPath } from "@intloom/loom-sdk/framework";
+import type {
+  ExecutionCompletion,
+  ExecutionRecord,
+} from "../executions/contracts.ts";
 import { withRunFile } from "../protocol/outcome.ts";
 import type {
-  Question,
   RunFact,
   RunRecord,
   WorkflowProgress,
+  WorkflowCommit,
 } from "./contracts.ts";
 
 // Fields not present in the public event, persisted with that fact for recovery.
 export interface HistoryMaterial {
-  readonly prepared?: Pick<WorkflowProgress, "input" | "next" | "firstInput">;
-  readonly stepValue?: WorkflowProgress["steps"][string];
+  readonly prepared?: Pick<WorkflowProgress, "input" | "next" | "stepPath">;
+  readonly commit?: WorkflowCommit;
+  readonly label?: string;
   readonly owner?: RunRecord["owner"];
   readonly continuedQuestion?: boolean;
   readonly reasoningEffort?: RunRecord["reasoningEffort"];
   readonly executionSettings?: RunRecord["executionSettings"];
-  readonly entryExeId?: string;
+  readonly entryExecutionId?: string;
   readonly entryOutput?: RunRecord["entryOutput"];
   readonly inputResources?: RunRecord["inputResources"];
-  readonly boundInput?: RunRecord["boundInput"];
   readonly cleanupFailures?: RunRecord["cleanupFailures"];
-  readonly createdExe?: ExeRecord;
+  readonly createdExecution?: ExecutionRecord;
   readonly retainStepInput?: boolean;
-  readonly completion?: ExeCompletion;
+  readonly completion?: ExecutionCompletion;
 }
 
-/** Historical acceptances can still contain the preceding invalid attempt. */
-export function projectQuestion(question: Question): Question {
-  if (
-    (question.status !== "answered" && question.status !== "skipped") ||
-    (question.draft === undefined && !question.issues.length)
-  )
-    return question;
-  const { draft: _draft, ...accepted } = question;
-  return { ...accepted, issues: [] };
-}
-
-export function projectRunQuestions(run: RunRecord): RunRecord {
-  return { ...run, questions: run.questions.map(projectQuestion) };
+export function advanceWorkflow(
+  progress: WorkflowProgress,
+  commit: WorkflowCommit,
+  historyId?: number,
+): WorkflowProgress {
+  const { stepPath, next } = progress;
+  const name = stepPath?.at(-1)?.name;
+  if (!stepPath || !name || !next) throw new Error("Missing Workflow position");
+  const { nextPath } = commit;
+  // A loop head runs both on entry and after each body. In the latter case
+  // its old iteration is discarded as part of this same commit.
+  const stack = progress.stack.slice(0, stepPath.length - 1);
+  const after: WorkflowProgress = {
+    input: progress.input,
+    ...(progress.preparedRef && { preparedRef: progress.preparedRef }),
+    steps: progress.steps,
+    ...(progress.refs && { refs: progress.refs }),
+    ...(progress.previous && { previous: progress.previous }),
+    stack,
+    ...(nextPath && { stepPath: nextPath }),
+    next: nextPath ? formatStepPath(nextPath) : null,
+    ...(progress.finishedLoop && { finishedLoop: progress.finishedLoop }),
+    ...(progress.lastStep && { lastStep: progress.lastStep }),
+  };
+  if (commit.kind === "call") {
+    stack.push({
+      kind: "workflow",
+      input: commit.input,
+      steps: {},
+      ...(historyId && { inputRef: historyId }),
+    });
+  } else if (commit.kind === "iterate") {
+    stack.push({
+      kind: "loop",
+      position: commit.position,
+      steps: {},
+      ...(commit.aggregate !== undefined && {
+        aggregate: commit.aggregate,
+        ...(historyId && { aggregateRef: historyId }),
+      }),
+    });
+  } else {
+    after.lastStep = next;
+    if (commit.finished) after.finishedLoop = commit.finished;
+    if (commit.control) after.control = commit.control;
+    if (commit.exhausted) after.exhausted = true;
+    const frame = stack.at(-1);
+    const scope = frame ?? after;
+    const saved = {
+      previous: name,
+      steps: { ...scope.steps, [name]: commit.value },
+      ...(historyId && { refs: { ...scope.refs, [name]: historyId } }),
+    };
+    if (frame) stack[stack.length - 1] = { ...frame, ...saved };
+    else Object.assign(after, saved);
+    // Returning from a child preserves its validated result until the caller
+    // commits the output mapping and route. END may leave several loops.
+    if (
+      !nextPath ||
+      (nextPath.length < stepPath.length &&
+        nextPath.at(-1)?.kind === "workflow")
+    ) {
+      stack.length = nextPath ? nextPath.length - 1 : 0;
+      if (!commit.exhausted) {
+        after.returned = commit.value;
+        if (historyId) after.returnedRef = historyId;
+      }
+    }
+  }
+  return after;
 }
 
 export function projectRun(
@@ -45,12 +106,30 @@ export function projectRun(
   fact: RunFact,
   at: string,
   material: HistoryMaterial,
+  historyId: number,
 ): RunRecord {
   const { type, data } = fact;
-  const record = { ...before, updatedAt: at };
+  if (type === "created") return fact.data;
+  const prior = before.timing ?? { waitingMs: 0, pausedMs: 0, pending: [] };
+  const delta = Math.max(0, Date.parse(at) - Date.parse(before.updatedAt));
+  const suspended =
+    before.phase === "paused" ||
+    before.phase === "finished" ||
+    !!before.interruption;
+  const timing = {
+    pausedMs: prior.pausedMs + (suspended ? delta : 0),
+    waitingMs:
+      prior.waitingMs + (!suspended && prior.pending.length ? delta : 0),
+    pending: prior.pending,
+  };
+  if (type === "question") {
+    const pending = prior.pending.filter((id) => id !== data.questionId);
+    if (data.status === "pending" || data.status === "deferred")
+      pending.push(data.questionId);
+    timing.pending = pending;
+  }
+  const record = { ...before, updatedAt: at, timing };
   switch (type) {
-    case "created":
-      return data;
     case "resume-abandoned":
       // The decision is later than the result. Preserve the Run's elapsed time.
       return { ...before, resumeAbandonedAt: at };
@@ -58,6 +137,7 @@ export function projectRun(
       if (material.owner) {
         delete record.reasoningEffort;
         delete record.result;
+        delete record.resultRef;
         delete record.interruption;
         delete record.pause;
         if (record.workflow) {
@@ -93,17 +173,18 @@ export function projectRun(
           delete record.workflow.waitingFor;
         }
       }
-      if (material.prepared) delete record.boundInput;
       return {
         ...record,
         phase: data.phase,
         ...(data.pause && { pause: data.pause }),
-        ...(material.boundInput !== undefined && {
-          boundInput: material.boundInput,
-        }),
         ...(material.entryOutput && { entryOutput: material.entryOutput }),
         ...(material.prepared && {
-          workflow: { ...material.prepared, steps: {} },
+          workflow: {
+            ...material.prepared,
+            preparedRef: historyId,
+            steps: {},
+            stack: [],
+          },
         }),
         ...(material.inputResources && {
           inputResources: material.inputResources,
@@ -117,19 +198,17 @@ export function projectRun(
         return {
           ...record,
           phase: "running",
-          workflow: { ...progress, current: data.name },
+          workflow: {
+            ...progress,
+            current: data.name,
+            ...(material.label && { label: material.label }),
+          },
         };
       if (data.action === "stopped") return record;
-      if (!material.stepValue)
-        throw new Error("Step commit is missing its value");
+      if (!material.commit) throw new Error("Missing Workflow commit");
       return {
         ...record,
-        workflow: {
-          input: progress.input,
-          next: data.next,
-          previous: data.name,
-          steps: { ...progress.steps, [data.name]: material.stepValue },
-        },
+        workflow: advanceWorkflow(progress, material.commit, historyId),
       };
     }
     case "question":
@@ -143,16 +222,6 @@ export function projectRun(
         questions: [
           ...before.questions.filter(
             (item) => item.questionId !== data.questionId,
-          ),
-          data,
-        ],
-      };
-    case "authorization":
-      return {
-        ...record,
-        authorizations: [
-          ...(before.authorizations ?? []).filter(
-            (item) => item.id !== data.id,
           ),
           data,
         ],
@@ -171,19 +240,27 @@ export function projectRun(
         processes: data.active ? [...others, data.process] : others,
       };
     }
-    case "exe":
+    case "execution":
       return {
         ...record,
-        ...(material.retainStepInput &&
-          before.workflow &&
-          material.createdExe?.input !== undefined && {
+        ...(material.completion?.result.status === "succeeded" &&
+          before.workflow?.current && {
             workflow: {
               ...before.workflow,
-              stepInput: material.createdExe.input,
+              completedExecution: data.executionId,
             },
           }),
-        ...(material.entryExeId && {
-          entryExeId: material.entryExeId,
+        ...(material.retainStepInput &&
+          before.workflow &&
+          material.createdExecution?.input !== undefined && {
+            workflow: {
+              ...before.workflow,
+              stepInput: material.createdExecution.input,
+              stepInputRef: historyId,
+            },
+          }),
+        ...(material.entryExecutionId && {
+          entryExecutionId: material.entryExecutionId,
         }),
         ...(material.inputResources && {
           inputResources: material.inputResources,
@@ -195,6 +272,7 @@ export function projectRun(
       return {
         ...record,
         result: data,
+        ...(data.value !== undefined && { resultRef: historyId }),
         phase: "finished",
         processes: [],
         cleanupFailures: material.cleanupFailures ?? [],
@@ -203,7 +281,6 @@ export function projectRun(
       return record;
     case "tool-call":
     case "answer":
-    case "authorization-answer":
     case "model-warning":
     case "boundary":
     case "agent-receipt":

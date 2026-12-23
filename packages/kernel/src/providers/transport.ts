@@ -32,6 +32,7 @@ export type ProviderReply =
   | { kind: "done"; result: Results[keyof Results] }
   | { kind: "error"; error: LoomErrorData }
   | { kind: "ready" }
+  | { kind: "request" }
   | { kind: "receipt"; facts: AgentObservation }
   | { kind: "tool"; name: string; input: Parameters<AgentToolInvoker>[1] };
 
@@ -62,6 +63,7 @@ export async function runProvider<Job extends ProviderJob>(
   signal?: AbortSignal,
   invokeTool?: AgentToolInvoker,
   recordReceipt?: (facts: AgentObservation) => void,
+  requestStarted?: () => void,
 ): Promise<Results[Job["action"]]> {
   signal?.throwIfAborted();
   // Only the scheduling host renews a rotating token. Release the next reader
@@ -91,7 +93,6 @@ export async function runProvider<Job extends ProviderJob>(
       }),
     );
   }
-  let receipt: AgentObservation | undefined;
   try {
     return await new Promise<Results[Job["action"]]>((resolve, reject) => {
       const login = job.action === "login";
@@ -140,8 +141,11 @@ export async function runProvider<Job extends ProviderJob>(
             if (!login) finish();
             return;
           }
+          case "request":
+            requestStarted?.();
+            return;
           case "receipt":
-            receipt = message.facts;
+            recordReceipt?.(message.facts);
             return;
           case "tool":
             try {
@@ -166,6 +170,5 @@ export async function runProvider<Job extends ProviderJob>(
     });
   } finally {
     release?.();
-    if (receipt) recordReceipt?.(receipt);
   }
 }

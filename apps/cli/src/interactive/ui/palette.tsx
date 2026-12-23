@@ -110,7 +110,7 @@ export function Palette({
         setBusy(true);
         try {
           nav.setup(
-            await api.loadLoom({
+            await api.resolveLoom({
               name: item.packageName,
               ...(projectDir && { projectDir }),
             }),

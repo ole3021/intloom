@@ -15,7 +15,7 @@ import { test } from "node:test";
 import type { CompilerIssue } from "../src/contracts.ts";
 import { collectResources } from "../src/resources/collect.ts";
 import { build, check } from "../src/index.ts";
-import { fixture } from "./fixtures/project.ts";
+import { fixture } from "./fixtures/source.ts";
 
 test("resource aliases cannot include private files or build output", async (t) => {
   const root = await realpath(
@@ -62,7 +62,7 @@ test("a declared child must exist before its parent can cover it; Skill names ar
   const yaml = join(root, "loom.yaml");
   await writeFile(
     yaml,
-    'schemaVersion: "0.6"\nname: Agent\nentry: ./src/assistant.ts#researcher\nresources: [./assets, ./assets/detail.txt]\n',
+    'loomProtocol: "0.8"\nname: Agent\nentry: ./src/assistant.ts#researcher\nresources: [./assets, ./assets/detail.txt]\n',
   );
   const missing = await check(root);
   assert.ok(!missing.passed);
@@ -71,7 +71,7 @@ test("a declared child must exist before its parent can cover it; Skill names ar
   await writeFile(join(root, "assets/detail.txt"), "ok");
   const built = await build(root);
   assert.ok(built.built, JSON.stringify(built));
-  assert.deepEqual(built.loomJson.resources, ["./assets", "./skills/research"]);
+  assert.deepEqual(built.manifest.resources, ["./assets", "./skills/research"]);
   await rename(
     join(root, "skills/research/SKILL.md"),
     join(root, "skills/research/skill.md"),

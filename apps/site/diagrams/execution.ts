@@ -11,8 +11,8 @@ import {
 export function execution({ compact, t, svg }: Drawing) {
   const title = t("Run admission and step commits", "Run 受理与步骤提交");
   const description = t(
-    "Kernel checks the installation, models and directory before issuing a receipt and Run ID. Invalid input can end the Run with zero EXEs. Each Code or Agent invocation gets one EXE. The step must finish output processing and routing before it can commit.",
-    "Kernel 核对安装、模型和工作目录，受理后生成回执和 Run ID。输入错误时，任务可能在第一条 EXE 产生前就结束。Workflow 每次调用步骤组件产生一条 EXE，完成输出转换和路由选择后才能提交步骤。",
+    "Kernel checks the installation, models and directory before issuing a receipt and Run ID. Invalid input can end the Run with zero Executions. Each Code or Agent step invocation gets one Execution. The step must finish output processing and routing before it can commit.",
+    "Kernel 核对安装、模型和工作目录，受理后生成回执和 Run ID。输入错误时，任务可能在首次组件执行前就结束。Workflow 每次调用 Code 或 Agent 都会产生一次组件执行，完成输出处理和路由选择后才能提交步骤。",
   );
   const request = t("Request", "执行请求");
   const input = t("ID · Loom · JSON", "编号 · Loom · JSON");
@@ -23,20 +23,17 @@ export function execution({ compact, t, svg }: Drawing) {
   );
   const admit = t("Run accepted", "受理 Run");
   const receipt = t("Receipt + Run ID", "回执和 Run ID");
-  const parse = t(
-    "Parse input and apply the adapter",
-    "解析输入，执行入口适配",
-  );
+  const parse = t("Validate Workflow input", "校验 Workflow 输入");
   const steps = [
     t("Prepare", "准备输入"),
-    t("Invoke", "调用组件"),
+    compact ? "Code / Agent" : t("Invoke", "调用组件"),
     t("Transform & route", "转换并选择路由"),
     t("Commit", "提交步骤"),
   ];
   const next = t("Next step", "下一步");
   const finish = t(compact ? "Finalize" : "Finalize the Run", "任务收尾");
   const outcome = t(compact ? "Read result" : "Read the result", "读取结果");
-  const empty = t("Input error: 0 EXEs", "输入错误：0 条 EXE");
+  const empty = t("Input error: 0 Executions", "输入错误：0 次组件执行");
 
   if (compact) {
     return svg(
@@ -58,12 +55,7 @@ export function execution({ compact, t, svg }: Drawing) {
       text(305, 204, "preparing", "mono", "end"),
       path("M31 222V253"),
       point(31, 263),
-      text(
-        54,
-        259,
-        t("Parse input, adapt for entry", "解析输入，执行入口适配"),
-        "label",
-      ),
+      text(54, 259, parse, "label"),
       text(54, 282, empty, "sub"),
       path("M31 270V491", "optional"),
       path("M38 263H43V324H68"),
@@ -75,7 +67,7 @@ export function execution({ compact, t, svg }: Drawing) {
           i < 3 ? path(`M78 ${y + 7}V${y + 32}`) : "",
         ].join("\n");
       }),
-      text(185, 372, t("1 EXE", "1 条 EXE"), "key"),
+      text(310, 372, t("1 Execution", "1 次组件执行"), "key", "end"),
       path(
         "M85 450Q92 450 92 461Q92 472 104 472H267Q287 472 287 452V344Q287 324 267 324H181",
         "optional",
@@ -101,11 +93,11 @@ export function execution({ compact, t, svg }: Drawing) {
     text(135, 131, parse),
     text(581, 131, "preparing", "mono", "end"),
     rect(69, 181, 629, 165),
-    text(89, 210, t("Each Workflow step", "每个 Workflow 步骤"), "label"),
+    text(89, 210, t("Code or Agent step", "Code 或 Agent 步骤"), "label"),
     text(
       678,
       210,
-      t("1 EXE per invocation", "每次调用 1 条 EXE"),
+      t("1 Execution per invocation", "每次调用产生 1 次组件执行"),
       "key",
       "end",
     ),

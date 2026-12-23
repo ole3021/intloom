@@ -24,8 +24,8 @@ Return an empty issues list only when the draft passes.`,
 
 export default entry({
   inputSchema: z.strictObject({ source: text, draft: text }),
-  fromEntryInput: (input) => JSON.stringify(input),
-  exec: reviewer,
+  mapInput: (input) => JSON.stringify(input),
+  component: reviewer,
 });
 ```
 

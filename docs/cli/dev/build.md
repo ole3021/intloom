@@ -1,18 +1,18 @@
-# Building a Runnable Package: build {#build}
+# Building a Runnable Package: loom build {#build}
 
-`intloom dev build` assembles the source and resources into an installable package. A successful build replaces the entire `dist/` directory in your source project. Keep files you need to preserve elsewhere.
+`intloom loom build` assembles the source and resources into an installable package. A successful build replaces the entire `dist/` directory in your source project. Keep files you need to preserve elsewhere.
 
-## Build the Current Project {#command}
+## Build the Current Loom {#command}
 
 ```sh
-intloom dev build --json
+intloom loom build --json
 ```
 
-From the parent directory, use `intloom dev build ./my-greeting`. A build repeats the preparation and verification used by [check](check.md), including loading top-level module code. There's no need to emit JavaScript in advance.
+`intloom loom build` checks declarations, TypeScript, dependencies, components and resources before replacing `dist/`. Failed preparation leaves previous output in place. From the parent directory, run `intloom loom build ./my-greeting`. Only build trusted source: inspection imports modules with local privileges.
 
 ## Inspect the Output {#output}
 
-On success, `result.built` is `true`, `result.outputDir` is an absolute path, and `result.loomJson` contains the compiled manifest. Open `dist/` and check:
+On success, `result.built` is `true`, `result.outputDir` is an absolute path, and `result.manifest` contains the compiled manifest. Open `dist/` and check:
 
 - The package name, version, and entry in `package.json` and `loom.json`.
 - JavaScript for the entry, type declarations, source maps, and the resources and Skills you need.

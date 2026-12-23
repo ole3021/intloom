@@ -71,7 +71,10 @@ export function verifyAttachments(t, installation) {
     }),
   );
   assert.equal(outcome(badInput, 1).error.type, "validation");
-  assert.deepEqual(call(["state", badInput]).result.snapshot.state.exes, []);
+  assert.deepEqual(
+    call(["state", badInput]).result.snapshot.state.executions,
+    [],
+  );
   const afterWrite = submit(
     attachments,
     "--input",

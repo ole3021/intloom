@@ -26,7 +26,7 @@ type JsonValue =
 
 ## 没有结果与返回空值 {#absence}
 
-Code 可以返回 `void`。没有业务结果时，最终 `value` 可以缺失。`return null` 则会明确留下 `value: null`。Workflow 默认将前者转换为空步骤结果，后者转换为 `{ data: null }`。Agent 的结构化结果必须是 JSON 值。
+独立 Code 和 Agent 工具可返回 `void`。入口没有业务结果时可以省略 `value`。Workflow 的每个数据节点都必须返回 JSON。没有业务内容的 Workflow 用 `outputSchema: z.null()` 和 `return null`，最终结果中保留 `value: null`。Agent 的结构化结果也必须是 JSON 值。
 
 读取对象时可以用 `Object.hasOwn(result, "value")` 区分字段缺失和假值。`context.storage.get` 在键不存在时返回 `undefined`，存入的 `null` 仍然是 `null`。
 

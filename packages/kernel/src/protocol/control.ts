@@ -52,7 +52,6 @@ export type KernelUpgradePlan = {
   readonly instanceId: string;
   readonly fromVersion: string;
   readonly toVersion: string;
-  readonly legacy: boolean;
   readonly runs: readonly AffectedRun[];
   readonly busy: boolean;
 };

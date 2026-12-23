@@ -7,7 +7,7 @@ import { validRange } from "semver";
 import { z } from "zod";
 import { modelSettingsSchema } from "../protocol/settings.ts";
 import { projectProvidersSchema } from "../providers/contracts.ts";
-import { npmLoomBindingSchema } from "./contracts.ts";
+import { namedLoomBindingSchema } from "./contracts.ts";
 
 const versionRange = z
   .string()
@@ -23,6 +23,9 @@ export const projectFileSchema = z
     "Expected a build directory relative to the project root, e.g. file:../notes/dist",
   );
 export const projectConfigSchema = z.strictObject({
+  approvedFileOperations: z
+    .record(loomIdSchema, unsealedLoomSchema.shape.fileOperations.unwrap())
+    .optional(),
   models: modelSettingsSchema.optional(),
   providers: projectProvidersSchema.optional(),
   schemaVersion: z.literal("0.6"),
@@ -54,7 +57,7 @@ export const projectResultSchema = root.extend({
     "confirmation-required",
   ]),
   config: projectConfigSchema,
-  loom: npmLoomBindingSchema.optional(),
+  loom: namedLoomBindingSchema.optional(),
   existingPaths: z.array(z.string()).optional(),
   fileOperations: unsealedLoomSchema.shape.fileOperations,
 });

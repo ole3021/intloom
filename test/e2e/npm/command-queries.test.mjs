@@ -68,7 +68,9 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
         ["runs", "--loom", "pkg@1.0.0"],
         ["runs", "--limit", "1.5"],
         ["history", id, "--failures", "--entry", "2"],
-        ["history", id, "--failures", "--exe", id],
+        ["history", id, "--failures", "--execution", id],
+        ["history", id, "--entry", "2", "--execution", id],
+        ["history", id, "--exe", id],
         ["result", id, "--value", "--files"],
         ["result", id, "--locate", "PRIVATE"],
         ["result", id, "--locate", dataDir, "--outputs"],
@@ -153,7 +155,7 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
       assert.deepEqual(waiting.questions, current.questions);
       assert.match(text("wait", a).stderr, /Railway.*rail/);
       assert.equal(current.questions[0].draft, undefined);
-      assert.equal(current.exes, undefined);
+      assert.equal(current.executions, undefined);
       assert.equal(current.recordedQuestions, undefined);
       assert.equal(
         call(["state", a]).result.snapshot.state.questions[0].draft.value,
@@ -188,7 +190,7 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
       );
       assert.match(
         text("state", b).stdout,
-        /已完成.*入口 main[\s\S]+构建 ID +[\da-f]{64}\n查看结果/,
+        /已完成.*操作 main[\s\S]+构建 ID +[\da-f]{64}\n查看结果/,
       );
       assert.deepEqual(
         call([
@@ -297,17 +299,28 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
         "repeat-step",
         "workflow",
         `
-      export default {kind:"workflow",steps:[{name:"format",exec:{kind:"code",async fn(_,c){
+      import {existsSync} from "node:fs";
+      import {workflow,loomInputSchema,code} from "@intloom/loom-sdk";
+      import {z} from "@intloom/loom-sdk/zod";
+      export default workflow({inputSchema:loomInputSchema,outputSchema:z.string()})
+        .step("format",code({async fn(_,c){
         const count=(await c.storage.get("count")??0)+1;
         await c.storage.set("count",count);
         return count;
-      }},output:{transform(value){
-        if(value===1)throw new Error("Formatting failed");
-        return {data:"formatted"};
-      }}}]};`,
+      }}),{output:{transform(value){
+        if(!existsSync("ready"))throw new Error("Formatting failed");
+        return "formatted";
+      }}}).build();`,
       );
-      const id = submit(workflow, "--prompt", "sensitive-input");
-      outcome(id, 1);
+      const id = submit(
+        workflow,
+        "--prompt",
+        "sensitive-input",
+        "--work-dir",
+        installation.runtime,
+      );
+      assert.equal(outcome(id, 1).error.cause.message, "Formatting failed");
+      writeFileSync(join(installation.runtime, "ready"), "yes");
       assert.ok(text("resume", id).stdout.includes(`state ${id}`));
       assert.equal(outcome(id).value, "formatted");
       const all = call(["history", id]).result.entries;
@@ -329,8 +342,11 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
         text("history", id, "--entry", String(failed.historyId)).stdout,
         /Formatting failed/,
       );
-      const exe = all.find((e) => e.type === "exe").exeId;
-      assert.match(text("history", id, "--exe", exe).stdout, /返回 {2}1/);
+      const execution = all.find((e) => e.type === "execution").executionId;
+      assert.match(
+        text("history", id, "--execution", execution).stdout,
+        /返回 {2}1/,
+      );
       assert.doesNotMatch(text("history", id).stdout, /sensitive-input/);
     },
   );

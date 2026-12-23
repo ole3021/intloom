@@ -4,10 +4,10 @@ Deliver a verified build containing the code, declarations, instructions, and re
 
 ## Inspect the Actual Archive {#pack}
 
-From the greeting project's root, run:
+From the greeting Loom's source directory, run:
 
 ```sh
-intloom dev build
+intloom loom build
 npm pack ./dist --json
 ```
 
@@ -17,7 +17,7 @@ Compare the archive with `artifact.files` in `dist/loom.json`, plus `loom.json` 
 
 ## Install in an Independent Directory {#consumer}
 
-Create an empty directory outside the development project and workspace. Run the following there, replacing the example path with the actual absolute archive path:
+Create an empty directory outside the source project and workspace. Run the following there, replacing the example path with the actual absolute archive path:
 
 ```sh
 npm init -y
@@ -47,4 +47,4 @@ If other TypeScript projects consume your types, import the public types from th
 
 Include the package name, exact version, compatible Intloom version, installation method, and user instructions. Explain model requirements, external services, working directories, and potential file writes. If sharing a directory, preserve the entire build and include dependency installation instructions.
 
-Packages created with `dev init` start with `private: true`. The build preserves this setting, which prevents publication. The Intloom CLI has no publish command. Public release requires separate authorization and version and access decisions. For exports and resource constraints, see [Build Artifacts](../reference/artifact.md).
+Packages created with `loom init` start with `private: true`. The build preserves this setting, which prevents publication. The Intloom CLI has no publish command. Public release requires separate authorization and version and access decisions. For exports and resource constraints, see [Build Artifacts](../reference/artifact.md).

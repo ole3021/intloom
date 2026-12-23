@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { AgentFacts, HistorySummary } from "@intloom/kernel";
 import type { RunState, RunOutcome } from "@intloom/kernel/protocol";
 import { outcome, readLoomOutcome } from "@intloom/loom-sdk";
+import { formatStepPath } from "@intloom/loom-sdk/framework";
 import { common } from "../../src/i18n/common.ts";
 import { messages as m } from "../../src/command/messages.ts";
 import {
@@ -12,7 +13,7 @@ import {
 } from "../../src/command/run-text.ts";
 
 const runId = "10000000-0000-4000-8000-000000000001";
-const exeId = "20000000-0000-4000-8000-000000000002";
+const executionId = "20000000-0000-4000-8000-000000000002";
 const at = "2026-04-11T01:01:01Z";
 const flags = { json: false, failures: false };
 const pkg = { name: "notes", version: "1.0.0" };
@@ -59,11 +60,17 @@ test("file receipts remain distinct from the business summary and plain text", (
 });
 
 function receiptViews(facts: AgentFacts) {
+  const stepPath = [
+    { kind: "loop", name: "documents", index: 16 },
+    { kind: "workflow", name: "review" },
+    { kind: "step", name: "check" },
+  ] as const;
   const entry = {
     type: "agent-receipt",
     historyId: 1,
     runId,
     at,
+    stepPath,
   } as const;
   const events = Array.from(
     { length: 13 },
@@ -79,27 +86,30 @@ function receiptViews(facts: AgentFacts) {
   const summary = historyText(
     {
       status: "found",
-      entries: [{ ...entry, exeId, ...facts }, ...events],
+      entries: [{ ...entry, executionId, ...facts }, ...events],
     },
     runId,
     flags,
+    formatStepPath,
   );
   assert.ok(Array.isArray(summary));
   const detail = historyText(
     {
       status: "found",
-      entry: { ...entry, data: { exeId, facts } },
+      entry: { ...entry, data: { executionId, facts } },
     },
     runId,
     flags,
+    formatStepPath,
   );
   const execution = historyText(
     {
       status: "found",
       execution: {
         mode: "run",
+        stepPath,
         runId,
-        exeId,
+        executionId,
         package: pkg,
         kind: "agent",
         createdAt: at,
@@ -113,6 +123,7 @@ function receiptViews(facts: AgentFacts) {
     },
     runId,
     flags,
+    formatStepPath,
   );
   return [summary.join("\n"), String(detail), String(execution)];
 }
@@ -130,6 +141,7 @@ test("History keeps earlier Agent receipts and distinguishes a reported effort f
     usage: { reasoningTokens: 0, outputTokens: 41 },
   });
   for (const view of views) {
+    assert.ok(view.includes("documents[16].review.check"), view);
     assert.ok(view.includes(`${t.request} low`), view);
     assert.ok(view.includes(`${t.reported} medium`), view);
     assert.ok(view.includes(`${t.tokens} 0`), view);
@@ -180,14 +192,14 @@ test("History distinguishes service default, missing facts and old requests", ()
   }
 });
 
-test("state shows partial reasoning token coverage except in the questions view", () => {
+test("state shows committed rounds, elapsed time and partial usage outside the questions view", () => {
   const state: RunState = {
     runId,
     loom: {
       ...pkg,
       source: "local-build",
       directory: "/tmp/notes",
-      schemaVersion: "0.6",
+      loomProtocol: "0.8",
     },
     createdAt: at,
     updatedAt: at,
@@ -195,18 +207,68 @@ test("state shows partial reasoning token coverage except in the questions view"
     status: { kind: "ended", reason: "completed" },
     phase: "finished",
     resultReady: true,
-    exes: [],
+    executions: [],
     questions: [],
     files: [],
     cleanupFailures: [],
-    agentExes: 3,
-    usage: { reasoningTokens: { known: 0, reportedBy: 2 } },
+    agentExecutionCount: 3,
+    workflow: {
+      next: null,
+      loop: {
+        name: "rows",
+        label: "Batches",
+        completed: 18,
+        index: 17,
+        total: 19,
+        finished: true,
+      },
+    },
+    elapsedMs: 100,
+    timing: { executionMs: 70, waitingMs: 20, pausedMs: 10 },
+    metrics: {
+      generations: 4,
+      corrections: 1,
+      requests: 6,
+      toolCalls: 2,
+      modelMs: 42,
+      incomplete: true,
+    },
+    usage: {
+      reasoningTokens: { known: 0, reportedBy: 2 },
+      totalTokens: { known: 150, reportedBy: 2 },
+    },
   };
   const lines = stateText(state, { json: false, questions: false }).join("\n");
   assert.ok(lines.includes(`${t.tokens}  0`));
   assert.ok(lines.includes(t.coverage(2, 3)));
+  assert.ok(lines.includes(`Batches  ${m.loopProgress(undefined, 18, 19)}`));
+  assert.ok(lines.includes(`${m.modelStats}  3 / 4 / 1 / 6 / 2`));
+  assert.ok(lines.includes(m.incompleteUsage));
+  assert.ok(
+    lines.includes(`${m.knownTokens}  ${t.unreported} / ${t.unreported} / 150`),
+  );
+  assert.ok(lines.includes(`${m.durations}  100 / 70 / 20 / 10 / 42`));
+  const repeat = stateText(
+    {
+      ...state,
+      workflow: {
+        next: null,
+        loop: {
+          name: "passes",
+          index: 2,
+          completed: 3,
+          max: 5,
+          finished: true,
+        },
+      },
+    },
+    { json: false, questions: false },
+  );
+  assert.ok(repeat.includes(`passes  ${m.repeatProgress(undefined, 3, 5)}`));
   const questions = stateText(state, { json: false, questions: true }).join(
     "\n",
   );
   assert.ok(!questions.includes(t.tokens));
+  assert.ok(!questions.includes(m.knownTokens));
+  assert.ok(!questions.includes("Batches"));
 });

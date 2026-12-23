@@ -1,5 +1,4 @@
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { requiresFormat2 } from "@intloom/loom-sdk/framework";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import type { CompilerIssue } from "./contracts.ts";
 import { inspect, type Inspection } from "./components/inspect.ts";
@@ -9,9 +8,9 @@ import { fileOperations } from "./typescript/file-operations.ts";
 import { checkDeclarations } from "./typescript/declarations.ts";
 import { createPackage } from "./output/manifest.ts";
 import { inventory } from "./output/inventory.ts";
-import { packagePath } from "./project/resolve.ts";
+import { packagePath } from "./source/resolve.ts";
 import { collectResources } from "./resources/collect.ts";
-import type { SourcePackage } from "./project/source.ts";
+import type { SourcePackage } from "./source/package.ts";
 export interface SourceAnalysis extends Inspection {
   fileOperations: Awaited<ReturnType<typeof fileOperations>>;
   modules: string[];
@@ -21,14 +20,14 @@ export interface SourceAnalysis extends Inspection {
   initialFiles: Awaited<ReturnType<typeof inventory>>;
 }
 export async function analyzeSource(
-  project: SourcePackage,
+  sourcePackage: SourcePackage,
   scratch: string,
 ): Promise<{ analysis: SourceAnalysis } | { issues: CompilerIssue[] }> {
-  const { entries, agent, root } = project;
+  const { entries, agent, root } = sourcePackage;
   const diagnostics: CompilerIssue[] = [];
   const stage = join(scratch, "package");
   await mkdir(stage);
-  await compile(project, scratch, stage, diagnostics);
+  await compile(sourcePackage, scratch, stage, diagnostics);
   if (diagnostics.length) return { issues: diagnostics };
   await rm(join(stage, basename(scratch)), { recursive: true, force: true });
   const modules = await emittedModules(stage);
@@ -60,14 +59,14 @@ export async function analyzeSource(
   const resources = await collectResources(
     root,
     stage,
-    [...introduction, ...project.manifest.resources],
+    [...introduction, ...sourcePackage.declaration.resources],
     excluded,
     diagnostics,
     copied,
   );
   if (diagnostics.length) return { issues: diagnostics };
-  const metadata = createPackage(project);
-  if (project.manifest.entries) {
+  const metadata = createPackage(sourcePackage);
+  if (sourcePackage.declaration.entries) {
     const facade = Object.entries(entries)
       .map(
         ([id, { entry }]) =>
@@ -84,7 +83,7 @@ export async function analyzeSource(
     join(stage, "package.json"),
     `${JSON.stringify(metadata, null, 2)}\n`,
   );
-  await checkImports(project, stage, modules, sourceFiles, diagnostics);
+  await checkImports(sourcePackage, stage, modules, sourceFiles, diagnostics);
   const declarations = new Map<string, string>();
   for (const [module, source] of sourceFiles)
     declarations.set(
@@ -92,7 +91,7 @@ export async function analyzeSource(
       source,
     );
   const publicTypes = await checkDeclarations(
-    project,
+    sourcePackage,
     stage,
     metadata.exports["."].types,
     declarations,
@@ -102,9 +101,9 @@ export async function analyzeSource(
   const initialFiles = await inventory(stage);
   const inspected = await inspect(stage, scratch, modules, {
     entries,
-    named: !!project.manifest.entries,
+    named: !!sourcePackage.declaration.entries,
     agent,
-    migrations: project.migrations,
+    migrations: sourcePackage.migrations,
   });
   for (const item of inspected.diagnostics)
     diagnostics.push(
@@ -115,30 +114,20 @@ export async function analyzeSource(
   if (diagnostics.length) return { issues: diagnostics };
   for (const [id, info] of Object.entries(inspected.entries)) {
     if (
-      project.manifest.schemaVersion === "0.6" &&
-      requiresFormat2(info.definition)
-    )
-      diagnostics.push({
-        code: "UNSUPPORTED_SCHEMA_FEATURE",
-        file: "loom.yaml",
-        path: ["schemaVersion"],
-        message:
-          "Workflow ask Steps and the Agent askUser tool require schemaVersion 0.7",
-      });
-    if (
-      project.manifest.entries &&
       info.entryKind !== "code" &&
       Object.keys(entries[id]?.output ?? {}).length
     )
       diagnostics.push({
         code: "INVALID_DECLARATION",
         file: "loom.yaml",
-        path: ["entries", id, "output"],
+        path: sourcePackage.declaration.entries
+          ? ["entries", id, "output"]
+          : ["output"],
         message: "Static output declarations require a Code entry",
       });
   }
   if (diagnostics.length) return { issues: diagnostics };
-  await publicTypes.checkInputSchemas(inspected.entries);
+  await publicTypes.checkSchemas(inspected.entries);
   if (diagnostics.length) return { issues: diagnostics };
   return {
     analysis: {

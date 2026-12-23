@@ -1,4 +1,4 @@
-schemaVersion: "0.6"
+loomProtocol: "0.8"
 name: Meeting Notes
 description: Turn meeting text into reviewed Markdown minutes and a short summary.
 entry: ./main.ts

@@ -1,12 +1,12 @@
 import type { JsonValue } from "@intloom/loom-sdk/framework";
 import { LoomError, toErrorData } from "../errors.ts";
-import type { ExecResult, ExeMetadata } from "./contracts.ts";
+import type { InvocationResult, ExecutionMetadata } from "./contracts.ts";
 
 export async function captureExecResult(
-  metadata: ExeMetadata,
+  metadata: ExecutionMetadata,
   signal: AbortSignal,
   invoke: () => Promise<JsonValue | undefined>,
-): Promise<ExecResult> {
+): Promise<InvocationResult> {
   try {
     signal.throwIfAborted();
     const value = await invoke();

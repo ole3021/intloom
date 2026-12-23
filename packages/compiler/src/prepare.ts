@@ -2,15 +2,15 @@ import { mkdtemp } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
 import type { CompiledLoom } from "@intloom/loom-sdk/framework";
 import type { CompilerIssue, Issues } from "./contracts.ts";
-import { resolveProjectRoot } from "./project/resolve.ts";
-import { resolveSource } from "./project/source.ts";
+import { resolveSourceRoot } from "./source/resolve.ts";
+import { resolveSource } from "./source/package.ts";
 import { analyzeSource } from "./analyze-source.ts";
 import { assemble } from "./output/assemble.ts";
 import { verify } from "./output/verify.ts";
-import { cleanup, publish } from "./output/publish.ts";
+import { cleanup, replaceOutput } from "./output/replace.ts";
 
 export function argumentIssues(
-  projectDir: unknown,
+  sourceDir: unknown,
   options: unknown,
 ): Issues | undefined {
   if (typeof options === "object" && options !== null)
@@ -19,19 +19,19 @@ export function argumentIssues(
         code: "UNSUPPORTED_OPTIONS",
         message: "Compiler does not accept an options object.",
         suggestion:
-          "Pass only the project directory. The build command writes to dist.",
+          "Pass only the source directory. The build command writes to dist.",
       },
     ];
   if (
-    typeof projectDir !== "string" ||
-    projectDir.length === 0 ||
-    projectDir.includes("\0")
+    typeof sourceDir !== "string" ||
+    sourceDir.length === 0 ||
+    sourceDir.includes("\0")
   )
     return [
       {
         code: "INVALID_PROJECT_DIR",
         message:
-          "Expected a non-empty project directory path without NUL characters.",
+          "Expected a non-empty source directory path without NUL characters.",
         suggestion:
           "Pass a directory path or use '.' for the current directory.",
       },
@@ -39,10 +39,10 @@ export function argumentIssues(
 }
 
 export async function prepare(
-  projectDir: string,
+  sourceDir: string,
   command: "check" | "build",
-): Promise<{ loomJson: CompiledLoom; warnings?: Issues } | { issues: Issues }> {
-  const root = await resolveProjectRoot(projectDir);
+): Promise<{ manifest: CompiledLoom; warnings?: Issues } | { issues: Issues }> {
+  const root = await resolveSourceRoot(sourceDir);
   if (typeof root !== "string") return { issues: [root] };
   const warnings: CompilerIssue[] = [];
   const failure = (items: readonly CompilerIssue[]): { issues: Issues } => {
@@ -55,29 +55,30 @@ export async function prepare(
     return { issues: [first, ...rest] };
   };
   async function run(root: string) {
-    const source = await resolveSource(root);
-    if ("issues" in source) return source;
+    const resolved = await resolveSource(root);
+    if ("issues" in resolved) return resolved;
+    const { source } = resolved;
     const workDir = await mkdtemp(join(root, ".intloom-prepare-"));
     try {
-      const analyzed = await analyzeSource(source.project, workDir);
+      const analyzed = await analyzeSource(source, workDir);
       if ("issues" in analyzed) return analyzed;
-      const assembled = await assemble(
-        source.project,
-        analyzed.analysis,
-        workDir,
-      );
+      const assembled = await assemble(source, analyzed.analysis, workDir);
       if (assembled.issues) return assembled;
       const verified = await verify(
         assembled.packageDir,
-        assembled.loomJson,
+        assembled.manifest,
         analyzed.analysis,
       );
       if (!verified.passed) return verified;
       if (command === "build") {
-        const issues = await publish(assembled.packageDir, root, warnings);
+        const issues = await replaceOutput(
+          assembled.packageDir,
+          root,
+          warnings,
+        );
         if (issues) return { issues };
       }
-      return { loomJson: assembled.loomJson };
+      return { manifest: assembled.manifest };
     } finally {
       await cleanup(root, workDir, warnings);
     }
@@ -87,7 +88,7 @@ export async function prepare(
     if (result.issues) return failure(result.issues);
     const [first, ...rest] = warnings;
     return {
-      loomJson: result.loomJson,
+      manifest: result.manifest,
       ...(first && { warnings: [first, ...rest] as const }),
     };
   } catch (error) {

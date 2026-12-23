@@ -1,8 +1,8 @@
 # package.json: Package Identity and Dependencies {#package}
 
-The source `package.json` defines npm identity, dependencies, and public metadata. Compiler generates a separate `package.json` for distribution. [loom.yaml](loom-yaml.md) supplies the display name and entry location.
+The source npm package manifest, `package.json`, defines package identity, dependencies, and public metadata. Compiler generates a separate `package.json` for distribution. The Loom declaration in [loom.yaml](loom-yaml.md) supplies the display name and entry location.
 
-## Minimal Project {#fields}
+## Minimal Package Manifest {#fields}
 
 ```json
 {
@@ -15,7 +15,7 @@ The source `package.json` defines npm identity, dependencies, and public metadat
 }
 ```
 
-`latest` is an npm tag. It can point to a different version on a later installation. If you used [init](../cli/dev/init.md), keep the SDK version it generated until you've checked compatibility with a newer release.
+`latest` is an npm tag. It can point to a different version on a later installation. If you used [loom init](../cli/dev/init.md), keep the SDK version it generated until you've checked compatibility with a newer release.
 
 | Field | Type and constraints |
 | --- | --- |

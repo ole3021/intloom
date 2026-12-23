@@ -10,15 +10,15 @@ import {
 import { join } from "node:path";
 import { test } from "node:test";
 import { build, check, type CheckResult } from "../src/index.ts";
-import { enableNodeTypes, fixture } from "./fixtures/project.ts";
-import { publish } from "../src/output/publish.ts";
+import { enableNodeTypes, fixture } from "./fixtures/source.ts";
+import { replaceOutput } from "../src/output/replace.ts";
 
 test("a failed output switch restores the previous complete build", async (t) => {
   const root = await fixture(t);
   const output = join(root, "dist");
   await mkdir(output);
   await writeFile(join(output, "previous.txt"), "previous build");
-  const issues = await publish(
+  const issues = await replaceOutput(
     join(root, "missing-prepared-package"),
     root,
     [],
@@ -175,13 +175,13 @@ test("package adapters are separate compile roots checked against the public inp
   const root = await fixture(t);
   await appendFile(
     join(root, "loom.yaml"),
-    "fromEntryInput: ./src/adapter.mts#adapt\n",
+    "mapInput: ./src/adapter.mts#adapt\n",
   );
   const adapter = join(root, "src/adapter.mts");
   await writeFile(adapter, "export const adapt = 1;");
   assert.ok(
     checkIssues(await check(root)).some(
-      (issue) => issue.path?.[0] === "fromEntryInput",
+      (issue) => issue.path?.[0] === "mapInput",
     ),
   );
   await writeFile(
@@ -190,7 +190,7 @@ test("package adapters are separate compile roots checked against the public inp
   );
   assert.ok(
     checkIssues(await check(root)).some(
-      (issue) => issue.path?.[0] === "fromEntryInput",
+      (issue) => issue.path?.[0] === "mapInput",
     ),
   );
   await writeFile(
@@ -205,7 +205,7 @@ test("package adapters are separate compile roots checked against the public inp
     await writeFile(adapter, source);
     assert.ok(
       checkIssues(await check(root)).some(
-        (issue) => issue.path?.[0] === "fromEntryInput",
+        (issue) => issue.path?.[0] === "mapInput",
       ),
     );
   }
@@ -215,8 +215,8 @@ test("package adapters are separate compile roots checked against the public inp
   );
   const built = await build(root);
   assert.equal(built.built, true, JSON.stringify(built));
-  assert.ok("entry" in built.loomJson);
-  assert.deepEqual(built.loomJson.fromEntryInput, {
+  assert.ok("entries" in built.manifest);
+  assert.deepEqual(built.manifest.entries.main?.mapInput, {
     module: "./src/adapter.mjs",
     export: "adapt",
   });
@@ -228,18 +228,19 @@ test("Compiler emits tool parameters for every Agent Step and supplies an empty 
   const source = `
     import { agent, code, workflow, type LoomInput } from "@intloom/loom-sdk";
     import { loomInputSchema } from "@intloom/loom-sdk/framework";
+    import { z } from "@intloom/loom-sdk/zod";
     const worker = agent({ instructions: "Work.", tools: [
       code({ name: "ready", description: "Check readiness.", fn() { throw new Error("must not invoke"); } }),
       code({ name: "explain", description: "Read a prompt.", inputSchema: loomInputSchema, fn(input: LoomInput) { return input.prompt; } }),
     ] });
-    export default workflow().step("first",{exec:worker,input:{transform:()=>"First"}}).step("second",{exec:worker,input:{transform:()=>"Second"}}).build();
+    export default workflow({inputSchema:z.string(),outputSchema:z.string()}).step("first",worker,{input:()=>"First"}).step("second",worker,{input:()=>"Second"}).build();
   `;
   await writeFile(script, source);
   const built = await build(root);
   assert.equal(built.built, true, JSON.stringify(built));
   if (!built.built) return;
-  assert.ok("entry" in built.loomJson);
-  const steps = built.loomJson.tools?.steps;
+  assert.ok("entries" in built.manifest);
+  const steps = built.manifest.entries.main?.tools?.steps;
   assert.deepEqual(steps?.first?.[0], {
     name: "ready",
     parameters: { type: "object", properties: {}, additionalProperties: false },
@@ -312,15 +313,15 @@ test("Agent and Workflow fixtures build executable definitions and complete Skil
     const result = await build(root);
     assert.equal(result.built, true, JSON.stringify(result));
     if (!result.built) return;
-    assert.ok("entry" in result.loomJson);
-    assert.equal(result.loomJson.entry.kind, name);
+    assert.ok("entries" in result.manifest);
+    assert.equal(result.manifest.entries.main?.entry.kind, name);
     const metadata = JSON.parse(
       await readFile(join(root, "dist/package.json"), "utf8"),
     );
     assert.equal(metadata.loom, "./loom.json");
     assert.equal(metadata.devDependencies, undefined);
     if (name === "agent") {
-      assert.equal(result.loomJson.skills[0]?.metadata.name, "research");
+      assert.equal(result.manifest.skills[0]?.metadata.name, "research");
       assert.match(
         await readFile(
           join(root, "dist/skills/research/references/evidence.md"),
@@ -340,11 +341,11 @@ test("check and build reject unprefixed module references before resolving files
   const root = await fixture(t);
   await writeFile(
     join(root, "loom.yaml"),
-    `schemaVersion: "0.6"
+    `loomProtocol: "0.8"
 name: Fixture
 entry: src/main.ts
 agent: src/assistant.ts#review
-fromEntryInput: adapt.mts#adapt
+mapInput: adapt.mts#adapt
 `,
   );
   const issues = checkIssues(await check(root));
@@ -353,7 +354,7 @@ fromEntryInput: adapt.mts#adapt
   assert.deepEqual(result.issues, issues);
   assert.deepEqual(
     issues.map((issue) => issue.path),
-    [["entry"], ["agent"], ["fromEntryInput"]],
+    [["entry"], ["agent"], ["mapInput"]],
   );
   for (const issue of issues) {
     assert.equal(issue.code, "INVALID_DECLARATION");
@@ -456,7 +457,7 @@ test("the compiler rejects undeclared runtime dependencies and replaces unrelate
   assert.equal(replacement.built, true);
   assert.equal((await readdir(join(root, "dist"))).includes("user.txt"), false);
   assert.deepEqual(
-    replacement.loomJson,
+    replacement.manifest,
     JSON.parse(await readFile(join(root, "dist/loom.json"), "utf8")),
   );
 });
@@ -559,12 +560,12 @@ test("the declared schema is a compile root and the final pass freshly loads the
   );
   const result = await build(root);
   assert.equal(result.built, true, JSON.stringify(result));
-  assert.ok("entry" in result.loomJson);
-  assert.deepEqual(result.loomJson.inputSchema, {
+  assert.ok("entries" in result.manifest);
+  assert.deepEqual(result.manifest.entries.main?.inputSchema, {
     module: "./src/main.js",
     export: "inputSchema",
   });
-  assert.deepEqual(result.loomJson.resources, ["./LICENSE", "./README.md"]);
+  assert.deepEqual(result.manifest.resources, ["./LICENSE", "./README.md"]);
   assert.match(
     await readFile(join(result.outputDir, "src/input.d.mts"), "utf8"),
     /export default/,
@@ -622,7 +623,7 @@ test("declared capabilities are published and unmanaged built-ins fail before mo
   await appendFile(join(root, "loom.yaml"), "permissions: [storage.create]\n");
   const result = await build(root);
   assert.equal(result.built, true);
-  assert.deepEqual(result.loomJson.permissions, [
+  assert.deepEqual(result.manifest.permissions, [
     "input.read",
     "storage.create",
   ]);

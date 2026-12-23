@@ -3,20 +3,26 @@ import {
   fileInputs,
   processInputSchema,
   type CodeContext,
-  type KeyValueStorage,
+  type StepPath,
 } from "@intloom/loom-sdk/framework";
 import { parseToolInput } from "../tools/input.ts";
 import { createQuestionQueue } from "../tools/interactions.ts";
 import type { Operation, Peer, RunProcessBinding } from "./process/protocol.ts";
 
+export function stepContext(stepPath?: StepPath) {
+  const stepName = stepPath?.at(-1)?.name;
+  return stepName && stepPath ? { stepName, stepPath } : {};
+}
+
 export function executionContext(
   peer: Peer,
   binding: RunProcessBinding,
-  exeId: string,
+  executionId: string,
   signal: AbortSignal,
-  stepName?: string,
+  stepPath?: StepPath,
 ) {
   const pending = new Set<Promise<unknown>>();
+  const writes = new Set<Promise<unknown>>();
   function track<T>(promise: Promise<T>): Promise<T> {
     pending.add(promise);
     // Keep an ignored outward Promise's normal unhandled-rejection behavior.
@@ -35,15 +41,22 @@ export function executionContext(
   }
   const call = <T>(operation: Operation, input: unknown): Promise<T> => {
     signal.throwIfAborted();
-    return track(peer.request<T>(operation, { exeId, input }));
+    const request = peer.request<T>(operation, { executionId, input });
+    if (operation === "fs.write") {
+      writes.add(request);
+      const remove = () => writes.delete(request);
+      void request.then(remove, remove);
+    }
+    return track(request);
   };
   const questions = createQuestionQueue(
     signal,
     (question) => {
-      void track(peer.request("question.update", { exeId, question }));
+      void track(peer.request("question.update", { executionId, question }));
     },
-    stepName
-      ? (question) => peer.request("question.previous", { exeId, question })
+    stepPath
+      ? (question) =>
+          peer.request("question.previous", { executionId, question })
       : undefined,
   );
   const tool = async <T>(
@@ -66,18 +79,12 @@ export function executionContext(
     );
     return call(operation, request);
   };
-  const context: CodeContext & {
-    fs: { save(input: Readonly<Record<string, unknown>>): Promise<void> };
-    store: KeyValueStorage;
-    storage: CodeContext["storage"] & {
-      save(input: unknown): Promise<"saved" | "exists">;
-    };
-  } = {
+  const context: CodeContext = {
     mode: "run",
     entryId: binding.entryId,
     runId: binding.runId,
-    exeId,
-    ...(stepName !== undefined && { stepName }),
+    executionId,
+    ...stepContext(stepPath),
     startedAt: binding.startedAt,
     workDir: binding.workDir,
     tempDir: binding.tempDir,
@@ -86,7 +93,6 @@ export function executionContext(
     runtime: Object.freeze(binding.runtime),
     signal,
     fs: {
-      save: (input) => tool("save", input),
       read: (input) => tool("read", input),
       write: (input) => tool("write", input),
       mkdir: (input) => tool("mkdir", input),
@@ -98,25 +104,19 @@ export function executionContext(
     process: {
       run: (input) => tool("process.run", input, "cwd"),
     },
-    store: {
-      get: (key) => call("store.get", { key, scope: "loom" }),
-      set: (key, value) => call("store.set", { key, value, scope: "loom" }),
-      delete: (key) => call("store.delete", { key, scope: "loom" }),
-      list: (options) => call("store.list", { ...options, scope: "loom" }),
-    },
     storage: {
       get: (key, options) => call("store.get", { key, ...options }),
       set: (key, value, options) =>
         call("store.set", { key, value, ...options }),
       delete: (key, options) => call("store.delete", { key, ...options }),
       list: (options = {}) => call("store.list", options),
-      save: (input) => call("storage.save", input),
     },
     user: { ask: (...args) => track(questions.user.ask(...args)) },
   };
   return {
     context,
     questions,
+    drainWrites: () => Promise.allSettled(writes),
     async drain() {
       do {
         await Promise.allSettled(pending);

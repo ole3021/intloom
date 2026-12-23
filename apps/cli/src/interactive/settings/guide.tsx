@@ -120,7 +120,7 @@ export function Guide({
       const repaired =
         !data.editGlobal &&
         loaded &&
-        (loaded.missingModels.length || pendingConnection(loaded, providers));
+        (loaded.missingPurposes.length || pendingConnection(loaded, providers));
       if ((saved || (result && repaired)) && !pending && !remaining.length)
         return close(saved ? result : m.restored);
       setData(next);

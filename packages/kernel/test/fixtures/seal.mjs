@@ -17,7 +17,16 @@ export async function seal(directory, description, omitTools = false) {
   const path = join(directory, "loom.json");
   const raw = JSON.parse(await readFile(path, "utf8"));
   delete raw.artifact;
+  if (raw.entries) {
+    const { entry, inputSchema, mapInput, output } = raw.entries.main;
+    delete raw.entries;
+    Object.assign(raw, { entry, inputSchema, mapInput, output });
+  }
   const manifest = unsealedLoomSchema.parse(raw);
+  if (manifest.entry.kind === "workflow") {
+    const { module, export: name } = manifest.entry;
+    manifest.inputSchema = { module, export: name, property: "inputSchema" };
+  }
   const files = [];
   async function scan(folder) {
     for (const entry of await readdir(join(directory, folder), {
@@ -59,12 +68,25 @@ export async function seal(directory, description, omitTools = false) {
     description = describeDefinition(entry, input);
   }
   if (description.tools && !omitTools) manifest.tools = description.tools;
-  manifest.artifact = {
-    formatVersion: manifest.schemaVersion === "0.7" ? 2 : 1,
-    files,
-    definition: description.definition,
+  const { entry, output, inputSchema, mapInput, tools, ...shared } = manifest;
+  const result = {
+    ...shared,
+    entries: {
+      main: {
+        entry,
+        output,
+        inputSchema,
+        mapInput,
+        tools,
+        definition: description.definition,
+      },
+    },
+    artifact: {
+      formatVersion: 5,
+      files,
+    },
   };
-  manifest.artifact.buildId = hash(artifactIdentity(manifest));
-  await writeFile(path, JSON.stringify(manifest));
+  result.artifact.buildId = hash(artifactIdentity(result));
+  await writeFile(path, JSON.stringify(result));
   return directory;
 }

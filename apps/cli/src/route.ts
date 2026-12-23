@@ -3,9 +3,6 @@ import { resolve } from "node:path";
 export const commandNames = [
   "init",
   "project",
-  "dev",
-  "check",
-  "build",
   "loom",
   "run",
   "receipt",

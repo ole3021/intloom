@@ -1,11 +1,11 @@
-# InputDescription 与表单提示 {#input-description}
+# 用 InputHints 设置表单控件 {#input-description}
 
-`entry({ inputDescription })` 为公开输入提供静态显示信息。`InputDescription<typeof schema>` 按 `z.input` 推断提交时的字段，未提供 Schema 时对应 [LoomInput](/zh/docs/reference/loom-input)。
+`entry({ inputHints })` 为公开输入提供静态显示信息。`InputHints<typeof schema>` 按 `z.input` 推断提交时的字段，未提供 Schema 时对应 [LoomInput](/zh/docs/reference/loom-input)。
 
 ## 描述对象字段 {#fields}
 
 ```ts
-import { code, entry, type InputDescription } from "@intloom/loom-sdk";
+import { code, entry, type InputHints } from "@intloom/loom-sdk";
 import { z } from "@intloom/loom-sdk/zod";
 
 const input = z.strictObject({
@@ -17,12 +17,12 @@ const hints = {
     notes: { label: "Meeting notes", control: "multiline" },
     style: { enumLabels: { brief: "Highlights", full: "Full minutes" } },
   },
-} satisfies InputDescription<typeof input>;
+} satisfies InputHints<typeof input>;
 
 export default entry({
   inputSchema: input,
-  inputDescription: hints,
-  exec: code({ inputSchema: input, fn: ({ style }) => style }),
+  inputHints: hints,
+  component: code({ inputSchema: input, fn: ({ style }) => style }),
 });
 ```
 
@@ -45,4 +45,4 @@ export default entry({
 
 Compiler 会对照可投影的输入结构检查提示，不匹配时可能报告 `INVALID_INPUT_DESCRIPTION`。复杂输入可能只显示 JSON 编辑器。`z.lazy()` 会使公开输入失去静态投影，详见 [Schema](/zh/docs/reference/schema#projection)。
 
-用 `intloom loom info ./dist --inputs` 核对键名，再用工作台查看实际编辑方式。参阅[启动表单](/zh/docs/cli/workspace/setup)。
+用 `intloom loom info ./dist --inputs` 核对键名，再用工作台查看实际编辑方式。参阅[运行设置](/zh/docs/cli/workspace/setup)。

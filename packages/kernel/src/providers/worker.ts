@@ -107,6 +107,7 @@ async function dispatch(connection: ProviderConnection, job: ProviderJob) {
       return agentToolResultSchema.parse(result);
     },
     (facts) => send({ kind: "receipt", facts }),
+    () => send({ kind: "request" }),
   );
 }
 

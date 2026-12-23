@@ -29,6 +29,6 @@ The original exception exists in the throwing process. Across a process boundary
 
 A schema mismatch can include `details.issues[]` with `code`, `path`, and `message`. A `path` of `["files", 0]` identifies the first file. Throwing inside a refinement can produce `execution` instead. A file conflict uses `details.code: "EEXIST"`; that OS code is separate from the error category.
 
-`RunOutcome.error` is present on failed or cancelled Runs. A Workflow's business `error` branch can instead finish normally and supply `RunOutcome.value`. A rejected answer can leave its question open for correction. See [handling errors](../develop/errors.md), [state](state.md), and [build diagnostics](build.md#diagnostics).
+`RunOutcome.error` is present on failed or cancelled Runs. A business rejection can finish normally and supply `RunOutcome.value`. A field named `error` inside that value has no effect on Run status. A rejected answer can leave its question open for correction. See [handling errors](../develop/errors.md), [state](state.md), and [build diagnostics](build.md#diagnostics).
 
 History may retain input, errors, and previous attempts. Keep credentials and source material out of error messages.

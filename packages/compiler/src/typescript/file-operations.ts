@@ -111,7 +111,7 @@ export async function fileOperations(modules: readonly string[]) {
           property.type === "Identifier" &&
           options?.type === "ObjectExpression"
         ) {
-          const action = property.name === "save" ? "write" : property.name;
+          const action = property.name;
           if (action === "write" || action === "mkdir" || action === "remove")
             for (const option of options.properties.slice().reverse()) {
               if (option.type === "SpreadElement" || option.computed) break;

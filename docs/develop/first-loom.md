@@ -1,18 +1,20 @@
 # Create Your First Loom {#first-loom}
 
-Build a reusable greeting tool. Give it `Ada` and it replies `Hello, Ada!`. You'll run the starter, change one behavior, and verify the difference.
+Build a greeting tool that replies `Hello, Ada!` when given `Ada`.
 
-## 1. Create the Project {#init}
+## 1. Create the Loom Source Project {#init}
 
 From your [development directory](setup.md), run:
 
 ```sh
-intloom dev init ./my-greeting --name @example/my-greeting
+intloom loom init ./my-greeting --name @example/my-greeting
 cd my-greeting
 npm install
 ```
 
-If you already created the project with [init](../cli/dev/init.md), skip the first command, go to the existing directory, and make sure its dependencies are installed. `package.json` declares the SDK dependency. The line `entry: ./main.ts` in `loom.yaml` points to the entry module. Open `main.ts`:
+`intloom loom init [DIR]` creates a minimal Code entry. Replace the placeholder in `main.ts` before running it; the placeholder builds but reports that the Loom is unimplemented. Add `--usage project` for a project-only Loom.
+
+Replace `main.ts` with:
 
 ```ts
 import { code } from "@intloom/loom-sdk";
@@ -29,12 +31,11 @@ export default code({
 ## 2. Check, Build, and Run {#build}
 
 ```sh
-intloom dev check
-intloom dev build
+intloom loom build
 intloom run ./dist --prompt Ada --json
 ```
 
-Continue after each command succeeds. `check` verifies the source, `build` writes `dist/`, and `run` submits the local build. Copy the `runId` from the receipt and substitute it for `RUN_ID`:
+Build checks the source and writes `dist/`. Copy the `runId` from the submission receipt and use it in place of `RUN_ID`:
 
 ```sh
 intloom result RUN_ID --value --json
@@ -47,7 +48,7 @@ If `result.status` is `not-ready`, check the same ID again later. Once ready, ex
 Replace `"world"` in `main.ts` with `"friend"`. Update the explanation of empty input in `README.md` as well. Rebuild and try an explicit empty object, then a name with surrounding spaces:
 
 ```sh
-intloom dev build
+intloom loom build
 intloom run ./dist --input '{}' --json
 intloom run ./dist --input '{"prompt":" Ada "}' --json
 ```

@@ -23,7 +23,7 @@ export function verifyCliExamples({
       result,
       kind,
       source: "local-build",
-      exes: [kind],
+      executions: [kind],
       ...options,
     });
   }
@@ -40,12 +40,12 @@ export function verifyCliExamples({
     "--loom",
     local("trip-planner"),
   ]).result;
-  assert.deepEqual(config.missingModels, ["default"]);
+  assert.deepEqual(config.missingPurposes, ["default"]);
   const missing = checked(
     ["run", local("trip-planner-simple"), "--prompt", "A walk"],
     1,
   );
-  assert.deepEqual(missing.error.details.missingModels, ["default"]);
+  assert.deepEqual(missing.error.details.missingPurposes, ["default"]);
   assert.equal(missing.runId, undefined);
   assert.deepEqual(checked(["runs"]).result.entries, []);
   const nicknameFile = "nickname.json";
@@ -79,12 +79,13 @@ export function verifyCliExamples({
     },
   );
   assert.equal(simple.result.value, suggestion);
-  const [agent] = checked(["state", simple.runId]).result.snapshot.state.exes;
+  const [agent] = checked(["state", simple.runId]).result.snapshot.state
+    .executions;
   const { execution } = checked([
     "history",
     simple.runId,
-    "--exe",
-    agent.exeId,
+    "--execution",
+    agent.executionId,
   ]).result;
   assert.equal(execution.completion.value, suggestion);
   assert.equal(execution.completion.agent.usage.totalTokens, 15);
@@ -116,11 +117,11 @@ export function verifyCliExamples({
   );
   assert.match(unsupported.result.error.message, /attached input resources/);
   assert.deepEqual(
-    checked(["state", unsupported.runId]).result.snapshot.state.exes,
+    checked(["state", unsupported.runId]).result.snapshot.state.executions,
     [],
   );
   assert.deepEqual(requests, []);
-  record(unsupported.result, "agent", { exes: [] });
+  record(unsupported.result, "agent", { executions: [] });
 
   const tripPrompt = "One day in Suzhou at a balanced pace.";
   const { output: trip } = invocation(
@@ -174,7 +175,7 @@ export function verifyCliExamples({
     const { output, requests } = invocation(`missing-model-${scenario}`, args, {
       status: 1,
     });
-    const missingModels =
+    const missingPurposes =
       scenario === "trip" ? ["default"] : ["reasoning", "default"];
     assert.ok(output.requestId);
     assert.deepEqual(output, {
@@ -183,9 +184,9 @@ export function verifyCliExamples({
       error: {
         code: "CLI_ERROR",
         type: "validation",
-        message: `Missing model configuration: ${missingModels.join(", ")}`,
+        message: `Missing model configuration: ${missingPurposes.join(", ")}`,
         info: "Configure the listed model purposes for this Loom before running it.",
-        details: { missingModels },
+        details: { missingPurposes },
       },
     });
     assert.deepEqual(requests, []);
@@ -212,8 +213,8 @@ export function verifyCliExamples({
     reason: "empty_input",
   });
   record(retried.output.result, "workflow", {
-    exes: ["code"],
-    steps: ["prepare"],
+    executions: ["code"],
+    steps: ["prepare", "explain"],
   });
   const { output: meeting } = invocation(
     "meeting",
@@ -257,7 +258,7 @@ export function verifyCliExamples({
     meeting.result,
   );
   record(meeting.result, "workflow", {
-    exes: ["code", "agent", "agent", "agent", "code"],
+    executions: ["code", "agent", "agent", "agent", "code"],
     steps: ["prepare", "analyze", "draft", "review", "save"],
   });
 
@@ -273,7 +274,7 @@ export function verifyCliExamples({
     { outcomeStatus: 1 },
   );
   assert.equal(invalidInput.output.result.error.type, "validation");
-  record(invalidInput.output.result, "code", { exes: [] });
+  record(invalidInput.output.result, "code", { executions: [] });
 
   return records;
 }

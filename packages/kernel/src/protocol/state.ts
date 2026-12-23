@@ -2,12 +2,18 @@ import {
   acceptedAnswerSchema,
   definitionKindSchema,
   entryIdSchema,
+  stepPathSchema,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
-import { agentFactsSchema, exeResultSchema } from "../executions/contracts.ts";
+import {
+  agentFactsSchema,
+  executionConclusionSchema,
+  metricsSchema,
+} from "../executions/contracts.ts";
 import { recordedLoomSchema } from "../installations/contracts.ts";
 import {
   pauseReasonSchema,
+  loopPositionSchema,
   pendingQuestionSchema,
   runPhaseSchema,
 } from "../runs/contracts.ts";
@@ -26,14 +32,16 @@ export const questionStatus = z.enum([
   "cancelled",
 ]);
 export const questionRecord = {
-  exeId: id,
+  executionId: id,
   createdAt: text,
   updatedAt: text,
   status: questionStatus,
 };
 export const question = pendingQuestionSchema.extend({
+  stepPath: stepPathSchema.optional(),
+  round: count.optional(),
   ...questionRecord,
-  exeId: id.optional(),
+  executionId: id.optional(),
   validation: z.literal("definition").optional(),
   kind: z.literal("question"),
   step: text.optional(),
@@ -93,15 +101,25 @@ export const summary = z.strictObject({
 });
 
 const executable = z.enum(["code", "agent"]);
-export const exeFields = { exeId: id, kind: executable, createdAt: text };
-const exeState = z.strictObject({
-  ...exeFields,
+export const executionFields = {
+  executionId: id,
+  kind: executable,
+  createdAt: text,
+  stepPath: stepPathSchema.optional(),
+};
+const executionState = z.strictObject({
+  ...executionFields,
   completedAt: text.optional(),
-  result: exeResultSchema.optional(),
+  result: executionConclusionSchema.optional(),
   usage: agentFactsSchema.shape.usage,
+  metrics: metricsSchema.optional(),
+  toolCalls: count.optional(),
 });
 const tokens = z.strictObject({ known: count, reportedBy: count }).optional();
 const stateFields = z.strictObject({
+  resumeReason: z
+    .enum(["failure", "pause", "answer", "interruption"])
+    .optional(),
   resumeAbandonedAt: z.iso.datetime().optional(),
   phase: runPhaseSchema,
   pause: pauseReasonSchema.optional(),
@@ -110,6 +128,9 @@ const stateFields = z.strictObject({
   workflow: z
     .strictObject({
       previous: text.optional(),
+      stepPath: stepPathSchema.optional(),
+      label: text.optional(),
+      loop: loopPositionSchema.optional(),
       current: text.optional(),
       waitingFor: id.optional(),
       next: text.nullable(),
@@ -126,9 +147,13 @@ const stateFields = z.strictObject({
   files: runFileSchema.array(),
   resultReady: z.boolean(),
   elapsedMs: z.number().optional(),
-  conclusion: exeResultSchema.optional(),
+  timing: z
+    .strictObject({ executionMs: count, waitingMs: count, pausedMs: count })
+    .optional(),
+  conclusion: executionConclusionSchema.optional(),
   outputStatus: z.enum(["none", "ready", "incomplete"]).optional(),
-  agentExes: count,
+  agentExecutionCount: count,
+  metrics: metricsSchema.extend({ toolCalls: count }).optional(),
   usage: z.strictObject({
     inputTokens: tokens,
     outputTokens: tokens,
@@ -139,7 +164,10 @@ const stateFields = z.strictObject({
 export const snapshot = z.strictObject({
   revision: count,
   cursor: text,
-  state: stateFields.extend({ ...runIdentity, exes: exeState.array() }),
+  state: stateFields.extend({
+    ...runIdentity,
+    executions: executionState.array(),
+  }),
 });
 export const update = z.strictObject({
   runId: id,
@@ -152,13 +180,15 @@ export const update = z.strictObject({
       z.enum([
         "workflow",
         "elapsedMs",
+        "timing",
+        "resumeReason",
         "conclusion",
         "outputStatus",
         "interruption",
         "pause",
       ]),
     ),
-    exe: exeState.optional(),
+    execution: executionState.optional(),
     question: question.optional(),
     file: runFileSchema.optional(),
   }),

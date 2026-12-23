@@ -165,7 +165,7 @@ function packCandidate(directory, sources, built) {
         if (!built)
           execFileSync(
             process.execPath,
-            [join(root, "apps/cli/dist/bin.js"), "dev", "build", project],
+            [join(root, "apps/cli/dist/bin.js"), "loom", "build", project],
             { cwd: root, stdio: "inherit" },
           );
         const dist = join(project, "dist");

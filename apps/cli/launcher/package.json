@@ -1,6 +1,6 @@
 {
   "name": "intloom",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "type": "module",
   "license": "Apache-2.0",
   "engines": {
@@ -14,9 +14,10 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "Build Looms and manage IntLoom Runs in a terminal or from scripts.",
+  "description": "Build Looms and manage Intloom Runs in a terminal or from scripts.",
   "bin": {
-    "intloom": "./dist/bin.js"
+    "intloom": "./dist/bin.js",
+    "int": "./dist/bin.js"
   },
   "files": [
     "dist",
@@ -24,6 +25,6 @@
     "README.md"
   ],
   "dependencies": {
-    "@intloom/cli": "0.7.2"
+    "@intloom/cli": "0.8.0"
   }
 }

@@ -28,6 +28,6 @@ export default agent({
 
 ## 失败条件 {#errors}
 
-结构无法投影、没有最终答复、回复带 Markdown 代码围栏或额外说明、JSON 无效、校验未通过，都可能导致调用失败。系统不会自动修复、改为纯文本或换一个模型重试。`description` 可以指导模型生成内容，必须满足的条件要写进校验规则。
+JSON 无效（包括带代码围栏或额外说明）或普通结果校验不通过时，默认额外修正一次。用 `resultRetries: false` 或 `0` 禁用，也可指定 `1` 到 `5` 次。每次修正都在原 Agent 执行内提供上次回复和校验问题，禁用工具和提问。结构无法投影、没有最终答复、Schema 回调抛错、额外 Step 校验失败或修正次数耗尽时，本次调用失败。
 
 要表达有效的业务否决意见，请返回符合 Schema 的值，再由 [Workflow](/zh/docs/reference/routing) 决定下一步。参阅[使用固定回复测试分支](/zh/docs/develop/testing#branches)。

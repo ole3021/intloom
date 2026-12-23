@@ -1,4 +1,4 @@
-schemaVersion: "0.6"
+loomProtocol: "0.8"
 name: Trip Planner
 description: Turn travel preferences or a draft itinerary into a day-by-day plan with preparation notes.
 entry: ./main.ts

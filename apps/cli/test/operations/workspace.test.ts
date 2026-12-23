@@ -45,7 +45,7 @@ async function setup(t: TestContext) {
   await writeFile(
     join(directory, "loom.json"),
     JSON.stringify({
-      schemaVersion: "0.6",
+      loomProtocol: "0.8",
       package: pkg,
       name: "Workspace Bridge",
       entry: { kind: "code", module: "main.js", export: "default" },
@@ -57,7 +57,7 @@ async function setup(t: TestContext) {
     join(directory, "main.js"),
     `export default {kind:"code", async fn(input, c){
    const answer=await c.user.ask({mode:"confirm",question:"Proceed?",allowDefer:true});
-   if(answer.value)await c.fs.save({path:"report.txt",content:input.prompt});
+   if(answer.value)await c.fs.write({deliver:true,path:"report.txt",content:input.prompt});
    return answer.value;
  }};`,
   );
@@ -260,7 +260,7 @@ test("pause, uninstall, restart and resume the original question Step across bot
   await writeFile(
     join(directory, "loom.json"),
     JSON.stringify({
-      schemaVersion: "0.7",
+      loomProtocol: "0.8",
       package: pkg,
       name: "Handoff",
       entry: { kind: "workflow", module: "main.js", export: "default" },
@@ -268,10 +268,11 @@ test("pause, uninstall, restart and resume the original question Step across bot
   );
   await writeFile(
     join(directory, "main.js"),
-    `export default {kind:"workflow",steps:[
-    {name:"approval",ask:{mode:"confirm",question:"Proceed?"}},
-    {name:"finish",exec:{kind:"code",fn:()=>{throw new Error("business failure")}}}
-  ]};`,
+    `import {workflow,ask,code,loomInputSchema} from ${JSON.stringify(import.meta.resolve("@intloom/loom-sdk"))};
+    import {z} from ${JSON.stringify(import.meta.resolve("@intloom/loom-sdk/zod"))};
+    export default workflow({inputSchema:loomInputSchema,outputSchema:z.null()})
+      .step("approval",ask({mode:"confirm",question:"Proceed?"}))
+      .step("finish",code({fn:()=>{throw new Error("business failure")}})).build();`,
   );
   await seal(directory);
   await mkdir(join(modules, "@fixture"), { recursive: true });
@@ -330,7 +331,7 @@ test("pause, uninstall, restart and resume the original question Step across bot
 test("a lost submission receipt never replays a write", async (t) => {
   const { directory, dataDir } = await setup(t);
   const client = await acquireKernel({ dataDir });
-  const loaded = await client.call("loadLoom", { directory });
+  const loaded = await client.call("resolveLoom", { directory });
   let writes = 0;
   const api = workspaceApi({
     ...client,
@@ -476,6 +477,6 @@ test("list reports the first page, finds a later question and discards unrelated
   const state = rows[1]?.state;
   assert.ok(state);
   assert.equal(state.questions[0]?.questionId, questionId);
-  assert.ok(!("exes" in state || "recordedQuestions" in state));
+  assert.ok(!("executions" in state || "recordedQuestions" in state));
   assert.ok(!("draft" in (state.questions[0] ?? {})));
 });

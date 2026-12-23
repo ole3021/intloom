@@ -92,7 +92,7 @@ test("Responses commentary is not part of the structured Agent result", {
       [message("msg_plain", undefined, '{"count":2}')],
       { data: { count: 2 } },
       [undefined, 2],
-      undefined,
+      2,
     ],
     [
       [message("msg_progress", "commentary", '{"count":3}')],
@@ -101,7 +101,7 @@ test("Responses commentary is not part of the structured Agent result", {
       0,
     ],
   ]) {
-    reasoning = counts;
+    reasoning = [...counts];
     replies = [
       [
         {
@@ -121,9 +121,17 @@ test("Responses commentary is not part of the structured Agent result", {
       assert.equal(result.execution.status, "failed");
       assert.match(result.execution.error.message, /complete final response/);
     } else assert.equal(result.execution.status, "succeeded");
-    const { entries } = await kernel.listExes({ runId });
+    const { entries } = await kernel.listExecutions({ runId });
     assert.equal(entries.length, 1);
     assert.equal(entries[0].completion.agent.usage.reasoningTokens, total);
+    assert.equal(entries[0].completion.agent.metrics.requests, 2);
+    assert.equal(entries[0].completion.agent.metrics.generations, 1);
+    assert.deepEqual(
+      (await kernel.listHistory(runId))
+        .filter((event) => event.type === "agent-receipt")
+        .map((event) => event.usage.reasoningTokens),
+      counts,
+    );
     assert.deepEqual(
       entries[0].toolCalls.map(({ name, status }) => ({ name, status })),
       [{ name: "pace", status: "succeeded" }],

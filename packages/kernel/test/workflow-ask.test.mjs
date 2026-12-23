@@ -6,15 +6,14 @@ import { decodeResult, decodeEvent } from "../dist/protocol/decode.js";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
 
-const workflow = { entryKind: "workflow", schemaVersion: "0.7" };
+const workflow = { entryKind: "workflow", loomProtocol: "0.8" };
 
 test("resuming a waiting Workflow retains supplied environment values in memory only", async (t) => {
   const { kernel, start, dataDir } = await runtimeFixture(t, {
     ...workflow,
-    source: `export default {kind:"workflow",steps:[
-    {name:"approval",ask:{mode:"confirm",question:"Proceed?"}},
-    {name:"record",exec:{kind:"code",fn:()=>process.env.EXTRA?.length}}
-  ]}`,
+    source: `export default sdk.workflow({inputSchema:sdk.loomInputSchema,outputSchema:z.number()})
+    .step("approval",sdk.ask({mode:"confirm",question:"Proceed?"}))
+    .step("record",sdk.code({fn:()=>process.env.EXTRA?.length})).build()`,
   });
   const { runId } = await start({}, { env: { EXTRA: "first" } });
   const {
@@ -30,7 +29,7 @@ test("resuming a waiting Workflow retains supplied environment values in memory 
       await next.submitAnswer(questionId, { status: "answered", value: true }),
       { status: "accepted" },
     );
-    assert.deepEqual((await next.waitRun(runId)).value, { data: 8 });
+    assert.equal((await next.waitRun(runId)).value, 8);
   } finally {
     await next.stop();
   }
@@ -40,8 +39,8 @@ test("enabling Agent ask rejects a conflicting author tool", async (t) => {
   await assert.rejects(
     runtimeFixture(t, {
       ...workflow,
-      source: `export default {kind:"workflow",steps:[
-    {name:"review",exec:{kind:"agent",instructions:"Review.",ask:true,tools:[
+      source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[
+    {name:"review",component:{kind:"agent",instructions:"Review.",ask:true,tools:[
       {kind:"code",name:"askUser",description:"Conflict",fn:()=>null}
     ]}}
   ]}`,
@@ -55,18 +54,17 @@ test("an ask Step waits without a live host, keeps one attempt and runs its outp
 }, async (t) => {
   const { kernel, start, dataDir, directory } = await runtimeFixture(t, {
     ...workflow,
-    source: `export default {kind:"workflow", steps:[
-      {name:"draft",exec:{kind:"code",fn:input=>input.prompt}},
-      {name:"decision",ask:view=>({mode:"text",question:"Name?",context:view.steps.draft.data,allowDefer:true,schema:{type:"string",minLength:2}}),
-        output:{transform:answer=>({data:answer.value.toUpperCase()})}},
-      {name:"complete",exec:{kind:"code",fn:prev=>prev.data+"!"}}
-    ]}`,
+    source: `export default sdk.workflow({inputSchema:sdk.loomInputSchema,outputSchema:z.string()})
+      .step("draft",sdk.code({fn:input=>input.prompt}))
+      .step("decision",sdk.ask(view=>({mode:"text",question:"Name?",context:view.steps.draft,allowDefer:true,schema:{type:"string",minLength:2}})),
+        {output:answer=>answer.value.toUpperCase()})
+      .step("complete",sdk.code({fn:prev=>prev+"!"})).build()`,
   });
   const { runId } = await start({ prompt: "Draft" });
   const { data: question, cursor } = await interaction(kernel, runId);
   assert.equal(question.origin, "workflow");
   assert.equal(question.step, "decision");
-  assert.equal(question.exeId, undefined);
+  assert.equal(question.executionId, undefined);
   assert.equal(question.question.context, "Draft");
   await kernel.stop();
   await rm(directory, { recursive: true });
@@ -112,7 +110,7 @@ test("an ask Step waits without a live host, keeps one attempt and runs its outp
       JSON.stringify(replies),
     );
     const result = await next.waitRun(runId);
-    assert.deepEqual(result.value, { data: "ADA!" }, JSON.stringify(result));
+    assert.equal(result.value, "ADA!", JSON.stringify(result));
     const finished = await next.getRun(runId);
     assert.equal(finished.workflow.waitingFor, undefined);
     assert.equal(finished.questions.length, 1);
@@ -120,7 +118,7 @@ test("an ask Step waits without a live host, keeps one attempt and runs its outp
       status: "answered",
       value: "Ada",
     });
-    assert.equal((await next.listExes({ runId })).entries.length, 2);
+    assert.equal((await next.listExecutions({ runId })).entries.length, 2);
     const entries = await next.listHistory(runId);
     const attempts = entries.filter(
       (e) => e.action === "started" && e.name === "decision",
@@ -153,7 +151,8 @@ test("a static Zod validator loads from the pinned definition only for a submitt
 }, async (t) => {
   const { kernel, start, dataDir } = await runtimeFixture(t, {
     ...workflow,
-    source: `export default {kind:"workflow",steps:[{name:"name",ask:{mode:"text",question:"Name?",schema:z.string().trim().min(2).toUpperCase()}}]}`,
+    source: `export default sdk.workflow({inputSchema:sdk.loomInputSchema,outputSchema:z.strictObject({status:z.literal("answered"),value:z.string()})})
+      .step("name",sdk.ask({mode:"text",question:"Name?",schema:z.string().trim().min(2).toUpperCase()})).build()`,
   });
   const { runId } = await start();
   const {
@@ -174,9 +173,10 @@ test("a static Zod validator loads from the pinned definition only for a submitt
     });
     assert.deepEqual(ok, { status: "accepted" });
     assert.deepEqual((await next.waitRun(runId)).value, {
-      data: { status: "answered", value: "ADA" },
+      status: "answered",
+      value: "ADA",
     });
-    assert.equal((await next.listExes({ runId })).entries.length, 0);
+    assert.equal((await next.listExecutions({ runId })).entries.length, 0);
     await assertHistoryRebuild(next, runId);
   } finally {
     await next.stop();
@@ -188,10 +188,9 @@ test("a durable acceptance survives a failed continuation and never requires ano
 }, async (t) => {
   const { kernel, start, dataDir } = await runtimeFixture(t, {
     ...workflow,
-    source: `export default {kind:"workflow",steps:[
-    {name:"approval",ask:{mode:"confirm",question:"Proceed?"}},
-    {name:"record",exec:{kind:"code",fn:answer=>[answer.data.value,process.env.EXTRA]}}
-  ]}`,
+    source: `export default sdk.workflow({inputSchema:sdk.loomInputSchema,outputSchema:z.tuple([z.boolean(),z.string()])})
+    .step("approval",sdk.ask({mode:"confirm",question:"Proceed?"}))
+    .step("record",sdk.code({fn:answer=>[answer.value,process.env.EXTRA]})).build()`,
   });
   const { runId } = await start({}, { env: { EXTRA: "secret" } });
   const {
@@ -214,9 +213,7 @@ test("a durable acceptance survives a failed continuation and never requires ano
   const last = await startServer({ dataDir });
   try {
     await last.resumeRun(runId, { env: { EXTRA: "restored" } });
-    assert.deepEqual((await last.waitRun(runId)).value, {
-      data: [false, "restored"],
-    });
+    assert.deepEqual((await last.waitRun(runId)).value, [false, "restored"]);
     assert.equal(
       (await last.listHistory(runId)).filter((e) => e.type === "answer").length,
       1,
@@ -230,13 +227,14 @@ test("a durable acceptance survives a failed continuation and never requires ano
 test("cancelling an independent question closes it, while skipping one is a committed Step result", async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     ...workflow,
-    source: `export default {kind:"workflow",steps:[{name:"note",ask:{mode:"text",question:"Note?",allowSkip:true}}]}`,
+    source: `export default sdk.workflow({inputSchema:sdk.loomInputSchema,outputSchema:z.strictObject({status:z.string(),value:z.string().optional()})})
+      .step("note",sdk.ask({mode:"text",question:"Note?",allowSkip:true})).build()`,
   });
   const { runId } = await start();
   const { data } = await interaction(kernel, runId);
   await kernel.submitAnswer(data.questionId, { status: "skipped" });
   assert.deepEqual((await kernel.waitRun(runId)).value, {
-    data: { status: "skipped" },
+    status: "skipped",
   });
   const second = await start();
   await interaction(kernel, second.runId);
@@ -258,9 +256,9 @@ test("Agent ask is opt-in, validates choices and supplies confirmed answers only
   let calls = 0;
   const { kernel, start } = await runtimeFixture(t, {
     ...workflow,
-    source: `export default {kind:"workflow",steps:[
-      {name:"plan",exec:{kind:"agent",ask:true,instructions:"Plan."}},
-      {name:"write",input:{transform:prev=>prev.data},exec:{kind:"agent",instructions:"Write."}}
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[
+      {name:"plan",component:{kind:"agent",ask:true,instructions:"Plan."}},
+      {name:"write",component:{kind:"agent",instructions:"Write."}}
     ]}`,
     async agent(request, _signal, invoke) {
       if (++calls === 1) {
@@ -305,7 +303,7 @@ test("Agent ask is opt-in, validates choices and supplies confirmed answers only
   assert.equal((await kernel.waitRun(runId)).execution.status, "failed");
   await kernel.resumeRun(runId);
   const result = await kernel.waitRun(runId);
-  assert.deepEqual(result.value, { data: "done" }, JSON.stringify(result));
+  assert.equal(result.value, "done", JSON.stringify(result));
   assert.equal(calls, 3);
   await assertHistoryRebuild(kernel, runId);
 });

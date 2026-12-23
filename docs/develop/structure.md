@@ -1,4 +1,4 @@
-# Organizing a Loom Project {#structure}
+# Organizing a Loom Source Project {#structure}
 
 A Loom can start in a single `main.ts`. Keep the entry, instructions, and dependency declarations at the package root. Split out logic when it needs independent tests, reuse across steps, or a different maintainer.
 

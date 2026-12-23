@@ -35,7 +35,7 @@ const welcome = code({
       weather,
       versions: {
         loom: loom.version,
-        declaration: loom.schemaVersion,
+        declaration: loom.loomProtocol,
       },
     });
   },
@@ -43,6 +43,6 @@ const welcome = code({
 
 export default entry({
   inputSchema: helloInputSchema,
-  inputDescription: { fields: { nickname: { placeholder: "Ada" } } },
-  exec: welcome,
+  inputHints: { fields: { nickname: { placeholder: "Ada" } } },
+  component: welcome,
 });

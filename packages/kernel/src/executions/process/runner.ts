@@ -8,6 +8,7 @@ import {
   createAnswerSchema,
   describeQuestion,
   migrationSchema,
+  workflowNodeAt,
   type KeyValueStorage,
 } from "@intloom/loom-sdk/framework";
 import { isDeepStrictEqual } from "node:util";
@@ -21,7 +22,7 @@ import {
 } from "./protocol.ts";
 import { callWorkflow } from "../workflow.ts";
 import { getRuntimeInfo } from "../runtime-info.ts";
-import type { ExeMetadata } from "../contracts.ts";
+import type { ExecutionMetadata } from "../contracts.ts";
 
 const controller = new AbortController();
 const signal = controller.signal;
@@ -35,7 +36,7 @@ const worker: WorkerBindings = {
     invokeTool = handler;
   },
 };
-let metadata: ExeMetadata | undefined;
+let metadata: ExecutionMetadata | undefined;
 const answerSchema = z.strictObject({
   questionId: z.uuid(),
   submissionId: z.uuid(),
@@ -117,11 +118,17 @@ try {
       process.exit(0);
     }
     if (binding.validation) {
-      const { step, pending, submission } = binding.validation;
+      const { pending, submission } = binding.validation;
       const { entry } = await prepareCall(binding);
-      const request =
+      const node =
         entry.kind === "workflow" &&
-        entry.value.steps.find((node) => node.name === step)?.ask;
+        binding.workflow?.stepPath &&
+        workflowNodeAt(entry.value.steps, binding.workflow.stepPath);
+      const request =
+        node &&
+        "component" in node &&
+        node.component.kind === "ask" &&
+        node.component.request;
       if (
         !request ||
         typeof request === "function" ||
@@ -162,11 +169,11 @@ try {
                 execution = executionContext(
                   peer,
                   binding,
-                  ready.exeId,
+                  ready.executionId,
                   signal,
                 );
                 return {
-                  exeId: ready.exeId,
+                  executionId: ready.executionId,
                   input: ready.input,
                   execution,
                   metadata,

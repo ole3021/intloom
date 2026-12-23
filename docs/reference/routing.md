@@ -1,42 +1,26 @@
-# WorkflowStepResult and Routing {#routing}
+# Business Values and Routing {#routing}
 
-Each successful step commits a result with at most one business field, `data` or `error`, and an optional `next` route. The route controls where execution goes. The presence of `error` alone doesn't stop the Workflow.
+Each step commits its JSON value and next position together. Set `route` in the step options to select one destination after output validation and transformation.
 
-## Result Shapes {#result}
+## Business Values {#result}
 
-| Return from `output.transform` | Meaning |
-| --- | --- |
-| `{ data: value }` | Commit a JSON business value and proceed in order |
-| `{ error: issue }` | Commit a JSON business issue and proceed in order |
-| `{ next: "deliver", data: value }` | Resolve `deliver` in this step's mapping |
-| `{ next: "_completed_" }` | Finish normally without a business value |
-| `{}` or `undefined` | Commit an empty result and proceed in order |
-
-Without `output.transform`, a component's value becomes `{ data: value }`; `void` becomes `{}`. A component returning `{ next: "deliver" }` directly therefore produces `{ data: { next: "deliver" } }`. Set control fields in the transform.
+Use a domain union such as `{ kind: "approved", draft: string }` or `{ kind: "rejected", issues: string[] }` for expected decisions. Return the object directly. Fields named `data`, `error` and `next` have no control semantics. `false`, `0`, `""` and `null` are values. A missing return, `undefined` or `Promise<void>` is invalid in a Workflow data node.
 
 ## Route Resolution {#next}
 
-The first review in Meeting Notes uses this mapping and transform. Here `makeReviewPrompt` stands for the function preparing the review material:
+| Option | Behavior |
+| --- | --- |
+| Omitted | Continue in order; reaching the end returns the last value |
+| `route: "save"` | Jump to the later sibling named `save` |
+| `route: { by: "kind", cases: { approved: "save", rejected: "explain" } }` | Look up the field on the transformed value. A discriminated union narrows at the destination. |
+| `route: { select: n => n > 0 ? "has_rows" : "empty", cases: { has_rows: "save", empty: "explain" } }` | A synchronous `select(value, step)` returns a case key. The incoming type keeps the full value union. |
 
-```ts
-{
-  exec: reviewer,
-  input: { transform: makeReviewPrompt },
-  next: { deliver: "save" },
-  output: {
-    transform: (verdict) => verdict.passed
-      ? { data: verdict, next: "deliver" }
-      : { data: verdict },
-  },
-}
-```
+Case keys are nonempty business strings. `by` also converts numbers and booleans to string keys. Declare every case, including every possible literal key. A missing field or unmatched key fails at runtime. Multiple incoming routes give a destination the union of their values.
 
-`deliver` is a local identifier. `save` is a later step name. Approval skips revision and recheck. Without `next`, or with `next: undefined`, the next declared position runs. `_completed_` ends the Workflow directly or as a mapping destination.
-
-Unknown identifiers, empty strings, `next: null`, and backward or self jumps are invalid. Mapping targets are checked against the completed definition. There are no `when`, `repeat`, `until`, or `nextInput` fields.
+Targets must be later siblings in the same sequence or allowed control tokens. Routes cannot jump backward, enter a loop body or cross a Workflow boundary. Use `[CONTINUE]` to skip the rest of the nearest loop round, `[BREAK]` to leave that loop or `[END_WORKFLOW]` to return from this Workflow. See [loop results](workflow.md#targets).
 
 ## Terminal Result {#terminal}
 
-Reaching the end of the list also finishes the Workflow. Kernel exposes the last executed step's `data` or `error` directly in `RunOutcome.value`. If both are absent, `value` is absent. An explicit `null` is preserved. Use [outcome()](outcome.md) inside either branch for a readable conclusion.
+The terminal value passes through the Workflow's `outputSchema`. A child returns it to the calling step. At the entry, Kernel exposes it as `RunOutcome.value`. Use [outcome()](outcome.md) to add a summary and ordered details.
 
-A returned business issue can therefore accompany `completed`. A thrown exception or cancellation follows the [technical failure path](errors.md). See [recovery](../internals/recovery.md) for the importance of the step commit.
+A business rejection can accompany `completed`. Throw an exception for a [technical failure](errors.md). If a route or output mapping fails after a successful component call, [continuation](../internals/recovery.md) can reuse that call's result.

@@ -8,7 +8,7 @@ const directory = resolve(repository, "docs/loom-authoring");
 // CI builds before release tags exist. Local builds use a verified published tag.
 const commit = process.env.GITHUB_SHA;
 export const authoringRef =
-  commit && /^[0-9a-f]{40}$/.test(commit) ? commit : "intloom@0.7.1";
+  commit && /^[0-9a-f]{40}$/.test(commit) ? commit : "intloom@0.8.0";
 const release = `https://github.com/ole3021/intloom/blob/${authoringRef}/docs/loom-authoring/`;
 
 // Only the Skill and its references travel together. Links outside the folder

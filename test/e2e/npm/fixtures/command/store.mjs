@@ -12,40 +12,38 @@ export function verifyStoreUpgrade(t, installation) {
   const dir = join(author, "inventory");
   const dist = join(dir, "dist");
   const pkg = join(dir, "package.json");
-  json(["dev", "init", dir, "--name", "@fixture/inventory", "--json"]);
+  json(["loom", "init", dir, "--name", "@fixture/inventory", "--json"]);
   const metadata = readJson(pkg);
   const build = (version) => {
     jsonFile(pkg, { ...metadata, version });
-    assert.ok(json(["build", dir, "--json"]).result.built);
+    assert.ok(json(["loom", "build", dir, "--json"]).result.built);
     const manifest = readJson(join(dist, "loom.json"));
-    assert.equal(manifest.artifact.formatVersion, 2);
+    assert.equal(manifest.artifact.formatVersion, 5);
     return manifest;
   };
   const entry = join(dir, "main.ts");
-  const declaration = `schemaVersion: "0.7"
+  const declaration = `loomProtocol: "0.8"
 name: Inventory
 entry: ./main.ts
 `;
   writeFileSync(join(dir, "loom.yaml"), declaration);
   writeFileSync(
     entry,
-    `import {code,workflow} from "@intloom/loom-sdk";
+    `import {ask,code,workflow,loomInputSchema} from "@intloom/loom-sdk";
     import {z} from "@intloom/loom-sdk/zod";
     const seed=code({async fn(_,c){
       await c.storage.set("old",12,{scope:"loom"});
       return "seeded";
     }});
-    export default workflow()
-      .step("seed",{exec:seed})
-      .step("approve",{
-        ask:{mode:"text",question:"Initials?",schema:z.string().trim().min(2).toUpperCase()},
-        output:{transform:answer=>({data:answer.value})}
-      })
-      .step("finish",{exec:code({fn(input:{data:string}){
-        throw Error("Rejected by "+input.data);
-      }})}).build();`,
+    export default workflow({inputSchema:loomInputSchema,outputSchema:z.null()})
+      .step("seed",seed)
+      .step("approve",ask({mode:"text",question:"Initials?",schema:z.string().trim().min(2).toUpperCase()}),
+        {output:answer=>answer.value})
+      .step("finish",code({fn(input:string){
+        throw Error("Rejected by "+input);
+      }})).build();`,
   );
-  assert.equal(build("1.0.0").artifact.definition.steps[1].kind, "ask");
+  assert.equal(build("1.0.0").entries.main.definition.steps[1].kind, "ask");
   const variable = "INTLOOM_STOCK";
   const environment = { env: { [variable]: "private-stock-value" } };
   const { runId } = call(["run", dist, "--env", variable], 0, environment);

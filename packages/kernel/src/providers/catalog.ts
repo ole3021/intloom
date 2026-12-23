@@ -5,7 +5,7 @@ import {
   catalogSchema,
   connectionSchema,
   type Model,
-  type ProviderInstance,
+  type ProviderConfig,
   type ProviderConnection,
 } from "./contracts.ts";
 
@@ -24,7 +24,7 @@ export function connectionFor(
   dataDir: string,
   type: string,
   instance: string,
-  config: ProviderInstance,
+  config: ProviderConfig,
 ): ProviderConnection {
   const { fields, catalog } = templateFor(type);
   const values: Record<string, string> = {};
@@ -41,14 +41,14 @@ export function connectionFor(
       supplied[key as keyof typeof supplied] ?? field.fixed ?? field.default;
     if (value === undefined) {
       if (field.required)
-        throw new LoomError("validation", `Missing provider field: ${key}`);
+        throw new LoomError("validation", `Missing connection field: ${key}`);
       continue;
     }
     if (
       (field.fixed !== undefined && value !== field.fixed) ||
       (field.choices && !field.choices.includes(value))
     )
-      throw new LoomError("validation", `Invalid provider field: ${key}`);
+      throw new LoomError("validation", `Invalid connection field: ${key}`);
     values[key] = value;
   }
   const connection = connectionSchema.parse({
@@ -59,10 +59,7 @@ export function connectionFor(
   });
   checkTarget(connection, catalog.source);
   if (catalog.source === "manual" && modelHints)
-    throw new LoomError(
-      "validation",
-      "Use models to configure a manual provider",
-    );
+    throw new LoomError("validation", "List manual model IDs in models");
   return connection;
 }
 
@@ -85,7 +82,7 @@ function mergeModel(base: Model, override?: Partial<Model>): Model {
 
 export function modelDirectory(
   connection: ProviderConnection,
-  config: ProviderInstance,
+  config: ProviderConfig,
   account?: readonly Model[],
 ) {
   const { catalog } = templateFor(connection.type);

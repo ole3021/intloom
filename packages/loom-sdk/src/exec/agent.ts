@@ -16,20 +16,15 @@ export const agentCallSchema = z.strictObject({
 });
 
 export type AgentInput = string | z.infer<typeof agentCallSchema>;
-export const purposeSchema = z.enum(["default", "reasoning", "coding"]);
-export const agentPurposeSchema = z.enum([
-  ...purposeSchema.options,
-  "reasoning_low",
-  "reasoning_medium",
-  "reasoning_high",
-]);
+export const modelPurposeSchema = z.enum(["default", "reasoning", "coding"]);
+export type ModelPurpose = z.infer<typeof modelPurposeSchema>;
 export const suggestedEffortSchema = z.enum(["low", "medium", "high"]);
 export type SuggestedEffort = z.infer<typeof suggestedEffortSchema>;
 export const modelOptionsSchema = z.strictObject({
   reasoningEffort: suggestedEffortSchema,
 });
 export type ModelOptions = Readonly<z.infer<typeof modelOptionsSchema>>;
-export const thinkingSchema = suggestedEffortSchema;
+const retries = z.union([z.literal(false), z.literal([0, 1, 2, 3, 4, 5])]);
 
 type AgentInstructions = (
   this: void,
@@ -39,10 +34,9 @@ type AgentInstructions = (
 export interface AgentDefinition<Result = unknown> {
   readonly kind: "agent";
   readonly instructions: string | AgentInstructions;
-  readonly modelPurpose?: z.infer<typeof agentPurposeSchema>;
+  readonly modelPurpose?: ModelPurpose;
   readonly modelOptions?: ModelOptions;
-  /** @deprecated Use modelPurpose. */
-  readonly thinking?: z.infer<typeof thinkingSchema>;
+  readonly resultRetries?: z.infer<typeof retries>;
   readonly tools?: readonly ToolDefinition[];
   readonly ask?: boolean;
   readonly skills?: readonly string[];
@@ -59,9 +53,9 @@ export const agentDefinitionSchema = z
         "Expected instructions text or a function",
       ),
     ]),
-    modelPurpose: agentPurposeSchema.optional(),
+    modelPurpose: modelPurposeSchema.optional(),
     modelOptions: modelOptionsSchema.optional(),
-    thinking: thinkingSchema.optional(),
+    resultRetries: retries.optional(),
     ask: z.boolean().optional(),
     tools: z
       .array(toolDefinitionSchema)
@@ -82,8 +76,9 @@ export const agentDefinitionSchema = z
     resultSchema: z.instanceof(z.ZodType).optional(),
   })
   .refine(
-    (agent) => agent.modelPurpose === undefined || agent.thinking === undefined,
-    "Use only modelPurpose or legacy thinking",
+    (agent) =>
+      agent.resultRetries === undefined || agent.resultSchema !== undefined,
+    "resultRetries requires a resultSchema",
   )
   .refine(
     (agent) =>
@@ -128,18 +123,22 @@ export function agent<
 >(
   definition: Omit<
     AgentDefinition<Result>,
-    "kind" | "tools" | "resultSchema" | "modelPurpose"
+    "kind" | "tools" | "resultSchema" | "resultRetries"
   > & {
-    readonly modelPurpose?: z.infer<typeof purposeSchema>;
     readonly tools?: Tools &
       (readonly ToolDefinition[] extends Tools
         ? readonly DefinitionIssue<"Keep tool types inferred. Use agent({...}) satisfies AgentDefinition<Result>.">[]
         : CheckedTools<Tools>);
-    readonly resultSchema?: z.ZodType<Result> &
-      ([Result] extends [JsonData<Result>] ? unknown : never);
-  } & (string extends Result
-      ? unknown
-      : { readonly resultSchema: z.ZodType<Result> }),
+  } & (
+      | (string extends Result
+          ? { readonly resultSchema?: never; readonly resultRetries?: never }
+          : never)
+      | {
+          readonly resultSchema: z.ZodType<Result> &
+            ([Result] extends [JsonData<Result>] ? unknown : never);
+          readonly resultRetries?: z.infer<typeof retries>;
+        }
+    ),
 ): AgentDefinition<NoInfer<Result>> {
   return { ...definition, kind: "agent" };
 }

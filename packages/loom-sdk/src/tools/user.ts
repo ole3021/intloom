@@ -218,7 +218,7 @@ export type AskRequest<Q extends Question = Question> = Q extends unknown
         >
   : never;
 
-export interface UserTools {
+export interface UserApi {
   ask<const Q extends AskRequest>(
     request: Q & AskRequest<Q>,
   ): Promise<AskResult<Q>>;

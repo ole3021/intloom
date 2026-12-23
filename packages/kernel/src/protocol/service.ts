@@ -4,7 +4,7 @@ import type {
   ProjectResult,
 } from "../installations/project-contracts.ts";
 import type {
-  purposeSchema,
+  ModelPurpose,
   PackageIdentity,
 } from "@intloom/loom-sdk/framework";
 import type {
@@ -20,9 +20,9 @@ import { digest, upgradeReportSchema } from "./control.ts";
 import { LoomError } from "../errors.ts";
 import type { AskSubmission } from "@intloom/loom-sdk/framework";
 import type {
-  LoadedLocalLoom,
-  LoadedLoom,
-  LoadLoomInput,
+  ResolvedLocalLoom,
+  ResolvedLoom,
+  ResolveLoomInput,
   ListLoomsOptions,
   LoomListEntry,
   AcquireLoomInput,
@@ -56,7 +56,7 @@ import type { SubmissionResult } from "../tools/interactions.ts";
 import type { RunStateSnapshot } from "./event.ts";
 import type { RunFileLocation, RunOutcomeRead } from "./response.ts";
 
-export const kernelProtocolVersion = "0.16";
+export const kernelProtocolVersion = "0.18";
 /** An HTTP 503 or instance precondition failure can be recovered by reconnecting a reader. */
 export class KernelEndpointUnavailableError extends LoomError {}
 export const kernelServiceInfoSchema = z.object({
@@ -68,8 +68,8 @@ export const kernelServiceInfoSchema = z.object({
   runtimeId: digest.optional(),
   buildId: digest.optional(),
   upgrade: upgradeReportSchema.optional(),
-  // Earlier development hosts advertised an integer. Identify them before dispatch.
-  protocolVersion: z.union([z.string().min(1), z.int()]),
+  protocolVersion: z.string().min(1),
+  supportedLoomProtocols: z.array(z.string().min(1)).min(1),
   globalModulesDir: z.string().optional(),
   supportsLoomUpgrade: z.boolean().optional(),
   accepting: z.boolean().optional(),
@@ -78,7 +78,7 @@ export type KernelEndpoint = z.infer<typeof kernelServiceInfoSchema>;
 export type KernelServiceInfo = Omit<KernelEndpoint, "protocolVersion"> & {
   protocolVersion: typeof kernelProtocolVersion;
 };
-export type LoomSelection = LoadLoomInput | LocalLoomSelection;
+export type LoomSelection = ResolveLoomInput | LocalLoomSelection;
 export type { SettingsScope };
 
 type RunId = { readonly runId: string };
@@ -87,8 +87,8 @@ type Call<Input, Result> = { input: Input; result: Result };
 
 export type HistoryDetailInput = RunId &
   (
-    | { readonly historyId: number; readonly exeId?: never }
-    | { readonly exeId: string; readonly historyId?: never }
+    | { readonly historyId: number; readonly executionId?: never }
+    | { readonly executionId: string; readonly historyId?: never }
   );
 export type HistoryDetailRead =
   | Missing
@@ -103,13 +103,13 @@ export interface KernelOperations {
   removeProvider: Call<z.input<typeof removeInput>, { status: "removed" }>;
   setModel: Call<
     SettingsScope & {
-      purpose: z.infer<typeof purposeSchema>;
+      purpose: ModelPurpose;
       model: ModelRef | null;
     },
     { status: "saved" }
   >;
-  loadLoom: Call<LoomSelection, LoadedLocalLoom | LoadedLoom>;
-  acquireLoom: Call<AcquireLoomInput, LoadedLoom>;
+  resolveLoom: Call<LoomSelection, ResolvedLocalLoom | ResolvedLoom>;
+  acquireLoom: Call<AcquireLoomInput, ResolvedLoom>;
   listInstallations: Call<{ name?: string }, readonly LoomInstallation[]>;
   installLoom: Call<InstallLoomInput, LoomInstallation>;
   useLoom: Call<PackageIdentity, LoomInstallation>;

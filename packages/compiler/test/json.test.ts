@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { build, check } from "../src/index.ts";
 import { runProcess } from "../src/typescript/program.ts";
-import { fixture } from "./fixtures/project.ts";
+import { fixture } from "./fixtures/source.ts";
 
 test("JSON data is portable in declarations; generated root metadata is reserved", async (t) => {
   const root = await fixture(t);
@@ -21,7 +21,7 @@ test("JSON data is portable in declarations; generated root metadata is reserved
     const result = await build(root);
     assert.ok(result.built, JSON.stringify(result));
     assert.ok(
-      result.loomJson.artifact.files.some(
+      result.manifest.artifact.files.some(
         (f) => f.path === "src/settings.json",
       ),
     );
@@ -165,8 +165,8 @@ test("recursive JSON schemas compile for Code and Agent without accepting non-JS
   );
   const agent = await build(root);
   assert.equal(agent.built, true, JSON.stringify(agent));
-  assert.ok("entry" in agent.loomJson);
-  assert.equal(agent.loomJson.entry.kind, "agent");
+  assert.ok("entries" in agent.manifest);
+  assert.equal(agent.manifest.entries.main?.entry.kind, "agent");
   await writeFile(
     source,
     `import {code} from "@intloom/loom-sdk";

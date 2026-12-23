@@ -10,13 +10,6 @@ export const fileInputs = {
     overwrite: z.boolean().optional(),
     deliver: z.boolean().optional(),
   }),
-  // Older compiled Looms still send this operation to the host.
-  save: z.strictObject({
-    ...path,
-    content: z.string(),
-    description: z.string().optional(),
-    overwrite: z.boolean().optional(),
-  }),
   mkdir: z.strictObject(path),
   stat: z.strictObject({ ...path, followSymlinks: z.boolean().optional() }),
   list: z.strictObject(path),
@@ -43,7 +36,7 @@ export type FileInput<Name extends keyof typeof fileInputs> = Readonly<
   z.input<(typeof fileInputs)[Name]>
 >;
 
-export interface FileTools {
+export interface FileApi {
   read(input: FileInput<"read">): Promise<string>;
   write(input: FileInput<"write">): Promise<void>;
   mkdir(input: FileInput<"mkdir">): Promise<void>;

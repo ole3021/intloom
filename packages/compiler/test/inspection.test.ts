@@ -9,7 +9,7 @@ import {
 import { join } from "node:path";
 import { test } from "node:test";
 import { build, check } from "../src/index.ts";
-import { enableNodeTypes, fixture } from "./fixtures/project.ts";
+import { enableNodeTypes, fixture } from "./fixtures/source.ts";
 
 test("ordinary exports and unselected Agents do not select definitions or Skills", async (t) => {
   const root = await fixture(t, "agent");
@@ -25,13 +25,13 @@ test("ordinary exports and unselected Agents do not select definitions or Skills
   const result = await build(root);
   assert.ok(result.built, JSON.stringify(result));
   assert.deepEqual(
-    result.loomJson.skills.map((s) => s.path),
+    result.manifest.skills.map((s) => s.path),
     ["./skills/research"],
   );
   assert.deepEqual(await readdir(join(root, "dist/skills")), ["research"]);
   await writeFile(
     join(root, "loom.yaml"),
-    'schemaVersion: "0.6"\nname: Agent\nentry: ./src/assistant.ts#researcher\nagent: ./src/assistant.ts#draft\n',
+    'loomProtocol: "0.8"\nname: Agent\nentry: ./src/assistant.ts#researcher\nagent: ./src/assistant.ts#draft\n',
   );
   const selected = await check(root);
   assert.ok(!selected.passed);

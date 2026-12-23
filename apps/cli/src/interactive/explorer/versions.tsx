@@ -166,7 +166,7 @@ export function Versions({ nav }: { nav: Navigation }) {
   async function open(identity: PackageIdentity) {
     setBusy(true);
     try {
-      const loaded = await api.loadLoom(identity);
+      const loaded = await api.resolveLoom(identity);
       if (loaded.store?.status === "incompatible")
         setError(common.storeIncompatible);
       else if (loaded.store?.status === "migration-required")
@@ -255,7 +255,7 @@ export function Versions({ nav }: { nav: Navigation }) {
               >{`${active ? "› " : "  "}${row.name}@${row.version}${row.default ? `  ·  ${m.default}` : ""}`}</Line>
               <Line
                 fg={store.status === "ready" ? color.muted : color.pending}
-              >{`  Store  ${m.status[store.status]}  ${store.applied.join(" → ")}`}</Line>
+              >{`  ${t.store}  ${m.status[store.status]}  ${store.applied.join(" → ")}`}</Line>
             </box>
           );
         })}

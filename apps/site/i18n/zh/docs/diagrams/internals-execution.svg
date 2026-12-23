@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" lang="zh" viewBox="0 0 720 440" width="720" height="440" role="img" aria-labelledby="title" aria-describedby="desc" stroke-linecap="round" stroke-linejoin="round">
 <title id="title">Run 受理与步骤提交</title>
-<desc id="desc">Kernel 核对安装、模型和工作目录，受理后生成回执和 Run ID。输入错误时，任务可能在第一条 EXE 产生前就结束。Workflow 每次调用步骤组件产生一条 EXE，完成输出转换和路由选择后才能提交步骤。</desc>
+<desc id="desc">Kernel 核对安装、模型和工作目录，受理后生成回执和 Run ID。输入错误时，任务可能在首次组件执行前就结束。Workflow 每次调用 Code 或 Agent 都会产生一次组件执行，完成输出处理和路由选择后才能提交步骤。</desc>
 <style>
   text { font: 17px "Helvetica Neue", Arial, "PingFang SC", sans-serif; fill: #ededed }
   .label, .focus { font-size: 18px; font-weight: 500 }
@@ -43,13 +43,13 @@
 <text x="514" y="78" class="sub" text-anchor="start">回执和 Run ID</text>
 </g>
 <path class="arrow" d="M599 94V144H135V178" fill="none"/>
-<text x="135" y="131" class="body" text-anchor="start">解析输入，执行入口适配</text>
+<text x="135" y="131" class="body" text-anchor="start">校验 Workflow 输入</text>
 <text x="581" y="131" class="mono" text-anchor="end">preparing</text>
 <rect x="69" y="181" width="629" height="165" class="panel"/>
-<text x="89" y="210" class="label" text-anchor="start">每个 Workflow 步骤</text>
-<text x="678" y="210" class="key" text-anchor="end">每次调用 1 条 EXE</text>
+<text x="89" y="210" class="label" text-anchor="start">Code 或 Agent 步骤</text>
+<text x="678" y="210" class="key" text-anchor="end">每次调用产生 1 次组件执行</text>
 <path class="optional" d="M135 144H34V394H229" fill="none"/>
-<text x="47" y="381" class="sub" text-anchor="start">输入错误：0 条 EXE</text>
+<text x="47" y="381" class="sub" text-anchor="start">输入错误：0 次组件执行</text>
 <circle cx="135" cy="264" r="7" fill="#111311" stroke="#b9c1bb" stroke-width="2"/>
 <text x="135" y="247" class="body" text-anchor="middle">准备输入</text>
 <path class="arrow" d="M142 264H272" fill="none"/>

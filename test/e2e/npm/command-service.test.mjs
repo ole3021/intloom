@@ -13,21 +13,14 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { promisify } from "node:util";
 import { built, consumer, jsonFile } from "./fixtures/command/consumer.mjs";
-import {
-  verifyUpgrade,
-  verifyWorkflowUpgrade,
-} from "./fixtures/command/upgrade.mjs";
+import { verifyIsolation } from "./fixtures/command/upgrade.mjs";
 import { verifyStoreUpgrade } from "./fixtures/command/store.mjs";
 
 test("developer, discovery, settings and Kernel text from the installed CLI", async (t) => {
   const installation = consumer(t);
   await t.test(
-    "0.7.1 Workflow retains its build, committed Step and Store through the protocol upgrade",
-    (t) => verifyWorkflowUpgrade(t, installation),
-  );
-  await t.test(
-    "upgrade idle and active published 0.6.1 Kernels and preserve Runs and Store",
-    (t) => verifyUpgrade(t, installation),
+    "0.8 refuses an active or stopped 0.7 Kernel, preserving the original Workflow and Store",
+    (t) => verifyIsolation(t, installation),
   );
   await t.test(
     "a rebuilt Loom migrates shared data after an answered Workflow is resolved",
@@ -59,21 +52,18 @@ test("developer, discovery, settings and Kernel text from the installed CLI", as
     "developer guidance is executable with quoted paths and a failed rebuild never suggests old output",
     (t) => {
       const dir = "./Ada's project";
-      const init = text(["dev", "init", dir, "--name", "demo"], { env });
+      const init = text(["loom", "init", dir, "--name", "demo"], { env });
       assert.match(init, /依赖未安装/);
       assert.doesNotMatch(init, /SDK_ARCHIVE/);
       assert.ok(!init.includes(installation.sdkArchive));
-      const missing = raw(["check", dir]);
+      const missing = raw(["loom", "build", dir]);
       assert.equal(missing.status, 1);
       assert.match(missing.stderr, /main.ts:1:22 +TS2307/);
       execFileSync("npm", ["install", "--no-save", installation.sdkArchive], {
         cwd: join(runtime, dir),
         env,
       });
-      const checked = shell(init.split("安装后  ")[1].trim());
-      assert.match(checked, /检查通过/);
-      assert.equal(existsSync(join(runtime, dir, "dist")), false);
-      const output = shell(checked.split("下一步  ")[1].trim());
+      const output = shell(init.split("安装后  ")[1].trim());
       assert.match(output, /已构建/);
       assert.match(output, /intloom run/);
       const { outcome, dataDir } = installation.instance(t, "developer");
@@ -81,16 +71,19 @@ test("developer, discovery, settings and Kernel text from the installed CLI", as
       const receipt = JSON.parse(
         shell(`${run} --json --data-dir "${dataDir}"`),
       );
-      assert.equal(outcome(receipt.runId).value, "Hello, world!");
+      assert.match(
+        JSON.stringify(outcome(receipt.runId, 1)),
+        /not implemented/,
+      );
       const main = join(runtime, dir, "main.ts");
       writeFileSync(main, "export default 1 + ;\n");
-      const failed = raw(["build", dir]);
+      const failed = raw(["loom", "build", dir]);
       assert.equal(failed.status, 1);
       assert.equal(failed.stdout, "");
       assert.match(failed.stderr, /构建失败/);
       assert.match(failed.stderr, /dist.*上次/);
       assert.equal(
-        installation.json(["dev", "build", dir, "--json"], 1).previousBuild,
+        installation.json(["loom", "build", dir, "--json"], 1).previousBuild,
         true,
       );
       assert.match(failed.stderr, /main.ts:1:\d+/);
@@ -269,6 +262,7 @@ test("developer, discovery, settings and Kernel text from the installed CLI", as
       assert.doesNotMatch(preview, /工作目录|权限/);
       const full = call(selection).result;
       assert.deepEqual(call([...selection, "--inputs"]).result, {
+        entryId: "main",
         loom: full.loom,
         input: full.input,
       });

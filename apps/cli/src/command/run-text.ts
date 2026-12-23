@@ -15,6 +15,7 @@ import { common } from "../i18n/common.ts";
 import { effortText } from "./effort.ts";
 import { errorText } from "./errors.ts";
 import { messages as m } from "./messages.ts";
+import { progressText, stepText } from "../operations/progress.ts";
 import { type Common, cli } from "./options.ts";
 import { action, type Line, type Mark } from "./terminal.ts";
 
@@ -73,13 +74,14 @@ export function stateText(
     interrupted ? m.interrupted : label(state),
     `${loom.name}@${loom.version}`,
   ];
-  if (state.entryId) header.push(`${m.entryId} ${state.entryId}`);
-  const step = workflow?.current ?? (state.pause && workflow?.next);
+  if (state.entryId) header.push(`${m.operation} ${state.entryId}`);
+  const step = stepText(workflow, !!state.pause);
   if (!flags.questions && step) header.push(`${m.step} ${step}`);
   if (questions.length && !interrupted)
     header.push(m.pendingQuestions({ count: questions.length }));
   const lines: Line[] = [header.join("  ")];
   if (!flags.questions) {
+    lines.push(...progressText(state));
     lines.push(`${loom.source}  ${loom.directory}`);
     if (loom.buildId) lines.push(`${m.buildId}  ${loom.buildId}`);
   }
@@ -91,24 +93,28 @@ export function stateText(
     );
   if (state.resumeAbandonedAt)
     lines.push(`${m.resumeAbandoned}  ${state.resumeAbandonedAt}`);
+  if (!flags.questions && state.agentExecutionCount) {
+    const { inputTokens, outputTokens, totalTokens } = state.usage;
+    lines.push(
+      `${m.knownTokens}  ${[inputTokens, outputTokens, totalTokens].map((tokens) => tokens?.known ?? m.effort.unreported).join(" / ")}`,
+    );
+  }
   const tokens = state.usage.reasoningTokens;
   if (!flags.questions && tokens)
     lines.push(
-      `${m.effort.tokens}  ${tokens.known}  (${m.effort.coverage(tokens.reportedBy, state.agentExes)})`,
+      `${m.effort.tokens}  ${tokens.known}  (${m.effort.coverage(tokens.reportedBy, state.agentExecutionCount)})`,
     );
   if (flags.questions && !questions.length) lines.push(m.noQuestions);
   if (interrupted) lines.push(`${interruption.reason}  ${m.cannotAnswer}`);
-  else if (
-    state.phase === "paused" ||
-    (state.phase === "running" && workflow?.waitingFor && !questions.length)
-  ) {
+  else if (state.resumeReason === "pause" || state.resumeReason === "answer") {
     if (state.phase !== "paused") lines.push(m.resumeRequired);
     lines.push(action(m.next, cli(flags, "resume", runId)));
     return lines;
   } else if (resultReady)
     lines.push(action(m.viewResult, cli(flags, "result", runId)));
   else {
-    for (const { questionId, question, status, issues } of questions) {
+    for (const { questionId, question, status, issues, step } of questions) {
+      if (flags.questions && step) lines.push(`${m.step}  ${step}`);
       const mode = {
         text: m.text,
         confirm: m.confirm,
@@ -140,11 +146,8 @@ export function stateText(
     }
   }
   if (
-    state.entryKind === "workflow" &&
-    !state.resumeAbandonedAt &&
-    state.workflow?.next &&
-    (interrupted ||
-      (state.status.kind === "ended" && state.status.reason === "failed"))
+    state.resumeReason === "failure" ||
+    state.resumeReason === "interruption"
   ) {
     lines.push(action(m.next, cli(flags, "resume", runId)));
     if (resultReady)
@@ -172,7 +175,7 @@ export function outcomeText(
   const { runId, status, error, value, files, outputs } = outcome;
   const lines: Line[] = [`${reasons[status.reason]}  ${runId}`];
   if (!field && outcome.entryId)
-    lines.push(`${m.entryId}  ${outcome.entryId}  ${outcome.entryKind}`);
+    lines.push(`${m.operation}  ${outcome.entryId}  ${outcome.entryKind}`);
   if (!field && outcome.buildId) lines.push(`${m.buildId}  ${outcome.buildId}`);
   if (outcome.failedStep) lines.push(`${m.failedStep}  ${outcome.failedStep}`);
   if (error) lines.push(errorText(error));
@@ -298,8 +301,10 @@ function summary(entry: HistorySummary) {
       return `${entry.name}  ${historyStatus[entry.action === "stopped" ? entry.status : entry.action]}`;
     case "boundary":
       return entry.status === "failed" && `${entry.boundary}  ${m.failed}`;
-    case "exe":
-      return entry.action === "created" && `${m.component}  ${entry.exeId}`;
+    case "execution":
+      return (
+        entry.action === "created" && `${m.component}  ${entry.executionId}`
+      );
     case "tool-call":
       return `${m.tool}  ${entry.name}  ${historyStatus[entry.status]}`;
     case "finished":
@@ -330,11 +335,7 @@ export function historyMark(read: HistoryRead, failures: boolean): Mark {
     const { type, data } = read.entry;
     if (type === "finished" && data.execution.status === "cancelled")
       return "cancelled";
-    if (
-      (type === "question" || type === "authorization") &&
-      data.status === "cancelled"
-    )
-      return "cancelled";
+    if (type === "question" && data.status === "cancelled") return "cancelled";
     if (
       type === "step" &&
       data.action === "stopped" &&
@@ -352,12 +353,14 @@ export function historyText(
   read: HistoryRead,
   runId: string,
   flags: Common & { failures: boolean },
+  formatStepPath: typeof import("@intloom/loom-sdk/framework").formatStepPath,
 ) {
   if ("execution" in read) {
-    const { exeId, kind, input, completion } = read.execution;
+    const { executionId, kind, input, completion, stepPath } = read.execution;
     const lines = [
-      `${kind}  ${completion ? historyStatus[completion.result.status] : m.noCompletion}  ${exeId}`,
+      `${kind}  ${completion ? historyStatus[completion.result.status] : m.noCompletion}  ${executionId}`,
     ];
+    if (stepPath) lines.push(`${m.step}  ${formatStepPath(stepPath)}`);
     if (completion?.agent) lines.push(receiptText(completion.agent));
     if (input !== undefined) lines.push(`${m.input}  ${JSON.stringify(input)}`);
     if (completion?.value !== undefined)
@@ -366,7 +369,7 @@ export function historyText(
       lines.push(errorText(completion.result.error));
     return preview(
       lines.join("\n"),
-      cli(flags, "history", runId, "--exe", exeId, "--json"),
+      cli(flags, "history", runId, "--execution", executionId, "--json"),
     );
   }
   if ("entry" in read) {
@@ -379,7 +382,7 @@ export function historyText(
           ? `${receiptText(data.facts)}\n${JSON.stringify(data)}`
           : JSON.stringify(data);
     return preview(
-      `${historyId}  ${type}  ${entry.at}\n${detail}`,
+      `${historyId}  ${type}  ${entry.at}${entry.stepPath ? `  ${formatStepPath(entry.stepPath)}` : ""}\n${detail}`,
       cli(flags, "history", runId, "--entry", String(historyId), "--json"),
     );
   }
@@ -395,7 +398,9 @@ export function historyText(
     const line = summary(entry);
     if (!line) continue;
     remaining[group]--;
-    const text = `${entry.historyId}  ${line}`;
+    const path =
+      entry.type !== "step" && entry.stepPath && formatStepPath(entry.stepPath);
+    const text = [entry.historyId, path, line].filter(Boolean).join("  ");
     visible.unshift(
       "status" in entry && entry.status === "cancelled"
         ? { mark: "cancelled", text }

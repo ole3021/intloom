@@ -27,7 +27,7 @@ const loaded = {
     directory: "/tmp/notes",
   },
   workDir: { source: "run" },
-  missingModels: [],
+  missingPurposes: [],
   input: { kind: "custom" },
 };
 const object = (properties, required = []) => ({
@@ -91,7 +91,7 @@ test("only a single explicit empty object is eligible for direct launch", () => 
   assert.ok(!canStart(loaded));
   assert.ok(!canStart(withSchema(object({ prompt: { type: "string" } }))));
   assert.ok(
-    !canStart({ ...withSchema(object({})), missingModels: ["default"] }),
+    !canStart({ ...withSchema(object({})), missingPurposes: ["default"] }),
   );
   assert.ok(
     !canStart({ ...withSchema(object({})), workDir: { source: "required" } }),

@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import {
-  exeIdSchema,
-  completeExeSchema,
-  exeQuerySchema,
+  executionIdSchema,
+  executionResultSchema,
+  executionQuerySchema,
   type AgentToolCall,
-  type CompleteExe,
-  type ExeCompletion,
-  type ExeQuery,
-  type ExeRecord,
+  type ExecutionResult,
+  type ExecutionCompletion,
+  type ExecutionQuery,
+  type ExecutionRecord,
 } from "./contracts.ts";
 import { jsonText } from "../persistence/json.ts";
 import type { RunRecord } from "../runs/contracts.ts";
@@ -20,9 +20,9 @@ import {
 } from "../persistence/pagination.ts";
 
 export function withToolCall(
-  existing: ExeRecord,
+  existing: ExecutionRecord,
   call: AgentToolCall,
-): ExeRecord {
+): ExecutionRecord {
   const calls = [...(existing.toolCalls ?? [])];
   const position = calls.findIndex(
     (previous) => previous.callId === call.callId,
@@ -32,7 +32,10 @@ export function withToolCall(
   return { ...existing, toolCalls: calls };
 }
 
-export function withCompletion(existing: ExeRecord, completion: ExeCompletion) {
+export function withCompletion(
+  existing: ExecutionRecord,
+  completion: ExecutionCompletion,
+) {
   const toolCalls = existing.toolCalls?.map(
     (call): AgentToolCall =>
       call.status !== "running"
@@ -43,41 +46,44 @@ export function withCompletion(existing: ExeRecord, completion: ExeCompletion) {
 }
 
 export function records(database: DatabaseSync, dataDir: string) {
-  function get(exeId: string): ExeRecord | undefined {
+  function get(executionId: string): ExecutionRecord | undefined {
     const row = database
       .prepare(
         "SELECT record FROM executions WHERE mode='run' AND execution_id = ?",
       )
-      .get(exeId);
-    return row ? (JSON.parse(row.record as string) as ExeRecord) : undefined;
+      .get(executionId);
+    return row
+      ? (JSON.parse(row.record as string) as ExecutionRecord)
+      : undefined;
   }
 
   return {
-    get(exeId: string) {
-      return get(exeIdSchema.parse(exeId));
+    get(executionId: string) {
+      return get(executionIdSchema.parse(executionId));
     },
-    recordToolCall(existing: ExeRecord, call: AgentToolCall) {
+    recordToolCall(existing: ExecutionRecord, call: AgentToolCall) {
       if (existing.kind !== "agent" || existing.completion)
         throw new Error("Tool calls require an active Agent execution");
       const record = withToolCall(existing, call);
       database
         .prepare("UPDATE executions SET record = ? WHERE execution_id = ?")
-        .run(JSON.stringify(record), existing.exeId);
+        .run(JSON.stringify(record), existing.executionId);
     },
     prepareCreation(
       run: RunRecord,
-      invocation: Pick<ExeRecord, "kind" | "input" | "metadata">,
+      invocation: Pick<ExecutionRecord, "kind" | "input" | "metadata">,
     ) {
       return {
         ...invocation,
-        exeId: randomUUID(),
+        ...(run.workflow?.stepPath && { stepPath: run.workflow.stepPath }),
+        executionId: randomUUID(),
         mode: "run" as const,
         runId: run.runId,
         package: { name: run.loom.name, version: run.loom.version },
         createdAt: new Date().toISOString(),
       };
     },
-    insert(record: ExeRecord) {
+    insert(record: ExecutionRecord) {
       database
         .prepare(
           `INSERT INTO executions
@@ -85,17 +91,17 @@ export function records(database: DatabaseSync, dataDir: string) {
              VALUES (?, 'run', ?, ?, ?, 'recorded', ?)`,
         )
         .run(
-          record.exeId,
+          record.executionId,
           record.runId,
           record.package.name,
           record.package.version,
           JSON.stringify(record),
         );
     },
-    prepareCompletion(exeId: string, raw: CompleteExe) {
-      exeIdSchema.parse(exeId);
-      const input = completeExeSchema.parse(raw);
-      const completion: ExeCompletion = {
+    prepareCompletion(executionId: string, raw: ExecutionResult) {
+      executionIdSchema.parse(executionId);
+      const input = executionResultSchema.parse(raw);
+      const completion: ExecutionCompletion = {
         result: input.result,
         completedAt: new Date().toISOString(),
         ...(input.agent === undefined ? {} : { agent: input.agent }),
@@ -103,24 +109,24 @@ export function records(database: DatabaseSync, dataDir: string) {
           ? {}
           : { value: JSON.parse(jsonText(input.value)) }),
       };
-      const existing = get(exeId);
+      const existing = get(executionId);
       if (!existing) throw new Error("Execution does not exist");
       if (existing.completion)
         throw new Error("Execution is already completed");
       const record = withCompletion(existing, completion);
       return { existing, record };
     },
-    finish(record: ExeRecord & { completion: ExeCompletion }) {
-      const { exeId, completion } = record;
+    finish(record: ExecutionRecord & { completion: ExecutionCompletion }) {
+      const { executionId, completion } = record;
       database
         .prepare(
           "UPDATE executions SET status = ?, record = ? WHERE execution_id = ?",
         )
-        .run(completion.result.status, JSON.stringify(record), exeId);
+        .run(completion.result.status, JSON.stringify(record), executionId);
     },
-    list(raw: ExeQuery = {}): Page<ExeRecord> {
+    list(raw: ExecutionQuery = {}): Page<ExecutionRecord> {
       const { limit, cursor, loomId, status, runId, mode } =
-        exeQuerySchema.parse(raw);
+        executionQuerySchema.parse(raw);
       const scope = cursorScope([
         dataDir,
         "executions",
@@ -153,7 +159,7 @@ export function records(database: DatabaseSync, dataDir: string) {
       return {
         ...result,
         entries: result.entries.map(
-          (row) => JSON.parse(row.record as string) as ExeRecord,
+          (row) => JSON.parse(row.record as string) as ExecutionRecord,
         ),
       };
     },

@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import { isBuiltin } from "node:module";
 import { join } from "node:path";
 import {
-  loomManifestSchema,
+  loomDeclarationSchema,
   loomIdSchema,
-  type LoomManifest,
+  type LoomDeclaration,
   packageIdentitySchema,
 } from "@intloom/loom-sdk/framework";
 import npa from "npm-package-arg";
@@ -53,10 +53,10 @@ const packageSchema = packageIdentitySchema.strip().extend({
     .optional(),
 });
 
-export interface Project {
-  /** Absolute project directory with symlinks resolved at the compiler boundary. */
+export interface SourceMetadata {
+  /** Absolute source directory with symlinks resolved at the compiler boundary. */
   readonly root: string;
-  readonly manifest: LoomManifest;
+  readonly declaration: LoomDeclaration;
   readonly package: Omit<z.infer<typeof packageSchema>, "devDependencies">;
   readonly dependencies: ReadonlyMap<
     string,
@@ -79,10 +79,10 @@ export function schemaDiagnostics(
     ...(issue.code === "unrecognized_keys" && issue.keys.includes("inputSchema")
       ? {
           suggestion:
-            "Declare the public schema in the entry module using entry({ inputSchema, exec }).",
+            "Declare the public schema in the entry module using entry({ inputSchema, component }).",
         }
       : file === "loom.yaml" &&
-          ["entry", "entries", "agent", "fromEntryInput"].includes(
+          ["entry", "entries", "agent", "mapInput"].includes(
             String(issue.path[0]),
           )
         ? {
@@ -107,7 +107,7 @@ async function readDeclaration<T>(
       code: "PROJECT_ERROR",
       file,
       message: `Cannot read ${file} (${(error as NodeJS.ErrnoException).code}).`,
-      suggestion: `Check that ${file} is a readable file in the project directory.`,
+      suggestion: `Check that ${file} is a readable file in the source directory.`,
     });
     return;
   }
@@ -271,16 +271,16 @@ export async function checkPackageForInit(root: string, sdkVersion: string) {
   return { name: source.package.name, sdk: sdk.range };
 }
 
-export async function readProject(
+export async function readSource(
   root: string,
   diagnostics: CompilerIssue[],
-): Promise<Project | undefined> {
-  const manifest = await readDeclaration(
+): Promise<SourceMetadata | undefined> {
+  const declaration = await readDeclaration(
     root,
     "loom.yaml",
-    loomManifestSchema,
+    loomDeclarationSchema,
     diagnostics,
   );
   const source = await readPackage(root, diagnostics);
-  if (manifest && source) return { root, manifest, ...source };
+  if (declaration && source) return { root, declaration, ...source };
 }

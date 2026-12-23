@@ -7,7 +7,7 @@
         "loom": {
           "name": "@fixture/report",
           "version": "1.0.0",
-          "schemaVersion": "0.6",
+          "loomProtocol": "0.8",
           "source": "local-build",
           "directory": "/examples/fixture/dist"
         },
@@ -19,8 +19,8 @@
         "cleanupFailures": [],
         "files": [],
         "resultReady": false,
-        "exes": [],
-        "agentExes": 0,
+        "executions": [],
+        "agentExecutionCount": 0,
         "usage": {},
         "workflow": {
           "current": "draft",
@@ -37,7 +37,7 @@
         "loom": {
           "name": "@fixture/report",
           "version": "1.0.0",
-          "schemaVersion": "0.6",
+          "loomProtocol": "0.8",
           "source": "local-build",
           "directory": "/examples/fixture/dist"
         },
@@ -53,14 +53,14 @@
         "cleanupFailures": [],
         "files": [],
         "resultReady": false,
-        "exes": [
+        "executions": [
           {
-            "exeId": "00000000-0000-4000-8000-000000000002",
+            "executionId": "00000000-0000-4000-8000-000000000002",
             "kind": "agent",
             "createdAt": "2026-01-01T00:00:00.085Z"
           }
         ],
-        "agentExes": 1,
+        "agentExecutionCount": 1,
         "usage": {}
       },
       "revision": 4,
@@ -73,7 +73,7 @@
         "loom": {
           "name": "@fixture/report",
           "version": "1.0.0",
-          "schemaVersion": "0.6",
+          "loomProtocol": "0.8",
           "source": "local-build",
           "directory": "/examples/fixture/dist"
         },
@@ -85,9 +85,9 @@
         "cleanupFailures": [],
         "files": [],
         "resultReady": true,
-        "exes": [
+        "executions": [
           {
-            "exeId": "00000000-0000-4000-8000-000000000002",
+            "executionId": "00000000-0000-4000-8000-000000000002",
             "kind": "agent",
             "createdAt": "2026-01-01T00:00:00.085Z",
             "completedAt": "2026-01-01T00:00:00.089Z",
@@ -104,7 +104,7 @@
             }
           }
         ],
-        "agentExes": 1,
+        "agentExecutionCount": 1,
         "usage": {},
         "workflow": {
           "current": "draft",
@@ -134,7 +134,7 @@
         "loom": {
           "name": "@fixture/report",
           "version": "1.0.0",
-          "schemaVersion": "0.6",
+          "loomProtocol": "0.8",
           "source": "local-build",
           "directory": "/examples/fixture/dist"
         },
@@ -149,9 +149,9 @@
         "cleanupFailures": [],
         "files": [],
         "resultReady": false,
-        "exes": [
+        "executions": [
           {
-            "exeId": "00000000-0000-4000-8000-000000000002",
+            "executionId": "00000000-0000-4000-8000-000000000002",
             "kind": "agent",
             "createdAt": "2026-01-01T00:00:00.085Z",
             "completedAt": "2026-01-01T00:00:00.089Z",
@@ -168,7 +168,7 @@
             }
           }
         ],
-        "agentExes": 1,
+        "agentExecutionCount": 1,
         "usage": {}
       },
       "revision": 11,
@@ -181,7 +181,7 @@
         "loom": {
           "name": "@fixture/report",
           "version": "1.0.0",
-          "schemaVersion": "0.6",
+          "loomProtocol": "0.8",
           "source": "local-build",
           "directory": "/examples/fixture/dist"
         },
@@ -193,9 +193,9 @@
         "cleanupFailures": [],
         "files": [],
         "resultReady": false,
-        "exes": [
+        "executions": [
           {
-            "exeId": "00000000-0000-4000-8000-000000000002",
+            "executionId": "00000000-0000-4000-8000-000000000002",
             "kind": "agent",
             "createdAt": "2026-01-01T00:00:00.085Z",
             "completedAt": "2026-01-01T00:00:00.089Z",
@@ -212,12 +212,12 @@
             }
           },
           {
-            "exeId": "00000000-0000-4000-8000-000000000003",
+            "executionId": "00000000-0000-4000-8000-000000000003",
             "kind": "agent",
             "createdAt": "2026-01-01T00:00:00.154Z"
           }
         ],
-        "agentExes": 2,
+        "agentExecutionCount": 2,
         "usage": {},
         "workflow": {
           "current": "draft",
@@ -234,7 +234,7 @@
         "loom": {
           "name": "@fixture/report",
           "version": "1.0.0",
-          "schemaVersion": "0.6",
+          "loomProtocol": "0.8",
           "source": "local-build",
           "directory": "/examples/fixture/dist"
         },
@@ -250,9 +250,9 @@
         "cleanupFailures": [],
         "files": [],
         "resultReady": false,
-        "exes": [
+        "executions": [
           {
-            "exeId": "00000000-0000-4000-8000-000000000002",
+            "executionId": "00000000-0000-4000-8000-000000000002",
             "kind": "agent",
             "createdAt": "2026-01-01T00:00:00.085Z",
             "completedAt": "2026-01-01T00:00:00.089Z",
@@ -269,7 +269,7 @@
             }
           },
           {
-            "exeId": "00000000-0000-4000-8000-000000000003",
+            "executionId": "00000000-0000-4000-8000-000000000003",
             "kind": "agent",
             "createdAt": "2026-01-01T00:00:00.154Z",
             "usage": {
@@ -277,7 +277,7 @@
             }
           }
         ],
-        "agentExes": 2,
+        "agentExecutionCount": 2,
         "usage": {
           "inputTokens": {
             "known": 0,
@@ -298,12 +298,12 @@
       "change": {
         "set": {
           "updatedAt": "2026-01-01T00:00:00.085Z",
-          "agentExes": 1,
+          "agentExecutionCount": 1,
           "usage": {}
         },
         "removed": [],
-        "exe": {
-          "exeId": "00000000-0000-4000-8000-000000000002",
+        "execution": {
+          "executionId": "00000000-0000-4000-8000-000000000002",
           "kind": "agent",
           "createdAt": "2026-01-01T00:00:00.085Z"
         }
@@ -334,7 +334,7 @@
       "revision": 15,
       "change": {
         "set": {
-          "agentExes": 2,
+          "agentExecutionCount": 2,
           "usage": {
             "inputTokens": {
               "known": 0,
@@ -343,8 +343,8 @@
           }
         },
         "removed": [],
-        "exe": {
-          "exeId": "00000000-0000-4000-8000-000000000003",
+        "execution": {
+          "executionId": "00000000-0000-4000-8000-000000000003",
           "kind": "agent",
           "usage": {
             "inputTokens": 0

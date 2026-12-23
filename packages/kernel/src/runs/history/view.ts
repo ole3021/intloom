@@ -1,5 +1,8 @@
 import type { PageOptions } from "../../persistence/pagination.ts";
-import type { AgentFacts, ExeResult } from "../../executions/contracts.ts";
+import type {
+  AgentFacts,
+  ExecutionConclusion,
+} from "../../executions/contracts.ts";
 import type { LoomErrorType } from "../../errors.ts";
 import type {
   AgentReceiptEntry,
@@ -10,9 +13,6 @@ import type {
   ToolCallEntry,
   RunRecord,
   Question,
-  AuthorizationAnswer,
-  HistoricalAuthorization,
-  AuthorizationRequest,
 } from "../contracts.ts";
 import type { AskSubmission } from "@intloom/loom-sdk/framework";
 import { history } from "../../protocol/history.ts";
@@ -23,7 +23,9 @@ export interface HistoryPageOptions extends PageOptions {
 }
 
 interface HistoryIdentity {
-  readonly exeId?: string;
+  readonly stepPath?: import("@intloom/loom-sdk/framework").StepPath;
+  readonly loop?: import("../contracts.ts").LoopPosition;
+  readonly executionId?: string;
   readonly historyId: number;
   readonly runId: string;
   readonly at: string;
@@ -51,25 +53,14 @@ type PublicCreation = Pick<
   | "displayName"
   | "workDirSource"
 >;
-type PublicAuthorization = Pick<
-  HistoricalAuthorization,
-  "id" | "exeId" | "status" | "createdAt" | "updatedAt" | "kind"
-> & {
-  readonly request:
-    | { readonly kind: "command" }
-    | Pick<
-        Extract<AuthorizationRequest, { kind: "path" }>,
-        "kind" | "operation"
-      >;
-};
 export type RunHistoryEntry =
-  | Exclude<HistoryEntry, { type: "created" | "authorization" }>
-  | (HistoryIdentity & { readonly cancellationReason?: string } & (
-        | { readonly type: "created"; readonly data: PublicCreation }
-        | { readonly type: "authorization"; readonly data: PublicAuthorization }
-      ));
+  | Exclude<HistoryEntry, { type: "created" }>
+  | (HistoryIdentity & {
+      readonly type: "created";
+      readonly data: PublicCreation;
+    });
 
-/** The local service exposes recorded business data without the host's launch or authorization material. */
+/** The local service exposes business data without the host's launch material. */
 export function runHistoryEntry(entry: HistoryEntry): RunHistoryEntry {
   switch (entry.type) {
     case "created": {
@@ -105,30 +96,10 @@ export function runHistoryEntry(entry: HistoryEntry): RunHistoryEntry {
         },
       };
     }
-    case "authorization": {
-      const { id, exeId, status, createdAt, updatedAt, kind, request } =
-        entry.data;
-      return {
-        ...entry,
-        data: {
-          id,
-          exeId,
-          status,
-          createdAt,
-          updatedAt,
-          kind,
-          request:
-            request.kind === "path"
-              ? { kind: request.kind, operation: request.operation }
-              : { kind: request.kind },
-        },
-      };
-    }
     case "resume-abandoned":
     case "phase":
-    case "exe":
+    case "execution":
     case "question":
-    case "authorization-answer":
     case "model-warning":
     case "storage":
     case "step":
@@ -149,7 +120,7 @@ type HistoryFact =
   | { type: "resume-abandoned"; step: string }
   | {
       type: "tool-call";
-      exeId: string;
+      executionId: string;
       callId: string;
       name: string;
       status: ToolCallEntry["data"]["call"]["status"];
@@ -163,29 +134,17 @@ type HistoryFact =
       phase: RunRecord["phase"];
       pause?: RunRecord["pause"];
     }
-  | { type: "exe"; exeId: string; action: "created" | "completed" }
+  | { type: "execution"; executionId: string; action: "created" | "completed" }
   | {
       type: "question";
       questionId: string;
-      exeId?: string;
+      executionId?: string;
       status: Question["status"];
     }
   | {
       type: "storage";
       change: RunRecord["files"][number]["change"];
       path: string;
-    }
-  | {
-      type: "authorization";
-      id: string;
-      exeId: string;
-      status: Question["status"];
-    }
-  | {
-      type: "authorization-answer";
-      id: string;
-      submission: AuthorizationAnswer;
-      status: "accepted";
     }
   | ({ type: "model-warning" } & Extract<
       RunEventInput,
@@ -197,7 +156,7 @@ type HistoryFact =
       type: "step";
       name: string;
       action: "stopped";
-      status: ExeResult["status"];
+      status: ExecutionConclusion["status"];
       errorType?: LoomErrorType;
     }
   | { type: "shared-work-dir"; path: string }
@@ -214,20 +173,21 @@ type HistoryFact =
     }
   | {
       type: "finished";
-      status: ExeResult["status"];
+      status: ExecutionConclusion["status"];
       errorType?: LoomErrorType;
     }
   | {
       type: "boundary";
       boundary: BoundaryFact["boundary"];
-      exeId?: string;
+      executionId?: string;
       status: BoundaryFact["outcome"]["status"];
       errorType?: LoomErrorType;
     }
   | {
       type: "agent-receipt";
-      exeId: string;
+      executionId: string;
       model: string;
+      metrics?: AgentFacts["metrics"];
       usage?: AgentFacts["usage"];
       effort?: AgentFacts["effort"];
       modelRef?: AgentFacts["modelRef"];
@@ -236,7 +196,7 @@ type HistoryFact =
 
 export type HistorySummary = HistoryIdentity & Readonly<HistoryFact>;
 
-function outcome<T extends ExeResult | BoundaryFact["outcome"]>(
+function outcome<T extends ExecutionConclusion | BoundaryFact["outcome"]>(
   result: T,
 ): { status: T["status"]; errorType?: LoomErrorType } {
   return "error" in result
@@ -252,7 +212,7 @@ function fact(detail: HistoryEntry): HistoryFact {
     case "tool-call":
       return {
         type,
-        exeId: data.exeId,
+        executionId: data.executionId,
         callId: data.call.callId,
         name: data.call.name,
         status: data.call.status,
@@ -266,28 +226,19 @@ function fact(detail: HistoryEntry): HistoryFact {
       };
     case "phase":
       return { type, ...data } as const;
-    case "exe":
+    case "execution":
       return {
         type,
-        exeId: data.exeId,
+        executionId: data.executionId,
         action: data.action,
       } as const;
-    case "authorization":
-      return { type, id: data.id, exeId: data.exeId, status: data.status };
-    case "authorization-answer":
-      return {
-        type,
-        id: data.id,
-        submission: data.answer,
-        status: data.result.status,
-      };
     case "model-warning":
       return { type, ...data };
     case "question":
       return {
         type,
         questionId: data.questionId,
-        ...(data.exeId && { exeId: data.exeId }),
+        ...(data.executionId && { executionId: data.executionId }),
         status: data.status,
       } as const;
     case "storage":
@@ -322,24 +273,26 @@ function fact(detail: HistoryEntry): HistoryFact {
       return {
         type,
         boundary: data.boundary,
-        ...(data.exeId && { exeId: data.exeId }),
+        ...(data.executionId && { executionId: data.executionId }),
         ...outcome(data.outcome),
       } as const;
     case "agent-receipt":
       return {
         type,
-        exeId: data.exeId,
+        executionId: data.executionId,
         ...data.facts,
       } as const;
   }
 }
 
 export function historySummary(detail: HistoryEntry): HistorySummary {
-  const { historyId, runId, at, attempt, continuation, exeId } = detail;
+  const { historyId, runId, at, attempt, continuation, executionId } = detail;
   try {
     const entry = {
       historyId,
-      ...(exeId && { exeId }),
+      ...(detail.loop && { loop: detail.loop }),
+      ...(detail.stepPath && { stepPath: detail.stepPath }),
+      ...(executionId && { executionId }),
       runId,
       at,
       ...(attempt !== undefined && { attempt }),
@@ -348,7 +301,7 @@ export function historySummary(detail: HistoryEntry): HistorySummary {
     };
     if (history.safeParse(entry).success) return entry;
   } catch {
-    // A legacy fact may be missing a field used by the current projection.
+    // An unreadable fact must not hide the rest of the page.
   }
   return { historyId, runId, at, type: "unavailable" };
 }

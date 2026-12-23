@@ -253,16 +253,16 @@ export function formatUsage(
   const chinese = language === "zh-Hans" || language === "zh-Hant";
   const introduction =
     language === "zh-Hant"
-      ? `IntLoom 使用說明
+      ? `Intloom 使用說明
 Loom 把一項任務變成可選擇的功能。
 選擇 Loom，提供它需要的內容，再查看文字回覆或檔案結果。
 Hello Loom 無需設定 AI 模型，也不會建立或修改你的檔案。`
       : language === "zh-Hans"
-        ? `IntLoom 使用说明
+        ? `Intloom 使用说明
 Loom 把一项任务变成可选择的功能。
 选择 Loom，提供它需要的内容，再查看文字回复或文件结果。
 Hello Loom 无需配置 AI 模型，也不会创建或修改你的文件。`
-        : `Using IntLoom
+        : `Using Intloom
 A Loom helps you complete a task with the input you provide.
 Choose a Loom, supply what it needs, then read its response or file results.
 Hello Loom needs no AI model setup and does not create or change your files.`;

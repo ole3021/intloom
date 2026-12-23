@@ -49,7 +49,7 @@ test("concurrent Runs have distinct processes and cancellation does not stop a s
   );
 });
 
-test("loading errors retain the preparing Run without recording an EXE", {
+test("loading errors retain the preparing Run without recording an Execution", {
   timeout: 20_000,
 }, async (t) => {
   const { kernel, directory } = await runtimeFixture(t);
@@ -59,7 +59,7 @@ test("loading errors retain the preparing Run without recording an EXE", {
   );
   await seal(directory);
   const { runId } = await kernel.startRun({
-    loom: (await kernel.loadLoom({ directory })).loom,
+    loom: (await kernel.resolveLoom({ directory })).loom,
     input: {},
   });
   const result = await kernel.waitRun(runId);
@@ -68,12 +68,12 @@ test("loading errors retain the preparing Run without recording an EXE", {
   assert.equal(result.execution.error.type, "load");
   assert.equal(result.execution.error.cause.message, "module binding failure");
   const run = await kernel.getRun(runId);
-  assert.equal(run.entryExeId, undefined);
-  assert.deepEqual((await kernel.listExes({ runId })).entries, []);
+  assert.equal(run.entryExecutionId, undefined);
+  assert.deepEqual((await kernel.listExecutions({ runId })).entries, []);
   await assert.rejects(stat(run.tempDir), { code: "ENOENT" });
 });
 
-test("ordinary helpers share one Code EXE with context, Store and replayable events", {
+test("ordinary helpers share one Code Execution with context, Store and replayable events", {
   timeout: 20_000,
 }, async (t) => {
   const { kernel, start, dataDir } = await runtimeFixture(t, {
@@ -81,8 +81,8 @@ test("ordinary helpers share one Code EXE with context, Store and replayable eve
     source: `export default { kind: "code", async fn(_, context) {
       const add = 4;
       async function helper(value) {
-        await context.store.set("helper", value + add);
-        return context.store.get("helper");
+        await context.storage.set("helper", value + add,{scope:"loom"});
+        return context.storage.get("helper",{scope:"loom"});
       }
       const answer = await helper(3);
       await context.fs.write({ path: "summary.md", content: String(answer) });
@@ -100,7 +100,7 @@ test("ordinary helpers share one Code EXE with context, Store and replayable eve
   assert.equal(await readFile(join(run.workDir, "summary.md"), "utf8"), "7");
   await assert.rejects(stat(run.tempDir), { code: "ENOENT" });
   assert.equal("getStore" in kernel, false);
-  const executions = (await kernel.listExes({ runId })).entries;
+  const executions = (await kernel.listExecutions({ runId })).entries;
   assert.equal(executions.length, 1);
   assert.equal(executions[0].completion.value, 7);
   const history = await kernel.listHistory(runId);
@@ -122,7 +122,7 @@ test("selected inputs resolve once and Storage records an exported file in an ex
     permissions: ["storage.create"],
     source: `export default { kind: "code", async fn(input, context) {
       if (process.cwd() !== context.workDir) throw new Error("cwd");
-      await context.storage.save({ filename: "summary.md", content: await context.fs.read({ path: input.files[0] }) });
+      await context.fs.write({deliver:true,path: "summary.md", content: await context.fs.read({ path: input.files[0] }) });
       throw new Error("business failed after writing");
     } };`,
   });
@@ -135,7 +135,7 @@ test("selected inputs resolve once and Storage records an exported file in an ex
   const run = await kernel.getRun(runId);
   assert.equal(run.workDir, workspace);
   assert.deepEqual(run.input, { files: [link], folders: [] });
-  assert.deepEqual((await kernel.getExe(run.entryExeId)).input, {
+  assert.deepEqual((await kernel.getExecution(run.entryExecutionId)).input, {
     files: [source],
     folders: [],
   });
@@ -159,7 +159,7 @@ test("questions preserve executable refinements, retry, defer and skip through I
         question: "Evidence?", mode: "text", allowDefer: true,
         schema: z.string().refine(value => value === secret, "Use the precise answer"),
       });
-      await context.store.set("answer", response);
+      await context.storage.set("answer", response,{scope:"loom"});
       await context.user.ask({ question: "Optional?", mode: "confirm", allowSkip: true });
       const answer = await context.user.ask({ question: "Continue?", mode: "confirm" });
       if (answer.value !== false) throw new Error("expected false without rejecting");
@@ -238,7 +238,7 @@ test("output checks are independent of conclusion and include partial files and 
   assert.deepEqual(result.outputs.current, {});
 });
 
-test("request failures precede Runs, invalid business input has no EXE, and raw Date cannot reach output parsing", {
+test("request failures precede Runs, invalid business input has no Execution, and raw Date cannot reach output parsing", {
   timeout: 20_000,
 }, async (t) => {
   const { kernel, loom, start } = await runtimeFixture(t, {
@@ -258,14 +258,14 @@ test("request failures precede Runs, invalid business input has no EXE, and raw 
   assert.equal(failure.error.type, "validation");
   assert.deepEqual(failure.error.details.issues[0].path, ["prompt"]);
   assert.equal(
-    (await kernel.listExes({ runId: rejected.runId })).entries.length,
+    (await kernel.listExecutions({ runId: rejected.runId })).entries.length,
     0,
   );
   const invoked = await start({ prompt: "ok" });
   const result = await kernel.waitRun(invoked.runId);
   assert.equal(result.execution.error.details.stage, "raw-output");
   assert.equal(
-    (await kernel.listExes({ runId: invoked.runId })).entries.length,
+    (await kernel.listExecutions({ runId: invoked.runId })).entries.length,
     1,
   );
 });

@@ -104,6 +104,7 @@ export function consumer(t) {
       const receipt = call(["run", target, ...opts]);
       assert.deepEqual(Object.keys(receipt).sort(), [
         "command",
+        "entryId",
         "requestId",
         "runId",
       ]);
@@ -185,14 +186,19 @@ export function built(
     ...pkg,
     type: "module",
     loom: "./loom.json",
-    ...(source.includes("zod") && {
-      dependencies: {
-        zod: readJson(join(parent, "node_modules/zod/package.json")).version,
-      },
-    }),
+    dependencies: Object.fromEntries(
+      ["@intloom/loom-sdk", "zod"]
+        .filter(
+          (id) => source.includes(`"${id}"`) || source.includes(`'${id}'`),
+        )
+        .map((id) => [
+          id,
+          readJson(join(parent, "node_modules", id, "package.json")).version,
+        ]),
+    ),
   });
   jsonFile(join(dir, "loom.json"), {
-    schemaVersion: "0.6",
+    loomProtocol: "0.8",
     name,
     package: pkg,
     entry: { module: "main.js", export: "default", kind },

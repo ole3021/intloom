@@ -7,7 +7,7 @@ if (root) {
   createRoot(root).render(
     <StrictMode>
       <main>
-        <h1>IntLoom Studio</h1>
+        <h1>Intloom Studio</h1>
         <p>Development scaffold</p>
         <p>The desktop shell is ready for application development.</p>
       </main>

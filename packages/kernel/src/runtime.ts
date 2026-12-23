@@ -30,15 +30,15 @@ import { npmAcquisition } from "./installations/acquire.ts";
 import {
   listLoomsSchema,
   listInstallationsSchema,
-  localLoomBindingSchema,
-  npmLoomBindingSchema,
+  localBuildBindingSchema,
+  namedLoomBindingSchema,
   type AcquireLoomInput,
   type UpgradeLoomInput,
   type LocalLoomSelection,
   type ListLoomsOptions,
-  type LoadedLocalLoom,
-  type LoadedLoom,
-  type LoadLoomInput,
+  type ResolvedLocalLoom,
+  type ResolvedLoom,
+  type ResolveLoomInput,
   type LoomListEntry,
 } from "./installations/contracts.ts";
 import { LoomError } from "./errors.ts";
@@ -59,7 +59,7 @@ import { answerWorkflowQuestion } from "./runs/questions.ts";
 import { finishPause } from "./runs/finalize.ts";
 import type { SubmissionResult } from "./tools/interactions.ts";
 
-export interface ServerOptions extends DataOptions {
+export interface KernelOptions extends DataOptions {
   readonly globalModulesDir?: string;
   readonly nodePath?: string;
   readonly env?: Readonly<Record<string, string>>;
@@ -73,11 +73,11 @@ export interface KernelServer
   project(input: ProjectRequest): Promise<ProjectResult>;
   listLooms(options?: ListLoomsOptions): Promise<readonly LoomListEntry[]>;
   refreshLooms(): Promise<readonly LoomListEntry[]>;
-  loadLoom(input: LoadLoomInput): Promise<LoadedLoom>;
-  loadLoom(input: LocalLoomSelection): Promise<LoadedLocalLoom>;
-  loadLoom(
-    input: LoadLoomInput | LocalLoomSelection,
-  ): Promise<LoadedLoom | LoadedLocalLoom>;
+  resolveLoom(input: ResolveLoomInput): Promise<ResolvedLoom>;
+  resolveLoom(input: LocalLoomSelection): Promise<ResolvedLocalLoom>;
+  resolveLoom(
+    input: ResolveLoomInput | LocalLoomSelection,
+  ): Promise<ResolvedLoom | ResolvedLocalLoom>;
   startRun(
     input: StartRunInput,
   ): Promise<{ readonly runId: string; readonly requestId: string }>;
@@ -106,13 +106,13 @@ export interface KernelServer
 }
 
 export async function startServer(
-  options: ServerOptions = {},
+  options: KernelOptions = {},
 ): Promise<KernelServer> {
   return openRuntime(options);
 }
 
 export async function openRuntime(
-  options: ServerOptions,
+  options: KernelOptions,
   adapter?: AgentAdapter,
   port?: number,
   release?: KernelRelease,
@@ -223,7 +223,7 @@ export async function openRuntime(
     void lifecycle.done.then(
       () => {
         active.delete(runId);
-        if (env && runs.require(runId).workflow?.waitingFor)
+        if (env && runs.progress(runId).workflow?.waitingFor)
           waitingEnv.set(runId, env);
         else waitingEnv.delete(runId);
       },
@@ -242,7 +242,7 @@ export async function openRuntime(
 
   async function requestPause(runId: string, pause: PauseReason) {
     ensureOpen();
-    const run = runs.require(runId);
+    const run = runs.progress(runId);
     if (run.phase === "paused") {
       if (pause.type === "user" && run.pause?.type === "upgrade")
         runs.update(runId, { type: "phase", data: { phase: "paused", pause } });
@@ -266,7 +266,7 @@ export async function openRuntime(
       throw new LoomError("validation", "This Run cannot be paused");
     lifecycle.pause(pause);
     await lifecycle.done;
-    if (runs.require(runId).phase !== "paused")
+    if (runs.progress(runId).phase !== "paused")
       throw new LoomError("validation", "This Run was not paused");
   }
 
@@ -312,7 +312,7 @@ export async function openRuntime(
     generations,
     builds,
     nodePath: config.nodePath,
-    load: (input): Promise<LoadedLoom> => admission.loadLoom(input),
+    load: (input): Promise<ResolvedLoom> => admission.resolveLoom(input),
     signal: shutdown.signal,
   });
   const scheduling = {
@@ -381,10 +381,10 @@ export async function openRuntime(
       ensureOpen();
       return trackStarting(npmLooms.refresh());
     },
-    loadLoom: ((input: LoadLoomInput | LocalLoomSelection) => {
+    resolveLoom: ((input: ResolveLoomInput | LocalLoomSelection) => {
       ensureOpen();
-      return trackStarting(admission.loadLoom(input));
-    }) as KernelServer["loadLoom"],
+      return trackStarting(admission.resolveLoom(input));
+    }) as KernelServer["resolveLoom"],
     startRun(input) {
       ensureOpen();
       return trackAdmission(admission.start(input));
@@ -421,7 +421,7 @@ export async function openRuntime(
           nodePath: config.nodePath,
           kernelVersion,
           signal: AbortSignal.any([controller.signal, shutdown.signal]),
-          env: executionEnv(runs.require(runId), env),
+          env: executionEnv(runs.progress(runId), env),
         }).finally(() => validations.delete(runId));
         validations.set(runId, { controller, done });
         const result = await trackAdmission(done);
@@ -447,11 +447,11 @@ export async function openRuntime(
     },
     async waitRun(runId) {
       ensureOpen();
-      const run = runs.require(runId);
+      const run = runs.require(runId, "result");
       if (run.result) return run.result;
       const pending = finalizing.get(runId);
       if (pending) return pending;
-      if (run.interruption) throw new RunInterruptedError(run);
+      if (run.interruption) throw new RunInterruptedError(runs.require(runId));
       const lifecycle = active.get(runId);
       if (!lifecycle && (run.workflow?.waitingFor || run.phase === "paused"))
         throw new LoomError("validation", "Workflow is suspended");
@@ -468,7 +468,7 @@ export async function openRuntime(
         shutdown.abort();
         builds.close();
         for (const [id, lifecycle] of active) {
-          const run = runs.require(id);
+          const run = runs.progress(id);
           if (run.phase !== "pausing" && !run.workflow?.waitingFor)
             lifecycle.cancel("Kernel runtime closed");
         }
@@ -540,7 +540,7 @@ export async function openRuntime(
       ensureOpen();
       const { loom: selected } = z
         .strictObject({
-          loom: z.union([localLoomBindingSchema, npmLoomBindingSchema]),
+          loom: z.union([localBuildBindingSchema, namedLoomBindingSchema]),
         })
         .parse(input);
       if (selected.source === "managed")

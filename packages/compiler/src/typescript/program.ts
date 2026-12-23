@@ -5,12 +5,12 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { CompilerIssue } from "../contracts.ts";
 import {
-  isPrivateProjectPath,
+  isPrivateSourcePath,
   isWithin,
   packagePath,
   realpathIfPresent,
-} from "../project/resolve.ts";
-import type { SourcePackage } from "../project/source.ts";
+} from "../source/resolve.ts";
+import type { SourcePackage } from "../source/package.ts";
 import { entryAssertions } from "./assertions.ts";
 import { typeScriptIssues } from "./diagnostics.ts";
 
@@ -83,17 +83,17 @@ export const compilerOptions = {
 };
 
 export async function compile(
-  project: SourcePackage,
+  sourcePackage: SourcePackage,
   scratch: string,
   stage: string,
   diagnostics: CompilerIssue[],
 ) {
-  const { root } = project;
+  const { root } = sourcePackage;
   const assertion = join(scratch, "entry-check.ts");
   // CheckedEntry uses unique symbols. Resolve it from the same SDK as the author's entry.
   const framework = "@intloom/loom-sdk/framework";
   let sdk = packagePath(fileURLToPath(import.meta.resolve(framework)));
-  if (project.package.dependencies?.["@intloom/loom-sdk"]) {
+  if (sourcePackage.package.dependencies?.["@intloom/loom-sdk"]) {
     try {
       if (findPackageJSON("@intloom/loom-sdk", pathToFileURL(assertion)))
         sdk = framework;
@@ -103,7 +103,11 @@ export async function compile(
         throw error;
     }
   }
-  const { source, assertionFields } = entryAssertions(sdk, scratch, project);
+  const { source, assertionFields } = entryAssertions(
+    sdk,
+    scratch,
+    sourcePackage,
+  );
   await writeFile(assertion, source);
   const config = join(scratch, "tsconfig.json");
   await writeFile(
@@ -111,7 +115,7 @@ export async function compile(
     JSON.stringify({
       compilerOptions: {
         ...compilerOptions,
-        types: project.declaresNodeTypes ? ["node"] : [],
+        types: sourcePackage.declaresNodeTypes ? ["node"] : [],
         rootDir: root,
         outDir: stage,
         skipLibCheck: true,
@@ -124,7 +128,7 @@ export async function compile(
       files: [assertion],
     }),
   );
-  // The assertions import all manifest roots, including a separate adapter.
+  // The assertions import all modules in the Loom declaration, including a separate adapter.
   const result = await runTypeScript(config, root, "--listFiles");
   if (result.code !== 0) {
     for (const issue of typeScriptIssues(result, root)) {
@@ -159,18 +163,20 @@ export async function compile(
           "Move the data to a separate file such as settings.json and import that file.",
       });
     } else if (isWithin(output, input) || isWithin(realOutput, actual)) {
-      let field = project.agent?.source === input ? ["agent"] : undefined;
-      for (const [id, source] of Object.entries(project.entries)) {
-        const key = (["entry", "fromEntryInput"] as const).find(
+      let field = sourcePackage.agent?.source === input ? ["agent"] : undefined;
+      for (const [id, source] of Object.entries(sourcePackage.entries)) {
+        const key = (["entry", "mapInput"] as const).find(
           (key) => source[key]?.source === input,
         );
         if (key)
-          field = project.manifest.entries ? ["entries", id, key] : [key];
+          field = sourcePackage.declaration.entries
+            ? ["entries", id, key]
+            : [key];
       }
       diagnostics.push({
         code: "OUTPUT_AS_INPUT",
         ...(field ? { file: "loom.yaml", path: field } : { file: input }),
-        message: `Compiler input '${local}' is inside the project's dist directory. Each successful build replaces this directory.`,
+        message: `Compiler input '${local}' is inside the source directory's dist folder. Each successful build replaces this directory.`,
         suggestion: "Move the input outside dist and update the reference.",
       });
     } else if (!isWithin(root, actual)) {
@@ -181,12 +187,12 @@ export async function compile(
         suggestion:
           "Move the file inside the Loom or import a declared package dependency.",
       });
-    } else if (actual !== input || isPrivateProjectPath(local)) {
+    } else if (actual !== input || isPrivateSourcePath(local)) {
       diagnostics.push({
         code: "INVALID_RESOURCE",
         file: input,
         message:
-          "Local inputs cannot use symbolic links or private project paths.",
+          "Local inputs cannot use symbolic links or private source paths.",
         suggestion:
           "Import a regular file using its exact path inside the Loom.",
       });

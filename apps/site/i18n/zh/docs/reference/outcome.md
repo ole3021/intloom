@@ -28,9 +28,9 @@ export default code({
 
 ## 从组件交付 {#delivery}
 
-- Code 可以直接返回 `outcome(...)`。Code 或 Agent 入口也可以使用 [toEntryOutput](/zh/docs/reference/entry#order)。
+- Code 可以直接返回 `outcome(...)`。Code 或 Agent 入口也可以使用 [mapOutput](/zh/docs/reference/entry#order)。
 - 结构化 Agent 可以用 `resultSchema.transform(...)` 转换校验后的回复。模型无需在回复中填写显示格式标记。
-- Workflow 可以将 `outcome(...)` 放在最后一步的 `data` 或 `error` 中。Kernel 只取出一层业务值，内部的 `data` 字段保持原样。
+- Workflow 可以直接返回 `outcome(...)`。用 `outputSchema: outcomeSchema()` 声明摘要和可选明细。`outcomeSchema(dataSchema)` 还会用指定的 Schema 校验 `data` 字段。调用方收到整个对象。
 
 ## RunOutcome {#run}
 

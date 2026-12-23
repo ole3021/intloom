@@ -20,7 +20,7 @@ export function checkTarget(
   if (source !== undefined && subscription !== (source === "account"))
     throw new LoomError(
       "authorization",
-      "The Provider authentication method does not match the model catalog source",
+      "The connection's authentication method does not match the model catalog source",
     );
   if (subscription) checkSubscriptionTarget(connection);
 }

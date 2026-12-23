@@ -15,7 +15,7 @@ for (const [entryKind, source] of [
   ["agent", 'export default {kind:"agent", instructions:"Echo"};'],
   [
     "workflow",
-    'export default {kind:"workflow", steps:[{name:"echo", exec:{kind:"code", fn({prompt}) {return prompt}}}]};',
+    'export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(), steps:[{name:"echo", component:{kind:"code", fn({prompt}) {return prompt}}}]};',
   ],
 ]) {
   test(`${entryKind} admissions preserve distinct Runs and never reuse a preview`, {
@@ -33,7 +33,7 @@ for (const [entryKind, source] of [
       return receive.call(this, message);
     });
     await Promise.all(
-      Array.from({ length: 16 }, () => kernel.loadLoom({ directory })),
+      Array.from({ length: 16 }, () => kernel.resolveLoom({ directory })),
     );
     assert.equal(workers, 0);
     const submissions = Promise.all(
@@ -47,7 +47,7 @@ for (const [entryKind, source] of [
       const prompt = `request-${i}`;
       assert.deepEqual(
         result.value,
-        entryKind === "code" ? prompt : { data: prompt },
+        entryKind === "agent" ? { data: prompt } : prompt,
       );
     }
     assert.equal(workers, 16);
@@ -63,7 +63,7 @@ test("dependency contents and the sealed manifest determine the selected build",
     'export const label="new";',
   );
   await assert.rejects(start(), /changed/);
-  const next = (await kernel.loadLoom({ directory })).loom;
+  const next = (await kernel.resolveLoom({ directory })).loom;
   assert.equal(next.buildId, loom.buildId);
   assert.notEqual(next.installationId, loom.installationId);
   const second = await kernel.startRun({ loom: next, input: {} });
@@ -73,7 +73,7 @@ test("dependency contents and the sealed manifest determine the selected build",
   const manifest = JSON.parse(await fs.readFile(file));
   manifest.name = "unsealed change";
   await writeFile(file, JSON.stringify(manifest));
-  await assert.rejects(kernel.loadLoom({ directory }), { type: "load" });
+  await assert.rejects(kernel.resolveLoom({ directory }), { type: "load" });
   await fs.rm(join(directory, "main.js"));
   await assert.rejects(kernel.startRun({ loom: next, input: {} }), {
     type: "load",
@@ -87,17 +87,17 @@ test("a missing or unversioned inventory is never a request for dynamic inspecti
   const manifest = JSON.parse(await fs.readFile(file));
   delete manifest.artifact;
   await writeFile(file, JSON.stringify(manifest));
-  await assert.rejects(kernel.loadLoom({ directory }), { type: "load" });
+  await assert.rejects(kernel.resolveLoom({ directory }), { type: "load" });
   await seal(directory);
-  assert.equal((await kernel.loadLoom({ directory })).entryKind, "code");
+  assert.equal((await kernel.resolveLoom({ directory })).entryKind, "code");
 });
 
 test("resume runs the pinned Workflow after the original is removed and refuses a damaged copy", async (t) => {
   const { kernel, directory, start, dataDir, loom } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[
-    {name:"prepare",exec:{kind:"code",fn: input=>input.prompt}},
-    {name:"save",exec:{kind:"code",fn(input){if(!process.env.RETRY)throw Error("retry");return input.data;}}}
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[
+    {name:"prepare",component:{kind:"code",fn: input=>input.prompt}},
+    {name:"save",component:{kind:"code",fn(input){if(!process.env.RETRY)throw Error("retry");return input;}}}
     ]};`,
   });
   const [first, second] = await Promise.all([
@@ -110,7 +110,7 @@ test("resume runs the pinned Workflow after the original is removed and refuses 
   const resume = kernel.resumeRun(first.runId, { env: { RETRY: "1" } });
   await assert.rejects(kernel.resumeRun(first.runId), { type: "validation" });
   await resume;
-  assert.deepEqual((await kernel.waitRun(first.runId)).value, { data: "one" });
+  assert.equal((await kernel.waitRun(first.runId)).value, "one");
   const pinned = join(
     dataDir,
     "builds",
@@ -126,13 +126,13 @@ test("resume runs the pinned Workflow after the original is removed and refuses 
 test("definition drift is rejected in the execution process before a business function runs", async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "workflow",
-    source: `export default {kind:"workflow",steps:[{name:process.env.DRIFT?"new":"old",exec:{kind:"code",fn(){throw Error("business call");}}}]};`,
+    source: `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[{name:process.env.DRIFT?"new":"old",component:{kind:"code",fn(){throw Error("business call");}}}]};`,
   });
   const { runId } = await start({}, { env: { DRIFT: "1" } });
   const result = await kernel.waitRun(runId);
   assert.equal(result.execution.error.type, "load");
   assert.match(result.execution.error.message, /does not match/);
-  assert.equal((await kernel.listExes({ runId })).entries.length, 0);
+  assert.equal((await kernel.listExecutions({ runId })).entries.length, 0);
 });
 
 test("ordinary stop refuses a pending admission without blocking control or force stop", {
@@ -142,7 +142,7 @@ test("ordinary stop refuses a pending admission without blocking control or forc
   const directory = await prepared(root);
   const kernel = await openKernel({ dataDir });
   t.after(() => kernel.close());
-  const { loom } = await kernel.call("loadLoom", { directory });
+  const { loom } = await kernel.call("resolveLoom", { directory });
   const entered = Promise.withResolvers();
   const release = Promise.withResolvers();
   const original = fs.realpath;
@@ -205,7 +205,7 @@ test("failed finalization can be retried without another execution", async (t) =
     db.exec("DROP TRIGGER blocked");
     assert.equal((await kernel.retryFinalization(runId)).value, 42);
     assert.equal((await kernel.retryFinalization(runId)).value, 42);
-    assert.equal((await kernel.listExes({ runId })).entries.length, 1);
+    assert.equal((await kernel.listExecutions({ runId })).entries.length, 1);
   } finally {
     db.close();
   }

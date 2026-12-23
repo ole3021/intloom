@@ -19,8 +19,8 @@ const loaded = {
   name: "Notes",
   entryKind: "code",
   description: "Take notes",
-  requiredModels: [],
-  missingModels: [],
+  requiredPurposes: [],
+  missingPurposes: [],
   permissions: [],
   workDir: { source: "run" },
   input: {
@@ -55,19 +55,26 @@ const state = {
   updatedAt: at,
   status: { kind: "open" },
   questions: [],
-  exes: [],
+  executions: [],
   files: [],
   usage: {},
-  agentExes: 0,
+  agentExecutionCount: 0,
 };
 const history = [
   { runId, at, type: "created", historyId: 1, entryKind: "code" },
-  { runId, at, type: "exe", historyId: 2, action: "created", exeId: "E-1" },
+  {
+    runId,
+    at,
+    type: "execution",
+    historyId: 2,
+    action: "created",
+    executionId: "E-1",
+  },
 ];
 const info = {
   instanceId: "live-instance",
   kernelVersion: "1",
-  protocolVersion: "0.16",
+  protocolVersion: "0.18",
   dataDir: "/tmp/data",
 };
 const base = {
@@ -83,7 +90,7 @@ const base = {
       version: "1.0.0",
     },
   ],
-  loadLoom: async () => loaded,
+  resolveLoom: async () => loaded,
   async *watch() {
     yield { state, history };
   },
@@ -203,7 +210,7 @@ test("version management confirms installs, imports, default changes and removal
       writes.push(["upgrade", name]);
       return { ...identity, status: "current" };
     },
-    loadLoom: async (input) => {
+    resolveLoom: async (input) => {
       assert.deepEqual(input, identity);
       return { ...loaded, loom: { ...loom, source: "managed" } };
     },
@@ -262,7 +269,7 @@ test("Explorer reviews pending shared Store migration before setup and refreshes
   const { press, frame } = await render(
     context,
     {
-      loadLoom: async () => selection,
+      resolveLoom: async () => selection,
       migrateLoom: async (input) => {
         writes.push(input);
         selection.store = {
@@ -314,7 +321,7 @@ test("named entries have independent drafts and a selection is sent with the rig
     entryId,
     entryKind: "code",
     input: loaded.input,
-    requiredModels: [],
+    requiredPurposes: [],
     output: {},
     ...(entryId === "save" && {
       name: "Save note",
@@ -331,7 +338,7 @@ test("named entries have independent drafts and a selection is sent with the rig
   const { frame, press } = await render(
     context,
     {
-      async loadLoom({ entryId }) {
+      async resolveLoom({ entryId }) {
         assert.ok(entries.some((item) => item.entryId === entryId));
         return { ...loaded, entryId, entries };
       },
@@ -390,7 +397,7 @@ test("a new Run from history loads the recorded entry and never submits without 
           },
         };
       },
-      async loadLoom(request) {
+      async resolveLoom(request) {
         selected.push(request);
         return { ...loaded, entryId: request.entryId };
       },
@@ -453,7 +460,7 @@ test("history expands by Run and history or execution ID, cancellation needs y",
   await press("ESCAPE", "e");
   assert.deepEqual(details, [
     { runId, historyId: 2 },
-    { runId, exeId: "E-1" },
+    { runId, executionId: "E-1" },
   ]);
   await press("ESCAPE", "x", "RETURN");
   assert.deepEqual(cancellations, []);
@@ -500,7 +507,7 @@ test("Agent receipts distinguish requested and reported effort, zero and missing
     runId,
     at,
     historyId: index + 1,
-    exeId: `E-${index + 1}`,
+    executionId: `E-${index + 1}`,
   }));
   const { press, frame } = await render(
     context,
@@ -509,14 +516,14 @@ test("Agent receipts distinguish requested and reported effort, zero and missing
         yield {
           state: {
             ...state,
-            agentExes: 3,
+            agentExecutionCount: 3,
             usage: { reasoningTokens: { known: 58, reportedBy: 2 } },
           },
           history: rows,
         };
       },
-      historyDetail: async ({ historyId, exeId }) => {
-        if (exeId)
+      historyDetail: async ({ historyId, executionId }) => {
+        if (executionId)
           return {
             status: "found",
             execution: { completion: { agent: receipts[1] } },
@@ -720,19 +727,19 @@ test("Explorer m edits a standalone Loom without submitting the existing Setup d
   const calls = [];
   const target = {
     ...loaded,
-    requiredModels: ["reasoning_low"],
-    missingModels: ["reasoning_low"],
+    requiredPurposes: ["reasoning"],
+    missingPurposes: ["reasoning"],
   };
   const { press, frame } = await render(
     context,
     {
       ...settings,
       listProviders: async () => [{ ...instance, status: "authorized" }],
-      loadLoom: async () =>
+      resolveLoom: async () =>
         writes.length
           ? {
               ...target,
-              missingModels: [],
+              missingPurposes: [],
               effectiveModels: { reasoning: { source: "loom", model } },
             }
           : { ...target, effectiveModels: {} },
@@ -754,72 +761,10 @@ test("Explorer m edits a standalone Loom without submitting the existing Setup d
     frame(),
   );
   assert.match(frame(), /draft m x\[\]/);
-  assert.ok(!frame().includes(t.missingModels), frame());
+  assert.ok(!frame().includes(t.missingPurposes), frame());
   assert.equal(calls.length, 0);
   await press("TAB", "RETURN");
   assert.equal(calls[0][1].input.topic, "draft m x[] ");
-});
-test("a new reasoning requirement ignores a configured legacy level", async (context) => {
-  const writes = [];
-  const target = { ...loaded, requiredModels: ["reasoning"] };
-  const { press, frame } = await render(
-    context,
-    {
-      ...settings,
-      loadLoom: async () => ({
-        ...target,
-        missingModels: writes.length ? [] : ["reasoning"],
-        effectiveModels: {
-          thinkingHigh: { source: "loom", model },
-          ...(writes.length && { reasoning: { source: "loom", model } }),
-        },
-      }),
-      listProviders: async () => [{ ...instance, status: "authorized" }],
-      getSettings: async () => ({ thinkingHigh: model }),
-      setModel: async (input) => writes.push(input),
-    },
-    { initialLoom: target },
-  );
-  assert.ok(frame().includes(t.missingModels), frame());
-  await press("m");
-  assert.ok(frame().includes(`› ${t.purposes.reasoning} *`), frame());
-  assert.doesNotMatch(frame(), /Reviewer/);
-  await press("RETURN");
-  assert.ok(!frame().includes(t.restore), frame());
-  await press("RETURN", "y", "ESCAPE");
-  assert.deepEqual(writes, [
-    { scope: "loom", loom, purpose: "reasoning", model },
-  ]);
-  assert.ok(!frame().includes(t.missingModels), frame());
-});
-test("a broken legacy setting keeps priority over reasoning until repaired", async (context) => {
-  const target = { ...loaded, requiredModels: ["thinkingHigh"] };
-  const { press, frame } = await render(
-    context,
-    {
-      ...settings,
-      listProviders: async () => [{ ...instance, status: "authorized" }],
-      loadLoom: async () => ({
-        ...target,
-        missingModels: ["thinkingHigh"],
-        effectiveModels: {
-          reasoning_high: {
-            source: "global",
-            model,
-            issue: "Missing legacy model",
-          },
-          reasoning: { source: "loom", model },
-        },
-      }),
-    },
-    { initialLoom: target },
-  );
-  await press("RETURN");
-  assert.ok(frame().includes(t.missingModels), frame());
-  await press("m");
-  assert.ok(frame().includes(t.legacyModel), frame());
-  assert.match(frame(), /reasoning_high · Missing legacy model/);
-  assert.ok(!frame().includes(`${t.purposes.reasoning} *`), frame());
 });
 test("project Run model shortcut restores inherited settings without editing a same-name package", async (context) => {
   const projectDir = "/tmp/project";
@@ -831,10 +776,10 @@ test("project Run model shortcut restores inherited settings without editing a s
       entries: [{ ...state, loom: binding }],
       issues: [],
     }),
-    loadLoom: async () => ({
+    resolveLoom: async () => ({
       ...loaded,
       loom: binding,
-      requiredModels: ["coding"],
+      requiredPurposes: ["coding"],
     }),
     effectiveSettings: async ({ scope }) => ({
       coding: {
@@ -1051,12 +996,46 @@ test("a completed Run keeps false and opens only the selected recorded file", as
     ["open", runId, result.files[0].path],
   ]);
 });
+test("Workflow details distinguish the current round from committed work", async (context) => {
+  const { frame } = await render(
+    context,
+    {
+      async *watch() {
+        yield {
+          state: {
+            ...state,
+            entryKind: "workflow",
+            workflow: {
+              current: "extract",
+              label: "Read",
+              next: "extract",
+              loop: {
+                name: "batches",
+                label: "Import",
+                index: 7,
+                total: 19,
+                completed: 7,
+              },
+            },
+          },
+          history,
+        };
+      },
+    },
+    { initialRunId: runId },
+    160,
+    40,
+  );
+  assert.match(frame(), /Import\s+.*8.*7\/19/);
+  assert.match(frame(), /Read/);
+});
 test("a failed Workflow can request explicit resume of the same ID with names only", async (context) => {
   const failed = {
     ...ended,
     entryKind: "workflow",
     status: { kind: "ended", reason: "failed" },
     workflow: { next: "format" },
+    resumeReason: "failure",
   };
   const calls = [];
   const { press, frame } = await render(
@@ -1102,7 +1081,12 @@ test("Workflow controls keep paused Runs open and require confirmation to give u
       },
       async pause(id) {
         calls.push(["pause", id]);
-        current = { ...current, phase: "paused", pause: { type: "user" } };
+        current = {
+          ...current,
+          phase: "paused",
+          pause: { type: "user" },
+          resumeReason: "pause",
+        };
       },
       async previewResume() {
         return { effortPlan: [] };
@@ -1113,12 +1097,17 @@ test("Workflow controls keep paused Runs open and require confirmation to give u
           ...ended,
           entryKind: "workflow",
           workflow: { next: "review" },
+          resumeReason: "failure",
           status: { kind: "ended", reason: "failed" },
         };
       },
       async abandon(id) {
         calls.push(["abandon", id]);
-        current = { ...current, resumeAbandonedAt: at };
+        current = {
+          ...current,
+          resumeAbandonedAt: at,
+          resumeReason: undefined,
+        };
       },
     },
     { initialRunId: runId },
@@ -1230,7 +1219,7 @@ test("New Run checks both the build and its installed dependencies before prefil
       async *watch() {
         yield { state: { ...ended, loom: original }, history, outcome: result };
       },
-      loadLoom: async () => ({ ...loaded, loom: current }),
+      resolveLoom: async () => ({ ...loaded, loom: current }),
       historyDetail: async () => ({
         status: "found",
         entry: { type: "created", data: { ...state, input: "old input" } },
@@ -1700,7 +1689,7 @@ const reviewPlan = [
 const withReview = {
   ...loaded,
   entryKind: "workflow",
-  requiredModels: ["reasoning"],
+  requiredPurposes: ["reasoning"],
   effectiveModels: { reasoning: { source: "project", model } },
   effortPlan: reviewPlan,
 };
@@ -1708,11 +1697,11 @@ const low = { mode: "fixed", value: "low" };
 const high = { mode: "fixed", value: "high" };
 
 test("Setup groups missing purposes by Step, falling back to a compact list", async (context) => {
-  const requirements = ["default", "reasoning_low", "reasoning"];
+  const requirements = ["default", "reasoning", "reasoning"];
   const target = {
     ...withReview,
-    requiredModels: requirements,
-    missingModels: requirements,
+    requiredPurposes: requirements,
+    missingPurposes: requirements,
     effectiveModels: {},
     effortPlan: requirements.map((modelPurpose, index) => ({
       modelPurpose,
@@ -1723,7 +1712,7 @@ test("Setup groups missing purposes by Step, falling back to a compact list", as
   };
   const { press, frame } = await render(
     context,
-    { loadLoom: async () => target },
+    { resolveLoom: async () => target },
     { initialLoom: target },
   );
   await press("RETURN");
@@ -1743,7 +1732,7 @@ test("Setup groups missing purposes by Step, falling back to a compact list", as
 test("Setup checks only referenced connections once and never fetches the live catalog", async (context) => {
   const target = {
     ...withReview,
-    requiredModels: ["default", "reasoning_low"],
+    requiredPurposes: ["default", "reasoning"],
     effectiveModels: {
       default: { source: "global", model: { ...model, model: "writer" } },
       reasoning: { source: "loom", model },
@@ -1754,7 +1743,7 @@ test("Setup checks only referenced connections once and never fetches the live c
   const { press, frame } = await render(
     context,
     {
-      loadLoom: async () => target,
+      resolveLoom: async () => target,
       listProviders: async (query) => {
         checks.push(query);
         return [{ ...account, status: "required" }];
@@ -1769,7 +1758,7 @@ test("Setup checks only referenced connections once and never fetches the live c
   assert.deepEqual(checks, [{ type: "gateway", instance: "team" }]);
   assert.ok(frame().includes(t.authState.required), frame());
   assert.ok(frame().includes(t.preflight.authorize), frame());
-  assert.ok(!frame().includes(t.missingModels), frame());
+  assert.ok(!frame().includes(t.missingPurposes), frame());
 });
 
 test("returning to Setup waits for the same build and keeps the draft on a failed recheck", async (context) => {
@@ -1781,7 +1770,7 @@ test("returning to Setup waits for the same build and keeps the draft on a faile
     context,
     {
       ...settings,
-      loadLoom: async () => preview,
+      resolveLoom: async () => preview,
       listProviders: async () => [account],
       startRun: async (_, request) => {
         requests.push(request);
@@ -1815,7 +1804,7 @@ test("a missing Run receipt takes priority when authorization changes during Set
     context,
     {
       ...settings,
-      loadLoom: async () => withReview,
+      resolveLoom: async () => withReview,
       listProviders: async () => [{ ...account, status }],
       startRun: async () => {
         calls++;
@@ -1844,7 +1833,7 @@ test("Setup previews the Kernel plan, intersects levels and sends Run and Step c
     {
       ...settings,
       listProviders: async () => [{ ...instance, status: "authorized" }],
-      loadLoom: async ({ reasoningEffort }) => {
+      resolveLoom: async ({ reasoningEffort }) => {
         previews.push(reasoningEffort);
         return {
           ...withReview,
@@ -1901,7 +1890,7 @@ test("Setup clears a single Step or all adjustments, preserving its text draft a
   const { press } = await render(
     context,
     {
-      loadLoom: async ({ reasoningEffort }) => {
+      resolveLoom: async ({ reasoningEffort }) => {
         previews.push(reasoningEffort);
         return withReview;
       },
@@ -1960,7 +1949,7 @@ test("a single Agent can bypass an unsupported saved level with a service defaul
   const { press, frame } = await render(
     context,
     {
-      loadLoom: async ({ reasoningEffort }) =>
+      resolveLoom: async ({ reasoningEffort }) =>
         !reasoningEffort
           ? single
           : {
@@ -2014,7 +2003,7 @@ test("a stale account and unknown suggestions are visible and no fixed levels ar
   };
   const { press, frame } = await render(
     context,
-    { loadLoom: async () => target },
+    { resolveLoom: async () => target },
     { initialLoom: target },
   );
   await press("RETURN", "f");
@@ -2031,6 +2020,7 @@ test("resume reads the pinned Run preview and only confirms replacement or clear
     entryKind: "workflow",
     status: { kind: "ended", reason: "failed" },
     workflow: { next: "recheck" },
+    resumeReason: "failure",
   };
   const calls = [],
     previews = [];
@@ -2082,8 +2072,8 @@ test("first Run connects, authorizes, syncs and assigns two purposes before retu
   const previews = [];
   const target = {
     ...loaded,
-    requiredModels: ["reasoning", "default"],
-    missingModels: ["reasoning", "default"],
+    requiredPurposes: ["reasoning", "default"],
+    missingPurposes: ["reasoning", "default"],
     effectiveModels: {},
     effortPlan: [
       {
@@ -2126,11 +2116,11 @@ test("first Run connects, authorizes, syncs and assigns two purposes before retu
           },
         },
       }),
-      loadLoom: async (input) => {
+      resolveLoom: async (input) => {
         previews.push(input);
         return {
           ...target,
-          missingModels: target.requiredModels.filter((key) => !saved[key]),
+          missingPurposes: target.requiredPurposes.filter((key) => !saved[key]),
           effectiveModels: await effectiveSettings(),
         };
       },
@@ -2197,7 +2187,7 @@ test("first Run connects, authorizes, syncs and assigns two purposes before retu
     settings: { default: model, reasoning: model },
   });
   assert.match(frame(), /agenda m \//);
-  assert.ok(!frame().includes(t.missingModels), frame());
+  assert.ok(!frame().includes(t.missingPurposes), frame());
   assert.equal(launches.length, 0);
   assert.deepEqual(previews.at(-1), { directory: loom.directory });
   await press("TAB", "RETURN");
@@ -2208,8 +2198,8 @@ test("first Run connects, authorizes, syncs and assigns two purposes before retu
 test("the guide continues a partial assignment and only rechecks reads after a saved batch", async (context) => {
   const target = {
     ...loaded,
-    requiredModels: ["default", "reasoning"],
-    missingModels: ["default", "reasoning"],
+    requiredPurposes: ["default", "reasoning"],
+    missingPurposes: ["default", "reasoning"],
   };
   let saved = {};
   const writes = [];
@@ -2222,14 +2212,14 @@ test("the guide continues a partial assignment and only rechecks reads after a s
     context,
     {
       ...settings,
-      loadLoom: async () => {
+      resolveLoom: async () => {
         if (failRead) {
           failRead = false;
           throw Error("preview unavailable");
         }
         return {
           ...target,
-          missingModels: target.requiredModels.filter((k) => !saved[k]),
+          missingPurposes: target.requiredPurposes.filter((k) => !saved[k]),
           effectiveModels: await effectiveSettings(),
         };
       },
@@ -2270,8 +2260,8 @@ test("the guide continues a partial assignment and only rechecks reads after a s
 test("a missing purpose follows the existing account without flattening inheritance", async (context) => {
   const target = {
     ...loaded,
-    requiredModels: ["default", "reasoning"],
-    missingModels: ["reasoning"],
+    requiredPurposes: ["default", "reasoning"],
+    missingPurposes: ["reasoning"],
   };
   const saved = {};
   const writes = [];
@@ -2294,9 +2284,9 @@ test("a missing purpose follows the existing account without flattening inherita
           { ...instance, status: "authorized" },
         ];
       },
-      loadLoom: async () => ({
+      resolveLoom: async () => ({
         ...target,
-        missingModels: saved.reasoning ? [] : ["reasoning"],
+        missingPurposes: saved.reasoning ? [] : ["reasoning"],
         effectiveModels: await effectiveSettings(),
       }),
       setSettings: async (input) => {
@@ -2320,7 +2310,7 @@ test("repairing one account restores both bindings without writing settings or s
   };
   const target = {
     ...loaded,
-    requiredModels: ["default", "reasoning"],
+    requiredPurposes: ["default", "reasoning"],
     effectiveModels,
   };
   const calls = [];
@@ -2329,7 +2319,7 @@ test("repairing one account restores both bindings without writing settings or s
     context,
     {
       ...accountSettings,
-      loadLoom: async () => target,
+      resolveLoom: async () => target,
       listProviders: async (query) => {
         if (query?.refresh) {
           calls.push(query);
@@ -2416,7 +2406,7 @@ test("saved effort pins the entire inherited choice and identical overrides rema
     {
       ...settings,
       listProviders: async () => [{ ...instance, status: "authorized" }],
-      loadLoom: async () => ({ ...loaded, requiredModels: ["reasoning"] }),
+      resolveLoom: async () => ({ ...loaded, requiredPurposes: ["reasoning"] }),
       getSettings: async ({ scope }) => (scope === "global" ? global : local),
       effectiveSettings: async ({ scope }) => ({
         reasoning:
@@ -2429,7 +2419,7 @@ test("saved effort pins the entire inherited choice and identical overrides rema
         local = input.model ? { reasoning: input.model } : {};
       },
     },
-    { initialLoom: { ...loaded, requiredModels: ["reasoning"] } },
+    { initialLoom: { ...loaded, requiredPurposes: ["reasoning"] } },
     84,
     22,
   );
@@ -2528,7 +2518,7 @@ test("host bindings stay read-only and clearing an override with no fallback pre
     context,
     {
       ...settings,
-      loadLoom: async () => ({ ...loaded, requiredModels: ["default"] }),
+      resolveLoom: async () => ({ ...loaded, requiredPurposes: ["default"] }),
       getSettings: async ({ scope }) =>
         scope === "global" ? {} : { default: model },
       effectiveSettings: async ({ scope }) =>
@@ -2537,7 +2527,7 @@ test("host bindings stay read-only and clearing an override with no fallback pre
           : { default: { source: host ? "host" : "loom", model } },
       setModel: async () => assert.fail("unexpected write"),
     },
-    { initialLoom: { ...loaded, requiredModels: ["default"] } },
+    { initialLoom: { ...loaded, requiredPurposes: ["default"] } },
     56,
     19,
   );

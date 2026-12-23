@@ -3,33 +3,28 @@ import {
   agentTools,
   type AgentDefinition,
   type ModelOptions,
+  type ModelPurpose,
 } from "../exec/agent.ts";
 import {
   type CompiledEntry,
   type CompiledAgent,
   type CompiledTool,
-  type LoomArtifact,
-  type RecordedModelPurpose,
+  type CompiledStep,
   compiledToolSchema,
 } from "./compiled.ts";
-import { loomInputSchema } from "./input.ts";
+import { isLoomInputSchema, loomInputSchema } from "./input.ts";
 import type { readDefinition } from "./read.ts";
-
-const thinkingModels = {
-  low: "thinkingLow",
-  medium: "thinkingMedium",
-  high: "thinkingHigh",
-} as const;
-
-export function modelPurpose(
-  thinking: AgentDefinition["thinking"],
-): RecordedModelPurpose {
-  return thinking === undefined ? "default" : thinkingModels[thinking];
-}
+import type { WorkflowNode } from "../exec/workflow/definition.ts";
+import {
+  formatStepPath,
+  stepSegment,
+  type StepPath,
+} from "../exec/workflow/graph.ts";
+import { workflowSchemaShape } from "../exec/workflow/schema.ts";
 
 // Zod projects defaults and catch values by invoking their factories. For
 // structural metadata only the wrapped input shape and optionality matter.
-export function projectInputSchema(
+export function toJsonSchema(
   schema: z.ZodType,
   target: "draft-07" | "draft-2020-12" = "draft-07",
   { resolveLazy = false } = {},
@@ -90,10 +85,10 @@ export function projectInputSchema(
 
 function describeInput(
   schema?: z.ZodType,
-): LoomArtifact["definition"]["input"] {
+): CompiledEntry["definition"]["input"] {
   const kind = schema ? "custom" : "default";
   try {
-    const hint = projectInputSchema(schema ?? loomInputSchema, "draft-2020-12");
+    const hint = toJsonSchema(schema ?? loomInputSchema, "draft-2020-12");
     return { kind, schema: z.record(z.string(), z.json()).parse(hint) };
   } catch {
     // A valid executable schema may have no JSON Schema representation.
@@ -106,10 +101,10 @@ export function describeDefinition(
   inputSchema?: z.ZodType,
   invalidTool?: (path: string[]) => void,
 ): {
-  definition: LoomArtifact["definition"];
+  definition: CompiledEntry["definition"];
   tools?: NonNullable<CompiledEntry["tools"]>;
 } {
-  const models = new Set<RecordedModelPurpose>();
+  const purposes = new Set<ModelPurpose>();
   const tools: NonNullable<CompiledEntry["tools"]> = {};
   function describeTools(agent: AgentDefinition, step?: string) {
     const declared = agentTools(agent);
@@ -121,7 +116,7 @@ export function describeDefinition(
           compiledToolSchema.parse({
             name: tool.name,
             parameters: tool.inputSchema
-              ? projectInputSchema(tool.inputSchema)
+              ? toJsonSchema(tool.inputSchema)
               : { type: "object", properties: {}, additionalProperties: false },
           }),
         );
@@ -147,12 +142,15 @@ export function describeDefinition(
     options?: ModelOptions,
   ): CompiledAgent {
     describeTools(agent, step);
-    const purpose = agent.modelPurpose ?? modelPurpose(agent.thinking);
-    models.add(purpose);
+    const purpose = agent.modelPurpose ?? "default";
+    purposes.add(purpose);
     const value =
       options?.reasoningEffort ?? agent.modelOptions?.reasoningEffort;
     return {
       modelPurpose: purpose,
+      ...(agent.resultSchema && {
+        resultRetries: Number(agent.resultRetries ?? 1),
+      }),
       ...(agent.ask && { ask: true }),
       ...(value && {
         suggestion: { source: options ? "step" : "agent", value },
@@ -161,49 +159,93 @@ export function describeDefinition(
   }
   const entryAgent =
     entry.kind === "agent" ? describeAgent(entry.value) : undefined;
-  const steps =
-    entry.kind === "workflow"
-      ? entry.value.steps.map(({ name, exec, next, modelOptions }) => {
-          return {
-            name,
-            kind: exec?.kind ?? ("ask" as const),
-            ...(exec?.kind === "agent" && {
-              agent: describeAgent(exec, name, modelOptions),
-            }),
-            ...(next && { next }),
-          };
-        })
-      : undefined;
+  function describeSteps(
+    nodes: readonly WorkflowNode[],
+    parent: StepPath = [],
+  ): CompiledStep[] {
+    return nodes.map((node): CompiledStep => {
+      const path = [...parent, stepSegment(node)];
+      const named = {
+        name: node.name,
+        ...(node.label && { label: node.label }),
+      };
+      if (!("component" in node)) {
+        if (node.kind === "map") return { ...named, kind: node.kind };
+        const steps = describeSteps(node.steps, path);
+        return node.kind === "forEach"
+          ? {
+              ...named,
+              kind: node.kind,
+              steps,
+              map: !!node.map,
+              reduce: !!node.reduce,
+            }
+          : {
+              ...named,
+              kind: node.kind,
+              steps,
+              max: node.max,
+              ...(node.onLimit && { onLimit: node.onLimit }),
+            };
+      }
+      const { component, route } = node;
+      const mapped = {
+        ...named,
+        ...(node.input?.transform && { inputTransform: true as const }),
+        ...(node.output?.transform && { outputTransform: true as const }),
+        ...(route && {
+          route:
+            typeof route === "string" || "by" in route
+              ? route
+              : { select: true as const, cases: route.cases },
+        }),
+      };
+      if (component.kind === "workflow")
+        return {
+          ...mapped,
+          kind: component.kind,
+          input: { schema: workflowSchemaShape(component.inputSchema) },
+          result: { schema: workflowSchemaShape(component.outputSchema) },
+          steps: describeSteps(component.steps, path),
+        };
+      if (component.kind === "agent")
+        return {
+          ...mapped,
+          kind: component.kind,
+          agent: describeAgent(
+            component,
+            formatStepPath(path),
+            node.modelOptions,
+          ),
+        };
+      return { ...mapped, kind: component.kind };
+    });
+  }
+  const flow = entry.kind === "workflow" ? entry.value : undefined;
+  const steps = flow && describeSteps(flow.steps);
   return {
     definition: {
       input: {
-        ...describeInput(inputSchema),
-        ...(entry.entry?.inputDescription && {
-          display: entry.entry.inputDescription,
+        ...(flow
+          ? {
+              kind: isLoomInputSchema(flow.inputSchema)
+                ? ("default" as const)
+                : ("custom" as const),
+              schema: workflowSchemaShape(flow.inputSchema),
+            }
+          : describeInput(inputSchema)),
+        ...(entry.entry?.inputHints && {
+          display: entry.entry.inputHints,
         }),
       },
-      ...(entry.entry?.toEntryOutput && { toEntryOutput: true }),
-      requiredModels: [...models],
+      ...(entry.entry?.mapOutput && { mapOutput: true }),
+      requiredPurposes: [...purposes],
       ...(entryAgent && { entryAgent }),
       ...(steps && { steps }),
+      ...(flow && {
+        result: { schema: workflowSchemaShape(flow.outputSchema) },
+      }),
     },
     ...((tools.entry || tools.steps) && { tools }),
   };
-}
-
-export function describeBoundDefinition(
-  entry: Extract<ReturnType<typeof readDefinition>, { ok: true }>,
-  inputSchema: z.ZodType | undefined,
-  expected: LoomArtifact["definition"],
-) {
-  const actual = describeDefinition(entry, inputSchema);
-  // Older builds only recorded requiredModels. Never hide a new suggestion
-  // from the host's strict comparison against the selected build.
-  if (!expected.entryAgent && !expected.steps?.some((step) => step.agent)) {
-    if (!actual.definition.entryAgent?.suggestion)
-      delete actual.definition.entryAgent;
-    for (const step of actual.definition.steps ?? [])
-      if (!step.agent?.suggestion) delete step.agent;
-  }
-  return actual;
 }

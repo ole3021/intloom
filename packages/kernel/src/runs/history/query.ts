@@ -19,11 +19,14 @@ const historyIdSchema = z.int().positive();
 
 export function historyDetail(sequence: number, record: string): HistoryEntry {
   const { history, ...event } = JSON.parse(record) as StoredHistoryEntry;
-  const { attempt, continuation, cancellationReason, exeId } = history ?? {};
+  const { attempt, continuation, cancellationReason, executionId } =
+    history ?? {};
   return {
     ...event,
     historyId: sequence,
-    ...(exeId && { exeId }),
+    ...(history?.loop && { loop: history.loop }),
+    ...(history?.stepPath && { stepPath: history.stepPath }),
+    ...(executionId && { executionId }),
     ...(attempt !== undefined && {
       attempt: attempt === "self" ? sequence : attempt,
     }),

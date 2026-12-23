@@ -6,25 +6,24 @@ import { pathToFileURL } from "node:url";
 import {
   type CompiledExport,
   type CompiledEntry,
-  type LoomArtifact,
   type LoomSchema,
   describeDefinition,
   displayIssues,
   compiledLoomSchema,
-  compiledEntries,
   type DefinitionKind,
   packageIdentitySchema,
   migrationSchema,
   readDefinition,
   readEntryTransform,
   readSchema,
+  walkWorkflow,
 } from "@intloom/loom-sdk/framework";
 
-export type InputSchemaOwner = "module" | "entry" | "exec";
+export type InputSchemaOwner = "module" | "entry" | "component";
 
 export interface EntryInspection {
-  readonly definition: LoomArtifact["definition"];
-  readonly fromEntryInput?: CompiledExport;
+  readonly definition: CompiledEntry["definition"];
+  readonly mapInput?: CompiledExport;
   readonly entryKind: DefinitionKind;
   readonly inputSchema?: NonNullable<CompiledEntry["inputSchema"]>;
   readonly inputSchemaOwner?: InputSchemaOwner;
@@ -46,7 +45,7 @@ export type InspectionRequest =
       readonly entries: Readonly<
         Record<
           string,
-          { entry: CompiledExport; fromEntryInput?: CompiledExport | undefined }
+          { entry: CompiledExport; mapInput?: CompiledExport | undefined }
         >
       >;
       readonly agent: CompiledExport | undefined;
@@ -88,11 +87,9 @@ export async function inspectModules(
     ])
       await access(join(stage, resource));
   }
-  const expected = compiled && compiledEntries(compiled);
+  const expected = compiled?.entries;
   const references =
-    compiled && expected
-      ? { ...compiled, entries: expected, named: "entries" in compiled }
-      : request;
+    compiled && expected ? { ...compiled, named: true } : request;
   if (references === "final") throw new Error("Missing compiled manifest");
 
   for (const file of modules) {
@@ -144,7 +141,9 @@ export async function inspectModules(
     }
     const components =
       result.kind === "workflow"
-        ? result.value.steps.map((step) => step.exec)
+        ? Array.from(walkWorkflow(result.value.steps), ({ node }) =>
+            "component" in node ? node.component : undefined,
+          )
         : [result.value];
     for (const component of components) {
       if (component?.kind !== "agent" || seen.has(component)) continue;
@@ -168,15 +167,9 @@ export async function inspectModules(
           });
     }
   }
-  for (const [id, { entry, fromEntryInput }] of Object.entries(
-    references.entries,
-  )) {
+  for (const [id, { entry, mapInput }] of Object.entries(references.entries)) {
     const start = diagnostics.length;
-    const inspected = inspectEntry(
-      entry,
-      fromEntryInput,
-      expected?.[id]?.entry.kind,
-    );
+    const inspected = inspectEntry(entry, mapInput, expected?.[id]?.entry.kind);
     if (inspected) entries[id] = inspected;
     if (references.named)
       for (const item of diagnostics.splice(start))
@@ -204,11 +197,8 @@ export async function inspectModules(
       schema = loaded.entry.inputSchema;
       inputSchema = target;
       // The SDK reader lifts a wrapped Workflow's schema onto the normalized entry.
-      inputSchemaOwner =
-        loaded.kind === "workflow" && loaded.value.inputSchema
-          ? "exec"
-          : "entry";
-    } else if (loaded.kind === "workflow" && loaded.value.inputSchema) {
+      inputSchemaOwner = loaded.kind === "workflow" ? "component" : "entry";
+    } else if (loaded.kind === "workflow") {
       schema = loaded.value.inputSchema;
       inputSchema = { ...target, property: "inputSchema" };
       inputSchemaOwner = "entry";
@@ -241,21 +231,28 @@ export async function inspectModules(
           );
       }
     }
-    let fromEntryInput: CompiledExport | undefined;
-    if (loaded.entry) {
+    let mapInput: CompiledExport | undefined;
+    if (loaded.kind === "workflow" && adapter) {
+      diagnostics.push({
+        code: "CONFLICTING_ENTRY",
+        file: "loom.yaml",
+        path: ["mapInput"],
+        message: "A Workflow owns its input. Adapt it inside the Workflow.",
+      });
+    } else if (loaded.entry) {
       if (!compiled && adapter)
         diagnostics.push({
           code: "CONFLICTING_ENTRY",
           file: "loom.yaml",
-          path: ["fromEntryInput"],
+          path: ["mapInput"],
           message: "Declare the adapter on the entry",
         });
-      if (loaded.entry.fromEntryInput) fromEntryInput = target;
+      if (loaded.entry.mapInput) mapInput = target;
     } else if (adapter) {
       const { module, export: name } = adapter;
       const file = join(stage, module);
       const result = readEntryTransform(exports.get(file) ?? {}, name);
-      if (result.ok) fromEntryInput = { module, export: name };
+      if (result.ok) mapInput = { module, export: name };
       else
         diagnostics.push(...result.issues.map((item) => ({ ...item, file })));
     }
@@ -275,12 +272,12 @@ export async function inspectModules(
           file: entryFile,
           path: [entry.export, ...issue.path],
           suggestion:
-            "Match inputDescription to the public schema before parsing or transformation.",
+            "Match inputHints to the public schema before parsing or transformation.",
         });
     return {
       entryKind: loaded.kind,
       ...(inputSchema && inputSchemaOwner && { inputSchema, inputSchemaOwner }),
-      ...(fromEntryInput && { fromEntryInput }),
+      ...(mapInput && { mapInput }),
       ...description,
     };
   }

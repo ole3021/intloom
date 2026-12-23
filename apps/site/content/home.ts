@@ -151,7 +151,7 @@ export const homeCopy = {
       pause: "Pause demo",
       play: "Resume demo",
       replay: "Replay demo",
-      explore: "Loom Explorer",
+      explore: "Looms",
       select: "Select",
       start: "Start",
       detail: "Run Detail",

@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import type { CompiledLoom } from "@intloom/loom-sdk/framework";
+import {
+  type CompiledLoom,
+  formatStepPath,
+  walkWorkflow,
+} from "@intloom/loom-sdk/framework";
 import { artifactChange, inventory } from "./inventory.ts";
 import { dirname } from "node:path";
 import type { SourceAnalysis } from "../analyze-source.ts";
@@ -42,20 +46,31 @@ export async function verify(
       ["inputSchema", "Public input schema"],
       ["inputSchemaOwner", "Public input schema location"],
       ["definition", "Entry definition"],
-      ["fromEntryInput", "Input adapter"],
+      ["mapInput", "Input adapter"],
       ["tools", "Agent tool parameters"],
     ] as const) {
       if (isDeepStrictEqual(after?.[field], before[field])) continue;
       let subject: string = message;
       if (field === "definition" && after) {
         const { entryAgent, steps } = after.definition;
-        const step = before.definition.steps?.find(
-          ({ name, agent }, index) =>
-            name === steps?.[index]?.name &&
-            !isDeepStrictEqual(agent, steps[index]?.agent),
+        const compared = new Map(
+          Array.from(walkWorkflow(steps ?? []), ({ node, path }) => [
+            formatStepPath(path),
+            node,
+          ]),
         );
+        const step = Array.from(
+          walkWorkflow(before.definition.steps ?? []),
+        ).find(({ node, path }) => {
+          const other = compared.get(formatStepPath(path));
+          return (
+            node.kind === "agent" &&
+            other?.kind === "agent" &&
+            !isDeepStrictEqual(node.agent, other.agent)
+          );
+        });
         if (step)
-          subject = `Model purpose or reasoning suggestion for Step '${step.name}'`;
+          subject = `Model purpose or reasoning suggestion for Step '${formatStepPath(step.path)}'`;
         else if (!isDeepStrictEqual(before.definition.entryAgent, entryAgent))
           subject = "Agent model purpose or reasoning suggestion";
       }

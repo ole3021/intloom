@@ -16,8 +16,8 @@ The first command lists managed defaults and global installations. A managed def
 ```sh
 intloom loom install @intloom/hello-loom
 intloom loom versions @intloom/hello-loom --json
-intloom loom install @intloom/hello-loom@0.6.1
-intloom loom use @intloom/hello-loom@0.6.1
+intloom loom install @intloom/hello-loom@0.8.0
+intloom loom use @intloom/hello-loom@0.8.0
 ```
 
 `loom install NAME[@VERSION]` uses npm with install scripts disabled and stores a verified copy under `packages/` in the data directory. The first explicit installation sets a default. Later installations keep that default. Use `--from-global` to copy an existing npm installation with its dependencies and keep its settings and shared data. The global files stay in place.
@@ -62,7 +62,7 @@ intloom loom info ./my-greeting/dist --inputs --json
 
 Supply an installed package name, an exact installed version or a local build directory. With `--project DIR`, supply the bare name of a package enabled in that project.
 
-`intloom loom info ./dist` works even before a project Loom is enabled. It verifies the build and dependencies and shows entries, input hints, model purposes, permissions, known paths and build ID. It does not import business code, initialize a Store or submit a Run. Check the enabled project separately for actual settings, paths and migration requirements.
+`intloom loom info ./dist` works even before a project-only Loom is enabled. It verifies the build and dependencies and shows entries, input hints, model purposes, permissions, known paths and build ID. It does not import business code, initialize a Store or submit a Run. Check the enabled project separately for actual settings, paths and migration requirements.
 
 For several entries, inspect `result.entries` with `--json` or narrow the input view with `intloom loom info ./dist --entry save --inputs`. Each entry has its own fields. The full preview also lists the model purposes required by the whole package.
 

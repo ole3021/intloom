@@ -1,13 +1,16 @@
 import { isDeepStrictEqual } from "node:util";
 import {
-  selectPurpose,
-  type ModelPurpose,
-  type ModelRef,
-  type ModelSelection,
-  type RecordedModelPurpose,
-  type RunEffort,
-  type ProviderInfo,
-  type SettingsScope,
+  formatStepPath,
+  modelPurposeSchema,
+  walkWorkflow,
+} from "@intloom/loom-sdk/framework";
+import type {
+  ModelPurpose,
+  ModelRef,
+  ModelSelection,
+  RunEffort,
+  ProviderInfo,
+  SettingsScope,
 } from "@intloom/kernel/protocol";
 import { useState } from "react";
 import type { Loaded, WorkspaceApi } from "../../operations/workspace.ts";
@@ -15,32 +18,24 @@ import { loadTarget, type ModelTarget } from "../navigation.ts";
 import { useRead } from "../read.ts";
 import { t } from "../ui/messages.ts";
 
-export const purposes: ModelPurpose[] = ["default", "reasoning", "coding"];
+export const purposes = modelPurposeSchema.options;
 
 export function purposeSteps(
   loaded: Loaded | undefined,
-  purpose: RecordedModelPurpose,
-  effective = loaded?.effectiveModels ?? {},
+  purpose: ModelPurpose,
 ) {
-  if (loaded?.entries)
+  if (loaded?.entries && !loaded.entryId)
     return loaded.entries.flatMap((entry) => {
-      const steps = entry.steps?.filter(
-        (step) =>
-          step.agent &&
-          selectPurpose(step.agent.modelPurpose, effective) === purpose,
-      );
-      if (steps?.length)
-        return steps.map((step) => `${entry.entryId}/${step.name}`);
-      return entry.requiredModels.some(
-        (key) => selectPurpose(key, effective) === purpose,
-      )
-        ? [entry.entryId]
-        : [];
+      const steps = [];
+      for (const { node, path } of walkWorkflow(entry.steps ?? [])) {
+        if (node.kind === "agent" && node.agent.modelPurpose === purpose)
+          steps.push(`${entry.entryId}/${formatStepPath(path, "static")}`);
+      }
+      if (steps.length) return steps;
+      return entry.requiredPurposes.includes(purpose) ? [entry.entryId] : [];
     });
   return (loaded?.effortPlan ?? []).flatMap((entry) =>
-    entry.step && selectPurpose(entry.modelPurpose, effective) === purpose
-      ? [entry.step]
-      : [],
+    entry.step && entry.modelPurpose === purpose ? [entry.step] : [],
   );
 }
 
@@ -63,10 +58,10 @@ export function pendingProvider(
   );
 }
 
-function requiredReferences({ requiredModels, effectiveModels }: Loaded) {
+function requiredReferences({ requiredPurposes, effectiveModels }: Loaded) {
   const refs = new Map<string, ModelRef>();
-  for (const key of requiredModels) {
-    const ref = effectiveModels?.[selectPurpose(key, effectiveModels)]?.model;
+  for (const key of requiredPurposes) {
+    const ref = effectiveModels?.[key]?.model;
     if (ref && "type" in ref) refs.set(`${ref.type}/${ref.instance}`, ref);
   }
   return refs.values();
@@ -88,7 +83,7 @@ export function useModelStatus(
   const preview = useRead(
     JSON.stringify([loaded?.loom, loaded?.entryId, draft, revision]),
     loaded &&
-      (loaded.requiredModels.length ||
+      (loaded.requiredPurposes.length ||
         loaded.store?.status === "migration-required")
       ? async () => {
           const current = await loadTarget(api, {
@@ -113,7 +108,8 @@ export function useModelStatus(
     loaded: preview.data?.loaded ?? loaded,
     pending: preview.data?.pending,
     error: preview.error,
-    loading: !!loaded?.requiredModels.length && !preview.data && !preview.error,
+    loading:
+      !!loaded?.requiredPurposes.length && !preview.data && !preview.error,
     // Discard the previous preview before leaving Setup. Activity restores its state on return.
     invalidate: () => setRevision((value) => value + 1),
   };
@@ -153,9 +149,7 @@ export async function readSettings(
     editGlobal: editGlobal && local,
     effective,
     scope,
-    required: new Set(
-      loaded?.requiredModels.map((key) => selectPurpose(key, effective)),
-    ),
+    required: new Set(loaded?.requiredPurposes),
   };
 }
 export type SettingsData = Awaited<ReturnType<typeof readSettings>>;

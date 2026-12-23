@@ -54,17 +54,6 @@ export function projectConfigFile(projectDir: string) {
   return join(projectDir, "intloom.json");
 }
 
-export function projectPathsFile(
-  dataDir: string,
-  name: string,
-  projectDir: string,
-) {
-  return join(
-    loomDirectory(dataDir, projectDataKey(name, projectDir)),
-    "project-paths.json",
-  );
-}
-
 export function dataDirectory(options: DataOptions): string {
   const parsed = z
     .strictObject({ dataDir: z.string().min(1).optional() })

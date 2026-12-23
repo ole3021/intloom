@@ -10,7 +10,9 @@ const reader = code({
 });
 const stored: CheckedEntry<typeof reader> = reader;
 agent({ instructions: "Return a JSON value.", resultSchema: schema });
-workflow(schema).step("echo", { exec: echo }).build();
+workflow({ inputSchema: z.string(), outputSchema: z.string() })
+  .step("echo", echo, { output: String })
+  .build();
 
 const annotated = outcome({ summary: "Matched", data: { count: 0 } });
 const count: number = annotated.data.count;

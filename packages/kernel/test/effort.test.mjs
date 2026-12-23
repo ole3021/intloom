@@ -1,11 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { readFile, writeFile, rm } from "node:fs/promises";
+import { writeFile, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { interaction, runtimeFixture } from "./fixtures/runtime.mjs";
-import { seal } from "./fixtures/seal.mjs";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
 import { openRuntime } from "../dist/runtime.js";
 import { applicationOperations } from "../dist/operations.js";
@@ -19,9 +18,9 @@ const suggested =
   'const agent={kind:"agent",modelPurpose:"reasoning",instructions:"Review",modelOptions:{reasoningEffort:"medium"}};';
 const workflow =
   suggested +
-  `export default {kind:"workflow",steps:[
-  {name:"first",exec:agent},
-  {name:"second",exec:agent,input:{transform:({data})=>data},modelOptions:{reasoningEffort:"high"}}
+  `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[
+  {name:"first",component:agent},
+  {name:"second",component:agent,modelOptions:{reasoningEffort:"high"}}
 ]}`;
 const request = { prompt: "check" };
 const scope = { scope: "global" };
@@ -91,8 +90,12 @@ async function project(t, options = {}) {
     });
   await set();
   const preview = async (reasoningEffort) =>
-    (await call("loadLoom", { directory: context.directory, reasoningEffort }))
-      .effortPlan;
+    (
+      await call("resolveLoom", {
+        directory: context.directory,
+        reasoningEffort,
+      })
+    ).effortPlan;
   const run = async (reasoningEffort) => {
     const { runId } = await context.start(request, { reasoningEffort });
     const result = await context.kernel.waitRun(runId);
@@ -176,7 +179,7 @@ test("receipt keeps requested and reported levels separate through history, comp
   const entries = (await call("history", { runId })).entries.filter(
     (e) => e.type === "agent-receipt",
   );
-  const exes = (await kernel.listExes({ runId })).entries;
+  const executions = (await kernel.listExecutions({ runId })).entries;
   assert.equal(entries.length, 2);
   assert.equal(entries[0].effort.requested, "high");
   assert.equal(entries[0].effort.reported, "low");
@@ -194,7 +197,8 @@ test("receipt keeps requested and reported levels separate through history, comp
     assert.deepEqual(facts.effort, entry.effort);
     assert.deepEqual(facts.usage, entry.usage);
     assert.deepEqual(
-      exes.find((e) => e.exeId === entry.exeId).completion.agent,
+      executions.find((e) => e.executionId === entry.executionId).completion
+        .agent,
       facts,
     );
   }
@@ -264,7 +268,10 @@ test("validate only the final choice and keep unknown capabilities distinct", as
 test("a continuation keeps its accepted intent across restart and replaces or clears it atomically", async (t) => {
   const { kernel, received, call, start, dataDir, directory } = await project(
     t,
-    { fail: (n) => n > 1 && n < 5 },
+    {
+      fail: (n) => n > 1 && n < 5,
+      metadata: () => ({ usage: { total_tokens: 50 } }),
+    },
   );
   const initial = { all: fixed("low"), steps: { second: fixed("max") } };
   const { runId } = await start(request, { reasoningEffort: initial });
@@ -318,8 +325,16 @@ test("a continuation keeps its accepted intent across restart and replaces or cl
     );
     assert.deepEqual(
       receipts.map((r) => r.effort.effective.value),
-      ["low", "medium"],
+      sent(received),
     );
+    assert.deepEqual(
+      receipts.map((r) => r.usage?.totalTokens),
+      [50, undefined, undefined, undefined, 50],
+    );
+    const { state } = await reopened.getRunState(runId);
+    assert.equal(state.metrics.requests, 5);
+    assert.equal(state.metrics.incomplete, true);
+    assert.deepEqual(state.usage.totalTokens, { known: 100, reportedBy: 2 });
     await assertHistoryRebuild(reopened, runId);
     await assert.rejects(
       next("previewResume", { runId }),
@@ -351,50 +366,17 @@ test("an Agent entry accepts only a Run choice, including raw model-specific lev
   assert.deepEqual(sent(received), ["max"]);
 });
 
-test("old artifacts remain executable and do not invent Step assignments", async (t) => {
-  const { directory, kernel, received, call } = await project(t, {
-    source: `export default {kind:"workflow",steps:[
-    {name:"legacy",exec:{kind:"agent",instructions:"review",modelPurpose:"reasoning_low"}}
-  ]}`,
-  });
-  const { artifact } = JSON.parse(
-    await readFile(join(directory, "loom.json"), "utf8"),
-  );
-  delete artifact.definition.steps[0].agent;
-  await seal(directory, { definition: artifact.definition });
-  const { loom, effortPlan } = await call("loadLoom", { directory });
-  assert.deepEqual(
-    effortPlan.map((e) => e.modelPurpose),
-    ["reasoning_low"],
-  );
-  assert.equal(effortPlan[0].step, undefined);
-  await assert.rejects(
-    call("loadLoom", {
-      directory,
-      reasoningEffort: { steps: { legacy: author } },
-    }),
-    /Rebuild/,
-  );
-  const { runId } = await kernel.startRun({
-    loom,
-    input: request,
-    reasoningEffort: { all: fixed("high") },
-  });
-  assert.equal((await kernel.waitRun(runId)).execution.status, "succeeded");
-  assert.deepEqual(sent(received), ["high"]);
-});
-
 test("effort cannot select a Code Step, revive a removed model or force an unsupported host adapter", async (t) => {
   const { start, kernel, directory, loom } = await runtimeFixture(t, {
     entryKind: "workflow",
     source:
       suggested +
-      `export default {kind:"workflow",steps:[
-    {name:"first",exec:agent},{name:"save",exec:{kind:"code",fn:()=>true}}
+      `export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.boolean(),steps:[
+    {name:"first",component:agent},{name:"save",component:{kind:"code",fn:()=>true}}
   ]}`,
   });
   await kernel.setGlobalSettings({ reasoning: { id: "legacy/model" } });
-  const catalog = await kernel.loadLoom({ directory });
+  const catalog = await kernel.resolveLoom({ directory });
   assert.equal(catalog.effortPlan[0].warning, "unsupported_suggestion");
   await assert.rejects(
     start(request, { reasoningEffort: { all: fixed("high") } }),
@@ -427,12 +409,12 @@ test("effort cannot select a Code Step, revive a removed model or force an unsup
 test("an answer keeps the accepted model choice while a later Run reads the new setting", async (t) => {
   const { kernel, start, received, set, call } = await project(t, {
     source: `${suggested}
-    export default {kind:"workflow",steps:[
-      {name:"confirm",exec:{kind:"code",async fn(_,context){
+    export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[
+      {name:"confirm",component:{kind:"code",async fn(_,context){
         await context.user.ask({mode:"confirm",question:"Check?"});
         return "ready";
       }}},
-      {name:"review",exec:agent,input:{transform:({data})=>data}}
+      {name:"review",component:agent}
     ]}`,
   });
   await set("low");
@@ -461,9 +443,9 @@ test("an answer keeps the accepted model choice while a later Run reads the new 
 test("a skipped branch is validated before admission but never records a request", async (t) => {
   const { kernel, start, received, run } = await project(t, {
     source: `${suggested}
-    export default {kind:"workflow",steps:[
-      {name:"review",exec:agent,output:{transform: data=>({data,next:"_completed_"})}},
-      {name:"recheck",exec:agent,input:{transform:({data})=>data}}
+    export default {kind:"workflow",inputSchema:sdk.loomInputSchema,outputSchema:z.string(),steps:[
+      {name:"review",component:agent,route:"[END_WORKFLOW]"},
+      {name:"recheck",component:agent}
     ]}`,
   });
   await assert.rejects(

@@ -1,7 +1,7 @@
 import { realpath } from "node:fs/promises";
 import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import type { LocalLoomBinding } from "./contracts.ts";
+import type { LocalBuildBinding } from "./contracts.ts";
 import type { StartRunInput } from "../runs/contracts.ts";
 import { readCompiledLoom } from "./compiled.ts";
 import { LoomError } from "../errors.ts";
@@ -10,9 +10,9 @@ import type { openNpmLooms } from "./npm.ts";
 export async function resolveLocal(directory: string) {
   const root = await realpath(resolve(directory));
   const bound = await readCompiledLoom(root);
-  const loom: LocalLoomBinding = {
+  const loom: LocalBuildBinding = {
     ...bound.manifest.package,
-    schemaVersion: bound.manifest.schemaVersion,
+    loomProtocol: bound.manifest.loomProtocol,
     source: "local-build",
     directory: root,
   };
@@ -44,7 +44,7 @@ export async function bindSelected(
     if (loom.source === "local-build" && bound.manifest.usage === "project")
       throw new LoomError(
         "load",
-        "A project Loom requires a project selection",
+        "A project-only Loom requires a project selection",
         {
           info: "Enable the build with intloom project add and select it by package name and project directory.",
         },

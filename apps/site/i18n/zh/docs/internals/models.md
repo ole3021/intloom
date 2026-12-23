@@ -1,11 +1,11 @@
 # 模型选择与工具调用 {#models}
 
-Agent 声明用途、指令、可用工具和结果结构。Kernel 根据用户设置确定模型，管理与模型服务之间的通信，记录服务报告的信息。一次 Agent EXE 可以包含多轮模型调用。
+Agent 声明用途、指令、可用工具和结果结构。Kernel 根据用户设置确定模型，管理与模型服务之间的通信，记录服务报告的信息。一次 Agent 执行可以包含多轮模型调用。
 
 <figure class="docs-diagram">
   <picture>
     <source media="(max-width: 679px), (min-width: 769px) and (max-width: 979px)" srcset="../diagrams/internals-models-compact.svg" width="336" height="552" />
-    <img src="../diagrams/internals-models.svg" width="720" height="426" alt="根据 Agent 位置和用户设置选择模型与推理强度。工具结果在同一条 Agent EXE 中发回模型。Agent 默认返回最终回复的文字；声明了结果 Schema 时，执行进程会解析并校验 JSON。" />
+    <img src="../diagrams/internals-models.svg" width="720" height="426" alt="根据 Agent 位置和用户设置选择模型与推理强度。工具结果在同一次 Agent 执行中发回模型。Agent 默认返回最终回复的文字；声明了结果 Schema 时，执行进程会解析并校验 JSON。" />
   </picture>
 </figure>
 

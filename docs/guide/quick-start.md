@@ -31,7 +31,7 @@ If the workspace opens in Chinese, you can [switch to English](../cli/workspace/
 
 When you start the run, Hello Loom asks wttr.in for nearby weather. The service can see your public IP address. The request leaves out your nickname. You'll still get a greeting and the time if weather information is unavailable.
 
-1. In Run Session, press `n` to open Loom Explorer.
+1. In Runs, press `n` to open Looms.
 2. Type `Hello` to search. Press `↓` to enter the list, select **Hello Loom**, and press `Enter`.
 3. In Run Setup, select `nickname`, press `Enter`, and type a short name such as `Ada`. Use one line, up to 50 characters. Some emoji [count as more than one character](../../examples/hello-loom/README.md#what-you-provide).
 4. Press `Tab` to move to **Start Run**, then press `Enter`. A run is one attempt to complete your task.

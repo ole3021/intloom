@@ -9,7 +9,7 @@ import type {
   KeyValueStorage,
 } from "@intloom/loom-sdk/framework";
 import { LoomError, fromErrorData } from "../errors.ts";
-import { completeExeSchema } from "../executions/contracts.ts";
+import { executionResultSchema } from "../executions/contracts.ts";
 import { handleStoreRequest } from "../executions/process/host.ts";
 import { launchExecution } from "../executions/process/launch.ts";
 import type { BoundLoom } from "../installations/compiled.ts";
@@ -42,7 +42,7 @@ async function migrate(
         )
           validated = true;
         else {
-          const { result } = completeExeSchema.parse(data);
+          const { result } = executionResultSchema.parse(data);
           if (result.status !== "succeeded")
             failure = fromErrorData(result.error);
         }

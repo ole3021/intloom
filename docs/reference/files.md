@@ -10,7 +10,6 @@ Use `await context.fs.write({ path, content, deliver: true })` to deliver UTF-8 
 | --- | --- |
 | `path` | Absolute path at save time |
 | `change` | `created` or `overwritten` |
-| `description?` | Optional text from older Looms |
 
 History retains each delivery. `files` keeps the latest delivery per path, including writes before failure or cancellation. Writes without `deliver: true`, files created by commands and pre-existing files produce no receipts. Meeting Notes can deliver a different filename on each Run without a static declaration.
 

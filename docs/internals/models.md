@@ -1,11 +1,11 @@
 # Model Selection and Tool Calls {#models}
 
-An Agent declares its purpose, instructions, optional tools, and result shape. Kernel resolves the user's model settings, supervises the exchange with the provider, and records what the service reports. One Agent EXE can cover several model rounds.
+An Agent declares its purpose, instructions, optional tools, and result shape. Kernel resolves the user's model settings, supervises the exchange with the provider, and records what the service reports. One Agent Execution can cover several model rounds.
 
 <figure class="docs-diagram">
   <picture>
     <source media="(max-width: 679px), (min-width: 769px) and (max-width: 979px)" srcset="../diagrams/internals-models-compact.svg" width="336" height="552" />
-    <img src="../diagrams/internals-models.svg" width="720" height="426" alt="The Agent position and user settings determine the model and effort. Tool results go back to the model within the same Agent EXE. The Agent returns the final text unless a result schema requires JSON parsing and validation." />
+    <img src="../diagrams/internals-models.svg" width="720" height="426" alt="The Agent position and user settings determine the model and effort. Tool results go back to the model within the same Agent Execution. The Agent returns the final text unless a result schema requires JSON parsing and validation." />
   </picture>
 </figure>
 

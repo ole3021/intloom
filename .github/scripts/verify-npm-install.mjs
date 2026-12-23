@@ -82,19 +82,34 @@ export async function verifyInstall(
     assert.equal(read(`node_modules/${name}/package.json`).version, version);
     if (group === "cli") {
       const binary = join(cwd, "node_modules/.bin/intloom");
-      const cli = async (...args) =>
-        (
-          await exec(binary, args, {
-            ...options,
-            timeout: verificationTimeout(deadline),
-          })
-        ).stdout.trim();
+      const command =
+        (bin) =>
+        async (...args) =>
+          (
+            await exec(bin, args, {
+              ...options,
+              timeout: verificationTimeout(deadline),
+            })
+          ).stdout.trim();
+      const cli = command(binary);
+      const shortcut =
+        name === "intloom" ? command(join(cwd, "node_modules/.bin/int")) : cli;
       assert.equal(
         await cli("--version"),
         name === "intloom" ? pkg.dependencies["@intloom/cli"] : version,
       );
-      assert.match(await cli("--help"), /dev init.*dev check.*dev build/);
-      await cli("dev", "init", "greeting");
+      const help = await cli("--help");
+      assert.match(help, /loom init.*loom inspect.*loom build/);
+      if (name === "intloom") {
+        const { bin } = read("node_modules/intloom/package.json");
+        assert.equal(bin.int, bin.intloom);
+        assert.equal(
+          await shortcut("--version"),
+          pkg.dependencies["@intloom/cli"],
+        );
+        assert.equal(await shortcut("--help"), help);
+      }
+      await shortcut("loom", "init", "greeting");
       const sdk = "@intloom/loom-sdk";
       assert.equal(
         read("greeting/package.json").dependencies[sdk],
@@ -105,17 +120,25 @@ export async function verifyInstall(
         read(`greeting/node_modules/${sdk}/package.json`).version,
         read("greeting/package.json").dependencies[sdk],
       );
-      await cli("dev", "check", "greeting");
-      await cli("dev", "build", "greeting");
+      writeFileSync(
+        join(cwd, "greeting/main.ts"),
+        `import {code} from "@intloom/loom-sdk";export default code({fn({prompt}){return "Hello, "+(prompt || "world")+"!";}});`,
+      );
+      assert.equal(
+        JSON.parse(await cli("loom", "inspect", "greeting", "--json")).result
+          .passed,
+        true,
+      );
+      await cli("loom", "build", "greeting");
       const data = ["--data-dir", join(cwd, "data")];
       try {
-        await cli("init", "--json", ...data);
+        await cli("project", "init", "--json", ...data);
         assert.deepEqual(read("intloom.json"), {
           schemaVersion: "0.6",
           looms: {},
         });
         const receipt = JSON.parse(
-          await cli(
+          await shortcut(
             "run",
             "greeting/dist",
             "--prompt",

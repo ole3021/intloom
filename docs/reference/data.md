@@ -26,7 +26,7 @@ For example, use `new Date()` internally and call `toISOString()` before returni
 
 ## No Result and Explicit Null {#absence}
 
-Code may return `void`. With no business result, the final `value` can be absent. `return null` leaves an explicit `value: null`. Workflow maps the former to an empty step result and the latter to `{ data: null }` by default. A structured Agent result must be a JSON value.
+Standalone Code and Agent tools may return `void`. An entry without a business result can omit `value`. Every Workflow data node must return JSON. Use `return null` with `outputSchema: z.null()` for a Workflow with no payload. Its result contains `value: null`. Structured Agent results must also be JSON.
 
 Use `Object.hasOwn(result, "value")` to distinguish absence from a falsy value. `context.storage.get` returns `undefined` for a missing key and `null` for a stored null.
 

@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { sealFixture } from "./artifact.mjs";
+import { sealFixture, workflowImports } from "./artifact.mjs";
 
 const wait = { timeout: 15_000 };
 
@@ -49,7 +49,7 @@ export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
   writeFileSync(
     join(directory, "loom.json"),
     JSON.stringify({
-      schemaVersion: "0.6",
+      loomProtocol: "0.8",
       name: "Recovery",
       package: pkg,
       entry: { kind: "workflow", module: "main.js", export: "default" },
@@ -59,17 +59,17 @@ export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
   );
   writeFileSync(
     join(directory, "main.js"),
-    `export default {kind:"workflow",steps:[
-      {name:"prepare",exec:{kind:"code",fn:()=>"committed input"}},
-      {name:"deliver",exec:{kind:"code",async fn(input,c){
+    `${workflowImports(scratch)}
+    export default workflow({inputSchema:loomInputSchema,outputSchema:z.string()})
+      .map("prepare",()=>"committed input")
+      .step("deliver",code({async fn(input,c){
         if (!await c.storage.get("attempted")) {
           await c.storage.set("attempted",true);
-          await c.fs.write({path:"receipt.txt",content:input.data,deliver:true});
+          await c.fs.write({path:"receipt.txt",content:input,deliver:true});
           await c.process.run({command:process.execPath,args:["leader.cjs"],cwd:c.workDir});
         }
-        return input.data;
-      }}}
-    ]};`,
+        return input;
+      }})).build();`,
   );
   sealFixture(scratch, directory);
   writeFileSync(

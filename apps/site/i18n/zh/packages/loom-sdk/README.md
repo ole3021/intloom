@@ -1,6 +1,6 @@
 # @intloom/loom-sdk {#intloomloom-sdk}
 
-用 TypeScript 编写 Loom。`code()` 负责业务逻辑，`agent()` 处理需要模型的任务，`workflow()` 将多个步骤连在一起。
+用 TypeScript 编写 Loom。`code()` 负责业务逻辑，`agent()` 处理需要模型的任务，`workflow({ inputSchema, outputSchema })` 将多个步骤连在一起。
 
 ## 创建问候语 {#create-a-greeting}
 
@@ -27,7 +27,7 @@ export default code({
 在 `loom.yaml` 中指定入口：
 
 ```yaml
-schemaVersion: "0.7"
+loomProtocol: "0.8"
 name: Greeting
 entry: ./main.ts
 ```
@@ -35,8 +35,7 @@ entry: ./main.ts
 ## 运行 Loom {#run-the-loom}
 
 ```sh
-intloom dev check
-intloom dev build
+intloom loom build
 intloom run ./dist --prompt Ada
 ```
 
@@ -46,6 +45,12 @@ intloom run ./dist --prompt Ada
 
 ## 兼容性与验证 {#compatibility-and-verification}
 
-`src/loom/` 定义源码和构建格式，包括 `migration()`。`src/exec/` 负责 Code、Agent 和 Workflow 类型。`src/tools/user.ts` 定义问题和回答结构。Workflow 步骤在 `exec` 和 `ask` 中二选一。Agent 通过 `ask: true` 启用 `askUser`。Code 问题可用 `key` 标识重试时的同一个决定。
+作者编写的 `loom.yaml` 对应 `loomDeclarationSchema` 和 `LoomDeclaration`，生成的 `loom.json` 对应 `CompiledLoom`。`@intloom/loom-sdk/framework` 还提供 `toJsonSchema()`，用于将 Zod schema 转为 JSON Schema。通过 `WorkflowStep.component` 可以查看步骤的调用目标。
 
-同时保持 `0.6` 的格式 `1`、`0.7` 的格式 `2` 和具名入口的格式 `3` 可读。宿主通过 `@intloom/loom-sdk/framework` 中的 `compiledEntries()` 以统一的入口映射读取三种格式。在本包运行 `bun run typecheck`、`bun run build` 和 `bun run test`。从工作区根目录运行 `bun run verify:product`，检查安装后的声明和使用旧版 SDK 的消费方。
+`ModelPurpose` 的取值为 `default`、`reasoning` 和 `coding`。Agent 定义、构建清单、设置和组件执行记录中的模型用途统一用 `@intloom/loom-sdk/framework` 导出的 `modelPurposeSchema` 校验。
+
+`src/loom/` 定义源码和构建格式，包括 `migration()`。`src/exec/` 负责组件类型。`src/tools/user.ts` 定义问题和回答结构。Workflow 使用 `.step(name, ask(request))`。Agent 通过 `ask: true` 启用 `askUser`。Code 问题可用 `key` 标识重试时的同一个决定。
+
+在 `src/exec/workflow/` 中，`builder.ts` 规范化 Step 选项，`connections.ts` 检查路由、循环和出口的数据流。构建后的 Workflow 类型只保留两个 Schema 参数。`definition.ts` 校验节点树，`schema.ts` 检查静态契约，`graph.ts` 负责路径、遍历和路由目标。Compiler 和 Kernel 通过框架导出共用这些规则。
+
+协议 `0.8` 和产物格式 `5` 下，`src/loom/describe.ts` 生成递归的 `definition.steps` 和 Workflow 的 `definition.result.schema`。`entries[ID].output` 描述文件。在包内用 `bun run typecheck` 检查作者类型推断，用 `bun run build` 和 `bun run test` 验证运行时校验。仓库的归档测试通过独立安装检查声明。

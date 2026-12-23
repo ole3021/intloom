@@ -1,27 +1,35 @@
 import {
   askInputSchema,
   askRequestSchema,
-  describeQuestion,
   createAnswerSchema,
-  type AskInput,
-  workflowStepResultSchema,
+  describeQuestion,
+  formatStepPath,
+  stepSegment,
   type JsonValue,
+  type StepPath,
+  type WorkflowDefinition,
+  type WorkflowStep,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import { fromErrorData, LoomError } from "../errors.ts";
-import { workflowProgressSchema } from "../runs/contracts.ts";
+import {
+  workflowProgressSchema,
+  type WorkflowCommit,
+  type WorkflowProgress,
+} from "../runs/contracts.ts";
+import { advanceWorkflow } from "../runs/projection.ts";
+import { advanceLoop, freezeView } from "./loop.ts";
 import { execAgent, type WorkerBindings } from "./agent/call.ts";
 import {
   execCode,
   parseBoundary,
   prepareCall,
-  transformEntryInput,
   validateData,
   validateBoundaryData,
 } from "./call.ts";
 import { executionContext } from "./context.ts";
 import { observeBoundary } from "./boundary.ts";
-import type { CompleteExe, ExecResult } from "./contracts.ts";
+import type { ExecutionResult, InvocationResult } from "./contracts.ts";
 import { getRuntimeInfo } from "./runtime-info.ts";
 import {
   beginResultSchema,
@@ -29,10 +37,106 @@ import {
   type RunProcessBinding,
 } from "./process/protocol.ts";
 
-function freezeView<T>(value: T): T {
-  if (typeof value !== "object" || value === null) return value;
-  for (const nested of Object.values(value)) freezeView(nested);
-  return Object.freeze(value);
+// A loop inherits the visible results of its parent. A call starts an
+// independent Workflow scope and exposes only the declared input.
+function position(
+  root: WorkflowDefinition,
+  progress: WorkflowProgress,
+  path: StepPath,
+) {
+  let workflow = root;
+  let depth = 0;
+  let nodes = root.steps;
+  let input = progress.input;
+  let steps = progress.steps;
+  let previous = progress.previous;
+  let before = previous ? steps[previous] : input;
+  let loop:
+    | { index: number; input: JsonValue; total?: number; max?: number }
+    | undefined;
+  for (const [i, part] of path.slice(0, -1).entries()) {
+    const parent = nodes.find((node) => node.name === part.name);
+    const frame = progress.stack[i];
+    if (!parent || !frame) throw new Error("Missing Workflow scope");
+    if (
+      frame.kind === "workflow" &&
+      "component" in parent &&
+      parent.component.kind === "workflow"
+    ) {
+      workflow = parent.component;
+      depth = i + 1;
+      nodes = workflow.steps;
+      input = frame.input;
+      steps = frame.steps;
+      before = input;
+      loop = undefined;
+    } else if (frame.kind === "loop" && "steps" in parent) {
+      nodes = parent.steps;
+      const { index, total, max } = frame.position;
+      if (total !== undefined)
+        before = Array.isArray(before) ? before[index] : undefined;
+      else if (index > 0) before = frame.aggregate;
+      if (before === undefined) throw new Error("Missing loop input");
+      loop = {
+        index,
+        input: before,
+        ...(max !== undefined && { max }),
+        ...(total !== undefined && { total }),
+      };
+      steps = { ...steps, ...frame.steps };
+    } else throw new Error("Workflow stack does not match its build");
+    previous = frame.previous;
+    if (previous) before = frame.steps[previous];
+  }
+  const name = path.at(-1)?.name;
+  const index = nodes.findIndex((node) => node.name === name);
+  const node = nodes[index];
+  if (!node || before === undefined)
+    throw new LoomError(
+      "load",
+      `Workflow Step '${formatStepPath(path)}' is not in this build`,
+    );
+  const view = freezeView({
+    name: node.name,
+    input,
+    steps,
+    loop,
+    ...(previous && { previous: { name: previous } }),
+  });
+  return {
+    workflow,
+    depth,
+    nodes,
+    node,
+    index,
+    view,
+    before: freezeView(before),
+  };
+}
+
+type View = ReturnType<typeof position>["view"];
+
+function routeTo(route: WorkflowStep["route"], value: JsonValue, view: View) {
+  if (typeof route === "string" || route === undefined) return route;
+  let key: unknown;
+  if ("select" in route) {
+    const { select } = route;
+    key = select(freezeView(value) as never, view as never);
+  } else if (
+    value !== null &&
+    typeof value === "object" &&
+    Object.hasOwn(value, route.by)
+  ) {
+    key = (value as Record<string, JsonValue>)[route.by];
+    if (typeof key === "number" || typeof key === "boolean") key = String(key);
+  }
+  if (typeof key === "string" && Object.hasOwn(route.cases, key))
+    return route.cases[key];
+  throw new LoomError(
+    "validation",
+    `No matching route in Step '${view.name}'`,
+    { details: { stage: "step.route" } },
+  );
 }
 
 export async function callWorkflow(
@@ -40,7 +144,7 @@ export async function callWorkflow(
   peer: Peer,
   signal: AbortSignal,
   worker: WorkerBindings,
-): Promise<CompleteExe | undefined> {
+): Promise<ExecutionResult | undefined> {
   let prepared: Awaited<ReturnType<typeof prepareCall>>;
   try {
     prepared = await prepareCall(binding);
@@ -51,224 +155,258 @@ export async function callWorkflow(
   }
   if (prepared.entry.kind !== "workflow")
     throw new LoomError("load", "Expected a Workflow entry");
-  const nodes = prepared.entry.value.steps;
+  const root = prepared.entry.value;
+  const collected = new Map<string, JsonValue[]>(
+    Object.entries(binding.collected ?? {}),
+  );
   let progress = binding.workflow;
   if (!progress) {
-    const input = await observeBoundary(peer, "entry.input.schema", () =>
-      parseBoundary(prepared.inputSchema, binding.input, "input"),
+    const parsed = await observeBoundary(peer, "entry.input.schema", () =>
+      parseBoundary(root.inputSchema, binding.input, "input"),
     );
-    const validated = await peer.request<JsonValue>(
-      "workflow.input",
-      await validateBoundaryData(peer, input, "input"),
-    );
-    const firstInput = binding.fromEntryInput
-      ? await transformEntryInput(binding.fromEntryInput, validated, peer)
-      : undefined;
-    signal.throwIfAborted();
     progress = workflowProgressSchema.parse(
-      await peer.request("workflow.prepare", {
-        first: nodes[0]?.name,
-        ...(firstInput === undefined ? {} : { firstInput }),
-      }),
+      await peer.request(
+        "workflow.input",
+        await validateBoundaryData(peer, parsed, "input"),
+      ),
     );
   }
   while (progress.next !== null) {
     signal.throwIfAborted();
-    const name: string = progress.next;
-    const index = nodes.findIndex((node) => node.name === name);
-    const node = nodes[index];
-    if (!node)
-      throw new LoomError(
-        "load",
-        `Workflow Step '${name}' is not in this build`,
-      );
+    const { stepPath: path, next: name } = progress;
+    if (!path) throw new Error("Missing Workflow path");
     if (progress.current !== name) await peer.request("step.start", { name });
-    const view = freezeView(
-      structuredClone({
-        name,
-        input: progress.input,
-        steps: progress.steps,
-        ...(progress.previous === undefined
-          ? {}
-          : { previous: { name: progress.previous } }),
-      }),
+    const { workflow, depth, nodes, node, index, view, before } = position(
+      root,
+      progress,
+      path,
     );
-    let value: JsonValue | undefined;
-    if (node.ask) {
-      if (binding.workflow?.next === name && binding.stepAnswer) {
-        value = binding.stepAnswer;
-      } else {
-        const request =
-          typeof node.ask === "function"
-            ? askInputSchema.parse(
-                await (
-                  node.ask as (
-                    step: typeof view,
-                  ) => AskInput | Promise<AskInput>
-                )(view),
-              )
-            : node.ask;
-        const checked = askRequestSchema.parse(request);
-        createAnswerSchema(checked);
-        const definition = checked.schema instanceof z.ZodType;
-        await peer.request("workflow.ask", {
-          name,
-          question: definition ? describeQuestion(checked) : checked,
-          ...(definition && { validation: "definition" }),
-        });
-        return;
-      }
-    } else {
-      const before =
-        view.previous === undefined
-          ? progress.firstInput === undefined
-            ? view.input
-            : freezeView(progress.firstInput)
-          : view.steps[view.previous.name];
-      const transform = node.input?.transform as
-        | ((value: unknown, step: typeof view) => unknown)
-        | undefined;
-      const supplied =
-        progress.stepInput !== undefined
-          ? progress.stepInput
-          : transform
-            ? await observeBoundary(peer, "step.input.transform", async () => {
-                try {
-                  return await transform(before, view);
-                } catch (cause) {
-                  throw new LoomError(
-                    "execution",
-                    `Step '${name}' input.transform failed`,
-                    {
-                      cause,
-                      details: { step: name, stage: "step.input.transform" },
-                    },
-                  );
-                }
-              })
-            : before;
-      const definition = node.exec;
-      const inputSchema =
-        node.input?.schema ??
-        (definition.kind === "code" ? definition.inputSchema : undefined);
-      const parsed =
-        inputSchema && progress.stepInput === undefined
-          ? await observeBoundary(peer, "step.input.schema", () =>
-              parseBoundary(inputSchema, supplied, "input"),
-            )
-          : supplied;
-      await validateBoundaryData(peer, parsed, "input");
-      signal.throwIfAborted();
-      let completion: ExecResult;
-      let exeId: string;
-      if (definition.kind === "code") {
-        const ready = beginResultSchema.parse(
-          await peer.request("begin", {
-            kind: "code",
-            input: parsed,
-            runtime: getRuntimeInfo(),
-          }),
-        );
-        exeId = ready.exeId;
-        const context = executionContext(peer, binding, exeId, signal, name);
-        worker.bindContext(context);
-        completion = await execCode(
-          definition,
-          ready.input,
-          context,
-          ready.metadata,
-          signal,
-          peer,
-          node.output?.schema ?? definition.outputSchema,
-        );
-      } else {
-        const stepTools = binding.tools?.steps;
-        ({ exeId, completion } = await execAgent(
-          definition,
-          parsed,
-          binding,
-          peer,
-          signal,
-          worker,
-          {
-            stepName: name,
-            tools:
-              stepTools && Object.hasOwn(stepTools, name)
-                ? stepTools[name]
-                : undefined,
-            outputSchema: node.output?.schema,
-          },
-        ));
-      }
-      signal.throwIfAborted();
-      await peer.request("exe.complete", {
-        exeId,
-        completion,
-      });
-      worker.bindContext(undefined);
-      if (completion.result.status !== "succeeded")
-        throw fromErrorData(completion.result.error);
-      value = completion.value;
-    }
-    const adapt = node.output?.transform as
-      | ((value: unknown, step: typeof view) => unknown)
-      | undefined;
-    const raw = adapt
-      ? await observeBoundary(peer, "step.output.transform", async () => {
-          try {
-            return await adapt(value, view);
-          } catch (cause) {
-            throw new LoomError(
-              "execution",
-              `Step '${name}' output.transform failed`,
-              {
-                cause,
-                details: { step: name, stage: "step.output.transform" },
-              },
-            );
-          }
-        })
-      : value === undefined
-        ? {}
-        : { data: value };
-    const result = await observeBoundary(peer, "step.output.validate", () => {
-      const checked = workflowStepResultSchema.safeParse(
-        raw === undefined ? {} : raw,
+    let value: JsonValue;
+    let target: string | undefined;
+    let finished: Extract<WorkflowCommit, { kind: "value" }>["finished"];
+    if (!("component" in node) && node.kind !== "map") {
+      const change = await advanceLoop(
+        node,
+        path,
+        before,
+        progress,
+        collected,
+        peer,
       );
-      if (!checked.success)
+      if (change.kind === "iterate") {
+        progress = await commit(progress, change);
+        continue;
+      }
+      if (change.exhausted) {
+        await commit(progress, {
+          kind: "value",
+          value: change.value,
+          finished: change.finished,
+          exhausted: true,
+          nextPath: null,
+        });
         throw new LoomError(
-          "validation",
-          `Step '${name}' did not return a Workflow result`,
-          { details: { stage: "step-output" } },
+          "execution",
+          `Loop '${name}' reached its limit of ${change.finished.max} iterations`,
         );
-      validateData(checked.data, "output");
-      return checked.data;
-    });
-    const next: string | null = await observeBoundary(
-      peer,
-      "step.route",
-      () => {
-        const route = result.next;
-        if (route === undefined) return nodes[index + 1]?.name ?? null;
-        if (route === "_completed_") return null;
-        if (node.next && Object.hasOwn(node.next, route)) {
-          const destination = node.next[route];
-          return destination === "_completed_" ? null : (destination ?? null);
+      }
+      ({ value, target, finished } = change);
+    } else if (!("component" in node)) {
+      const { transform } = node;
+      value = await observeBoundary(peer, "step.map", () => {
+        const result = transform(before as never, view as never);
+        validateData(result, "output");
+        return result;
+      });
+    } else {
+      const { component } = node;
+      let raw: unknown;
+      if (progress.completedExecution && binding.completedStep) {
+        raw = binding.completedStep.value;
+      } else if (component.kind === "ask") {
+        if (binding.workflow?.next === name && binding.stepAnswer)
+          raw = binding.stepAnswer;
+        else {
+          const factory = component.request;
+          const request =
+            typeof factory === "function"
+              ? askInputSchema.parse(await factory(view as never))
+              : factory;
+          const checked = askRequestSchema.parse(request);
+          createAnswerSchema(checked);
+          const definition = checked.schema instanceof z.ZodType;
+          await peer.request("workflow.ask", {
+            name,
+            question: definition ? describeQuestion(checked) : checked,
+            ...(definition && { validation: "definition" }),
+          });
+          return;
         }
-        throw new LoomError(
-          "validation",
-          `Unknown next route '${route}' in Step '${name}'`,
+      } else if (
+        component.kind === "workflow" &&
+        progress.returned !== undefined
+      ) {
+        const returned = progress.returned;
+        const schema = node.output?.schema;
+        raw = schema
+          ? await observeBoundary(peer, "component.output.schema", () =>
+              parseBoundary(schema, returned, "output"),
+            )
+          : returned;
+      } else {
+        let parsed = progress.stepInput;
+        if (parsed === undefined) {
+          const supplied = node.input?.transform
+            ? await transform("input", node.input.transform, before, view, name)
+            : before;
+          const schema =
+            node.input?.schema ??
+            (component.kind === "code" ? component.inputSchema : undefined);
+          const input = schema
+            ? await observeBoundary(peer, "step.input.schema", () =>
+                parseBoundary(schema, supplied, "input"),
+              )
+            : supplied;
+          parsed = await validateBoundaryData(peer, input, "input");
+        }
+        signal.throwIfAborted();
+        if (component.kind === "workflow") {
+          const input = await observeBoundary(
+            peer,
+            "workflow.input.schema",
+            () => parseBoundary(component.inputSchema, parsed, "input"),
+          );
+          const first = component.steps[0];
+          if (!first) throw new Error("Empty child Workflow");
+          validateData(input, "input");
+          progress = await commit(progress, {
+            kind: "call",
+            input,
+            nextPath: [...path, stepSegment(first)],
+          });
+          continue;
+        }
+        let completion: InvocationResult;
+        let executionId: string;
+        if (component.kind === "code") {
+          const ready = beginResultSchema.parse(
+            await peer.request("begin", {
+              kind: component.kind,
+              input: parsed,
+              runtime: getRuntimeInfo(),
+            }),
+          );
+          executionId = ready.executionId;
+          const context = executionContext(
+            peer,
+            binding,
+            executionId,
+            signal,
+            freezeView(path),
+          );
+          worker.bindContext(context);
+          completion = await execCode(
+            component,
+            ready.input,
+            context,
+            ready.metadata,
+            signal,
+            peer,
+            node,
+          );
+        } else {
+          const key = formatStepPath(path, "static");
+          const tools = binding.tools?.steps;
+          ({ executionId, completion } = await execAgent(
+            component,
+            parsed,
+            binding,
+            peer,
+            signal,
+            worker,
+            {
+              stepPath: freezeView(path),
+              tools:
+                tools && Object.hasOwn(tools, key) ? tools[key] : undefined,
+              outputSchema: node.output?.schema,
+            },
+          ));
+        }
+        signal.throwIfAborted();
+        await peer.request("execution.complete", { executionId, completion });
+        worker.bindContext(undefined);
+        if (completion.result.status !== "succeeded")
+          throw fromErrorData(completion.result.error);
+        raw = completion.value;
+      }
+      validateData(raw, "output");
+      const output = node.output?.transform
+        ? await transform("output", node.output.transform, raw, view, name)
+        : raw;
+      value = await observeBoundary(peer, "step.output.validate", () => {
+        validateData(output, "output");
+        return output;
+      });
+      if (node.route)
+        target = await observeBoundary(peer, "step.route", () =>
+          routeTo(node.route, value, view),
         );
-      },
-    );
-    signal.throwIfAborted();
-    await peer.request("step.commit", { name, next, result });
-    progress = {
-      input: progress.input,
-      next,
-      previous: name,
-      steps: { ...progress.steps, [name]: result },
-    };
+    }
+    const control =
+      target === "[BREAK]" || target === "[CONTINUE]" ? target : undefined;
+    const next = target
+      ? nodes.find((other) => other.name === target)
+      : nodes[index + 1];
+    let nextPath: StepPath | null;
+    if (next) nextPath = [...path.slice(0, -1), stepSegment(next)];
+    else if (target !== "[END_WORKFLOW]" && path.length > depth + 1) {
+      const loop = path.at(-2);
+      if (loop?.kind !== "loop") throw new Error("Missing enclosing loop");
+      nextPath = [...path.slice(0, -2), { kind: "loop", name: loop.name }];
+    } else {
+      const checked = await observeBoundary(
+        peer,
+        "workflow.output.schema",
+        () => parseBoundary(workflow.outputSchema, value, "output"),
+      );
+      validateData(checked, "output");
+      value = checked;
+      nextPath = depth ? path.slice(0, depth) : null;
+    }
+    progress = await commit(progress, {
+      kind: "value",
+      value,
+      nextPath,
+      ...(control && { control }),
+      ...(finished && { finished }),
+    });
   }
   return { result: { status: "succeeded" } };
+
+  async function commit(current: WorkflowProgress, change: WorkflowCommit) {
+    signal.throwIfAborted();
+    await peer.request("step.commit", { name: current.next, commit: change });
+    return advanceWorkflow(current, change);
+  }
+
+  function transform(
+    side: "input" | "output",
+    fn: (...args: never[]) => unknown,
+    source: JsonValue,
+    view: View,
+    name: string,
+  ) {
+    const stage = `step.${side}.transform` as const;
+    return observeBoundary(peer, stage, async () => {
+      try {
+        return await fn(freezeView(source) as never, view as never);
+      } catch (cause) {
+        throw new LoomError(
+          "execution",
+          `Step '${name}' ${side}.transform failed`,
+          { cause, details: { step: name, stage } },
+        );
+      }
+    });
+  }
 }

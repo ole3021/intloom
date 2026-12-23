@@ -2,12 +2,12 @@ import { type Drawing, icon, node, path, rect, text } from "./drawing.ts";
 
 export function models({ compact, t, svg }: Drawing) {
   const title = t(
-    "Model rounds in one Agent EXE",
-    "一次 Agent EXE 中的多轮调用",
+    "Model rounds in one Agent Execution",
+    "一次 Agent 执行中的多轮模型调用",
   );
   const description = t(
-    "The Agent position and user settings determine the model and effort. Tool results go back to the model within the same Agent EXE. The Agent returns the final text unless a result schema requires JSON parsing and validation.",
-    "根据 Agent 位置和用户设置选择模型与推理强度。工具结果在同一条 Agent EXE 中发回模型。Agent 默认返回最终回复的文字；声明了结果 Schema 时，执行进程会解析并校验 JSON。",
+    "The Agent position and user settings determine the model and effort. Tool results go back to the model within the same Agent Execution. The Agent returns the final text unless a result schema requires JSON parsing and validation.",
+    "根据 Agent 位置和用户设置选择模型与推理强度。工具结果在同一次 Agent 执行中发回模型。Agent 默认返回最终回复的文字；声明了结果 Schema 时，执行进程会解析并校验 JSON。",
   );
   const settings = t("Agent position + settings", "Agent 位置与用户设置");
   const plan = t("Model and reasoning effort", "确定模型和推理强度");
@@ -22,7 +22,7 @@ export function models({ compact, t, svg }: Drawing) {
   const plain = t("Return text by default", "默认返回文字");
   const structured = t("Schema: validate JSON", "有 Schema 时校验 JSON");
   const usage = t("Conclusion + reported usage", "执行结论与已知用量");
-  const exe = t("One Agent EXE", "同一条 Agent EXE");
+  const execution = t("One Agent Execution", "同一次 Agent 执行");
   if (compact) {
     return svg(
       552,
@@ -46,7 +46,7 @@ export function models({ compact, t, svg }: Drawing) {
       text(65, 427, plain, "sub"),
       text(65, 448, structured, "sub"),
       path("M168 466V483"),
-      text(168, 505, exe, "key", "middle"),
+      text(168, 505, execution, "key", "middle"),
       text(168, 531, usage, "body", "middle"),
     );
   }
@@ -69,7 +69,7 @@ export function models({ compact, t, svg }: Drawing) {
     node(398, 270, 300, plain, structured, "check"),
     path("M548 342V368"),
     icon("records", 41, 390),
-    text(68, 396, exe, "key"),
+    text(68, 396, execution, "key"),
     text(548, 396, usage, "body", "middle"),
   );
 }

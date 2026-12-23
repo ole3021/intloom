@@ -1,6 +1,6 @@
 # @intloom/loom-sdk
 
-Build Looms in TypeScript. Use `code()` for application logic, `agent()` for tasks that need a model, and `workflow()` to connect steps.
+Build Looms in TypeScript. Use `code()` for application logic, `agent()` for tasks that need a model, and `workflow({ inputSchema, outputSchema })` to connect steps.
 
 ## Create a greeting
 
@@ -27,7 +27,7 @@ export default code({
 Select the entry in `loom.yaml`:
 
 ```yaml
-schemaVersion: "0.7"
+loomProtocol: "0.8"
 name: Greeting
 entry: ./main.ts
 ```
@@ -35,8 +35,7 @@ entry: ./main.ts
 ## Run the Loom
 
 ```sh
-intloom dev check
-intloom dev build
+intloom loom build
 intloom run ./dist --prompt Ada
 ```
 
@@ -46,6 +45,12 @@ To offer several operations, replace `entry` with [named entries](../../docs/loo
 
 ## Compatibility and verification
 
-`src/loom/` defines source and compiled formats, including `migration()`. `src/exec/` owns Code, Agent and Workflow types. `src/tools/user.ts` defines the question and answer shapes. A Workflow Step selects either `exec` or `ask`. Agent `ask: true` enables `askUser`. A Code question can use `key` to identify a decision on retry.
+Use `loomDeclarationSchema` and `LoomDeclaration` for the author's `loom.yaml`. The `CompiledLoom` type describes the generated `loom.json`. The `@intloom/loom-sdk/framework` export also provides `toJsonSchema()` for projecting Zod schemas and `WorkflowStep.component` for inspecting a step's target.
 
-Keep `0.6` format `1` and `0.7` format `2` readable alongside format `3` for named entries. `compiledEntries()` in `@intloom/loom-sdk/framework` gives hosts the same entry map for all three formats. Run `bun run typecheck`, `bun run build` and `bun run test` here. Check installed declarations and earlier SDK consumers with `bun run verify:product` from the workspace root.
+`ModelPurpose` covers `default`, `reasoning` and `coding`. Use `modelPurposeSchema` from `@intloom/loom-sdk/framework` to validate the same values in Agent definitions, manifests, settings and execution records.
+
+`src/loom/` defines source and compiled formats, including `migration()`. `src/exec/` owns component types. `src/tools/user.ts` defines the question and answer shapes. A Workflow uses `.step(name, ask(request))`. Agent `ask: true` enables `askUser`. A Code question can use `key` to identify a decision on retry.
+
+In `src/exec/workflow/`, `builder.ts` normalizes Step options and `connections.ts` checks data flow through routes, loops and exits. A built Workflow exposes only its schema parameters. `definition.ts` validates the node tree, `schema.ts` checks static contracts and `graph.ts` owns paths, traversal and route targets. Compiler and Kernel share these rules through the framework export.
+
+For protocol `0.8` and artifact format `5`, `src/loom/describe.ts` emits recursive `definition.steps` and a Workflow's `definition.result.schema`. `entries[ID].output` describes files. Check author inference with `bun run typecheck` in this package and runtime validation with `bun run build` followed by `bun run test`. The repository's archive tests check declarations from an independent installation.

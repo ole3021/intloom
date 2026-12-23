@@ -26,7 +26,7 @@ intloom runs
 
 | 想做什么 | 从哪里开始 |
 | --- | --- |
-| 第一次运行 Loom | [填写启动表单](/zh/docs/cli/workspace/setup) |
+| 第一次运行 Loom | [填写运行设置](/zh/docs/cli/workspace/setup) |
 | 在已有目录中使用 Loom | [初始化项目并添加 Loom](/zh/docs/reference/intloom-json#init) |
 | 更换模型或账号 | [配置模型](/zh/docs/cli/workspace/models)或[管理连接](/zh/docs/cli/workspace/providers) |
 | 找到刚才的任务，查看进度 | [用 `runs` 查编号](/zh/docs/cli/commands/state#runs)，再[用 `state` 看进度](/zh/docs/cli/commands/state#snapshot) |
@@ -36,4 +36,4 @@ intloom runs
 
 ## 开发自己的 Loom {#development}
 
-用 `intloom dev` [创建源码包](/zh/docs/cli/dev/init)、[检查](/zh/docs/cli/dev/check)和[构建](/zh/docs/cli/dev/build)，然后[运行本地构建](/zh/docs/cli/dev/run)。具体的开发方法见 [Loom 开发指南](/zh/docs/develop/setup)。
+用 `intloom loom` [创建源码包](/zh/docs/cli/dev/init)和[构建](/zh/docs/cli/dev/build)，然后[运行本地构建](/zh/docs/cli/dev/run)。具体的开发方法见 [Loom 开发指南](/zh/docs/develop/setup)。

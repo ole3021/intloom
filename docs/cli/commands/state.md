@@ -12,7 +12,7 @@ intloom runs --status open --phase running --json
 intloom runs --active
 ```
 
-`runs --entry ID` filters by operation. `main` includes older single-entry Runs without a recorded ID. In `history RUN_ID --entry HISTORY_ID`, the option still selects one numeric history record.
+Use `runs --entry ID` for an operation (`main` for a single entry), or `runs --project DIR` for one project. Combine the filters to narrow the list.
 
 The list starts with the most recently created run. Supply a package name without its version to `--loom`. `--status` accepts `open` or `ended`. `--active` limits the list to work scheduled by the current service. An interrupted run can still be `open` while the service verifies that execution stopped, even if it isn't active.
 
@@ -39,6 +39,8 @@ For `not-found`, check the data directory and ID. If you only have a request ID,
 
 ## Check How Much Usage Was Reported {#usage}
 
-In the full [snapshot](../../reference/state.md#snapshot), look at `agentExes` and `usage` under `result.snapshot.state`. For example, if `agentExes` is `3` and `usage.reasoningTokens.reportedBy` is `2`, `usage.reasoningTokens.known` covers two Agent executions. The third count is unknown.
+In the full [snapshot](../../reference/state.md#snapshot), look at `agentExecutionCount` and `usage` under `result.snapshot.state`. For example, if `agentExecutionCount` is `3` and `usage.reasoningTokens.reportedBy` is `2`, `usage.reasoningTokens.known` covers two Agent executions. The third count is unknown.
 
 If `reasoningTokens` is missing entirely, no execution reported it. Use [history](history.md#usage) to check individual steps.
+
+`state` distinguishes the current round from committed rounds: `index: 7` with `completed: 7` and `total: 19` means batch 8 is in progress. A bounded repeat shows `max`. Check `resumeReason` for the available continuation. The Run tracks Agent Executions, generations, corrections, model requests, tool calls and known token counts. Missing totals mark usage incomplete. At settlement `elapsedMs` includes execution, waiting and paused time. Model time is a separate measurement within execution.

@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import {
   processInputSchema,
-  type ProcessTools,
+  type ProcessApi,
   type ProcessReceipt,
 } from "@intloom/loom-sdk/framework";
 import { isWithin } from "../paths.ts";
@@ -27,7 +27,7 @@ export class Processes {
     } = {},
   ) {}
 
-  readonly tools: ProcessTools = {
+  readonly tools: ProcessApi = {
     run: async (input) => {
       const request = parseToolInput("process.run", processInputSchema, input);
       this.signal.throwIfAborted();

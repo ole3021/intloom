@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { selectPurpose } from "@intloom/kernel/protocol";
 import type { TextareaRenderable } from "@opentui/core";
 import { useTerminalDimensions } from "@opentui/react";
 import { visibleFields } from "../../operations/fields.ts";
@@ -99,11 +98,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
     );
   controls.push({ id: "env", label: t.env, hint: t.envHint });
   const plan = loaded.effortPlan ?? [];
-  const missing = new Set(
-    loaded.missingModels.map((key) =>
-      selectPurpose(key, loaded.effectiveModels ?? {}),
-    ),
-  );
+  const missing = new Set(loaded.missingPurposes);
   const missingRows = Array.from(missing, (key) => {
     const purpose = purposes.find((item) => item === key);
     return {
@@ -129,15 +124,15 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
     ) {
       notices.push(
         missing.size > 1
-          ? `${t.missingModels} · ${t.preflight.shared}`
-          : t.missingModels,
+          ? `${t.missingPurposes} · ${t.preflight.shared}`
+          : t.missingPurposes,
         ...missingRows.map(
           ({ label, steps }) => `  ${label}   ${steps.join(" · ")}`,
         ),
       );
     } else {
       notices.push(
-        `${t.missingModels} · ${missingRows.map((row) => row.label).join(" / ")}`,
+        `${t.missingPurposes} · ${missingRows.map((row) => row.label).join(" / ")}`,
       );
       if (missing.size > 1 && height >= 18) notices.push(t.preflight.shared);
     }
@@ -294,7 +289,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
       adjust();
       return;
     }
-    if (name === "m" && loaded.requiredModels.length) {
+    if (name === "m" && loaded.requiredPurposes.length) {
       openModels();
       return;
     }
@@ -366,7 +361,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
               ...(needsSetup ? [t.modelsKey] : []),
               t.edit,
               ...(plan.length ? [t.effortKey] : []),
-              ...(!needsSetup && loaded.requiredModels.length
+              ...(!needsSetup && loaded.requiredPurposes.length
                 ? [t.modelsKey]
                 : []),
               tabAction,

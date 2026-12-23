@@ -2,9 +2,9 @@
 
 Run `intloom run ./dist` from a standalone Loom's source directory to execute the built package through the local service. It reads the existing `dist/`, so rebuild after each source change.
 
-## Run the Starter {#greeting}
+## Run the Greeting {#greeting}
 
-After [building](build.md), run these commands inside `my-greeting`:
+First implement the [greeting example](../../develop/first-loom.md#init) in `main.ts`. After building, run these commands inside `my-greeting`:
 
 ```sh
 intloom loom info ./dist --inputs
@@ -25,14 +25,14 @@ Use `intloom ./dist` to inspect the build in the workspace first. If the Loom ne
 
 Rebuilding in place may reuse data saved by this Loom. To test with a fresh environment, select a separate `--data-dir DIR` and use it for every subsequent query.
 
-## Try a Project Build {#project}
+## Test a Project-only Loom {#project}
 
-From the source directory of a starter created with `intloom dev init . --project --name @example/notes`, install dependencies and build it. Use a separate working directory for the test:
+Create the source with `intloom loom init . --usage project --name @example/notes`. Install dependencies, replace the placeholder in `main.ts` with the [greeting example](../../develop/first-loom.md#init) and build it. Use a separate Intloom project for the test:
 
 ```sh
 intloom loom info ./dist --json
 mkdir ../playground
-intloom init ../playground
+intloom project init ../playground
 intloom project add ./dist --project ../playground
 intloom project status --project ../playground
 intloom run --package @example/notes --project ../playground --prompt Ada --json
@@ -42,3 +42,5 @@ intloom wait RUN_ID --json
 The first command previews the build without enabling it. The starter has one entry. For a [multi-entry Loom](../../develop/entry.md#operations), add `--entry ID` to the submission and use its inputs. Review any existing paths before confirming.
 
 After a successful rebuild at the same location, start a new Run and compare `result.outcome.buildId` with the build receipt. A failed build can leave the previous `dist/` in place. Stop on errors, even if the directory exists. For additional checks, see [Testing a Loom](../../develop/testing.md).
+
+`intloom run --source DIR --wait` builds the source and waits for completion or a request for attention. A failed build stops submission even if `dist/` exists. For `usage: project`, pass `--project ROOT` and first bind the same `dist/` with `project add`. Running never initializes a project or changes its binding. `--wait` uses the same reasons and exit codes as `wait RUN_ID`. Use `intloom runs --project ROOT` to filter by the real project directory.

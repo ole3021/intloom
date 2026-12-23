@@ -13,7 +13,7 @@ When Code calls `context.user.ask`, the execution process creates a question and
 
 Consider the optional human check in the [developer guide](../develop/interaction.md): should Friday stay in the minutes as a proposed date? The question includes the wording, supporting context, mode, and permitted actions. A choice question also includes its options. The executable answer schema stays in the execution process.
 
-Kernel associates each `questionId` with a Run. Code and Agent questions also belong to an EXE. A dedicated Workflow question belongs to a Step attempt and needs no EXE. The workspace reads pending questions from state. A command-line client can use the same ID to [answer](../cli/commands/answer.md). The Run can remain in the `running` phase throughout the wait.
+Kernel associates each `questionId` with a Run. Code and Agent questions also belong to an Execution. A dedicated Workflow question belongs to a Step attempt and needs no Execution. The workspace reads pending questions from state. A command-line client can use the same ID to [answer](../cli/commands/answer.md). The Run can remain in the `running` phase throughout the wait.
 
 For a dedicated question, Kernel saves `workflow.waitingFor` and releases the worker. A static Zod validator can be loaded again from the retained build. A dynamic factory must supply a serializable question. Closing the service leaves this wait intact.
 

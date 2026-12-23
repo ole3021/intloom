@@ -1,5 +1,6 @@
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import type { LoomUsage } from "@intloom/loom-sdk/framework";
 import { InputError } from "./input.ts";
 
 export class DestinationExists extends Error {}
@@ -8,7 +9,7 @@ export async function initLoom(
   directory: string,
   requestedName: string | undefined,
   sdkVersion: string,
-  project = false,
+  usage: LoomUsage = "standalone",
 ) {
   const { checkPackageForInit, packageNameIssue } = await import(
     "@intloom/compiler"
@@ -54,7 +55,6 @@ export async function initLoom(
           version: "0.1.0",
           private: true,
           type: "module",
-          description: "Receive a greeting using the name you supply.",
           dependencies: { "@intloom/loom-sdk": sdkVersion },
         },
         null,
@@ -64,10 +64,9 @@ export async function initLoom(
   }
   files.set(
     "loom.yaml",
-    `schemaVersion: "0.7"
-name: Personal greeting
-description: Receive a greeting using the name you supply.
-${project ? "usage: project\n" : ""}entry: ./main.ts
+    `loomProtocol: "0.8"
+name: ${JSON.stringify(name)}
+${usage === "project" ? "usage: project\n" : ""}entry: ./main.ts
 `,
   );
   files.set(
@@ -75,20 +74,14 @@ ${project ? "usage: project\n" : ""}entry: ./main.ts
     `import { code } from "@intloom/loom-sdk";
 
 export default code({
-  fn({ prompt }) {
-    return \`Hello, \${prompt?.trim() || "world"}!\`;
+  fn(): void {
+    throw new Error("This Loom is not implemented yet. Edit main.ts and rebuild.");
   },
 });
 `,
   );
   if (!existing.some((path) => /^readme(?:\.|$)/i.test(path)))
-    files.set(
-      "README.md",
-      `# Personal greeting
-
-Supply a name in the \`prompt\` field, for example \`{"prompt":"Ada"}\`, to receive \`Hello, Ada!\`. An empty input returns \`Hello, world!\`. No model or network service is required.
-`,
-    );
+    files.set("README.md", `# ${name}\n`);
   await mkdir(directory, { recursive: true });
   const created: string[] = [];
   try {

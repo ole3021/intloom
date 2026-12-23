@@ -6,6 +6,7 @@ import type {
   RunEffort,
 } from "@intloom/kernel/protocol";
 import { common } from "../../i18n/common.ts";
+import { stepText } from "../../operations/progress.ts";
 import type { RunView } from "../../operations/workspace.ts";
 import {
   color,
@@ -155,7 +156,7 @@ function RunDetail({
       ? history
       : history.filter((item) =>
           [
-            "exe",
+            "execution",
             "tool-call",
             "agent-receipt",
             "step",
@@ -169,7 +170,13 @@ function RunDetail({
   const timeline = items.filter(
     (item) =>
       (!filter || item.type === filter) &&
-      [item.type, eventName(item), item.exeId, item.historyId, ...fact(item)]
+      [
+        item.type,
+        eventName(item),
+        item.executionId,
+        item.historyId,
+        ...fact(item),
+      ]
         .join(" ")
         .toLowerCase()
         .includes(query.toLowerCase()),
@@ -198,28 +205,9 @@ function RunDetail({
     state.entryKind === "workflow" &&
     state.workflow?.next !== null &&
     (state.phase === "preparing" || state.phase === "running");
-  const canAbandon =
-    !disconnected &&
-    state.entryKind === "workflow" &&
-    state.status.kind === "ended" &&
-    state.status.reason === "failed" &&
-    !!state.workflow?.next &&
-    !state.resumeAbandonedAt;
-  const answered =
-    state.phase === "running" &&
-    !!state.workflow?.waitingFor &&
-    !questions.length;
-  const tryResume =
-    !disconnected &&
-    state.entryKind === "workflow" &&
-    (canAbandon ||
-      state.phase === "paused" ||
-      answered ||
-      (state.status.kind === "open" &&
-        state.workflow &&
-        state.interruption &&
-        state.phase !== "cancelling" &&
-        state.phase !== "finalizing"));
+  const canAbandon = !disconnected && state.resumeReason === "failure";
+  const answered = state.resumeReason === "answer";
+  const tryResume = !disconnected && !!state.resumeReason;
   const created = history.find((item) => item.type === "created");
   const controls = [
     ...(questions.length && !disconnected ? [t.answerKey] : []),
@@ -455,8 +443,8 @@ function RunDetail({
     }
     if (name === "return" && selected)
       setRecord({ runId, historyId: selected.historyId });
-    if (name === "e" && selected?.exeId)
-      setRecord({ runId, exeId: selected.exeId });
+    if (name === "e" && selected?.executionId)
+      setRecord({ runId, executionId: selected.executionId });
   });
   if (adjusting)
     return preview.data ? (
@@ -490,7 +478,7 @@ function RunDetail({
             ? [
                 t.select,
                 t.details,
-                ...(selected?.exeId ? [t.exeKey] : []),
+                ...(selected?.executionId ? [t.executionKey] : []),
                 t.search,
               ]
             : [t.scroll];
@@ -583,7 +571,7 @@ function RunDetail({
         </box>
         {selected && (
           <Line fg={color.muted}>
-            {`${date(selected.at)}  ${selected.exeId ?? selected.runId}`}
+            {`${date(selected.at)}  ${selected.executionId ?? selected.runId}`}
           </Line>
         )}
       </>
@@ -823,7 +811,7 @@ function RunDetail({
                             : undefined) ??
                           (state.interruption ? t.waitRecovery : undefined) ??
                           outcome?.error?.message ??
-                          state.workflow?.current ??
+                          stepText(state.workflow) ??
                           status(state)),
                   )}
                 </Line>

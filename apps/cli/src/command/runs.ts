@@ -1,4 +1,5 @@
 import { isAbsolute } from "node:path";
+import { realpath } from "node:fs/promises";
 import type { RunPhase, RunState, RunOutcome } from "@intloom/kernel";
 import type { CommandContext } from "@stricli/core";
 import { buildCommand } from "@stricli/core";
@@ -20,11 +21,12 @@ import {
   oneRun,
   option,
   positiveInteger,
+  project,
   requestId,
 } from "./options.ts";
 import { perform, report, UsageError } from "./receipt.ts";
 import { canPrompt, loadPrompts, PromptCancelled } from "./prompts.ts";
-import { run } from "./run.ts";
+import { runCommand } from "./run.ts";
 import {
   historyMark,
   historyText,
@@ -41,7 +43,7 @@ const runs = buildCommand({
   docs: {
     brief: m.runs,
     customUsage: [
-      "[--active] [--loom NAME] [--entry ID] [--limit N] [--json]",
+      "[--active] [--project DIR] [--loom NAME] [--entry ID] [--limit N] [--json]",
       "--status open --phase running [--cursor CURSOR]",
     ],
     fullDescription: m.runsOverview,
@@ -50,6 +52,7 @@ const runs = buildCommand({
     flags: {
       ...common,
       active: flag(m.active),
+      project,
       loom: option("NAME", m.filterLoom),
       entry: option("ID", m.filterEntry),
       phase: {
@@ -83,6 +86,7 @@ const runs = buildCommand({
     this: CommandContext,
     flags: Common & {
       active: boolean;
+      project?: string;
       loom?: string;
       entry?: string;
       phase?: RunPhase;
@@ -94,6 +98,7 @@ const runs = buildCommand({
     return perform(this.process, "runs", flags, async (signal) => {
       const { active, loom, cursor, status, phase } = flags;
       const loomId = loom && (await installedName(loom));
+      const projectDir = flags.project && (await realpath(flags.project));
       const entryId = flags.entry;
       if (
         entryId &&
@@ -111,6 +116,7 @@ const runs = buildCommand({
           active,
           limit,
           ...(loomId && { loomId }),
+          ...(projectDir && { projectDir }),
           ...(entryId && { entryId }),
           ...(phase && { phase }),
           ...(status && { status }),
@@ -121,6 +127,7 @@ const runs = buildCommand({
       return report(flags, "runs", page, () => {
         const filters = [
           ...(active ? ["--active"] : []),
+          ...(projectDir ? ["--project", projectDir] : []),
           ...(loomId ? ["--loom", loomId] : []),
           ...(entryId ? ["--entry", entryId] : []),
           ...(phase ? ["--phase", phase] : []),
@@ -230,7 +237,7 @@ const history = buildCommand({
     customUsage: [
       "<RUN_ID> [--failures] [--json]",
       "<RUN_ID> --entry HISTORY_ID",
-      "<RUN_ID> --exe EXE_ID",
+      "<RUN_ID> --execution EXECUTION_ID",
     ],
     fullDescription: m.historyOverview,
   },
@@ -242,18 +249,18 @@ const history = buildCommand({
         ...option("HISTORY_ID", m.entry),
         parse: positiveInteger,
       },
-      exe: option("EXE_ID", m.execution, id),
+      execution: option("EXECUTION_ID", m.execution, id),
     },
     positional: oneRun,
   },
   func(
     this: CommandContext,
-    flags: Common & { failures: boolean; entry?: number; exe?: string },
+    flags: Common & { failures: boolean; entry?: number; execution?: string },
     runId: string,
   ) {
     return perform(this.process, "history", flags, async (signal) => {
-      const { failures, entry, exe } = flags;
-      if ([failures, entry, exe].filter(Boolean).length > 1)
+      const { failures, entry, execution } = flags;
+      if ([failures, entry, execution].filter(Boolean).length > 1)
         throw new UsageError((t) => t.historyConflict);
       const client = await clientFor(flags, signal, "read");
       const read = entry
@@ -262,8 +269,12 @@ const history = buildCommand({
             { runId, historyId: entry },
             signal,
           )
-        : exe
-          ? await client.call("historyDetail", { runId, exeId: exe }, signal)
+        : execution
+          ? await client.call(
+              "historyDetail",
+              { runId, executionId: execution },
+              signal,
+            )
           : await (await import("@intloom/kernel/client")).readRunHistory(
               client,
               runId,
@@ -275,7 +286,7 @@ const history = buildCommand({
           "history",
           read,
           () =>
-            `${entry ? m.noEntry : exe ? m.noExecution : m.runNotFound}  ${entry ?? exe ?? runId}`,
+            `${entry ? m.noEntry : execution ? m.noExecution : m.runNotFound}  ${entry ?? execution ?? runId}`,
           1,
         );
       const value =
@@ -287,11 +298,12 @@ const history = buildCommand({
               ),
             }
           : read;
+      const { formatStepPath } = await import("@intloom/loom-sdk/framework");
       return report(
         { ...flags, mark: historyMark(value, failures) },
         "history",
         value,
-        () => historyText(value, runId, flags),
+        () => historyText(value, runId, flags, formatStepPath),
       );
     });
   },
@@ -392,9 +404,10 @@ const result = buildCommand({
 
 async function reportOutcome(
   flags: Common,
-  command: "result" | "wait",
+  command: "result" | "wait" | "run",
   outcome: RunOutcome,
   field?: "value" | "files" | "outputs",
+  submission?: { runId: string; requestId: string },
 ) {
   const { readLoomOutcome } = await import("@intloom/loom-sdk");
   const { reason } = outcome.status;
@@ -408,7 +421,7 @@ async function reportOutcome(
           [field]: outcome[field],
         },
       }
-    : { status: "ready", outcome, ...(command === "wait" && { reason }) };
+    : { status: "ready", outcome, ...(command !== "result" && { reason }) };
   return report(
     {
       ...flags,
@@ -418,6 +431,7 @@ async function reportOutcome(
     projected,
     () => outcomeText(outcome, flags, readLoomOutcome, field),
     reason === "completed" ? 0 : 1,
+    submission,
   );
 }
 
@@ -446,82 +460,91 @@ const wait = buildCommand({
     flags: Common & { timeout?: number },
     runId: string,
   ) {
-    return perform(this.process, "wait", flags, async (interrupt) => {
-      const signal = flags.timeout
-        ? AbortSignal.any([
-            interrupt,
-            AbortSignal.timeout(flags.timeout * 1000),
-          ])
-        : interrupt;
-      try {
-        const { observeRun, probeKernel } = await import(
-          "@intloom/kernel/client"
-        );
-        let client = await clientFor(flags, signal, "read");
-        let read = await client.call("result", { runId }, signal);
-        while (read.status === "not-ready") {
-          for await (const { state } of observeRun(client, runId, {
-            signal,
-            async reconnect() {
-              const next = await probeKernel(
-                { dataDir: client.info.dataDir },
-                signal,
-              );
-              if (next) client = next;
-              return next;
-            },
-          })) {
-            if (state.status.kind === "ended") break;
-            const reason = runAttention(state);
-            if (reason)
-              return report(
-                flags,
-                "wait",
-                {
-                  status: "not-ready",
-                  reason,
-                  runId,
-                  entryId: state.entryId,
-                  entryKind: state.entryKind,
-                  phase: state.phase,
-                  pause: state.pause,
-                  interruption: state.interruption,
-                  workflow: state.workflow,
-                  questions: questionsOf(state),
-                },
-                () =>
-                  stateText(state, {
-                    ...flags,
-                    questions: reason === "question",
-                  }),
-                3,
-              );
-          }
-          signal.throwIfAborted();
-          read = await client.call("result", { runId }, signal);
-        }
-        if (read.status === "not-found")
-          return report(
-            flags,
-            "wait",
-            { ...read, reason: read.status, runId },
-            () => `${m.runNotFound}  ${runId}`,
-            1,
-          );
-        return reportOutcome(flags, "wait", read.outcome);
-      } catch (error) {
-        if (interrupt.aborted || !signal.aborted) throw error;
-        return report(
-          flags,
-          "wait",
-          { status: "not-ready", reason: "timeout", runId },
-          () => [m.timedOut, action(m.next, cli(flags, "state", runId))],
-          3,
-        );
-      }
-    });
+    return perform(this.process, "wait", flags, (interrupt) =>
+      waitFor(flags, runId, interrupt),
+    );
   },
 });
+
+async function waitFor(
+  flags: Common & { timeout?: number },
+  runId: string,
+  interrupt: AbortSignal,
+  requestId?: string,
+) {
+  const command = requestId ? "run" : "wait";
+  const submission = requestId ? { runId, requestId } : undefined;
+  const signal = flags.timeout
+    ? AbortSignal.any([interrupt, AbortSignal.timeout(flags.timeout * 1000)])
+    : interrupt;
+  try {
+    const { observeRun, probeKernel } = await import("@intloom/kernel/client");
+    let client = await clientFor(flags, signal, "read");
+    let read = await client.call("result", { runId }, signal);
+    while (read.status === "not-ready") {
+      for await (const { state } of observeRun(client, runId, {
+        signal,
+        async reconnect() {
+          const next = await probeKernel(
+            { dataDir: client.info.dataDir },
+            signal,
+          );
+          if (next) client = next;
+          return next;
+        },
+      })) {
+        if (state.status.kind === "ended") break;
+        const reason = runAttention(state);
+        if (reason)
+          return report(
+            flags,
+            command,
+            {
+              status: "not-ready",
+              reason,
+              runId,
+              entryId: state.entryId,
+              entryKind: state.entryKind,
+              phase: state.phase,
+              pause: state.pause,
+              interruption: state.interruption,
+              workflow: state.workflow,
+              questions: questionsOf(state),
+            },
+            () =>
+              stateText(state, {
+                ...flags,
+                questions: reason === "question",
+              }),
+            3,
+            submission,
+          );
+      }
+      signal.throwIfAborted();
+      read = await client.call("result", { runId }, signal);
+    }
+    if (read.status === "not-found")
+      return report(
+        flags,
+        command,
+        { ...read, reason: read.status, runId },
+        () => `${m.runNotFound}  ${runId}`,
+        1,
+        submission,
+      );
+    return reportOutcome(flags, command, read.outcome, undefined, submission);
+  } catch (error) {
+    if (interrupt.aborted || !signal.aborted) throw error;
+    return report(
+      flags,
+      command,
+      { status: "not-ready", reason: "timeout", runId },
+      () => [m.timedOut, action(m.next, cli(flags, "state", runId))],
+      3,
+      submission,
+    );
+  }
+}
 
 const cancellation = {
   requested: m.cancelRequested,
@@ -696,7 +719,7 @@ const receipt = buildCommand({
 });
 
 export const runCommands = {
-  run,
+  run: runCommand(waitFor),
   receipt,
   runs,
   state,

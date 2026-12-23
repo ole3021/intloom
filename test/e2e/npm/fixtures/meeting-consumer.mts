@@ -7,7 +7,10 @@ import {
   workflow,
   type CodeContext,
   type SuggestedEffort,
+  type WorkflowInput,
+  type WorkflowOutput,
 } from "@intloom/loom-sdk";
+import { z } from "@intloom/loom-sdk/zod";
 import type { CheckedEntry } from "@intloom/loom-sdk/framework";
 
 const entry: CheckedEntry<typeof meeting> = meeting;
@@ -22,37 +25,44 @@ const reviewer = agent({
   modelPurpose: "reasoning",
   modelOptions: { reasoningEffort: standard },
 });
-workflow()
-  .step("recheck", {
-    exec: reviewer,
+const review = workflow({ inputSchema: z.string(), outputSchema: z.string() })
+  .step("recheck", reviewer, {
     modelOptions: { reasoningEffort: "high" },
   })
   .build();
 const modelOptions = { reasoningEffort: "medium" } as const;
+const measure = workflow({ inputSchema: z.string(), outputSchema: z.number() });
 // @ts-expect-error Code Steps cannot specify a reasoning effort.
-workflow().step("measure", { exec: length, modelOptions });
-workflow()
-  .step("measure", {
-    exec: length,
+measure.step("measure", length, { modelOptions });
+measure
+  .step("review", review)
+  .step("measure", length, {
     output: {
-      transform: async (value) => ({ data: `Length: ${value}` }),
+      transform: async (value) => `Length: ${value}`,
     },
   })
-  .step("report", {
-    exec: length,
+  .step("report", length, {
     input: {
       transform: (_, { steps }) => {
         // @ts-expect-error A future step has no result in this view.
         void steps.report;
         // @ts-expect-error A branch may skip the measure Step.
-        void steps.measure.data;
+        void steps.measure.length;
         // @ts-expect-error The committed data is text, not the raw numeric result.
-        steps.measure?.data.toFixed();
-        return steps.measure?.data.toUpperCase() ?? "";
+        steps.measure?.toFixed();
+        return steps.measure?.toUpperCase() ?? "";
       },
     },
   })
   .build();
+
+const original: WorkflowInput<typeof meeting.component> = { prompt: "Source" };
+declare const result: WorkflowOutput<typeof meeting.component>;
+if (result.data.delivered) {
+  const reason: "delivered" = result.data.reason;
+  void reason;
+}
+void original;
 
 export function save(
   context: Extract<CodeContext, { mode: "run" }>,
@@ -68,7 +78,7 @@ export async function consume(
   runtime: KernelServer,
   source: string,
 ): Promise<readonly RunFile[]> {
-  const { loom } = await runtime.loadLoom({ directory: "./build" });
+  const { loom } = await runtime.resolveLoom({ directory: "./build" });
   const { runId } = await runtime.startRun({
     loom,
     input: { files: [source] },

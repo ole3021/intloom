@@ -1,9 +1,8 @@
 export {
   agentCallSchema,
   agentTools,
-  thinkingSchema,
-  purposeSchema,
-  agentPurposeSchema,
+  modelPurposeSchema,
+  type ModelPurpose,
   suggestedEffortSchema,
   type SuggestedEffort,
   type ModelOptions,
@@ -16,29 +15,34 @@ export type {
 } from "./exec/code.ts";
 export type {
   ExecutionInfo,
-  ExecutionRuntimeInfo,
+  RuntimeInfo,
   KernelInfo,
   LoomInfo,
-  CodeTools,
+  CodeApi,
   CodeContext,
 } from "./exec/context.ts";
 export type { ExecInput, ExecOutput } from "./exec/types.ts";
-export {
-  workflowStepResultSchema,
-  type WorkflowStepResult,
-  type WorkflowDefinition,
+export type {
+  WorkflowDefinition,
+  WorkflowNode,
+  WorkflowStep,
+  WorkflowLoop,
 } from "./exec/workflow/definition.ts";
+export {
+  formatStepPath,
+  stepPathSchema,
+  stepSegment,
+  walkWorkflow,
+  workflowNodeAt,
+  type StepPath,
+} from "./exec/workflow/graph.ts";
 export type { JsonValue } from "./json.ts";
 export {
   artifactIdentity,
-  requiresFormat2,
+  compiledDefinitionSchema,
   artifactSchema,
   compiledInputSchema,
   type LoomArtifact,
-  modelPurposeSchema,
-  type ModelPurpose,
-  recordedPurposeSchema,
-  type RecordedModelPurpose,
   definitionKindSchema,
   type DefinitionKind,
   compiledToolSchema,
@@ -47,17 +51,15 @@ export {
   compiledAgentSchema,
   compiledToolsSchema,
   compiledLoomSchema,
-  compiledEntries,
   type CompiledEntry,
+  type CompiledStep,
   unsealedLoomSchema,
   type CompiledExport,
   type CompiledLoom,
 } from "./loom/compiled.ts";
 export {
   describeDefinition,
-  projectInputSchema,
-  describeBoundDefinition,
-  modelPurpose,
+  toJsonSchema,
 } from "./loom/describe.ts";
 export { displayIssues, type InputDisplay } from "./loom/display.ts";
 export type { CheckedEntry } from "./loom/entry.ts";
@@ -73,11 +75,13 @@ export {
   exportNameSchema,
   entryIdSchema,
   singleEntryId,
+  supportedLoomProtocols,
+  loomProtocolSchema,
   type LoomPermission,
   type LoomUsage,
-  loomManifestSchema,
-  type LoomManifest,
-} from "./loom/manifest.ts";
+  loomDeclarationSchema,
+  type LoomDeclaration,
+} from "./loom/declaration.ts";
 export { relativePathSchema } from "./loom/output.ts";
 export {
   loomIdSchema,
@@ -93,14 +97,14 @@ export {
 } from "./loom/read.ts";
 export { skillMetadataSchema, type SkillMetadata } from "./loom/skills.ts";
 export { toolNameSchema, type ToolDefinition } from "./tools/definition.ts";
-export { fileInputs, type FileInfo, type FileTools } from "./tools/fs.ts";
+export { fileInputs, type FileInfo, type FileApi } from "./tools/fs.ts";
 export {
   processInputSchema,
   type ProcessInput,
   type ProcessReceipt,
-  type ProcessTools,
+  type ProcessApi,
 } from "./tools/process.ts";
-export { storageSaveSchema } from "./tools/storage.ts";
+
 export type { KeyValueStorage } from "./tools/store.ts";
 export { TextEncodingError, decodeUtf8, encodeUtf8 } from "./tools/text.ts";
 export {
@@ -109,7 +113,7 @@ export {
   type AskInput,
   type AskRequest,
   type AskResult,
-  type UserTools,
+  type UserApi,
   askSubmissionSchema,
   acceptedAnswerSchema,
   type AskSubmission,

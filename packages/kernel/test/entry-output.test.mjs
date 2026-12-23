@@ -8,14 +8,14 @@ import { startServer } from "../dist/diagnostics.js";
 import { runtimeFixture } from "./fixtures/runtime.mjs";
 import { assertHistoryRebuild } from "./fixtures/history.mjs";
 
-test("Code maps a parsed result and the original parsed input once, after its EXE completes", async (t) => {
+test("Code maps a parsed result and the original parsed input once, after its Execution completes", async (t) => {
   const { kernel, start } = await runtimeFixture(t, {
     inputSchema: true,
-    fromEntryInput: true,
+    mapInput: true,
     source: `export const inputSchema=z.object({name:z.string().trim(),id:z.number()});
       export const adapt=({name})=>name;
-      export default {kind:"entry",exec:{kind:"code",fn:name=>name.length,outputSchema:z.number().transform(String)},
-        async toEntryOutput(value,input){return {data:value,error:input.id,next:input.name}}};`,
+      export default {kind:"entry",component:{kind:"code",fn:name=>name.length,outputSchema:z.number().transform(String)},
+        async mapOutput(value,input){return {data:value,error:input.id,next:input.name}}};`,
   });
   const { runId } = await start({ name: " abc ", id: 8 });
   const result = await kernel.waitRun(runId);
@@ -25,7 +25,7 @@ test("Code maps a parsed result and the original parsed input once, after its EX
     (await kernel.getRunOutcome(runId)).outcome.value,
     result.value,
   );
-  const { entries } = await kernel.listExes({ runId });
+  const { entries } = await kernel.listExecutions({ runId });
   assert.equal(entries.length, 1);
   assert.equal(entries[0].completion.value, "3");
   await assertHistoryRebuild(kernel, runId);
@@ -36,9 +36,9 @@ test("Agent model guidance omits factories and maps the parsed reply without ano
   const { kernel, start } = await runtimeFixture(t, {
     entryKind: "agent",
     source: `let count=0;
-      export default {kind:"entry",exec:{kind:"agent",instructions:"Reply.",
+      export default {kind:"entry",component:{kind:"agent",instructions:"Reply.",
         resultSchema:z.object({title:z.string().default(()=>"factory-"+(++count)).describe("Short title")})},
-        toEntryOutput:(value,input)=>({data:value.title,error:input.prompt})};`,
+        mapOutput:(value,input)=>({data:value.title,error:input.prompt})};`,
     async agent(request) {
       calls++;
       assert.match(request.instructions, /Short title/);
@@ -50,7 +50,7 @@ test("Agent model guidance omits factories and maps the parsed reply without ano
   const result = await kernel.waitRun(runId);
   assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
   assert.equal(calls, 1);
-  const { entries } = await kernel.listExes({ runId });
+  const { entries } = await kernel.listExecutions({ runId });
   assert.equal(entries.length, 1);
   assert.deepEqual(entries[0].completion.value, { title: "factory-1" });
   assert.equal(entries[0].completion.agent.model, "offline");
@@ -61,15 +61,15 @@ test("Agent model guidance omits factories and maps the parsed reply without ano
   await assertHistoryRebuild(kernel, runId);
 });
 
-test("cancelling delivery leaves the successful EXE and no published value", async (t) => {
+test("cancelling delivery leaves the successful Execution and no published value", async (t) => {
   const server = createServer();
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
   const { kernel, start } = await runtimeFixture(t, {
     runtime: { cancellationGraceMs: 100 },
-    source: `export default {kind:"entry",exec:{kind:"code",fn:()=>"private"},
-      async toEntryOutput(){await fetch("http://127.0.0.1:${server.address().port}/");return "late"}};`,
+    source: `export default {kind:"entry",component:{kind:"code",fn:()=>"private"},
+      async mapOutput(){await fetch("http://127.0.0.1:${server.address().port}/");return "late"}};`,
   });
   const entered = once(server, "request", {
     signal: AbortSignal.timeout(10000),
@@ -77,7 +77,7 @@ test("cancelling delivery leaves the successful EXE and no published value", asy
   const { runId } = await start();
   const [, response] = await entered;
   assert.equal(
-    (await kernel.listExes({ runId })).entries[0].completion.value,
+    (await kernel.listExecutions({ runId })).entries[0].completion.value,
     "private",
   );
   await kernel.cancelRun(runId, "stop delivery");
@@ -86,7 +86,7 @@ test("cancelling delivery leaves the successful EXE and no published value", asy
   assert.equal(result.execution.status, "cancelled");
   assert.equal(result.value, undefined);
   assert.equal((await kernel.getRunOutcome(runId)).outcome.value, undefined);
-  const { entries } = await kernel.listExes({ runId });
+  const { entries } = await kernel.listExecutions({ runId });
   assert.equal(entries.length, 1);
   assert.equal(entries[0].completion.result.status, "succeeded");
   await assertHistoryRebuild(kernel, runId);
@@ -114,7 +114,7 @@ for (const scenario of ["mapped", "throw", "unfinished"]) {
     let server;
     t.after(() => server?.stop());
     const { kernel, start, dataDir } = await runtimeFixture(t, {
-      source: `export default {kind:"entry",exec:{kind:"code",fn:()=>"internal"},toEntryOutput(){
+      source: `export default {kind:"entry",component:{kind:"code",fn:()=>"internal"},mapOutput(){
         ${scenario === "throw" ? 'throw new Error("failed")' : "return null"}
       }};`,
     });
@@ -141,7 +141,7 @@ for (const scenario of ["mapped", "throw", "unfinished"]) {
         result.execution.error.details.stage,
         "entry.output.transform",
       );
-    const { entries } = await server.listExes({ runId });
+    const { entries } = await server.listExecutions({ runId });
     assert.equal(entries.length, 1);
     assert.equal(entries[0].completion.value, "internal");
     await assertHistoryRebuild(server, runId);

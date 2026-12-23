@@ -4,7 +4,7 @@ import {
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 import { LoomError, fromErrorData } from "../errors.ts";
-import { completeExeSchema } from "../executions/contracts.ts";
+import { executionResultSchema } from "../executions/contracts.ts";
 import { launchExecution } from "../executions/process/launch.ts";
 import { processBinding } from "../executions/process/host.ts";
 import { getRuntimeInfo } from "../executions/runtime-info.ts";
@@ -76,7 +76,7 @@ export async function answerWorkflowQuestion(
       loom: {
         name: run.loom.name,
         version: run.loom.version,
-        schemaVersion: run.loom.schemaVersion,
+        loomProtocol: run.loom.loomProtocol,
       },
       runtime: getRuntimeInfo(),
     };
@@ -95,14 +95,14 @@ export async function answerWorkflowQuestion(
               bound.skills,
               context,
             ),
-            validation: { step, pending, submission: answer },
+            validation: { pending, submission: answer },
           };
         if (operation === "question.validated") {
           checked = checkedSchema.parse(data);
           return;
         }
         if (operation === "done") {
-          const { result } = completeExeSchema.parse(data);
+          const { result } = executionResultSchema.parse(data);
           if (result.status !== "succeeded")
             failure = fromErrorData(result.error);
           return;

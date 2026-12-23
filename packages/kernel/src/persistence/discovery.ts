@@ -5,7 +5,7 @@ import { busyError, isSqliteBusy } from "./busy.ts";
 import { systemDatabase } from "../paths.ts";
 import { transaction } from "./database.ts";
 import { readRelease } from "./release.ts";
-import { systemVersion, minimumSystemVersion } from "./schema.ts";
+import { systemVersion } from "./schema.ts";
 
 export async function installedRelease(dataDir: string) {
   const { DatabaseSync } = await import("node:sqlite");
@@ -22,9 +22,11 @@ export async function installedRelease(dataDir: string) {
       db.prepare("PRAGMA user_version").get()?.user_version,
     );
     if (version === 0) return;
-    if (version < minimumSystemVersion || version > systemVersion)
-      throw new Error(`Unsupported database schema version: ${version}`);
-    if (version >= 15) return readRelease(db);
+    if (version !== systemVersion)
+      throw new Error(
+        `Unsupported database schema version: ${version}. Keep the original data and choose a new --data-dir.`,
+      );
+    return readRelease(db);
   } finally {
     db.close();
   }

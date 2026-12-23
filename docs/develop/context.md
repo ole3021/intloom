@@ -30,7 +30,7 @@ export default code({
 | Material | Recommended approach |
 | --- | --- |
 | Source selected by the user | Take the path from the public input and use `context.fs.read` |
-| Intermediate files | Use `context.tempDir`, which is cleaned up when the run closes |
+| Intermediate files | Use `context.tempDir`. Kernel keeps it while continuation is possible and cleans it up after completion, cancellation, permanent failure or abandonment |
 | Minutes to deliver | Use `context.fs.write` with `deliver: true` in the working directory |
 | Business data for this task | Use the default scope of `context.storage` |
 | Preferences users agree to retain | Choose `{ scope: "loom" }` explicitly. Avoid keeping source notes across runs |

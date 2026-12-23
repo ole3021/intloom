@@ -1,4 +1,11 @@
-import { agent, code, workflow, type JsonValue } from "../../src/index.ts";
+import {
+  agent,
+  code,
+  workflow,
+  loomInputSchema,
+  type JsonValue,
+} from "../../src/index.ts";
+import { z } from "../../src/zod.ts";
 
 const load = code({
   async fn(_, context) {
@@ -8,14 +15,13 @@ const load = code({
   },
 });
 const analyze = agent({ instructions: ({ entryId }) => `Analyze ${entryId}.` });
-const two = workflow()
-  .step("load", { exec: load })
-  .step("analyze", {
-    exec: analyze,
+const two = workflow({ inputSchema: loomInputSchema, outputSchema: z.string() })
+  .step("load", load)
+  .step("analyze", analyze, {
     input: { transform: () => "Summarize" },
     output: {
       transform: (reply, step) => {
-        const data = step.steps.load?.data;
+        const data = step.steps.load;
         const cached: JsonValue = data?.cached ?? null;
         if (data?.rows[0]) {
           // @ts-expect-error Nested business fields remain readonly.
@@ -23,20 +29,19 @@ const two = workflow()
           // @ts-expect-error Arrays exposed to Workflow transforms remain readonly.
           data.rows.push({ count: 2 });
         }
-        return { data: { reply, cached } };
+        return { reply, cached };
       },
     },
   });
+// @ts-expect-error The intermediate result is not yet a string.
 two.build();
 two
-  .step("review", {
-    exec: analyze,
-    input: { transform: ({ data }) => JSON.stringify(data.cached) },
+  .step("review", analyze, {
+    input: { transform: (data) => JSON.stringify(data.cached) },
   })
-  .step("finish", {
-    exec: code({ fn: (text: string) => text }),
+  .step("finish", code({ fn: (text: string) => text }), {
     input: {
-      transform: ({ data }, step) => `${data}: ${step.steps.load?.data.entry}`,
+      transform: (data, step) => `${data}: ${step.steps.load?.entry}`,
     },
   })
   .build();

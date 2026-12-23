@@ -15,9 +15,9 @@ import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { build, check } from "../src/index.ts";
 import { runProcess } from "../src/typescript/program.ts";
-import { fixture } from "./fixtures/project.ts";
+import { fixture } from "./fixtures/source.ts";
 
-async function project(t: TestContext, declaration: string) {
+async function sourceWithTypes(t: TestContext, declaration: string) {
   const root = await fixture(t);
   await rm(join(root, "node_modules"));
   await mkdir(join(root, "node_modules"));
@@ -106,7 +106,7 @@ test("declaration imports require the package that supplies the resolved types",
   const types = dirname(require.resolve("@types/semver/package.json"));
   const runtime = dirname(require.resolve("semver/package.json"));
   {
-    const root = await project(
+    const root = await sourceWithTypes(
       t,
       'export type { Options as Value } from "semver";',
     );
@@ -137,7 +137,7 @@ test("declaration imports require the package that supplies the resolved types",
       /TS7016: .*'semver'/,
     );
   }
-  const root = await project(t, "export type Value = string;");
+  const root = await sourceWithTypes(t, "export type Value = string;");
   await mkdir(join(root, "node_modules/@types"));
   await symlink(types, join(root, "node_modules/@types/semver"));
   await symlink(runtime, join(root, "node_modules/semver"));
@@ -158,7 +158,7 @@ test("declaration imports require the package that supplies the resolved types",
 });
 
 test("an inferred declaration import is resolved from the emitted package", async (t) => {
-  const root = await project(t, "");
+  const root = await sourceWithTypes(t, "");
   const factory = join(root, "node_modules/options-factory");
   await mkdir(factory);
   await writeFile(
@@ -244,7 +244,7 @@ test("secondary declarations neither escape dependency checks nor replace the sc
 });
 
 test("only declared Node types are enabled regardless of editor settings", async (t) => {
-  const root = await project(t, "export type Value = string;");
+  const root = await sourceWithTypes(t, "export type Value = string;");
   await mkdir(join(root, "node_modules/@types"));
   await symlink(
     dirname(createRequire(import.meta.url).resolve("@types/node/package.json")),
@@ -281,7 +281,7 @@ test("public Node builtin imports require consumer types while implementation im
     ),
   );
   for (const kind of ["emitted", "side-effect"]) {
-    const root = await project(
+    const root = await sourceWithTypes(
       t,
       'export type Value = import("node:fs").ReadStream;',
     );
@@ -313,7 +313,7 @@ test("public Node builtin imports require consumer types while implementation im
       ["node"],
     );
   }
-  const root = await project(t, "export type Value = string;");
+  const root = await sourceWithTypes(t, "export type Value = string;");
   await mkdir(join(root, "node_modules/@types"));
   await symlink(nodeTypes, join(root, "node_modules/@types/node"));
   await metadata(root, "devDependencies", "@types/node");

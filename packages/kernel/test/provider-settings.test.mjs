@@ -4,10 +4,8 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { runtimeFixture } from "./fixtures/runtime.mjs";
-import { writeProject, writeJson } from "./fixtures/npm.mjs";
-import { resolveSettings } from "../dist/settings.js";
+import { npmFixture, writeProject, writeJson } from "./fixtures/npm.mjs";
 import { createProviderStore } from "../dist/providers/store.js";
 import { applicationOperations } from "../dist/operations.js";
 import { loomDataKey, settingsFile } from "../dist/paths.js";
@@ -38,7 +36,7 @@ async function app(t) {
   return { dataDir, call: applicationOperations(kernel, () => {}).call };
 }
 
-test("provider instances, conflicts, template rules and hand edits use one file", async (t) => {
+test("provider connections, conflicts, template rules and hand edits use one file", async (t) => {
   const { dataDir, call } = await app(t);
   const file = join(dataDir, "providers.json");
   const catalog = decodeResult(
@@ -64,7 +62,11 @@ test("provider instances, conflicts, template rules and hand edits use one file"
   );
   await assert.rejects(
     call("saveProvider", { ...id, create: true, config }),
-    /already exists/,
+    /Connection already exists: openai_compatible\/work/,
+  );
+  await assert.rejects(
+    call("saveProvider", { type: id.type, create: false, config }),
+    /connection ID \(instance\)/,
   );
   for (const bad of [
     { ...config, apiKey: "not-a-credential" },
@@ -85,7 +87,7 @@ test("provider instances, conflicts, template rules and hand edits use one file"
       create: true,
       config: { baseUrl: "https://example.com/v1" },
     }),
-    /Invalid provider field/,
+    /Invalid connection field: baseUrl/,
   );
   const saved = await read(file);
   assert.deepEqual(saved.providers[id.type][id.instance], config);
@@ -107,6 +109,7 @@ test("provider instances, conflicts, template rules and hand edits use one file"
   });
   assert.deepEqual((await call("listProviders", id))[0].models, []);
   await call("removeProvider", id);
+  await assert.rejects(call("removeProvider", id), /Connection does not exist/);
   assert.equal((await call("listProviders", {})).length, 1);
   await writeFile(file, "{");
   await assert.rejects(
@@ -207,7 +210,7 @@ test("per-purpose scope overrides replace the whole reference and never fall thr
     models: { default: { ...local, instance: "absent" } },
   });
   const broken = (await call("effectiveSettings", project)).default;
-  assert.match(broken.issue, /not found/);
+  assert.match(broken.issue, /Connection not found: openai_compatible\/absent/);
   assert.equal(broken.source, "project");
   await writeFile(file, "malformed");
   await assert.rejects(
@@ -216,8 +219,8 @@ test("per-purpose scope overrides replace the whole reference and never fall thr
   );
   assert.equal(await readFile(file, "utf8"), "malformed");
 });
-for (const purpose of ["reasoning", "coding", "reasoning_low"]) {
-  test(`admission resolves the current provider for ${purpose} and records the chosen reference`, async (t) => {
+for (const purpose of ["reasoning", "coding"]) {
+  test(`admission resolves the current connection for ${purpose} and records the chosen reference`, async (t) => {
     const requests = [];
     const server = createServer(async (req, res) => {
       let chunks = "";
@@ -258,12 +261,12 @@ for (const purpose of ["reasoning", "coding", "reasoning_low"]) {
     });
     await call("setModel", {
       ...globalScope,
-      purpose: purpose === "coding" ? "coding" : "reasoning",
+      purpose,
       model: strong,
     });
-    const preview = await kernel.loadLoom({ directory });
-    assert.deepEqual(preview.requiredModels, [purpose]);
-    assert.deepEqual(preview.missingModels, []);
+    const preview = await kernel.resolveLoom({ directory });
+    assert.deepEqual(preview.requiredPurposes, [purpose]);
+    assert.deepEqual(preview.missingPurposes, []);
     assert.equal(requests.length, 0);
     const { runId } = await start({ prompt: "test" });
     const result = await kernel.waitRun(runId);
@@ -292,41 +295,15 @@ for (const purpose of ["reasoning", "coding", "reasoning_low"]) {
         [purpose]: { ...local, instance: "removed" },
       },
     });
-    assert.deepEqual((await kernel.loadLoom({ directory })).missingModels, [
-      purpose,
-    ]);
+    assert.deepEqual(
+      (await kernel.resolveLoom({ directory })).missingPurposes,
+      [purpose],
+    );
     await assert.rejects(start({ prompt: "test" }), /not found/);
     assert.equal((await kernel.listRuns()).entries.length, 1);
   });
 }
-test("older SQLite rows survive upgrade until explicit file edits and clear does not restore them", async (t) => {
-  const { dataDir, call } = await app(t);
-  const db = new DatabaseSync(join(dataDir, "system.sqlite"));
-  try {
-    const model = { thinkingLow: { id: "old/default" } };
-    db.prepare("INSERT INTO settings(owner,settings) VALUES(?,?)").run(
-      "global",
-      JSON.stringify(model),
-    );
-    assert.deepEqual(await call("getSettings", globalScope), model);
-    await call("setModel", {
-      ...globalScope,
-      purpose: "reasoning",
-      model: null,
-    });
-    assert.deepEqual(await call("getSettings", globalScope), model);
-    await call("setSettings", { ...globalScope, settings: {} });
-    assert.deepEqual(await call("getSettings", globalScope), {});
-    assert.equal(
-      db.prepare("SELECT * FROM settings WHERE owner='global'").get(),
-      undefined,
-    );
-  } finally {
-    db.close();
-  }
-});
-
-test("a single admission pins the provider selection only for the current lookup", async (t) => {
+test("a single admission pins the connection only for the current lookup", async (t) => {
   const { dataDir, call } = await app(t);
   await call("saveProvider", { ...id, config, create: true });
   const select = createProviderStore(dataDir).createModelResolver("execute");
@@ -345,88 +322,19 @@ test("a single admission pins the provider selection only for the current lookup
   );
 });
 
-test("reading an older project never writes it and editing a single purpose preserves its other selections", async (t) => {
-  const { dataDir, kernel, workspace } = await runtimeFixture(t);
-  const { call } = applicationOperations(kernel, () => {});
-  const scope = { scope: "project", projectDir: await writeProject(workspace) };
-  const file = join(workspace, "intloom.json");
-  const old = await readFile(file, "utf8");
-  const legacy = { thinkingHigh: { id: "legacy/expert" } };
-  const db = new DatabaseSync(join(dataDir, "system.sqlite"));
-  try {
-    const owner = `project:${workspace}`;
-    db.prepare("INSERT INTO settings(owner,settings) VALUES(?,?)").run(
-      owner,
-      JSON.stringify(legacy),
-    );
-    assert.deepEqual(await call("getSettings", scope), legacy);
-    assert.equal(await readFile(file, "utf8"), old);
-    await call("saveProvider", { ...id, config, create: true });
-    await call("setModel", { ...scope, purpose: "default", model: local });
-    assert.deepEqual(await read(file), {
-      ...JSON.parse(old),
-      models: { ...legacy, default: local },
-    });
-    assert.equal(
-      db.prepare("SELECT * FROM settings WHERE owner=?").get(owner),
-      undefined,
-    );
-    await call("setModel", {
-      ...scope,
-      purpose: "coding",
-      model: strong,
-    });
-    assert.deepEqual(await call("getSettings", scope), {
-      ...legacy,
-      default: local,
-      coding: strong,
-    });
-    await assert.rejects(
-      call("setSettings", {
-        ...scope,
-        settings: { ...legacy, reasoning_high: strong },
-      }),
-    );
-  } finally {
-    db.close();
-  }
-});
-
-test("legacy bindings keep separate accounts and never assign a new purpose by inference", async (t) => {
-  const { dataDir, kernel } = await runtimeFixture(t);
-  const { call } = applicationOperations(kernel, () => {});
-  const providers = createProviderStore(dataDir);
-  const old = {
-    thinkingLow: { id: "old/light" },
-    reasoning_high: { id: "old/heavy" },
-  };
-  await call("setSettings", { ...globalScope, settings: old });
-  await assert.rejects(
-    call("setModel", { ...globalScope, purpose: "reasoning_low", model: null }),
-  );
-  const initial = await resolveSettings(kernel, globalScope, providers);
-  assert.deepEqual(initial.effectiveModels.thinkingLow.model, old.thinkingLow);
-  assert.equal(initial.models.reasoning, undefined);
-  await call("saveProvider", { ...id, config, create: true });
-  await call("setModel", {
-    ...globalScope,
-    purpose: "reasoning",
-    model: local,
+test("removed model purposes cannot silently change a project's settings", async (t) => {
+  const { root, open } = await npmFixture(t);
+  const kernel = await open();
+  const projectDir = await writeProject(join(root, "old"));
+  const file = join(projectDir, "intloom.json");
+  const original = JSON.stringify({
+    schemaVersion: "0.6",
+    looms: {},
+    models: { thinkingHigh: { id: "old" } },
   });
-  const current = await resolveSettings(kernel, globalScope, providers, {}, [
-    "reasoning_low",
-    "reasoning_medium",
-    "thinkingHigh",
-    "coding",
-  ]);
-  assert.equal(current.models.reasoning_low.id, "old/light");
-  assert.equal(current.models.reasoning_high.id, "old/heavy");
-  assert.deepEqual(current.models.reasoning_medium.ref, local);
-  assert.equal(current.models.coding, undefined);
-  assert.deepEqual(await call("getSettings", globalScope), {
-    ...old,
-    reasoning: local,
-  });
+  await writeFile(file, original);
+  await assert.rejects(kernel.listLooms({ projectDir }));
+  assert.equal(await readFile(file, "utf8"), original);
 });
 
 test("subscription models only inherit verified capabilities from their own template", () => {
@@ -524,7 +432,7 @@ test("account models take precedence per field and visibility without changing t
   assert.deepEqual(providerCatalog, initial);
 });
 
-test("account directories follow the instance and login, retain stale data only for display and respect empty success", async (t) => {
+test("account directories follow the connection and login, retain stale data only for display and respect empty success", async (t) => {
   const { dataDir } = await runtimeFixture(t);
   let login = "first";
   let available = [
@@ -612,12 +520,12 @@ test("account directories follow the instance and login, retain stale data only 
   assert.equal((await list()).catalogStatus, "not_loaded");
   await assert.rejects(
     providers.createModelResolver("execute")(ref),
-    /Authorize provider/,
+    /Authorize connection openai_subscription\/me/,
   );
   const beforeCheck = requests;
   await assert.rejects(
     providers.createModelResolver("check")(ref),
-    /Authorize provider/,
+    /Authorize connection openai_subscription\/me/,
   );
   login = "second";
   await providers.createModelResolver("check")(ref);

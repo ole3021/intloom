@@ -2,21 +2,21 @@ import type { CompilerIssue } from "../contracts.ts";
 import { realpath, stat } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 
-export async function resolveProjectRoot(
-  projectDir: string,
+export async function resolveSourceRoot(
+  sourceDir: string,
 ): Promise<string | CompilerIssue> {
   try {
-    const root = await realpath(resolve(projectDir));
+    const root = await realpath(resolve(sourceDir));
     if ((await stat(root)).isDirectory()) return root;
     return {
       code: "PROJECT_ERROR",
-      message: `'${projectDir}' is not a directory.`,
+      message: `'${sourceDir}' is not a directory.`,
       suggestion: "Pass the directory containing loom.yaml and package.json.",
     };
   } catch (error) {
     return {
       code: "PROJECT_ERROR",
-      message: `Cannot resolve project directory '${projectDir}' (${(error as NodeJS.ErrnoException).code}).`,
+      message: `Cannot resolve source directory '${sourceDir}' (${(error as NodeJS.ErrnoException).code}).`,
       suggestion: "Check that the directory exists and is accessible.",
     };
   }
@@ -34,7 +34,7 @@ export function packagePath(path: string): string {
   return path.split(sep).join("/");
 }
 
-export function isPrivateProjectPath(local: string): boolean {
+export function isPrivateSourcePath(local: string): boolean {
   return local
     .split("/")
     .some(
@@ -85,10 +85,10 @@ export async function resolveReference(
   field:
     | "entry"
     | "agent"
-    | "fromEntryInput"
+    | "mapInput"
     | ["migrations", string]
     | ["entries", string]
-    | ["entries", string, "fromEntryInput"],
+    | ["entries", string, "mapInput"],
   diagnostics: CompilerIssue[],
 ): Promise<ResolvedReference | undefined> {
   const [local = "", name = "default"] = reference.split("#");

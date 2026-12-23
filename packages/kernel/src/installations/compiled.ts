@@ -3,7 +3,8 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   compiledLoomSchema,
-  compiledEntries,
+  artifactSchema,
+  supportedLoomProtocols,
   artifactIdentity,
   decodeUtf8,
   packageIdentitySchema,
@@ -13,7 +14,6 @@ import {
 import { z } from "zod";
 import { isWithin } from "../paths.ts";
 import { LoomError } from "../errors.ts";
-import { canonicalPurpose } from "../protocol/settings.ts";
 
 const metadataSchema = packageIdentitySchema.strip().extend({
   type: z.literal("module"),
@@ -40,11 +40,38 @@ export async function readCompiledLoom(
   const metadata = metadataSchema.parse(
     packageMetadata ?? (await readPackageMetadata(directory)),
   );
-  const manifest = compiledLoomSchema.parse(
-    JSON.parse(
-      decodeUtf8(await readFile(await packageFile(directory, metadata.loom))),
-    ),
+  const raw: unknown = JSON.parse(
+    decodeUtf8(await readFile(await packageFile(directory, metadata.loom))),
   );
+  const parsed = compiledLoomSchema.safeParse(raw);
+  if (!parsed.success) {
+    const { issues } = parsed.error;
+    const protocol = issues.find(({ path }) => path[0] === "loomProtocol");
+    if (protocol)
+      throw new LoomError("load", protocol.message, {
+        details: {
+          reason: "unsupported-loom-protocol",
+          supported: [...supportedLoomProtocols],
+        },
+        info: "Install a compatible Loom or upgrade Intloom.",
+      });
+    if (
+      issues.some(
+        ({ path }) => path[0] === "artifact" && path[1] === "formatVersion",
+      )
+    ) {
+      const version = artifactSchema.shape.formatVersion.value;
+      throw new LoomError(
+        "load",
+        `Unsupported Loom build format. Rebuild with the matching SDK and Compiler for format ${version}.`,
+        {
+          details: { reason: "unsupported-build-format", supported: [version] },
+        },
+      );
+    }
+    throw parsed.error;
+  }
+  const manifest = parsed.data;
   if (
     join(metadata.loom) !== "loom.json" ||
     createHash("sha256").update(artifactIdentity(manifest)).digest("hex") !==
@@ -69,16 +96,16 @@ export async function readCompiledLoom(
     return { ...reference, module };
   }
   const entries = [];
-  for (const [entryId, item] of Object.entries(compiledEntries(manifest))) {
-    const { entry, inputSchema, fromEntryInput, ...metadata } = item;
+  for (const [entryId, item] of Object.entries(manifest.entries)) {
+    const { entry, inputSchema, mapInput, ...metadata } = item;
     entries.push({
       entryId,
       ...metadata,
       references: {
         entry: await resolveExport(entry),
         ...(inputSchema && { inputSchema: await resolveExport(inputSchema) }),
-        ...(fromEntryInput && {
-          fromEntryInput: await resolveExport(fromEntryInput),
+        ...(mapInput && {
+          mapInput: await resolveExport(mapInput),
         }),
       },
     });
@@ -107,14 +134,10 @@ export async function readCompiledLoom(
     manifest,
     migrations,
     entries,
-    requiredModels: [
-      ...new Map(
-        entries.flatMap(({ definition }) =>
-          definition.requiredModels.map(
-            (purpose) => [canonicalPurpose(purpose), purpose] as const,
-          ),
-        ),
-      ).values(),
+    requiredPurposes: [
+      ...new Set(
+        entries.flatMap(({ definition }) => definition.requiredPurposes),
+      ),
     ],
     skills,
   };

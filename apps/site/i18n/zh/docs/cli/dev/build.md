@@ -1,24 +1,24 @@
-# 构建可运行的软件包：build {#build}
+# 构建可运行的软件包：loom build {#build}
 
-`intloom dev build` 将 Loom 的源码和资源整理成可以安装的软件包，成功后替换源码目录里的整个 `dist/`。请把需要保留的文件放在其他位置。
+`intloom loom build` 将 Loom 的源码和资源整理成可以安装的软件包，成功后替换源码目录里的整个 `dist/`。请把需要保留的文件放在其他位置。
 
-## 构建当前项目 {#command}
+## 构建当前 Loom {#command}
 
 ```sh
-intloom dev build --json
+intloom loom build --json
 ```
 
-在上一级目录也可以执行 `intloom dev build ./my-greeting`。构建会重新做 [check](/zh/docs/cli/dev/check) 的准备和验证工作，加载模块顶层代码。无需事先生成 JavaScript。
+`intloom loom build` 检查声明、TypeScript、依赖、组件和资源，成功后替换 `dist/`。准备失败时保留原有构建。在上一级目录运行 `intloom loom build ./my-greeting`。检查会以本机权限导入模块，请仅构建可信源码。
 
 ## 核对输出 {#output}
 
-成功时 `result.built` 为 `true`，`result.outputDir` 是绝对路径，`result.loomJson` 是构建清单。打开 `dist/`，检查以下内容：
+成功时 `result.built` 为 `true`，`result.outputDir` 是绝对路径，`result.manifest` 是构建清单。打开 `dist/`，检查以下内容：
 
 - `package.json` 和 `loom.json` 中的包名、版本和入口是否符合预期。
 - 入口对应的 JavaScript、类型声明、源码映射以及需要的资源和 Skill 是否齐全。
 - 随包提供的说明是否仍能指导用户完成任务。
 
-构建不会发布软件包。源项目中的 `private: true` 也会保留。交付前的安装验证见[分发 Loom](/zh/docs/develop/distribution)。
+构建不会发布软件包。源码工程中的 `private: true` 也会保留。交付前的安装验证见[分发 Loom](/zh/docs/develop/distribution)。
 
 ## 构建失败时 {#failure}
 

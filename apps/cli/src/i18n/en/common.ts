@@ -5,7 +5,7 @@ export const common = {
   incompatible: (name: string, version: string) =>
     `${name}@${version} is incompatible. Its package.json has no loom field.`,
   cause: "Cause:",
-  node: "IntLoom CLI requires Node.js 26.4.0 or later.",
+  node: "Intloom CLI requires Node.js 26.4.0 or later.",
   terminal: (name: string) =>
     `Use an interactive terminal or run ` +
     name +
@@ -38,13 +38,14 @@ export const common = {
   pending: "Waiting for an answer",
   paused: "Workflow paused",
   migrationBlocked:
-    "Finish or cancel open Runs. Resume failed Workflows or explicitly give up continuation before migrating the shared Store.",
+    "Finish or cancel open Runs. Resume failed Workflows or explicitly give up continuation before migrating the shared storage.",
   migrationFailed:
-    "Shared Store migration failed. The previous data and default version are unchanged.",
+    "Shared storage migration failed. The previous data and default version are unchanged.",
   migrationRequired:
-    "Shared Store migration required. Use loom use NAME@VERSION for a managed package or loom migrate TARGET for a local or project Loom.",
-  migrating: "Shared Store migration in progress. Try again when it finishes.",
+    "Shared storage migration required. Use loom use NAME@VERSION for a managed package or loom migrate TARGET for a local build or project-only Loom.",
+  migrating:
+    "Shared storage migration in progress. Try again when it finishes.",
   storeIncompatible:
-    "This version cannot use the current shared Store. Select a version that includes all applied migrations.",
+    "This version cannot use the current shared storage. Select a version that includes all applied migrations.",
   interrupted: "Run interrupted",
 };

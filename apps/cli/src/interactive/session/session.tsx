@@ -28,6 +28,7 @@ import {
 } from "./model.ts";
 import type { Navigation } from "../navigation.ts";
 import { useRead } from "../read.ts";
+import { loopText, stepText } from "../../operations/progress.ts";
 
 function rowColor(row: Row) {
   return inScope(row, "failed")
@@ -53,6 +54,7 @@ function Preview({
     130,
   );
   const result = data?.status === "ready" ? data.outcome : undefined;
+  const loop = state && loopText(state);
   const summary =
     result?.error?.message ??
     readLoomOutcome(result?.value)?.summary ??
@@ -63,8 +65,7 @@ function Preview({
     selected.hits?.[0]?.excerpt ??
     matchingQuestions(selected)[0]?.question.question ??
     state?.interruption?.reason ??
-    state?.workflow?.current ??
-    (selected.pause && state?.workflow?.next) ??
+    stepText(state?.workflow, !!selected.pause) ??
     summary ??
     error ??
     status(selected);
@@ -74,7 +75,7 @@ function Preview({
         <Line fg={color.muted}>
           {`${runId}   ·   ${loom.name}@${loom.version}`}
         </Line>
-        <Line>{plain(body)}</Line>
+        <Line>{plain(loop ?? body)}</Line>
       </box>
     );
   return (
@@ -95,6 +96,7 @@ function Preview({
       <Line>{runId}</Line>
       <Line fg={color.muted}>{`${loom.name}@${loom.version}`}</Line>
       <Line fg={color.muted}>{project(selected) ?? t.standalone}</Line>
+      {loop && <Line>{plain(loop)}</Line>}
       <box flexGrow={1} minHeight={0} overflow="hidden" marginTop={1}>
         <text wrapMode="char" fg={color.ink}>
           {plain(body)}
@@ -153,8 +155,7 @@ function Table({
             {width >= 86 && (
               <text width={14} fg={color.muted} wrapMode="none" truncate>
                 {row
-                  ? (row.state?.workflow?.current ??
-                    (row.pause && row.state?.workflow?.next) ??
+                  ? (stepText(row.state?.workflow, !!row.pause) ??
                     row.entryKind)
                   : t.step}
               </text>

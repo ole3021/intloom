@@ -2,7 +2,7 @@
 
 **Loom** 是围绕一类专业任务组织的工具包。例如，一个笔记包可以提供保存笔记、检索内容、检查引用等独立操作。每项操作都有自己的[公开入口](/zh/docs/loom-authoring/references/package#named-entries)、输入和结果。使用者每次 Run 选择一项操作。各入口共用包版本、设置、资源和共享 Store。
 
-新建包使用声明格式 **`0.7`**，原有的 **`0.6`** 仍受支持。选择依赖或使用 Workflow 提问、Agent 提问及共享 Store 迁移之前，请先阅读[实现状态](/zh/docs/loom-authoring/references/status)。
+所有包使用 `loomProtocol: "0.8"`。选择工具及功能前先查阅[实现状态](/zh/docs/loom-authoring/references/status)。
 
 ## 参考文档 {#reference}
 
@@ -10,7 +10,7 @@
 | --- | --- |
 | [包与声明](/zh/docs/loom-authoring/references/package) | 包标识、`loom.yaml`、公开输入、依赖、README 和资源 |
 | [Code、Agent 和 Workflow](/zh/docs/loom-authoring/references/components) | 定义职责、schema、步骤间的数据流和控制方式 |
-| [执行模型](/zh/docs/loom-authoring/references/runtime) | RUN 与 EXE 的边界、包解析、目录、结果和恢复 |
+| [执行模型](/zh/docs/loom-authoring/references/runtime) | Run 与组件执行的边界、包解析、目录、结果和恢复 |
 | [编写与验证](/zh/docs/loom-authoring/references/authoring) | 最小 Code 示例、CLI 用法和交付所需的验证证据 |
 | [实现状态](/zh/docs/loom-authoring/references/status) | 已支持的行为、尚未支持的契约和未定稿的接口 |
 
@@ -31,10 +31,10 @@
 
 - **Code** 是定义对象，由其中的 `fn` 执行业务逻辑。
 - **Agent** 是作者提供的定义，Kernel 依据宿主配置将其组装成可执行的智能体。
-- **Workflow** 是由 Kernel Runtime 协调的有序流程，可以包含分支。
-- **Step** 是 Workflow 中有名称的步骤。可以调用同包的 Code 或 Agent，也可以提问。尚不支持嵌套 Workflow 或跨 Loom 调用。
-- **RUN** 指一次已受理的 Loom 调用。一个 Workflow 的所有步骤都属于同一个 RUN。
-- **EXE** 记录入口或步骤对 Code 或 Agent 的一次调用。Agent 调用的 Code 工具共用它的 EXE。Workflow 编排和步骤转换本身不生成 EXE。
+- **Workflow** 是声明了输入和输出 Schema 的有序流程，可以包含分支、同步 Map 和嵌套的顺序循环。
+- **Step** 是一次有名称的调用，目标可以是 Code、Agent、问题或同一 Loom 中已构建的 Workflow。子流程有独立的输入和本地结果。不支持跨 Loom 调用。
+- **Run** 指一次已受理的 Loom 调用。一个 Workflow 的所有步骤都属于同一个 Run。
+- **组件执行** 记录入口或步骤对 Code 或 Agent 的一次调用。Agent 调用的 Code 工具共用它的组件执行。Workflow 编排和步骤转换本身不生成组件执行。
 
 ## 不同读者应该看什么？ {#who-reads-what}
 

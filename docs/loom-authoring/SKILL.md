@@ -15,7 +15,7 @@ Read [implementation status](references/status.md) first. Then consult the refer
 
 - [Package and declaration](references/package.md): metadata, public input, dependency ownership, README and resources.
 - [Code, Agent and Workflow](references/components.md): definition semantics, schemas, step control and data flow.
-- [Execution model](references/runtime.md): package resolution, RUN/EXE boundaries, directories, results and recovery.
+- [Execution model](references/runtime.md): package resolution, Run/Execution boundaries, directories, results and recovery.
 - [Authoring and verification](references/authoring.md): a minimal design example, CLI commands and delivery checks.
 
 These references are the canonical contract shared with the human documentation. Do not copy a second definition into this skill or infer new APIs from legacy tutorials.
@@ -34,11 +34,13 @@ Check the installed SDK declarations and CLI/Kernel support against the status r
 
 Use Code for ordinary business logic, Agent for model work and Workflow for orchestration. Keep helpers inside the owning execution. Do not add an Agent/Skill, extra tools, schemas or demonstration scripts solely to show framework features.
 
-Keep `entry` for one operation. For a toolkit, use [named entries](references/package.md#named-entries) with stable IDs in `entries`. Each Run selects one operation. Use sequential Workflow Steps for dependent work. Check model requirements across the whole package. Keep content selection, conflict handling, data compatibility and idempotency in the Loom.
+Keep `entry` for one operation. For a toolkit, use [named entries](references/package.md#named-entries) with stable IDs in `entries`. Each Run selects one operation. Use sequential Workflow Steps for dependent work. Check model requirements across all branches and loop Steps of the chosen entry. Keep content selection, conflict handling, data compatibility and idempotency in the Loom.
 
-Use `entry({ exec, inputSchema, fromEntryInput })` to keep the public schema, optional adapter and target together. For a Workflow, put the schema on `workflow(schema)` so the Steps infer the public input. Declare each boundary once. Return Code business values directly and adapt Workflow results at Step boundaries. Leave host model/framework binding and runtime facts to Kernel.
+For Code and Agent, use `entry({ component, inputSchema, mapInput })` to associate the public schema and optional adapter with the target. For a Workflow, require `workflow({ inputSchema, outputSchema })`. Use statically describable JSON schemas, including `z.strictObject()` for objects. The entry inherits both contracts and can add `inputHints`. Put conversions inside the Workflow. See [Workflow and Step](references/components.md#workflow-and-step).
 
-Use `0.7` for dedicated Workflow questions, opt-in Agent questions and shared Store migrations. Use an `ask` Step for a decision that must survive a restart. Give a Code question a stable `key` only when it identifies the same business decision across retries. Plan for an unfinished Step to run again. Use idempotent writes where required.
+Use `.step(name, ask(request))` for a decision that must survive a restart. Give a Code question a stable `key` for the same business decision across retries. Use idempotent operations when effects may repeat.
+
+Use `.step(name, component, options?)` and `.map(name, transform)`. Pass JSON directly; return `null` explicitly for no payload. Use a domain union for rejection, `route` for a forward decision and exceptions for failure. Names match `^[A-Za-z][A-Za-z0-9]*$`. Compose built Workflows in the same Loom and nest sequential `forEach` or bounded `repeat` where needed. Check all exits against `outputSchema`.
 
 Keep shared data readable by default. If the new release requires a data conversion, append to [shared Store migrations](references/package.md#shared-store-migrations), preserve earlier versions and verify upgrades on isolated data. Never migrate live user data as a build check.
 
@@ -58,11 +60,11 @@ Preserve unrelated work and agreed package identities/versions. A request to doc
 
 ### 5. Check, build and verify
 
-Use `intloom dev init [DIR]` for a new source package, adding `--project` for a project Loom. Preserve existing repository files. Install the declared dependencies as authorized, then run `intloom dev check` and `intloom dev build`. Checking imports top-level code with local permissions. Keep business operations inside Run functions.
+`intloom loom init [DIR]` creates a minimal Code entry. Replace the placeholder in `main.ts` before running it. Add `--usage project` for a project-only Loom. Run `intloom loom inspect [DIR] [--entry ID] [--json]` to check the graph and model paths without replacing `dist/` or starting a Run. `intloom loom build` checks declarations, TypeScript, dependencies, components and resources before replacing `dist/`. Failed preparation leaves previous output in place.
 
-Inspect `intloom loom info ./dist --json` and the intended entry's inputs. For a project Loom, follow the [local project test](references/authoring.md#test-a-project-loom) with an isolated working project. For multiple entries, specify `--entry ID` in every scripted submission. Keep the receipt, use `intloom wait RUN_ID --json` and inspect the reason, history, result and actual file contents before moving on.
+Inspect `intloom loom info ./dist --json` and the intended entry's inputs. For a project-only Loom, follow the [local project test](references/authoring.md#test-a-project-only-loom) with an isolated Intloom project. For multiple entries, specify `--entry ID` in every scripted submission. Keep the receipt, use `intloom wait RUN_ID --json` and inspect the reason, history, result and actual file contents before moving on.
 
-For an authorized Run, use `intloom run` with an explicit build directory or `--package NAME` to select an existing installation. Positional targets prefer a matching local path. A standalone name or exact version can request [installation in the data directory](../../apps/cli/README.md#run-a-loom). An exact version keeps the current default. Running uses an existing build and can invoke services or write files.
+For an authorized Run, use `intloom run --source DIR --wait` to build and run the current source. A project-only Loom requires `--project ROOT` with a matching binding. To run an existing build, pass its directory or `--package NAME` for an installed package. Positional targets prefer a matching local path. A standalone name or exact version can request [installation in the data directory](../../apps/cli/README.md#run-a-loom). An exact version keeps the current default. Running can invoke services or write files.
 
 Follow the verification reference: types/definitions, deterministic business tests, fresh output, independent archive/declaration consumption and actual compatible Kernel execution are separate evidence. Live model/service and platform verification must be reported separately. Check the package's user README and included files as part of the actual output.
 
@@ -70,4 +72,4 @@ Do not invent publish/serve/history/continuation commands or silently call npm b
 
 ### 6. Report the outcome accurately
 
-List what changed, which commands/tests actually ran, what they covered and what remains unsupported or unverified. Distinguish cached results, raw function tests, types, package consumers and real RUNs. Never claim success from an old `dist/` after a failed build.
+List what changed, which commands/tests actually ran, what they covered and what remains unsupported or unverified. Distinguish cached results, raw function tests, types, package consumers and real Runs. Never claim success from an old `dist/` after a failed build.

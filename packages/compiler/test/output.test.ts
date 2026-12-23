@@ -4,7 +4,7 @@ import { syncBuiltinESMExports } from "node:module";
 import { basename, dirname, join } from "node:path";
 import { test } from "node:test";
 import { build, check } from "../src/index.ts";
-import { fixture } from "./fixtures/project.ts";
+import { fixture } from "./fixtures/source.ts";
 
 test("cleanup issues preserve successful results and follow the primary error on failure", async (t) => {
   const root = await fs.realpath(await fixture(t));
@@ -31,7 +31,7 @@ test("cleanup issues preserve successful results and follow the primary error on
     );
     assert.deepEqual(
       JSON.parse(await fs.readFile(join(root, "dist/loom.json"), "utf8")),
-      built.loomJson,
+      built.manifest,
     );
     await fs.appendFile(join(root, "src/main.ts"), '\nconst n:number="wrong";');
     const failed = await build(root);

@@ -20,7 +20,7 @@ intloom config model reasoning openai_api_key work gpt-5.4 --loom @intloom/meeti
 intloom config show --effective --loom @intloom/meeting-notes --json
 ```
 
-The four positional arguments are purpose, template type, connection ID, and model ID. Use `default` for general work, `reasoning` for analysis, and `coding` for programming. Meeting Notes uses the first two. Check `requiredModels`, `missingModels`, and `effortPlan` before starting.
+The four positional arguments are purpose, template type, connection ID, and model ID. Use `default` for general work, `reasoning` for analysis, and `coding` for programming. Meeting Notes uses the first two. Check `requiredPurposes`, `missingPurposes`, and `effortPlan` before starting.
 
 ## Choose the Scope {#scope}
 
@@ -30,7 +30,7 @@ The four positional arguments are purpose, template type, connection ID, and mod
 | `--loom TARGET` | That Loom's `settings.json` under the data directory | This standalone installation or local build source |
 | `--project DIR` | `intloom.json` at the project root | Looms in this project |
 
-First run `intloom init` at the selected root. Define [project connections and API key variable names](../../reference/intloom-json.md#providers) in `intloom.json`. The `provider` commands manage global connections. `config model` can also select a project connection when you use `--project DIR`.
+First run `intloom project init` at the selected root. Define [project connections and API key variable names](../../reference/intloom-json.md#providers) in `intloom.json`. The `provider` commands manage global connections. `config model` can also select a project connection when you use `--project DIR`.
 
 A standalone Loom using a project folder as its working directory still bypasses project settings. Combine the two scope options only with `show --effective --project DIR --loom NAME` to inspect a package enabled in that project. Here `NAME` is always a package name.
 

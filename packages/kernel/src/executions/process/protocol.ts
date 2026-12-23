@@ -4,12 +4,11 @@ import {
   acceptedAnswerSchema,
   askSubmissionSchema,
   compiledToolsSchema,
-  artifactSchema,
+  compiledDefinitionSchema,
   definitionKindSchema,
   entryIdSchema,
   exportNameSchema,
-  thinkingSchema,
-  agentPurposeSchema,
+  modelPurposeSchema,
 } from "@intloom/loom-sdk/framework";
 import { z } from "zod";
 
@@ -18,8 +17,8 @@ import {
   workflowProgressSchema,
 } from "../../runs/contracts.ts";
 import {
-  exeContextInfoSchema,
-  exeMetadataSchema,
+  executionContextInfoSchema,
+  executionMetadataSchema,
   runtimeInfoSchema,
 } from "../contracts.ts";
 import { jsonText } from "../../persistence/json.ts";
@@ -43,12 +42,12 @@ const references = {
   inputSchema: referenceSchema
     .extend({ property: z.literal("inputSchema").optional() })
     .optional(),
-  fromEntryInput: referenceSchema.optional(),
+  mapInput: referenceSchema.optional(),
 };
 export const bindingSchema = z.strictObject({
   mode: z.literal("run"),
   entryId: entryIdSchema,
-  definition: artifactSchema.shape.definition,
+  definition: compiledDefinitionSchema,
   ...references,
   runId: z.uuid(),
   startedAt: z.iso.datetime(),
@@ -56,23 +55,24 @@ export const bindingSchema = z.strictObject({
   tempDir: absolutePathSchema,
   input: z.json(),
   workflow: workflowProgressSchema.optional(),
+  collected: z.record(z.string(), z.json().array()).optional(),
+  completedStep: z.strictObject({ value: z.json() }).optional(),
   stepAnswer: acceptedAnswerSchema.optional(),
   validation: z
     .strictObject({
-      step: z.string(),
       pending: pendingQuestionSchema,
       submission: askSubmissionSchema,
     })
     .optional(),
   skills: z.record(z.string(), absolutePathSchema),
   tools: compiledToolsSchema.optional(),
-  ...exeContextInfoSchema.shape,
+  ...executionContextInfoSchema.shape,
 });
 export type RunProcessBinding = z.infer<typeof bindingSchema>;
 export const beginResultSchema = z.strictObject({
-  exeId: z.uuid(),
+  executionId: z.uuid(),
   input: z.json(),
-  metadata: exeMetadataSchema,
+  metadata: executionMetadataSchema,
 });
 export const beginCallSchema = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -84,8 +84,7 @@ export const beginCallSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("agent"),
     input: z.json(),
-    thinking: thinkingSchema.optional(),
-    modelPurpose: agentPurposeSchema.optional(),
+    modelPurpose: modelPurposeSchema.optional(),
     json: z.boolean(),
     tools: z.boolean(),
   }),
@@ -94,8 +93,7 @@ const operationSchema = z.enum([
   "ready",
   "begin",
   "history.boundary",
-  "exe.complete",
-  "workflow.prepare",
+  "execution.complete",
   "workflow.input",
   "workflow.ask",
   "question.validated",
@@ -103,14 +101,12 @@ const operationSchema = z.enum([
   "step.commit",
   "agent.generate",
   "agent.tool",
-  "storage.save",
   "done",
   "answer",
   "answer.confirm",
   "stop",
   "question.update",
   "question.previous",
-  "fs.save",
   "fs.read",
   "fs.write",
   "fs.mkdir",

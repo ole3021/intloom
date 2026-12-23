@@ -28,6 +28,26 @@ test("the Loom authoring skill follows Agent Skills metadata and references the 
   }
 });
 
+test("people and coding agents reach the same maintainer glossary", () => {
+  const root = new URL("../../", import.meta.url);
+  const glossary = new URL("docs/maintainers/glossary.md", root);
+  assert.ok(existsSync(glossary));
+  for (const file of [
+    "README.md",
+    "AGENTS.md",
+    "docs/maintainers/development.md",
+  ]) {
+    const page = new URL(file, root);
+    const links = readFileSync(page, "utf8").matchAll(/\[[^\]]+\]\(([^)]+)\)/g);
+    assert.ok(
+      Array.from(links).some(
+        ([, href]) => new URL(href, page).href === glossary.href,
+      ),
+      file,
+    );
+  }
+});
+
 test("authoring references and maintainer guides have resolvable public documentation links", () => {
   const files = [
     new URL("README.md", authoring),
@@ -35,9 +55,10 @@ test("authoring references and maintainer guides have resolvable public document
     ...referenceFiles.map((file) => new URL(`references/${file}`, authoring)),
     ...[
       "README.md",
-      "apps/app/README.md",
+      "apps/studio/README.md",
       "docs/README.md",
       "docs/maintainers/development.md",
+      "docs/maintainers/glossary.md",
       "examples/README.md",
       "examples/hello-loom/README.md",
       "packages/loom-sdk/README.md",

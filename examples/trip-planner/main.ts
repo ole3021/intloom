@@ -14,5 +14,5 @@ export const tripInput = z.strictObject({
 
 export default entry({
   inputSchema: tripInput,
-  exec: planner,
+  component: planner,
 });
