@@ -1,8 +1,8 @@
 name: Select npm packages
-description: Select one release group from a successful main push associated with a merged PR.
+description: Select packages from an approved batch for a merged main commit.
 inputs:
   group: {required: true, description: npm release group}
-  run-id: {required: true, description: CI run ID}
+  run-id: {required: true, description: Release batch run ID}
   package: {required: false, description: One package for manual recovery}
 outputs:
   packages: {value: "${{ steps.select.outputs.packages || '[]' }}", description: Package matrix}
@@ -21,28 +21,26 @@ runs:
         [[ "$GITHUB_REF" == refs/heads/main && "$RUN_ID" =~ ^[1-9][0-9]*$ ]] || exit 1
         run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
         sha=$(jq -er --arg repo "$GITHUB_REPOSITORY" '
-          select(.path == ".github/workflows/verify.yml" and .head_repository.full_name == $repo
-            and .event == "push" and .head_branch == "main" and .conclusion == "success") | .head_sha' <<< "$run")
+          select(.path == ".github/workflows/release-batch.yml" and .head_repository.full_name == $repo
+            and .event == "workflow_dispatch" and .head_branch == "main" and .conclusion == "success") | .head_sha' <<< "$run")
+        if [[ "$GITHUB_EVENT_NAME" == workflow_run && "$sha" != "$GITHUB_SHA" ]]; then
+          echo "::error::main advanced before the batch started"
+          exit 1
+        fi
         prs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls")
         jq -e --arg sha "$sha" --arg repo "$GITHUB_REPOSITORY" '
           any(.[]; .merged_at != null and .merge_commit_sha == $sha
             and .base.ref == "main" and .base.repo.full_name == $repo)' <<< "$prs" >/dev/null
         artifacts=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?name=npm-candidate")
-        if [[ "$GITHUB_EVENT_NAME" == workflow_run && $(jq .total_count <<< "$artifacts") == 0 ]]; then
-          echo "No npm candidate for this change." >> "$GITHUB_STEP_SUMMARY"
-          exit 0
-        fi
-        artifact=$(jq -er 'select(.total_count == 1) | .artifacts[0] | select(.expired == false) | .id' <<< "$artifacts")
+        artifact=$(jq -er 'select(.total_count == 1) | .artifacts[0] | select(.name == "npm-candidate" and .expired == false) | .id' <<< "$artifacts")
         echo "sha=$sha" >> "$GITHUB_OUTPUT"
         echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
     - uses: actions/checkout@v7
-      if: steps.ci.outputs.artifact && steps.ci.outputs.sha != github.sha
+      if: steps.ci.outputs.sha != github.sha
       with: {ref: "${{ steps.ci.outputs.sha }}", persist-credentials: false}
     - uses: actions/setup-node@v7
-      if: steps.ci.outputs.artifact
       with: {node-version-file: .node-version, package-manager-cache: false}
     - uses: actions/download-artifact@v8
-      if: steps.ci.outputs.artifact
       with:
         artifact-ids: ${{ steps.ci.outputs.artifact }}
         merge-multiple: true
@@ -50,7 +48,6 @@ runs:
         run-id: ${{ inputs.run-id }}
         github-token: ${{ github.token }}
     - id: select
-      if: steps.ci.outputs.artifact
       shell: bash
       env:
         GROUP: ${{ inputs.group }}

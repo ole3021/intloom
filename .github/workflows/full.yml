@@ -1,0 +1,167 @@
+name: CI · Full
+run-name: Full regression · ${{ inputs.platform || (github.event.schedule == '17 19 * * 1,5' && 'macos' || 'linux') }} · ${{ inputs.sha || github.sha }}
+on:
+  schedule:
+    - cron: '17 18 * * *'
+    - cron: '17 19 * * 1,5'
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platforms to test
+        type: choice
+        options: [linux, macos, both]
+        default: both
+        required: true
+      sha:
+        description: Optional full commit SHA already on main (historical checks only)
+        type: string
+permissions: {contents: read}
+concurrency:
+  group: full-${{ github.event.schedule || github.run_id }}
+  cancel-in-progress: false
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  TURBO_FORCE: "true"
+  VERIFY_SHA: ${{ inputs.sha || github.sha }}
+jobs:
+  archives:
+    name: Pin main revision and pack Linux archives
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      platform: ${{ steps.target.outputs.platform }}
+      sha: ${{ steps.target.outputs.sha }}
+      artifact: ${{ steps.target.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0, persist-credentials: false}
+      - id: target
+        env:
+          PLATFORM: ${{ inputs.platform || (github.event.schedule == '17 19 * * 1,5' && 'macos' || 'linux') }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main && "$VERIFY_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::Run from main and specify a full commit SHA or leave it blank"
+            exit 1
+          }
+          [[ "$PLATFORM" =~ ^(linux|macos|both)$ ]] || exit 1
+          git merge-base --is-ancestor "$VERIFY_SHA" "$GITHUB_SHA" || {
+            echo "::error::The requested commit must be part of main"
+            exit 1
+          }
+          git checkout --detach "$VERIFY_SHA"
+          echo "sha=$VERIFY_SHA" >> "$GITHUB_OUTPUT"
+          echo "platform=$PLATFORM" >> "$GITHUB_OUTPUT"
+          echo "artifact=full-$PLATFORM-$VERIFY_SHA" >> "$GITHUB_OUTPUT"
+          echo "Testing $PLATFORM at $VERIFY_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@v7
+        with: {node-version-file: .node-version, package-manager-cache: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version-file: package.json}
+      - run: bun install --frozen-lockfile
+      - run: bun run release:prepare --allow-pending --pack-only
+        env: {INTLOOM_ARCHIVES_DIR: .release/archives}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.target.outputs.artifact }}
+          path: .release/archives
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+  linux:
+    name: Linux workspace
+    needs: archives
+    if: needs.archives.outputs.platform != 'macos'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: "${{ needs.archives.outputs.sha }}", persist-credentials: false}
+      - uses: ./.github/actions/setup-workspace
+      - run: bun run verify:workspace
+  npm-consumers:
+    name: Linux CLI and Looms · Node ${{ matrix.node }}
+    needs: archives
+    if: needs.archives.outputs.platform != 'macos'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["26.4.0", "26.13.0"]
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: "${{ needs.archives.outputs.sha }}", persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version: "${{ matrix.node }}", package-manager-cache: false}
+      - uses: actions/download-artifact@v8
+        with: {name: "${{ needs.archives.outputs.artifact }}", path: "${{ runner.temp }}/candidate"}
+      - run: npm run test:e2e
+        env:
+          INTLOOM_ARCHIVES_DIR: ${{ runner.temp }}/candidate
+          INTLOOM_REQUIRE_ARCHIVES: "1"
+  library-consumers:
+    name: Linux libraries
+    needs: archives
+    if: needs.archives.outputs.platform != 'macos'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: "${{ needs.archives.outputs.sha }}", persist-credentials: false}
+      - uses: actions/download-artifact@v8
+        with: {name: "${{ needs.archives.outputs.artifact }}", path: "${{ runner.temp }}/candidate"}
+      - uses: ./.github/actions/test-libraries
+        env:
+          INTLOOM_ARCHIVES_DIR: ${{ runner.temp }}/candidate
+          INTLOOM_REQUIRE_ARCHIVES: "1"
+  macos:
+    name: macOS workspace, archive comparison and installs
+    needs: archives
+    if: needs.archives.outputs.platform != 'linux'
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: "${{ needs.archives.outputs.sha }}", fetch-depth: 0, persist-credentials: false}
+      - uses: ./.github/actions/setup-workspace
+      - run: bun run release:prepare --allow-pending --defer-consumers
+        env: {INTLOOM_ARCHIVES_DIR: .release/macos}
+      - uses: actions/download-artifact@v8
+        with: {name: "${{ needs.archives.outputs.artifact }}", path: "${{ runner.temp }}/candidate"}
+      - name: Compare Linux and macOS archives and manifests
+        working-directory: ${{ runner.temp }}/candidate
+        run: |
+          cmp SHA256SUMS "$GITHUB_WORKSPACE/.release/macos/SHA256SUMS"
+          shasum -a 256 -c SHA256SUMS
+          echo "INTLOOM_ARCHIVES_DIR=$PWD" >> "$GITHUB_ENV"
+          echo "INTLOOM_REQUIRE_ARCHIVES=1" >> "$GITHUB_ENV"
+      - name: CLI and Looms · Node 26.13.0
+        run: npm run test:e2e
+      - uses: actions/setup-node@v7
+        with: {node-version: "26.4.0", package-manager-cache: false}
+      - name: CLI and Looms · Node 26.4.0
+        run: npm run test:e2e
+      - uses: ./.github/actions/test-libraries
+  rehearse:
+    name: Rehearse planned installations and upgrades
+    needs: archives
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: "${{ needs.archives.outputs.sha }}", persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version-file: .node-version, package-manager-cache: false}
+      - uses: actions/download-artifact@v8
+        with: {name: "${{ needs.archives.outputs.artifact }}", path: "${{ runner.temp }}/candidate"}
+      - run: node test/e2e/npm/rehearse-release.mjs "$RUNNER_TEMP/candidate" "$VERIFY_SHA"
+  site:
+    name: Verify website and browser
+    needs: archives
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: "${{ needs.archives.outputs.sha }}", persist-credentials: false}
+      - uses: ./.github/actions/verify-site

@@ -18,6 +18,7 @@
 | `bun run test` | 测试 SDK 契约、Compiler、Kernel 执行和持久化、CLI 命令和运行、网站输出及 Loom 示例 |
 | `bun run test:e2e` | 安装框架归档，构建 Loom 示例和项目专用 Loom 测试夹具，再独立安装和运行其归档并检查公开类型声明。需要当前构建产物及第三方 npm 依赖 |
 | `bun run verify:automation` | 检查源码格式、编写文档链接、GitHub 配置、发布计划和发布校验逻辑，无需构建包 |
+| `bun run verify:quick` | 执行产品 PR 的快速检查：自动化测试、发布计划、重新构建归档、类型检查，以及 SDK、Compiler、Kernel、CLI 和文档的核心测试 |
 | `bun run verify:workspace` | 检查源码，完成产品构建和类型检查，再运行包测试、工程测试和集成测试 |
 | `bun run verify:product` | 执行 `verify:workspace`，再验证已安装的 npm 归档 |
 | `bun run verify:site` | 检查网站源码、类型和编写文档，再对同一份构建产物运行静态测试和 Chromium 测试 |
@@ -26,13 +27,23 @@
 
 Biome 会检查 `apps/site` 中的网站代码。引入的独立首页参考、打包的预览及设计技能中的副本作为设计快照保留，不按应用源码格式化。
 
-`bun run release:prepare --plan-only` 列出受影响的 npm 包。`bun run release:prepare` 还会重新运行验证并在本机生成归档，不会发布。对于产品 PR，`CI · Verify` 在 Linux 和 macOS 上运行验证，随后在两个平台上使用 Node 26.4.0 和 26.13.0 验证同一批[七份归档](#test-scope)。仅验证库的作业在 Node 22.22.0、24.0.0 和 26.0.0 上以严格模式安装 SDK、Compiler 和 Kernel。它会运行一个单入口 Loom 和本地项目中的一个命名 Code 入口，重新打开两次运行的结果，并检查安装 CLI 时是否因不满足 Node 版本要求而失败。在 `main` 上，CI 核对 PR 已验证的源码树和发布计划。有计划的发布会从最终提交重新打包，与 PR 候选比较，再做安装演练。若证据缺失或不一致，则在 `main` 上执行完整检查。
+### PR 与发布 {#pull-requests-and-releases}
 
-CI 只在目标为 `main` 的 PR 和向 `main` 的推送上运行。同一 PR 的新提交会取消旧检查。每次向 `main` 推送都会独立验证。**Detect changes** 列出本次选中的作业，**Merge checks** 要求这些作业全部通过。
+`CI · Verify` 在 Ubuntu 上验证目标为 `main` 的 PR 和向 `main` 的推送。同一 PR 的新提交会取消旧检查。每次向 `main` 推送都会独立验证。**Detect changes** 根据整个 PR 的差异选择作业，**Merge checks** 要求这些作业全部通过。产品改动运行 `verify:quick`。在 `main` 上手动运行可重新检查产品并构建官网。
 
-仓库管理文件和 npm 发布流程的改动可以单独运行 `verify:automation`。网站部署流程的改动还会运行 `verify:site`。改动仅涉及文档、`skills/loom-develop/` 和网站时运行 `verify:site`。产品验证已包含自动化测试。共享构建输入和网站读取的包文件会同时触发产品与网站验证。
+仓库管理文件和 npm 发布流程的改动可以单独运行 `verify:automation`。文档、`skills/loom-develop/` 和官网的改动运行 `verify:site`。官网部署流程的改动还会运行自动化测试。共享构建输入和官网读取的包文件会同时触发产品与官网检查。
 
-Linux 和 macOS 产品作业分别构建和测试工作区并打包。macOS 构建和归档消费检查使用同一个标准 Apple 芯片镜像（`macos-26`）。Linux 归档准备好后即可启动消费者作业。安装演练等待两个平台的校验和一致。
+功能 PR 可以先合并，到集中发布时再升版。获取最新标签后运行 `bun run release:prepare --allow-pending --plan-only`，查看每个包自上次发布以来积累的改动。准备发版时一起更新相关包的版本和发布说明。`bun run release:prepare --plan-only` 要求交付内容有变化的包都已升版。`bun run release:prepare` 还会在本机验证产品并生成归档。
+
+### 完整回归 {#full-regression}
+
+`CI · Full` 在 `main` 上独立执行。按北京时间，Linux 每天 02:17 运行，macOS 每周二、周六 03:17 运行。维护者可以手动选择 `linux`、`macos` 或 `both`，也可输入已合入 `main` 的历史提交 SHA。复验历史提交时会使用该提交中的脚本和本地 Action，因此目标提交须已包含这些文件。每次运行固定目标提交，在 Linux 构建[七份归档](#test-scope)，对计划内的包演练安装和升级，并用 Chromium 验证官网。
+
+每个选中的平台都运行完整工作区测试。Node 26.4.0 和 26.13.0 验证 CLI 和 Loom 的安装与使用。Node 22.22.0、24.0.0 和 26.0.0 安装三个库，运行两个 Loom 入口，重新打开结果，并检查安装 CLI 时是否因 Node 版本过低而失败。macOS 使用一台 Apple 芯片运行器（`macos-26`），先比较本机构建与 Linux 归档，再依次用各个 Node 版本测试同一批 Linux 归档。
+
+两套 CI 都不会发布 npm 包。维护者手动启动 `Release · Batch`，填入当前 `main` 提交上已通过的 Linux 或双平台完整回归运行 ID。工作流核对发布计划、重新构建并比对归档摘要，再启动各组发布。配置与恢复方法见 [npm 发布指南](https://github.com/ole3021/intloom/blob/main/releases/README.md)。
+
+### 本地准备 {#local-setup}
 
 首次检出仓库并按锁文件完成第一次安装后，请准备工作区中编写 Loom 所需的可执行文件和 Chromium。
 

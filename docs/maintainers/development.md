@@ -18,6 +18,7 @@ Read [Loom implementation status](../../skills/loom-develop/references/status.md
 | `bun run test` | Test SDK contracts, Compiler, Kernel execution and persistence, CLI commands and runs, website output, and the Loom examples |
 | `bun run test:e2e` | Install framework archives, build the Loom examples and a project-only Loom fixture, then independently install and run their archives and check public declarations; requires current builds and third-party npm dependencies |
 | `bun run verify:automation` | Check source formatting, authoring links, GitHub configuration, release planning and publication checks without building packages |
+| `bun run verify:quick` | Run the product PR checks: automation, release planning, fresh archives, types and selected SDK, Compiler, Kernel, CLI and documentation tests |
 | `bun run verify:workspace` | Check sources, build and typecheck the product, then run package, engineering and integration tests |
 | `bun run verify:product` | Run `verify:workspace` and test the installed npm archives |
 | `bun run verify:site` | Check website sources, types and authoring docs, then run static and Chromium tests against one build |
@@ -26,13 +27,23 @@ Read [Loom implementation status](../../skills/loom-develop/references/status.md
 
 Biome checks the website in `apps/site`. The imported standalone homepage reference, its bundled preview, and the design skill's copy are retained as design snapshots rather than formatted as application sources.
 
-`bun run release:prepare --plan-only` lists the affected npm packages. `bun run release:prepare` also runs fresh verification and prepares local archives without publishing. For product PRs, `CI · Verify` runs verification on Linux and macOS. Both platforms then consume the same [seven archives](#test-scope) on Node 26.4.0 and 26.13.0. The library-only job on Node 22.22.0, 24.0.0 and 26.0.0 strictly installs SDK, Compiler and Kernel. It runs a single-entry Loom and a named Code entry in a local project, reopens their results and checks that installing the CLI fails the Node engine requirement. On `main`, CI checks the PR's verified source tree and release plan. Scheduled releases rebuild from the final commit, compare the archives with the PR candidate, and rehearse installation. Missing or different evidence triggers the full checks on `main`.
+### Pull requests and releases
 
-CI runs on PRs targeting `main` and on pushes to `main`. A newer revision supersedes earlier checks on the same PR. Each push to `main` runs independently. **Detect changes** lists the selected jobs. **Merge checks** requires every selected job to pass.
+`CI · Verify` runs on Ubuntu for PRs targeting `main` and pushes to `main`. A new revision cancels earlier checks on the same PR. Each push to `main` runs independently. **Detect changes** uses the entire PR diff. **Merge checks** requires every selected job to pass. Product changes run `verify:quick`. A manual run on `main` refreshes the product checks and website build.
 
-Repository metadata and npm publishing changes can run `verify:automation` alone. Website deployment changes also run `verify:site`. Changes confined to documentation, `skills/loom-develop/` and the website run `verify:site`. Product verification includes the automation tests. Shared build inputs and package files used by the website trigger both product and website verification.
+Repository metadata and npm publishing changes can run `verify:automation` alone. Documentation, `skills/loom-develop/` and website changes run `verify:site`. Website deployment changes also run the automation tests. Shared build inputs and package files used by the website trigger both product and website checks.
 
-The Linux and macOS product jobs build and test their workspaces and pack archives. The macOS build and consumer checks use the same standard Apple silicon image (`macos-26`). Consumer jobs can start when the Linux archives are ready. The install rehearsal waits for the two platforms’ checksums to match.
+Feature PRs can merge before the package versions change. Fetch tags and run `bun run release:prepare --allow-pending --plan-only` to see changes since each package's last release. When preparing a batch, update the affected versions and release notes together. `bun run release:prepare --plan-only` requires every changed delivery to have a new version. `bun run release:prepare` also verifies and packs the product locally.
+
+### Full regression
+
+`CI · Full` runs independently on `main`: Linux daily at 18:17 UTC and macOS on Mondays and Fridays at 19:17 UTC. A maintainer can select `linux`, `macos` or `both` manually and optionally enter an earlier commit SHA from `main`. Historical checks use the scripts and local actions in that revision, so choose a commit that includes them. Each run pins its target, builds the [seven archives](#test-scope) on Linux, rehearses planned installs and upgrades, and checks the website in Chromium.
+
+Each selected platform runs the complete workspace tests. Node 26.4.0 and 26.13.0 install and exercise the CLI and Looms. Node 22.22.0, 24.0.0 and 26.0.0 install the libraries, run two Loom entries, reopen their results and check that CLI installation fails the engine requirement. A single Apple silicon runner (`macos-26`) compares its own builds with the Linux archives and tests those Linux archives across the Node versions.
+
+Neither CI workflow publishes npm packages. A maintainer starts `Release · Batch` with a successful Linux or dual-platform regression run ID for the current `main` commit. The workflow checks the release plan, rebuilds the archives and compares the checksums before starting the publishers. See [publishing npm packages](https://github.com/ole3021/intloom/blob/main/releases/README.md) for setup and recovery.
+
+### Local setup
 
 On a fresh checkout, prepare the workspace authoring binaries and Chromium after the first frozen install:
 

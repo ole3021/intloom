@@ -33,7 +33,7 @@ function publishedFields(manifest, group) {
   return { ...fields, scripts: deliveryScripts };
 }
 
-export function needsRelease(pkg, previous, files) {
+export function needsRelease(pkg, previous, files, pending) {
   const { name, version, source, group, directory } = pkg;
   assert.ok(
     valid(version) === version && /^\d+\.\d+\.\d+$/.test(version),
@@ -72,42 +72,77 @@ export function needsRelease(pkg, previous, files) {
     if (group === "looms" || name === "intloom") return true;
     return /^(src\/|README\.md$|LICENSE$|tsconfig\.build\.json$)/.test(path);
   });
-  assert.ok(
-    !delivery,
-    `${delivery} changes ${name} delivery. Increase its version and add release notes.`,
-  );
+  if (delivery) {
+    const message = `${delivery} changes ${name} delivery. Increase its version and add release notes.`;
+    if (!pending) assert.fail(message);
+    pending.push(message);
+  }
   return false;
 }
 
-export function planReleases(base) {
-  const files = [
-    ...git("diff", "--no-renames", "--name-only", "-z", base, "--").split("\0"),
-    ...git("ls-files", "--others", "--exclude-standard", "-z").split("\0"),
-  ];
+export function latestVersions(tags) {
+  const versions = new Map();
+  for (const tag of tags) {
+    const at = tag.lastIndexOf("@");
+    const name = tag.slice(0, at);
+    const version = tag.slice(at + 1);
+    if (at < 1 || !/^\d+\.\d+\.\d+$/.test(version) || !valid(version)) continue;
+    if (!versions.has(name) || gt(version, versions.get(name)))
+      versions.set(name, version);
+  }
+  return versions;
+}
+
+export function planReleases(base, allowPending = false) {
+  const versions = latestVersions(git("tag", "--merged", "HEAD").split("\n"));
+  const baselines = {};
+  const changes = new Map();
+  const untracked = git(
+    "ls-files",
+    "--others",
+    "--exclude-standard",
+    "-z",
+  ).split("\0");
   const selected = [];
+  const pending = [];
   for (const pkg of packageSources().values()) {
+    const version = versions.get(pkg.name);
+    const tag = version && `${pkg.name}@${version}`;
+    const commit =
+      base ?? (tag && git("rev-parse", `refs/tags/${tag}^{commit}`));
+    if (!base) baselines[pkg.name] = tag ? { tag, commit } : null;
+    if (commit && !changes.has(commit)) {
+      changes.set(commit, [
+        ...git("diff", "--no-renames", "--name-only", "-z", commit, "--").split(
+          "\0",
+        ),
+        ...untracked,
+      ]);
+    }
     const file = `${pkg.directory}/package.json`;
-    const previous = git("ls-tree", base, "--", file)
-      ? JSON.parse(git("show", `${base}:${file}`))
-      : undefined;
-    if (!needsRelease(pkg, previous, files)) continue;
+    const previous =
+      commit && git("ls-tree", commit, "--", file)
+        ? JSON.parse(git("show", `${commit}:${file}`))
+        : undefined;
+    if (!base && tag)
+      assert.equal(
+        `${previous?.name}@${previous?.version}`,
+        tag,
+        `Invalid package tag: ${tag}`,
+      );
+    if (!needsRelease(pkg, previous, changes.get(commit), pending)) continue;
     const note = `releases/npm/${pkg.name}/${pkg.version}.md`;
     assert.ok(
       existsSync(join(root, note)) &&
         readFileSync(join(root, note), "utf8").trim(),
       `Add release notes: ${note}`,
     );
-    const tag = `${pkg.name}@${pkg.version}`;
-    const existingTag = git("tag", "--list", tag);
-    if (existingTag)
-      assert.equal(
-        git("rev-parse", `${tag}^{commit}`),
-        git("rev-parse", "HEAD"),
-        `Existing tag conflict: ${tag}`,
-      );
+    const next = `${pkg.name}@${pkg.version}`;
+    assert.ok(!git("tag", "--list", next), `Existing tag conflict: ${next}`);
     selected.push(pkg.name);
   }
-  return selected;
+  if (!allowPending) assert.equal(pending.length, 0, pending.join("\n"));
+  return { base: base ?? baselines, selected, pending };
 }
 
 export function prepareCandidate(directory, { commit, base, selected }) {
@@ -191,6 +226,7 @@ if (import.meta.main) {
   const { values } = parseArgs({
     options: {
       base: { type: "string" },
+      "allow-pending": { type: "boolean" },
       "plan-only": { type: "boolean" },
       "pack-only": { type: "boolean" },
       "defer-consumers": { type: "boolean" },
@@ -204,13 +240,14 @@ if (import.meta.main) {
     ].filter(Boolean).length <= 1,
     "Choose one candidate preparation mode",
   );
-  const base = git(
-    "rev-parse",
-    "--verify",
-    "--end-of-options",
-    `${values.base ?? "origin/main"}^{commit}`,
+  const comparison =
+    values.base &&
+    git("rev-parse", "--verify", "--end-of-options", `${values.base}^{commit}`);
+  const { base, selected, pending } = planReleases(
+    comparison,
+    values["allow-pending"],
   );
-  const selected = planReleases(base);
+  for (const change of pending) console.log("Pending:", change);
   const sources = packageSources();
   const targets = selected.map(
     (name) => `${name}@${sources.get(name).version}`,
@@ -253,7 +290,8 @@ if (import.meta.main) {
       clean() && git("rev-parse", "HEAD") === commit,
       "Checkout changed during candidate preparation",
     );
-  if (process.env.GITHUB_ACTIONS) assert.equal(commit, process.env.GITHUB_SHA);
+  if (process.env.GITHUB_ACTIONS)
+    assert.equal(commit, process.env.VERIFY_SHA ?? process.env.GITHUB_SHA);
   prepareCandidate(directory, { commit, base, selected });
   console.log("Prepared", directory, commit ?? "(uncommitted local rehearsal)");
 }
