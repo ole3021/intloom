@@ -118,13 +118,14 @@ export function createAgentAdapter(
       });
       const mastra = new Mastra({ agents: { loom: agent }, logger: false });
       const prepared = mastra.getAgent("loom");
-      const options = {
-        maxSteps: tools === undefined ? 1 : 5,
-        abortSignal:
-          tools === undefined
-            ? signal
-            : AbortSignal.any([signal, toolAbort.signal]),
-      };
+      const options =
+        tools === undefined
+          ? { maxSteps: 1, abortSignal: signal }
+          : {
+              // Mastra defaults to five steps when both maxSteps and stopWhen are absent.
+              stopWhen: [],
+              abortSignal: AbortSignal.any([signal, toolAbort.signal]),
+            };
       const reply = await prepared.generate(request.prompt, options);
       const { inputTokens, outputTokens, totalTokens } =
         reply.totalUsage ?? reply.usage ?? {};
@@ -151,11 +152,6 @@ export function createAgentAdapter(
       if (toolFailure) throw toolFailure;
       if (reply.finishReason === "aborted")
         throw new LoomError("cancelled", "Agent invocation aborted");
-      if (tools !== undefined && reply.finishReason === "tool-calls")
-        throw new LoomError(
-          "execution",
-          "Agent reached its model step limit before a final result",
-        );
       // The aggregate text can include commentary from earlier tool rounds.
       const final =
         reply.finishReason === "stop" ? reply.steps.at(-1) : undefined;

@@ -19,7 +19,7 @@ During preparation, the execution process resolves the invocation's instructions
 
 The [Trip Planner](../../examples/trip-planner/README.md) development example lets the model look up advice for a chosen pace. The provider process sends a tool request back to Kernel. Kernel checks the declared name and execution, then asks the managed Loom process to validate arguments and run the Code. Its result can inform the next model round.
 
-The tool shares its Agent's execution ID and uses the Run's resources. Tool records retain the call name, timing, and status. See [tool limits](../reference/tools.md#limits) for the bounds on this exchange.
+The tool shares its Agent's execution ID and uses the Run's resources. Tool records retain the call name, timing, and status. See [tool calls and model rounds](../reference/tools.md#limits) for how to monitor usage and stop a Run.
 
 ## From Reply to Result {#reply}
 

@@ -157,6 +157,66 @@ test("Provider subprocess runs a stateless Responses tool round and reports only
   );
 });
 
+for (const protocol of ["responses", "chat_completions"]) {
+  test(`${protocol} sends all five tool results to the sixth model request`, async (t) => {
+    const { connection, requests } = await fixture(t, (res, i) => {
+      const id = `read-${i}`;
+      if (protocol === "responses") {
+        const output =
+          i <= 5
+            ? [{ type: "function_call", call_id: id, ...fn }]
+            : [message("Done")];
+        return res.end(JSON.stringify({ output }));
+      }
+      const choice =
+        i <= 5
+          ? {
+              finish_reason: "tool_calls",
+              message: { tool_calls: [{ id, type: "function", function: fn }] },
+            }
+          : { finish_reason: "stop", message: { content: "Done" } };
+      res.end(JSON.stringify({ choices: [choice] }));
+    });
+    const adapter = createProviderAdapter({ ...connection, protocol }, ref);
+    let calls = 0;
+    const result = await adapter(
+      { ...request, tools: [tool] },
+      signal,
+      async () => ({ status: "succeeded", value: ++calls }),
+    );
+    assert.equal(result.text, "Done");
+    assert.equal(requests.length, 6);
+    assert.equal(calls, 5);
+    const { input, messages } = requests.at(-1).body;
+    const results = input
+      ? input
+          .filter((item) => item.type === "function_call_output")
+          .map((item) => item.output)
+      : messages
+          .filter((item) => item.role === "tool")
+          .map((item) => item.content);
+    assert.deepEqual(results, ["1", "2", "3", "4", "5"]);
+  });
+}
+
+test("a Provider cannot start a tool round without a matching declaration", async (t) => {
+  const { connection, requests } = await fixture(t, (res) =>
+    res.end(
+      JSON.stringify({
+        output: [{ type: "function_call", call_id: "a", ...fn }],
+      }),
+    ),
+  );
+  const adapter = createProviderAdapter(connection, ref);
+  for (const input of [
+    request,
+    { ...request, tools: [{ ...tool, name: "other" }] },
+  ]) {
+    await assert.rejects(adapter(input, signal), /unknown tool/);
+  }
+  assert.equal(requests.length, 2);
+});
+
 test("a tool sequence needs complete counts and a consistent reported level", async (t) => {
   let rounds;
   const { connection } = await fixture(t, (res) => {
@@ -317,15 +377,15 @@ test("No secret-bearing provider failure details or redirected requests reach th
   );
 });
 
-test("Aborting a Provider kills the pending HTTP request and keeps prior receipt", async (t) => {
+test("Aborting a Provider after five tool rounds kills the pending HTTP request and keeps receipts", async (t) => {
   const started = Promise.withResolvers(),
     closed = Promise.withResolvers();
   const { connection } = await fixture(t, (res, i) => {
-    if (i === 1)
+    if (i <= 5)
       res.end(
         JSON.stringify({
           status: "completed",
-          output: [{ type: "function_call", call_id: "a", ...fn }],
+          output: [{ type: "function_call", call_id: `call-${i}`, ...fn }],
           usage: { input_tokens: 6 },
         }),
       );
@@ -348,7 +408,10 @@ test("Aborting a Provider kills the pending HTTP request and keeps prior receipt
   await closed.promise;
   assert.deepEqual(
     receipts.map(({ modelMs: _, ...rest }) => rest),
-    [{ model: ref.model, usage: { inputTokens: 6 } }],
+    Array.from({ length: 5 }, () => ({
+      model: ref.model,
+      usage: { inputTokens: 6 },
+    })),
   );
 });
 

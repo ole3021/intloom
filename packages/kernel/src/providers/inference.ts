@@ -94,8 +94,7 @@ export async function generate(
     (responses ? "/responses" : "/chat/completions");
   const totals: NonNullable<AgentObservation["usage"]> = {};
   const rounds: z.infer<typeof responseMetadata>[] = [];
-  const limit = tools?.length ? 5 : 1;
-  for (let step = 0; step < limit; step++) {
+  for (;;) {
     requestStarted?.();
     const started = performance.now();
     const response = await providerRequest(endpoint, token, {
@@ -108,18 +107,10 @@ export async function generate(
       : await response.json();
     const info = responseMetadata.parse(raw);
     rounds.push(info);
-    const { reportedEffort, reasoningTokens } = summarizeReasoning(rounds);
     for (const key of ["inputTokens", "outputTokens", "totalTokens"] as const) {
       const value = info[key];
       if (value !== undefined) totals[key] = (totals[key] ?? 0) + value;
     }
-    if (reasoningTokens === undefined) delete totals.reasoningTokens;
-    else totals.reasoningTokens = reasoningTokens;
-    const facts = {
-      model: info.model ?? ref.model,
-      ...(reportedEffort && { reportedEffort }),
-      ...(Object.keys(totals).length && { usage: { ...totals } }),
-    };
     const { model, reportedEffort: level, ...usage } = info;
     report({
       model: model ?? ref.model,
@@ -181,9 +172,18 @@ export async function generate(
           "Agent did not return a complete final response",
           { details: { stage: "output" } },
         );
-      return { text, facts };
+      const { reportedEffort, reasoningTokens } = summarizeReasoning(rounds);
+      if (reasoningTokens !== undefined)
+        totals.reasoningTokens = reasoningTokens;
+      return {
+        text,
+        facts: {
+          model: model ?? ref.model,
+          ...(reportedEffort && { reportedEffort }),
+          ...(Object.keys(totals).length && { usage: totals }),
+        },
+      };
     }
-    if (step + 1 === limit) break;
     for (const call of calls) {
       if (!request.tools?.some((tool) => tool.name === call.name))
         throw new LoomError("execution", "Provider requested an unknown tool");
@@ -203,8 +203,4 @@ export async function generate(
       );
     }
   }
-  throw new LoomError(
-    "execution",
-    "Agent reached its model step limit before a final result",
-  );
 }

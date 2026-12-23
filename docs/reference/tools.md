@@ -39,8 +39,10 @@ export default agent({
 | Success | The model gets the validated JSON value. For `void` the adapter acknowledges completion with `{"ok":true}` |
 | Execution failure | A thrown error, cancellation, or failed output validation interrupts the Agent call |
 
-## Execution Limits {#limits}
+## Tool Calls and Model Rounds {#limits}
 
-Kernel serializes tool calls and allows up to eight per Agent invocation. The built-in adapter allows up to five model steps with tools, including the final reply. Several tool calls can occur in one model step. Reaching the limit without a final reply fails the invocation.
+One model reply can request several tools. Kernel runs them in order and sends the results back to the model. Starting with Kernel 0.8.4, the Agent can repeat this exchange until the model gives a final reply, an error stops execution, or the Run is cancelled. Kernel sets no fixed count for tool calls or model rounds.
+
+Each round can incur additional charges. Provider limits still apply. Check request counts and reported usage with [state](../cli/commands/state.md#usage). If the Agent keeps calling tools without making progress, [cancel the Run](../cli/commands/cancel-resume.md#cancel).
 
 Tool records contain identifiers, names, times, and status. Full arguments and results aren't stored in those records. Returned material can reach the model. Restrict the operations and data in the function itself. For mandatory calculations, use a [Workflow step](../develop/execution.md#workflow).
