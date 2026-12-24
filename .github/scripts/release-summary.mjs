@@ -14,8 +14,19 @@ export function releaseSummary({ sha, platform, jobs }, releases) {
     `- Website: ${jobs.deploy.result}${url ? ` · ${url}` : ""}`,
     "",
   ];
+  if (
+    jobs.check.result === "success" &&
+    jobs.check.outputs.has_packages === "false" &&
+    [jobs.regression, jobs.prepare, jobs.publish, jobs.deploy].every(
+      (job) => job.result === "skipped",
+    )
+  ) {
+    lines.push("**No npm packages to publish.** No publication required.");
+    return { complete: true, markdown: lines.join("\n") };
+  }
   let complete = Boolean(
-    packages.length &&
+    jobs.check.outputs.has_packages === "true" &&
+      packages.length &&
       url &&
       Object.values(jobs).every((job) => job.result === "success"),
   );

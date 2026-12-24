@@ -1,6 +1,6 @@
 // biome-ignore-all lint/suspicious/noUndeclaredEnvVars: GitHub Actions pins the release checkout.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import timers from "node:timers/promises";
 import {
   latestVersions,
@@ -78,9 +78,12 @@ if (import.meta.main) {
   const { GITHUB_REPOSITORY: repo, GITHUB_SHA: sha } = process.env;
   if (process.argv[2] === "check") {
     const { selected } = planReleases();
-    assert.ok(selected.length, "No npm packages to publish");
-    console.log(`Planned packages at ${sha}: ${selected.join(", ")}`);
+    console.log(`Planned packages at ${sha}: ${selected.join(", ") || "none"}`);
     await waitForQuickChecks(repo, sha, githubApi);
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `has_packages=${selected.length > 0}\n`,
+    );
   } else {
     assert.equal(process.argv[2], "prepare");
     assert.equal(

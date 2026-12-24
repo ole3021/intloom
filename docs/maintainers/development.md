@@ -41,7 +41,7 @@ Feature PRs can merge before the package versions change. Fetch tags and run `bu
 
 Each selected platform runs the complete workspace tests. Node 26.4.0 and 26.13.0 install and exercise the CLI and Looms. Node 22.22.0, 24.0.0 and 26.0.0 install the libraries, run two Loom entries, reopen their results and check that CLI installation fails the engine requirement. A single Apple silicon runner (`macos-26`) compares its own builds with the Linux archives and tests those Linux archives across the Node versions.
 
-Neither CI workflow publishes npm packages. After merging the versions and release notes, start **Release · Verify and Publish** once on `main`. Choose **Linux + macOS** (default) or **Linux**. The run waits for quick checks on that merge, runs a fresh full regression, verifies the rebuilt archives, publishes the planned packages and GitHub Releases, then deploys and checks the tested website. See [publishing npm packages](https://github.com/ole3021/intloom/blob/main/releases/README.md) for setup and recovery.
+Neither CI workflow publishes npm packages. After merging the versions and release notes, start **Release · Verify and Publish** once on `main`. Choose **Linux + macOS** (default) or **Linux**. The run waits for quick checks on that merge. Once the release checks pass, an empty plan succeeds without running full regression, publishing packages or deploying the website. With packages to publish, the workflow runs a fresh full regression, verifies the rebuilt archives, publishes the planned packages and GitHub Releases, then deploys and checks the tested website. See [publishing npm packages](https://github.com/ole3021/intloom/blob/main/releases/README.md) for setup and recovery.
 
 ### Local setup
 
