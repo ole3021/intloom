@@ -31,6 +31,27 @@ export function releaseSummary({ sha, platform, jobs }, releases) {
     }
   }
   lines.push("", complete ? "**Release completed**" : "**Release incomplete**");
+  if (!complete) {
+    if (
+      jobs.publish.result === "success" &&
+      (jobs.deploy.result !== "success" || !url)
+    ) {
+      lines.push(
+        "",
+        "npm publication succeeded. Do not republish these versions.",
+        "For a temporary website failure, re-run failed jobs while main is unchanged. If the workflow needs a fix, deploy the website separately from successful Quick Checks on the current main.",
+      );
+    } else if (jobs.publish.result === "failure") {
+      lines.push(
+        "",
+        "Check which versions reached npm and which GitHub Releases are complete before retrying failed jobs.",
+      );
+    }
+    lines.push(
+      "",
+      "[Recover a failed release](https://github.com/ole3021/intloom/blob/main/releases/README.md#recover-a-failed-release)",
+    );
+  }
   return { complete, markdown: lines.join("\n") };
 }
 

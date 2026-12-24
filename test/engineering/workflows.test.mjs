@@ -37,6 +37,16 @@ function action(name) {
   return parseDocument(readFileSync(url, "utf8")).toJS().runs.steps;
 }
 
+const workflows = new URL("../../.github/workflows/", import.meta.url);
+
+function readWorkflow(name) {
+  const document = parseDocument(
+    readFileSync(new URL(name, workflows), "utf8"),
+  );
+  assert.deepEqual(document.errors, [], name);
+  return document.toJS();
+}
+
 test("GitHub actions and repository configuration use valid YAML", () => {
   const cwd = new URL("../../.github/", import.meta.url);
   for (const file of globSync("**/*.{yaml,yml}", {
@@ -49,8 +59,7 @@ test("GitHub actions and repository configuration use valid YAML", () => {
 });
 
 test("only the manual release runs regression, publishing and production deployment together", () => {
-  const directory = new URL("../../.github/workflows/", import.meta.url);
-  const names = readdirSync(directory).sort();
+  const names = readdirSync(workflows).sort();
   assert.deepEqual(
     names,
     [
@@ -62,11 +71,7 @@ test("only the manual release runs regression, publishing and production deploym
     ].sort(),
   );
   for (const name of names) {
-    const document = parseDocument(
-      readFileSync(new URL(name, directory), "utf8"),
-    );
-    assert.deepEqual(document.errors, [], name);
-    const workflow = document.toJS();
+    const workflow = readWorkflow(name);
     for (const job of Object.values(workflow.jobs)) {
       if (job["runs-on"]) assert.ok(job["timeout-minutes"] > 0, job.name);
       const needs =
@@ -404,6 +409,45 @@ test("only the manual release runs regression, publishing and production deploym
   }
 });
 
+test("release checks Cloudflare configuration and passes credentials only to website deployment", async () => {
+  const { check, regression, publish, deploy } =
+    readWorkflow("release.yml").jobs;
+  const site = readWorkflow("site-release.yml");
+  const credentials = {
+    CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}",
+    CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}",
+  };
+  assert.deepEqual(deploy.secrets, credentials);
+  assert.equal(regression.secrets, undefined);
+  assert.equal(publish.secrets, undefined);
+  assert.deepEqual(site.on.workflow_call.secrets, {
+    CLOUDFLARE_API_TOKEN: { required: true },
+    CLOUDFLARE_ACCOUNT_ID: { required: true },
+  });
+
+  const preflight = check.steps.find((step) => step.env?.HAS_API_TOKEN);
+  assert.deepEqual(preflight.env, {
+    HAS_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN != '' }}",
+    HAS_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}",
+  });
+  const run = (step, env) =>
+    promisify(execFile)("bash", ["-e", "-c", step.run], { env });
+  const configured = { HAS_API_TOKEN: "true", HAS_ACCOUNT_ID: "true" };
+  await run(preflight, configured);
+  const upload = site.jobs.deploy.steps.find((step) => step.id === "deploy");
+  for (const [name, expression] of Object.entries(credentials)) {
+    assert.equal(upload.env[name], expression);
+    const flag = name.replace("CLOUDFLARE_", "HAS_");
+    const missing = new RegExp(`Missing repository secret ${name}`);
+    await assert.rejects(run(preflight, { ...configured, [flag]: "false" }), {
+      stdout: missing,
+    });
+    await assert.rejects(run(upload, { ...credentials, [name]: "" }), {
+      stderr: new RegExp(`Missing ${name}`),
+    });
+  }
+});
+
 test("only a manual release.yml run on the repository's main branch can publish", () => {
   const env = {
     GITHUB_REPOSITORY: "ole3021/intloom",
@@ -519,19 +563,31 @@ test("release deployment and summary require all planned GitHub Releases at the 
   assert.throws(deploy, /Missing release/);
   assert.equal(summary().complete, false);
   assert.match(summary().markdown, /intloom@1.0.1 · GitHub Release incomplete/);
+  assert.doesNotMatch(summary().markdown, /temporary website failure/);
   releases.set("intloom@1.0.1", "b".repeat(40));
   assert.throws(deploy, /Missing release/);
   releases.set("intloom@1.0.1", sha);
   assert.deepEqual(deploy(), { channel: "production", sha, artifact });
   assert.equal(summary().complete, true);
   assert.match(summary().markdown, /Release completed/);
+  assert.doesNotMatch(summary().markdown, /Recover a failed release/);
   head.sha = "c".repeat(40);
   assert.throws(deploy, /advanced/);
+  jobs.deploy.result = "failure";
+  const failedWebsite = summary();
+  assert.equal(failedWebsite.complete, false);
+  assert.match(failedWebsite.markdown, /Website: failure/);
+  assert.match(failedWebsite.markdown, /Do not republish/);
+  assert.match(failedWebsite.markdown, /Quick Checks/);
+  assert.match(failedWebsite.markdown, /Recover a failed release/);
+  jobs.deploy.result = "success";
   jobs.deploy.outputs = {};
   assert.equal(summary().complete, false);
   jobs.deploy.result = "skipped";
   jobs.publish.result = "failure";
   assert.match(summary().markdown, /Release incomplete/);
+  assert.match(summary().markdown, /Check which versions reached npm/);
+  assert.doesNotMatch(summary().markdown, /Do not republish/);
   jobs.prepare.outputs = {};
   assert.equal(summary().complete, false);
 });
