@@ -21,6 +21,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions: {contents: read, actions: read, pull-requests: read}
+    outputs:
+      has_packages: ${{ steps.plan.outputs.has_packages }}
     steps:
       - name: Require enabled publishing on main
         env:
@@ -46,12 +48,14 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with: {bun-version-file: package.json}
       - run: bun install --frozen-lockfile
-      - name: Check versions, release notes, merged PR and quick checks
+      - id: plan
+        name: Check versions, release notes, merged PR and quick checks
         env: {GH_TOKEN: "${{ github.token }}"}
         run: node .github/scripts/release.mjs check
   regression:
     name: Full regression
     needs: check
+    if: needs.check.outputs.has_packages == 'true'
     uses: ./.github/workflows/full.yml
     with:
       platform: ${{ inputs.platform == 'Linux + macOS' && 'both' || 'linux' }}

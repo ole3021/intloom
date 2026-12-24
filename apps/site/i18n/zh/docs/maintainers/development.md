@@ -41,7 +41,7 @@ Biome 会检查 `apps/site` 中的网站代码。引入的独立首页参考、�
 
 每个选中的平台都运行完整工作区测试。Node 26.4.0 和 26.13.0 验证 CLI 和 Loom 的安装与使用。Node 22.22.0、24.0.0 和 26.0.0 安装三个库，运行两个 Loom 入口，重新打开结果，并检查安装 CLI 时是否因 Node 版本过低而失败。macOS 使用一台 Apple 芯片运行器（`macos-26`），先比较本机构建与 Linux 归档，再依次用各个 Node 版本测试同一批 Linux 归档。
 
-两套 CI 都不会发布 npm 包。合入版本号和发布说明后，在 `main` 上手动运行一次 **Release · Verify and Publish**，选择 **Linux + macOS**（默认）或 **Linux**。工作流会等待这次合并的快速检查通过，执行完整回归，重新构建并比对归档摘要，发布计划内的 npm 包并创建 GitHub Release，最后部署并核验本次回归通过的官网构建产物。配置与恢复方法见 [npm 发布指南](https://github.com/ole3021/intloom/blob/main/releases/README.md)。
+两套 CI 都不会发布 npm 包。合入版本号和发布说明后，在 `main` 上手动运行一次 **Release · Verify and Publish**，选择 **Linux + macOS**（默认）或 **Linux**。工作流会等待这次合并的快速检查通过。如果发布条件检查通过且没有待发布的包，工作流会成功结束，跳过完整回归、发包和官网部署。有待发布的包时，工作流会执行完整回归，重新构建并比对归档摘要，发布计划内的 npm 包并创建 GitHub Release，最后部署并核验本次回归通过的官网构建产物。配置与恢复方法见 [npm 发布指南](https://github.com/ole3021/intloom/blob/main/releases/README.md)。
 
 ### 本地准备 {#local-setup}
 

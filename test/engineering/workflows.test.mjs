@@ -252,10 +252,16 @@ test("only the manual release runs regression, publishing and production deploym
         workflow.jobs;
       assert.match(check.steps[0].run, /refs\/heads\/main.*ENABLED/);
       assert.match(check.steps[0].env.ENABLED, /vars\.NPM_PUBLISH_ENABLED/);
+      assert.equal(check.steps.at(-1).id, "plan");
       assert.match(check.steps.at(-1).run, /release\.mjs check/);
+      assert.equal(
+        check.outputs.has_packages,
+        "${{ steps.plan.outputs.has_packages }}",
+      );
       assert.equal(check.permissions["pull-requests"], "read");
       assert.equal(check.permissions.actions, "read");
       assert.equal(regression.needs, "check");
+      assert.equal(regression.if, "needs.check.outputs.has_packages == 'true'");
       assert.equal(regression.uses, "./.github/workflows/full.yml");
       assert.deepEqual(regression.with, {
         platform:
@@ -533,6 +539,36 @@ test("release waits for matching quick checks on the merged main revision", asyn
   await assert.rejects(wait(), /merged PR/);
 });
 
+test("only a successful empty plan can skip the entire release and still succeed", () => {
+  const jobs = {
+    check: { result: "success", outputs: { has_packages: "false" } },
+    regression: { result: "skipped" },
+    prepare: { result: "skipped", outputs: {} },
+    publish: { result: "skipped" },
+    deploy: { result: "skipped", outputs: {} },
+  };
+  const summary = () =>
+    releaseSummary({ sha: "a".repeat(40), platform: "Linux", jobs }, new Map());
+  const { complete, markdown } = summary();
+  assert.equal(complete, true);
+  assert.match(markdown, /No npm packages to publish/);
+  assert.match(markdown, /Full regression \(Linux\): skipped/);
+  assert.match(markdown, /npm publication and installation: skipped/);
+  assert.match(markdown, /Website: skipped/);
+  assert.doesNotMatch(markdown, /Release incomplete|Recover a failed release/);
+
+  jobs.regression.result = "failure";
+  assert.equal(summary().complete, false);
+  jobs.regression.result = "skipped";
+  jobs.check.result = "failure";
+  assert.equal(summary().complete, false);
+  jobs.check.result = "success";
+  jobs.check.outputs = {};
+  assert.equal(summary().complete, false);
+  jobs.check.outputs.has_packages = "true";
+  assert.equal(summary().complete, false);
+});
+
 test("release deployment and summary require all planned GitHub Releases at the tested commit", () => {
   const sha = "a".repeat(40);
   const packages = [
@@ -549,7 +585,7 @@ test("release deployment and summary require all planned GitHub Releases at the 
       releases,
     );
   const jobs = {
-    check: { result: "success" },
+    check: { result: "success", outputs: { has_packages: "true" } },
     regression: { result: "success" },
     prepare: {
       result: "success",

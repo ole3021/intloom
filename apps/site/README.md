@@ -72,7 +72,7 @@ Configure `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as **repository sec
 
 - An open PR targeting `main` gets a Cloudflare Worker preview and a `Site preview` commit status after verification. Fork PRs run the tests without deploying.
 - A merged PR at the head of `main` can deploy independently when all public package versions in the checkout have published GitHub Releases. If any version is missing, the summary lists it and deployment stops without waiting. Keep documentation for unreleased behavior with the version change.
-- Standalone `CI · Full Regression` runs test the site without deploying it. [Release · Verify and Publish](../../releases/README.md#publish-a-batch) runs the same regression and passes its tested website artifact to `Deploy · Website` in the same run. The website has no separate version bump.
+- Standalone `CI · Full Regression` runs test the site without deploying it. When npm packages are planned, [Release · Verify and Publish](../../releases/README.md#publish-a-batch) runs the same regression and passes its tested website artifact to `Deploy · Website` in the same run. An empty release plan skips deployment and leaves independent Quick Checks deployments unchanged. The website has no separate version bump.
 
 Release deployment requires successful publication of every planned package and checks that each GitHub Release points to the verified commit. The deployment job checks the current PR or `main` head again after environment approval and has a separate 15-minute limit.
 
