@@ -32,6 +32,13 @@ jobs:
             exit 1
           }
           [[ "$PLATFORM" == 'Linux + macOS' || "$PLATFORM" == Linux ]]
+      - name: Check website deployment configuration
+        env:
+          HAS_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          HAS_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          [[ "$HAS_API_TOKEN" == true ]] || { echo "::error::Missing repository secret CLOUDFLARE_API_TOKEN"; exit 1; }
+          [[ "$HAS_ACCOUNT_ID" == true ]] || { echo "::error::Missing repository secret CLOUDFLARE_ACCOUNT_ID"; exit 1; }
       - uses: actions/checkout@v7
         with: {fetch-depth: 0, persist-credentials: false}
       - uses: actions/setup-node@v7
@@ -116,6 +123,9 @@ jobs:
     with:
       artifact: ${{ needs.regression.outputs.site }}
       packages: ${{ needs.prepare.outputs.packages }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
   summary:
     name: Release summary
     needs: [check, regression, prepare, publish, deploy]

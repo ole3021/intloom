@@ -37,7 +37,8 @@ Local preparation runs `bun run verify:product` with fresh Turbo tasks, includin
 1. Require a PR, an up-to-date branch and **Merge checks** on `main`. Restrict the `npm` environment to `main`.
 2. For a new package, have a maintainer publish an initial placeholder under a tag such as `bootstrap`, leaving `latest` for the first release.
 3. Configure every public package's [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for GitHub Actions, repository `ole3021/intloom`, workflow filename `release.yml`, environment `npm` and direct `npm publish` permission. This applies to the three libraries, CLI, launcher and public Loom packages. npm checks the calling workflow even though `publish-package.yml` contains the upload job. Each new configuration must complete its first successful publish within two days or it expires.
-4. Keep the repository variable `NPM_PUBLISH_ENABLED` unset until publishing has been authorized and every package in the release is ready. Set it to `true` to enable publishing.
+4. Configure the [website deployment secrets](../apps/site/README.md#deployment) in the repository. The release checks for both values before regression. Cloudflare validates the credentials and their permissions during deployment.
+5. Keep the repository variable `NPM_PUBLISH_ENABLED` unset until publishing has been authorized and every package in the release is ready. Set it to `true` to enable publishing.
 
 For example, to inspect and add the trusted publisher for the CLI:
 
@@ -60,6 +61,10 @@ The OIDC upload job ends when npm accepts the archive. A separate read-only job 
 
 ## Recover a failed release
 
-Use **Re-run failed jobs** in the original release run. For a failure in the automatic quick checks, rerun the failed jobs on the matching `main` push first. For a website failure, retry the failed deployment in the release run. The tested archives, candidate and website build are retained for 30 days.
+Check **Release summary** and the first failed job. The tested archives, candidate and website build are retained for 30 days.
 
-An existing npm version with matching integrity can resume verification or GitHub Release creation. Conflicting content, mismatched tags and expired artifacts stop the release. If `main` advances, check which packages have already shipped and review the remaining plan at the new head. Prepare any needed version changes through a PR and start a fresh release. For a website-only retry at a new head, [refresh the website checks](../apps/site/README.md#deployment). Never move `latest` backwards.
+- **Temporary failure:** For runner capacity, network or deployment errors, use **Re-run failed jobs** in the original run while `main` is unchanged. If the matching push's quick checks failed, retry those checks first.
+- **Publishing failed:** Check npm and GitHub Releases for each planned version before retrying. An existing npm version with matching integrity can resume verification or GitHub Release creation. Conflicting content, mismatched tags and expired artifacts stop the release. Never move `latest` backwards.
+- **Only the website failed:** Leave published npm versions in place. If the workflow needs a code fix, re-running failed jobs uses the old workflow revision. Merge the fix and check the new `main` deployment, or [deploy the website independently](../apps/site/README.md#deployment) from a verified Quick Checks build on the current `main`.
+
+If `main` advances during publication, review the remaining plan at the new head. Prepare any needed version changes through a PR and start a fresh release only for outstanding packages.
