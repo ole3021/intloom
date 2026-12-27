@@ -81,6 +81,55 @@ require("node:fs").appendFileSync(${JSON.stringify(log)},JSON.stringify(process.
       assert.equal(p.status, 0, p.stderr);
     }
     await t.test(
+      "a narrow Chinese workspace corrects a field before its only submission",
+      (t) => {
+        const fresh = instance(t, "setup");
+        const target = built(
+          author,
+          "workspace-setup",
+          "code",
+          `import {z} from "zod";
+          export const inputSchema=z.strictObject({note:z.string().optional(),name:z.string(),count:z.number().int(),kind:z.enum(["brief","full"])});
+          export default {kind:"code",fn:input=>input};`,
+          { inputSchema: { module: "main.js", export: "inputSchema" } },
+        );
+        const name = "中文 m f x ./[]";
+        terminal(
+          fresh.dataDir,
+          "zh-CN",
+          [target],
+          [60, 16],
+          "workspace-setup",
+          enter,
+          "必填 1/3",
+          { keys: `\x1b[200~${name}\x1b[201~` },
+          enter,
+          "必填 2/3",
+          { keys: "x" },
+          { keys: "\t" },
+          "count · 输入整数",
+          { keys: "\x7f" },
+          { keys: "7" },
+          enter,
+          "必填 3/3",
+          down,
+          enter,
+          { keys: "\t" },
+          "› ▶ 启动 Run",
+          enter,
+          "业务结果",
+          exit,
+        );
+        const rows = fresh.call(["runs"]).result.entries;
+        assert.equal(rows.length, 1);
+        assert.deepEqual(fresh.outcome(rows[0].runId).value, {
+          name,
+          count: 7,
+          kind: "full",
+        });
+      },
+    );
+    await t.test(
       "first setup writes two standalone references without changing global settings or submitting",
       (t) => {
         const fresh = instance(t, "fresh workspace");

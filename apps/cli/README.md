@@ -20,7 +20,7 @@ intloom --data-dir ./local-data
 intloom RUN_ID
 ```
 
-Start in **Runs**. Press Space while browsing to find Runs, questions, receipts, installed Looms, saved drafts and commands. Press `n` to browse **Looms**, Tab for details and Enter to prepare a Run. In **Run Setup**, select a field with the arrow keys and press Enter to edit. Check the selected version and source, working directory and inputs. Press Tab then Enter to submit. A confirmed submission opens its Run. Search can include accepted answers and result excerpts, which may be private.
+Start in **Runs**. Press Space while browsing to find Runs, questions, receipts, installed Looms, saved drafts and commands. Press `n` to browse **Looms**, Tab for details and Enter to prepare a Run. If **Run Setup** opens an editor, type immediately. Otherwise select a field with the arrow keys and press Enter. Enter moves to the next required field or adds a line in multiline text. Esc shows the fields and **Run options**. Press Tab to check your input, then Enter on **Start Run** to submit. A confirmed submission opens its Run. Search can include accepted answers and result excerpts, which may be private.
 
 ### Set up models on the first Run
 

@@ -1,11 +1,11 @@
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import type { RunState, RunOutcome } from "@intloom/kernel";
 import type { HistoryDetailInput } from "@intloom/kernel/protocol";
 import { readLoomOutcome } from "@intloom/loom-sdk";
 import { color, Line } from "../ui/chrome.tsx";
 import { date, t } from "../ui/messages.ts";
-import { project, status } from "../session/model.ts";
+import { plain, project, status } from "../session/model.ts";
 import type { Navigation } from "../navigation.ts";
 import { busyMessage, common } from "../../i18n/common.ts";
 import { useRead } from "../read.ts";
@@ -90,6 +90,7 @@ export function Outcome({ result }: { result: RunOutcome | undefined }) {
       </box>
     );
   const business = readLoomOutcome(result.value);
+  const [firstFile] = result.files;
   const lines = business
     ? [
         business.summary,
@@ -107,30 +108,23 @@ export function Outcome({ result }: { result: RunOutcome | undefined }) {
       ]
     : [typeof result.value === "string" ? result.value : json(result.value)];
   return (
-    <scrollbox
-      focused
-      flexGrow={1}
-      minHeight={0}
-      scrollX={false}
-      contentOptions={{ gap: 1 }}
-    >
+    <scrollbox focused flexGrow={1} minHeight={0} scrollX={false}>
       <Line fg={result.error ? color.failed : color.focus}>
         {`${t.conclusion}   ${t[result.status.reason]}`}
       </Line>
-      {(result.files.length > 0 ||
-        (business && result.status.reason === "completed")) && (
+      {firstFile ? (
         <Line fg={color.ink}>
-          {result.files.length
-            ? `${t.files}  ${result.files.length}`
-            : common.noDelivery}
+          {`${t.filesKey} (${result.files.length})  ${plain(basename(firstFile.path))}`}
         </Line>
+      ) : (
+        <Line fg={color.muted}>{common.noDelivery}</Line>
       )}
       {result.failedStep && (
         <Line fg={color.failed}>{`${t.failedStep}  ${result.failedStep}`}</Line>
       )}
       {result.error && (
         <text fg={color.failed} wrapMode="char">
-          {`${busyMessage(result.error.details) ?? result.error.message}\n${json(result.error)}`}
+          {busyMessage(result.error.details) ?? result.error.message}
         </text>
       )}
       {result.value !== undefined && (
@@ -141,7 +135,12 @@ export function Outcome({ result }: { result: RunOutcome | undefined }) {
           </text>
         </box>
       )}
-      <text fg={color.muted} wrapMode="char">
+      {result.error && (
+        <text fg={color.muted} wrapMode="char">
+          {json(result.error)}
+        </text>
+      )}
+      <text marginTop={1} fg={color.muted} wrapMode="char">
         {`${t.workDir}  ${result.workDir}`}
       </text>
       {result.files.length > 0 && (

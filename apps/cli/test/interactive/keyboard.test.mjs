@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { resolve } from "node:path";
 import { act, createElement } from "react";
 import { testRender } from "@opentui/react/test-utils";
 import { outcome } from "@intloom/loom-sdk";
@@ -166,6 +167,215 @@ test("workspace opens with no Runs and sends optional fields only after explicit
   assert.equal(launches[0][1].input.topic, "x y.");
   assert.ok(frame().includes(runId), frame());
 });
+
+async function setupForm(context, schema, extra = {}) {
+  const submissions = [];
+  const screen = await render(
+    context,
+    {
+      startRun: async (_, request) => {
+        submissions.push(structuredClone(request));
+        return { runId };
+      },
+    },
+    { initialLoom: { ...loaded, input: { kind: "custom", schema }, ...extra } },
+    60,
+    16,
+  );
+  await screen.press("RETURN");
+  return { ...screen, submissions };
+}
+
+test("new forms open on required input, isolate keys and keep Start separate from editing", async (context) => {
+  const { press, frame, submissions } = await setupForm(context, {
+    type: "object",
+    properties: { nickname: { type: "string" } },
+    required: ["nickname"],
+  });
+  assert.match(frame(), /› nickname/);
+  assert.ok(!frame().includes(t.attachFiles), frame());
+  const text = "m x f p ./[]";
+  await press(...text, "RETURN");
+  assert.ok(frame().includes(t.runOptions), frame());
+  assert.deepEqual(submissions, []);
+  await press("TAB");
+  assert.doesNotMatch(frame(), /[└┘╰╯]/);
+  assert.ok(frame().includes(text), frame());
+  assert.ok(frame().includes(`› ▶ ${t.launch}`), frame());
+  assert.deepEqual(submissions, []);
+  await press("ESCAPE", "TAB", "RETURN");
+  assert.deepEqual(submissions, [{ input: { nickname: text }, envNames: [] }]);
+});
+
+test("required fields skip optional rows, retain invalid input and advance to the choice menu", async (context) => {
+  const { press, frame, submissions } = await setupForm(context, {
+    type: "object",
+    properties: {
+      optional: { type: "string" },
+      topic: { type: "string" },
+      count: { type: "integer" },
+      kind: { type: "string", enum: ["short", "full"] },
+    },
+    required: ["topic", "count", "kind"],
+  });
+  assert.match(frame(), /› topic/);
+  await press({ paste: "中文" }, "RETURN", "x", "TAB");
+  assert.match(frame(), /› count/);
+  assert.ok(frame().includes(`count · ${t.fieldHints.integer}`), frame());
+  assert.match(frame(), /\bx\b/);
+  await press("ESCAPE", "ARROW_UP", "RETURN");
+  assert.ok(!frame().includes(`count · ${t.fieldHints.integer}`), frame());
+  await press("ESCAPE", "ARROW_DOWN", "RETURN", "BACKSPACE", "0", "RETURN");
+  assert.match(frame(), /› kind/);
+  await press("ARROW_DOWN", "RETURN", "TAB");
+  assert.match(frame(), /中文/);
+  assert.match(frame(), /full/);
+  assert.doesNotMatch(frame(), /optional/);
+  assert.deepEqual(submissions, []);
+  await press("RETURN");
+  assert.deepEqual(submissions, [
+    { input: { topic: "中文", count: 0, kind: "full" }, envNames: [] },
+  ]);
+});
+
+test("choice menus reopen on the saved value and keep partially labelled options", async (context) => {
+  const schema = {
+    type: "object",
+    properties: { city: { type: "string", enum: ["SZ", "HZ", ""] } },
+    required: ["city"],
+  };
+  const { press, frame, submissions } = await setupForm(context, schema, {
+    input: {
+      kind: "custom",
+      schema,
+      display: {
+        fields: { city: { enumLabels: { SZ: "Suzhou", "": "None" } } },
+      },
+    },
+  });
+  assert.doesNotMatch(frame(), /\[✓\]/);
+  await press("ARROW_DOWN", "RETURN", "RETURN", "RETURN", "TAB");
+  assert.match(frame(), /HZ/);
+  await press("ESCAPE", "RETURN", "ARROW_DOWN", "RETURN", "TAB");
+  assert.match(frame(), /None/);
+  await press("RETURN");
+  assert.deepEqual(submissions, [{ input: { city: "" }, envNames: [] }]);
+});
+
+test("a required path offers the picker after text and review shows the resolved source", async (context) => {
+  const schema = {
+    type: "object",
+    properties: { title: { type: "string" }, source: { type: "string" } },
+    required: ["title", "source"],
+  };
+  const { press, frame, submissions } = await setupForm(context, schema, {
+    input: {
+      kind: "custom",
+      schema,
+      display: { fields: { source: { control: "file" } } },
+    },
+  });
+  await press("x", "RETURN");
+  assert.ok(frame().includes(t.browse), frame());
+  await press(
+    "RETURN",
+    { paste: "notes.md" },
+    "RETURN",
+    "ARROW_DOWN",
+    "RETURN",
+    { paste: "/tmp" },
+    "TAB",
+  );
+  assert.ok(
+    frame().replace(/\s/g, "").includes(resolve("notes.md").replace(/\s/g, "")),
+    frame(),
+  );
+  await press("RETURN");
+  assert.deepEqual(submissions, [
+    {
+      input: { title: "x", source: resolve("notes.md") },
+      workDir: resolve("/tmp"),
+      envNames: [],
+    },
+  ]);
+});
+
+test("mode drafts keep multiline text and restore the last field after JSON correction", async (context) => {
+  const { press, frame, submissions } = await setupForm(context, {
+    oneOf: [
+      {
+        type: "object",
+        properties: { prompt: { type: "string" } },
+        required: ["prompt"],
+      },
+      {
+        type: "object",
+        properties: { name: { type: "string" } },
+        required: ["name"],
+      },
+    ],
+  });
+  await press(
+    "RETURN",
+    "x",
+    "RETURN",
+    "m",
+    "ESCAPE",
+    "ARROW_RIGHT",
+    "RETURN",
+    "n",
+    "ESCAPE",
+    "ARROW_RIGHT",
+    "RETURN",
+    "{",
+    "TAB",
+  );
+  assert.ok(frame().includes(t.jsonHint), frame());
+  await press("}", "TAB");
+  assert.ok(frame().includes(`› ▶ ${t.launch}`), frame());
+  await press("ESCAPE", "ARROW_RIGHT", "ESCAPE", " ", ..."draft", "RETURN");
+  assert.match(frame(), /x m/);
+  assert.deepEqual(submissions, []);
+  await press("TAB", "RETURN");
+  assert.deepEqual(submissions, [{ input: { prompt: "x\nm" }, envNames: [] }]);
+});
+
+test("compact Run options keep working directory and attachments visible in review", async (context) => {
+  const { press, frame, submissions } = await setupForm(
+    context,
+    loaded.input.schema,
+    { workDir: { source: "required" } },
+  );
+  await press("TAB");
+  assert.ok(frame().includes(t.required), frame());
+  await press(
+    { paste: "/tmp" },
+    "RETURN",
+    "ARROW_DOWN",
+    "RETURN",
+    { paste: "/tmp/a.txt" },
+    "ESCAPE",
+    "ESCAPE",
+    " ",
+    ..."draft",
+    "RETURN",
+  );
+  assert.ok(frame().includes(`› ${t.attachFiles}`), frame());
+  await press("TAB");
+  assert.match(frame(), /\/tmp\/a.txt/);
+  assert.ok(frame().includes(t.workDir), frame());
+  assert.deepEqual(submissions, []);
+  await press("RETURN");
+  assert.deepEqual(submissions, [
+    {
+      input: {},
+      envNames: [],
+      workDir: "/tmp",
+      inputResources: { files: ["/tmp/a.txt"] },
+    },
+  ]);
+});
+
 test("Explorer offers an upgrade in the same data directory for an incompatible installation", async (context) => {
   const name = "@intloom/hello-loom";
   const { press, frame } = await render(context, {
@@ -968,6 +1178,31 @@ test("a completed business result can explain why no file was delivered", async 
   assert.ok(frame().includes(common.noDelivery), frame());
   assert.match(frame(), /Agenda only/);
 });
+
+test("narrow results distinguish a business path from a file receipt", async (context) => {
+  const value = outcome({
+    summary: "No minutes",
+    items: [{ label: "Expected", path: "minutes.md" }],
+  });
+  const { frame } = await render(
+    context,
+    {
+      async *watch() {
+        yield {
+          state: ended,
+          history,
+          outcome: { ...result, value, files: [] },
+        };
+      },
+    },
+    { initialRunId: runId },
+    60,
+    16,
+  );
+  assert.ok(frame().includes(common.noDelivery), frame());
+  assert.match(frame(), /No minutes/);
+  assert.ok(!frame().includes(t.filesKey), frame());
+});
 test("a completed Run keeps false and opens only the selected recorded file", async (context) => {
   const calls = [];
   const { press, frame } = await render(
@@ -989,7 +1224,10 @@ test("a completed Run keeps false and opens only the selected recorded file", as
     18,
   );
   assert.match(frame(), /false/);
+  assert.ok(frame().includes(`${t.filesKey} (1)  report.md`), frame());
   assert.match(await press("f", "RETURN"), /report.md/);
+  assert.ok(frame().includes(t.openKey), frame());
+  assert.ok(!frame().includes(t.resultKey), frame());
   await press("o");
   assert.deepEqual(calls, [
     ["locate", runId, result.files[0].path],

@@ -18,6 +18,7 @@ export interface Draft {
   loaded: SelectedLoom;
   source: string | undefined;
   branch: number;
+  cursor?: string;
   values: Map<string, string>;
   error: string;
   unknown: boolean;
@@ -58,7 +59,16 @@ export function paths(value: string) {
 export function envNames(value: string) {
   return [...new Set(value.split(/[,\s]+/u).filter(Boolean))];
 }
+export class DraftInputError extends Error {
+  readonly control: string;
+  constructor(control: string, message: string, cause?: unknown) {
+    super(message, { cause });
+    this.control = control;
+  }
+}
+
 export function inputError(error: unknown) {
+  if (error instanceof DraftInputError) return error.message;
   if (error instanceof SyntaxError) return t.jsonHint;
   if (error instanceof InputError)
     return error.reason === "missingEnv"
@@ -78,26 +88,39 @@ export function canStart(loaded: SelectedLoom) {
     loaded.workDir.source !== "required"
   );
 }
-function parse(field: Field, value: string): JsonValue {
+function jsonInput(id: string, value: string) {
+  try {
+    return parseJsonInput(value);
+  } catch (error) {
+    if (error instanceof SyntaxError)
+      throw new DraftInputError(id, t.jsonHint, error);
+    throw error;
+  }
+}
+function parse(id: string, field: Field, value: string): JsonValue {
   switch (field.kind) {
     case "file":
     case "folder": {
       const result = pathInput(field, paths(value));
       if (result === undefined)
-        throw new Error(
+        throw new DraftInputError(
+          id,
           `${t.invalid} ${field.key} (${field.paths?.min}–${field.paths?.max})`,
         );
       return result;
     }
     case "json":
-      return parseJsonInput(value);
+      return jsonInput(id, value);
     default: {
       const parsed = parseScalar(field, value);
       if (
         parsed === undefined ||
         (field.choices.length && !field.choices.includes(value))
       )
-        throw new Error(`${t.invalid} ${field.key} (${field.kind})`);
+        throw new DraftInputError(
+          id,
+          `${field.label ?? field.key} · ${t.fieldHints[field.kind]}`,
+        );
       return parsed;
     }
   }
@@ -113,19 +136,24 @@ export function requestFor({
   if (fields) {
     const obj: Record<string, JsonValue> = Object.create(null);
     for (const field of fields) {
-      const value = values.get(`${branch}.${field.key}`);
-      if (!value) {
-        if (field.required) throw new Error(`${t.required}  ${field.key}`);
+      const id = `${branch}.${field.key}`;
+      const value = values.get(id);
+      if (value === undefined || (!value && !field.choices.length)) {
+        if (field.required)
+          throw new DraftInputError(
+            id,
+            `${t.required}  ${field.label ?? field.key}`,
+          );
         continue;
       }
-      obj[field.key] = parse(field, value);
+      obj[field.key] = parse(id, field, value);
     }
     input = obj;
-  } else input = parseJsonInput(values.get("json") ?? "");
+  } else input = jsonInput("json", values.get("json") ?? "");
   const workDir =
     loaded.workDir.source !== "project" && values.get("workDir")?.trim();
   if (!workDir && loaded.workDir.source === "required")
-    throw new Error(`${t.required}  ${t.workDir}`);
+    throw new DraftInputError("workDir", `${t.required}  ${t.workDir}`);
   const files = paths(values.get("files") ?? "");
   const folders = paths(values.get("folders") ?? "");
   const inputResources = {

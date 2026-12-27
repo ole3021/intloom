@@ -23,6 +23,6 @@ Use `prompt` for text or `files` for a file. Meeting Notes can't read the source
 
 To save the minutes in a particular folder, select **Working directory**, press `Enter`, and enter the path to an existing folder. If you're still editing the notes, press `Esc` first to return to the form. Leave the field blank to use your saved folder for this Loom. If you haven't set one, Meeting Notes uses a folder for this run.
 
-Check the content and models, press `Tab` to move to **Start Run**, then press `Enter`. The workspace opens the run details after submission.
+Press `Tab` to review your notes or file path, working directory and models. Press `Esc` to make changes, or press `Enter` on **Start Run** to submit. The workspace opens the run details after submission.
 
 Now you can [follow the run](questions.md). Once the minutes are ready, check the example: What needs to happen by Wednesday? Has Friday been confirmed?
