@@ -21,7 +21,7 @@ For a standalone Loom, a Run selection takes precedence over the saved directory
 
 ## CodeContext {#code}
 
-`CodeContext` includes `CodeApi`: a cancellation signal and four interfaces, `FileApi`, `ProcessApi`, `StorageApi` and `UserApi`. Access them directly on the context, for example `context.fs` and `context.storage`. Import these types from `@intloom/loom-sdk`.
+`CodeContext` includes `CodeApi`, which provides a cancellation signal and the `FileApi`, `ProcessApi`, `StorageApi`, `UserApi` and `WebApi` interfaces. Access them directly on the context. Import these types from `@intloom/loom-sdk`.
 
 | Additional field | Contents |
 | --- | --- |
@@ -31,6 +31,7 @@ For a standalone Loom, a Run selection takes precedence over the saved directory
 | `runtime` | `RuntimeInfo` with string fields `locale`, `timeZone`, `platform`, `arch`, `nodeVersion` |
 | `signal` | `AbortSignal` for cancellation |
 | `fs`, `process` | [File operations](fs.md) and [managed commands](process.md) |
+| `web` | [Public web search and page reading](../../skills/loom-develop/references/code.md#public-web-research) with source URLs and retrieval times |
 | `storage`, `user` | [Business storage](storage.md) and [questions](ask.md) |
 
 `runtime` describes the Kernel process. Execution metadata separately describes the worker or model adapter. `kernel` exposes version information only. There is no `context.exec`, `context.reject`, or `context.scope`.

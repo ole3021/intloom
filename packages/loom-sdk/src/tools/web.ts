@@ -5,6 +5,7 @@ const publicDomain = z
   .refine(
     (host) =>
       host.includes(".") &&
+      !host.endsWith(".") &&
       !/(^|\.)(localhost|local|lan|internal|localdomain|home\.arpa|onion|invalid|\d+)$/i.test(
         host,
       ),

@@ -43,6 +43,10 @@ intloom run ./dist --prompt Ada
 
 要提供多项操作，将 `entry` 替换为 `entries` 下的[具名入口](/zh/skills/loom-develop/references/package#named-entries)，用 `--entry ID` 选择一项。Code、Agent 工具和动态指令可以读取 `context.entryId`。传统 `entry` 使用 `main`。每项操作有自己的输入和结果，共享 Loom Store 和迁移。
 
+## 公开网页调研 {#public-web-research}
+
+Code 和同一 Loom 的 Code 工具可以使用 `CodeContext.web` 搜索和读取网页。`src/tools/web.ts` 定义输入与返回类型。Kernel 负责服务商配置、网络访问和请求限制。用法见[作者参考](/zh/skills/loom-develop/references/code#public-web-research)。
+
 ## 兼容性与验证 {#compatibility-and-verification}
 
 作者编写的 `loom.yaml` 对应 `loomDeclarationSchema` 和 `LoomDeclaration`，生成的 `loom.json` 对应 `CompiledLoom`。`@intloom/loom-sdk/framework` 还提供 `toJsonSchema()`，用于将 Zod schema 转为 JSON Schema。通过 `WorkflowStep.component` 可以查看步骤的调用目标。

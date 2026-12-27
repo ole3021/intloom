@@ -182,6 +182,8 @@ test("validation and URL policy protect the shared allowance before dispatch", a
     { query: " " },
     { query: "x", limit: 11 },
     { query: "x", domains: ["localhost"] },
+    { query: "x", domains: ["printer.internal."] },
+    { query: "x", domains: ["example.org."] },
     { query: "x", domains: ["10.0.0.1"] },
     { query: "x", apiKey: "test" },
   ])
@@ -193,6 +195,7 @@ test("validation and URL policy protect the shared allowance before dispatch", a
   for (const address of [
     "file:///etc/hosts",
     "http://localhost/",
+    "https://printer.internal./",
     "http://intranet.local",
     "http://abc.internal/",
     "https://10.1.1.1",

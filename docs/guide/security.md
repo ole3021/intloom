@@ -12,8 +12,9 @@ Instructions and permission summaries describe intended use. Intloom doesn't cur
 
 - Meeting Notes sends meeting content to the models you choose. For an online service, make sure you can share the material and check the provider's data policies.
 - Hello Loom requires no AI model, but it requests local weather from wttr.in. The service sees your public IP address. Your nickname stays out of the request.
+- With the built-in [web tools](../../skills/loom-develop/references/code.md#public-web-research) enabled, Looms can send search terms and public URLs to Tavily. Requests may incur charges. A Loom can pass retrieved material to a model or save it in the Run.
 
-Enter account keys only at the appropriate authorization prompt. Keep them out of task materials, answers, and screenshots you intend to share.
+Keep keys and private links out of task materials, answers and screenshots. Use the model authorization prompt for model credentials. For web access, supply `TAVILY_API_KEY` only to the shell command that starts Kernel. Never pass it to a Loom with `--env`.
 
 ## What's Stored Locally? {#where}
 

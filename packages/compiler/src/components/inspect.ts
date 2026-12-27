@@ -303,6 +303,7 @@ export async function inspect(
   );
   const child = spawn(process.execPath, [runner], {
     cwd: stage,
+    env: { ...process.env, TAVILY_API_KEY: undefined },
     stdio: ["ignore", "ignore", "pipe"],
   });
   const limit = 8192;

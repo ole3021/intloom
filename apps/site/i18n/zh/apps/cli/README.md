@@ -198,6 +198,8 @@ Kernel 在受理和续跑前检查选中入口的全部模型用途，包括条�
 
 Code 工作进程会收到 Kernel 的基础环境以及通过 `--env` 显式选择的变量。例如，`--env SERVICE_API_KEY` 会将当前 shell 中该变量的值传给这次 Run。如果此命令同时启动了 Kernel，新服务的环境中会省略所选变量。变量不存在或使用 `NAME=value` 形式的参数都会产生输入错误。诊断信息不会打印传入的值。请勿通过 `--env` 传递模型连接的授权凭据。
 
+如需搜索和读取公开网页，请在启动 `intloom kernel start` 的进程环境中设置 `TAVILY_API_KEY`。若服务已在运行，先用 `intloom runs --active` 检查，空闲时再带上该环境变量执行 `intloom kernel restart`。不要通过 `--env` 或 Loom 输入传递密钥。启用后，受信任的 Loom 可将搜索词和公开网址发送给 Tavily，可能产生费用。未配置密钥时，内置服务对这两类请求都返回 `not_configured`。
+
 工作台可显示 Loom 提供的字段名、输入提示、选项名称和路径选择器。用 `intloom loom info TARGET --inputs` 查看实际键名。单个路径字段 `source` 可用 `--field source=notes.txt`。`--file` 和 `--folder` 分别传入 `files` 和 `folders` 数组。其他键名的路径数组可用工作台或完整 JSON 提交。Meeting Notes 只接受一个文件。选择业务字段中的路径不会附加资源或授予访问权限。
 
 如果输入有多个分支，可提供区分分支的字符串，例如 `--field mode=count --field value=17`。CLI 先根据字面量和枚举值判断适用的字段类型，再转换 `17`。如果类型仍有歧义，请提交完整 JSON。即使已提供路径，终端也能补问其他必填项。两种入口都会拒绝超出有限数值范围的 JSON 数字。
