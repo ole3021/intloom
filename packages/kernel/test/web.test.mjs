@@ -109,7 +109,9 @@ test("Tavily uses a fixed host, sends public inputs only and keeps the key out o
         answer: "unused",
       });
     return Response.json({
-      results: [{ url, raw_content: page.text }],
+      results: [
+        { url, raw_content: page.text, published_date: source.publishedAt },
+      ],
       failed_results: [],
       usage: { credits: 0 },
     });
@@ -124,6 +126,9 @@ test("Tavily uses a fixed host, sends public inputs only and keeps the key out o
   const result = await kernel.waitRun(runId);
   assert.equal(result.execution.status, "succeeded", JSON.stringify(result));
   assert.deepEqual(result.value.search.results, [source]);
+  assert.equal(result.value.search.provider, "tavily");
+  assert.equal(result.value.read.provider, "tavily");
+  assert.equal(result.value.read.publishedAt, source.publishedAt);
   assert.equal(result.value.search.credits, 1);
   assert.equal(result.value.read.credits, 0);
   assert.equal(result.value.read.text, page.text);
@@ -155,6 +160,7 @@ test("Tavily uses a fixed host, sends public inputs only and keeps the key out o
     urls: [url],
     format: "text",
     extract_depth: "basic",
+    include_published_date: true,
     include_usage: true,
   });
   const disabled = await runtimeFixture(t, {
@@ -236,16 +242,25 @@ test("failed reads and malformed or oversize responses never leak provider diagn
   for (const [reply, status] of [
     [new Response("secret", { status: 401 }), "access_denied"],
     [new Response("secret", { status: 429 }), "rate_limited"],
+    [new Response("secret", { status: 432 }), "quota_exceeded"],
+    [new Response("secret", { status: 433 }), "quota_exceeded"],
     [new Response("secret", { status: 500 }), "unavailable"],
     [new Response("not JSON"), "invalid_response"],
-    [new Response("x".repeat(2 * 1024 * 1024 + 1)), "invalid_response"],
+    [new Response("x".repeat(2 * 1024 * 1024 + 1)), "too_large"],
     [Response.json({ results: [{}] }), "invalid_response"],
     [
       Response.json({
         results: [],
         failed_results: [{ url, error: "secret" }],
       }),
-      "unavailable",
+      "unreadable",
+    ],
+    [
+      Response.json({
+        results: [{ url, raw_content: " " }],
+        failed_results: [],
+      }),
+      "unreadable",
     ],
     [
       Response.json({
@@ -290,4 +305,36 @@ test("timeouts abort the provider and Run cancellation stays cancellation", asyn
   controller.abort(new Error("stop"));
   await assert.rejects(cancelled, /stop/);
   assert.equal(signals[1].aborted, true);
+});
+
+test("cancelling a Run aborts a pending page read", {
+  timeout: 10_000,
+}, async (t) => {
+  const started = Promise.withResolvers();
+  const { kernel, start } = await runtimeFixture(t, {
+    runtime: {
+      web: {
+        provider: {
+          ...provider,
+          read(_, signal) {
+            started.resolve(signal);
+            return new Promise((_, reject) =>
+              signal.addEventListener("abort", () => reject(signal.reason), {
+                once: true,
+              }),
+            );
+          },
+        },
+      },
+    },
+    source: `export default {kind:"code", fn: (input, ctx) => ctx.web.read({ url: input.prompt }) };`,
+  });
+  const { runId } = await start({ prompt: url });
+  const signal = await started.promise;
+  assert.equal(signal.aborted, false);
+  await kernel.cancelRun(runId);
+  const result = await kernel.waitRun(runId);
+  assert.equal(signal.aborted, true);
+  assert.equal(result.execution.status, "cancelled");
+  assert.equal(Object.hasOwn(result, "value"), false);
 });

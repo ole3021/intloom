@@ -52,29 +52,33 @@ export type WebFailure = {
     | "unsupported_url"
     | "access_denied"
     | "rate_limited"
+    | "quota_exceeded"
+    | "unreadable"
+    | "too_large"
     | "timed_out"
     | "unavailable"
     | "invalid_response";
 };
 
+type WebReceipt = {
+  readonly status: "ok";
+  readonly retrievedAt: string;
+  readonly provider?: string;
+  readonly credits?: number;
+};
+
 export type WebSearchResult =
   | WebFailure
-  | {
-      readonly status: "ok";
-      readonly retrievedAt: string;
-      readonly results: readonly WebSource[];
-      readonly credits?: number;
-    };
+  | (WebReceipt & { readonly results: readonly WebSource[] });
+
 export type WebReadResult =
   | WebFailure
-  | {
-      readonly status: "ok";
-      readonly retrievedAt: string;
+  | (WebReceipt & {
       readonly url: string;
+      readonly publishedAt?: string;
       readonly text: string;
       readonly truncated: boolean;
-      readonly credits?: number;
-    };
+    });
 
 export interface WebApi {
   search(input: WebSearchInput): Promise<WebSearchResult>;

@@ -11,6 +11,7 @@ import { z } from "zod";
 import { parseToolInput } from "./input.ts";
 
 export interface WebProvider {
+  readonly name?: string;
   search(
     input: WebSearchInput & { readonly limit: number },
     signal: AbortSignal,
@@ -31,6 +32,7 @@ export interface WebProvider {
         readonly status: "ok";
         readonly url: string;
         readonly text: string;
+        readonly publishedAt?: string;
         readonly truncated?: boolean;
         readonly credits?: number;
       }
@@ -48,6 +50,7 @@ export const webOptionsSchema = z.strictObject({
       (value) =>
         typeof value === "object" &&
         value !== null &&
+        (!("name" in value) || typeof value.name === "string") &&
         "search" in value &&
         typeof value.search === "function" &&
         "read" in value &&
@@ -94,6 +97,14 @@ export function createWebTools(
       clearTimeout(timer);
     }
   }
+  function receipt(credits?: number) {
+    return {
+      status: "ok" as const,
+      retrievedAt: new Date().toISOString(),
+      ...(provider?.name && { provider: provider.name }),
+      ...(credits !== undefined && { credits }),
+    };
+  }
   return {
     async search(input) {
       const {
@@ -128,12 +139,7 @@ export function createWebTools(
         });
         if (results.length === limit) break;
       }
-      return {
-        status: "ok",
-        retrievedAt: new Date().toISOString(),
-        results,
-        ...(result.credits !== undefined && { credits: result.credits }),
-      };
+      return { ...receipt(result.credits), results };
     },
     async read(input) {
       const { url, maxChars = 12000 } = parseToolInput(
@@ -151,14 +157,16 @@ export function createWebTools(
       if (result.status !== "ok") return { status: result.status };
       if (!publicWebUrl.safeParse(result.url).success)
         return { status: "invalid_response" };
+      if (!result.text.trim()) return { status: "unreadable" };
       const text = clip(result.text, maxChars);
       return {
-        status: "ok",
-        retrievedAt: new Date().toISOString(),
+        ...receipt(result.credits),
         url: result.url,
+        ...(result.publishedAt && {
+          publishedAt: clip(result.publishedAt, 100),
+        }),
         text,
         truncated: !!result.truncated || text.length < result.text.length,
-        ...(result.credits !== undefined && { credits: result.credits }),
       };
     },
   };

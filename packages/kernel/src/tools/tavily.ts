@@ -2,22 +2,17 @@ import { z } from "zod";
 import type { WebFailure } from "@intloom/loom-sdk/framework";
 import type { WebProvider } from "./web.ts";
 
-const usage = z.object({ credits: z.number().nonnegative() }).optional();
+const usage = z.object({ credits: z.number().nonnegative() }).nullish();
+const source = z.object({
+  url: z.string(),
+  published_date: z.string().nullish(),
+});
 const search = z.object({
-  results: z.array(
-    z.object({
-      url: z.string(),
-      title: z.string(),
-      content: z.string(),
-      published_date: z.string().nullish(),
-    }),
-  ),
+  results: z.array(source.extend({ title: z.string(), content: z.string() })),
   usage,
 });
 const extract = z.object({
-  results: z
-    .array(z.object({ url: z.string(), raw_content: z.string() }))
-    .max(1),
+  results: z.array(source.extend({ raw_content: z.string() })).max(1),
   failed_results: z.array(z.unknown()),
   usage,
 });
@@ -45,8 +40,10 @@ export function tavilyProvider(
     if (!response.ok) {
       await response.body?.cancel();
       if (response.status === 429) return { status: "rate_limited" };
-      if ([401, 403, 432, 433].includes(response.status))
+      if (response.status === 401 || response.status === 403)
         return { status: "access_denied" };
+      if (response.status === 432 || response.status === 433)
+        return { status: "quota_exceeded" };
       return { status: "unavailable" };
     }
     if (!response.body) return { status: "invalid_response" };
@@ -55,7 +52,7 @@ export function tavilyProvider(
     let raw = "";
     for await (const chunk of response.body) {
       bytes += chunk.byteLength;
-      if (bytes > 2 * 1024 * 1024) return { status: "invalid_response" };
+      if (bytes > 2 * 1024 * 1024) return { status: "too_large" };
       raw += decoder.decode(chunk, { stream: true });
     }
     try {
@@ -68,6 +65,7 @@ export function tavilyProvider(
     }
   }
   return {
+    name: "tavily",
     async search({ query, limit, domains }, signal) {
       const result = await post(
         "search",
@@ -107,18 +105,20 @@ export function tavilyProvider(
           urls: [url],
           format: "text",
           extract_depth: "basic",
+          include_published_date: true,
           include_usage: true,
         },
         signal,
       );
       if (result.status !== "ok") return result;
       const page = result.data.results[0];
-      if (!page?.raw_content.trim() || result.data.failed_results.length > 0)
-        return { status: "unavailable" };
+      if (!page || result.data.failed_results.length > 0)
+        return { status: "unreadable" };
       return {
         status: "ok",
         url: page.url,
         text: page.raw_content,
+        ...(page.published_date && { publishedAt: page.published_date }),
         ...result.data.usage,
       };
     },
