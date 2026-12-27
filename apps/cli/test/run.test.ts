@@ -120,6 +120,7 @@ async function fixture(
       [
         "run",
         directory,
+        ...(options.json === false ? ["--detach"] : []),
         "--work-dir",
         options.workDir ?? workDir,
         ...location,
@@ -132,22 +133,16 @@ async function fixture(
       ],
       host.stdin,
     );
-    if (submitted.code !== 0) {
+    if (submitted.code !== 0 || options.json !== false) {
       stdout.push(submitted.out);
       if (submitted.err) stderr.push(submitted.err);
       return submitted.code;
     }
     const { runId } = JSON.parse(submitted.out);
     const page = await invoke([runId, ...location]);
-    if (options.json === false) {
-      if (page.out) stdout.push(page.out);
-      if (page.err) stderr.push(...page.err.split("\n"));
-      return page.code;
-    }
-    const response = await invoke(["result", runId, ...location, "--json"]);
-    stdout.push(response.out);
-    if (response.err) stderr.push(response.err);
-    return response.code;
+    if (page.out) stdout.push(page.out);
+    if (page.err) stderr.push(...page.err.split("\n"));
+    return page.code;
   }
   const result = () => {
     assert.equal(stdout.length, 1, stdout.join("\n"));
@@ -460,6 +455,7 @@ test("run and receipt expose both IDs and distinguish missing receipts", async (
   assert.match(pending.err, /may still be in progress/);
   const accepted = await invoke([
     "run",
+    "--detach",
     f.directory,
     ...location,
     "--request-id",
@@ -486,6 +482,123 @@ test("run and receipt expose both IDs and distinguish missing receipts", async (
   ]);
   assert.equal(state.code, 0, state.err);
   assert.equal(JSON.parse(state.out).result.snapshot.state.runId, runId);
+});
+
+test("run delivers the same business result as wait, with details kept in result", async (t) => {
+  const f = await fixture(
+    t,
+    `export default {kind:"code",async fn({prompt},ctx){
+      await ctx.fs.write({deliver:true,path:"notes.md",content:"Minutes",overwrite:true});
+      if(prompt==="fail") throw new Error("Archive unavailable");
+      return {format:"intloom.loom-outcome/v1",summary:"Minutes prepared",
+        items:[{label:"Notes",text:"Markdown",path:"notes.md"}],data:"hidden"};
+    }};`,
+  );
+  const location = ["--data-dir", f.dataDir];
+  const args = ["run", f.directory, "--work-dir", f.workDir, ...location];
+  const first = await invoke(args);
+  assert.equal(first.code, 0, first.err);
+  assert.equal(
+    first.out,
+    `Minutes prepared\nNotes  Markdown\nCreated  ${join(f.workDir, "notes.md")}`,
+  );
+  const machine = await invoke([...args, "--json"]);
+  assert.equal(machine.code, 0);
+  assert.equal(machine.err, "");
+  const { runId, requestId, result } = JSON.parse(machine.out);
+  assert.equal(result.outcome.runId, runId);
+  assert.equal(result.reason, "completed");
+  assert.equal(result.outcome.value.data, "hidden");
+  const receipt = await invoke(["receipt", requestId, ...location, "--json"]);
+  assert.equal(JSON.parse(receipt.out).result.runId, runId);
+  const wait = await invoke(["wait", runId, ...location]);
+  assert.equal(wait.out, first.out.replace("Created", "Overwritten"));
+  const explicit = await invoke(["result", runId, ...location]);
+  assert.ok(explicit.out.includes(runId));
+  assert.ok(explicit.out.includes(result.outcome.buildId));
+  const failed = await invoke([...args, "--prompt", "fail"]);
+  assert.equal(failed.code, 1);
+  assert.equal(failed.out, "");
+  assert.match(failed.err, /Archive unavailable/);
+  assert.ok(failed.err.includes(join(f.workDir, "notes.md")));
+  assert.ok(failed.err.includes("--failures"));
+});
+
+test("run hands off questions to scripts without reading another answer from stdin", async (t) => {
+  const f = await fixture(
+    t,
+    'export default {kind:"code", async fn(_,ctx){return (await ctx.user.ask({mode:"confirm",question:"Ready?"})).value}}',
+  );
+  const location = ["--data-dir", f.dataDir];
+  const args = ["run", f.directory, ...location];
+  const pipe = await invoke(
+    [...args, "--input-file", "-"],
+    Readable.from(["{}"]),
+  );
+  assert.equal(pipe.code, 3);
+  assert.equal(pipe.out, "");
+  assert.match(pipe.err, /Ready\?/);
+  assert.match(pipe.err, /intloom answer [\da-f-]{36}/);
+  assert.match(pipe.err, /intloom wait [\da-f-]{36}/);
+  const pending = await invoke([...args, "--json"]);
+  assert.equal(pending.code, 3);
+  assert.equal(pending.err, "");
+  const { runId, requestId, result } = JSON.parse(pending.out);
+  assert.equal(result.reason, "question");
+  assert.equal(result.runId, runId);
+  assert.ok(requestId);
+  const wait = await invoke(["wait", runId, ...location, "--json"]);
+  assert.equal(wait.code, 3);
+  assert.deepEqual(JSON.parse(wait.out).result, result);
+  const id = result.questions[0].questionId;
+  assert.equal((await invoke(["answer", id, "--no", ...location])).code, 0);
+  const finished = await invoke(["wait", runId, ...location]);
+  assert.equal(finished.code, 0);
+  assert.equal(finished.out, "false");
+});
+
+test("interrupting a foreground run keeps the accepted Run available without resubmitting", async (t) => {
+  const f = await fixture(
+    t,
+    'export default {kind:"code",async fn(){await new Promise(resolve=>setTimeout(resolve,60000))}};',
+  );
+  const original = globalThis.fetch;
+  const request = t.mock.method(
+    globalThis,
+    "fetch",
+    async (url: Parameters<typeof original>[0], init?: RequestInit) => {
+      const response = await original(url, init);
+      if (new URL(response.url).pathname.endsWith("/events"))
+        process.emit("SIGINT");
+      return response;
+    },
+  );
+  const output: string[] = [];
+  const capture = t.mock.method(console, "log", (message: string) =>
+    output.push(message),
+  );
+  const code = await runCommand([
+    "run",
+    f.directory,
+    "--data-dir",
+    f.dataDir,
+    "--json",
+  ]);
+  request.mock.restore();
+  capture.mock.restore();
+  assert.equal(code, 130);
+  assert.equal(output.length, 1);
+  const { runId, requestId, error } = JSON.parse(output[0] as string);
+  assert.ok(requestId);
+  assert.match(error.info, /charges/);
+  assert.ok(error.details.state.includes(`state ${runId}`));
+  assert.ok(error.details.cancel.includes(`cancel ${runId}`));
+  const client = await acquireKernel({ dataDir: f.dataDir });
+  const { entries } = await client.call("runs", {});
+  assert.deepEqual(
+    entries.map((r) => [r.runId, r.status.kind]),
+    [[runId, "open"]],
+  );
 });
 
 function scriptedModels(t: TestContext) {

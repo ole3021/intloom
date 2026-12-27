@@ -1,7 +1,17 @@
 import { CommandInputError } from "./errors.ts";
-export function canPrompt({ json }: { json: boolean }) {
+export function canPrompt({
+  json,
+  inputFile,
+}: {
+  json: boolean;
+  inputFile?: string;
+}) {
   return (
-    !json && process.stdin.isTTY && process.stdout.isTTY && process.stderr.isTTY
+    !json &&
+    inputFile !== "-" &&
+    process.stdin.isTTY &&
+    process.stdout.isTTY &&
+    process.stderr.isTTY
   );
 }
 

@@ -25,6 +25,7 @@ export type Format = Common & {
   mark?: Mark;
   sourceDir?: string;
   submissionId?: string;
+  foregroundId?: string;
   question?: { runId: string; questionId: string };
 };
 
@@ -84,7 +85,36 @@ export async function perform(
     io.exitCode = await action(controller.signal);
   } catch (error) {
     const { signal } = controller;
-    if (!signal.aborted && error instanceof PromptCancelled) {
+    const runId = format.foregroundId;
+    const cancelled = error instanceof PromptCancelled;
+    if (runId && (signal.aborted || cancelled)) {
+      io.exitCode = report(
+        { ...format, mark: "cancelled" },
+        command,
+        undefined,
+        () => [
+          m.leftRunning,
+          next(m.checkRun, cli(format, "state", runId)),
+          next(m.cancelRun, cli(format, "cancel", runId)),
+        ],
+        signal.reason === "SIGTERM" ? 143 : 130,
+        {
+          runId,
+          requestId: format.submissionId,
+          error: {
+            code: "CLI_ERROR",
+            message: english.interruptedBy({ signal: String(signal.reason) }),
+            info: english.leftRunning,
+            details: {
+              state: cli(format, "state", runId, "--json"),
+              cancel: cli(format, "cancel", runId, "--json"),
+            },
+          },
+        },
+      );
+      return;
+    }
+    if (!signal.aborted && cancelled) {
       writeText(m.cancelledInput, 130, "cancelled");
       io.exitCode = 130;
       return;
@@ -131,6 +161,7 @@ export async function perform(
     }
     const requestId = format.submissionId;
     const uncertain =
+      !runId &&
       requestId &&
       (signal.aborted ||
         error instanceof
@@ -153,7 +184,9 @@ export async function perform(
       let detail = cause ? errorText(cause) : message;
       let hint: Line | undefined;
       const recovery: Line[] = [];
-      if (uncertain) {
+      if (runId) {
+        hint = next(m.checkRun, cli(format, "state", runId));
+      } else if (uncertain) {
         detail = m.submissionUnknown;
         hint = next(m.checkReceipt, cli(format, "receipt", requestId));
       } else if (duplicate) {
@@ -224,17 +257,20 @@ export async function perform(
         command,
         ...(format.sourceDir && { sourceDir: format.sourceDir }),
         ...format.question,
+        ...(runId && { runId }),
         ...(requestId && { requestId }),
         error: {
           code: invalid ? "INPUT_ERROR" : "CLI_ERROR",
           message,
           type: cause?.type,
           details: cause?.details,
-          info: uncertain
-            ? cli(format, "receipt", requestId, "--json")
-            : kernelUpgrade
-              ? cli(format, "kernel", "upgrade", "--plan", "--json")
-              : (upgrade?.command ?? cause?.info),
+          info: runId
+            ? cli(format, "state", runId, "--json")
+            : uncertain
+              ? cli(format, "receipt", requestId, "--json")
+              : kernelUpgrade
+                ? cli(format, "kernel", "upgrade", "--plan", "--json")
+                : (upgrade?.command ?? cause?.info),
         },
       }),
     );

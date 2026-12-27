@@ -170,16 +170,26 @@ export function outcomeText(
   outcome: RunOutcome,
   flags: Common,
   readLoomOutcome: typeof import("@intloom/loom-sdk").readLoomOutcome,
-  field?: "value" | "files" | "outputs",
+  view: "run" | "wait" | "result" | "value" | "files" | "outputs" = "result",
 ) {
   const { runId, status, error, value, files, outputs } = outcome;
-  const lines: Line[] = [`${reasons[status.reason]}  ${runId}`];
-  if (!field && outcome.entryId)
-    lines.push(`${m.operation}  ${outcome.entryId}  ${outcome.entryKind}`);
-  if (!field && outcome.buildId) lines.push(`${m.buildId}  ${outcome.buildId}`);
+  const foreground = view === "run" || view === "wait";
+  const full = foreground || view === "result";
+  const lines: Line[] = [];
+  if (!foreground) {
+    lines.push(`${reasons[status.reason]}  ${runId}`);
+    if (full && outcome.entryId)
+      lines.push(`${m.operation}  ${outcome.entryId}  ${outcome.entryKind}`);
+    if (full && outcome.buildId) lines.push(`${m.buildId}  ${outcome.buildId}`);
+  } else if (error) {
+    lines.push(reasons[status.reason]);
+  } else if (value === undefined && !files.length) {
+    lines.push(m.emptyResult);
+  }
   if (outcome.failedStep) lines.push(`${m.failedStep}  ${outcome.failedStep}`);
   if (error) lines.push(errorText(error));
-  if (field === "value")
+  const visible = view === "files" ? files : files.slice(0, 5);
+  if (view === "value")
     lines.push(
       value === undefined
         ? m.noValue
@@ -187,29 +197,35 @@ export function outcomeText(
           ? value
           : JSON.stringify(value, null, 2),
     );
-  else if (!field && value !== undefined) {
-    const delivered = readLoomOutcome(value);
-    if (delivered && status.reason === "completed" && !files.length)
-      lines.push(common.noDelivery);
-    const body = delivered
+  else if (full && value !== undefined) {
+    const business = readLoomOutcome(value);
+    const body = business
       ? [
-          delivered.summary,
-          ...(delivered.items ?? []).map(
-            (item) =>
-              `${item.label}  ${item.text}${item.path ? `  ${resolve(outcome.workDir, item.path)}` : ""}`,
-          ),
+          business.summary,
+          ...(business.items ?? []).map(({ label, text, path }) => {
+            const location = path && resolve(outcome.workDir, path);
+            const item = `${label}  ${text}`;
+            if (
+              !location ||
+              (foreground && visible.some((file) => file.path === location))
+            )
+              return item;
+            return foreground
+              ? `${item}  (${m.hint}  ${location})`
+              : `${item}  ${location}`;
+          }),
         ].join("\n")
-      : typeof value === "string"
+      : typeof value === "string" && (!foreground || value.trim())
         ? value
         : JSON.stringify(value);
     lines.push(...preview(body, cli(flags, "result", runId, "--value")));
+    if (business && !error && !files.length) lines.push(common.noDelivery);
   }
-  if (field === "files" || (!field && files.length)) {
-    lines.push(m.fileCount({ count: files.length }));
-    const visible = field ? files : files.slice(0, 5);
+  if (view === "files" || (full && files.length)) {
+    if (!foreground) lines.push(m.fileCount({ count: files.length }));
     for (const file of visible)
       lines.push(
-        `  ${file.change === "created" ? m.written : m.overwritten}  ${file.path}`,
+        `${foreground ? "" : "  "}${file.change === "created" ? m.written : m.overwritten}  ${file.path}`,
       );
     if (visible.length < files.length)
       lines.push(
@@ -219,21 +235,26 @@ export function outcomeText(
         ),
       );
   }
-  if (field === "outputs" || (!field && outputs.status !== "none")) {
+  if (foreground && outputs.status === "ready") {
+    if (!files.length)
+      lines.push(action(m.declared, cli(flags, "result", runId, "--outputs")));
+  } else if (view === "outputs" || (full && outputs.status !== "none")) {
     const check = {
       none: m.undeclared,
       ready: m.allOutputs,
       incomplete: m.incomplete,
     }[outputs.status];
     lines.push(`${m.declared}  ${check}`);
-    if (field === "outputs")
+    if (view === "outputs")
       for (const [name, ref] of Object.entries(outputs.result)) {
         for (const path of ref.type === "files" ? ref.paths : [ref.path])
           lines.push(`  ${name}  ${path}`);
       }
-    for (const issue of field ? outputs.issues : outputs.issues.slice(0, 3))
+    for (const issue of view === "outputs"
+      ? outputs.issues
+      : outputs.issues.slice(0, 3))
       lines.push(`  ${issue.name}  ${issue.reason}  ${issue.path}`);
-    if (!field && outputs.issues.length > 3)
+    if (view !== "outputs" && outputs.issues.length > 3)
       lines.push(
         action(
           m.moreIssues({ count: outputs.issues.length - 3 }),
@@ -241,7 +262,7 @@ export function outcomeText(
         ),
       );
   }
-  if (!field && status.reason === "failed") {
+  if (full && status.reason === "failed") {
     lines.push(action(m.inspect, cli(flags, "history", runId, "--failures")));
     if (outcome.failedStep)
       lines.push(action(m.next, cli(flags, "state", runId)));

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { realpath } from "node:fs/promises";
 import { resolve } from "node:path";
+import type { KernelClient } from "@intloom/kernel/client";
 import type { BuildResult } from "@intloom/compiler";
 import type { CommandContext } from "@stricli/core";
 import { buildCommand } from "@stricli/core";
@@ -39,7 +40,7 @@ type RunFlags = Common &
   ShortInput & {
     package?: string;
     source?: string;
-    wait: boolean;
+    detach: boolean;
     entry?: string;
     requestId?: string;
     project?: string;
@@ -52,20 +53,26 @@ type RunFlags = Common &
     globalModulesDir?: string;
   };
 
+export type AcceptedRun = {
+  requestId: string;
+  client: KernelClient;
+  prompt?: () => ReturnType<typeof loadPrompts>;
+};
+
 export function runCommand(
   waitFor: (
     flags: Common,
     runId: string,
     signal: AbortSignal,
-    requestId?: string,
+    accepted: AcceptedRun,
   ) => Promise<number>,
 ) {
   return buildCommand({
     docs: {
       brief: m.run,
       customUsage: [
-        "TARGET [--entry ID] [options]",
-        "--source DIR [--project DIR] [--wait]",
+        "TARGET [--entry ID] [--detach] [options]",
+        "--source DIR [--project DIR] [--detach]",
         "./dist --field nickname=Ada",
         "./dist --input-file input.json --json",
         "--package NAME [--project DIR] [--entry ID] --prompt TEXT",
@@ -81,7 +88,7 @@ export function runCommand(
         entry,
         package: option("NAME", m.packageFlag),
         source: option("DIR", m.sourceDir, path),
-        wait: flag(m.wait),
+        detach: flag(m.detach),
         requestId: option("UUID", m.requestIdFlag, requestId),
         project,
         prompt: option("TEXT", m.prompt, (value) => value),
@@ -204,16 +211,19 @@ export function runCommand(
                 signal,
               );
         let selected = await load(flags.entry);
-        let prompt: Awaited<ReturnType<typeof loadPrompts>> | undefined;
+        let session: ReturnType<typeof loadPrompts> | undefined;
+        const prompt = canPrompt(flags)
+          ? () => (session ??= loadPrompts("run", signal))
+          : undefined;
         if (!hasEntry(selected) && selected.entries) {
           const entries = selected.entries.map((item) => item.entryId);
-          if (!canPrompt(flags) || process.env.TERM === "dumb")
+          if (!prompt || process.env.TERM === "dumb")
             throw new UsageError(
               (t) => `${t.requireEntry} ${entries.join(t.listSep)}`,
               { reason: "entry-required", entries },
             );
-          prompt = await loadPrompts("run", signal);
-          const choice = await prompt.one(
+          const ask = await prompt();
+          const choice = await ask.one(
             m.chooseEntry,
             selected.entries.map((item) => ({
               label: [entryLabel(item), item.entryKind, item.description]
@@ -276,12 +286,7 @@ export function runCommand(
         const input =
           raw !== undefined
             ? raw
-            : await completeFields(
-                selected.input,
-                fields,
-                prompt ?? canPrompt(flags),
-                signal,
-              );
+            : await completeFields(selected.input, fields, prompt);
         const resources = {
           ...(flags.attachFile?.length && { files: flags.attachFile }),
           ...(flags.attachDir?.length && { folders: flags.attachDir }),
@@ -301,7 +306,14 @@ export function runCommand(
           },
           signal,
         );
-        if (flags.wait) return waitFor(flags, runId, signal, requestId);
+        if (!flags.detach) {
+          format.foregroundId = runId;
+          return waitFor(flags, runId, signal, {
+            requestId,
+            client,
+            ...(prompt && process.env.TERM !== "dumb" && { prompt }),
+          });
+        }
         return report(
           flags,
           "run",

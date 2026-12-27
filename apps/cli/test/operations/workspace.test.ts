@@ -140,6 +140,7 @@ test("command submits, workspace defers and answers, command verifies the receip
   const { directory, dataDir, command, root } = await setup(t);
   const { runId } = await command(
     "run",
+    "--detach",
     directory,
     "--work-dir",
     root,
@@ -285,7 +286,7 @@ test("pause, uninstall, restart and resume the original question Step across bot
   const exact = `${pkg.name}@${pkg.version}`;
   const { initialLoom } = await prepareWorkspace({ target: exact, dataDir });
   assert.equal(initialLoom?.loom.source, "managed");
-  const { runId } = await command("run", "--package", exact);
+  const { runId } = await command("run", "--detach", "--package", exact);
   const id = await pending(api, runId);
   assert.deepEqual((await command("pause", runId)).result, { runId });
   const { snapshot } = (await command("state", runId)).result;
@@ -351,7 +352,13 @@ test("a lost submission receipt never replays a write", async (t) => {
 
 test("a normal stream end before completion exposes a stale view until rediscovery", async (t) => {
   const { command, dataDir, directory } = await setup(t);
-  const { runId } = await command("run", directory, "--prompt", "EOF");
+  const { runId } = await command(
+    "run",
+    "--detach",
+    directory,
+    "--prompt",
+    "EOF",
+  );
   const client = await acquireKernel({ dataDir });
   await pending(workspaceApi(client), runId);
   const api = workspaceApi({
@@ -380,7 +387,13 @@ test("a normal stream end before completion exposes a stale view until rediscove
 
 test("watch merges history-only events once, reloads gaps and reconnects reads", async (t) => {
   const { command, dataDir, directory } = await setup(t);
-  const { runId } = await command("run", directory, "--prompt", "history");
+  const { runId } = await command(
+    "run",
+    "--detach",
+    directory,
+    "--prompt",
+    "history",
+  );
   const client = await acquireKernel({ dataDir });
   const id = await pending(workspaceApi(client), runId);
   let attempts = 0;
@@ -446,10 +459,22 @@ test("watch merges history-only events once, reloads gaps and reconnects reads",
 
 test("list reports the first page, finds a later question and discards unrelated state", async (t) => {
   const { command, directory, dataDir } = await setup(t);
-  const { runId } = await command("run", directory, "--prompt", "Pending");
+  const { runId } = await command(
+    "run",
+    "--detach",
+    directory,
+    "--prompt",
+    "Pending",
+  );
   const client = await acquireKernel({ dataDir });
   const questionId = await pending(workspaceApi(client), runId);
-  const newer = await command("run", directory, "--prompt", "Newer");
+  const newer = await command(
+    "run",
+    "--detach",
+    directory,
+    "--prompt",
+    "Newer",
+  );
   await pending(workspaceApi(client), newer.runId);
   const progress: string[][] = [];
   const api = workspaceApi({

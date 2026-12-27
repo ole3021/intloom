@@ -34,11 +34,10 @@ type AnswerFlags = Common & {
   defer: boolean;
 };
 
-async function promptAnswer(
+export async function promptAnswer(
   record: Question,
-  signal: AbortSignal,
+  ask: Awaited<ReturnType<typeof loadPrompts>>,
 ): Promise<AskSubmission> {
-  const ask = await loadPrompts("answer", signal);
   const q = record.question;
   const message = [q.question, q.context].filter(Boolean).join("\n");
   const actions: { label: string; value: "skipped" | "deferred" }[] = [];
@@ -140,7 +139,7 @@ async function submission(
       throw new CommandInputError((t) => t.utf8Answer);
     }
   }
-  return promptAnswer(record, signal);
+  return promptAnswer(record, await loadPrompts("answer", signal));
 }
 
 export const answer = buildCommand({

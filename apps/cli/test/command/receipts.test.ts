@@ -59,6 +59,60 @@ test("file receipts remain distinct from the business summary and plain text", (
   assert.ok(!recorded.includes(common.noDelivery));
 });
 
+test("foreground results preserve falsy values, distinguish hints and link to untruncated results", () => {
+  const result: RunOutcome = {
+    status: { kind: "ended", reason: "completed" },
+    runId,
+    workDir: "/notes",
+    outputs: { status: "none", issues: [], result: {}, current: {} },
+    files: [],
+  };
+  const render = (changes: Partial<RunOutcome>) =>
+    outcomeText(
+      { ...result, ...changes },
+      { ...flags, dataDir: "/my dir" },
+      readLoomOutcome,
+      "run",
+    );
+  assert.deepEqual(render({}), [m.emptyResult]);
+  for (const value of [null, false, 0, ""])
+    assert.deepEqual(render({ value }), [JSON.stringify(value)]);
+  const summary = outcome({
+    summary: "Draft only",
+    items: [{ label: "Notes", text: "Suggested location", path: "draft.md" }],
+  });
+  const hints = render({ value: summary });
+  assert.match(String(hints[0]), /Draft only[\s\S]+draft.md/);
+  assert.ok(hints.includes(common.noDelivery));
+  const long = render({
+    value: "note ".repeat(200),
+    files: Array.from({ length: 6 }, (_, i) => ({
+      path: `/notes/${i}.md`,
+      change: "created",
+    })),
+  });
+  const commands = long.flatMap((line) =>
+    typeof line === "object" && "command" in line ? [line.command] : [],
+  );
+  assert.equal(commands.length, 2);
+  assert.ok(
+    commands[0]?.includes(`result ${runId} --value --data-dir '/my dir'`),
+  );
+  assert.ok(
+    commands[1]?.includes(`result ${runId} --files --data-dir '/my dir'`),
+  );
+  const incomplete = render({
+    outputs: {
+      status: "incomplete",
+      issues: [{ path: "/notes/missing", name: "notes", reason: "missing" }],
+      result: {},
+      current: {},
+    },
+  });
+  assert.ok(incomplete.join("\n").includes("/notes/missing"));
+  assert.ok(incomplete.join("\n").includes(m.incomplete));
+});
+
 function receiptViews(facts: AgentFacts) {
   const stepPath = [
     { kind: "loop", name: "documents", index: 16 },
