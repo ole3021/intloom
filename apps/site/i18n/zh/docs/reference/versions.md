@@ -1,6 +1,6 @@
 # 版本兼容性与能力限制 {#versions}
 
-Intloom CLI 0.9.0 使用 Kernel 0.8.4。Kernel 在加载代码、迁移 Store 或执行 Loom 之前，按 `supportedLoomProtocols: ["0.8"]` 精确匹配 `loomProtocol`。包版本、产物格式、服务协议、数据库及项目配置各自独立版本化。
+Intloom CLI 0.9.0 使用 Kernel 0.9.0。Kernel 在加载代码、迁移 Store 或执行 Loom 之前，按 `supportedLoomProtocols: ["0.8"]` 精确匹配 `loomProtocol`。包版本、产物格式、服务协议、数据库及项目配置各自独立版本化。
 
 ## 运行环境与格式要求 {#matrix}
 
@@ -17,7 +17,7 @@ Intloom CLI 0.9.0 使用 Kernel 0.8.4。Kernel 在加载代码、迁移 Store �
 
 ## 升级时的数据与构建产物 {#update}
 
-CLI 从 0.8.4 升到 0.9.0 时，Kernel 和数据格式不变。可以沿用数据目录和模型设置。依赖即时回执的[脚本](/zh/docs/cli/commands/scripts)需要更新。
+CLI 从 0.8.4 升到 0.9.0 时，Kernel 随之更新，数据格式不变。可以沿用数据目录和模型设置。依赖即时回执的[脚本](/zh/docs/cli/commands/scripts)需要更新。
 
 从 0.8 以前的 Kernel 升级时，请指定新的 `--data-dir DIR`，在新目录中配置所需模型。Kernel 拒绝不兼容的服务和数据库，保持旧数据库原样，不导入旧任务、设置或 Store。保留原目录和对应版本的 CLI，以便访问旧任务。
 

@@ -11,11 +11,11 @@
   "type": "module",
   "private": true,
   "description": "Receive a greeting using the name you supply.",
-  "dependencies": { "@intloom/loom-sdk": "^0.8.0" }
+  "dependencies": { "@intloom/loom-sdk": "^0.9.0" }
 }
 ```
 
-[loom init](/zh/docs/cli/dev/init) 为新包写入 `^0.8.0`。这个 npm 版本范围接受从 `0.8.0` 开始、低于 `0.9.0` 的 SDK 稳定版。要复用已有的包配置，请声明与 CLI 所用 SDK 匹配的确切版本或包含它的 npm 版本范围。初始化时无法用 `latest` 标签确认兼容性。
+[loom init](/zh/docs/cli/dev/init) 为新包写入 `^0.9.0`。这个 npm 版本范围接受从 `0.9.0` 开始、低于 `0.10.0` 的 SDK 稳定版。要复用已有的包配置，请声明与 CLI 所用 SDK 匹配的确切版本或包含它的 npm 版本范围。初始化时无法用 `latest` 标签确认兼容性。
 
 | 字段 | 类型与约束 |
 | --- | --- |
