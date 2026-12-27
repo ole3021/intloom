@@ -17,7 +17,7 @@ On wide screens, `c` shows or hides the context panel. In a smaller terminal it 
 
 ## Read Minutes and Open Files {#files}
 
-Read the Meeting Notes highlights or the explanation of why no minutes were delivered. Press `f`, select a file, and press `Enter` to check its location and availability. Within the file list, `o` asks your system to open the file.
+The result shows the recorded file count and first file name, or says that no file delivery was recorded. A path in the business result alone does not confirm a delivery. Read the Meeting Notes highlights or the explanation of why no minutes were delivered. Press `f`, select a file, and press `Enter` to check its location and availability. Within the file list, `o` asks your system to open the file.
 
 If you move the file, the original record stays unchanged. Intloom checks it again even if it opened successfully last time. See [Viewing Results and Files](../../guide/results.md).
 

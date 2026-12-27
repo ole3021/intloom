@@ -1,11 +1,21 @@
+import { stripVTControlCharacters } from "node:util";
 import { useRef, useState } from "react";
 import type { TextareaRenderable } from "@opentui/core";
 import { useTerminalDimensions } from "@opentui/react";
+import { InputError } from "../../input.ts";
 import { visibleFields } from "../../operations/fields.ts";
 import { hasEntry, loomTitle } from "../../operations/entries.ts";
-import { SubmissionUnknownError } from "../../operations/workspace.ts";
+import {
+  SubmissionUnknownError,
+  type RunRequest,
+} from "../../operations/workspace.ts";
 import { color, Footer, Line, Menu, useSingleKey } from "../ui/chrome.tsx";
-import { inputError, requestFor, type Draft } from "./inputs.ts";
+import {
+  DraftInputError,
+  inputError,
+  requestFor,
+  type Draft,
+} from "./inputs.ts";
 import { t } from "../ui/messages.ts";
 import { move, plain, slot } from "../session/model.ts";
 import type { Navigation } from "../navigation.ts";
@@ -20,6 +30,7 @@ import {
 
 interface Control {
   id: string;
+  required?: boolean;
   label: string;
   hint: string;
   choices?: string[];
@@ -41,9 +52,8 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
   const [branch, setBranch] = useState(draft.branch);
   const [values, setValues] = useState(draft.values);
   const [error, setError] = useState(draft.error);
-  const [index, setIndex] = useState(0);
-  const [editing, setEditing] = useState(false);
   const [start, setStart] = useState(false);
+  const [reviewed, setReviewed] = useState<RunRequest>();
   const [discard, setDiscard] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -54,10 +64,13 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
   const controls: Control[] = fields
     ? fields.map((field) => ({
         id: `${branch}.${field.key}`,
+        required: field.required,
         label: (field.label ?? field.key) + (field.required ? " *" : ""),
         ...(field.placeholder && { placeholder: field.placeholder }),
         ...(field.enumLabels && { enumLabels: field.enumLabels }),
-        hint: `${field.kind}  ${field.description}`,
+        hint:
+          field.description ||
+          t.fieldHints[field.choices.length ? "boolean" : field.kind],
         choices: field.kind === "boolean" ? ["true", "false"] : field.choices,
         ...(field.kind === "file" || field.kind === "folder"
           ? {
@@ -73,14 +86,17 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
     : [
         {
           id: "json",
+          required: true,
           label: loaded.input.display?.label ?? t.json,
           hint: loaded.input.display?.description ?? t.jsonHint,
           multiline: true,
         },
       ];
+  const inputCount = controls.length;
   if (loaded.workDir.source !== "project")
     controls.push({
       id: "workDir",
+      required: loaded.workDir.source === "required",
       label: t.workDir + (loaded.workDir.source === "required" ? " *" : ""),
       hint: "path" in loaded.workDir ? loaded.workDir.path : t.defaultDir,
       path: "directory",
@@ -111,6 +127,36 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
     !models.loading && !models.error && !needsSetup
       ? (plan.find((row) => row.issue) ?? plan.find((row) => effortNote(row)))
       : undefined;
+  const single = plan.length === 1 ? plan[0] : undefined;
+  if (plan.length)
+    controls.push({
+      id: "effort",
+      label: t.runEffort,
+      hint: models.loading
+        ? t.loading
+        : single
+          ? forecast(single)
+          : adjustment(effort),
+    });
+  const required = controls.filter((control) => control.required);
+  const [index, setIndex] = useState(() => {
+    const saved = controls.findIndex(({ id }) => draft.cursor === id);
+    return saved >= 0
+      ? saved
+      : Math.max(
+          0,
+          controls.findIndex((control) => control.required),
+        );
+  });
+  const [editing, setEditing] = useState(
+    () =>
+      !source &&
+      !nav.drafts.has(draft.id) &&
+      !needsSetup &&
+      groups.length <= 1 &&
+      !!controls[index]?.required &&
+      !controls[index].path,
+  );
   const notices: string[] = [];
   if (models.pending)
     notices.push(
@@ -137,45 +183,55 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
       if (missing.size > 1 && height >= 18) notices.push(t.preflight.shared);
     }
   }
-  const single = plan.length === 1 ? plan[0] : undefined;
-  if (plan.length)
-    controls.push({
-      id: "effort",
-      label: t.runEffort,
-      hint: models.loading
-        ? t.loading
-        : single
-          ? forecast(single)
-          : adjustment(effort),
-    });
   const selected = controls[index] ?? controls[0];
+  const advanced = index >= inputCount;
+  const section = selected?.required
+    ? `${t.required} ${required.indexOf(selected) + 1}/${required.length}`
+    : advanced
+      ? t.runOptions
+      : t.inputs;
+  const next = required.find(
+    (item) => item !== selected && !values.get(item.id),
+  );
+  function select(at: number) {
+    const item = controls[at];
+    if (!item) return;
+    draft.cursor = item.id;
+    setIndex(at);
+  }
   const value = selected ? (values.get(selected.id) ?? "") : "";
   const multi = selected?.multiline || (selected?.path && !selected.single);
+  const compact = height < 20;
+  const singleLine = editing && !multi && !selected?.choices?.length;
   const panelHeight = Math.min(
-    28,
-    Math.max(7, height - (height >= 20 ? 6 : 4)),
+    singleLine && !compact ? 16 : 28,
+    Math.max(7, height - (compact ? 3 : 6)),
   );
-  // Reserve the frame, title, input mode and action rows before paging form fields.
+  const showOptions = advanced || !compact;
+  const count = showOptions ? controls.length : inputCount;
   const page = Math.max(
     1,
     panelHeight -
-      6 -
+      (compact ? 3 : 6) -
+      (inputCount ? 1 : 0) -
       (source ? 1 : 0) -
       (loaded.workDir.source === "project" ? 1 : 0) -
       notices.length -
       (warning ? 2 : 0) -
       (error || models.error ? 3 : 0),
   );
-  const offset = slot(index, controls.length, page);
+  const offset = slot(index, count, page);
   function update(next: string) {
     if (!selected) return;
     const map = new Map(values).set(selected.id, next);
     setValues(map);
     draft.values = map;
-    draft.error = "";
-    draft.unknown = false;
+    draft.cursor = selected.id;
     nav.drafts.set(draft.id, draft);
-    setError("");
+    if (!draft.unknown) {
+      draft.error = "";
+      setError("");
+    }
   }
   async function browse() {
     if (!selected?.path || busy) return;
@@ -196,16 +252,39 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
       setEditing(true);
     }
   }
+  function correct(id: string, message: string) {
+    const at = controls.findIndex((control) => control.id === id);
+    select(at);
+    setEditing(true);
+    setStart(false);
+    setError(message);
+  }
+  function finish(review: boolean) {
+    if (draft.unknown || (review && primary.run && primary.run !== launch)) {
+      setEditing(false);
+      setReviewed(undefined);
+      setStart(review);
+      return;
+    }
+    try {
+      const request = requestFor({ ...draft, loaded });
+      setReviewed(review ? request : undefined);
+      setEditing(false);
+      setStart(review);
+      setError("");
+    } catch (cause) {
+      if (!(cause instanceof DraftInputError)) throw cause;
+      const advance = !review && cause.control === next?.id;
+      correct(cause.control, advance ? "" : cause.message);
+    }
+  }
   async function launch() {
-    if (lock.current) return;
+    if (lock.current || !reviewed) return;
     lock.current = true;
     setBusy(true);
     setError("");
     try {
-      const result = await nav.api.startRun(
-        loaded,
-        requestFor({ ...draft, loaded }),
-      );
+      const result = await nav.api.startRun(loaded, reviewed);
       nav.drafts.delete(draft.id);
       nav.started(result.runId);
     } catch (cause) {
@@ -216,8 +295,11 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
       draft.error = message;
       draft.unknown = cause instanceof SubmissionUnknownError;
       nav.drafts.set(draft.id, draft);
-      setError(message);
-      setStart(false);
+      if (cause instanceof InputError) correct("env", message);
+      else {
+        setError(message);
+        setStart(false);
+      }
     } finally {
       lock.current = false;
       setBusy(false);
@@ -256,7 +338,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
   }
   const primary = primaryAction();
   const tabAction =
-    primary.run === launch ? t.tabStart : `Tab ${primary.label}`;
+    primary.run === launch ? t.tabReview : `Tab ${primary.label}`;
   useSingleKey((key) => {
     if (busy || adjusting) return;
     const name = key.name;
@@ -276,8 +358,8 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
     }
     if (name === "tab" || (!editing && ["[", "]"].includes(name))) {
       key.preventDefault();
-      setEditing(false);
-      setStart(!start);
+      if (start) setStart(false);
+      else finish(true);
       return;
     }
     if (editing) return;
@@ -306,14 +388,17 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
     }
     const offset = move(name, page);
     if (offset)
-      setIndex(Math.max(0, Math.min(controls.length - 1, index + offset)));
+      select(Math.max(0, Math.min(controls.length - 1, index + offset)));
     if (groups.length && (name === "left" || name === "right")) {
       const next =
         (branch + (name === "right" ? 1 : groups.length)) % (groups.length + 1);
       draft.branch = next;
       setBranch(next);
-      setIndex(0);
-      setError("");
+      delete draft.cursor;
+      setIndex(
+        Math.max(0, groups[next]?.findIndex((field) => field.required) ?? 0),
+      );
+      if (!draft.unknown) setError("");
     }
     if (name === "return") setEditing(true);
     if (name === "backspace" || name === "delete") {
@@ -349,24 +434,33 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
     : discard
       ? [t.noKey, t.yesKey]
       : start
-        ? [primary.run ? `Enter ${primary.label}` : t.loading, t.back]
+        ? [
+            primary.run ? `Enter ${primary.label}` : t.loading,
+            t.back,
+            ...(reviewed ? [t.scroll] : []),
+          ]
         : editing
           ? [
-              multi ? t.newline : t.confirm,
+              selected?.choices?.length
+                ? t.choose
+                : multi
+                  ? t.newline
+                  : next
+                    ? t.nextField
+                    : t.doneField,
               tabAction,
-              t.back,
-              ...(selected?.path ? [t.onePerLine] : []),
+              ...(selected?.path && multi ? [t.onePerLine] : []),
             ]
           : [
               ...(needsSetup ? [t.modelsKey] : []),
+              ...(selected?.path ? [t.browse] : []),
               t.edit,
+              tabAction,
               ...(plan.length ? [t.effortKey] : []),
               ...(!needsSetup && loaded.requiredPurposes.length
                 ? [t.modelsKey]
                 : []),
-              tabAction,
               ...(groups.length ? [t.switch] : []),
-              ...(selected?.path ? [t.browse] : []),
               t.clear,
               t.keep,
             ];
@@ -381,14 +475,14 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
         <box
           width={Math.min(88, width - (width >= 72 ? 6 : 2))}
           height={panelHeight}
-          border
+          border={compact ? [] : true}
           borderColor={color.rule}
           borderStyle="rounded"
           paddingX={1}
           overflow="hidden"
         >
           <Line fg={color.focus}>
-            {`${t.setup}  ·  ${plain(loomTitle(loaded))}  ${loaded.loom.version}`}
+            {`${plain(loomTitle(loaded))}  ${loaded.loom.version}  ·  ${loaded.loom.source}`}
           </Line>
           {source && <Line fg={color.muted}>{`${t.rerun}  ${source}`}</Line>}
           {notices.map((notice, index) => (
@@ -421,10 +515,48 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
               {`${t.project}  ${loaded.workDir.path}`}
             </Line>
           )}
-          {editing && selected ? (
-            <box flexGrow={1} minHeight={1}>
-              <Line fg={color.focus}>{selected.label}</Line>
-              <text fg={color.muted} wrapMode="char" maxHeight={3}>
+          {start && reviewed ? (
+            <scrollbox focused flexGrow={1} minHeight={1} scrollX={false}>
+              {Array.from(new Set(loaded.requiredPurposes), (purpose) => {
+                const model = loaded.effectiveModels?.[purpose]?.model;
+                if (!model) return null;
+                const description =
+                  "id" in model
+                    ? model.id
+                    : `${model.instance} / ${model.model}`;
+                return (
+                  <text
+                    key={purpose}
+                    fg={color.muted}
+                    wrapMode="char"
+                  >{`${t.purposes[purpose]}  ${description}`}</text>
+                );
+              })}
+              {controls.map((control) => {
+                const value = values.get(control.id);
+                const display =
+                  control.id === "workDir"
+                    ? (reviewed.workDir ?? control.hint)
+                    : control.id === "effort"
+                      ? control.hint
+                      : value && (control.enumLabels?.[value] ?? value);
+                if (!display) return null;
+                return (
+                  <text key={control.id} wrapMode="char" fg={color.ink}>
+                    <span fg={color.muted}>{control.label} </span>
+                    {stripVTControlCharacters(display)}
+                  </text>
+                );
+              })}
+            </scrollbox>
+          ) : editing && selected ? (
+            <box key={selected.id} flexGrow={1} minHeight={1} overflow="hidden">
+              <Line fg={color.focus}>{`› ${selected.label}   ${section}`}</Line>
+              <text
+                fg={color.muted}
+                wrapMode="char"
+                maxHeight={compact ? 1 : 3}
+              >
                 {selected.hint}
               </text>
               {selected.choices?.length ? (
@@ -439,7 +571,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
                   }))}
                   onPick={(item) => {
                     update(item);
-                    setEditing(false);
+                    finish(false);
                   }}
                 />
               ) : multi ? (
@@ -469,10 +601,14 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
                   focused={focus}
                   textColor={color.ink}
                   focusedTextColor={color.ink}
+                  cursorColor={color.focus}
                   focusedBackgroundColor={color.surface}
                   onInput={update}
-                  onSubmit={() => setEditing(false)}
+                  onSubmit={() => finish(false)}
                 />
+              )}
+              {next && !multi && (
+                <Line fg={color.muted}>{`↓  ${next.label}`}</Line>
               )}
             </box>
           ) : (
@@ -487,35 +623,52 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
                         .join(" + ") || t.noInput
                     : t.json)}
               </Line>
-              {controls.slice(offset, offset + page).map((control) => {
-                const active = !start && control === selected;
-                return (
-                  <box
-                    key={control.id}
-                    height={1}
-                    flexShrink={0}
-                    flexDirection="row"
-                    backgroundColor={active ? color.surface : color.canvas}
-                  >
-                    <text
-                      fg={active ? color.focus : color.ink}
-                      width="40%"
-                      wrapMode="none"
-                      truncate
-                    >
-                      {(active ? "› " : "  ") + control.label}
-                    </text>
-                    <text
-                      fg={color.muted}
-                      flexGrow={1}
-                      wrapMode="none"
-                      truncate
-                    >
-                      {plain(values.get(control.id) || control.hint)}
-                    </text>
-                  </box>
-                );
-              })}
+              {controls
+                .slice(offset, Math.min(count, offset + page))
+                .map((control, i) => {
+                  const active = !start && control === selected;
+                  const raw = values.get(control.id);
+                  return (
+                    <box key={control.id} flexShrink={0}>
+                      {i + offset === inputCount && inputCount > 0 && (
+                        <Line fg={color.muted}>{`─ ${t.runOptions}`}</Line>
+                      )}
+                      <box
+                        height={1}
+                        flexShrink={0}
+                        flexDirection="row"
+                        backgroundColor={active ? color.surface : color.canvas}
+                      >
+                        <text
+                          fg={active ? color.focus : color.ink}
+                          width="40%"
+                          wrapMode="none"
+                          truncate
+                        >
+                          {(active ? "› " : "  ") + control.label}
+                        </text>
+                        <text
+                          fg={color.muted}
+                          flexGrow={1}
+                          wrapMode="none"
+                          truncate
+                        >
+                          {plain(
+                            raw
+                              ? (control.enumLabels?.[raw] ?? raw)
+                              : control.placeholder || control.hint,
+                          )}
+                        </text>
+                      </box>
+                    </box>
+                  );
+                })}
+              {!showOptions && (
+                <Line fg={color.muted}>{`↓ ${t.runOptions}  ·  ${controls
+                  .slice(inputCount)
+                  .map((item) => item.label)
+                  .join(" / ")}`}</Line>
+              )}
             </box>
           )}
           {(error || models.error) && (
@@ -525,8 +678,8 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
           )}
           <box
             flexShrink={0}
-            height={2}
-            border={["top"]}
+            height={compact ? 1 : 2}
+            border={compact ? [] : ["top"]}
             borderColor={color.rule}
             flexDirection="row"
             justifyContent="space-between"
@@ -540,13 +693,17 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
             >
               {discard
                 ? t.discard
-                : nav.drafts.has(draft.id)
-                  ? `${t.keep}   ${t.drop}`
-                  : t.back}
+                : start
+                  ? t.back
+                  : editing
+                    ? t.backToFields
+                    : nav.drafts.has(draft.id)
+                      ? `${t.keep}   ${t.drop}`
+                      : t.back}
             </text>
             {!discard && (
               <Line fg={start ? color.focus : color.ink}>
-                {`${start ? "› " : "  "}▶ ${primary.label}`}
+                {`${start ? "›" : "Tab"} ▶ ${primary.label}`}
               </Line>
             )}
           </box>
