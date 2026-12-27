@@ -4,21 +4,22 @@
 
 ## 初始化和启用 {#init}
 
-在已有目录中运行以下命令。目录可以为空，也可以是代码仓库或已有文档的目录。
+跟着[本地笔记示例](/zh/skills/loom-develop/references/verification#test-a-project-only-loom)构建一个 Loom，就能在单独的项目中启用 `./dist`，无需发布到 npm。
+
+如果要从 npm 启用项目专用 Loom，请在项目目录中运行以下命令。先把 `@example/project-loom` 和 `^1.2` 换成你信任的包名和可接受的版本范围。如果项目内和全局都没有安装这个包，`project add` 会将它安装到全局。
 
 ```sh
 intloom project init
 intloom project add '@example/project-loom@^1.2'
 intloom project list
 intloom project status
-intloom project remove @example/project-loom
 ```
 
 `init` 和 `project init` 创建空的 `looms` 映射。已有合法配置原样保留，JSON 或字段损坏时会报错。可用 `--project DIR` 指定根目录。命令不会向上或向下查找。修改设置前需先初始化项目。
 
 `project add NAME` 沿用并复检已有来源，首次添加时锁定选中的版本。`project add NAME@RANGE` 明确选择 npm。请核对已有路径再确认。脚本使用 `--json` 时会得到 `confirmation-required` 和退出码 1，核对后加 `--confirm` 重试。这一步不执行业务代码、不创建业务目录，确认后仍须遵守覆盖规则。
 
-`list` 列出各包的安装情况。`remove` 停用软件包并清除路径确认记录，保留业务文件和已安装的软件包。
+`list` 列出各包的安装情况。要停用某个 Loom，请用包名替换 `NAME`，执行 `intloom project remove NAME`。这会清除路径确认记录，保留业务文件和已安装的软件包。
 
 `project status` 逐项检查操作所需的模型、本机凭据和推理强度。待确认路径和 Store 问题会影响包内的所有操作。就绪状态无法保证远端服务接受密钥或提供指定模型。
 
@@ -109,6 +110,8 @@ npm 来源按以下顺序解析：
 项目模型先按类型和连接 ID 查找项目连接，再查找全局连接。已选连接失效或缺少密钥会报错。未设置的用途继承完整的全局模型和连接。订阅登录使用全局授权。可以运行 `intloom config show --project . --effective` 核对。
 
 ## 查询和运行 {#run}
+
+把 `./my-project` 换成项目目录，`@example/project-loom` 换成已启用的包名，`input.json` 换成自己的输入文件。如果 Loom 有多项操作，在 `run` 命令中加上 `--entry ID`。
 
 ```sh
 intloom loom list --project ./my-project
