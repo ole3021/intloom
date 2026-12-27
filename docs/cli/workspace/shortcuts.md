@@ -20,7 +20,8 @@ Keys depend on the current view and focus. While searching or editing, letters g
 | Runs | `n` browse Looms; `s` service; `f` filters; `l` by Loom; `p` by project; `i` unreadable records; `[`, `]` change groups |
 | Looms | `↓` enter list; `Tab` details; `Enter` prepare or start; `v` standalone versions |
 | Versions | `i` install; `g` import; `d` set default; `u` upgrade default; `x` remove; `r` refresh; `Enter` open or review a migration |
-| Run Setup | `←`, `→` input method; `p` path picker; `m` models; `f` effort; `x` discard draft |
+| Run Setup | `Enter` confirm a single line or choice, `Esc` return to fields, `Tab` review, `Enter` on Start Run to submit |
+| Run Setup outside an editor | `←` and `→` change input method, `p` path picker, `m` models, `f` effort, `x` discard draft |
 | Model purposes | `v` change scope; `g` apply to several; `e` effort; `r` inherit or clear |
 | Connections | `n` new; `a` authorize; `m` enabled models; `g` assign purposes; `x` remove |
 

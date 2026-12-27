@@ -5,7 +5,7 @@ import type { HistoryDetailInput } from "@intloom/kernel/protocol";
 import { readLoomOutcome } from "@intloom/loom-sdk";
 import { color, Line } from "../ui/chrome.tsx";
 import { date, t } from "../ui/messages.ts";
-import { project, status } from "../session/model.ts";
+import { plain, project, status } from "../session/model.ts";
 import type { Navigation } from "../navigation.ts";
 import { busyMessage, common } from "../../i18n/common.ts";
 import { useRead } from "../read.ts";
@@ -114,7 +114,7 @@ export function Outcome({ result }: { result: RunOutcome | undefined }) {
       </Line>
       {firstFile ? (
         <Line fg={color.ink}>
-          {`${t.filesKey} (${result.files.length})  ${basename(firstFile.path)}`}
+          {`${t.filesKey} (${result.files.length})  ${plain(basename(firstFile.path))}`}
         </Line>
       ) : (
         <Line fg={color.muted}>{common.noDelivery}</Line>

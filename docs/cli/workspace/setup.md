@@ -12,10 +12,10 @@ With a single form and no missing models, a new draft opens the first required f
 | Edit a field | Move with `↑` and `↓`, then press `Enter`. Confirm single-line values and choices with `Enter` to continue to the next required field. In multiline fields, `Enter` adds a line |
 | Return to the fields | Press `Esc` while editing to keep what you've typed |
 | Clear a field | Leave the editor, then press `Delete` or Backspace |
-| Choose a path | Press `p` on a path field or enter the path manually. The system picker currently supports macOS |
+| Choose a path | Select the path field in the list. Press `p` for the macOS picker or `Enter` to type a path |
 | Move to the primary action | Press `Tab` to review. Fix any highlighted field, then press `Tab` again. From review, `Tab` or `Esc` returns to the form |
 
-Meeting Notes accepts one source at a time. Enter one path under `files`. For Looms that accept several files, put one path on each line. Separate file and folder attachments don't populate these fields.
+Meeting Notes accepts one source at a time. Enter one path under `files`. For Looms that accept several files, put one path on each line. Separate file and folder attachments don't populate these fields. Relative paths in path fields and attachments resolve from the directory where you launched Intloom. Check the full paths during review.
 
 The `1/3` at the top means the first of three input modes is selected. In addition to `prompt` and `files`, you can switch to **Full JSON input** and enter `{"prompt":"Chen will reply by Wednesday."}` directly. Only the selected mode supplies the Loom's input when you start the run.
 

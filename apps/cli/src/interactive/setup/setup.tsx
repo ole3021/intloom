@@ -13,6 +13,7 @@ import { color, Footer, Line, Menu, useSingleKey } from "../ui/chrome.tsx";
 import {
   DraftInputError,
   inputError,
+  paths,
   requestFor,
   type Draft,
 } from "./inputs.ts";
@@ -34,12 +35,19 @@ interface Control {
   label: string;
   hint: string;
   choices?: string[];
-  enumLabels?: Record<string, string>;
+  enumLabels?: Map<string, string>;
   placeholder?: string;
   single?: boolean;
   path?: "file" | "directory";
   multiline?: boolean;
 }
+function displayValue(control: Control, value: string | undefined) {
+  if (value === undefined) return;
+  if (control.choices?.length)
+    return control.enumLabels?.get(value) ?? (value || '""');
+  return value || undefined;
+}
+
 export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
   const { source } = draft;
   const [adjusting, setAdjusting] = useState(false);
@@ -67,7 +75,9 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
         required: field.required,
         label: (field.label ?? field.key) + (field.required ? " *" : ""),
         ...(field.placeholder && { placeholder: field.placeholder }),
-        ...(field.enumLabels && { enumLabels: field.enumLabels }),
+        ...(field.enumLabels && {
+          enumLabels: new Map(Object.entries(field.enumLabels)),
+        }),
         hint:
           field.description ||
           t.fieldHints[field.choices.length ? "boolean" : field.kind],
@@ -191,7 +201,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
       ? t.runOptions
       : t.inputs;
   const next = required.find(
-    (item) => item !== selected && !values.get(item.id),
+    (item) => item !== selected && !values.has(item.id),
   );
   function select(at: number) {
     const item = controls[at];
@@ -221,9 +231,12 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
       (error || models.error ? 3 : 0),
   );
   const offset = slot(index, count, page);
-  function update(next: string) {
+  function update(next: string | undefined) {
     if (!selected) return;
-    const map = new Map(values).set(selected.id, next);
+    const map = new Map(values);
+    if (next === undefined || (!next && !selected.choices?.length))
+      map.delete(selected.id);
+    else map.set(selected.id, next);
     setValues(map);
     draft.values = map;
     draft.cursor = selected.id;
@@ -274,8 +287,11 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
       setError("");
     } catch (cause) {
       if (!(cause instanceof DraftInputError)) throw cause;
-      const advance = !review && cause.control === next?.id;
-      correct(cause.control, advance ? "" : cause.message);
+      if (!review && next && cause.control === next.id) {
+        select(controls.indexOf(next));
+        setEditing(!next.path);
+        setError("");
+      } else correct(cause.control, cause.message);
     }
   }
   async function launch() {
@@ -351,8 +367,10 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
       return;
     }
     if (name === "escape") {
-      if (editing) setEditing(false);
-      else if (start) setStart(false);
+      if (editing) {
+        setEditing(false);
+        setError(draft.error);
+      } else if (start) setStart(false);
       else nav.back();
       return;
     }
@@ -403,7 +421,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
     if (name === "return") setEditing(true);
     if (name === "backspace" || name === "delete") {
       if (selected?.id === "effort") changeEffort(undefined);
-      else update("");
+      else update(undefined);
     }
     if (name === "p") void browse();
   });
@@ -436,7 +454,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
       : start
         ? [
             primary.run ? `Enter ${primary.label}` : t.loading,
-            t.back,
+            reviewed ? t.editInputs : t.back,
             ...(reviewed ? [t.scroll] : []),
           ]
         : editing
@@ -482,7 +500,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
           overflow="hidden"
         >
           <Line fg={color.focus}>
-            {`${plain(loomTitle(loaded))}  ${loaded.loom.version}  ·  ${loaded.loom.source}`}
+            {`${start && reviewed ? `${t.reviewInputs}  ·  ` : ""}${plain(loomTitle(loaded))}  ${loaded.loom.version}`}
           </Line>
           {source && <Line fg={color.muted}>{`${t.rerun}  ${source}`}</Line>}
           {notices.map((notice, index) => (
@@ -534,12 +552,14 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
               })}
               {controls.map((control) => {
                 const value = values.get(control.id);
-                const display =
-                  control.id === "workDir"
-                    ? (reviewed.workDir ?? control.hint)
-                    : control.id === "effort"
-                      ? control.hint
-                      : value && (control.enumLabels?.[value] ?? value);
+                let display = displayValue(control, value);
+                if (control.id === "workDir")
+                  display = reviewed.workDir ?? control.hint;
+                else if (control.id === "effort") display = control.hint;
+                else if (control.id === "env")
+                  display = reviewed.envNames.join(", ");
+                else if (control.path && value)
+                  display = paths(value).join("\n");
                 if (!display) return null;
                 return (
                   <text key={control.id} wrapMode="char" fg={color.ink}>
@@ -562,10 +582,15 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
               {selected.choices?.length ? (
                 <Menu
                   descriptions={false}
+                  selectedIndex={
+                    values.has(selected.id)
+                      ? selected.choices.indexOf(value)
+                      : 0
+                  }
                   items={selected.choices.map((item) => ({
                     name:
-                      (item === value ? "[✓] " : "[ ] ") +
-                      (selected.enumLabels?.[item] ?? item),
+                      (item === values.get(selected.id) ? "[✓] " : "[ ] ") +
+                      displayValue(selected, item),
                     description: "",
                     value: item,
                   }))}
@@ -608,7 +633,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
                 />
               )}
               {next && !multi && (
-                <Line fg={color.muted}>{`↓  ${next.label}`}</Line>
+                <Line fg={color.muted}>{`${t.upNext}  ${next.label}`}</Line>
               )}
             </box>
           ) : (
@@ -627,7 +652,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
                 .slice(offset, Math.min(count, offset + page))
                 .map((control, i) => {
                   const active = !start && control === selected;
-                  const raw = values.get(control.id);
+                  const display = displayValue(control, values.get(control.id));
                   return (
                     <box key={control.id} flexShrink={0}>
                       {i + offset === inputCount && inputCount > 0 && (
@@ -648,26 +673,19 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
                           {(active ? "› " : "  ") + control.label}
                         </text>
                         <text
-                          fg={color.muted}
+                          fg={display ? color.ink : color.muted}
                           flexGrow={1}
                           wrapMode="none"
                           truncate
                         >
-                          {plain(
-                            raw
-                              ? (control.enumLabels?.[raw] ?? raw)
-                              : control.placeholder || control.hint,
-                          )}
+                          {plain(display ?? control.hint)}
                         </text>
                       </box>
                     </box>
                   );
                 })}
               {!showOptions && (
-                <Line fg={color.muted}>{`↓ ${t.runOptions}  ·  ${controls
-                  .slice(inputCount)
-                  .map((item) => item.label)
-                  .join(" / ")}`}</Line>
+                <Line fg={color.muted}>{`↓ ${t.runOptions}`}</Line>
               )}
             </box>
           )}
@@ -694,7 +712,9 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
               {discard
                 ? t.discard
                 : start
-                  ? t.back
+                  ? reviewed
+                    ? t.editInputs
+                    : t.back
                   : editing
                     ? t.backToFields
                     : nav.drafts.has(draft.id)
@@ -703,7 +723,7 @@ export function Setup({ nav, draft }: { nav: Navigation; draft: Draft }) {
             </text>
             {!discard && (
               <Line fg={start ? color.focus : color.ink}>
-                {`${start ? "›" : "Tab"} ▶ ${primary.label}`}
+                {`${start ? "› " : ""}▶ ${primary.label}`}
               </Line>
             )}
           </box>

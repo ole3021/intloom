@@ -59,10 +59,10 @@ export function paths(value: string) {
 export function envNames(value: string) {
   return [...new Set(value.split(/[,\s]+/u).filter(Boolean))];
 }
-export class DraftInputError extends SyntaxError {
+export class DraftInputError extends Error {
   readonly control: string;
-  constructor(control: string, message: string) {
-    super(message);
+  constructor(control: string, message: string, cause?: unknown) {
+    super(message, { cause });
     this.control = control;
   }
 }
@@ -92,7 +92,8 @@ function jsonInput(id: string, value: string) {
   try {
     return parseJsonInput(value);
   } catch (error) {
-    if (error instanceof SyntaxError) throw new DraftInputError(id, t.jsonHint);
+    if (error instanceof SyntaxError)
+      throw new DraftInputError(id, t.jsonHint, error);
     throw error;
   }
 }
@@ -137,7 +138,7 @@ export function requestFor({
     for (const field of fields) {
       const id = `${branch}.${field.key}`;
       const value = values.get(id);
-      if (!value) {
+      if (value === undefined || (!value && !field.choices.length)) {
         if (field.required)
           throw new DraftInputError(
             id,

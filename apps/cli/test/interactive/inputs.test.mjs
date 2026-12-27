@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import {
   canStart,
   createDraft,
+  DraftInputError,
   requestFor,
   envNames,
 } from "../../dist/interactive/setup/inputs.js";
@@ -97,6 +98,12 @@ test("only a single explicit empty object is eligible for direct launch", () => 
     !canStart({ ...withSchema(object({})), workDir: { source: "required" } }),
   );
 });
+function jsonError(control) {
+  return (error) =>
+    error instanceof DraftInputError &&
+    error.control === control &&
+    error.cause instanceof SyntaxError;
+}
 test("missing schema, arrays and primitive JSON are retained exactly", () => {
   for (const value of [
     null,
@@ -111,15 +118,15 @@ test("missing schema, arrays and primitive JSON are retained exactly", () => {
     draft.values.set("json", JSON.stringify(value));
     assert.deepEqual(requestFor(draft).input, value);
   }
-  assert.throws(() => requestFor(createDraft(loaded)), SyntaxError);
+  assert.throws(() => requestFor(createDraft(loaded)), jsonError("json"));
 });
 test("JSON numbers that would turn into null are rejected before submission", () => {
   const whole = createDraft(loaded);
   whole.values.set("json", '{"amount":1e400}');
-  assert.throws(() => requestFor(whole), SyntaxError);
+  assert.throws(() => requestFor(whole), jsonError("json"));
   const draft = createDraft(withSchema(object({ data: { type: "array" } })));
   draft.values.set("0.data", "[-1e400]");
-  assert.throws(() => requestFor(draft), SyntaxError);
+  assert.throws(() => requestFor(draft), jsonError("0.data"));
 });
 test("only active fields are sent and business files do not become attached resources", () => {
   const draft = createDraft(

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { resolve } from "node:path";
 import { act, createElement } from "react";
 import { testRender } from "@opentui/react/test-utils";
 import { outcome } from "@intloom/loom-sdk";
@@ -222,7 +223,9 @@ test("required fields skip optional rows, retain invalid input and advance to th
   assert.match(frame(), /› count/);
   assert.ok(frame().includes(`count · ${t.fieldHints.integer}`), frame());
   assert.match(frame(), /\bx\b/);
-  await press("BACKSPACE", "0", "RETURN");
+  await press("ESCAPE", "ARROW_UP", "RETURN");
+  assert.ok(!frame().includes(`count · ${t.fieldHints.integer}`), frame());
+  await press("ESCAPE", "ARROW_DOWN", "RETURN", "BACKSPACE", "0", "RETURN");
   assert.match(frame(), /› kind/);
   await press("ARROW_DOWN", "RETURN", "TAB");
   assert.match(frame(), /中文/);
@@ -232,6 +235,68 @@ test("required fields skip optional rows, retain invalid input and advance to th
   await press("RETURN");
   assert.deepEqual(submissions, [
     { input: { topic: "中文", count: 0, kind: "full" }, envNames: [] },
+  ]);
+});
+
+test("choice menus reopen on the saved value and keep partially labelled options", async (context) => {
+  const schema = {
+    type: "object",
+    properties: { city: { type: "string", enum: ["SZ", "HZ", ""] } },
+    required: ["city"],
+  };
+  const { press, frame, submissions } = await setupForm(context, schema, {
+    input: {
+      kind: "custom",
+      schema,
+      display: {
+        fields: { city: { enumLabels: { SZ: "Suzhou", "": "None" } } },
+      },
+    },
+  });
+  assert.doesNotMatch(frame(), /\[✓\]/);
+  await press("ARROW_DOWN", "RETURN", "RETURN", "RETURN", "TAB");
+  assert.match(frame(), /HZ/);
+  await press("ESCAPE", "RETURN", "ARROW_DOWN", "RETURN", "TAB");
+  assert.match(frame(), /None/);
+  await press("RETURN");
+  assert.deepEqual(submissions, [{ input: { city: "" }, envNames: [] }]);
+});
+
+test("a required path offers the picker after text and review shows the resolved source", async (context) => {
+  const schema = {
+    type: "object",
+    properties: { title: { type: "string" }, source: { type: "string" } },
+    required: ["title", "source"],
+  };
+  const { press, frame, submissions } = await setupForm(context, schema, {
+    input: {
+      kind: "custom",
+      schema,
+      display: { fields: { source: { control: "file" } } },
+    },
+  });
+  await press("x", "RETURN");
+  assert.ok(frame().includes(t.browse), frame());
+  await press(
+    "RETURN",
+    { paste: "notes.md" },
+    "RETURN",
+    "ARROW_DOWN",
+    "RETURN",
+    { paste: "/tmp" },
+    "TAB",
+  );
+  assert.ok(
+    frame().replace(/\s/g, "").includes(resolve("notes.md").replace(/\s/g, "")),
+    frame(),
+  );
+  await press("RETURN");
+  assert.deepEqual(submissions, [
+    {
+      input: { title: "x", source: resolve("notes.md") },
+      workDir: resolve("/tmp"),
+      envNames: [],
+    },
   ]);
 });
 

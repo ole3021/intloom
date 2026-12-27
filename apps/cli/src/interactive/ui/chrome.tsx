@@ -72,10 +72,12 @@ export function Menu({
   items,
   onPick,
   descriptions = true,
+  selectedIndex,
 }: {
   items: readonly MenuItem[];
   onPick: (value: string) => void;
   descriptions?: boolean;
+  selectedIndex?: number;
 }) {
   return (
     <select
@@ -85,6 +87,7 @@ export function Menu({
       showSelectionIndicator
       showDescription={descriptions}
       options={[...items]}
+      {...(selectedIndex !== undefined && { selectedIndex })}
       focusedBackgroundColor={color.canvas}
       focusedTextColor={color.ink}
       selectedBackgroundColor={color.surface}

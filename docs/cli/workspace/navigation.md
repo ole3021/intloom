@@ -17,7 +17,7 @@ You can also enter a Loom name, keywords, a full Run ID, or a question ID. Selec
 ## Move Around a View {#keys}
 
 - `↑` and `↓` move the selection. Use `PgUp` and `PgDn` to page through long lists.
-- `Tab` switches to details in Looms, moves to the primary action in Run Setup, and cycles through regions in run details.
+- `Tab` switches to details in Looms and cycles through regions in run details. In Run Setup it opens a review before you start, or takes you to a field or model setting that needs attention.
 - `Esc` takes you back one level. If you're entering text, leave the editor before using page shortcuts.
 - Press `.` in Runs, Looms, or run details for more keyboard hints.
 
