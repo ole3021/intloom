@@ -6,7 +6,11 @@ import { buildCommand } from "@stricli/core";
 import { runAttention } from "../operations/attention.ts";
 import { environment, resumeRun } from "../operations/submit.ts";
 import { type EffortFlags, effortOptions, runEffort } from "./effort.ts";
-import { answer } from "./answer.ts";
+import { common as shared } from "../i18n/common.ts";
+import { command as english } from "../i18n/en/command.ts";
+import { isTerminal } from "../i18n/resolve.ts";
+import { loopText } from "../operations/progress.ts";
+import { answer, promptAnswer } from "./answer.ts";
 import { clientFor } from "./client.ts";
 import { installedName } from "./looms.ts";
 import { messages as m } from "./messages.ts";
@@ -26,7 +30,7 @@ import {
 } from "./options.ts";
 import { perform, report, UsageError } from "./receipt.ts";
 import { canPrompt, loadPrompts, PromptCancelled } from "./prompts.ts";
-import { runCommand } from "./run.ts";
+import { type AcceptedRun, runCommand } from "./run.ts";
 import {
   historyMark,
   historyText,
@@ -36,7 +40,7 @@ import {
   runMark,
   stateText,
 } from "./run-text.ts";
-import { action, type Line } from "./terminal.ts";
+import { action, type Line, writeText } from "./terminal.ts";
 
 const phases = Object.keys(phaseLabels) as RunPhase[];
 const runs = buildCommand({
@@ -429,7 +433,7 @@ async function reportOutcome(
     },
     command,
     projected,
-    () => outcomeText(outcome, flags, readLoomOutcome, field),
+    () => outcomeText(outcome, flags, readLoomOutcome, field ?? command),
     reason === "completed" ? 0 : 1,
     submission,
   );
@@ -460,8 +464,11 @@ const wait = buildCommand({
     flags: Common & { timeout?: number },
     runId: string,
   ) {
-    return perform(this.process, "wait", flags, (interrupt) =>
-      waitFor(flags, runId, interrupt),
+    return perform(
+      this.process,
+      "wait",
+      { ...flags, foregroundId: runId },
+      (interrupt) => waitFor(flags, runId, interrupt),
     );
   },
 });
@@ -470,55 +477,121 @@ async function waitFor(
   flags: Common & { timeout?: number },
   runId: string,
   interrupt: AbortSignal,
-  requestId?: string,
+  accepted?: AcceptedRun,
 ) {
-  const command = requestId ? "run" : "wait";
-  const submission = requestId ? { runId, requestId } : undefined;
+  const command = accepted ? "run" : "wait";
+  const submission = accepted && { runId, requestId: accepted.requestId };
+  const showProgress = !flags.json && isTerminal;
+  let lastProgress: string | undefined;
   const signal = flags.timeout
     ? AbortSignal.any([interrupt, AbortSignal.timeout(flags.timeout * 1000)])
     : interrupt;
   try {
     const { observeRun, probeKernel } = await import("@intloom/kernel/client");
-    let client = await clientFor(flags, signal, "read");
+    let client = accepted?.client ?? (await clientFor(flags, signal, "read"));
     let read = await client.call("result", { runId }, signal);
     while (read.status === "not-ready") {
       for await (const { state } of observeRun(client, runId, {
         signal,
+        onDisconnect() {
+          if (showProgress) writeText(shared.disconnected, 3);
+        },
         async reconnect() {
           const next = await probeKernel(
             { dataDir: client.info.dataDir },
             signal,
           );
           if (next) client = next;
+          else if (accepted)
+            throw new Error((flags.json ? english : m).notStarted);
           return next;
         },
       })) {
         if (state.status.kind === "ended") break;
+        if (showProgress && state.phase === "running") {
+          const step = state.workflow?.label;
+          const loop = state.workflow?.loop?.label && loopText(state);
+          const progress =
+            [loop, step].filter(Boolean).join("  ") ||
+            (!lastProgress &&
+              (state.entryName ?? state.displayName ?? m.running));
+          if (progress && progress !== lastProgress) {
+            writeText(progress, 3, "info");
+            lastProgress = progress;
+          }
+        }
         const reason = runAttention(state);
-        if (reason)
-          return report(
-            flags,
-            command,
-            {
-              status: "not-ready",
-              reason,
-              runId,
-              entryId: state.entryId,
-              entryKind: state.entryKind,
-              phase: state.phase,
-              pause: state.pause,
-              interruption: state.interruption,
-              workflow: state.workflow,
-              questions: questionsOf(state),
-            },
-            () =>
-              stateText(state, {
-                ...flags,
-                questions: reason === "question",
-              }),
-            3,
-            submission,
+        if (!reason) continue;
+        const question = state.questions[0];
+        if (
+          reason === "question" &&
+          accepted?.prompt &&
+          question &&
+          !state.questions.some((item) => item.status === "deferred")
+        ) {
+          if (question.issues.length)
+            writeText(
+              [
+                m.correctAnswer,
+                ...question.issues.map((issue) => issue.message),
+              ],
+              2,
+              "invalid",
+            );
+          const answer = await promptAnswer(question, await accepted.prompt());
+          const receipt = await client.call(
+            "answer",
+            { questionId: question.questionId, answer },
+            signal,
           );
+          if (receipt.status === "accepted" && receipt.resumeRequired) {
+            writeText(
+              [m.resumeRequired, action(m.next, cli(flags, "resume", runId))],
+              3,
+            );
+            return 3;
+          }
+          // Restart from a fresh snapshot so queued updates cannot prompt for a stale question.
+          break;
+        }
+        return report(
+          flags,
+          command,
+          {
+            status: "not-ready",
+            reason,
+            runId,
+            entryId: state.entryId,
+            entryKind: state.entryKind,
+            phase: state.phase,
+            pause: state.pause,
+            interruption: state.interruption,
+            workflow: state.workflow,
+            questions: questionsOf(state),
+          },
+          () => {
+            if (reason === "question")
+              return [
+                ...stateText(state, { ...flags, questions: true }),
+                action(m.viewResult, cli(flags, "wait", runId)),
+              ];
+            const message =
+              reason === "paused"
+                ? m.paused
+                : state.interruption
+                  ? `${m.interrupted}  ${state.interruption.reason}`
+                  : m.resumeRequired;
+            return [
+              message,
+              action(
+                m.next,
+                cli(flags, state.resumeReason ? "resume" : "state", runId),
+              ),
+            ];
+          },
+          3,
+          submission,
+        );
       }
       signal.throwIfAborted();
       read = await client.call("result", { runId }, signal);

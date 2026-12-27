@@ -15,7 +15,7 @@ If they're missing, choose an installation method for your computer and a suppor
 
 ## Install and Check the Version {#cli}
 
-If you tried Hello Loom with `npx intloom run @intloom/hello-loom`, keep the Run ID from the submission receipt. Before installing, check `type -a int intloom` for existing programs or shell aliases. If either name belongs to another tool, keep it in place and use a separate installation prefix or `npx intloom`.
+Before installing, check `type -a int intloom` for existing programs or shell aliases. If either name belongs to another tool, keep it in place and use a separate installation prefix or `npx intloom`.
 
 ```sh
 npm install -g intloom
@@ -29,7 +29,7 @@ The `intloom` package installs both `intloom` and its shortcut `int`. Both shoul
 
 If installation reports `EEXIST`, check `type -a int intloom` again. In tests with an existing `int` file or symlink, npm 11.20 left both names unchanged. Bun 1.4.4 preserved `int` but created the `intloom` link before reporting the conflict. Check both commands before retrying. Avoid forcing an overwrite.
 
-If you saved a Run ID, substitute it for `RUN_ID` in `intloom state RUN_ID` or `intloom result RUN_ID` to check the same task. Keep the same `--data-dir` if you specified one.
+If you tried Hello Loom with `npx intloom run @intloom/hello-loom`, the greeting appears in the terminal. Use `intloom runs` to find the Run later. Keep the same `--data-dir` if you specified one.
 
 Install only one global CLI. `@intloom/cli` supplies the same `intloom` command for project scripts. If npm reports `EEXIST`, check `command -v intloom` and `npm ls -g --depth=0`. To switch from a separate global `@intloom/cli` installation, let active tasks finish, run `intloom kernel stop`, then `npm uninstall -g @intloom/cli` in its prefix and install `intloom`. Keep project dependencies in place.
 
@@ -45,7 +45,9 @@ Read the release notes for your target version and check compatibility with the 
 intloom runs --active
 ```
 
-**Moving from an earlier release to 0.8:** Finish active tasks with the original CLI, close the workspace and run `intloom kernel stop`. Back up the entire [local data directory](security.md#where) and any files saved elsewhere. Keep the original directory for use with the matching version. Install the new CLI and specify a new `--data-dir DIR` on each command. Configure the required models again and use Looms built for protocol `0.8`. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.
+From CLI 0.8.4 to 0.9.0, keep your data directory and model settings. Review the [script changes](../cli/commands/scripts.md) before updating automation.
+
+**Moving from a pre-0.8 Kernel.** Finish active tasks with the original CLI, close the workspace and run `intloom kernel stop`. Back up the entire [local data directory](security.md#where) and any files saved elsewhere. Keep the original directory for use with the matching version. Install the new CLI and specify a new `--data-dir DIR` on each command. Configure the required models again and use Looms built for protocol `0.8`. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.
 
 For updates within a compatible series, back up your data, install the new CLI, then check the plan and wait for a safe switch:
 

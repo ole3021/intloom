@@ -48,12 +48,7 @@ test("the command and workspace project the same input branches and typed scalar
     [],
   );
   const complete = (...field: string[]) =>
-    completeFields(
-      form,
-      collectFields({ field }),
-      false,
-      new AbortController().signal,
-    );
+    completeFields(form, collectFields({ field }));
   assert.deepEqual(
     { ...(await complete("name=001", "count=0", "cost=4e-1", "paid=false")) },
     { name: "001", count: 0, cost: 0.4, paid: false },
@@ -97,12 +92,7 @@ test("explicit string choices resolve a branch before scalar conversion", async 
     },
   };
   const complete = (...field: string[]) =>
-    completeFields(
-      input,
-      collectFields({ field }),
-      false,
-      AbortSignal.timeout(5000),
-    );
+    completeFields(input, collectFields({ field }));
   assert.equal((await complete("value=17", "mode=count")).value, 17);
   assert.equal((await complete("mode=code", "value=017")).value, "017");
   await assert.rejects(complete("value=17"), CommandInputError);
@@ -157,8 +147,6 @@ test("display labels preserve keys, enum values and path cardinality", async () 
     completeFields(
       input,
       collectFields({ field: ["source=notes.txt", "style=short"], file }),
-      false,
-      AbortSignal.timeout(5000),
     );
   assert.deepEqual(
     { ...(await complete(["/one"])) },
@@ -196,8 +184,6 @@ test("literal choices keep their schema order and partial labels", async () => {
   const values = await completeFields(
     input,
     collectFields({ field: ["style=full", "format=md"] }),
-    false,
-    AbortSignal.timeout(5000),
   );
   assert.deepEqual({ ...values }, { style: "full", format: "md" });
 });

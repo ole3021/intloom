@@ -69,7 +69,7 @@ test("developer, discovery, settings and Kernel text from the installed CLI", as
       const { outcome, dataDir } = installation.instance(t, "developer");
       const run = output.split("下一步  ")[1].trim();
       const receipt = JSON.parse(
-        shell(`${run} --json --data-dir "${dataDir}"`),
+        shell(`${run} --detach --json --data-dir "${dataDir}"`),
       );
       assert.match(
         JSON.stringify(outcome(receipt.runId, 1)),

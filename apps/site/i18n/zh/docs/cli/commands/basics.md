@@ -24,7 +24,7 @@ intloom loom info @intloom/hello-loom --inputs
 intloom run --package @intloom/hello-loom --field nickname=Ada
 ```
 
-第二条命令会返回任务编号和请求编号。把下面的 `RUN_ID` 换成任务编号，分别查看进度和结果：
+第二条命令直接显示问候语。想再启动一次后台任务，可以在命令末尾加上 `--detach`。把下面的 `RUN_ID` 换成回执里的任务编号。
 
 ```sh
 intloom state RUN_ID

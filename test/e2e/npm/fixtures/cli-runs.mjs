@@ -92,6 +92,7 @@ export async function verifyCliRuns({
     );
     const command = [
       "run",
+      "--detach",
       ...args,
       "--env",
       "NODE_OPTIONS",
@@ -325,6 +326,7 @@ export async function verifyCliRuns({
   const questionRun = checked(
     [
       "run",
+      "--detach",
       join(controls, "dist"),
       "--work-dir",
       directory,
@@ -406,6 +408,7 @@ export async function verifyCliRuns({
     );
     const { runId } = checked([
       "run",
+      "--detach",
       join(controls, "dist"),
       "--work-dir",
       workDir,

@@ -1247,17 +1247,9 @@ test("both terminal modes show the same delivery without resizing or running ani
       if (index) {
         assert.deepEqual(await visible.locator("code").allTextContents(), [
           "$ intloom run @intloom/meeting-notes --file meeting.txt",
-          `$ intloom result ${cliExample.runId}`,
         ]);
-        assert.equal(text.split(cliExample.runId).length, 3);
-        assert.ok(
-          text.indexOf(cliExample.runId) < text.indexOf(cliExample.result),
-        );
-        for (const line of [
-          preview.accepted,
-          preview.completed,
-          ...preview.highlights,
-        ])
+        assert.doesNotMatch(text, /intloom result/);
+        for (const line of [preview.completed, ...preview.highlights])
           assert.ok(text.includes(line), line);
       }
       assert.deepEqual(await dimensions(), before);

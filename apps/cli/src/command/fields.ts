@@ -11,7 +11,7 @@ import {
 import { quote } from "../operations/quote.ts";
 import { CommandInputError, UsageError } from "./errors.ts";
 import { messages as m } from "./messages.ts";
-import { loadPrompts } from "./prompts.ts";
+import type { loadPrompts } from "./prompts.ts";
 
 type Fields = Record<string, JsonValue>;
 function example({ key, kind, choices, paths, enumLabels }: Field, text = m) {
@@ -107,8 +107,7 @@ function scalar(field: Field, raw: string) {
 export async function completeFields(
   input: Input,
   values: Fields,
-  prompt: boolean | Awaited<ReturnType<typeof loadPrompts>>,
-  signal: AbortSignal,
+  prompt?: () => ReturnType<typeof loadPrompts>,
 ) {
   const available = fieldGroups(input);
   if (!available.length) return values;
@@ -175,7 +174,7 @@ export async function completeFields(
   if (!prompt || missing.some((fields) => !fields.length)) return values;
   if (missing.some((fields) => fields.some((f) => f.kind === "json")))
     throw new CommandInputError((t) => t.complexInput);
-  const ask = prompt === true ? await loadPrompts("run", signal) : prompt;
+  const ask = await prompt();
   const branch =
     missing.length === 1
       ? missing[0]

@@ -359,7 +359,6 @@ test("homepages separate Hello Loom, CLI installation and the coding agent Skill
       copy.cliPreview.shellNote,
       cliExample.name,
       cliExample.run.join(" "),
-      cliExample.result,
       cliExample.input,
       copy.cliPreview.output,
       ...copy.cliPreview.highlights,
@@ -369,7 +368,7 @@ test("homepages separate Hello Loom, CLI installation and the coding agent Skill
       cli,
       /hello[- ]loom|npx |intloom-dev|json|\bjq\b|--work-dir/i,
     );
-    assert.ok(cli.includes(`intloom result ${cliExample.runId}`));
+    assert.doesNotMatch(cli, /intloom result/);
     assert.ok(page.urls.includes(`${path}docs/cli/overview`));
   }
 });
@@ -468,7 +467,6 @@ test("the search index targets individual features, FAQs and Loom inputs and out
     assert.ok(home.get("relationship").includes(copy.relationship.join(" ")));
     for (const text of [
       cliExample.run.join(" "),
-      cliExample.result,
       copy.cliModes.interactive,
       copy.cliModes.command,
     ])

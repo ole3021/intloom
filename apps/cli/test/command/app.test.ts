@@ -115,6 +115,9 @@ test("source and project guidance keeps the active launcher in both languages", 
     assert.equal(help.status, 0);
     assert.match(help.stdout, /intloom-dev loom init DIR/);
     assert.doesNotMatch(help.stdout, /\bintloom (dev|loom) init/);
+    const runHelp = invoke(lang, "run", "--help");
+    assert.match(runHelp.stdout, /--detach/);
+    assert.doesNotMatch(runHelp.stdout, /--wait/);
     const sourceHelp = invoke(lang, "loom", "init", "--help");
     assert.match(sourceHelp.stdout, /--usage standalone\|project/);
     assert.doesNotMatch(sourceHelp.stdout, /--project/);
@@ -203,6 +206,7 @@ test("human diagnostics are localized, JSON receipts stay in English and exclude
     ["wait", id, "--timeout", "2147484"],
     ["wait", id, "--timeout", "0"],
     ["runs", "--entry", "private-input"],
+    ["run", "./dist", "--wait"],
     ["run", "./dist", "--input", "private-input"],
     ["run", "./dist", "--request-id", "private-input"],
     ["run", "./dist", "--effort", "@private-input"],
@@ -347,6 +351,7 @@ test("run lets admission refresh an account model required only by a different e
   const result = kernelCommand(client, [
     "run",
     "./dist",
+    "--detach",
     "--entry",
     "read",
     "--input",

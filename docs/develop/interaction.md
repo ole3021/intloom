@@ -30,7 +30,7 @@ No is a valid answer. The branches retain the proposed date or omit it. Neither 
 
 ## Verify from Two Terminals {#test}
 
-After building, submit the task and read its questions:
+Try `intloom run ./dist --input '{}'` to answer directly in the terminal. To test the same question from a second terminal, start a separate Run with `--json`. Expect exit code `3` and find the question in `result.questions`. You can also query the returned `runId`.
 
 ```sh
 intloom run ./dist --input '{}' --json

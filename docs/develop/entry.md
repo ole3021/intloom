@@ -33,7 +33,7 @@ intloom run ./dist --field nickname=Ada --json
 intloom run ./dist --input '{"nickname":" "}' --json
 ```
 
-Check [result](../cli/commands/result.md) for both runs. The first should return a greeting. The second contains valid JSON and may have a Run ID, but it will fail entry validation. The old `--prompt` option no longer fits this entry.
+Read each response directly. The first should return a greeting. The second contains valid JSON and may have a Run ID, but it will fail entry validation. The old `--prompt` option no longer fits this entry.
 
 ## Support Alternative Inputs {#alternatives}
 
@@ -72,7 +72,6 @@ entries:
 intloom loom build
 intloom loom info ./dist
 intloom run ./dist --entry check --field nickname=Ada --json
-intloom wait RUN_ID --json
 ```
 
-Use the returned ID in the last command. Expect `{"operation":"check","nickname":"Ada"}` in `result.outcome.value`. Test `--entry greet` separately. Here both entries reuse the same schema; each can define its own. See [named entries](../reference/loom-yaml.md#entries) and [testing a project-only Loom](../cli/dev/run.md#project).
+Expect `{"operation":"check","nickname":"Ada"}` in `result.outcome.value`. Test `--entry greet` separately. Here both entries reuse the same schema; each can define its own. See [named entries](../reference/loom-yaml.md#entries) and [testing a project-only Loom](../cli/dev/run.md#project).

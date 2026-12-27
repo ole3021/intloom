@@ -35,7 +35,7 @@ For the greeting from the [quickstart](quickstart.md), run:
 intloom run ./dist --prompt Ada --json
 ```
 
-The submission receipt includes `runId`, `requestId` and `entryId` (`main` for this example). Pass `runId` to `intloom wait RUN_ID --timeout 60 --json`. Expect `Hello, Ada!` in `result.outcome.value`.
+The response includes `runId`, `requestId` and `result`. Expect `main` in `result.outcome.entryId` and `Hello, Ada!` in `result.outcome.value`.
 
 State reset is an explicit user management action, not part of build or reload. A manual per-Loom data-clearing command is planned, but its deletion scope and syntax are not finalized. Do not invent a command or delete Store, run history, generated output, package files or business working directories on the basis of that plan.
 
@@ -77,7 +77,7 @@ export const read = code({
 });
 ```
 
-Update the description and README. Use a fresh sibling directory for business data. Run each command after the previous one succeeds, substituting the `runId` from each receipt:
+Update the description and README. Use a fresh sibling directory for business data. Check that each command succeeds before continuing.
 
 ```sh
 intloom loom build
@@ -88,9 +88,7 @@ intloom project init ../playground
 intloom project add ./dist --project ../playground
 intloom project status --project ../playground --json
 intloom run --package @example/notes --project ../playground --entry save --field note=Coffee --json
-intloom wait SAVE_RUN_ID --timeout 60 --json
 intloom run --package @example/notes --project ../playground --entry read --json
-intloom wait READ_RUN_ID --timeout 60 --json
 intloom runs --loom @example/notes --entry read --json
 ```
 
@@ -100,7 +98,7 @@ Expect `save` and then `{"note":"Coffee"}` in `result.outcome.value`. The two Ru
 
 `wait` exits `0` for completion, `1` for failure, cancellation or a missing Run, `2` for invalid arguments and `3` for a question, pause, interruption or timeout. Inspect `result.reason`. Read `intloom state RUN_ID --questions --json` and use `intloom answer QUESTION_ID` or `intloom resume RUN_ID` as appropriate. A timeout or `Ctrl+C` (exit `130`) leaves the Run intact. For a failure inspect `intloom history RUN_ID --failures --json`, `result.outcome.error` and any `failedStep`. Check the actual files as well as `result.outcome.files`.
 
-`intloom run --source DIR --wait` builds the source and waits for completion or a request for attention. A failed build stops submission even if `dist/` exists. For `usage: project`, pass `--project ROOT` and first bind the same `dist/` with `project add`. Running never initializes a project or changes its binding. `--wait` uses the same reasons and exit codes as `wait RUN_ID`. Use `intloom runs --project ROOT` to filter by the real project directory.
+`intloom run --source DIR` builds the source and waits for completion or a request for attention. A failed build stops submission even if `dist/` exists. For `usage: project`, pass `--project ROOT` and first bind the same `dist/` with `project add`. Running never initializes a project or changes its binding. Use `intloom runs --project ROOT` to filter by the real project directory.
 
 ## Verify an independent installation
 

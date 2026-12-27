@@ -97,7 +97,7 @@ intloom loom info ./dist --json
 Check the exposed schemas, entries, resources and model purposes. A failed build can leave an older `dist/`.
 Follow [verification](references/verification.md) for project binding, questions and independent installation.
 For a standalone Loom, submit `intloom run ./dist --json` with the agreed input.
-For multiple entries, specify `--entry ID`. Keep the receipt and pass its `runId` to `intloom wait RUN_ID --json`.
+For multiple entries, specify `--entry ID`. Check `result.reason` and `result.outcome`. Use `--detach --json` for an immediate receipt, then `intloom wait RUN_ID --json`.
 
 Inspect the terminal reason, business value, file receipts and actual file contents.
 If a Run is waiting, inspect `intloom state RUN_ID --questions --json` before taking further action.

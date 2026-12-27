@@ -535,7 +535,7 @@ help <command>  Show usage, e.g. ${name} help run`,
   fileOutside: "File outside the working directory",
   fileUnavailable: "File currently unreadable",
   result: "Read the final result once. Exit 3 means it is not ready yet.",
-  wait: "Wait for a result. Exit 3 when a question, pause, interruption or timeout needs attention.",
+  wait: "Wait without answering. Exit 3 for a question, pause, interruption or timeout.",
   timeout: "Stop waiting after this many seconds without cancelling the Run.",
   timeoutRange: "Use a whole number of seconds from 1 to 2147483.",
   timedOut: "Wait timed out. The Run was left unchanged.",
@@ -559,13 +559,21 @@ help <command>  Show usage, e.g. ${name} help run`,
   resumeOverview:
     "Continue an eligible Workflow under the same ID. Uncommitted steps may run again.\nSupply fresh environment variables for this attempt.\nEffort choices persist on this Run. Supplying any new choices replaces the full set.",
   resumed: "Continuation accepted",
-  run: "Submit a Run and print its ID on acceptance.",
+  run: "Run a Loom, answer questions in the terminal and see the result.",
+  detach:
+    "Return the receipt on acceptance. Check progress with state or wait.",
+  leftRunning:
+    "Stopped waiting. The Run was not cancelled and may still incur charges.",
+  checkRun: "Check progress",
+  cancelRun: "Cancel the Run",
+  emptyResult:
+    "Run completed without a return value or recorded file delivery.",
   targetOverview:
     "Choose a built directory or npm package. Missing bare names are installed. Running an exact version keeps the current default.",
   inputOverview:
-    "Choose full JSON or field flags. Terminals can prompt for simple required fields. --json never prompts.",
+    "Choose full JSON or field flags. Input defaults to {}. In a terminal you can fill in required fields and answer questions as you go.",
   runOverview:
-    "Input defaults to {}. Use state and result with the Run ID. After a lost reply, check receipt REQUEST_ID before submitting again.",
+    "By default, run waits for the result, including with --json. Pipes, --input-file - and --json skip prompts.\nExit 3 when an answer or continuation is needed. Ctrl+C stops waiting. The Run may still incur charges.\nIf acceptance is unclear, check receipt REQUEST_ID before submitting again.",
   packageFlag:
     "Select an installed NAME or NAME@VERSION. Projects require a bare name.",
   prompt: "Set the prompt field.",

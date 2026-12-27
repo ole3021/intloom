@@ -24,7 +24,7 @@ intloom loom info @intloom/hello-loom --inputs
 intloom run --package @intloom/hello-loom --field nickname=Ada
 ```
 
-The second command returns a Run ID and a request ID. Replace `RUN_ID` below with the Run ID to check progress and read the result:
+The second command prints the greeting. To start a separate task in the background, add `--detach` to that command. Use the Run ID from its receipt in place of `RUN_ID` below.
 
 ```sh
 intloom state RUN_ID

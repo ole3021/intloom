@@ -94,7 +94,7 @@ test("installed command CLI lifecycle", async (t) => {
           },
         );
       for (const lang of ["en", "zh-CN"]) {
-        const text = invoke(["run", loom], lang);
+        const text = invoke(["run", loom, "--detach"], lang);
         assert.match(text, /npm install -g intloom\n.*bun add -g intloom\n/);
         const id = text.match(/intloom state ([\da-f-]{36})/)[1];
         assert.ok(text.trimEnd().endsWith(`--data-dir '${dataDir}'`));
@@ -304,6 +304,7 @@ test("installed command CLI lifecycle", async (t) => {
         ["dev", "build", noData, "--json"],
         ["history", "bad", "--entry", "bad", "--json"],
         ["run", "--json", "--prompt", "text"],
+        ["run", "./missing", "--wait", "--json"],
         ["runs", "--status", "waiting", "--json"],
         ["result", unknown, "--value", "--files", "--json"],
         ["loom", "unknown"],
@@ -732,7 +733,7 @@ test("installed command CLI lifecycle", async (t) => {
         modules,
       ]);
       assert.equal(selected.requestId, requestId);
-      assert.equal(selected.entryId, "main");
+      assert.equal(selected.result.outcome.entryId, "main");
       assert.deepEqual(call(["receipt", requestId]).result, {
         status: "found",
         requestId,

@@ -75,7 +75,6 @@ export function indexSitePages(pages: PageIndexInfo[], catalog: LoomListing[]) {
             copy.cliPreview.shellNote,
             cliExample.name,
             cliExample.run.join(" "),
-            cliExample.result,
           ].join(" "),
         ],
         [

@@ -6,11 +6,11 @@ The [examples](examples/README.md) and [implementation status](skills/loom-devel
 
 Installing the `intloom` package globally gives you both `intloom` and its shortcut `int`. Both use the same configuration, Kernel and history. Use `npx intloom` for a one-off command. See the [installation guide](docs/guide/install.md) for command conflicts and upgrades.
 
-Use `intloom loom init [DIR]` for a minimal source package. Implement the entry, preview it with `intloom loom inspect DIR`, then run `intloom run --source DIR --wait`. [Start with a working example](docs/develop/first-loom.md).
+Use `intloom loom init [DIR]` for a minimal source package. Implement the entry, preview it with `intloom loom inspect DIR`, then run `intloom run --source DIR`. [Start with a working example](docs/develop/first-loom.md).
 
 [Workflows](docs/develop/workflow.md) declare their input and output schemas. Steps and Maps pass JSON values directly. A Workflow can call other Workflows in the same Loom, ask durable questions and nest sequential `forEach` and bounded `repeat` loops. [Preview the structure](docs/cli/dev/inspect.md) to check routes, model requirements and tools before a Run.
 
-Intloom 0.8 requires `loomProtocol: "0.8"`. Finish older Runs with their original CLI, back up the old data directory and select a fresh `--data-dir` for 0.8. Review [version requirements](docs/reference/versions.md) before rebuilding Looms or configuring models.
+Intloom CLI 0.9.0 uses Kernel 0.8.4 and `loomProtocol: "0.8"`. When updating from CLI 0.8.4, keep the same data directory. Review [version requirements](docs/reference/versions.md) before switching from an older Kernel.
 
 ## Develop
 

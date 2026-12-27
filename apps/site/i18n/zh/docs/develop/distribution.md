@@ -32,7 +32,7 @@ intloom run ./node_modules/@example/my-greeting --entry greet --field nickname=A
 intloom run ./node_modules/@example/my-greeting --entry check --field nickname=Ada --json
 ```
 
-根据每份回执执行 `intloom wait RUN_ID --json`，预期分别得到问候语和昵称检查结果。单入口时用 `node --input-type=module -e "import loom from '@example/my-greeting'; console.log(loom.kind)"` 打印 `kind`，选择对应的命令运行：
+检查两次返回的 `result.outcome.value`，预期分别得到问候语和昵称检查结果。单入口时用 `node --input-type=module -e "import loom from '@example/my-greeting'; console.log(loom.kind)"` 打印 `kind`，选择对应的命令运行：
 
 | 打印的值 | 运行命令 |
 | --- | --- |

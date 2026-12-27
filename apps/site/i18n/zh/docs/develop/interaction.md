@@ -30,7 +30,7 @@ export default code({
 
 ## 在两个终端中验证 {#test}
 
-构建后启动任务并读取题目：
+先用 `intloom run ./dist --input '{}'` 在终端直接回答。要测试跨终端作答，另起一次运行并加上 `--json`。预期退出码为 `3`，题目在 `result.questions` 中。也可以用返回的 `runId` 查询。
 
 ```sh
 intloom run ./dist --input '{}' --json

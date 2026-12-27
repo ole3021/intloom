@@ -38,13 +38,7 @@ intloom run ./dist --prompt Ada --json
 intloom run ./dist --input '{}' --json
 ```
 
-构建会检查源码并写入 `dist/`。保存两次提交回执中的 `runId`，分别用它们替换 `RUN_ID`，查询两次运行的结果：
-
-```sh
-intloom result RUN_ID --value --json
-```
-
-如果 `result.status` 还是 `not-ready`，稍后再查同一个编号。两次运行的 `result.outcome.status.reason` 都应为 `completed`。检查 `result.outcome.value`：输入 `Ada` 时应为 `"Hello, Ada!"`，输入 `{}` 时应为 `"Hello, world!"`。
+构建会检查源码并写入 `dist/`。两次运行返回的 `result.outcome.status.reason` 都应为 `completed`。检查 `result.outcome.value`，两次分别应为 `"Hello, Ada!"` 和 `"Hello, world!"`。保留第二次的 `runId`，稍后对照。
 
 ## 3. 改掉默认称呼 {#edit}
 
@@ -56,7 +50,7 @@ intloom run ./dist --input '{}' --json
 intloom run ./dist --input '{"prompt":" Ada "}' --json
 ```
 
-分别查两个新编号，应该得到 `Hello, friend!` 和 `Hello, Ada!`。再查重新构建前输入 `{}` 的那次运行，结果仍是 `Hello, world!`。
+两次应该分别得到 `Hello, friend!` 和 `Hello, Ada!`。用保存的编号执行 `intloom result RUN_ID --value`，确认之前的结果仍为 `Hello, world!`。
 
 ## 4. 下一步做什么？ {#next}
 
