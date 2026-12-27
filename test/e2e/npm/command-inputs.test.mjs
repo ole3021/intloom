@@ -50,7 +50,7 @@ test("installed run and answer inputs", async (t) => {
       );
       assert.match(installation.raw(inspect).stdout, /rows\.calculate\.double/);
       assert.equal(existsSync(join(source, "dist")), false);
-      const args = ["run", "--source", source, "--project", project, "--wait"];
+      const args = ["run", "--source", source, "--project", project];
       const config = join(project, "intloom.json");
       call(args, 1);
       assert.equal(existsSync(config), false);
@@ -97,7 +97,7 @@ test("installed run and answer inputs", async (t) => {
       const other = join(author, "plain");
       json(["loom", "init", other, "--json"]);
       assert.match(
-        JSON.stringify(call(["run", "--source", other, "--wait"], 1)),
+        JSON.stringify(call(["run", "--source", other], 1)),
         /not implemented/,
       );
       writeFileSync(
@@ -107,7 +107,7 @@ test("installed run and answer inputs", async (t) => {
       export default workflow({inputSchema:loomInputSchema,outputSchema:z.boolean()})
         .step("ok",ask({mode:"confirm",question:"OK?"}),{output:answer=>answer.value}).build();`,
       );
-      const pending = call(["run", "--source", other, "--wait"], 3);
+      const pending = call(["run", "--source", other], 3);
       assert.equal(pending.result.entryId, "main");
       assert.equal(pending.result.reason, "question");
       assert.deepEqual(pending.result, call(["wait", pending.runId], 3).result);
@@ -205,6 +205,74 @@ test("installed run and answer inputs", async (t) => {
       });
     }};
   `,
+  );
+  await t.test(
+    "one foreground Run handles correction, a second question and delivery",
+    (t) => {
+      const { call, dataDir, question, outcome } = installation.instance(
+        t,
+        "foreground with spaces",
+      );
+      const review = built(
+        installation.author,
+        "review-brief",
+        "workflow",
+        `import { ask, code, workflow, loomInputSchema } from "@intloom/loom-sdk";
+        import { z } from "zod";
+        export default workflow({inputSchema:loomInputSchema, outputSchema:z.string()})
+          .step("name",ask({mode:"text",question:"Name?",schema:z.string().min(2),allowDefer:true}),
+            {label:"Check name"})
+          .step("confirm",ask({mode:"confirm",question:"Save report?"}),{label:"Confirm report"})
+          .step("save",code({async fn(name,c) {
+            if(!name) return "No report requested";
+            await c.fs.write({path:"report.txt",content:name,deliver:true});
+            return "Report ready for "+name;
+          }}),{label:"Write report",input:(answer,step)=>answer.value ? step.steps.name.value : ""})
+          .build();`,
+      );
+      const work = installation.runtime;
+      const run = ["run", review, "--work-dir", work, "--data-dir", dataDir];
+      const done = tty(run, ["x", "Ada", []]);
+      assert.equal(done.code, 0, done.stderr);
+      assert.match(done.stdout, /^▰ +Report ready for Ada/);
+      assert.ok(done.stdout.includes(join(work, "report.txt")));
+      assert.equal(readFileSync(join(work, "report.txt"), "utf8"), "Ada");
+      assert.equal(done.stderr.split("Check name").length, 2);
+      assert.match(
+        done.stderr,
+        /Name\?[\s\S]+Name\?[\s\S]+Confirm report[\s\S]+Save report\?/,
+      );
+      assert.equal(call(["runs"]).result.entries.length, 1);
+
+      const deferred = tty(run, ["/defer"]);
+      assert.equal(deferred.code, 3, deferred.stderr);
+      const deferredId = call(["runs"]).result.entries[0].runId;
+      const id = question(deferredId);
+      assert.ok(
+        deferred.stderr.includes(`answer ${id} --data-dir '${dataDir}'`),
+      );
+      assert.ok(deferred.stderr.includes(`wait ${deferredId}`));
+      const waiting = tty(["wait", deferredId, "--data-dir", dataDir]);
+      assert.equal(waiting.code, 3);
+      call(["answer", id, "--text", "Lin"]);
+      call(["answer", question(deferredId), "--no"]);
+      assert.equal(outcome(deferredId).value, "No report requested");
+
+      const interrupted = tty(run, [null]);
+      assert.equal(interrupted.code, 130);
+      const open = call(["runs", "--status", "open"]).result.entries;
+      assert.equal(open.length, 1);
+      const { runId } = open[0];
+      assert.match(interrupted.stderr, /费用/);
+      assert.ok(interrupted.stderr.includes(`state ${runId}`));
+      assert.ok(
+        interrupted.stderr.includes(`cancel ${runId} --data-dir '${dataDir}'`),
+      );
+      assert.doesNotMatch(interrupted.stderr, /intloom receipt /);
+      assert.ok(question(runId));
+      call(["cancel", runId]);
+      assert.equal(outcome(runId, 1).status.reason, "cancelled");
+    },
   );
   await t.test(
     "build and select entries from an existing project repository, then resume the pinned build",
@@ -349,7 +417,7 @@ test("installed run and answer inputs", async (t) => {
         summary.stderr,
         /部分可用[\s\S]+read +可用[\s\S]+query +不可用/,
       );
-      const run = ["run", "--package", toolbox, ...scoped];
+      const run = ["run", "--package", toolbox, "--detach", ...scoped];
       for (const [args, reason] of [
         [run, "entry-required"],
         [[...run, "--entry", "unknown"], "unknown-entry"],
@@ -772,6 +840,7 @@ export const repair = agent({instructions:"Repair",modelPurpose:"coding"});
       const run = (target, ...options) => [
         "run",
         target,
+        "--detach",
         ...options,
         "--data-dir",
         dataDir,
@@ -813,7 +882,7 @@ export const repair = agent({instructions:"Repair",modelPurpose:"coding"});
         paid: false,
         kind: "full",
       });
-      const silent = tty(args(["run", form]));
+      const silent = tty(args(["run", form, "--detach"]));
       assert.equal(silent.code, 0, silent.stderr);
       assert.doesNotMatch(silent.stderr, /count|paid/);
       assert.equal(
@@ -856,6 +925,7 @@ export const repair = agent({instructions:"Repair",modelPurpose:"coding"});
           [
             "run",
             tagged,
+            "--detach",
             "--field",
             `mode=${mode}`,
             `--${mode}`,
@@ -878,7 +948,7 @@ export const repair = agent({instructions:"Repair",modelPurpose:"coding"});
         join(installation.runtime, "note"),
       ]) {
         const menu = tty(
-          ["run", source, "--data-dir", dataDir],
+          ["run", source, "--detach", "--data-dir", dataDir],
           [down, [prefix, "\t"]],
         );
         assert.match(menu.stderr, /prompt[\s\S]*files/);
@@ -891,7 +961,7 @@ export const repair = agent({instructions:"Repair",modelPurpose:"coding"});
       );
       mkdirSync(join(installation.runtime, "trip notes"));
       const folder = tty(
-        ["run", folders, "--data-dir", dataDir],
+        ["run", folders, "--detach", "--data-dir", dataDir],
         [["tri", "\t"]],
       );
       assert.deepEqual(outcome(submitted(folder)).value, {

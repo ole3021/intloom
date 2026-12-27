@@ -54,7 +54,7 @@ export function verifyHistory(t, installation) {
   const input = { prompt: "agent's original input" };
   const start = () =>
     call(
-      ["run", workflow, "--input", JSON.stringify(input), ...names],
+      ["run", workflow, "--detach", "--input", JSON.stringify(input), ...names],
       0,
       extra(first),
     ).runId;

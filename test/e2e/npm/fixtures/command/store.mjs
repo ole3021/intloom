@@ -46,7 +46,11 @@ entry: ./main.ts
   assert.equal(build("1.0.0").entries.main.definition.steps[1].kind, "ask");
   const variable = "INTLOOM_STOCK";
   const environment = { env: { [variable]: "private-stock-value" } };
-  const { runId } = call(["run", dist, "--env", variable], 0, environment);
+  const { runId } = call(
+    ["run", dist, "--detach", "--env", variable],
+    0,
+    environment,
+  );
   const id = question(runId);
   call(["pause", runId]);
   const follow = () => {

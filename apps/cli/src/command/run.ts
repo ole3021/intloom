@@ -33,7 +33,7 @@ import {
 } from "./options.ts";
 import { canPrompt, loadPrompts } from "./prompts.ts";
 import { type Format, perform, report, UsageError } from "./receipt.ts";
-import { action } from "./terminal.ts";
+import { action, writeText } from "./terminal.ts";
 
 type RunFlags = Common &
   EffortFlags &
@@ -306,7 +306,15 @@ export function runCommand(
           },
           signal,
         );
+        const warnings = (selected.effortPlan ?? []).flatMap((entry) =>
+          entry.warning && !entry.catalogStatus
+            ? [
+                `${m.modelWarning}  ${entry.step ?? entry.modelPurpose}  ${m.effort[entry.warning]}`,
+              ]
+            : [],
+        );
         if (!flags.detach) {
+          if (!flags.json && warnings.length) writeText(warnings, 3);
           format.foregroundId = runId;
           return waitFor(flags, runId, signal, {
             requestId,
@@ -321,13 +329,7 @@ export function runCommand(
           () => [
             `${m.accepted}  ${loom.name}@${loom.version}${selected.entries ? `  ${selected.entryId}` : ""}  ${runId}`,
             `${m.requestIdLabel}  ${requestId}`,
-            ...(selected.effortPlan ?? []).flatMap((entry) =>
-              entry.warning && !entry.catalogStatus
-                ? [
-                    `${m.modelWarning}  ${entry.step ?? entry.modelPurpose}  ${m.effort[entry.warning]}`,
-                  ]
-                : [],
-            ),
+            ...warnings,
             action(m.next, cli(flags, "state", runId)),
           ],
           0,

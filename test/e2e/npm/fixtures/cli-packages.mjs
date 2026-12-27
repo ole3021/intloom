@@ -339,7 +339,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     let secondRun;
     try {
       await t.waitFor(() => assert.ok(heldImport), { timeout: 10000 });
-      secondRun = await call(["run", `${name}@2.0.0`], 0, {
+      secondRun = await call(["run", `${name}@2.0.0`, "--detach"], 0, {
         npm_config_prefix: otherPrefix,
       });
       assert.equal((await inspect()).loom.version, "1.0.0");
@@ -403,7 +403,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
     assert.ok(requests.includes(`/${name}`));
     assert.ok(!requests.some((path) => path.startsWith("/tar/")));
 
-    const code = await call(["run", `${name}@1.1.0`]);
+    const code = await call(["run", `${name}@1.1.0`, "--detach"]);
     const waiting = await t.waitFor(
       async () => {
         const { questions } = (await call(["state", code.runId])).result
@@ -496,7 +496,7 @@ export async function verifyCliPackages(t, { cli, scratch, env }) {
       JSON.parse(readFileSync(join(slot, "package.json"))).version,
       "1.0.0",
     );
-    const unresolvable = await call(["run", `${name}@3.0.0`]);
+    const unresolvable = await call(["run", `${name}@3.0.0`], 1);
     assert.equal(
       (await outcome(unresolvable.runId, 1)).status.reason,
       "failed",

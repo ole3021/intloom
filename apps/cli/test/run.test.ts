@@ -601,6 +601,54 @@ test("interrupting a foreground run keeps the accepted Run available without res
   );
 });
 
+test("a stopped Kernel returns foreground recovery details without a second submission", {
+  timeout: 15000,
+}, async (t) => {
+  const f = await fixture(
+    t,
+    'export default {kind:"code",async fn(){await new Promise(resolve=>setTimeout(resolve,60000))}};',
+  );
+  const client = await acquireKernel({ dataDir: f.dataDir });
+  const original = globalThis.fetch;
+  const request = t.mock.method(
+    globalThis,
+    "fetch",
+    async (url: Parameters<typeof original>[0], init?: RequestInit) => {
+      if (url instanceof URL && url.pathname.endsWith("/events")) {
+        await client.call("stop", { force: true });
+        throw new TypeError("Connection closed");
+      }
+      return original(url, init);
+    },
+  );
+  const output: string[] = [];
+  const capture = t.mock.method(console, "log", (message: string) =>
+    output.push(message),
+  );
+  const code = await runCommand([
+    "run",
+    f.directory,
+    "--data-dir",
+    f.dataDir,
+    "--json",
+  ]);
+  request.mock.restore();
+  capture.mock.restore();
+  assert.equal(code, 1);
+  assert.equal(output.length, 1);
+  const { runId, requestId, error } = JSON.parse(output[0] as string);
+  assert.ok(runId && requestId);
+  assert.match(error.message, /Kernel is not running/);
+  assert.ok(error.info.includes(`state ${runId}`));
+  assert.equal(await probeKernel({ dataDir: f.dataDir }), undefined);
+  const recovered = await acquireKernel({ dataDir: f.dataDir });
+  const { entries } = await recovered.call("runs", {});
+  assert.deepEqual(
+    entries.map((r) => r.runId),
+    [runId],
+  );
+});
+
 function scriptedModels(t: TestContext) {
   const originalFetch = globalThis.fetch;
   const originalKey = process.env.OPENAI_API_KEY;

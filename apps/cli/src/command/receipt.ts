@@ -184,9 +184,7 @@ export async function perform(
       let detail = cause ? errorText(cause) : message;
       let hint: Line | undefined;
       const recovery: Line[] = [];
-      if (runId) {
-        hint = next(m.checkRun, cli(format, "state", runId));
-      } else if (uncertain) {
+      if (uncertain) {
         detail = m.submissionUnknown;
         hint = next(m.checkReceipt, cli(format, "receipt", requestId));
       } else if (duplicate) {
@@ -240,6 +238,8 @@ export async function perform(
           m.missingModelHint,
           cli(format, "config", "show", "--effective", "--loom", "TARGET"),
         );
+      } else if (runId) {
+        hint = next(m.checkRun, cli(format, "state", runId));
       }
       writeText(
         [`${command}  ${detail}`, ...recovery, ...(hint ? [hint] : [])],
@@ -264,12 +264,12 @@ export async function perform(
           message,
           type: cause?.type,
           details: cause?.details,
-          info: runId
-            ? cli(format, "state", runId, "--json")
-            : uncertain
-              ? cli(format, "receipt", requestId, "--json")
-              : kernelUpgrade
-                ? cli(format, "kernel", "upgrade", "--plan", "--json")
+          info: uncertain
+            ? cli(format, "receipt", requestId, "--json")
+            : kernelUpgrade
+              ? cli(format, "kernel", "upgrade", "--plan", "--json")
+              : runId
+                ? cli(format, "state", runId, "--json")
                 : (upgrade?.command ?? cause?.info),
         },
       }),

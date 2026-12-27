@@ -103,7 +103,7 @@ export async function verifyCliRecovery(t, { cli, scratch, dataDir, env }) {
     assert.equal(result.status, status, result.stdout + result.stderr);
     return JSON.parse(result.stdout);
   }
-  const { runId } = call(["run", directory, "--work-dir", workDir]);
+  const { runId } = call(["run", directory, "--detach", "--work-dir", workDir]);
   try {
     await t.waitFor(
       () => readFileSync(join(workDir, "member.pid"), "utf8"),

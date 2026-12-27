@@ -7,6 +7,7 @@ import { runAttention } from "../operations/attention.ts";
 import { environment, resumeRun } from "../operations/submit.ts";
 import { type EffortFlags, effortOptions, runEffort } from "./effort.ts";
 import { common as shared } from "../i18n/common.ts";
+import { command as english } from "../i18n/en/command.ts";
 import { isTerminal } from "../i18n/resolve.ts";
 import { loopText } from "../operations/progress.ts";
 import { answer, promptAnswer } from "./answer.ts";
@@ -501,6 +502,8 @@ async function waitFor(
             signal,
           );
           if (next) client = next;
+          else if (accepted)
+            throw new Error((flags.json ? english : m).notStarted);
           return next;
         },
       })) {

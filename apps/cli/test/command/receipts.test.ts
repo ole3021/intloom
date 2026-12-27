@@ -84,8 +84,14 @@ test("foreground results preserve falsy values, distinguish hints and link to un
   const hints = render({ value: summary });
   assert.match(String(hints[0]), /Draft only[\s\S]+draft.md/);
   assert.ok(hints.includes(common.noDelivery));
+  const report = "note ".repeat(200);
+  assert.deepEqual(render({ value: report }), [report]);
+  assert.deepEqual(render({ value: outcome({ summary: report }) }), [
+    report,
+    common.noDelivery,
+  ]);
   const long = render({
-    value: "note ".repeat(200),
+    value: { report },
     files: Array.from({ length: 6 }, (_, i) => ({
       path: `/notes/${i}.md`,
       change: "created",

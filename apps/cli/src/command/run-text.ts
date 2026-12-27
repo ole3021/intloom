@@ -218,7 +218,8 @@ export function outcomeText(
       : typeof value === "string" && (!foreground || value.trim())
         ? value
         : JSON.stringify(value);
-    lines.push(...preview(body, cli(flags, "result", runId, "--value")));
+    if (foreground && (business || typeof value === "string")) lines.push(body);
+    else lines.push(...preview(body, cli(flags, "result", runId, "--value")));
     if (business && !error && !files.length) lines.push(common.noDelivery);
   }
   if (view === "files" || (full && files.length)) {

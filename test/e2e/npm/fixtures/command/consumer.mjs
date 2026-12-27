@@ -101,7 +101,7 @@ export function consumer(t) {
       });
     t.after(() => call(["kernel", "stop", "--force"]));
     const submit = (target, ...opts) => {
-      const receipt = call(["run", target, ...opts]);
+      const receipt = call(["run", target, "--detach", ...opts]);
       assert.deepEqual(Object.keys(receipt).sort(), [
         "command",
         "entryId",
