@@ -5,12 +5,18 @@ import type { ProjectInput } from "@intloom-fixture/project-loom";
 export type { ProjectInput as PrivateInput } from "@intloom-fixture/project-loom/src/adapt.js";
 import type { LoomListEntry, NamedLoomBinding } from "@intloom/kernel";
 import type { ExecInput } from "@intloom/loom-sdk/framework";
-import { askFor, setFor, reusable } from "@intloom-fixture/project-loom";
+import {
+  askFor,
+  setFor,
+  webFor,
+  reusable,
+} from "@intloom-fixture/project-loom";
 import { save, read, query, approve } from "@intloom-fixture/notes";
 import { z } from "@intloom/loom-sdk/zod";
 import {
   code,
   type CodeContext,
+  type WebReadResult,
   type StorageSet,
   type InputHints,
 } from "@intloom/loom-sdk";
@@ -37,6 +43,14 @@ const store: StorageSet = setFor(context);
 await store("draft", { draft, items: [draft] });
 // @ts-expect-error Convert dates to a JSON representation before storing.
 await store("invalid", { date: new Date() });
+const web = webFor(context);
+const hits = await web.search({ query: "museum", domains: ["example.org"] });
+if (hits.status === "ok") {
+  for (const { url } of hits.results) {
+    const page: WebReadResult = await web.read({ url });
+    if (page.status === "ok") await store("source", page);
+  }
+}
 const ask = askFor(context);
 const question = { mode: "text", question: "Ready?" } as const;
 const reply = await ask({ ...question, schema: z.literal("yes") });

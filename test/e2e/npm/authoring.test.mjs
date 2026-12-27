@@ -553,11 +553,20 @@ test("the framework archives run format 5 standalone and installed project-only 
     import {z} from "@intloom/loom-sdk/zod";
     export const setFor = (context: CodeContext) => context.storage.set;
     export const askFor = (context: CodeContext) => context.user.ask;
+    export const webFor = (context: CodeContext) => context.web;
     export const reusable = workflow({inputSchema:loomInputSchema,outputSchema:z.number()})
       .step("list",code({fn: (_, context) => context.fs.list({path:context.workDir})}));
     export type { ProjectInput } from "./adapt.js";
     export default code({ async fn(text: string, context) {
       if (context.mode !== "run") throw new Error("Expected a Run");
+      if (text === "research") {
+        const search = await context.web.search({query:"museum",domains:["example.org"]});
+        if (search.status !== "ok") return search.status;
+        const first = search.results[0];
+        if (!first) return "no sources";
+        const page = await context.web.read({url:first.url});
+        return page.status === "ok" ? page.text : page.status;
+      }
       if (text === "remember") {
         await context.storage.set("draft", "this Run");
         await context.storage.set("format", "纪要", {scope:"loom"});

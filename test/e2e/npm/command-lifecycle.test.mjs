@@ -763,6 +763,21 @@ test("installed command CLI lifecycle", async (t) => {
       ])
         assert.deepEqual(call(args, 1).result, { status: "not-found" });
       assert.equal(call(["resume", localId], 1).error.type, "validation");
+      const research = built(
+        author,
+        "web-research",
+        "code",
+        `export default { kind: "code", async fn(_, ctx) {
+          return [
+            await ctx.web.search({query: "museum"}),
+            await ctx.web.read({url: "https://museum.example.org/"})
+          ];
+        }};`,
+      );
+      assert.deepEqual(call(["run", research]).result.outcome.value, [
+        { status: "not_configured" },
+        { status: "not_configured" },
+      ]);
     },
   );
 
