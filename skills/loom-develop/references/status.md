@@ -14,6 +14,7 @@ This reference covers Intloom `0.9.0`. Check the actual installation before choo
 ## Supported paths
 
 - **Code** can run without a model. Use the [quickstart](quickstart.md) for a standalone entry and [verification](verification.md#test-a-project-only-loom) for a project-only Loom with two operations sharing data.
+- **[Public web research](code.md#public-web-research)** is available through Code and same-Loom Code tools. Search and reading require a configured host provider.
 - **Agent** accepts a nonblank prompt. Configure every model purpose used by the selected entry, including conditional branches and loops. Tools belong to the same Loom. Only selected Skill instructions load automatically. A structured result permits one format correction by default.
 - **Workflow** supports sequential Steps, Maps, forward routes, durable questions, same-Loom child Workflows, sequential `forEach` and bounded `repeat`. A child shares the Run. A Workflow returns validated JSON.
 - **Delivery** requires checking the business value and file receipts separately. Even a completed Run can decline to produce a file. A failed Run can already have delivered files.

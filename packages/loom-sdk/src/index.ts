@@ -25,6 +25,15 @@ export {
   type Migration,
   type MigrationDefinition,
 } from "./loom/migration.ts";
+export type {
+  WebApi,
+  WebSearchInput,
+  WebReadInput,
+  WebSource,
+  WebFailure,
+  WebSearchResult,
+  WebReadResult,
+} from "./tools/web.ts";
 export type { KeyValueStorage } from "./tools/store.ts";
 export type { InputHints } from "./loom/display.ts";
 export type {

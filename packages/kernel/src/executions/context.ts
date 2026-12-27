@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import {
   fileInputs,
+  webInputs,
   processInputSchema,
   type CodeContext,
   type StepPath,
@@ -8,6 +9,13 @@ import {
 import { parseToolInput } from "../tools/input.ts";
 import { createQuestionQueue } from "../tools/interactions.ts";
 import type { Operation, Peer, RunProcessBinding } from "./process/protocol.ts";
+
+const toolInputs = {
+  ...fileInputs,
+  "process.run": processInputSchema,
+  "web.search": webInputs.search,
+  "web.read": webInputs.read,
+};
 
 export function stepContext(stepPath?: StepPath) {
   const stepName = stepPath?.at(-1)?.name;
@@ -60,16 +68,19 @@ export function executionContext(
       : undefined,
   );
   const tool = async <T>(
-    name: keyof typeof fileInputs | "process.run",
+    name: keyof typeof toolInputs,
     input: Readonly<Record<string, unknown>>,
     field: "path" | "directory" | "cwd" = "path",
   ): Promise<T> => {
     signal.throwIfAborted();
-    const operation = name === "process.run" ? name : (`fs.${name}` as const);
+    const operation =
+      name === "process.run" || name === "web.search" || name === "web.read"
+        ? name
+        : (`fs.${name}` as const);
     const path = input?.[field];
     const parsed = parseToolInput(
       operation,
-      name === "process.run" ? processInputSchema : fileInputs[name],
+      toolInputs[name],
       typeof path === "string"
         ? { ...input, [field]: resolve(binding.workDir, path) }
         : input,
@@ -103,6 +114,10 @@ export function executionContext(
     },
     process: {
       run: (input) => tool("process.run", input, "cwd"),
+    },
+    web: {
+      search: (input) => tool("web.search", input),
+      read: (input) => tool("web.read", input),
     },
     storage: {
       get: (key, options) => call("store.get", { key, ...options }),

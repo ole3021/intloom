@@ -105,6 +105,17 @@ export {
   type ProcessApi,
 } from "./tools/process.ts";
 
+export {
+  webInputs,
+  publicWebUrl,
+  type WebApi,
+  type WebSearchInput,
+  type WebReadInput,
+  type WebSource,
+  type WebFailure,
+  type WebSearchResult,
+  type WebReadResult,
+} from "./tools/web.ts";
 export type { KeyValueStorage } from "./tools/store.ts";
 export { TextEncodingError, decodeUtf8, encodeUtf8 } from "./tools/text.ts";
 export {

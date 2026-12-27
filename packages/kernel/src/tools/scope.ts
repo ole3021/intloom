@@ -2,6 +2,7 @@ import { absolutePathSchema, type CodeApi } from "@intloom/loom-sdk/framework";
 import { LoomError } from "../errors.ts";
 import { createFileTools, type CleanupFailure } from "./fs.ts";
 import { Interactions, type PendingQuestion } from "./interactions.ts";
+import { createWebTools, type WebOptions } from "./web.ts";
 import { Processes } from "./processes.ts";
 import type { RegisterProcess } from "../executions/process/spawn.ts";
 import type { RunFile } from "../runs/result.ts";
@@ -9,6 +10,7 @@ import type { RunFile } from "../runs/result.ts";
 export interface ToolScopeOptions {
   readonly tempDir: string;
   readonly signal?: AbortSignal;
+  readonly web?: WebOptions;
   readonly onInteraction?: (question: PendingQuestion) => void;
   readonly env?: Readonly<Record<string, string>>;
   readonly onSave?: (file: RunFile) => void;
@@ -16,7 +18,7 @@ export interface ToolScopeOptions {
 }
 
 export interface ToolScope
-  extends Pick<CodeApi, "signal" | "fs" | "process" | "user"> {
+  extends Pick<CodeApi, "signal" | "fs" | "process" | "user" | "web"> {
   readonly fs: ReturnType<typeof createFileTools>["tools"];
   readonly tempDir: string;
   readonly interactions: Interactions;
@@ -52,6 +54,7 @@ export function createBoundToolScope(options: ToolScopeOptions): ToolScope {
     signal,
     tempDir,
     fs: files.tools,
+    web: createWebTools(signal, options.web),
     process: processes.tools,
     user: interactions.user,
     interactions,

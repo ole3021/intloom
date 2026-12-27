@@ -57,6 +57,8 @@ export async function handleToolRequest(
     const name = operation.slice(3) as keyof ToolScope["fs"];
     return scope.fs[name](input as never);
   }
+  if (operation === "web.search") return scope.web.search(input as never);
+  if (operation === "web.read") return scope.web.read(input as never);
   if (operation === "process.run") return scope.process.run(input as never);
   if (!operation.startsWith("store."))
     throw new Error(`Unexpected execution request: ${operation}`);
