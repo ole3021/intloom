@@ -26,22 +26,25 @@ export default code({
 });
 ```
 
-`code()` defines a component that runs a function. With the default input, `fn` can read `prompt`. It trims whitespace around the name, uses `world` when the name is missing, and returns text directly.
+`code()` defines a component that runs a function. Here, `fn` reads `prompt` from the default input, trims whitespace around the name and returns the greeting.
+
+Under the title in `README.md`, add a note for users: “Pass a name in `prompt` to get a greeting. If you omit the name or leave it blank, the Loom returns `Hello, world!`.”
 
 ## 2. Check, Build, and Run {#build}
 
 ```sh
 intloom loom build
 intloom run ./dist --prompt Ada --json
+intloom run ./dist --input '{}' --json
 ```
 
-Build checks the source and writes `dist/`. Copy the `runId` from the submission receipt and use it in place of `RUN_ID`:
+Build checks the source and writes `dist/`. Save the `runId` from each submission receipt. Run this command for each ID, replacing `RUN_ID`:
 
 ```sh
 intloom result RUN_ID --value --json
 ```
 
-If `result.status` is `not-ready`, check the same ID again later. Once ready, expect `completed` in `result.outcome.status.reason` and `"Hello, Ada!"` in `result.outcome.value`.
+If `result.status` is `not-ready`, check the same ID again later. Both Runs should finish with `result.outcome.status.reason` set to `completed`. Check `result.outcome.value`: expect `"Hello, Ada!"` for `Ada` and `"Hello, world!"` for `{}`.
 
 ## 3. Change the Default Greeting {#edit}
 
@@ -53,7 +56,7 @@ intloom run ./dist --input '{}' --json
 intloom run ./dist --input '{"prompt":" Ada "}' --json
 ```
 
-Check both new IDs. You should get `Hello, friend!` and `Hello, Ada!`. Check the first ID again and you'll still see the original greeting. Each run has its own input and result.
+Check both new IDs. You should get `Hello, friend!` and `Hello, Ada!`. Look up the earlier Run with `{}` again. Its result is still `Hello, world!`.
 
 ## 4. Where to Go Next {#next}
 

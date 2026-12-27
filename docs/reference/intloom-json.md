@@ -4,21 +4,22 @@
 
 ## Initialize and Enable {#init}
 
-Run these commands in an existing directory. It can be empty, a source repository, or a collection of documents.
+To try this without a published Loom, follow the [local Notes example](../../skills/loom-develop/references/verification.md#test-a-project-only-loom). It builds the Loom and enables `./dist` in a separate project.
+
+For a project-only Loom from npm, run the commands below in your project directory. Replace `@example/project-loom` and `^1.2` with the package name and version range you trust. If the package is missing locally and globally, `project add` installs it globally.
 
 ```sh
 intloom project init
 intloom project add '@example/project-loom@^1.2'
 intloom project list
 intloom project status
-intloom project remove @example/project-loom
 ```
 
 `init` and `project init` create an empty `looms` map, preserve a valid configuration byte for byte, and report invalid JSON or fields. Use `--project DIR` to select another root. No command searches parents or children. Initialize each root before changing settings.
 
 `project add NAME` rechecks the existing source or pins the selected version for a new entry. `project add NAME@RANGE` selects npm explicitly. Check existing paths before confirming. In scripts, `--json` returns `confirmation-required` and exit code 1; repeat with `--confirm` after review. No business code runs or business directories are created at this step. Acknowledgement does not enable overwrites.
 
-`list` shows each installation. `remove` disables a package and clears its path acknowledgement. It leaves business files and installed packages in place.
+`list` shows each installation. To disable a Loom, run `intloom project remove NAME`, replacing `NAME` with the package name. This clears path approvals and keeps business files and installed packages in place.
 
 `project status` checks each operation's model selections, local credentials and reasoning effort. Pending path confirmations and Store issues affect every operation in the package. These checks cannot guarantee that a remote service accepts the key or offers the model.
 
@@ -109,6 +110,8 @@ Set `TEAM_MODEL_KEY` in a regular `.env` file at that root and exclude it from v
 Project model references look up project connections first, then global connections by type and ID. An invalid selection or missing key is an error. Unset purposes inherit the complete global selection and connection. Use global authorization for subscriptions. Check `intloom config show --project . --effective`.
 
 ## Inspect and Run {#run}
+
+Replace `./my-project` with the project directory, `@example/project-loom` with an enabled package name and `input.json` with your input file. For a Loom with multiple operations, add `--entry ID` to `run`.
 
 ```sh
 intloom loom list --project ./my-project
