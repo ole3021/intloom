@@ -89,7 +89,6 @@
 .prompt > span,
 .input,
 .detail,
-.runId,
 .highlight > :first-child {
   color: var(--muted);
 }
@@ -182,8 +181,7 @@
   flex-wrap: wrap;
   column-gap: 1ch;
 }
-.launch,
-.query {
+.launch {
   display: grid;
   gap: var(--row-gap);
 }
@@ -194,7 +192,7 @@
 .launch code span {
   white-space: nowrap;
 }
-.query {
+.summary {
   border-top: 1px dashed var(--rule);
   padding-top: calc(1.5 * var(--row-gap));
 }
@@ -206,11 +204,6 @@
 }
 .status {
   flex-wrap: wrap;
-}
-.runId {
-  display: inline-block;
-  max-width: 100%;
-  vertical-align: top;
 }
 .highlight {
   margin-top: var(--site-spacing-02);

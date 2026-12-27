@@ -17,7 +17,7 @@
     },
     "apps/cli": {
       "name": "@intloom/cli",
-      "version": "0.8.4",
+      "version": "0.9.0",
       "bin": {
         "intloom": "./dist/bin.js",
       },
@@ -80,7 +80,7 @@
         "@intloom/loom-sdk": "0.8.0",
       },
       "devDependencies": {
-        "@intloom/cli": "0.8.4",
+        "@intloom/cli": "0.9.0",
       },
     },
     "examples/meeting-notes": {
@@ -90,7 +90,7 @@
         "@intloom/loom-sdk": "0.8.0",
       },
       "devDependencies": {
-        "@intloom/cli": "0.8.4",
+        "@intloom/cli": "0.9.0",
       },
     },
     "examples/trip-planner": {
@@ -100,7 +100,7 @@
         "@intloom/loom-sdk": "0.8.0",
       },
       "devDependencies": {
-        "@intloom/cli": "0.8.4",
+        "@intloom/cli": "0.9.0",
         "@types/node": "26.6.6",
       },
     },
@@ -111,7 +111,7 @@
         "@intloom/loom-sdk": "0.8.0",
       },
       "devDependencies": {
-        "@intloom/cli": "0.8.4",
+        "@intloom/cli": "0.9.0",
       },
     },
     "packages/compiler": {

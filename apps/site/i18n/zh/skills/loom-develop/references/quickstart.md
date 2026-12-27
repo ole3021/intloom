@@ -40,10 +40,4 @@ intloom loom build --json
 intloom run ./dist --prompt Ada --json
 ```
 
-用回执中的 `runId` 替换 `RUN_ID`：
-
-```sh
-intloom wait RUN_ID --timeout 60 --json
-```
-
-`result.outcome.status.reason` 应为 `completed`，`result.outcome.value` 应为 `Hello, Ada!`。再运行 `intloom run ./dist --input '{}' --json` 并用新编号等待结果，应得到 `Hello, world!`。分发前继续[验证构建产物](/zh/skills/loom-develop/references/verification)。
+`result.outcome.status.reason` 应为 `completed`，`result.outcome.value` 应为 `Hello, Ada!`。再运行 `intloom run ./dist --input '{}' --json`，应得到 `Hello, world!`。分发前继续[验证构建产物](/zh/skills/loom-develop/references/verification)。

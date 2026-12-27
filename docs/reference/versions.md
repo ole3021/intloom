@@ -1,6 +1,6 @@
 # Version Compatibility and Limits {#versions}
 
-Intloom 0.8 checks `loomProtocol` against `supportedLoomProtocols: ["0.8"]` before loading code, migrating a Store or running a Loom. Package versions, the artifact format, service protocol, database schema and project configuration have independent versions.
+Intloom CLI 0.9.0 uses Kernel 0.8.4. Before loading code, migrating a Store or running a Loom, Kernel checks `loomProtocol` against `supportedLoomProtocols: ["0.8"]`. Package versions, the artifact format, service protocol, database schema and project configuration have independent versions.
 
 ## Environment and Format Requirements {#matrix}
 
@@ -15,9 +15,11 @@ Intloom 0.8 checks `loomProtocol` against `supportedLoomProtocols: ["0.8"]` befo
 | `@intloom/hello-loom` | No model required |
 | `@intloom/meeting-notes` | Configure `default` and `reasoning` |
 
-## Data and builds for 0.8 {#update}
+## Data and builds when updating {#update}
 
-Use a new `--data-dir DIR` for 0.8 and configure the required models there. Kernel rejects incompatible services and databases. It leaves the old database unchanged and does not import Runs, settings or Stores. Keep the original directory and matching CLI to access older Runs.
+Upgrading the CLI from 0.8.4 to 0.9.0 keeps the same Kernel and data format. Keep your data directory and model settings. Update [scripts](../cli/commands/scripts.md) that expect an immediate receipt.
+
+When moving from a pre-0.8 Kernel, use a new `--data-dir DIR` and configure the required models there. Kernel rejects incompatible services and databases. It leaves the old database unchanged and does not import Runs, settings or Stores. Keep the original directory and matching CLI to access older Runs.
 
 Kernel requires [artifact format `5`](artifact.md) even when a Loom already declares `loomProtocol: "0.8"`. It rejects format `4` before creating a Run.
 

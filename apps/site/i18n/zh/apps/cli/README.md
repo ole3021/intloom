@@ -4,7 +4,7 @@
 
 **只使用可信的 Loom 及其依赖。** 检查和构建都会加载作者代码。运行中的 Loom 可以用当前账户的权限访问文件和执行命令。权限摘要说明预期用途，Kernel 不提供安全沙箱，也不会逐项请求批准。
 
-用 `npm install -g intloom` 或 `bun add -g intloom` 在本机安装 CLI。请保留 npm 以便管理 Loom。如果你刚用 `npx intloom run @intloom/hello-loom` 试过 Hello Loom，请保留提交回执里的 Run ID。安装后可以在同一数据目录下执行 `intloom state RUN_ID` 和 `intloom result RUN_ID`。
+用 `npm install -g intloom` 或 `bun add -g intloom` 在本机安装 CLI。请保留 npm 以便管理 Loom。用 `npx intloom run @intloom/hello-loom` 试用时，终端会直接显示问候语。之后可以在同一数据目录下用 `intloom runs` 找到这次运行。
 
 全局安装 `intloom` 包还会提供快捷命令 `int`。两个命令共用配置、内核、运行历史和数据目录。安装前请用 `type -a int intloom` 检查已有的程序或别名。脚本中使用 `intloom`，临时调用使用 `npx intloom`。npm 上名为 `int` 的包属于其他项目。
 
@@ -106,7 +106,7 @@ intloom run ./dist --input '{"prompt":"Ada"}'
 ```sh
 intloom loom inspect ./my-loom --entry main --json
 intloom loom build ./my-loom
-intloom run --source ./my-loom --wait --json
+intloom run --source ./my-loom --json
 ```
 
 默认使用当前工作目录。相对路径从执行命令的位置解析。路径含空格时要加引号。请在目录前加 `--` 来处理以 `-` 开头的目录名，例如 `intloom loom build --json -- '-my-loom'`。
@@ -115,14 +115,22 @@ intloom run --source ./my-loom --wait --json
 
 `intloom loom build` 检查声明、TypeScript、依赖、组件和资源，成功后替换 `dist/`。准备失败时保留原有构建。
 
-`intloom run --source DIR --wait` 先构建源码，再等待完成或需要处理的情况。构建失败即停止提交，即使已有 `dist/`。`usage: project` 需要加 `--project ROOT`，并事先用 `project add` 绑定同一份 `dist/`。运行不会初始化项目或更改绑定。`--wait` 与 `wait RUN_ID` 使用相同的原因和退出码。`intloom runs --project ROOT` 按真实项目目录筛选。
+`intloom run --source DIR` 先构建源码，再等待完成或需要处理的情况。构建失败即停止提交，即使已有 `dist/`。`usage: project` 需要加 `--project ROOT`，并事先用 `project add` 绑定同一份 `dist/`。运行不会初始化项目或更改绑定。`intloom runs --project ROOT` 按真实项目目录筛选。
 
 ## 运行 Loom {#run-a-loom}
 
-默认情况下，Kernel 受理请求后，`run` 即退出。脚本中请使用 `--json`。下例用 jq 读取 ID，再从其他进程查询同一次 Run。
+在终端里运行 Loom，直接查看成果。前台运行时可以查看进度、按提示回答问题。按 `Ctrl+C` 只退出前台，任务可能继续运行并产生费用。用 `intloom wait RUN_ID` 重新等待，或用 `intloom cancel RUN_ID` 请求取消。
 
 ```sh
-receipt=$(intloom run ./my-greeting/dist --prompt Ada --json) || exit $?
+intloom run ./my-greeting/dist --prompt Ada
+```
+
+脚本使用 `run --json`。任务结束或需要处理时，命令返回一个对象，请检查 `result.reason` 和 `result.outcome`。使用 `--json`、重定向或 `--input-file -` 时，遇到待答问题会以退出码 3 返回。脚本应按题型明确提供答案，例如用 `intloom answer QUESTION_ID --yes --json` 回答确认问题，再跟进同一次运行。
+
+从 0.8 迁移时，去掉 `run` 的 `--wait`。要在受理后立即返回，请加 `--detach`。下例用 jq 从回执读取编号，随后最多等待 60 秒。
+
+```sh
+receipt=$(intloom run ./my-greeting/dist --prompt Ada --detach --json) || exit $?
 run_id=$(printf '%s\n' "$receipt" | jq -er '.runId') || exit $?
 intloom state "$run_id" --json
 intloom wait "$run_id" --timeout 60 --json
@@ -173,8 +181,8 @@ intloom run --package @example/project-loom --project ./my-project --input-file 
 | `--step-effort STEP=LEVEL` | 按静态路径调整 Agent。例如 `documents.review.check=high` 对每一轮生效。可为不同路径重复指定 |
 | `--env NAME` | 将宿主中指定名称的环境变量传给 Code。多个变量可重复使用此选项 |
 | `--request-id UUID` | 提供唯一的提交 ID。默认由 CLI 生成 |
-| `--json` | 用 `entry` 声明单个入口时，受理回执为 `{"command":"run","runId":"…","requestId":"…","entryId":"main"}`。命名入口返回各自的 ID |
-| `--wait` | 等待任务结束或需要处理。JSON 中，任务结束时读取 `result.outcome.entryId`，等待回答时读取 `result.entryId` |
+| `--json` | 等待结果，期间不提问。顶层保留 `runId` 和 `requestId`。任务结束后读取 `result.outcome.entryId`，等待回答时读取 `result.entryId` |
+| `--detach` | 受理后立即返回。配合 `--json` 时回执包含 `command`、`runId`、`requestId` 和 `entryId`，用 `entry` 声明单个入口时 ID 为 `main` |
 
 使用 `loom list` 和 `loom info TARGET` 查找 Loom。有多个入口时，用 `loom info TARGET --entry ID --inputs` 查看其中一项。终端中 `run` 可以提示选择；脚本、管道和 `--json` 模式需要指定 `--entry ID`。漏选或指定未知入口时会列出可用 ID，不创建 Run。
 
@@ -343,7 +351,7 @@ intloom receipt "$request_id" --json
 
 工作台复用当前连接刷新状态，断开后会重新发现服务。每条新命令都会检查本地服务端点。如果端点不可用，客户端会检查该目录的调度记录。遇到繁忙的查询时可按 Ctrl-C 中断。如果查询超时，`--json` 会报告 `error.details.stage` 为 `discovery`、`error.details.sqliteCode` 为 `SQLITE_BUSY`，并提供 `waitedMs` 和 `attempts`。其他 SQLite 繁忙错误会在详情中标明是 `startup`、`operation` 还是 `store`。重试前请检查 `kernel status` 和对应的 Run。回执丢失时，CLI 不会自动重新发送提交请求。
 
-切换到 0.8 前，请用原版 CLI 完成旧任务、停止服务并备份整个数据目录。为 0.8 指定新的 `--data-dir DIR`，重新配置所需模型。保留旧目录，以便用对应版本访问原有数据。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
+CLI 0.9.0 可以沿用 CLI 0.8.4 的 Kernel 和数据目录。从 0.8 以前的 Kernel 升级时，请用原版 CLI 完成旧任务、停止服务并备份整个数据目录。指定新的 `--data-dir DIR`，重新配置所需模型。保留旧目录，以便用对应版本访问原有数据。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
 
 服务支持暂停时，确认后将终止独立的 Code 和 Agent 任务，暂停符合条件的 Workflow。只有本次升级暂停的 Workflow 才会尝试自动续跑。查看 `result.upgrade` 确认是否有任务仍在暂停。旧客户端无法自动降级新版 Kernel。如需备份，请先停服再复制整个数据目录。
 
@@ -357,16 +365,16 @@ intloom receipt "$request_id" --json
 
 检查或构建失败时，`result` 包含按顺序排列的 Compiler 问题列表。问题中 `file` 的相对路径以 `sourceDir` 为基准。命令意外失败时，返回值中会用 `error: { "code": "CLI_ERROR", "message": "..." }` 替代 `result`。
 
-从 `run --json` 的回执中取出 `runId`，再调用 `result RUN_ID --json`。返回的 `result` 字段有三种形式，分别为 `{ "status": "not-ready" }`、`{ "status": "not-found" }` 或 `{ "status": "ready", "outcome": … }`。结果就绪后，`result.outcome` 是完整的[运行结果](/zh/packages/kernel/README#reading-history-and-results)。`value` 可能不存在，也可能显式为 `null`。查看 `result.outcome.status.reason` 了解技术执行结论。
+直接从 `run --json` 读取 `result.outcome`。需要查看后台任务或复查结果时，调用 `result RUN_ID --json`。返回的 `result` 字段有三种形式，分别为 `{ "status": "not-ready" }`、`{ "status": "not-found" }` 或 `{ "status": "ready", "outcome": … }`。结果就绪后，`result.outcome` 是完整的[运行结果](/zh/packages/kernel/README#reading-history-and-results)。`value` 可能不存在，也可能显式为 `null`。查看 `result.outcome.status.reason` 了解技术执行结论。
 
-在 Outcome 可用之前，JSON 失败响应采用 `{ "command": "run", "error": { "code": "CLI_ERROR", "message": "..." } }` 形式。无效的 UTF-8、格式错误的 JSON 和无效的 `--env` 选择使用 `INPUT_ERROR`，退出码为 2。参数错误使用 `USAGE_ERROR`。使用 `--json` 时，即使命令失败，也应从标准输出读取一个对象。CLI 在 JSON 模式下不会提示输入。帮助和版本始终采用文本格式。成功文本写入标准输出，失败文本和输入提示写入标准错误。
+在 Outcome 可用之前，JSON 失败响应采用 `{ "command": "run", "error": { "code": "CLI_ERROR", "message": "..." } }` 形式。无效的 UTF-8、格式错误的 JSON 和无效的 `--env` 选择使用 `INPUT_ERROR`，退出码为 2。参数错误使用 `USAGE_ERROR`。使用 `--json` 时，即使命令失败，也应从标准输出读取一个对象。CLI 在 JSON 模式下不会提示输入。帮助和版本始终采用文本格式。成功文本写入标准输出，失败文本、终端进度和输入提示写入标准错误。
 
 | 退出码 | 含义 |
 | --- | --- |
-| `0` | 请求成功。对 `run` 表示已受理，对 `result` 表示 Run 在技术上正常完成 |
+| `0` | `run --detach` 表示已受理，前台 `run`、`wait` 和 `result` 表示正常完成。请另行核对业务结果和交付文件 |
 | `1` | 命令失败，回执、Run 或问题不存在，停止操作未经确认，或 Outcome 表明运行失败或已取消 |
 | `2` | 不支持的命令、参数错误、输入编码或 JSON 无效、环境变量选择无效，或答案需要修正 |
-| `3` | `result` 尚未就绪，或 `wait` 因问题、暂停、中断或超时返回 |
+| `3` | `result` 尚未就绪、`run` 或 `wait` 需要处理，或 `wait` 超时 |
 | `130` / `143` | CLI 被 SIGINT / SIGTERM 中断 |
 
 使用 `intloom --help`、`intloom help run`、`intloom loom build --help` 或 `intloom --version`。帮助和版本命令不会加载 Compiler 或 Kernel。

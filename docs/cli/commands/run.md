@@ -1,10 +1,21 @@
 # Starting a Task: run {#run}
 
-By default, `intloom run` returns as soon as the local service accepts the task. Use the `runId` to [read the result](result.md) and the `requestId` to [look up the submission](receipt.md).
+`intloom run` waits for the outcome. In an interactive terminal you can follow progress and answer questions in place. When the Run ends, read the summary and check which files were written. A Loom can finish with an explanation and no file.
+
+Use `--detach` to get a receipt as soon as the service accepts the Run. Keep the `runId` for [wait](result.md#wait) and the `requestId` for [receipt](receipt.md). The following commands start two separate Runs.
+
+```sh
+intloom run @intloom/hello-loom --field nickname=Ada
+intloom run @intloom/hello-loom --field nickname=Lin --detach
+```
+
+- `--json` also waits. It writes one object and never prompts. For an immediate JSON receipt use `--detach --json`. When migrating from 0.8, remove `--wait` from `run`.
+- With redirected streams, `--input-file -` or `--json`, an unanswered question stops the command with exit code `3`. Use [answer](answer.md) with the question ID, then `intloom wait RUN_ID`. If the answer requires continuation, [resume](cancel-resume.md) first. A deferred question keeps its ID.
+- Pressing `Ctrl+C` stops the foreground command. The Run can continue and incur charges. Use `intloom wait RUN_ID` to follow it or `intloom cancel RUN_ID` to request cancellation.
 
 ## Choose the Loom to Run {#target}
 
-`intloom run --source DIR --wait` builds the source and waits for completion or a request for attention. A failed build stops submission even if `dist/` exists. For `usage: project`, pass `--project ROOT` and first bind the same `dist/` with `project add`. Running never initializes a project or changes its binding. `--wait` uses the same reasons and exit codes as `wait RUN_ID`. Use `intloom runs --project ROOT` to filter by the real project directory.
+`intloom run --source DIR` builds the source and waits for completion or a request for attention. A failed build stops submission even if `dist/` exists. For `usage: project`, pass `--project ROOT` and first bind the same `dist/` with `project add`. Running never initializes a project or changes its binding. Use `intloom runs --project ROOT` to filter by the real project directory.
 
 The following are alternatives. Each line attempts to create a new run:
 
@@ -34,7 +45,7 @@ intloom loom info ./dist --entry check --inputs
 intloom run ./dist --entry check --field nickname=Ada --json
 ```
 
-Scripts, pipes and `--json` require an explicit selection for a multi-entry package. A missing or unknown selection lists the available IDs and exits with code `2` before creating a Run. Only the selected entry executes. Use [wait](result.md#wait) with the returned ID.
+Scripts, pipes and `--json` require an explicit selection for a multi-entry package. A missing or unknown selection lists the available IDs and exits with code `2` before creating a Run. Only the selected entry executes.
 
 ## Supply Input {#input}
 

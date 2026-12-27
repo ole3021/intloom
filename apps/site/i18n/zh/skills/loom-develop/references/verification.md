@@ -35,7 +35,7 @@ intloom loom info ./dist --json
 intloom run ./dist --prompt Ada --json
 ```
 
-受理回执包含 `runId`、`requestId` 和 `entryId`（本例为 `main`）。将 `runId` 填入 `intloom wait RUN_ID --timeout 60 --json`。检查 `result.outcome.value` 是否为 `Hello, Ada!`。
+响应包含 `runId`、`requestId` 和 `result`。检查 `result.outcome.entryId` 是否为 `main`，`result.outcome.value` 是否为 `Hello, Ada!`。
 
 重置状态需要用户显式执行管理操作，构建或重新加载时不会重置。计划提供手动清理单个 Loom 数据的命令，但删除范围和语法尚未定稿。不要据此虚构命令，也不要删除 Store、运行历史、生成的产物、包文件或业务工作目录。
 
@@ -77,7 +77,7 @@ export const read = code({
 });
 ```
 
-更新包描述和 README。新建一个同级目录放业务数据。每一步成功后再执行下一步，把两次回执中的 `runId` 分别填入等待命令：
+更新包描述和 README。新建一个同级目录放业务数据。每一步成功后再执行下一步。
 
 ```sh
 intloom loom build
@@ -88,9 +88,7 @@ intloom project init ../playground
 intloom project add ./dist --project ../playground
 intloom project status --project ../playground --json
 intloom run --package @example/notes --project ../playground --entry save --field note=Coffee --json
-intloom wait SAVE_RUN_ID --timeout 60 --json
 intloom run --package @example/notes --project ../playground --entry read --json
-intloom wait READ_RUN_ID --timeout 60 --json
 intloom runs --loom @example/notes --entry read --json
 ```
 
@@ -100,7 +98,7 @@ intloom runs --loom @example/notes --entry read --json
 
 `wait` 的退出码：完成为 `0`，失败、取消或找不到任务为 `1`，参数错误为 `2`，遇到问题、暂停、中断或超时为 `3`。查看 `result.reason`。用 `intloom state RUN_ID --questions --json` 了解情况，按需执行 `intloom answer QUESTION_ID` 或 `intloom resume RUN_ID`。超时或按 `Ctrl+C`（退出码 `130`）均保留任务。失败时检查 `intloom history RUN_ID --failures --json`、`result.outcome.error` 和可能存在的 `failedStep`。对照 `result.outcome.files` 核查实际文件。
 
-`intloom run --source DIR --wait` 先构建源码，再等待完成或需要处理的情况。构建失败即停止提交，即使已有 `dist/`。`usage: project` 需要加 `--project ROOT`，并事先用 `project add` 绑定同一份 `dist/`。运行不会初始化项目或更改绑定。`--wait` 与 `wait RUN_ID` 使用相同的原因和退出码。`intloom runs --project ROOT` 按真实项目目录筛选。
+`intloom run --source DIR` 先构建源码，再等待完成或需要处理的情况。构建失败即停止提交，即使已有 `dist/`。`usage: project` 需要加 `--project ROOT`，并事先用 `project add` 绑定同一份 `dist/`。运行不会初始化项目或更改绑定。`intloom runs --project ROOT` 按真实项目目录筛选。
 
 ## 验证独立安装 {#verify-an-independent-installation}
 

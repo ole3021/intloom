@@ -1,10 +1,21 @@
 # 启动任务：run {#run}
 
-默认情况下，本地服务受理任务后，`intloom run` 立即返回 `runId` 和 `requestId`。用前者[读取结果](/zh/docs/cli/commands/result)，用后者[查询受理回执](/zh/docs/cli/commands/receipt)。
+`intloom run` 默认等待结果。在交互终端里，你可以查看进度、直接回答问题，完成后查看业务结论和实际写入的文件。有些 Loom 会说明无法交付的原因，不生成文件。
+
+如果想在服务受理后立即拿到回执，请加 `--detach`。用 `runId` [等待结果](/zh/docs/cli/commands/result#wait)，用 `requestId` [查询提交回执](/zh/docs/cli/commands/receipt)。下面两条命令分别启动一次运行。
+
+```sh
+intloom run @intloom/hello-loom --field nickname=Ada
+intloom run @intloom/hello-loom --field nickname=Lin --detach
+```
+
+- `--json` 也会等待，只输出一个对象，不会提问。需要立即拿到 JSON 回执时，使用 `--detach --json`。从 0.8 迁移时，请去掉 `run` 的 `--wait`。
+- 使用重定向、`--input-file -` 或 `--json` 时，遇到待答问题，命令以退出码 `3` 返回。用问题编号执行 [answer](/zh/docs/cli/commands/answer)，再用 `intloom wait RUN_ID` 等待。如果回执提示需要续跑，请先执行 [resume](/zh/docs/cli/commands/cancel-resume)。暂缓后仍用原来的问题编号作答。
+- 按 `Ctrl+C` 只退出前台。任务可能继续运行并产生费用。用 `intloom wait RUN_ID` 重新等待，或用 `intloom cancel RUN_ID` 请求取消。
 
 ## 选择要运行的 Loom {#target}
 
-`intloom run --source DIR --wait` 先构建源码，再等待完成或需要处理的情况。构建失败即停止提交，即使已有 `dist/`。`usage: project` 需要加 `--project ROOT`，并事先用 `project add` 绑定同一份 `dist/`。运行不会初始化项目或更改绑定。`--wait` 与 `wait RUN_ID` 使用相同的原因和退出码。`intloom runs --project ROOT` 按真实项目目录筛选。
+`intloom run --source DIR` 先构建源码，再等待完成或需要处理的情况。构建失败即停止提交，即使已有 `dist/`。`usage: project` 需要加 `--project ROOT`，并事先用 `project add` 绑定同一份 `dist/`。运行不会初始化项目或更改绑定。`intloom runs --project ROOT` 按真实项目目录筛选。
 
 下面几行是不同的启动方式，每执行一行都会尝试创建新任务：
 
@@ -34,7 +45,7 @@ intloom loom info ./dist --entry check --inputs
 intloom run ./dist --entry check --field nickname=Ada --json
 ```
 
-脚本、管道和 `--json` 模式下，多个入口必须显式选择。漏选或选了未知入口时，命令会列出可用 ID，以退出码 `2` 结束，不创建 Run。每次只执行选中的入口。拿到编号后，用 [wait](/zh/docs/cli/commands/result#wait) 等待结果。
+脚本、管道和 `--json` 模式下，多个入口必须显式选择。漏选或选了未知入口时，命令会列出可用 ID，以退出码 `2` 结束，不创建 Run。每次只执行选中的入口。
 
 ## 提供输入 {#input}
 

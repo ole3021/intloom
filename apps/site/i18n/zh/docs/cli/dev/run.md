@@ -11,11 +11,7 @@ intloom loom info ./dist --inputs
 intloom run ./dist --prompt Ada --json
 ```
 
-第一行查看入口输入，第二行启动任务。把回执中的 `runId` 填入下面的命令：
-
-```sh
-intloom wait RUN_ID --timeout 30 --json
-```
+第一条命令查看入口输入，第二条命令执行问候操作并直接返回结果。
 
 结果就绪后，`result.outcome.value` 应为 `"Hello, Ada!"`。如果还是 `not-ready`，查看 `result.reason`，用 `intloom state RUN_ID` 查看进度。新建的 Loom 读取 `prompt`，官网的 Hello Loom 使用 `nickname`，两者的输入不同。
 
@@ -36,11 +32,10 @@ intloom project init ../playground
 intloom project add ./dist --project ../playground
 intloom project status --project ../playground
 intloom run --package @example/notes --project ../playground --prompt Ada --json
-intloom wait RUN_ID --json
 ```
 
 第一条命令可以在启用之前预览构建。初始包只有一个入口。验证[多入口 Loom](/zh/docs/develop/entry#operations) 时，在提交命令加上 `--entry ID` 并改用该入口的输入。涉及已有路径时先核对再确认。
 
 在原位置重新构建成功后，启动新任务，对照构建回执检查 `result.outcome.buildId`。构建失败可能保留原有的 `dist/`，即使目录还在也要先处理错误。更多验证方法见[测试 Loom](/zh/docs/develop/testing)。
 
-`intloom run --source DIR --wait` 先构建源码，再等待完成或需要处理的情况。构建失败即停止提交，即使已有 `dist/`。`usage: project` 需要加 `--project ROOT`，并事先用 `project add` 绑定同一份 `dist/`。运行不会初始化项目或更改绑定。`--wait` 与 `wait RUN_ID` 使用相同的原因和退出码。`intloom runs --project ROOT` 按真实项目目录筛选。
+`intloom run --source DIR` 先构建源码，再等待完成或需要处理的情况。构建失败即停止提交，即使已有 `dist/`。`usage: project` 需要加 `--project ROOT`，并事先用 `project add` 绑定同一份 `dist/`。运行不会初始化项目或更改绑定。`intloom runs --project ROOT` 按真实项目目录筛选。

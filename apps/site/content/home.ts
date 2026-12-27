@@ -8,8 +8,6 @@ export const cliExample = {
   name: "Meeting Notes",
   input: `/notes/${meetingFile}`,
   run: ["intloom run", "@intloom/meeting-notes", `--file ${meetingFile}`],
-  runId: "bff3f795-a23c-4e3a-b608-5bd5402f34ca",
-  result: "intloom result",
 } as const;
 export const installTools = [
   { name: "npm", install: "npm install -g intloom" },
@@ -142,7 +140,7 @@ export const homeCopy = {
       interactive:
         "Type intloom to open the workspace. Press n to choose a Loom or Space to find model settings.",
       command:
-        "Start a Loom with intloom run. Use intloom result with the Run ID to see what it delivered.",
+        "Use intloom run to follow a task, answer questions and see the result in one command.",
     },
     cliRunGuide: "Read CLI Documentation",
     cliPreview: {
@@ -165,7 +163,6 @@ export const homeCopy = {
       ],
       running: "Running",
       completed: "Completed",
-      accepted: "Run accepted",
       highlights: [
         "Start with a 10% rollout.",
         "Maya will check the results on Friday.",
@@ -175,7 +172,7 @@ export const homeCopy = {
       workspaceHint:
         "Follow progress, answer questions when prompted, and open delivered files.",
       shellHint:
-        "Use --file to pass the meeting transcript. Keep the Run ID to check the result later.",
+        "Pass the transcript with --file. Read the decisions and find the saved minutes below.",
       shellNote:
         "Set the default and reasoning models before running Meeting Notes.",
       note: "This demo skips some steps and shortens file paths.",
@@ -376,7 +373,7 @@ export const homeCopy = {
       interactive:
         "输入 intloom 打开工作台，按 n 选择 Loom。需要连接模型时，按空格键找到「设置」。",
       command:
-        "用 intloom run 启动 Loom，再用 intloom result 加上运行 ID 查看成果。",
+        "用 intloom run 启动任务，在同一条命令里查看进度、回答问题、拿到成果。",
     },
     cliRunGuide: "阅读 CLI 文档",
     cliPreview: {
@@ -399,13 +396,12 @@ export const homeCopy = {
       ],
       running: "执行中",
       completed: "已完成",
-      accepted: "已受理",
       highlights: ["先向 10% 的用户开放。", "Maya 周五复查结果。"],
       output: "2026-12-18-上线评审.md",
       created: "新建",
       workspaceHint:
         "在工作台查看进度、按需回答问题，完成后可直接打开交付文件。",
-      shellHint: "用 --file 传入会议记录文件。记下运行 ID，稍后就能查看结果。",
+      shellHint: "用 --file 传入会议记录，直接查看会议决定和纪要保存位置。",
       shellNote:
         "运行 Meeting Notes 前，请先为 default 和 reasoning 配置模型。",
       note: "演示省略了部分操作，文件路径已简写。",

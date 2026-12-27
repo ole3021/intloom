@@ -32,7 +32,7 @@ intloom run ./node_modules/@example/my-greeting --entry greet --field nickname=A
 intloom run ./node_modules/@example/my-greeting --entry check --field nickname=Ada --json
 ```
 
-Use `intloom wait RUN_ID --json` with each receipt. Expect the greeting and the nickname check respectively. For a single entry, print its `kind` with `node --input-type=module -e "import loom from '@example/my-greeting'; console.log(loom.kind)"` and choose the matching command:
+Check `result.outcome.value` for the greeting and the nickname check respectively. For a single entry, print its `kind` with `node --input-type=module -e "import loom from '@example/my-greeting'; console.log(loom.kind)"` and choose the matching command:
 
 | Printed value | Command |
 | --- | --- |

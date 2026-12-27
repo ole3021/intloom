@@ -1,15 +1,21 @@
 # 脚本、JSON 输出和退出码 {#scripts}
 
-在脚本中使用 `--json`，同时检查退出码和标准输出。`run` 成功表示任务已受理。要确认它完成了什么，还要读取 `result`。
+`run --json` 等到任务结束或需要处理时返回一个对象。请同时检查退出码和标准输出。即使任务正常结束，Loom 也可能决定不写文件。
 
-## 保存编号，再读取结果 {#read}
+```sh
+intloom run @intloom/hello-loom --field nickname=Ada --json
+```
+
+从 `result.outcome.value` 读取问候语。保留顶层的 `runId` 和 `requestId`。任务结束时从 `result.outcome.entryId` 读取入口 ID，等待回答时从 `result.entryId` 读取。退出码为 `3` 时查看 `result.reason`。如果为 `question`，从 `result.questions` 取出问题编号并[回答](/zh/docs/cli/commands/answer)。
+
+## 在后台运行 {#read}
 
 以下 shell 脚本需要已经安装 Hello Loom 和 `jq`。它提交一次任务，显示两个编号，再[等待](/zh/docs/cli/commands/result#wait)最多一分钟。包里有多个入口时，提交命令要加上 `--entry ID`。
 
 ```sh
 request_id=$(node -p 'crypto.randomUUID()') || exit $?
 printf 'requestId: %s\n' "$request_id" >&2
-receipt=$(intloom run --package @intloom/hello-loom --field nickname=Ada \
+receipt=$(intloom run --detach --package @intloom/hello-loom --field nickname=Ada \
   --request-id "$request_id" --json) || {
   code=$?
   printf '%s\n' "$receipt"
@@ -20,7 +26,7 @@ printf 'runId: %s\n' "$run_id" >&2
 intloom wait "$run_id" --timeout 60 --json
 ```
 
-`run --json` 的受理回执在顶层返回 `runId`、`requestId` 和 `entryId`。用 `entry` 声明单个入口时，回执包含 `entryId: "main"`。使用 `run --wait --json` 时，`runId` 和 `requestId` 仍在顶层。任务结束时从 `result.outcome.entryId` 读取入口 ID；任务等待回答等需要处理的情况则从 `result.entryId` 读取。
+`run --detach --json` 在受理回执的顶层返回 `runId`、`requestId` 和 `entryId`。用 `entry` 声明单个入口时，回执包含 `entryId: "main"`。从 0.8 迁移时，需要立即拿到回执的脚本请改用这种写法。原来的 `run --wait --json` 改为 `run --json`。
 
 查询结果时，先读 `result.status`。只在 `ready` 时查看 `result.outcome.status.reason`、`value` 和 `files`。返回值可能是 `false` 或 `0`，请按字段是否存在来判断。
 
@@ -31,8 +37,8 @@ intloom wait "$run_id" --timeout 60 --json
 | `0` | 当前命令成功。收到结果后，还应核对业务要求 |
 | `1` | 检查 `error` 或 `result`。可能找不到记录、需要确认停止，或任务失败、被取消 |
 | `2` | 检查命令、参数、输入编码、JSON、环境变量或待更正的回答 |
-| `3` | `result` 尚未就绪或 `wait` 提前返回。保留编号，查看 `result.reason`（如有） |
-| `130`、`143` | CLI 收到 `SIGINT` 或 `SIGTERM`。检查任务是否已经受理 |
+| `3` | `result` 尚未就绪、`run` 或 `wait` 需要处理，或 `wait` 超时。保留编号，查看 `result.reason`（如有） |
+| `130`、`143` | CLI 收到 `SIGINT` 或 `SIGTERM`。用 `runId` 查看任务，尚未收到回执时用 `requestId` 查询受理情况。任务可能继续计费 |
 
 ## 让失败也能被程序识别 {#errors}
 

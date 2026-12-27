@@ -11,11 +11,7 @@ intloom loom info ./dist --inputs
 intloom run ./dist --prompt Ada --json
 ```
 
-The first line shows the public input. The second submits a task. Substitute the `runId` from its receipt below:
-
-```sh
-intloom wait RUN_ID --timeout 30 --json
-```
+The first command shows the public input. The second runs the greeting and returns its result.
 
 When ready, `result.outcome.value` should be `"Hello, Ada!"`. If you see `not-ready`, check `result.reason` and `intloom state RUN_ID`. The starter reads `prompt`. The published Hello Loom uses a different input, `nickname`.
 
@@ -36,11 +32,10 @@ intloom project init ../playground
 intloom project add ./dist --project ../playground
 intloom project status --project ../playground
 intloom run --package @example/notes --project ../playground --prompt Ada --json
-intloom wait RUN_ID --json
 ```
 
 The first command previews the build without enabling it. The starter has one entry. For a [multi-entry Loom](../../develop/entry.md#operations), add `--entry ID` to the submission and use its inputs. Review any existing paths before confirming.
 
 After a successful rebuild at the same location, start a new Run and compare `result.outcome.buildId` with the build receipt. A failed build can leave the previous `dist/` in place. Stop on errors, even if the directory exists. For additional checks, see [Testing a Loom](../../develop/testing.md).
 
-`intloom run --source DIR --wait` builds the source and waits for completion or a request for attention. A failed build stops submission even if `dist/` exists. For `usage: project`, pass `--project ROOT` and first bind the same `dist/` with `project add`. Running never initializes a project or changes its binding. `--wait` uses the same reasons and exit codes as `wait RUN_ID`. Use `intloom runs --project ROOT` to filter by the real project directory.
+`intloom run --source DIR` builds the source and waits for completion or a request for attention. A failed build stops submission even if `dist/` exists. For `usage: project`, pass `--project ROOT` and first bind the same `dist/` with `project add`. Running never initializes a project or changes its binding. Use `intloom runs --project ROOT` to filter by the real project directory.

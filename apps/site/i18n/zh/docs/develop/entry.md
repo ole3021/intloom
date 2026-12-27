@@ -33,7 +33,7 @@ intloom run ./dist --field nickname=Ada --json
 intloom run ./dist --input '{"nickname":" "}' --json
 ```
 
-分别查询两次任务的 [result](/zh/docs/cli/commands/result)。第一份应返回问候。第二份虽然是有效的 JSON，也可能已经拿到 Run ID，但会在入口校验时失败。原来的 `--prompt` 已经不适用于这个入口。
+分别检查两次返回的结果。第一份应返回问候。第二份虽然是有效的 JSON，也可能已经拿到 Run ID，但会在入口校验时失败。原来的 `--prompt` 已经不适用于这个入口。
 
 ## 有几种合法输入时 {#alternatives}
 
@@ -72,7 +72,6 @@ entries:
 intloom loom build
 intloom loom info ./dist
 intloom run ./dist --entry check --field nickname=Ada --json
-intloom wait RUN_ID --json
 ```
 
-最后一条命令填入回执中的编号。`result.outcome.value` 应为 `{"operation":"check","nickname":"Ada"}`。再单独验证 `--entry greet`。这里两个入口复用同一个 schema，也可各自定义。另见[具名入口](/zh/docs/reference/loom-yaml#entries)和[测试项目专用 Loom](/zh/docs/cli/dev/run#project)。
+`result.outcome.value` 应为 `{"operation":"check","nickname":"Ada"}`。再单独验证 `--entry greet`。这里两个入口复用同一个 schema，也可各自定义。另见[具名入口](/zh/docs/reference/loom-yaml#entries)和[测试项目专用 Loom](/zh/docs/cli/dev/run#project)。

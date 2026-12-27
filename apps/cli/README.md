@@ -4,7 +4,7 @@ Use Node.js **26.4.0 or later** on macOS or Linux. Run `intloom` for the workspa
 
 **Use trusted Looms and dependencies.** Checking and building load author code. A running Loom can access files and run commands with your account's permissions. The permission summary describes intended use. Kernel provides no sandbox or per-operation approval prompt.
 
-Install `intloom` globally with `npm install -g intloom` or `bun add -g intloom`. Keep npm available for Looms. If you tried `npx intloom run @intloom/hello-loom`, keep the Run ID from the submission receipt. After installation, use `intloom state RUN_ID` and `intloom result RUN_ID` with the same data directory.
+Install `intloom` globally with `npm install -g intloom` or `bun add -g intloom`. Keep npm available for Looms. Try `npx intloom run @intloom/hello-loom` for a greeting in your terminal. Use `intloom runs` in the same data directory to find the Run later.
 
 The global `intloom` package also provides `int`. Both commands use the same configuration, Kernel, history and data directory. Check `type -a int intloom` for existing programs or aliases before installing. Use `intloom` in scripts and `npx intloom` for one-off commands. The npm package named `int` is unrelated.
 
@@ -106,7 +106,7 @@ New packages are private, use `--name` or the directory name and declare `^0.8.0
 ```sh
 intloom loom inspect ./my-loom --entry main --json
 intloom loom build ./my-loom
-intloom run --source ./my-loom --wait --json
+intloom run --source ./my-loom --json
 ```
 
 The directory defaults to the current working directory. Relative paths are resolved from where you invoke the command. Quote paths containing spaces. Use `--` before a directory beginning with `-`, for example `intloom loom build --json -- '-my-loom'`.
@@ -115,14 +115,22 @@ The directory defaults to the current working directory. Relative paths are reso
 
 `intloom loom build` checks declarations, TypeScript, dependencies, components and resources before replacing `dist/`. Failed preparation leaves previous output in place.
 
-`intloom run --source DIR --wait` builds the source and waits for completion or a request for attention. A failed build stops submission even if `dist/` exists. For `usage: project`, pass `--project ROOT` and first bind the same `dist/` with `project add`. Running never initializes a project or changes its binding. `--wait` uses the same reasons and exit codes as `wait RUN_ID`. Use `intloom runs --project ROOT` to filter by the real project directory.
+`intloom run --source DIR` builds the source and waits for completion or a request for attention. A failed build stops submission even if `dist/` exists. For `usage: project`, pass `--project ROOT` and first bind the same `dist/` with `project add`. Running never initializes a project or changes its binding. Use `intloom runs --project ROOT` to filter by the real project directory.
 
 ## Run a Loom
 
-By default, `run` exits once Kernel accepts the request. Use `--json` in scripts. This example uses jq to read the ID, then checks the same Run from other processes.
+Run a Loom and read the outcome in the same terminal. During a foreground Run, the CLI shows progress and asks for answers as needed. Pressing `Ctrl+C` stops waiting. The Run can continue and incur charges. Use `intloom wait RUN_ID` to follow it or `intloom cancel RUN_ID` to request cancellation.
 
 ```sh
-receipt=$(intloom run ./my-greeting/dist --prompt Ada --json) || exit $?
+intloom run ./my-greeting/dist --prompt Ada
+```
+
+For scripts, `run --json` returns one object when the Run ends or needs attention. Inspect `result.reason` and `result.outcome`. With `--json`, redirected streams or `--input-file -`, a pending question returns exit code 3. In scripts, supply an explicit answer appropriate to the question, such as `intloom answer QUESTION_ID --yes --json` for a confirmation. Then follow the same Run.
+
+When upgrading from 0.8, remove `--wait` from `run`. To return on acceptance, add `--detach`. This example uses jq to read the receipt and wait for up to 60 seconds.
+
+```sh
+receipt=$(intloom run ./my-greeting/dist --prompt Ada --detach --json) || exit $?
 run_id=$(printf '%s\n' "$receipt" | jq -er '.runId') || exit $?
 intloom state "$run_id" --json
 intloom wait "$run_id" --timeout 60 --json
@@ -173,8 +181,8 @@ The package form uses Kernel's [discovery and project dependency rules](../../sk
 | `--step-effort STEP=LEVEL` | Override one static Agent path, e.g. `documents.review.check=high` for every iteration. Repeat for different paths |
 | `--env NAME` | Pass a named host environment variable to Code. Repeat for multiple variables |
 | `--request-id UUID` | Supply a unique submission ID. The CLI generates one by default |
-| `--json` | On acceptance, write `{"command":"run","runId":"…","requestId":"…","entryId":"main"}` for a Loom declared with `entry`. Named entries return their own IDs |
-| `--wait` | Wait for completion or attention. In JSON, read `result.outcome.entryId` when finished or `result.entryId` when waiting for an answer |
+| `--json` | Wait without prompting. Read `runId` and `requestId` at the top level, `result.outcome.entryId` when finished, and `result.entryId` when waiting for an answer |
+| `--detach` | Return on acceptance. With `--json`, the receipt contains `command`, `runId`, `requestId` and `entryId` (`main` for a single `entry`) |
 
 Use `loom list` and `loom info TARGET` for discovery. For multiple entries, inspect one with `loom info TARGET --entry ID --inputs`. In a terminal, `run` can prompt for a choice. Scripts, pipes and `--json` require `--entry ID` when there are several. A missing or unknown selection lists available IDs without creating a Run.
 
@@ -343,7 +351,7 @@ For installation permission errors, check write access to the data directory and
 
 The workspace reuses its current connection for status refreshes and discovers the service again after disconnection. A new command checks the local service endpoint. If the endpoint is unavailable, the client checks the directory's scheduling record. A busy lookup can be interrupted with Ctrl-C. If it times out, `--json` reports `error.details.stage` as `discovery` and `error.details.sqliteCode` as `SQLITE_BUSY`, with `waitedMs` and `attempts`. Other SQLite busy errors identify `startup`, `operation` or `store` in the error details. Check `kernel status` and the relevant Run before trying again. The CLI never automatically resends a submission with a lost receipt.
 
-For 0.8, finish older Runs with the original CLI, stop that service and back up its entire data directory. Use a new `--data-dir DIR` for 0.8 and configure the required models again. Keep the old directory for access through the matching version. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.
+CLI 0.9.0 uses the same Kernel and data directory as CLI 0.8.4. When upgrading from a pre-0.8 Kernel, finish older Runs with the original CLI, stop that service and back up its entire data directory. Use a new `--data-dir DIR` and configure the required models again. Keep the old directory for access through the matching version. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.
 
 On a service that supports pausing, confirmation stops standalone Code and Agent runs and pauses eligible Workflows. Only Workflows paused by this upgrade are candidates for automatic continuation. Check `result.upgrade` for any still paused. Older clients cannot automatically downgrade a newer Kernel. For a backup, stop the service before copying the entire data directory.
 
@@ -357,16 +365,16 @@ If `loom build` or `run --source` fails to build, check `result.built` and `resu
 
 `result` includes the ordered Compiler issues on failure. An issue's relative `file` is resolved against `sourceDir`. An unexpected command failure instead returns `error: { "code": "CLI_ERROR", "message": "..." }` in place of `result`.
 
-Use the `runId` from `run --json` to call `result RUN_ID --json`. The `result` field is `{ "status": "not-ready" }`, `{ "status": "not-found" }` or `{ "status": "ready", "outcome": … }`. A ready `result.outcome` is the complete [Run Outcome](../../packages/kernel/README.md#reading-history-and-results). `value` can be absent or explicitly `null`. Check `result.outcome.status.reason` for the technical conclusion.
+Read `result.outcome` directly from `run --json`. For a background Run or a later check, use `result RUN_ID --json`. Its `result` field is `{ "status": "not-ready" }`, `{ "status": "not-found" }` or `{ "status": "ready", "outcome": … }`. A ready `result.outcome` is the complete [Run Outcome](../../packages/kernel/README.md#reading-history-and-results). `value` can be absent or explicitly `null`. Check `result.outcome.status.reason` for the technical conclusion.
 
-Before an Outcome is available, JSON failures use `{ "command": "run", "error": { "code": "CLI_ERROR", "message": "..." } }`. Invalid UTF-8, malformed JSON and invalid `--env` selections use `INPUT_ERROR` and exit 2. Argument errors have code `USAGE_ERROR`. With `--json`, read a single object from stdout even on failure. The CLI does not prompt in JSON mode. Help and version are always text. Successful text goes to stdout, failure text and prompts to stderr.
+Before an Outcome is available, JSON failures use `{ "command": "run", "error": { "code": "CLI_ERROR", "message": "..." } }`. Invalid UTF-8, malformed JSON and invalid `--env` selections use `INPUT_ERROR` and exit 2. Argument errors have code `USAGE_ERROR`. With `--json`, read a single object from stdout even on failure. The CLI does not prompt in JSON mode. Help and version are always text. Successful text goes to stdout, failure text, progress and prompts to stderr.
 
 | Exit code | Meaning |
 | --- | --- |
-| `0` | Request succeeded. For `run` this means accepted, for `result` a technically completed Run |
+| `0` | For `run --detach` the request was accepted. For foreground `run`, `wait` or `result` the Run completed. Check the business value and delivered files |
 | `1` | Command failure, missing receipt/Run/question, unconfirmed stop, or a failed/cancelled Outcome |
 | `2` | Unsupported command, invalid arguments, invalid input encoding or JSON, an invalid environment variable selection or an answer requiring correction |
-| `3` | `result` is pending or `wait` stopped for a question, pause, interruption or timeout |
+| `3` | `result` is pending, `run` or `wait` needs attention, or `wait` timed out |
 | `130` / `143` | CLI interrupted by SIGINT / SIGTERM |
 
 Use `intloom --help`, `intloom help run`, `intloom loom build --help` or `intloom --version`. Help and version do not load Compiler or Kernel.

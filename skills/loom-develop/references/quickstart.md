@@ -40,10 +40,4 @@ intloom loom build --json
 intloom run ./dist --prompt Ada --json
 ```
 
-Substitute the receipt’s `runId` for `RUN_ID`:
-
-```sh
-intloom wait RUN_ID --timeout 60 --json
-```
-
-Expect `completed` in `result.outcome.status.reason` and `Hello, Ada!` in `result.outcome.value`. Try `intloom run ./dist --input '{}' --json` and wait for the new ID. Expect `Hello, world!`. Continue with [verification](verification.md) before distributing a build.
+Expect `completed` in `result.outcome.status.reason` and `Hello, Ada!` in `result.outcome.value`. Try `intloom run ./dist --input '{}' --json`. Expect `Hello, world!`. Continue with [verification](verification.md) before distributing a build.

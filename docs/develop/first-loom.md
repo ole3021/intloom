@@ -38,13 +38,7 @@ intloom run ./dist --prompt Ada --json
 intloom run ./dist --input '{}' --json
 ```
 
-Build checks the source and writes `dist/`. Save the `runId` from each submission receipt. Run this command for each ID, replacing `RUN_ID`:
-
-```sh
-intloom result RUN_ID --value --json
-```
-
-If `result.status` is `not-ready`, check the same ID again later. Both Runs should finish with `result.outcome.status.reason` set to `completed`. Check `result.outcome.value`: expect `"Hello, Ada!"` for `Ada` and `"Hello, world!"` for `{}`.
+Build checks the source and writes `dist/`. Both commands should return `completed` in `result.outcome.status.reason`. Check `result.outcome.value` for `"Hello, Ada!"` and `"Hello, world!"` respectively. Keep the second `runId` for comparison.
 
 ## 3. Change the Default Greeting {#edit}
 
@@ -56,7 +50,7 @@ intloom run ./dist --input '{}' --json
 intloom run ./dist --input '{"prompt":" Ada "}' --json
 ```
 
-Check both new IDs. You should get `Hello, friend!` and `Hello, Ada!`. Look up the earlier Run with `{}` again. Its result is still `Hello, world!`.
+Expect `Hello, friend!` and `Hello, Ada!`. Use `intloom result RUN_ID --value` with the saved ID to confirm the earlier greeting is still `Hello, world!`.
 
 ## 4. Where to Go Next {#next}
 

@@ -15,7 +15,7 @@ npm --version
 
 ## 安装并检查版本 {#cli}
 
-如果你刚用 `npx intloom run @intloom/hello-loom` 试过 Hello Loom，请保留提交回执里的 Run ID。安装前，用 `type -a int intloom` 检查已有的程序或 Shell 别名。如果其中一个名称已被其他工具占用，请保留原命令，另选安装目录或使用 `npx intloom`。
+安装前，用 `type -a int intloom` 检查已有的程序或 Shell 别名。如果其中一个名称已被其他工具占用，请保留原命令，另选安装目录或使用 `npx intloom`。
 
 ```sh
 npm install -g intloom
@@ -29,7 +29,7 @@ int --version
 
 如果安装时报 `EEXIST`，请再次执行 `type -a int intloom`。在已存在 `int` 文件或符号链接的测试中，npm 11.20 保持两个名称的原状；Bun 1.4.4 保留了 `int`，但报错前已经创建了 `intloom` 链接。重试前请核对两个命令的来源，避免强制覆盖。
 
-如果保留了试跑的任务编号，用它替换 `intloom state RUN_ID` 或 `intloom result RUN_ID` 中的 `RUN_ID`，就能查看原任务的进度或结果。如果试跑时指定了 `--data-dir`，后续命令要沿用同一目录。
+用 `npx intloom run @intloom/hello-loom` 试用时，问候语会直接显示在终端中。以后可以用 `intloom runs` 找回这次任务。如果指定了 `--data-dir`，请继续使用同一目录。
 
 全局只需安装一个 CLI。项目脚本使用的 `@intloom/cli` 也提供 `intloom` 命令。如果 npm 报 `EEXIST`，先用 `command -v intloom` 和 `npm ls -g --depth=0` 确认命令来源。若之前单独全局安装了 `@intloom/cli`，等活动任务结束，执行 `intloom kernel stop`，然后在原安装前缀下执行 `npm uninstall -g @intloom/cli`，再安装 `intloom`。保留项目内的开发依赖。
 
@@ -45,7 +45,9 @@ int --version
 intloom runs --active
 ```
 
-**从旧版本切换到 0.8：** 用原版 CLI 完成旧任务，退出工作台，执行 `intloom kernel stop`，备份完整的[本地数据目录](/zh/docs/guide/security#where)和另行保存的文件。保留旧目录，以便用对应版本访问原有数据。安装新版 CLI 后，每条命令都指定新的 `--data-dir DIR`，重新配置所需模型，使用按 `0.8` 协议构建的 Loom。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
+从 CLI 0.8.4 升到 0.9.0 时，可以沿用数据目录和模型设置。升级前请核对[脚本变化](/zh/docs/cli/commands/scripts)。
+
+**从 0.8 以前的 Kernel 升级时**，用原版 CLI 完成旧任务，退出工作台，执行 `intloom kernel stop`，备份完整的[本地数据目录](/zh/docs/guide/security#where)和另行保存的文件。保留旧目录，以便用对应版本访问原有数据。安装新版 CLI 后，每条命令都指定新的 `--data-dir DIR`，重新配置所需模型，使用按 `0.8` 协议构建的 Loom。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
 
 在兼容版本之间更新时，先备份数据，再按上方命令安装新版 CLI，查看计划并等待安全切换：
 

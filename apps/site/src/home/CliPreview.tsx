@@ -19,7 +19,7 @@ const modeIcons = { interactive: IconListDetails, command: IconTerminal2 };
 
 const steps = ["prepare", "analyze", "draft", "review", "save"] as const;
 const completed = steps.length + 2;
-const shellCompleted = 3;
+const shellCompleted = 2;
 
 function StatusMark({ done = false }: { done?: boolean }) {
   return (
@@ -102,28 +102,20 @@ function Shell({ copy, frame }: { copy: PreviewCopy; frame: number }) {
           <em>$</em> {run} <span>{target}</span> <span>{file}</span>
         </code>
         <div className={styles.status} data-future={frame < 1}>
-          <StatusMark />
-          <strong>{copy.accepted}</strong>
-          <span className={styles.runId}>{cliExample.runId}</span>
+          <StatusMark done={frame === shellCompleted} />
+          <strong>
+            {frame === shellCompleted ? copy.completed : copy.running}
+          </strong>
+          {frame < shellCompleted && <span>{cliExample.name}</span>}
         </div>
       </div>
-      <div className={styles.query} data-future={frame < 2}>
-        <code>
-          <em>$</em> {cliExample.result}{" "}
-          <span className={styles.runId}>{cliExample.runId}</span>
-        </code>
-        <div data-future={frame < shellCompleted}>
-          <div className={styles.status}>
-            <StatusMark done />
-            <strong>{copy.completed}</strong>
+      <div className={styles.summary} data-future={frame < shellCompleted}>
+        {copy.highlights.map((line) => (
+          <div className={styles.highlight} key={line}>
+            <span aria-hidden="true">│</span>
+            <span>- {line}</span>
           </div>
-          {copy.highlights.map((line) => (
-            <div className={styles.highlight} key={line}>
-              <span aria-hidden="true">│</span>
-              <span>- {line}</span>
-            </div>
-          ))}
-        </div>
+        ))}
       </div>
       <Receipt
         ready={frame === shellCompleted}
