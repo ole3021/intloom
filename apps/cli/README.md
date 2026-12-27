@@ -101,7 +101,7 @@ intloom loom build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
 
-New packages are private, use `--name` or the directory name and declare `^0.8.0` for the SDK. An existing compatible `package.json` supplies the name and must declare a version or range that includes the CLI's SDK. The CLI preserves existing files, including the README. An incompatible package or an existing `loom.yaml`, `loom.json` or `main.ts` stops initialization. `loom init` leaves dependency installation to you and keeps Kernel idle. Its JSON receipt includes the package name in `result.name`. See [independent package verification](../../skills/loom-develop/references/verification.md#verify-an-independent-installation) to test a packed build.
+New packages are private, use `--name` or the directory name and declare `^0.9.0` for the SDK. An existing compatible `package.json` supplies the name and must declare a version or range that includes the CLI's SDK. The CLI preserves existing files, including the README. An incompatible package or an existing `loom.yaml`, `loom.json` or `main.ts` stops initialization. `loom init` leaves dependency installation to you and keeps Kernel idle. Its JSON receipt includes the package name in `result.name`. See [independent package verification](../../skills/loom-develop/references/verification.md#verify-an-independent-installation) to test a packed build.
 
 ```sh
 intloom loom inspect ./my-loom --entry main --json

@@ -101,7 +101,7 @@ intloom loom build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
 
-新包默认为私有包，包名取自 `--name` 或目录名，SDK 依赖声明为 `^0.8.0`。已有的兼容 `package.json` 提供包名，声明的 SDK 版本或范围须与 CLI 所用的 SDK 匹配。CLI 会保留 README 等已有文件。包配置不兼容或已存在 `loom.yaml`、`loom.json`、`main.ts` 时会停止初始化。`loom init` 不会安装依赖或启动 Kernel。JSON 回执中的 `result.name` 为包名。要测试打包后的构建产物，请参阅[独立验证包](/zh/skills/loom-develop/references/verification#verify-an-independent-installation)。
+新包默认为私有包，包名取自 `--name` 或目录名，SDK 依赖声明为 `^0.9.0`。已有的兼容 `package.json` 提供包名，声明的 SDK 版本或范围须与 CLI 所用的 SDK 匹配。CLI 会保留 README 等已有文件。包配置不兼容或已存在 `loom.yaml`、`loom.json`、`main.ts` 时会停止初始化。`loom init` 不会安装依赖或启动 Kernel。JSON 回执中的 `result.name` 为包名。要测试打包后的构建产物，请参阅[独立验证包](/zh/skills/loom-develop/references/verification#verify-an-independent-installation)。
 
 ```sh
 intloom loom inspect ./my-loom --entry main --json
