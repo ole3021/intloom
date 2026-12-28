@@ -11,6 +11,26 @@ import { test } from "node:test";
 import { build, check } from "../src/index.ts";
 import { enableNodeTypes, fixture } from "./fixtures/source.ts";
 
+test("checking and building Loom definitions keeps the host search key out of module initialization", async (t) => {
+  const root = await fixture(t);
+  await enableNodeTypes(root);
+  await appendFile(
+    join(root, "src/main.ts"),
+    '\nif ("TAVILY_API_KEY" in process.env) throw Error("unexpected host credential");',
+  );
+  const previous = process.env.TAVILY_API_KEY;
+  t.after(() => {
+    if (previous === undefined) delete process.env.TAVILY_API_KEY;
+    else process.env.TAVILY_API_KEY = previous;
+  });
+  process.env.TAVILY_API_KEY = "fixture-host-credential";
+  const checked = await check(root);
+  assert.ok(checked.passed, JSON.stringify(checked));
+  const built = await build(root);
+  assert.ok(built.built, JSON.stringify(built));
+  assert.equal(process.env.TAVILY_API_KEY, "fixture-host-credential");
+});
+
 test("ordinary exports and unselected Agents do not select definitions or Skills", async (t) => {
   const root = await fixture(t, "agent");
   await appendFile(

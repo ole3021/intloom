@@ -116,7 +116,7 @@
     },
     "packages/compiler": {
       "name": "@intloom/compiler",
-      "version": "0.8.2",
+      "version": "0.9.0",
       "dependencies": {
         "@intloom/loom-sdk": "workspace:*",
         "acorn": "8.19.0",
@@ -134,7 +134,7 @@
     },
     "packages/kernel": {
       "name": "@intloom/kernel",
-      "version": "0.8.4",
+      "version": "0.9.0",
       "dependencies": {
         "@intloom/loom-sdk": "workspace:*",
         "@mastra/core": "1.86.0",
@@ -147,7 +147,7 @@
     },
     "packages/loom-sdk": {
       "name": "@intloom/loom-sdk",
-      "version": "0.8.1",
+      "version": "0.9.0",
       "dependencies": {
         "semver": "7.8.6",
         "zod": "4.6.7",

@@ -101,7 +101,7 @@ intloom loom build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
 
-新包默认为私有包，包名取自 `--name` 或目录名，SDK 依赖声明为 `^0.8.0`。已有的兼容 `package.json` 提供包名，声明的 SDK 版本或范围须与 CLI 所用的 SDK 匹配。CLI 会保留 README 等已有文件。包配置不兼容或已存在 `loom.yaml`、`loom.json`、`main.ts` 时会停止初始化。`loom init` 不会安装依赖或启动 Kernel。JSON 回执中的 `result.name` 为包名。要测试打包后的构建产物，请参阅[独立验证包](/zh/skills/loom-develop/references/verification#verify-an-independent-installation)。
+新包默认为私有包，包名取自 `--name` 或目录名，SDK 依赖声明为 `^0.9.0`。已有的兼容 `package.json` 提供包名，声明的 SDK 版本或范围须与 CLI 所用的 SDK 匹配。CLI 会保留 README 等已有文件。包配置不兼容或已存在 `loom.yaml`、`loom.json`、`main.ts` 时会停止初始化。`loom init` 不会安装依赖或启动 Kernel。JSON 回执中的 `result.name` 为包名。要测试打包后的构建产物，请参阅[独立验证包](/zh/skills/loom-develop/references/verification#verify-an-independent-installation)。
 
 ```sh
 intloom loom inspect ./my-loom --entry main --json
@@ -197,6 +197,8 @@ Kernel 在受理和续跑前检查选中入口的全部模型用途，包括条�
 如果独立 Loom 保存的工作目录已移动，可用 `--work-dir DIR` 为本次 Run 指定新目录。要修复保存的路径，先用 `config show --loom TARGET --json` 读取设置，修改 `result` 对象里的 `workDir`，再将该对象完整写入文件，交给 `config set --loom TARGET --input-file FILE`。未指定新目录时，保存的目录不可用会阻止 Run 启动。
 
 Code 工作进程会收到 Kernel 的基础环境以及通过 `--env` 显式选择的变量。例如，`--env SERVICE_API_KEY` 会将当前 shell 中该变量的值传给这次 Run。如果此命令同时启动了 Kernel，新服务的环境中会省略所选变量。变量不存在或使用 `NAME=value` 形式的参数都会产生输入错误。诊断信息不会打印传入的值。请勿通过 `--env` 传递模型连接的授权凭据。
+
+如需搜索和读取公开网页，请在启动 `intloom kernel start` 的进程环境中设置 `TAVILY_API_KEY`。若服务已在运行，先用 `intloom runs --active` 检查，空闲时再带上该环境变量执行 `intloom kernel restart`。不要通过 `--env` 或 Loom 输入传递密钥。启用后，受信任的 Loom 可将搜索词和公开网址发送给 Tavily，可能产生费用。未配置密钥时，内置服务对这两类请求都返回 `not_configured`。
 
 工作台可显示 Loom 提供的字段名、输入提示、选项名称和路径选择器。用 `intloom loom info TARGET --inputs` 查看实际键名。单个路径字段 `source` 可用 `--field source=notes.txt`。`--file` 和 `--folder` 分别传入 `files` 和 `folders` 数组。其他键名的路径数组可用工作台或完整 JSON 提交。Meeting Notes 只接受一个文件。选择业务字段中的路径不会附加资源或授予访问权限。
 
@@ -351,7 +353,7 @@ intloom receipt "$request_id" --json
 
 工作台复用当前连接刷新状态，断开后会重新发现服务。每条新命令都会检查本地服务端点。如果端点不可用，客户端会检查该目录的调度记录。遇到繁忙的查询时可按 Ctrl-C 中断。如果查询超时，`--json` 会报告 `error.details.stage` 为 `discovery`、`error.details.sqliteCode` 为 `SQLITE_BUSY`，并提供 `waitedMs` 和 `attempts`。其他 SQLite 繁忙错误会在详情中标明是 `startup`、`operation` 还是 `store`。重试前请检查 `kernel status` 和对应的 Run。回执丢失时，CLI 不会自动重新发送提交请求。
 
-CLI 0.9.0 可以沿用 CLI 0.8.4 的 Kernel 和数据目录。从 0.8 以前的 Kernel 升级时，请用原版 CLI 完成旧任务、停止服务并备份整个数据目录。指定新的 `--data-dir DIR`，重新配置所需模型。保留旧目录，以便用对应版本访问原有数据。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
+CLI 0.9.0 使用 Kernel 0.9.0，可以沿用 CLI 0.8.4 的数据目录。从 0.8 以前的 Kernel 升级时，请用原版 CLI 完成旧任务、停止服务并备份整个数据目录。指定新的 `--data-dir DIR`，重新配置所需模型。保留旧目录，以便用对应版本访问原有数据。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
 
 服务支持暂停时，确认后将终止独立的 Code 和 Agent 任务，暂停符合条件的 Workflow。只有本次升级暂停的 Workflow 才会尝试自动续跑。查看 `result.upgrade` 确认是否有任务仍在暂停。旧客户端无法自动降级新版 Kernel。如需备份，请先停服再复制整个数据目录。
 

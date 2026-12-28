@@ -26,7 +26,7 @@ export async function initLoom(
   );
   if (conflicts.length) throw new DestinationExists(conflicts.join(", "));
   let name = requestedName ?? basename(directory);
-  let sdk = "^0.8.0";
+  let sdk = `^${sdkVersion}`;
   const files = new Map<string, string>();
   if (existing.includes("package.json")) {
     const result = await checkPackageForInit(directory, sdkVersion);

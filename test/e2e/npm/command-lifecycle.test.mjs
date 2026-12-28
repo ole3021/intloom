@@ -458,7 +458,7 @@ test("installed command CLI lifecycle", async (t) => {
       const before = readFileSync(join(starter, "package.json"), "utf8");
       assert.equal(
         JSON.parse(before).dependencies["@intloom/loom-sdk"],
-        "^0.8.0",
+        "^0.9.0",
       );
       json(["loom", "init", "--json", "--name", starterName, starter], 1);
       assert.equal(readFileSync(join(starter, "package.json"), "utf8"), before);
@@ -477,7 +477,7 @@ test("installed command CLI lifecycle", async (t) => {
       assert.match(created.stdout, /已创建 +plain/);
       assert.ok(created.stdout.includes(join(author, "plain")));
       assert.match(created.stdout, /依赖未安装.*@intloom\/loom-sdk@/);
-      assert.ok(created.stdout.includes("@intloom/loom-sdk@^0.8.0"));
+      assert.ok(created.stdout.includes("@intloom/loom-sdk@^0.9.0"));
       npm(starter, env, ["install", "--no-save", installation.sdkArchive]);
       assert.ok(existsSync(join(starter, "node_modules/@intloom/loom-sdk")));
       assert.equal(readFileSync(join(starter, "package.json"), "utf8"), before);
@@ -763,6 +763,21 @@ test("installed command CLI lifecycle", async (t) => {
       ])
         assert.deepEqual(call(args, 1).result, { status: "not-found" });
       assert.equal(call(["resume", localId], 1).error.type, "validation");
+      const research = built(
+        author,
+        "web-research",
+        "code",
+        `export default { kind: "code", async fn(_, ctx) {
+          return [
+            await ctx.web.search({query: "museum"}),
+            await ctx.web.read({url: "https://museum.example.org/"})
+          ];
+        }};`,
+      );
+      assert.deepEqual(call(["run", research]).result.outcome.value, [
+        { status: "not_configured" },
+        { status: "not_configured" },
+      ]);
     },
   );
 

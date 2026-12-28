@@ -113,7 +113,8 @@ export async function verifyInstall(
       const sdk = "@intloom/loom-sdk";
       const greeting = join(cwd, "greeting");
       const range = read("greeting/package.json").dependencies[sdk];
-      assert.equal(range, "^0.8.0");
+      const cliPackage = read("node_modules/@intloom/cli/package.json");
+      assert.equal(range, `^${cliPackage.dependencies[sdk]}`);
       await install(greeting);
       await exec("npm", ["ls", "--depth=0", `${sdk}@${range}`], {
         ...options,

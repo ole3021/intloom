@@ -274,6 +274,16 @@ Kernel commits the original submission, validated answer, question, Run state an
 
 **Tests:** `test/context.test.mjs` checks conflicts, overwrites and file receipts; `test/runs.test.mjs` exercises correcting an answer in a running Loom.
 
+### Public web research
+
+`openKernel` and `startServer` accept `web: { provider, maxRequests, timeoutMs }`. With no explicit provider, the host reads `TAVILY_API_KEY` once at startup and uses Tavily [Search](https://docs.tavily.com/documentation/api-reference/endpoint/search) and [Extract](https://docs.tavily.com/documentation/api-reference/endpoint/extract). With no key, calls return `not_configured`. Pass `web: false` to opt out even when the key exists. Keep credentials in the host environment, outside `KernelOptions.env` and Run inputs.
+
+`src/tools/web.ts` applies the request allowance (default 20, range 1–1000) and timeout in milliseconds (default 15000, range 1–60000). Code and Agent tools share one allowance across the current active Run segment. Every dispatched call counts, including failures. A new lifecycle after a pause or restart receives a fresh allowance. This counter cannot enforce an account spending cap.
+
+A custom `WebProvider` receives normalized options and an abort signal. Honor cancellation, restrict network destinations and return only public source material. The host rejects obvious local addresses, IP literals, URL credentials and non-default ports. DNS and page redirects are the provider's responsibility. The built-in adapter in `src/tools/tavily.ts` sends requests only to two fixed API endpoints, rejects redirects from those endpoints, and limits each response to 2 MiB. The host never follows a page URL directly.
+
+`test/web.test.mjs` covers the worker boundary, shared allowance, credential handling, provider responses and cancellation using local fixtures.
+
 ## Persistence and verification
 
 ### Layout and retention

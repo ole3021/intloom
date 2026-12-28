@@ -14,6 +14,7 @@
 ## 已支持的方式 {#supported-paths}
 
 - **Code** 无需模型即可运行。[快速入门](/zh/skills/loom-develop/references/quickstart)演示独立入口，[验证方法](/zh/skills/loom-develop/references/verification#test-a-project-only-loom)演示项目专用 Loom 的两项操作如何共享数据。
+- **[公开网页调研](/zh/skills/loom-develop/references/code#public-web-research)** 可在 Code 和同一 Loom 的 Code 工具中使用。搜索和读取都需要宿主配置服务。
 - **Agent** 接收非空白提示词。选定入口涉及的所有模型用途都需配置，包括条件分支和循环。工具来自同一个 Loom。只自动加载选中的 Skill 指令。结构化结果默认允许一次格式修正。
 - **Workflow** 支持顺序步骤、值转换、向前路由、持久提问、同一 Loom 内的子工作流、顺序 `forEach` 和有次数上限的 `repeat`。子工作流共用本次 Run。工作流返回经过校验的 JSON。
 - **交付**需要分别检查业务返回值和文件回执。已完成的 Run 可能决定不生成文件；失败的 Run 也可能已经交付了文件。

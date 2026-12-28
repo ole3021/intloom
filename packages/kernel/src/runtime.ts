@@ -54,6 +54,8 @@ import {
   type StartRunInput,
 } from "./runs/contracts.ts";
 
+import { webOptionsSchema, type WebOptions } from "./tools/web.ts";
+import { tavilyProvider } from "./tools/tavily.ts";
 import { RunLifecycle } from "./runs/lifecycle.ts";
 import { answerWorkflowQuestion } from "./runs/questions.ts";
 import { finishPause } from "./runs/finalize.ts";
@@ -65,6 +67,7 @@ export interface KernelOptions extends DataOptions {
   readonly env?: Readonly<Record<string, string>>;
   readonly cancellationGraceMs?: number;
   readonly modelOverrides?: ModelSettings;
+  readonly web?: WebOptions | false;
 }
 export interface KernelServer
   extends Omit<KernelData, "close">,
@@ -125,6 +128,7 @@ export async function openRuntime(
       env: environmentSchema.default({}),
       cancellationGraceMs: z.number().int().nonnegative().default(2000),
       modelOverrides: modelSettingsSchema.optional(),
+      web: z.union([z.literal(false), webOptionsSchema]).optional(),
     })
     .parse(options);
   if (process.platform !== "darwin" && process.platform !== "linux")
@@ -133,6 +137,15 @@ export async function openRuntime(
     throw new Error(
       "A Node executable is required when the host runs under Bun",
     );
+  const key = process.env.TAVILY_API_KEY?.trim();
+  const web: WebOptions =
+    config.web === false
+      ? {}
+      : {
+          ...config.web,
+          provider:
+            config.web?.provider ?? (key ? tavilyProvider(key) : undefined),
+        };
   const { version: kernelVersion } = z
     .object({ version: z.string() })
     .parse(
@@ -218,6 +231,7 @@ export async function openRuntime(
       getStore: (scope) => getStore(loom, scope === "run" ? runId : undefined),
       closeRunStore: () => closeRunStore(runId),
       env: executionEnv(run, env),
+      web,
     });
     active.set(runId, lifecycle);
     void lifecycle.done.then(

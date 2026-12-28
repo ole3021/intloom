@@ -337,7 +337,25 @@ try {
 const projectLoom = "@intloom-fixture/project-loom";
 const fallbackRoot = join(root, "global-use");
 await mkdir(fallbackRoot);
+const museum = "https://museum.example.org/hours";
 const projectKernel = await startServer({
+  web: {
+    provider: {
+      async search({ query }) {
+        assert.equal(query, "museum");
+        return {
+          status: "ok",
+          results: [
+            { url: museum, title: "Visitor hours", snippet: "See schedule" },
+          ],
+        };
+      },
+      async read({ url }) {
+        assert.equal(url, museum);
+        return { status: "ok", url, text: "Open on Saturdays" };
+      },
+    },
+  },
   modelOverrides: { reasoning: modelOverrides.default },
   dataDir: join(root, "project-data"),
   globalModulesDir: join(root, "node_modules"),
@@ -383,6 +401,12 @@ try {
     });
     assert.equal(loom.source, source);
     assert.equal(loom.projectDir, projectDir);
+    const research = await projectKernel.startRun({
+      loom,
+      input: { prompt: "research" },
+    });
+    const answer = await projectKernel.waitRun(research.runId);
+    assert.equal(answer.value, "Open on Saturdays", JSON.stringify(answer));
     const { runId } = await projectKernel.startRun({
       loom,
       input: { prompt: source },

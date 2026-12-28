@@ -43,6 +43,10 @@ Use the Run ID printed by `intloom run` in `intloom wait RUN_ID`. The greeting i
 
 To offer several operations, replace `entry` with [named entries](../../skills/loom-develop/references/package.md#named-entries) in `entries`. Select one with `--entry ID`. Code, Agent tools and dynamic instructions receive `context.entryId`. A traditional `entry` uses `main`. Each operation has its own input and result. The Loom Store and migrations are shared.
 
+## Public web research
+
+`CodeContext.web` exposes search and page reading from Code and same-Loom Code tools. `src/tools/web.ts` defines the inputs and result types. Kernel owns provider configuration, network access and request limits. See the [author reference](../../skills/loom-develop/references/code.md#public-web-research) for usage.
+
 ## Compatibility and verification
 
 Use `loomDeclarationSchema` and `LoomDeclaration` for the author's `loom.yaml`. The `CompiledLoom` type describes the generated `loom.json`. The `@intloom/loom-sdk/framework` export also provides `toJsonSchema()` for projecting Zod schemas and `WorkflowStep.component` for inspecting a step's target.

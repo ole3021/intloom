@@ -11,11 +11,11 @@ The source npm package manifest, `package.json`, defines package identity, depen
   "type": "module",
   "private": true,
   "description": "Receive a greeting using the name you supply.",
-  "dependencies": { "@intloom/loom-sdk": "^0.8.0" }
+  "dependencies": { "@intloom/loom-sdk": "^0.9.0" }
 }
 ```
 
-[loom init](../cli/dev/init.md) writes `^0.8.0` for new packages. This npm range accepts stable SDK releases from `0.8.0` up to, but excluding, `0.9.0`. To reuse an existing manifest, declare an exact version or npm version range that includes the SDK used by the CLI. The `latest` tag cannot establish compatibility during initialization.
+[loom init](../cli/dev/init.md) writes `^0.9.0` for new packages. This npm range accepts stable SDK releases from `0.9.0` up to, but excluding, `0.10.0`. To reuse an existing manifest, declare an exact version or npm version range that includes the SDK used by the CLI. The `latest` tag cannot establish compatibility during initialization.
 
 | Field | Type and constraints |
 | --- | --- |

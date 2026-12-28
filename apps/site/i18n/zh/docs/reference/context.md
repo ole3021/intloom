@@ -21,7 +21,7 @@ Kernel 将 `CodeContext` 作为 `fn` 的第二个参数，将 `AgentContext` 传
 
 ## CodeContext {#code}
 
-`CodeContext` 包含 `CodeApi`，提供取消信号和四个接口：`FileApi`、`ProcessApi`、`StorageApi`、`UserApi`。直接通过上下文访问，例如 `context.fs` 和 `context.storage`。这些类型都从 `@intloom/loom-sdk` 导入。
+`CodeContext` 包含 `CodeApi`，提供取消信号以及 `FileApi`、`ProcessApi`、`StorageApi`、`UserApi` 和 `WebApi` 接口。可直接通过上下文访问。这些类型都从 `@intloom/loom-sdk` 导入。
 
 | 新增字段 | 内容 |
 | --- | --- |
@@ -31,6 +31,7 @@ Kernel 将 `CodeContext` 作为 `fn` 的第二个参数，将 `AgentContext` 传
 | `runtime` | `RuntimeInfo`，包含字符串字段 `locale`、`timeZone`、`platform`、`arch`、`nodeVersion` |
 | `signal` | 用于响应取消的 `AbortSignal` |
 | `fs`、`process` | [文件操作](/zh/docs/reference/fs)和[受管理的命令](/zh/docs/reference/process) |
+| `web` | [搜索和读取公开网页](/zh/skills/loom-develop/references/code#public-web-research)，返回来源网址和检索时间 |
 | `storage`、`user` | [业务数据存储](/zh/docs/reference/storage)和[用户提问](/zh/docs/reference/ask) |
 
 `runtime` 描述 Kernel 进程的环境。实际执行进程或模型适配器的信息在组件执行元数据中单独记录。`kernel` 只提供版本信息。当前没有 `context.exec`、`context.reject` 或 `context.scope`。

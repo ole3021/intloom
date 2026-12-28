@@ -257,6 +257,24 @@ void [entry, nonJsonEntry, invalidInput, checked];
 
 export async function checkContext(context: CodeContext) {
   const runtime: CodeContext["runtime"] = context.runtime;
+  const search = await context.web.search({
+    query: "city museum",
+    domains: ["example.org"] as const,
+  });
+  if (search.status === "ok" && search.results[0]) {
+    const read = await context.web.read({
+      url: search.results[0].url,
+      maxChars: 1000,
+    });
+    if (read.status === "ok") {
+      const text: string = read.text;
+      void text;
+    }
+  }
+  // @ts-expect-error The host owns credentials.
+  await context.web.search({ query: "city museum", apiKey: "key" });
+  // @ts-expect-error An unsuccessful lookup has no page content.
+  (await context.web.read({ url: "https://example.org" })).text;
   await context.fs.write({
     path: "draft.md",
     content: "",

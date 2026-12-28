@@ -31,6 +31,7 @@ export type {
   ModelRef,
   Model,
 } from "./protocol/index.ts";
+export type { WebOptions, WebProvider } from "./tools/web.ts";
 export type { KernelOptions } from "./runtime.ts";
 export type {
   LlmModel,

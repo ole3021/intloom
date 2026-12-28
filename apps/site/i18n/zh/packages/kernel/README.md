@@ -274,6 +274,16 @@ Kernel 一起提交原始回答、校验后的答案、问题、任务状态和�
 
 **测试**中，`test/context.test.mjs` 检查冲突、覆盖和文件回执，`test/runs.test.mjs` 测试如何在 Loom 运行期间修正答案。
 
+### 公开网页调研 {#public-web-research}
+
+`openKernel` 和 `startServer` 都接受 `web: { provider, maxRequests, timeoutMs }`。未指定服务商时，宿主启动时读取一次 `TAVILY_API_KEY`，使用 Tavily 的 [Search](https://docs.tavily.com/documentation/api-reference/endpoint/search) 和 [Extract](https://docs.tavily.com/documentation/api-reference/endpoint/extract)。没有密钥时返回 `not_configured`。即使设置了密钥，也可以通过 `web: false` 禁用服务。凭据只交给宿主，不要写入 `KernelOptions.env` 或 Run 输入。
+
+`src/tools/web.ts` 限制请求次数（默认 20，可设为 1–1000）和单次请求超时毫秒数（默认 15000，可设为 1–60000）。在同一段活跃运行期间，Code 和 Agent 工具共用额度。发出的请求即使失败也计数。暂停或重启后重新开始运行时会重新计数。这个计数无法限制账户的总费用。
+
+自定义 `WebProvider` 接收规范化的选项和取消信号。请处理取消、限制网络目标，且只返回公开资料。宿主拒绝明显的本地地址、IP 字面量、带凭据的网址和非默认端口。服务商负责 DNS 和页面重定向检查。`src/tools/tavily.ts` 内置适配器只向两个固定接口发送请求，拒绝接口重定向，每次响应最多 2 MiB。宿主不会直接请求目标网页。
+
+`test/web.test.mjs` 使用本地样例验证工作进程边界、共享额度、凭据处理、服务响应和取消。
+
 ## 持久化与验证 {#persistence-and-verification}
 
 ### 目录布局和保留策略 {#layout-and-retention}

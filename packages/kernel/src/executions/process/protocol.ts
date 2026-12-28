@@ -120,6 +120,8 @@ const operationSchema = z.enum([
   "store.list",
   "store.validate",
   "process.run",
+  "web.search",
+  "web.read",
 ]);
 export type Operation = z.infer<typeof operationSchema>;
 const messageSchema = z.discriminatedUnion("type", [

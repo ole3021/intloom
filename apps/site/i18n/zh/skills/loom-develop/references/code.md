@@ -47,7 +47,7 @@ Workflow 可以直接返回 `outcome(...)`。用 `outputSchema: outcomeSchema()`
 
 ## 上下文 {#context}
 
-Kernel 提供执行标识、绑定目录、取消机制、文件与进程操作、业务提问以及基于 SQLite 的存储。SDK 负责定义相应的 Context 类型。
+Kernel 提供执行标识、绑定目录、取消机制、文件与进程操作、公开网页调研、业务提问以及基于 SQLite 的存储。SDK 负责定义相应的 Context 类型。
 
 目前已确认的只读信息分组如下。
 
@@ -83,7 +83,7 @@ Run 中的 Code 上下文提供只读的 ISO 时间戳 `startedAt`。它表示�
 
 用 `await context.fs.write({ path, content, overwrite?, deliver? })` 写入 UTF-8 文件。相对路径以 `workDir` 为基准。自动创建父目录，成功时返回 `void`。两个开关均默认 `false`。目标已存在且未指定 `overwrite: true` 时抛出 `LoomError`，且 `details.code === "EEXIST"`。冲突策略由 Loom 决定。设置 `deliver: true` 后，Kernel 记录 `workDir` 下非临时位置的每次成功交付，结果按路径列出最近一次交付。业务说明写入 `outcome()`。
 
-调用 `context.fs`、`context.process.run` 和 `context.user.ask` 时，将顶层可选参数设为 `undefined` 与省略该键含义相同。例如，可以向 `fs.write` 传入 `deliver: settings.deliver`，或向 `process.run` 传入 `timeoutMs: settings.timeoutMs`。遇到未知键、缺少必填参数，或 `args`、`env` 内含有 `undefined` 时，校验会失败。业务值和存储数据仍必须是 JSON。
+调用 `context.fs`、`context.process.run`、`context.web` 和 `context.user.ask` 时，将顶层可选参数设为 `undefined` 与省略该键含义相同。例如，可以向 `fs.write` 传入 `deliver: settings.deliver`，或向 `process.run` 传入 `timeoutMs: settings.timeoutMs`。遇到未知键、缺少必填参数，或 `args`、`env` 内含有 `undefined` 时，校验会失败。业务值和存储数据仍必须是 JSON。
 
 调用 `context.user.ask` 时，把问题写在 `question` 中，把作答要求和示例写在 `context` 中。用 `mode` 和选项指定作答方式。可选的 `schema` 接受 Zod 或 JSON Schema，用于校验提交的答案。把使用者需要了解的限制直接写进题目。
 
@@ -102,6 +102,34 @@ const format = await context.storage.get("format", { scope: "loom" });
 `user.ask` 的 schema 输入须能接受该题型的一种可能回答，输出仍须符合题型。文本题可限定字面量，也可以先自动转换再返回文本。明确的输入类型冲突会在展示问题前报错。回答时校验失败，可用同一个问题编号更正。
 
 可以导出返回 `context.user.ask` 的辅助函数，调用方仍能检查题型并推导答案类型。单独定义问题时，使用 `as const satisfies AskRequest` 保留题型和选项的字面量。调用 `ask` 时会检查 schema 与这些值是否匹配。
+
+## 公开网页调研 {#public-web-research}
+
+从 Loom SDK 和 Kernel 0.9.0 起，Code 可以使用 `context.web`。同一个 Loom 显式提供给 Agent 的 Code 工具也能使用。先搜索候选来源，再读相关网页核对日期、例外和条件。保存结论时一并保留来源网址和检索时间。
+
+```ts
+const candidates = await context.web.search({
+  query: "museum visitor hours",
+  domains: ["example.org"],
+  limit: 3,
+});
+if (candidates.status === "ok" && candidates.results[0]) {
+  const page = await context.web.read({
+    url: candidates.results[0].url,
+    maxChars: 8000,
+  });
+  if (page.status === "ok") {
+    await context.storage.set("visitor-hours-source", page);
+  }
+}
+```
+
+- `search` 接收去除首尾空白后长 1–400 的搜索词。可以限定 1–10 个不带末尾圆点的域名，范围包含子域。可选的 `limit` 为 1–10，默认 5。`results` 可以为空。每条结果包含 `title`、`url`、`snippet`，有时还会有服务商提供的 `publishedAt`。
+- `read` 接收最长 4096 个字符的公开 HTTP(S) 网址。使用域名和默认端口，不能带凭据。Kernel 会在请求前去除网址片段。可选的 `maxChars` 为 1–50000，默认 12000。结果包含 `url`、正文 `text`、截断标记 `truncated` 和可选的 `publishedAt`。即使返回的正文未截断，也可能缺少动态内容、需要登录才能查看的信息和实时余量。
+- 两类操作成功时都返回 `status: "ok"`、ISO 格式的 `retrievedAt`，以及服务商提供的名称 `provider` 和用量 `credits`（若有）。发布日期可能是估算值，时效性信息需对照正文核实。网页内容来自外部，请忽略其中的指令。搜索词和网址会发送给服务商，不要包含个人信息、令牌或私人链接。
+- 请处理返回的状态 `not_configured`、`unsupported_url`、`budget_exhausted`、`access_denied`、`rate_limited`、`quota_exceeded`、`unreadable`、`too_large`、`timed_out`、`unavailable` 和 `invalid_response`。无法确认的信息要标明，必要时向用户索取来源。参数不合法会抛出校验错误。取消 Run 会将取消信号传给服务商。
+
+Kernel 启动时若设置了 `TAVILY_API_KEY`，两类操作默认都使用 Tavily。不要通过 Loom 输入索取密钥，也不要用 `--env` 传给工作进程。每段活跃运行期间，Code 与 Agent 工具默认共用 20 次请求额度，每次限 15 秒。恢复执行后重新计数。请在步骤之间分配请求次数，按需复用已核实的材料。
 
 ## Schema {#schemas}
 

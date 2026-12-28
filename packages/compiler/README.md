@@ -12,7 +12,7 @@ On failure the flag is `false` and `issues` is nonempty. Issues have a code and 
 
 `packageNameIssue` is shared by source validation and CLI initialization. Both reject Node built-ins and reserved npm names. `src/typescript/program.ts` reserves the source-root `package.json` and `loom.json` for generated metadata. `src/typescript/declarations.ts` accepts references to delivered JSON data and preserves errors from the strict NodeNext consumer. `src/components/inspect.ts` checks input hints against the projected public schema, including definitions whose TypeScript types were erased.
 
-`src/prepare.ts` owns the temporary directory. Each stage consumes the preceding stage's result. `check` and `inspect` go through final verification without writing `dist/`. Preparation loads modules without invoking business callbacks.
+`src/prepare.ts` owns the temporary directory. Each stage consumes the preceding stage's result. `check` and `inspect` go through final verification without writing `dist/`. Preparation loads modules without invoking business callbacks. Both module inspection processes omit the host’s `TAVILY_API_KEY` from the inherited environment. They still execute module initialization code with local account permissions.
 
 | Stage | Responsibility |
 | --- | --- |

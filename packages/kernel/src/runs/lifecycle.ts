@@ -51,6 +51,7 @@ import type { EffortPlanEntry } from "../protocol/effort.ts";
 import { createProviderAdapter } from "../providers/adapter.ts";
 import { createAgentAdapter } from "../executions/agent/model.ts";
 import { missingPurposesError, type ResolvedModel } from "../settings.ts";
+import type { WebOptions } from "../tools/web.ts";
 import { createBoundToolScope, type ToolScope } from "../tools/scope.ts";
 import type {
   AcceptedAnswer,
@@ -129,6 +130,7 @@ export class RunLifecycle {
       kernelRuntime: RuntimeInfo;
       getStore: (scope: "run" | "loom") => Promise<KeyValueStorage>;
       agent?: AgentAdapter;
+      web: WebOptions;
     },
   ) {
     this.#entry = selectEntry(bound, initial.entryId);
@@ -298,6 +300,7 @@ export class RunLifecycle {
       tempDir: this.initial.tempDir,
       signal,
       env: this.options.env,
+      web: this.options.web,
       onSave: (file) => {
         const { runId, workDir, tempDir } = this.initial;
         if (

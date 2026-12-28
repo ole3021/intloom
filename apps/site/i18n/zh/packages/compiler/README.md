@@ -12,7 +12,7 @@
 
 源码读取和 CLI 初始化共用 `packageNameIssue`，拒绝 Node 内置模块名和 npm 保留名称。`src/typescript/program.ts` 将源码根目录的 `package.json` 和 `loom.json` 留给生成的元数据。`src/typescript/declarations.ts` 允许声明引用随包交付的 JSON 数据，保留严格 NodeNext 使用方报告的错误。`src/components/inspect.ts` 根据公开 schema 的投影检查输入提示，也覆盖 TypeScript 类型已被擦除的定义。
 
-`src/prepare.ts` 管理临时目录。每个阶段接收上一阶段的结果。`check` 和 `inspect` 完成最终复验，不写入 `dist/`。准备阶段加载模块，不调用业务回调。
+`src/prepare.ts` 管理临时目录。每个阶段接收上一阶段的结果。`check` 和 `inspect` 完成最终复验，不写入 `dist/`。准备阶段加载模块，不调用业务回调。两次模块检查的进程均会从继承的环境中移除宿主的 `TAVILY_API_KEY`。它们仍会以本地账号权限执行模块初始化代码。
 
 | 阶段 | 职责 |
 | --- | --- |
