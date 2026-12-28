@@ -53,7 +53,7 @@ Inspect the fields with [loom info](loom.md#inputs). Choose one of these forms:
 
 1. Field shortcuts: `--prompt TEXT`, `--field KEY=VALUE`, `--file PATH`, and `--folder DIR`. The last two populate the `files` and `folders` arrays. Use `--field source=notes.txt` for a custom scalar path.
 2. A whole JSON value: `--input '{"nickname":"Ada"}'`. Strings, numbers, and arrays retain their types. Use this form when alternative input shapes make field types ambiguous.
-3. A UTF-8 JSON file: `--input-file input.json`. Use `--input-file -` to read standard input. Paths inside JSON follow the Loom's own conventions.
+3. A UTF-8 JSON file: `--input-file input.json`. Use `--input-file -` to read standard input. Both accept an optional leading UTF-8 byte order mark (BOM). Paths inside JSON follow the Loom's own conventions.
 
 To supply one plain text file to Meeting Notes after [configuring its models](config.md):
 

@@ -376,6 +376,7 @@ export const interactive = {
   empty: "No Runs yet",
   apply: "Enter Apply",
   pick: "←→ Choose answer",
+  scrollAnswers: "PgUp/PgDn Scroll answers",
   pickFirst: "Choose with ←→ before submitting.",
   defer: "d Defer",
   view: "v Details",

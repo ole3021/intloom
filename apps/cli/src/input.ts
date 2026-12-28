@@ -79,9 +79,7 @@ export async function readJsonInput(
     const text =
       typeof raw === "string"
         ? raw
-        : new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
-            raw,
-          );
+        : new TextDecoder("utf-8", { fatal: true }).decode(raw);
     return parseJsonInput(text);
   } catch (error) {
     throw new InputError(

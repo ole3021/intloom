@@ -801,6 +801,49 @@ test("Inbox requires an explicit choice, submits the stable value, then waits", 
   ]);
   assert.ok(frame().includes(t.accepted), frame());
 });
+test("Inbox keeps the selected answer readable on a narrow terminal", async (context) => {
+  const options = [
+    { label: "傍晚在河边散步，再去附近吃饭", value: "walk" },
+    { label: "下午在园林听讲解，傍晚沿河喝茶", value: "garden" },
+    { label: "拍桥上车流，晚上吃本帮菜", value: "night" },
+    { label: "全程公共交通，留出一小时休息", value: "rest" },
+    { label: "从市中心向东走到滨江看夜景", value: "river" },
+  ];
+  const item = { ...waiting, question: { ...waiting.question, options } };
+  const submitted = [];
+  const row = { ...state, state: { ...state, questions: [item] } };
+  const { press, frame } = await render(
+    context,
+    {
+      listRuns: async () => ({ entries: [row], issues: [] }),
+      question: async () => ({ status: "found", runId, question: item }),
+      answer: async (_id, answer) => {
+        submitted.push(answer);
+        return { status: "accepted" };
+      },
+    },
+    {},
+    60,
+    16,
+  );
+  await press("ARROW_RIGHT", "b");
+  const pageDown = "\x1b[6~";
+  await press(pageDown, pageDown, pageDown);
+  assert.ok(frame().includes("滨江看夜景"), frame());
+  for (const [index, option] of options.entries()) {
+    await press("ARROW_RIGHT");
+    assert.ok(frame().includes(`${index + 1}/${options.length}`), frame());
+    assert.ok(frame().includes(option.label), frame());
+  }
+  await press("ARROW_RIGHT", "ARROW_LEFT", "ARROW_LEFT", "ARROW_LEFT");
+  assert.ok(frame().includes(options[2].label), frame());
+  assert.equal(submitted.length, 0);
+  await press("RETURN");
+  assert.deepEqual(submitted, [
+    { status: "answered", value: { kind: "option", value: "night" } },
+  ]);
+});
+
 test("editing a question reserves shortcut keys and preserves text on validation errors", async (context) => {
   const item = {
     ...waiting,

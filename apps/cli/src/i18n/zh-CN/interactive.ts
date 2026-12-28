@@ -368,6 +368,7 @@ export const interactive = {
   empty: "还没有 Run",
   apply: "Enter 应用",
   pick: "←→ 选答案",
+  scrollAnswers: "PgUp/PgDn 滚动答案",
   pickFirst: "先按 ← → 选择答案，再按 Enter 提交。",
   defer: "d 稍后回答",
   view: "v 详情",

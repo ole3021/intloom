@@ -1044,6 +1044,16 @@ test("run reads file/stdin JSON and rejects malformed input before creating a se
   );
   assert.equal(f.result().value, text);
   f.stdout.length = 0;
+  const marked = join(f.root, "旅程 输入.json");
+  const signed = Buffer.from(`\uFEFF${JSON.stringify({ prompt: text })}`);
+  await writeFile(marked, signed);
+  assert.equal(await f.run({ inputFile: marked }), 0);
+  assert.equal(f.result().value, text);
+  f.stdout.length = 0;
+  const stdin = Readable.from([signed.subarray(0, 1), signed.subarray(1)]);
+  assert.equal(await f.run({ inputFile: "-" }, { stdin }), 0);
+  assert.equal(f.result().value, text);
+  f.stdout.length = 0;
   const dataDir = join(f.root, "never-created");
   assert.equal(
     await f.run({

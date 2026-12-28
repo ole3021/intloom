@@ -53,7 +53,7 @@ intloom run ./dist --entry check --field nickname=Ada --json
 
 1. 简写字段：`--prompt TEXT`、`--field KEY=VALUE`、`--file PATH`、`--folder DIR`。后两项分别填入 `files` 和 `folders` 数组。单个自定义路径字段可以写 `--field source=notes.txt`。
 2. 完整 JSON：`--input '{"nickname":"Ada"}'`。字符串、数字和数组都保留原来的类型。输入有多种结构，字段类型不明确时，建议用这种方式。
-3. UTF-8 JSON 文件：`--input-file input.json`。使用 `--input-file -` 从标准输入读取。JSON 内部的路径遵循 Loom 的约定。
+3. UTF-8 JSON 文件：`--input-file input.json`。使用 `--input-file -` 从标准输入读取。两种方式都支持开头带 UTF-8 字节顺序标记（BOM）的数据。JSON 内部的路径遵循 Loom 的约定。
 
 以下写法把一份纯文本文件交给已经[配置模型](/zh/docs/cli/commands/config)的 Meeting Notes：
 

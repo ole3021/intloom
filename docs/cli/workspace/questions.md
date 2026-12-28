@@ -20,7 +20,7 @@ When the answer is saved but the Workflow needs your help to continue, open its 
 Press Space and choose **Inbox**, or press `b` in the **Waiting** group in Runs to work through questions in the current scope.
 
 - Choose a question with `↑` and `↓`. Press `h` to see recent history and `h` again to return. Press `v` for run details.
-- For confirmations and single choices, use `←` and `→` to pick an answer, then `Enter` to submit. Pressing Enter without a selection prompts you to choose first.
+- For confirmations and single choices, use `←` and `→` to pick an answer. Check the selected answer and its position, then press `Enter` to submit. Without a selection, Enter prompts you to choose first. Use `PgUp` and `PgDn` to read long options.
 - For text or multiple choices, press `Enter` to answer in run details. For a custom answer to a single-choice question, open details with `v`. After answering there, press `Esc` to return to the Inbox.
 
 After submitting or deferring directly in the Inbox, check the receipt. Press `n` for the next non-deferred question if available. In run details, `n` creates a draft for another run.
