@@ -11,9 +11,14 @@ import { t } from "../ui/messages.ts";
 export function Entries({ nav, loaded }: { nav: Navigation; loaded: Loaded }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [index, setIndex] = useState(0);
   const { height } = useTerminalDimensions();
   const items = loaded.entries ?? [];
+  const [index, setIndex] = useState(() =>
+    Math.max(
+      0,
+      items.findIndex((item) => item.entryId === loaded.defaultEntry),
+    ),
+  );
   const page = Math.max(1, Math.floor((height - 9) / 2));
   const first = slot(index, items.length, page);
   useSingleKey((key) => {
@@ -60,7 +65,7 @@ export function Entries({ nav, loaded }: { nav: Navigation; loaded: Loaded }) {
               backgroundColor={active ? color.surface : color.canvas}
             >
               <Line fg={active ? color.focus : color.ink}>
-                {`${active ? "› " : "  "}${plain(entryLabel(item))}  ·  ${item.entryKind}`}
+                {`${active ? "› " : "  "}${plain(entryLabel(item, loaded.defaultEntry))}  ·  ${item.entryKind}`}
               </Line>
               <Line fg={color.muted}>{`  ${plain(hint)}`}</Line>
             </box>

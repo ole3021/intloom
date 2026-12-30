@@ -66,7 +66,7 @@ Supply an installed package name, an exact installed version or a local build di
 
 This static preview rejects `--effort` and `--step-effort` because it has no project settings. After enabling the build, use `intloom loom info NAME --project DIR --entry ID --effort low` to check a choice against the selected model.
 
-For several entries, inspect `result.entries` with `--json` or narrow the input view with `intloom loom info ./dist --entry save --inputs`. Each entry has its own fields. The full preview also lists the model purposes required by the whole package.
+For several entries, `loom info` lists all operations and marks the declared default, if any. With `--json`, read `result.entries` and the optional `result.defaultEntry`. The full preview lists the model purposes for the whole package. Use `intloom loom info ./dist --entry save --inputs` to see just the fields for one operation.
 
 Without `--project`, an existing path in the current directory takes priority over a package with the same name. Check the source in the first line or in `result.loom.source` with `--json`. If you see `local-build` and expected `managed` or `npm-global`, run the lookup from a directory without that path. `loom upgrade` always takes a package name.
 

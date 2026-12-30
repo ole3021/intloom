@@ -1,4 +1,5 @@
 import type { LoomEntryPreview } from "@intloom/kernel";
+import { common } from "../i18n/common.ts";
 import type { Loaded } from "./workspace.ts";
 
 export type SelectedLoom = Loaded &
@@ -8,8 +9,14 @@ export function hasEntry(loaded: Loaded): loaded is SelectedLoom {
   return !!loaded.input && !!loaded.entryKind;
 }
 
-export function entryLabel({ entryId, name }: LoomEntryPreview) {
-  return name && name !== entryId ? `${name} (${entryId})` : entryId;
+export function entryLabel(
+  { entryId, name }: Pick<LoomEntryPreview, "entryId" | "name">,
+  defaultEntry?: string,
+) {
+  const label = name && name !== entryId ? `${name} (${entryId})` : entryId;
+  return entryId === defaultEntry
+    ? `${label}  [${common.defaultOperation}]`
+    : label;
 }
 
 export function loomTitle(loaded: Loaded) {

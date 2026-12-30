@@ -21,7 +21,7 @@ import {
 } from "./fixtures/npm.mjs";
 import { interaction } from "./fixtures/runtime.mjs";
 
-async function toolbox(root, ids, revision = 1) {
+async function toolbox(root, ids, { revision = 1, defaultEntry } = {}) {
   const directory = await npmLoom(join(root, "author"), {
     usage: "project",
     source: `
@@ -88,6 +88,7 @@ async function toolbox(root, ids, revision = 1) {
     ...base,
     loomProtocol: "0.8",
     entries,
+    ...(defaultEntry && { defaultEntry }),
     artifact: { formatVersion: 5, files: artifact.files },
   };
   manifest.artifact.buildId = createHash("sha256")
@@ -270,11 +271,77 @@ test("a package preflights the selected entry and only binds the selected entry'
   ]);
 });
 
+test("defaultEntry selects a Run without narrowing a package preview or overriding a requested entry", async (t) => {
+  const { root, open } = await npmFixture(t);
+  const projectDir = join(root, "project");
+  await mkdir(projectDir);
+  const ids = ["save", "read", "query"];
+  const directory = await toolbox(root, ids, { defaultEntry: "read" });
+  const kernel = await open();
+  await kernel.project({ action: "init", projectDir });
+  await kernel.project({ action: "add", projectDir, directory });
+  const select = { projectDir, name };
+  const overview = decodeResult(
+    "resolveLoom",
+    await kernel.resolveLoom(select),
+  );
+  assert.equal(overview.defaultEntry, "read");
+  assert.equal(overview.entryId, undefined);
+  assert.equal(overview.input, undefined);
+  assert.deepEqual(
+    overview.entries.map((entry) => entry.entryId),
+    ids,
+  );
+  assert.deepEqual(overview.missingPurposes, ["default"]);
+  assert.throws(() =>
+    decodeResult("resolveLoom", { ...overview, defaultEntry: "missing" }),
+  );
+  const { loom } = overview;
+  await assert.rejects(
+    kernel.startRun({ loom, input: {}, entryId: "missing" }),
+    {
+      details: { reason: "unknown-entry", entries: ids },
+    },
+  );
+  const { runId } = await kernel.startRun({ loom, input: {} });
+  const result = await kernel.waitRun(runId);
+  assert.deepEqual(result.value, ["read", null, 1]);
+  assert.equal((await kernel.getRunOutcome(runId)).outcome.entryId, "read");
+  assert.equal((await kernel.historyPage(runId)).entries[0].entryId, "read");
+  const explicit = await kernel.resolveLoom({ ...select, entryId: "save" });
+  assert.equal(explicit.defaultEntry, "read");
+  assert.equal(explicit.entryId, "save");
+  const saved = await kernel.startRun({
+    loom,
+    input: { note: "hello" },
+    entryId: "save",
+  });
+  assert.deepEqual((await kernel.waitRun(saved.runId)).value, [
+    "save",
+    "hello",
+  ]);
+
+  await toolbox(root, ids, { defaultEntry: "query" });
+  const updated = await kernel.resolveLoom({
+    ...select,
+    reasoningEffort: { all: { mode: "service_default" } },
+  });
+  assert.equal(updated.entryId, "query");
+  assert.notEqual(updated.loom.buildId, loom.buildId);
+  await assert.rejects(
+    kernel.startRun({ loom: updated.loom, input: { prompt: "Hello" } }),
+    /Missing model configuration: default/,
+  );
+  assert.equal((await kernel.listRuns({ projectDir })).entries.length, 2);
+});
+
 test("a waiting Workflow validates and continues its original entry after restart and a same-version rebuild", async (t) => {
   const { root, open } = await npmFixture(t);
   const projectDir = join(root, "project");
   await mkdir(projectDir);
-  const directory = await toolbox(root, ["read", "approve"]);
+  const directory = await toolbox(root, ["read", "approve"], {
+    defaultEntry: "approve",
+  });
   const first = await open();
   await first.project({ action: "init", projectDir });
   const { loom } = await first.project({
@@ -285,13 +352,12 @@ test("a waiting Workflow validates and continues its original entry after restar
   const { runId } = await first.startRun({
     loom,
     input: {},
-    entryId: "approve",
   });
   const {
     data: { questionId },
   } = await interaction(first, runId);
   await first.stop();
-  await toolbox(root, ["read"], 2);
+  await toolbox(root, ["read"], { revision: 2 });
   const second = await open();
   const selected = await second.resolveLoom({ projectDir, name });
   assert.notEqual(selected.loom.buildId, loom.buildId);

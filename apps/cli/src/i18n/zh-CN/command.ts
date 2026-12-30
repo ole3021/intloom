@@ -126,8 +126,7 @@ help <命令>  查看用法，例如 ${name} help run`,
   operation: "操作",
   entries: "操作",
   chooseEntry: "选择操作",
-  entryFlag:
-    "按入口 ID 选择操作。有多个操作时，脚本、管道和 JSON 模式必须指定。",
+  entryFlag: "按入口 ID 选择操作。",
   requireEntry: "请用 --entry ID 选择操作，可用操作：",
   invalidEntry: "--entry 需要有效的命名导出标识。",
   filterEntry: "按 Loom 入口 ID 筛选。",
@@ -520,7 +519,7 @@ help <命令>  查看用法，例如 ${name} help run`,
   cancelRun: "取消任务",
   emptyResult: "运行已完成，没有返回值或文件交付记录。",
   targetOverview:
-    "选择构建目录或 npm 包。仅指定包名且本地缺包时会安装，运行指定版本时保留原默认版本。",
+    "选择构建目录或 npm 包。仅指定包名且本地缺包时会安装，运行指定版本时保留原默认版本。\n省略 --entry ID 时，run 自动选择唯一操作或作者指定的默认操作。多个操作没有默认项时，可在终端中选择，脚本、管道和 JSON 模式需传 --entry ID。",
   inputOverview:
     "完整 JSON 与字段简写互斥。没有输入时默认提交 {}。在终端可补填必填项，并在运行中直接回答问题。",
   runOverview:

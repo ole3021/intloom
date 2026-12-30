@@ -29,6 +29,7 @@ test("loom inspect shows static call paths, filters entries and leaves existing 
     join(cwd, "loom.yaml"),
     `loomProtocol: "0.8"
 name: Documents
+defaultEntry: read
 entries:
   summarize: ./src/main.ts#summarize
   read: ./src/main.ts#read
@@ -60,11 +61,16 @@ entries:
     /documents\.review\.check {2}agent {2}reasoning {2}reasoningEffort=high.*lookup.*select.*done → \[END_WORKFLOW\]/,
   );
   assert.match(text, /copy {2}map/);
-  assert.match(text, /Entry {2}read {2}code/);
+  assert.match(text, /Entry {2}summarize {2}workflow/);
+  assert.match(text, /Entry {2}read {2}\[Default\] {2}code/);
+  const overview = JSON.parse(inspect(0, "--json")).result;
+  assert.deepEqual(Object.keys(overview.entries), ["summarize", "read"]);
+  assert.equal(overview.defaultEntry, "read");
   const preview = JSON.parse(inspect(0, cwd, "--entry", "summarize", "--json"));
   assert.equal(preview.command, "loom inspect");
   assert.equal(preview.sourceDir, cwd);
   assert.equal(preview.result.passed, true);
+  assert.equal(preview.result.defaultEntry, "read");
   assert.deepEqual(Object.keys(preview.result.entries), ["summarize"]);
   const { definition, tools } = preview.result.entries.summarize;
   assert.equal(definition.input.schema.items.type, "string");

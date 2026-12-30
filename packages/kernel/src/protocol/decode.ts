@@ -64,6 +64,7 @@ const preview = z.strictObject({
     )
     .min(1)
     .optional(),
+  defaultEntry: loomDeclarationSchema.shape.defaultEntry,
   entryId: entryIdSchema.optional(),
   entryKind: definitionKindSchema.optional(),
   description: z.string().optional(),
@@ -78,10 +79,16 @@ const preview = z.strictObject({
 });
 function validEntrySelection({
   entries,
+  defaultEntry,
   entryId,
   entryKind,
   input,
 }: z.infer<typeof preview>) {
+  if (
+    defaultEntry !== undefined &&
+    !entries?.some((item) => item.entryId === defaultEntry)
+  )
+    return false;
   if (entryId === undefined)
     return !!entries && entries.length > 1 && !entryKind && !input;
   if (!input || !entryKind) return false;

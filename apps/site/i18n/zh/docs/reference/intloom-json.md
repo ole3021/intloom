@@ -31,7 +31,7 @@ intloom project status
 | `partial` | `false` | 部分操作可用。例如，复核操作缺少推理模型时，纯代码操作仍可运行 |
 | `unavailable` | `false` | 没有可用操作，或无法加载软件包 |
 
-所有已启用的 Loom 都就绪时，命令退出码为 `0`。只要有一个为 `partial` 或 `unavailable`，退出码就是 `1`。加载成功后，可从 `info.entries` 查看每项操作的 `entryId`、`ready`、`missingPurposes` 和 `effortPlan`。即使模型齐全，所选推理强度也可能不受支持，计划中会标明 `unsupported_effort`。
+所有已启用的 Loom 都就绪时，命令退出码为 `0`。只要有一个为 `partial` 或 `unavailable`，退出码就是 `1`。加载成功后，若声明了默认操作，`info.defaultEntry` 会给出它的 ID。可从 `info.entries` 查看每项操作的 `entryId`、`ready`、`missingPurposes` 和 `effortPlan`。即使模型齐全，所选推理强度也可能不受支持，计划中会标明 `unsupported_effort`。
 
 ## 文件结构 {#fields}
 
@@ -111,7 +111,7 @@ npm 来源按以下顺序解析：
 
 ## 查询和运行 {#run}
 
-把 `./my-project` 换成项目目录，`@example/project-loom` 换成已启用的包名，`input.json` 换成自己的输入文件。如果 Loom 有多项操作，在 `run` 命令中加上 `--entry ID`。
+把 `./my-project` 换成项目目录，`@example/project-loom` 换成已启用的包名，`input.json` 换成自己的输入文件。如果 Loom 有多项操作，可以在 `run` 命令中加上 `--entry ID`。只有声明了默认操作且希望使用它时，才可省略这个选项。
 
 ```sh
 intloom loom list --project ./my-project

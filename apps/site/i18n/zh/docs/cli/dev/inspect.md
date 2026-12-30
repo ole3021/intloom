@@ -11,7 +11,7 @@ intloom loom inspect
 intloom loom inspect --entry main --json
 ```
 
-默认显示全部入口。单个 `entry` 的 ID 为 `main`。使用 `entries` 的包应选择其中声明的 ID。`--entry` 在整个包通过 [Compiler 检查](/zh/docs/reference/build)后筛选显示结果。
+概览显示全部入口，并标注已声明的默认入口。JSON 中的 `result.defaultEntry` 给出该入口的 ID。单个 `entry` 的 ID 为 `main`。使用 `entries` 的包应选择其中声明的 ID。`--entry` 在整个包通过 [Compiler 检查](/zh/docs/reference/build)后筛选显示结果。
 
 对于 Workflow，先核对输入和结果是否符合预期，再逐条检查路由，包括提前结束的分支。`documents.review.check` 这样的嵌套名称表示 Agent 的静态位置。将该路径传给 `--step-effort`，设置对每一轮生效。在[历史](/zh/docs/cli/commands/history)中，`documents[16].review.check` 表示第十七项。
 
@@ -23,7 +23,7 @@ intloom loom inspect --entry main --json
 - `definition.steps` 中的嵌套调用、循环、转换和路由。选择函数显示为 `select: true` 并附带分支表。
 - `definition.requiredPurposes` 中所有分支所需的模型用途，以及声明了工具时的 `tools.entry` 或 `tools.steps`。
 
-编译错误返回退出码 `1`、`result.passed: false` 和 `result.issues`。入口不存在时返回用法错误，退出码为 `2`。
+编译错误（包括无效的 `defaultEntry`）返回退出码 `1`、`result.passed: false` 和 `result.issues`。给 `--entry` 传入未知 ID 时返回用法错误，退出码为 `2`。
 
 ## 哪些行为仍需实际运行？ {#limits}
 

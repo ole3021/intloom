@@ -134,8 +134,7 @@ help <command>  Show usage, e.g. ${name} help run`,
   operation: "Operation",
   entries: "Operations",
   chooseEntry: "Choose an operation",
-  entryFlag:
-    "Choose an operation by entry ID. Required for multiple operations in scripts, pipes and JSON mode.",
+  entryFlag: "Choose an operation by entry ID.",
   requireEntry: "Specify --entry ID. Available operations:",
   invalidEntry: "Use a named export identifier for --entry.",
   filterEntry: "Filter by Loom entry ID.",
@@ -569,7 +568,7 @@ help <command>  Show usage, e.g. ${name} help run`,
   emptyResult:
     "Run completed without a return value or recorded file delivery.",
   targetOverview:
-    "Choose a built directory or npm package. Missing bare names are installed. Running an exact version keeps the current default.",
+    "Choose a built directory or npm package. Missing bare names are installed. Running an exact version keeps the current default.\nWithout --entry ID, run selects the sole operation or the author's default. If several operations have no default, choose one in a terminal or pass --entry ID in scripts, pipes and JSON mode.",
   inputOverview:
     "Choose full JSON or field flags. Input defaults to {}. In a terminal you can fill in required fields and answer questions as you go.",
   runOverview:

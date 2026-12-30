@@ -526,8 +526,11 @@ test("draft survives Escape and Space palette without sending to Kernel", async 
   await press("x", "y", " ", ..."draft");
   assert.ok(!frame().includes(`${t.draft}  Notes`), frame());
 });
-test("named entries have independent drafts and a selection is sent with the right input", async (context) => {
-  const entries = ["save", "lookup"].map((entryId) => ({
+const namedLoom = {
+  ...loaded,
+  input: undefined,
+  entryKind: undefined,
+  entries: ["save", "lookup"].map((entryId) => ({
     entryId,
     entryKind: "code",
     input: loaded.input,
@@ -537,13 +540,35 @@ test("named entries have independent drafts and a selection is sent with the rig
       name: "Save note",
       description: "Keep a draft",
     }),
-  }));
-  const initialLoom = {
-    ...loaded,
-    input: undefined,
-    entryKind: undefined,
-    entries,
-  };
+  })),
+};
+test("the workspace highlights the default operation and waits for a choice", async (context) => {
+  const initialLoom = { ...namedLoom, defaultEntry: "lookup" };
+  const choices = [];
+  const { frame, press } = await render(
+    context,
+    {
+      async resolveLoom({ entryId }) {
+        choices.push(entryId);
+        return { ...initialLoom, ...loaded, entryId };
+      },
+    },
+    { initialLoom },
+  );
+  const label = `lookup  [${common.defaultOperation}]`;
+  assert.ok(frame().includes(label), frame());
+  assert.ok((await press("RETURN")).includes(`› ${label}`), frame());
+  assert.deepEqual(choices, []);
+  assert.match(await press("RETURN"), /topic/);
+  assert.deepEqual(choices, ["lookup"]);
+  assert.match(
+    await press("ESCAPE", "ARROW_UP", "RETURN"),
+    /Save note \(save\)/,
+  );
+  assert.deepEqual(choices, ["lookup", "save"]);
+});
+test("named entries have independent drafts and a selection is sent with the right input", async (context) => {
+  const { entries } = namedLoom;
   const calls = [];
   const { frame, press } = await render(
     context,
@@ -557,7 +582,7 @@ test("named entries have independent drafts and a selection is sent with the rig
         return { runId };
       },
     },
-    { initialLoom },
+    { initialLoom: namedLoom },
   );
   assert.match(frame(), /Save note \(save\)/);
   assert.ok((await press("RETURN")).includes(t.entries), frame());

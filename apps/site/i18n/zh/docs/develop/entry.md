@@ -61,17 +61,19 @@ export const check = entry({
 在 `loom.yaml` 中保留 `loomProtocol: "0.8"`，把 `entry: ./main.ts` 换成：
 
 ```yaml
+defaultEntry: greet
 entries:
-  greet: ./main.ts
   check:
     name: Check nickname
     entry: ./main.ts#check
+  greet: ./main.ts
 ```
 
 ```sh
 intloom loom build
 intloom loom info ./dist
+intloom run ./dist --field nickname=Ada --json
 intloom run ./dist --entry check --field nickname=Ada --json
 ```
 
-`result.outcome.value` 应为 `{"operation":"check","nickname":"Ada"}`。再单独验证 `--entry greet`。这里两个入口复用同一个 schema，也可各自定义。另见[具名入口](/zh/docs/reference/loom-yaml#entries)和[测试项目专用 Loom](/zh/docs/cli/dev/run#project)。
+设置 `defaultEntry: greet` 后，原命令仍返回 `Hello, Ada!`。核对 `result.outcome.entryId` 是否为 `greet`。指定 `--entry check` 后，`result.outcome.value` 应为 `{"operation":"check","nickname":"Ada"}`。这里两个入口复用同一个 Schema，也可各自定义。另见[具名入口](/zh/docs/reference/loom-yaml#entries)和[测试项目专用 Loom](/zh/docs/cli/dev/run#project)。

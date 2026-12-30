@@ -77,7 +77,7 @@ A Run Code context provides the readonly `startedAt` ISO timestamp. It is the or
 
 The execution mode is `"run"`. Code gets `context.runId` and `context.executionId`. In a Workflow, `context.stepName` identifies the local node and `context.stepPath` includes parent calls and loop indexes. Use the Run ID, full path and business operation as an idempotency key. A retry keeps the path and gets a fresh Execution ID. Agent tools share their Agent's Execution. Agent instructions receive the path during preparation, before the Execution exists.
 
-`context.entryId` identifies the operation the caller selected. Single-entry declarations use `main`. The ID stays the same across Workflow Steps, Agent instructions, tool calls and continuation.
+`context.entryId` identifies the operation that runs, including when selected by default. A declaration with `entry` uses `main`. A sole item in `entries` keeps its declared ID. The ID stays the same across Workflow Steps, Agent instructions, tool calls and continuation.
 
 `tempDir` survives a pause, a pending question, a recoverable failure and an interruption awaiting recovery. Kernel removes it after completion, cancellation, permanent failure or explicit `abandon`. Keep durable files in the working directory.
 

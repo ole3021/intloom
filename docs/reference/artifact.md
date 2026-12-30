@@ -21,6 +21,8 @@ With `loomProtocol: "0.8"`, `migrations` maps package versions to compiled modul
 
 `package.name` and `package.version` identify the package. Each `entries[ID].entry` selects a module, export and kind (`code`, `agent` or `workflow`).
 
+Compiler copies an explicit `defaultEntry` into `loom.json` at the top level. The ID contributes to `artifact.buildId`. It selects the operation for a new Run and leaves the package's JavaScript exports unchanged.
+
 `skills` records paths and metadata. Optional `tools.entry` and `tools.steps` supply parameter projections. The manifest carries no live model connection, credentials, Run records, or dynamically saved file paths.
 
 ## Artifact Fields {#inventory}

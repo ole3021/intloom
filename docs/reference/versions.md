@@ -1,6 +1,6 @@
 # Version Compatibility and Limits {#versions}
 
-Intloom CLI 0.9.0 uses Kernel 0.9.0. Before loading code, migrating a Store or running a Loom, Kernel checks `loomProtocol` against `supportedLoomProtocols: ["0.8"]`. Package versions, the artifact format, service protocol, database schema and project configuration have independent versions.
+Intloom CLI 0.9.1 uses Kernel 0.9.1. Before loading code, migrating a Store or running a Loom, Kernel checks `loomProtocol` against `supportedLoomProtocols: ["0.8"]`. Package versions, the artifact format, service protocol, database schema and project configuration have independent versions.
 
 ## Environment and Format Requirements {#matrix}
 
@@ -17,7 +17,11 @@ Intloom CLI 0.9.0 uses Kernel 0.9.0. Before loading code, migrating a Store or r
 
 ## Data and builds when updating {#update}
 
-Upgrading the CLI from 0.8.4 to 0.9.0 updates Kernel and keeps the existing data format. Keep your data directory and model settings. Update [scripts](../cli/commands/scripts.md) that expect an immediate receipt.
+When upgrading from CLI 0.9.0 to 0.9.1, keep your data directory, model settings and existing format `5` builds. If upgrading from 0.8.4, also update [scripts](../cli/commands/scripts.md) that expect an immediate receipt.
+
+To declare a [default entry](loom-yaml.md#entries), use Intloom 0.9.1 or later to build, preview and run the Loom. Intloom 0.9.0 rejects `defaultEntry` in `loom.yaml` and `loom.json`. Older clients also reject previews containing the new field. Update the CLI and Kernel together.
+
+Read-only commands can reuse a running older service. Check `intloom kernel status`. If an older Kernel is active, review `intloom kernel upgrade --plan`, then use `intloom kernel upgrade --wait` to [upgrade after active Runs finish](../cli/commands/kernel.md#upgrade).
 
 When moving from a pre-0.8 Kernel, use a new `--data-dir DIR` and configure the required models there. Kernel rejects incompatible services and databases. It leaves the old database unchanged and does not import Runs, settings or Stores. Keep the original directory and matching CLI to access older Runs.
 

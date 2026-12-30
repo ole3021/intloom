@@ -1,13 +1,14 @@
 # 实现状态 {#implementation-status}
 
-本页对应 Intloom `0.9.0`。选择接口前请核实实际安装的版本。框架包和 Loom 分别管理版本。
+本页对应 Intloom `0.9.1`。选择接口前请核实实际安装的版本。框架包和 Loom 分别管理版本。
 
 ## 兼容性 {#compatibility}
 
 | 边界 | 支持的契约 |
 | --- | --- |
 | CLI | macOS 或 Linux，Node.js 26.4.0 或更高版本。CLI 自带 Compiler 和 Kernel。 |
-| 源码和构建产物 | `loom.yaml` 和 `loom.json` 使用 `loomProtocol: "0.8"`，产物格式为 `5`。旧产物需要重新构建。 |
+| 源码和构建产物 | `loom.yaml` 和 `loom.json` 使用 `loomProtocol: "0.8"`，产物格式为 `5`。更早格式的产物需要重新构建。 |
+| 默认入口 | 使用 `defaultEntry` 时，构建、预览和运行都需要 Intloom 0.9.1 或更高版本。不含此字段的格式 `5` 产物仍可直接使用。 |
 | 本地服务 | 业务协议 `0.18`，控制协议 `1`。切换数据目录前请查看[版本兼容性](https://intloom.ai/zh/docs/reference/versions)。 |
 | 信任边界 | 检查会加载模块。本地 Run 可以访问文件和执行命令，没有沙箱，也不会逐项弹出授权提示。 |
 

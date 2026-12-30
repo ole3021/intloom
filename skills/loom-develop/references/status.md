@@ -1,13 +1,14 @@
 # Implementation status
 
-This reference covers Intloom `0.9.0`. Check the actual installation before choosing an API. Framework packages and Looms have independent versions.
+This reference covers Intloom `0.9.1`. Check the actual installation before choosing an API. Framework packages and Looms have independent versions.
 
 ## Compatibility
 
 | Boundary | Supported contract |
 | --- | --- |
 | CLI | macOS or Linux, Node.js 26.4.0 or later. The CLI brings Compiler and Kernel. |
-| Source and build | `loomProtocol: "0.8"` in `loom.yaml` and `loom.json`, artifact format `5`. Rebuild older artifacts. |
+| Source and build | `loomProtocol: "0.8"` in `loom.yaml` and `loom.json`, artifact format `5`. Rebuild artifacts in earlier formats. |
+| Default entry | `defaultEntry` requires Intloom 0.9.1 or later for builds, previews and Runs. Existing format `5` builds still work without this field. |
 | Local service | Operations protocol `0.18`, control protocol `1`. See [version compatibility](https://intloom.ai/docs/reference/versions) before switching data directories. |
 | Trust | Checks load modules. Local Runs can access files and commands without a sandbox or per-operation prompts. |
 

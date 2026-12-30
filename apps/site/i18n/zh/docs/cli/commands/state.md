@@ -12,7 +12,7 @@ intloom runs --status open --phase running --json
 intloom runs --active
 ```
 
-用 `runs --entry ID` 按入口筛选（单入口为 `main`），或用 `runs --project DIR` 按项目筛选。两者可组合使用。
+用 `runs --entry ID` 按实际运行的入口筛选（用 `entry` 声明时为 `main`），或用 `runs --project DIR` 按项目筛选。两者可组合使用。
 
 列表按创建时间从新到旧排列。`--loom` 使用不带版本号的包名。`--status` 区分尚未结束的 `open` 和已结束的 `ended`。`--active` 只列出当前服务正在调度的任务。已经中断、仍需确认停止情况的任务可能是 `open`，却不在活动列表里。
 

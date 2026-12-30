@@ -38,14 +38,15 @@ intloom run ./my-greeting/dist --prompt Ada
 
 ## 选择操作 {#entry}
 
-只有一个入口时 CLI 自动选中。多个入口时，可在交互终端中选择，也可传入 `--entry ID`。例如，在[双入口示例](/zh/docs/develop/entry#operations)中检查昵称：
+用 `--entry ID` 指定操作。省略时，`run` 会使用唯一入口或 Loom 声明的默认入口。在[双入口示例](/zh/docs/develop/entry#operations)中，第一次运行向 Ada 问好，第二次运行检查昵称。
 
 ```sh
-intloom loom info ./dist --entry check --inputs
+intloom loom info ./dist --inputs
+intloom run ./dist --field nickname=Ada --json
 intloom run ./dist --entry check --field nickname=Ada --json
 ```
 
-脚本、管道和 `--json` 模式下，多个入口必须显式选择。漏选或选了未知入口时，命令会列出可用 ID，以退出码 `2` 结束，不创建 Run。每次只执行选中的入口。
+如果有多项操作且未声明默认操作，交互终端会提示选择，脚本、管道和 `--json` 模式则需要传入 `--entry ID`。漏选必选项或指定未知 ID 时，命令会列出可用 ID，以退出码 `2` 结束，不创建 Run。指定错误的 ID 不会回退到默认操作。所选操作缺少输入或模型时，CLI 也不会改用其他操作。
 
 ## 提供输入 {#input}
 

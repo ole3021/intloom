@@ -57,6 +57,7 @@ Keep `@intloom/loom-sdk` in `dependencies`. A project-local `@intloom/cli` belon
 Declare dependencies used by emitted JavaScript and public types. Keep secrets out of source, resources and logs.
 
 Use `entry` in `loom.yaml` for a single operation or `entries` with stable IDs for several.
+With `entries`, set `defaultEntry` only when the author wants one operation to run by default.
 Give the package and declaration user-facing descriptions. Explain prerequisites, input, results and limitations in `README.md`.
 
 ## 4. Implement the operation
@@ -97,7 +98,8 @@ intloom loom info ./dist --json
 Check the exposed schemas, entries, resources and model purposes. A failed build can leave an older `dist/`.
 Follow [verification](references/verification.md) for project binding, questions and independent installation.
 For a standalone Loom, submit `intloom run ./dist --json` with the agreed input.
-For multiple entries, specify `--entry ID`. Check `result.reason` and `result.outcome`. Use `--detach --json` for an immediate receipt, then `intloom wait RUN_ID --json`.
+Test each operation with `--entry ID`. For a declared default, also omit the flag and verify `result.outcome.entryId`.
+Check `result.reason` and `result.outcome`. Use `--detach --json` for an immediate receipt, then `intloom wait RUN_ID --json`.
 
 Inspect the terminal reason, business value, file receipts and actual file contents.
 If a Run is waiting, inspect `intloom state RUN_ID --questions --json` before taking further action.

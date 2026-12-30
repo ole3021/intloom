@@ -424,7 +424,7 @@ export const loom = buildRouteMap({
           };
           const client = await clientFor(flags, signal, "read");
           const info = await client.call("resolveLoom", selection, signal);
-          const { loom, input, missingPurposes, workDir } = info;
+          const { loom, input, missingPurposes, workDir, defaultEntry } = info;
           const details =
             flags.json || flags.inputs ? [] : await requirements(info);
           return report(
@@ -435,10 +435,12 @@ export const loom = buildRouteMap({
                 ? {
                     loom,
                     input,
+                    defaultEntry,
                     ...(info.entries && { entryId: info.entryId }),
                   }
                 : {
                     loom,
+                    defaultEntry,
                     entries: info.entries?.map(
                       ({ entryId, entryKind, input }) => ({
                         entryId,
@@ -459,7 +461,7 @@ export const loom = buildRouteMap({
                           !info.entryId || info.entryId === item.entryId,
                       )
                       .flatMap((item) => [
-                        `  ${entryLabel(item)}  ${item.entryKind}`,
+                        `  ${entryLabel(item, defaultEntry)}  ${item.entryKind}`,
                         ...(item.description
                           ? [`    ${item.description}`]
                           : []),

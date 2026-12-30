@@ -55,7 +55,7 @@ For example, `intloom loom init ./notes --usage project` creates a Loom source p
 | English | 中文 | Meaning and use |
 | --- | --- | --- |
 | Operation | 操作 | A task the user can start, such as “Search notes”. In a protocol description, a Kernel operation is a request a client can make. |
-| Entry | 入口 | The developer's public interface for one operation. Keep `entry`, `entries`, `entryId` and `--entry` in technical instructions. |
+| Entry | 入口 | The developer's public interface for one operation. Keep `entry`, `entries`, `defaultEntry`, `entryId` and `--entry` in technical instructions. |
 | Component | 组件 | The Code, Agent or Workflow that implements an entry. |
 | Code | 代码组件 | Program logic defined with `code()`. |
 | Agent | 智能体 | A component defined with `agent()` that uses a model to complete a task. |

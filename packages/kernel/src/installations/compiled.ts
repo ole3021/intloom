@@ -146,7 +146,10 @@ export async function readCompiledLoom(
 export type BoundLoom = Awaited<ReturnType<typeof readCompiledLoom>>;
 export type BoundEntry = BoundLoom["entries"][number];
 
-export function selectEntry(bound: BoundLoom, entryId?: string) {
+export function selectEntry(
+  bound: BoundLoom,
+  entryId = bound.manifest.defaultEntry,
+) {
   const { entries } = bound;
   const selected =
     entryId === undefined && entries.length === 1

@@ -1,6 +1,7 @@
 import type { common as english } from "../en/common.ts";
 export const common: typeof english = {
   status: "状态",
+  defaultOperation: "默认",
   delivered: "已交付",
   noDelivery: "未记录交付文件",
   incompatible: (name, version) =>

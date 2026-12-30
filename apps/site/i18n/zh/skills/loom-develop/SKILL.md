@@ -50,6 +50,7 @@ intloom loom --help
 声明生成的 JavaScript 和公开类型使用的依赖。源码、资源和日志中都不要包含秘密信息。
 
 在 `loom.yaml` 中，单项操作使用 `entry`，多项操作使用 `entries` 并指定稳定的标识。
+使用 `entries` 时，如果作者希望默认运行某项操作，用 `defaultEntry` 指定它。
 包描述和声明面向使用者编写。在 `README.md` 中说明前提、输入、结果和限制。
 
 ## 4. 实现操作 {#4-implement-the-operation}
@@ -90,7 +91,8 @@ intloom loom info ./dist --json
 核对公开的 Schema、入口、资源和模型用途。构建失败后可能仍有旧的 `dist/`。
 项目绑定、提问和独立安装见[验证方法](/zh/skills/loom-develop/references/verification)。
 独立 Loom 用 `intloom run ./dist --json` 加上约定的输入来提交。
-多入口时指定 `--entry ID`。查看 `result.reason` 和 `result.outcome`。如需立即拿到回执，使用 `--detach --json`，再执行 `intloom wait RUN_ID --json`。
+使用 `--entry ID` 分别测试各项操作。如果声明了默认操作，还需省略该选项运行一次，核对 `result.outcome.entryId`。
+查看 `result.reason` 和 `result.outcome`。如需立即拿到回执，使用 `--detach --json`，再执行 `intloom wait RUN_ID --json`。
 
 检查结束原因、业务返回值、文件交付回执和实际文件内容。
 如果任务正在等待，先查看 `intloom state RUN_ID --questions --json` 再处理。

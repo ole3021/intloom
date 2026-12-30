@@ -55,7 +55,7 @@
 | English | 中文 | 含义与用法 |
 | --- | --- | --- |
 | Operation | 操作 | 使用者可以发起的工作，例如“搜索笔记”。协议中的内核操作指客户端可发起的请求。 |
-| Entry | 入口 | 开发者为一个操作公开的调用入口。技术说明保留 `entry`、`entries`、`entryId` 和 `--entry` 等拼写。 |
+| Entry | 入口 | 开发者为一个操作公开的调用入口。技术说明保留 `entry`、`entries`、`defaultEntry`、`entryId` 和 `--entry` 等拼写。 |
 | Component | 组件 | 实现入口的代码组件、智能体或工作流。 |
 | Code | 代码组件 | 通过 `code()` 定义的程序逻辑。 |
 | Agent | 智能体 | 通过 `agent()` 定义、使用模型完成工作的组件。 |

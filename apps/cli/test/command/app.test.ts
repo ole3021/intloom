@@ -117,6 +117,10 @@ test("source and project guidance keeps the active launcher in both languages", 
     assert.doesNotMatch(help.stdout, /\bintloom (dev|loom) init/);
     const runHelp = invoke(lang, "run", "--help");
     assert.match(runHelp.stdout, /--detach/);
+    assert.match(
+      runHelp.stdout,
+      lang === "en" ? /author's default/ : /默认操作/,
+    );
     assert.doesNotMatch(runHelp.stdout, /--wait/);
     const sourceHelp = invoke(lang, "loom", "init", "--help");
     assert.match(sourceHelp.stdout, /--usage standalone\|project/);
@@ -206,6 +210,7 @@ test("human diagnostics are localized, JSON receipts stay in English and exclude
     ["wait", id, "--timeout", "2147484"],
     ["wait", id, "--timeout", "0"],
     ["runs", "--entry", "private-input"],
+    ["run", "./dist", "--entry", ""],
     ["run", "./dist", "--wait"],
     ["run", "./dist", "--input", "private-input"],
     ["run", "./dist", "--request-id", "private-input"],

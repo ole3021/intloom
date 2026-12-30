@@ -59,7 +59,11 @@ Compiler's artifact acceptance proves that prepared output can be loaded/interpr
 
 An embedded host from `openKernel()` and a local service client use the same operations. `kernel.call("resolveLoom", { directory })` selects a built standalone package. Use `{ name }` for a managed default or global package, `{ name, version }` for an exact installation and `{ name, projectDir }` for a project-only Loom. The response includes the binding in `loom`, display information and input hints for the selected entry. Preview reads the manifest without importing business modules. The caller collects input. The Run process compares the loaded structure with the manifest and evaluates the executable schema during preparation. See the [Kernel API](https://intloom.ai/packages/kernel/README#code-runs).
 
-For multiple entries, the initial response lists `entries`. Pass `entryId` to select one and obtain its `input` and `entryKind`. Use the same ID in `startRun`. An unknown or missing selection fails before admission. `resolveLoom` with `{ directory, inspectOnly: true }` also previews a project-only Loom without enabling it, opening its Store or evaluating project settings. Start it through the project binding.
+For multiple entries, the initial overview lists all `entries` plus `defaultEntry` when declared. Pass `entryId` to preview one entry's `input` and `entryKind`. A preview with `reasoningEffort` needs a selection and uses the default if you omit the ID.
+
+Use the same ID in `startRun` to run the operation you previewed. If you omit `entryId`, Kernel chooses the sole entry or the declared default. It rejects an unknown ID or a missing required choice before creating a Run. Continuation keeps the original entry.
+
+`resolveLoom` with `{ directory, inspectOnly: true }` also previews a project-only Loom without enabling it, opening its Store or evaluating project settings. Start it through the project binding.
 
 For standalone local builds, the real build-directory path and Loom name identify the local source. Rebuilding at the same path preserves its Store. A different directory or a managed npm installation has separate data, even at the same version.
 
@@ -196,4 +200,4 @@ Continuation loads the verified copy of the original build and its dependencies 
 
 After a host crash the local Kernel service checks its old worker and managed command groups. Once it confirms they stopped, it can settle the Run from recorded facts without loading the original build or invoking a Step. Incomplete stop evidence leaves the result `not-ready`; only an explicit continuation can execute another Step.
 
-CLI 0.9.0 uses Kernel 0.9.0 and can reuse the data directory from CLI 0.8.4. When upgrading from a pre-0.8 Kernel, finish older Runs with the original CLI, stop that service and back up its entire data directory. Use a new `--data-dir DIR` and configure the required models again. Keep the old directory for access through the matching version. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.
+CLI 0.9.1 uses Kernel 0.9.1 and can reuse the data directory from CLI 0.8.4. When upgrading from a pre-0.8 Kernel, finish older Runs with the original CLI, stop that service and back up its entire data directory. Use a new `--data-dir DIR` and configure the required models again. Keep the old directory for access through the matching version. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.

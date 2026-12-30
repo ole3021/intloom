@@ -12,6 +12,7 @@ import {
 } from "../exec/workflow/graph.ts";
 import { toolNameSchema } from "../tools/definition.ts";
 import {
+  checkDefaultEntry,
   entryIdSchema,
   exportNameSchema,
   loomDeclarationSchema,
@@ -271,8 +272,10 @@ export const compiledLoomSchema = unsealedLoomSchema
     entries: z
       .record(entryIdSchema, compiledEntrySchema)
       .refine((entries) => Object.keys(entries).length > 0),
+    defaultEntry: shared.defaultEntry,
     artifact: artifactSchema,
   })
+  .superRefine(checkDefaultEntry)
   .superRefine((manifest, context) => {
     if (!packageVersionSchema.safeParse(manifest.package.version).success)
       return;

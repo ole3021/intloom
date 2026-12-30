@@ -45,7 +45,7 @@ int --version
 intloom runs --active
 ```
 
-从 CLI 0.8.4 升到 0.9.0 时，可以沿用数据目录和模型设置。升级前请核对[脚本变化](/zh/docs/cli/commands/scripts)。
+从 CLI 0.8.4 或 0.9.0 升到 0.9.1 时，可以沿用数据目录和模型设置。如果还在用为 0.8 编写的脚本，请先核对[脚本变化](/zh/docs/cli/commands/scripts)。
 
 **从 0.8 以前的 Kernel 升级时**，用原版 CLI 完成旧任务，退出工作台，执行 `intloom kernel stop`，备份完整的[本地数据目录](/zh/docs/guide/security#where)和另行保存的文件。保留旧目录，以便用对应版本访问原有数据。安装新版 CLI 后，每条命令都指定新的 `--data-dir DIR`，重新配置所需模型，使用按 `0.8` 协议构建的 Loom。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
 

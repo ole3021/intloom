@@ -1,5 +1,6 @@
 export const common = {
   status: "Status:",
+  defaultOperation: "Default",
   delivered: "Delivered",
   noDelivery: "No file delivery recorded",
   incompatible: (name: string, version: string) =>

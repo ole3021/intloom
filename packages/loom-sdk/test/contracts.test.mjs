@@ -246,6 +246,12 @@ test("named entries require a nonempty 0.8 map and own their adapters and output
     inspect: { name: "Inspect notes", entry: "./inspect.ts" },
   };
   const parsed = loomDeclarationSchema.parse({ ...base, entries });
+  assert.ok(!("defaultEntry" in parsed));
+  assert.equal(
+    loomDeclarationSchema.parse({ ...base, entries, defaultEntry: "inspect" })
+      .defaultEntry,
+    "inspect",
+  );
   assert.equal(parsed.entries.add, entries.add);
   assert.deepEqual(parsed.entries.inspect.output, {});
   for (const fields of [
@@ -253,6 +259,10 @@ test("named entries require a nonempty 0.8 map and own their adapters and output
     { entries: {} },
     { entries, loomProtocol: "0.7" },
     { entries, entry: "./main.ts" },
+    { entry: "./main.ts", defaultEntry: "main" },
+    { entries, defaultEntry: "missing" },
+    { entries, defaultEntry: "toString" },
+    { entries, defaultEntry: null },
     { entries, mapInput: "./transform.ts" },
     { entries, output: { file: { type: "file", path: "test.txt" } } },
     { entries: { "bad-name": "./main.ts" } },

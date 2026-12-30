@@ -59,7 +59,7 @@ In Run Setup, press `f` or open the reasoning effort row to adjust only the curr
 
 A single target opens a Run, build, installed package or project without installing or running it. Commands take precedence. Use `./runs` for a directory named `runs` or `intloom open TARGET` for an explicit target. Press Esc to go back. Ctrl-C closes the workspace and leaves the service and Runs running. Unsubmitted drafts last only for this workspace session.
 
-If a Loom offers several operations, use the arrow keys and Enter to choose one. Each operation keeps a separate draft. From a Run's details, press `n` to prepare a new Run with the same operation, input, supported attachments and any explicitly requested working directory. The workspace checks the build and installed dependencies against the original Run before filling in the draft. If either changed, review the selection in **Looms**. Starting a new Run requires confirmation.
+If a Loom offers several operations, the workspace highlights the default when the author has chosen one. Use the arrow keys to change the selection and Enter to confirm. Each operation keeps a separate draft. From a Run's details, press `n` to prepare a new Run with the same operation, input, supported attachments and any explicitly requested working directory. The workspace checks the build and installed dependencies against the original Run before filling in the draft. If either changed, review the selection in **Looms**. Starting a new Run requires confirmation.
 
 From the standalone list press `v` for version management. From Run details press `p` to pause a Workflow, `r` to resume or `b` to permanently give up continuation of a failed Workflow. Review the prompt and confirm with `y`. In Runs press `i` to inspect any unreadable records.
 
@@ -84,7 +84,7 @@ For an npm source, `add` uses `npm install -g --ignore-scripts` when the package
 
 From the source directory of a project-only Loom, inspect the build with `intloom loom info ./dist`. Bind it with `intloom project add ./dist --project ../playground` after initializing the Intloom project. The CLI saves a relative `file:` path in `intloom.json`. New Runs use the current build. A missing or damaged build blocks the Run. `project add NAME` rechecks the source; `project add NAME@RANGE` switches to npm. The real project root and package name identify the shared Store across entries and sources.
 
-`project status --json` reports `readiness` for each Loom: `ready`, `partial` or `unavailable`. It exits `0` only when all enabled Looms are ready. A partial or unavailable Loom has `ready: false` and causes exit `1`. Check each operation's `ready`, `missingPurposes` and `effortPlan` in `info.entries`. For example, a search operation can still work when the review operation needs a model. To preview `--effort` or `--step-effort`, use `loom info NAME --project DIR --entry ID` after enabling the build. The static preview of a project-only build rejects these flags.
+`project status --json` reports each Loom's `readiness` as `ready`, `partial` or `unavailable`. It exits `0` only when all enabled Looms are ready. A partial or unavailable Loom has `ready: false` and causes exit `1`. Check each operation's `ready`, `missingPurposes` and `effortPlan` in `info.entries`. When present, `info.defaultEntry` identifies the default operation. For example, a default search operation can still work when the review operation needs a model. To preview `--effort` or `--step-effort`, use `loom info NAME --project DIR --entry ID` after enabling the build. The static preview of a project-only build rejects these flags.
 
 ## Check and build
 
@@ -101,7 +101,7 @@ intloom loom build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
 
-New packages are private, use `--name` or the directory name and declare `^0.9.0` for the SDK. An existing compatible `package.json` supplies the name and must declare a version or range that includes the CLI's SDK. The CLI preserves existing files, including the README. An incompatible package or an existing `loom.yaml`, `loom.json` or `main.ts` stops initialization. `loom init` leaves dependency installation to you and keeps Kernel idle. Its JSON receipt includes the package name in `result.name`. See [independent package verification](../../skills/loom-develop/references/verification.md#verify-an-independent-installation) to test a packed build.
+New packages are private, use `--name` or the directory name and declare `^0.9.1` for the SDK. An existing compatible `package.json` supplies the name and must declare a version or range that includes the CLI's SDK. The CLI preserves existing files, including the README. An incompatible package or an existing `loom.yaml`, `loom.json` or `main.ts` stops initialization. `loom init` leaves dependency installation to you and keeps Kernel idle. Its JSON receipt includes the package name in `result.name`. See [independent package verification](../../skills/loom-develop/references/verification.md#verify-an-independent-installation) to test a packed build.
 
 ```sh
 intloom loom inspect ./my-loom --entry main --json
@@ -171,7 +171,7 @@ The package form uses Kernel's [discovery and project dependency rules](../../sk
 | `--package NAME` | Select an installed package. Use `--package NAME@VERSION` for an exact standalone version |
 | `--source DIR` | Build the Loom source project and submit the new build on success |
 | `--project DIR` | Select an Intloom project for `--package` or the matching `--source` build |
-| `--entry ID` | Select one operation from the Loom. A sole entry is selected automatically |
+| `--entry ID` | Select an operation by ID, overriding any default for this Run |
 | `--global-modules-dir DIR` | For npm packages only. Must match the global directory if the service is running |
 | `--input JSON` | Supply a JSON value, preserving its type |
 | `--input-file FILE` | Read JSON from a UTF-8 file. `-` reads stdin |
@@ -184,7 +184,9 @@ The package form uses Kernel's [discovery and project dependency rules](../../sk
 | `--json` | Wait without prompting. Read `runId` and `requestId` at the top level, `result.outcome.entryId` when finished, and `result.entryId` when waiting for an answer |
 | `--detach` | Return on acceptance. With `--json`, the receipt contains `command`, `runId`, `requestId` and `entryId` (`main` for a single `entry`) |
 
-Use `loom list` and `loom info TARGET` for discovery. For multiple entries, inspect one with `loom info TARGET --entry ID --inputs`. In a terminal, `run` can prompt for a choice. Scripts, pipes and `--json` require `--entry ID` when there are several. A missing or unknown selection lists available IDs without creating a Run.
+Use `loom list` and `loom info TARGET` for discovery. Both `loom info` and `loom inspect` show all operations and mark the author's default, if any, as **[Default]**. With `--json`, look for `result.defaultEntry`. Inspect one operation with `loom info TARGET --entry ID --inputs`.
+
+Without `--entry ID`, `run` selects the sole operation or the author's default. If several operations have no default, choose one in a terminal or pass `--entry ID` in scripts, pipes and `--json` mode. A missing required selection or an unknown ID lists available IDs and exits with code `2` before creating a Run. If the selected operation needs different input or a model, the CLI reports the problem and never switches operations.
 
 Choose one of `--input`, `--input-file` or shorthand fields (`--prompt TEXT`, `--field KEY=VALUE`, `--file PATH`, `--folder PATH`). Only `run` and `answer` can ask for missing simple values in a terminal. With no supplied input a noninteractive run submits `{}`, which a Loom may reject.
 
@@ -353,7 +355,7 @@ For installation permission errors, check write access to the data directory and
 
 The workspace reuses its current connection for status refreshes and discovers the service again after disconnection. A new command checks the local service endpoint. If the endpoint is unavailable, the client checks the directory's scheduling record. A busy lookup can be interrupted with Ctrl-C. If it times out, `--json` reports `error.details.stage` as `discovery` and `error.details.sqliteCode` as `SQLITE_BUSY`, with `waitedMs` and `attempts`. Other SQLite busy errors identify `startup`, `operation` or `store` in the error details. Check `kernel status` and the relevant Run before trying again. The CLI never automatically resends a submission with a lost receipt.
 
-CLI 0.9.0 uses Kernel 0.9.0 and can reuse the data directory from CLI 0.8.4. When upgrading from a pre-0.8 Kernel, finish older Runs with the original CLI, stop that service and back up its entire data directory. Use a new `--data-dir DIR` and configure the required models again. Keep the old directory for access through the matching version. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.
+CLI 0.9.1 uses Kernel 0.9.1 and can reuse the data directory from CLI 0.8.4. When upgrading from a pre-0.8 Kernel, finish older Runs with the original CLI, stop that service and back up its entire data directory. Use a new `--data-dir DIR` and configure the required models again. Keep the old directory for access through the matching version. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.
 
 On a service that supports pausing, confirmation stops standalone Code and Agent runs and pauses eligible Workflows. Only Workflows paused by this upgrade are candidates for automatic continuation. Check `result.upgrade` for any still paused. Older clients cannot automatically downgrade a newer Kernel. For a backup, stop the service before copying the entire data directory.
 

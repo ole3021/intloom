@@ -579,6 +579,82 @@ export default migration({up(){throw Error("Preview must not migrate the Store")
     },
   );
   await t.test(
+    "a declared default selects the right input and operation in scripts and terminals",
+    (t) => {
+      const { author, scratch, json, raw } = installation;
+      const { call, dataDir, outcome } = installation.instance(
+        t,
+        "default-entry",
+      );
+      const cwd = join(author, "default-notes");
+      const project = join(scratch, "default-project");
+      const scoped = ["--project", project];
+      mkdirSync(project);
+      json([
+        "loom",
+        "init",
+        cwd,
+        "--name",
+        toolbox,
+        "--usage",
+        "project",
+        "--json",
+      ]);
+      writeToolbox(cwd);
+      appendFileSync(join(cwd, "loom.yaml"), "defaultEntry: save\n");
+      const inspect = json(["loom", "inspect", "--json"], 0, { cwd }).result;
+      assert.equal(inspect.defaultEntry, "save");
+      const ids = ["read", "save", "query", "approve"];
+      assert.deepEqual(Object.keys(inspect.entries), ids);
+      json(["loom", "build", "--json"], 0, { cwd });
+      const inputs = call(["loom", "info", "./dist", "--inputs"], 0, {
+        cwd,
+      }).result;
+      assert.equal(inputs.defaultEntry, "save");
+      assert.deepEqual(
+        inputs.entries.map((entry) => entry.entryId),
+        ids,
+      );
+      const english = raw(["loom", "info", "./dist", "--data-dir", dataDir], {
+        cwd,
+        env: { INTLOOM_CLI_LANG: "en" },
+      });
+      assert.match(english.stdout, /Save note \(save\).*\[Default\]/);
+      call(["project", "init", project]);
+      call(["project", "add", "./dist", ...scoped], 0, { cwd });
+      const [partial] = call(["project", "status", ...scoped], 1).result.looms;
+      assert.equal(partial.info.defaultEntry, "save");
+      assert.equal(partial.readiness, "partial");
+      assert.deepEqual(partial.info.missingPurposes, ["reasoning"]);
+      const run = ["run", "--package", toolbox, ...scoped];
+      const invalid = call([...run, "--entry", "missing"], 2);
+      assert.equal(invalid.error.details.reason, "unknown-entry");
+      assert.deepEqual(call(["runs"]).result.entries, []);
+      const saved = call([...run, "--input-file", "-"], 0, {
+        input: JSON.stringify({ note: "coffee" }),
+      });
+      assert.equal(saved.result.outcome.entryId, "save");
+      assert.deepEqual(saved.result.outcome.value, ["save", "coffee"]);
+      const receipt = call([...run, "--entry", "read", "--detach"]);
+      assert.equal(receipt.entryId, "read");
+      assert.deepEqual(outcome(receipt.runId).value, [
+        "read",
+        { note: "coffee" },
+        1,
+      ]);
+      const note = join(project, "note.md");
+      assert.equal(readFileSync(note, "utf8"), "coffee");
+      renameSync(note, join(project, "coffee.md"));
+      const prompted = tty(
+        [...run, "--detach", "--data-dir", dataDir],
+        ["tea"],
+      );
+      assert.match(prompted.stderr, /New note/);
+      assert.deepEqual(outcome(submitted(prompted)).value, ["save", "tea"]);
+      assert.equal(readFileSync(note, "utf8"), "tea");
+    },
+  );
+  await t.test(
     "project status checks saved reasoning effort for every operation before submission",
     (t) => {
       const { author, scratch, raw, json } = installation;

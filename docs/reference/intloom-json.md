@@ -31,7 +31,7 @@ In `project status --json`, each item in `result.looms` reports `readiness`:
 | `partial` | `false` | Some operations can run. For example, a Code entry can still run when a review operation lacks a reasoning model |
 | `unavailable` | `false` | No operation is ready, or the package could not be loaded |
 
-The command exits `0` when every enabled Loom is ready and `1` if any is `partial` or `unavailable`. For a loaded package, check `info.entries` for each operation's `entryId`, `ready`, `missingPurposes` and `effortPlan`. A plan can report `unsupported_effort` even when all required models are available.
+The command exits `0` when every enabled Loom is ready and `1` if any is `partial` or `unavailable`. For a loaded package, `info.defaultEntry` identifies the default operation when declared. Check `info.entries` for each operation's `entryId`, `ready`, `missingPurposes` and `effortPlan`. A plan can report `unsupported_effort` even when all required models are available.
 
 ## File Structure {#fields}
 
@@ -111,7 +111,7 @@ Project model references look up project connections first, then global connecti
 
 ## Inspect and Run {#run}
 
-Replace `./my-project` with the project directory, `@example/project-loom` with an enabled package name and `input.json` with your input file. For a Loom with multiple operations, add `--entry ID` to `run`.
+Replace `./my-project` with the project directory, `@example/project-loom` with an enabled package name and `input.json` with your input file. For a Loom with several operations, add `--entry ID` to `run` unless you want to use a declared default.
 
 ```sh
 intloom loom list --project ./my-project

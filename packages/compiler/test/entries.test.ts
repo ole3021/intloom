@@ -9,6 +9,7 @@ import { fixture } from "./fixtures/source.ts";
 const yaml = `loomProtocol: "0.8"
 name: Notes
 usage: project
+defaultEntry: query
 entries:
   add:
     name: Save a note
@@ -44,6 +45,7 @@ test("inspection validates nested contracts and all call sites without replacing
   await writeFile(join(dist, "unrelated"), "keep");
   const result = await inspect(root);
   assert.ok(result.passed, JSON.stringify(result));
+  assert.ok(!("defaultEntry" in result.manifest));
   const { batch, one } = result.manifest.entries;
   assert.deepEqual(batch?.definition.requiredPurposes, ["default"]);
   assert.deepEqual(Object.keys(batch?.tools?.steps ?? {}), [
@@ -149,6 +151,26 @@ test("loop routes stay in scope and callbacks are synchronous", async (t) => {
   }
 });
 
+test("a removed default entry fails declaration validation in check, inspect and build", async (t) => {
+  const root = await fixture(t);
+  await writeFile(
+    join(root, "loom.yaml"),
+    `loomProtocol: "0.8"
+name: Notes
+defaultEntry: query
+entries:
+  add: ./src/main.ts
+`,
+  );
+  for (const operation of [check, inspect, build]) {
+    const result = await operation(root);
+    assert.ok("issues" in result);
+    assert.equal(result.issues[0].code, "INVALID_DECLARATION");
+    assert.equal(result.issues[0].file, "loom.yaml");
+    assert.deepEqual(result.issues[0].path, ["defaultEntry"]);
+  }
+});
+
 test("format 5 delivers every named export with its own schema, tools, models and outputs", async (t) => {
   const root = await fixture(t);
   await writeFile(join(root, "loom.yaml"), yaml);
@@ -184,6 +206,7 @@ test("format 5 delivers every named export with its own schema, tools, models an
   assert.ok(result.built, JSON.stringify(result));
   const manifest = result.manifest;
   assert.ok("entries" in manifest);
+  assert.equal(manifest.defaultEntry, "query");
   assert.equal(manifest.artifact.formatVersion, 5);
   assert.ok(!("entry" in manifest));
   assert.deepEqual(manifest.permissions, ["input.read"]);
@@ -212,6 +235,16 @@ test("format 5 delivers every named export with its own schema, tools, models an
   );
   assert.deepEqual(Object.keys(exposed), ["add", "query", "summarize"]);
   assert.equal(exposed.add.kind, "entry");
+  await writeFile(
+    join(root, "loom.yaml"),
+    yaml.replace("defaultEntry: query", "defaultEntry: add"),
+  );
+  const changed = await inspect(root);
+  assert.ok(changed.passed, JSON.stringify(changed));
+  assert.equal(changed.manifest.defaultEntry, "add");
+  assert.deepEqual(changed.manifest.entries, manifest.entries);
+  assert.deepEqual(changed.manifest.artifact.files, manifest.artifact.files);
+  assert.notEqual(changed.manifest.artifact.buildId, manifest.artifact.buildId);
   const failure = yaml.replace("#summarize", "#missing");
   await writeFile(join(root, "loom.yaml"), failure);
   const invalid = await build(root);
@@ -231,6 +264,7 @@ test("a single named entry keeps its ID; invalid keys, declarations and output o
   const built = await build(root);
   assert.ok(built.built, JSON.stringify(built));
   assert.ok("entries" in built.manifest);
+  assert.ok(!("defaultEntry" in built.manifest));
   assert.deepEqual(Object.keys(built.manifest.entries), ["lookup"]);
   assert.equal(built.manifest.skills.length, 1);
   for (const text of [

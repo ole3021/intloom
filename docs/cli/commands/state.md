@@ -12,7 +12,7 @@ intloom runs --status open --phase running --json
 intloom runs --active
 ```
 
-Use `runs --entry ID` for an operation (`main` for a single entry), or `runs --project DIR` for one project. Combine the filters to narrow the list.
+Use `runs --entry ID` to filter by the operation that ran (`main` for a Loom declared with `entry`), or `runs --project DIR` for one project. Combine the filters to narrow the list.
 
 The list starts with the most recently created run. Supply a package name without its version to `--loom`. `--status` accepts `open` or `ended`. `--active` limits the list to work scheduled by the current service. An interrupted run can still be `open` while the service verifies that execution stopped, even if it isn't active.
 

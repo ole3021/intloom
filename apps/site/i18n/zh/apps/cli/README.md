@@ -59,7 +59,7 @@ intloom RUN_ID
 
 只提供一个目标时，CLI 会打开对应的 Run、构建产物、已安装的包或项目，不会执行安装或启动运行。命令名优先。请使用 `./runs` 表示 `runs` 目录，也可以用 `intloom open TARGET` 明确指定目标。按 Esc 返回。按 Ctrl-C 会关闭工作台，服务和 Run 仍继续运行。未提交的草稿仅保留到本次工作台会话结束。
 
-Loom 有多项操作时，用方向键和 Enter 选择操作。每项操作单独保存草稿。在运行详情中按 `n` 可用原来的操作、输入、受支持的附件和当时明确指定的工作目录新建草稿。工作台会先按原记录核对当前构建及安装的依赖。如果其中任何一项有变化，请回到「浏览 Loom」核对。确认提交后才会启动新任务。
+Loom 有多项操作时，工作台会预选作者声明的默认操作。用方向键切换，按 Enter 确认。每项操作单独保存草稿。在运行详情中按 `n` 可用原来的操作、输入、受支持的附件和当时明确指定的工作目录新建草稿。工作台会先按原记录核对当前构建及安装的依赖。如果其中任何一项有变化，请回到「浏览 Loom」核对。确认提交后才会启动新任务。
 
 在独立 Loom 列表中按 `v` 管理版本。在 Run 详情按 `p` 暂停 Workflow，按 `r` 续跑，按 `b` 永久放弃失败 Workflow 的续跑机会。核对提示后按 `y` 确认。运行列表提示无法读取的记录时，按 `i` 查看详情。
 
@@ -84,7 +84,7 @@ npm 来源在本地和全局都缺包时，`add` 通过 `npm install -g --ignore
 
 在项目专用 Loom 的源码目录用 `intloom loom info ./dist` 预览构建产物。初始化 Intloom 项目后，用 `intloom project add ./dist --project ../playground` 绑定。CLI 在 `intloom.json` 保存相对的 `file:` 路径。新 Run 使用当前构建，构建缺失或损坏时阻止启动。`project add NAME` 复检已有来源，`project add NAME@RANGE` 切换到 npm。不同入口和来源按真实项目根目录和包名共享 Store。
 
-`project status --json` 为每个 Loom 返回 `readiness`：`ready`（全部就绪）、`partial`（部分可用）或 `unavailable`（不可用）。只有所有已启用的 Loom 都就绪时，退出码才是 `0`。部分可用或不可用的 Loom 会标记为 `ready: false`，命令退出码为 `1`。从 `info.entries` 查看各项操作的 `ready`、`missingPurposes` 和 `effortPlan`。例如，复核操作缺少模型时，搜索操作仍可能可用。项目专用构建产物的静态预览不接受 `--effort` 和 `--step-effort`，请在启用后配合 `loom info NAME --project DIR --entry ID` 检查推理强度。
+`project status --json` 为每个 Loom 返回 `readiness`：`ready`（全部就绪）、`partial`（部分可用）或 `unavailable`（不可用）。只有所有已启用的 Loom 都就绪时，退出码才是 `0`。部分可用或不可用的 Loom 会标记为 `ready: false`，命令退出码为 `1`。从 `info.entries` 查看各项操作的 `ready`、`missingPurposes` 和 `effortPlan`。若声明了默认操作，`info.defaultEntry` 会给出它的 ID。例如，复核操作缺少模型时，默认的搜索操作仍可能可用。项目专用构建产物的静态预览不接受 `--effort` 和 `--step-effort`，请在启用后配合 `loom info NAME --project DIR --entry ID` 检查推理强度。
 
 ## 检查与构建 {#check-and-build}
 
@@ -101,7 +101,7 @@ intloom loom build
 intloom run ./dist --input '{"prompt":"Ada"}'
 ```
 
-新包默认为私有包，包名取自 `--name` 或目录名，SDK 依赖声明为 `^0.9.0`。已有的兼容 `package.json` 提供包名，声明的 SDK 版本或范围须与 CLI 所用的 SDK 匹配。CLI 会保留 README 等已有文件。包配置不兼容或已存在 `loom.yaml`、`loom.json`、`main.ts` 时会停止初始化。`loom init` 不会安装依赖或启动 Kernel。JSON 回执中的 `result.name` 为包名。要测试打包后的构建产物，请参阅[独立验证包](/zh/skills/loom-develop/references/verification#verify-an-independent-installation)。
+新包默认为私有包，包名取自 `--name` 或目录名，SDK 依赖声明为 `^0.9.1`。已有的兼容 `package.json` 提供包名，声明的 SDK 版本或范围须与 CLI 所用的 SDK 匹配。CLI 会保留 README 等已有文件。包配置不兼容或已存在 `loom.yaml`、`loom.json`、`main.ts` 时会停止初始化。`loom init` 不会安装依赖或启动 Kernel。JSON 回执中的 `result.name` 为包名。要测试打包后的构建产物，请参阅[独立验证包](/zh/skills/loom-develop/references/verification#verify-an-independent-installation)。
 
 ```sh
 intloom loom inspect ./my-loom --entry main --json
@@ -171,7 +171,7 @@ intloom run --package @example/project-loom --project ./my-project --input-file 
 | `--package NAME` | 选择已安装的包。用 `--package NAME@VERSION` 指定独立 Loom 的确切版本 |
 | `--source DIR` | 构建 Loom 源码工程，成功后提交本次构建产物 |
 | `--project DIR` | 为 `--package` 或已绑定的 `--source` 构建产物选择 Intloom 项目 |
-| `--entry ID` | 从 Loom 中选择一项操作。只有一个入口时自动选择 |
+| `--entry ID` | 按 ID 指定操作，覆盖本次 Run 的默认选择 |
 | `--global-modules-dir DIR` | 只适用于 npm 包。服务已在运行时，必须与服务使用的全局目录一致 |
 | `--input JSON` | 提供 JSON 值，保留原始类型 |
 | `--input-file FILE` | 从 UTF-8 文件读取 JSON。用 `-` 从标准输入读取 |
@@ -184,7 +184,9 @@ intloom run --package @example/project-loom --project ./my-project --input-file 
 | `--json` | 等待结果，期间不提问。顶层保留 `runId` 和 `requestId`。任务结束后读取 `result.outcome.entryId`，等待回答时读取 `result.entryId` |
 | `--detach` | 受理后立即返回。配合 `--json` 时回执包含 `command`、`runId`、`requestId` 和 `entryId`，用 `entry` 声明单个入口时 ID 为 `main` |
 
-使用 `loom list` 和 `loom info TARGET` 查找 Loom。有多个入口时，用 `loom info TARGET --entry ID --inputs` 查看其中一项。终端中 `run` 可以提示选择；脚本、管道和 `--json` 模式需要指定 `--entry ID`。漏选或指定未知入口时会列出可用 ID，不创建 Run。
+使用 `loom list` 和 `loom info TARGET` 查找 Loom。`loom info` 和 `loom inspect` 都会列出所有操作，并用 **[默认]** 标出作者声明的默认操作。使用 `--json` 时查看 `result.defaultEntry`。用 `loom info TARGET --entry ID --inputs` 查看单项操作。
+
+省略 `--entry ID` 时，`run` 选择唯一操作或作者声明的默认操作。如果有多项操作且没有默认操作，请在终端中选择一项。脚本、管道和 `--json` 模式需要传入 `--entry ID`。漏选必选项或指定未知 ID 时会列出可用 ID，以退出码 `2` 结束，不创建 Run。所选操作的输入或模型不符合要求时，CLI 会说明问题，不会改用其他操作。
 
 在 `--input`、`--input-file` 或简写字段（`--prompt TEXT`、`--field KEY=VALUE`、`--file PATH`、`--folder PATH`）中选择一种输入方式。只有 `run` 和 `answer` 会在终端中询问缺少的简单值。非交互运行未提供输入时会提交 `{}`，Loom 可能拒绝该输入。
 
@@ -353,7 +355,7 @@ intloom receipt "$request_id" --json
 
 工作台复用当前连接刷新状态，断开后会重新发现服务。每条新命令都会检查本地服务端点。如果端点不可用，客户端会检查该目录的调度记录。遇到繁忙的查询时可按 Ctrl-C 中断。如果查询超时，`--json` 会报告 `error.details.stage` 为 `discovery`、`error.details.sqliteCode` 为 `SQLITE_BUSY`，并提供 `waitedMs` 和 `attempts`。其他 SQLite 繁忙错误会在详情中标明是 `startup`、`operation` 还是 `store`。重试前请检查 `kernel status` 和对应的 Run。回执丢失时，CLI 不会自动重新发送提交请求。
 
-CLI 0.9.0 使用 Kernel 0.9.0，可以沿用 CLI 0.8.4 的数据目录。从 0.8 以前的 Kernel 升级时，请用原版 CLI 完成旧任务、停止服务并备份整个数据目录。指定新的 `--data-dir DIR`，重新配置所需模型。保留旧目录，以便用对应版本访问原有数据。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
+CLI 0.9.1 使用 Kernel 0.9.1，可以沿用 CLI 0.8.4 的数据目录。从 0.8 以前的 Kernel 升级时，请用原版 CLI 完成旧任务、停止服务并备份整个数据目录。指定新的 `--data-dir DIR`，重新配置所需模型。保留旧目录，以便用对应版本访问原有数据。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
 
 服务支持暂停时，确认后将终止独立的 Code 和 Agent 任务，暂停符合条件的 Workflow。只有本次升级暂停的 Workflow 才会尝试自动续跑。查看 `result.upgrade` 确认是否有任务仍在暂停。旧客户端无法自动降级新版 Kernel。如需备份，请先停服再复制整个数据目录。
 

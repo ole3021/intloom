@@ -27,6 +27,8 @@ On failure the flag is `false` and `issues` is nonempty. Issues have a code and 
 
 Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes [artifact format 5](../../docs/reference/artifact.md). A single `entry` becomes `entries.main`. The SDK emits `definition.steps` as a recursive tree. Check `definition.result.schema` for Workflow results and `output` for declared file checks. Executable callbacks stay in the modules.
 
+With `entries`, the SDK checks that an optional `defaultEntry` matches a declared ID. Both `inspect` and `build` preserve the ID in `manifest.defaultEntry` and include it in the build ID. Omitting the field leaves it absent regardless of entry order. Using it with `entry` fails validation.
+
 For `entries`, check each input and adapter independently. Both inspection passes cover every declared operation. A Workflow supplies both schemas and rejects entry adapters. Use the SDK's `walkWorkflow` to find Agents inside loops and child calls. Model and tool references use static paths. The package shares resources, Skills and a single file inventory. `src/output/manifest.ts` selects `./intloom-entries.js` as the generated root with matching declarations. Only declared IDs are exported. A single `entry` keeps its original module exports.
 
 `src/typescript/file-operations.ts` inspects emitted modules for direct `fs.write`, `fs.mkdir` and `fs.remove` calls. It records known relative paths and stable directory prefixes as optional `fileOperations` in `loom.json`. `test/artifact.test.ts` checks deterministic ordering and dynamic inputs. Kernel owns path confirmation and write behavior.
