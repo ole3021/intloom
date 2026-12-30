@@ -1,6 +1,6 @@
 import type { PageIndexInfo } from "@rspress/core";
 import { catalogCopy, catalogText } from "../content/catalog.ts";
-import { caseCopy } from "../content/cases.ts";
+import { caseCopy, showCaseLinks } from "../content/cases.ts";
 import type { CaseStudy } from "./cases.ts";
 import {
   cliRelease,
@@ -124,6 +124,7 @@ export function indexSitePages(
         catalogText(item, lang),
       ]);
     } else if (page.routePath === `${home}cases`) {
+      page.frontmatter.search = showCaseLinks;
       page.title = caseCopy[lang].indexTitle;
       sections = studies.map((study) => [
         study.id,
@@ -131,6 +132,7 @@ export function indexSitePages(
         `${study.loomTitle} ${study.version} ${study.summary[lang]}`,
       ]);
     } else if (page.routePath.startsWith(`${home}cases/`)) {
+      page.frontmatter.search = showCaseLinks;
       const study = studies.find(
         (s) => page.routePath === `${home}cases/${s.id}`,
       );
