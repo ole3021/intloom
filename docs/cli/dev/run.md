@@ -34,7 +34,7 @@ intloom project status --project ../playground
 intloom run --package @example/notes --project ../playground --prompt Ada --json
 ```
 
-The first command previews the build without enabling it. The starter has one entry. For a [multi-entry Loom](../../develop/entry.md#operations), add `--entry ID` to the submission and use its inputs. Review any existing paths before confirming.
+The first command previews the build without enabling it. The starter has one entry. For a [multi-entry Loom](../../develop/entry.md#operations), pass `--entry ID` to test a specific operation or omit it to test the declared default. Supply the chosen operation's inputs. Review any existing paths before confirming.
 
 After a successful rebuild at the same location, start a new Run and compare `result.outcome.buildId` with the build receipt. A failed build can leave the previous `dist/` in place. Stop on errors, even if the directory exists. For additional checks, see [Testing a Loom](../../develop/testing.md).
 

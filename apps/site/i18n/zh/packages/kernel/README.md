@@ -73,7 +73,9 @@ Kernel 读取 `loomProtocol: "0.8"` 和[产物格式 5](/zh/docs/reference/artif
 | `resolveLoom({ directory })` | 独立的本地构建产物 |
 | `resolveLoom({ directory, inspectOnly: true })` | 也可静态预览项目专用 Loom，此时不加载项目设置或 Store，不接受 `reasoningEffort`。启用后传入 `name` 和 `projectDir` 检查推理强度 |
 
-可运行绑定的预览包含设置、模型可用性和工作目录选择。缺少的配置列在 `missingPurposes` 中。多入口构建在选定前返回 `entries`，没有顶层的 `input`、`entryId` 或 `entryKind`。将 `entryId` 传给 `resolveLoom` 或 `acquireLoom`，再与 `loom` 一同传给 `startRun`。只有一个入口时自动选择。提交时漏选或指定未知入口，系统会在创建 Run 前返回可用 ID。
+可运行绑定的预览包含设置、模型可用性和工作目录选择。缺少的配置列在 `missingPurposes` 中。有多个入口时，`resolveLoom` 和 `acquireLoom` 返回全部 `entries` 和已声明的 `defaultEntry`。包概览没有顶层的 `input`、`entryId` 或 `entryKind`。传入 `entryId` 可预览单个入口。带 `reasoningEffort` 的预览需要选定一个入口，省略 ID 时使用默认入口。
+
+`startRun` 使用指定的 `entryId`、声明的默认入口或唯一入口。若要覆盖默认值，在预览和启动时显式指定同一个 ID。指定未知 ID，或多入口构建没有默认值且未指定入口时，会在创建 Run 前返回可用 ID。每个 Run 恢复时沿用原先选定的 ID 和固定构建。带 `defaultEntry` 的产物和预览要求 Kernel 和客户端都使用 0.9.1 或更高版本。
 
 `effortPlan` 只描述选中的入口。检查整包是否就绪时，逐一解析需要模型的入口，查看 `missingPurposes` 和 `effortPlan[].issue`。待确认路径和 Store 问题会影响所有入口。
 

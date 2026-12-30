@@ -4,6 +4,7 @@ import {
   formatStepPath,
   walkWorkflow,
 } from "@intloom/loom-sdk/framework";
+import { entryLabel } from "../operations/entries.ts";
 import { messages as m } from "./messages.ts";
 
 function shape(
@@ -29,12 +30,14 @@ function shape(
 export function inspectionText({
   name,
   entries,
+  defaultEntry,
   package: pkg,
-}: Pick<CompiledLoom, "name" | "entries" | "package">) {
+}: Pick<CompiledLoom, "name" | "entries" | "defaultEntry" | "package">) {
   const lines = [`${name}  ${pkg.name}@${pkg.version}`];
   for (const [id, { entry, definition, tools }] of Object.entries(entries)) {
     const { input, result, steps, requiredPurposes } = definition;
-    lines.push("", `${m.entryId}  ${id}  ${entry.kind}`);
+    const label = entryLabel({ entryId: id }, defaultEntry);
+    lines.push("", `${m.entryId}  ${label}  ${entry.kind}`);
     lines.push(
       `  ${m.input}  ${input.schema ? shape(input.schema) : input.kind}`,
     );

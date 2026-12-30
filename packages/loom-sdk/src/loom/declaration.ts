@@ -38,6 +38,27 @@ const entryDeclaration = z.strictObject({
   output: outputsSchema.default({}),
 });
 
+export function checkDefaultEntry(
+  {
+    entries,
+    defaultEntry,
+  }: {
+    entries?: object | undefined;
+    defaultEntry?: string | undefined;
+  },
+  context: z.RefinementCtx,
+) {
+  if (
+    defaultEntry !== undefined &&
+    (!entries || !Object.hasOwn(entries, defaultEntry))
+  )
+    context.addIssue({
+      code: "custom",
+      path: ["defaultEntry"],
+      message: "defaultEntry must name an ID in entries",
+    });
+}
+
 export const loomDeclarationSchema = z
   .strictObject({
     loomProtocol: loomProtocolSchema,
@@ -51,6 +72,7 @@ export const loomDeclarationSchema = z
         "Declare at least one entry",
       )
       .optional(),
+    defaultEntry: entryIdSchema.optional(),
     agent: moduleReferenceSchema.optional(),
     mapInput: moduleReferenceSchema.optional(),
     migrations: z
@@ -62,6 +84,7 @@ export const loomDeclarationSchema = z
     output: outputsSchema.default({}),
     resources: z.array(relativePathSchema).default([]),
   })
+  .superRefine(checkDefaultEntry)
   .superRefine(({ entry, entries, output, mapInput }, context) => {
     if ((entry === undefined) === (entries === undefined))
       context.addIssue({

@@ -10,7 +10,7 @@ Use `intloom loom init [DIR]` for a minimal source package. Implement the entry,
 
 [Workflows](docs/develop/workflow.md) declare their input and output schemas. Steps and Maps pass JSON values directly. A Workflow can call other Workflows in the same Loom, ask durable questions and nest sequential `forEach` and bounded `repeat` loops. [Preview the structure](docs/cli/dev/inspect.md) to check routes, model requirements and tools before a Run.
 
-Intloom CLI 0.9.0 uses Kernel 0.9.0 and `loomProtocol: "0.8"`. When updating from CLI 0.8.4, keep the same data directory. Review [version requirements](docs/reference/versions.md) before switching from an older Kernel.
+Intloom CLI 0.9.1 uses Kernel 0.9.1 and `loomProtocol: "0.8"`. When updating from CLI 0.8.4, keep the same data directory. Review [version requirements](docs/reference/versions.md) before switching from an older Kernel.
 
 ## Develop
 

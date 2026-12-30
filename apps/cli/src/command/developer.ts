@@ -147,7 +147,7 @@ function compile(mode: "inspect" | "build") {
         ...(issue.suggestion ? [`   ${m.hint}  ${issue.suggestion}`] : []),
       ]);
       if ("passed" in result) {
-        const { name, package: pkg, entries } = result.manifest;
+        const { name, package: pkg, entries, defaultEntry } = result.manifest;
         const selected =
           entry && Object.hasOwn(entries, entry) ? entries[entry] : undefined;
         if (entry && !selected) {
@@ -164,6 +164,7 @@ function compile(mode: "inspect" | "build") {
           passed: true,
           name,
           package: pkg,
+          defaultEntry,
           entries: entry && selected ? { [entry]: selected } : entries,
           warnings: result.warnings,
         };

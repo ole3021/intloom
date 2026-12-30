@@ -59,7 +59,11 @@ readEntryTransform(namespace, exportName);
 
 `openKernel()` 创建的嵌入式宿主和本地服务客户端使用相同的操作。`kernel.call("resolveLoom", { directory })` 选择已构建的独立包。选择受管默认版本或全局包时传入 `{ name }`，选择确切版本时传入 `{ name, version }`，选择项目专用 Loom 时传入 `{ name, projectDir }`。响应中的 `loom` 给出绑定信息，响应还包括展示信息和所选入口的输入提示。预览只读取清单，不导入业务模块。调用方负责收集输入。Run 进程在准备阶段将加载的结构与清单比对，并执行输入校验。详见 [Kernel API](https://intloom.ai/zh/packages/kernel/README#code-runs)。
 
-有多个入口时，初次响应列出 `entries`。传入 `entryId` 选中一项，获取对应的 `input` 和 `entryKind`。调用 `startRun` 时传入同一个 ID。未选择或指定未知入口时在受理前失败。还可向 `resolveLoom` 传入 `{ directory, inspectOnly: true }` 预览项目专用 Loom，无须启用、打开 Store 或检查项目设置。启动时使用项目绑定。
+有多个入口时，初次预览会列出全部 `entries` 和已声明的 `defaultEntry`。传入 `entryId` 可以预览某个入口的 `input` 和 `entryKind`。带 `reasoningEffort` 的预览需要选定一项，省略 ID 时使用默认入口。
+
+调用 `startRun` 时传入同一个 ID 即可执行预览过的操作。省略 `entryId` 时，Kernel 使用唯一入口或已声明的默认入口。指定未知 ID 或漏选必选项时，会在创建 Run 前失败。续跑沿用原来的入口。
+
+还可向 `resolveLoom` 传入 `{ directory, inspectOnly: true }` 预览项目专用 Loom，无须启用、打开 Store 或检查项目设置。启动时使用项目绑定。
 
 独立 Loom 的本地构建通过构建目录的真实路径和 Loom 包名标识来源。在同一路径重新构建时保留 Store。不同目录或受管 npm 安装各自保存数据，即使包版本相同。
 
@@ -196,4 +200,4 @@ Kernel 在同一个受管执行环境中解析输入、调用 Code 函数并解�
 
 宿主崩溃后，本地 Kernel 服务会检查之前的工作进程和受管命令进程组。确认它们停止后，即可根据已记录的事实完成 Run 收尾，无需加载原始构建产物或调用 Step。如果无法充分确认它们已停止，结果会保持 `not-ready`。只有显式续跑才会再次执行 Step。
 
-CLI 0.9.0 使用 Kernel 0.9.0，可以沿用 CLI 0.8.4 的数据目录。从 0.8 以前的 Kernel 升级时，请用原版 CLI 完成旧任务、停止服务并备份整个数据目录。指定新的 `--data-dir DIR`，重新配置所需模型。保留旧目录，以便用对应版本访问原有数据。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。
+CLI 0.9.1 使用 Kernel 0.9.1，可以沿用 CLI 0.8.4 的数据目录。从 0.8 以前的 Kernel 升级时，请用原版 CLI 完成旧任务、停止服务并备份整个数据目录。指定新的 `--data-dir DIR`，重新配置所需模型。保留旧目录，以便用对应版本访问原有数据。Kernel 拒绝不兼容的服务和数据库，不会自动导入旧任务、设置或 Store。

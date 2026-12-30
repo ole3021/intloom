@@ -47,6 +47,7 @@ This two-operation example needs only the SDK and CLI. In a separate source dire
 loomProtocol: "0.8"
 name: Notes
 usage: project
+defaultEntry: read
 entries:
   save: ./main.ts#save
   read: ./main.ts#read
@@ -88,13 +89,15 @@ intloom project init ../playground
 intloom project add ./dist --project ../playground
 intloom project status --project ../playground --json
 intloom run --package @example/notes --project ../playground --entry save --field note=Coffee --json
-intloom run --package @example/notes --project ../playground --entry read --json
+intloom run --package @example/notes --project ../playground --json
 intloom runs --loom @example/notes --entry read --json
 ```
 
 Expect `readiness: "ready"` for this Loom in `project status --json`. For `partial` or `unavailable`, check `info.entries` for each operation's `ready`, `missingPurposes` and `effortPlan`. Preview reasoning effort through the enabled package with `loom info NAME --project DIR --entry ID`. A static preview of a project-only build rejects effort flags.
 
-Expect `save` and then `{"note":"Coffee"}` in `result.outcome.value`. The two Runs have different IDs and share the same Loom Store in this project. Repeat the same write and check the value again. Decide explicitly how real operations handle duplicates, conflicts, invalid input and interrupted writes. A missing or unknown entry in a scripted submission fails before a Run is created.
+Check that `info.defaultEntry` is `read`. The first Run explicitly chooses `save`, and the second uses `read` without `--entry`. Check those IDs in `result.outcome.entryId` and expect `save` and then `{"note":"Coffee"}` in `result.outcome.value`. The Runs have different IDs and share the same Loom Store in this project.
+
+Try `--entry missing` and verify that the command exits with code `2` without starting a Run. Without a declared default, omitting the ID in a multi-entry script also fails. Repeat the same write and check the value again. Decide how real operations handle duplicates, conflicts, invalid input and interrupted writes.
 
 `wait` exits `0` for completion, `1` for failure, cancellation or a missing Run, `2` for invalid arguments and `3` for a question, pause, interruption or timeout. Inspect `result.reason`. Read `intloom state RUN_ID --questions --json` and use `intloom answer QUESTION_ID` or `intloom resume RUN_ID` as appropriate. A timeout or `Ctrl+C` (exit `130`) leaves the Run intact. For a failure inspect `intloom history RUN_ID --failures --json`, `result.outcome.error` and any `failedStep`. Check the actual files as well as `result.outcome.files`.
 

@@ -73,7 +73,9 @@ An explicit directory becomes a relative `file:` source. `src/installations/npm.
 | `resolveLoom({ directory })` | A standalone local build |
 | `resolveLoom({ directory, inspectOnly: true })` | Also accepts a project-only Loom for static inspection. That preview loads no project settings or Store and rejects `reasoningEffort`. Use `name` and `projectDir` to check effort after enabling it |
 
-For a runnable binding, the preview includes settings, model availability and work directory choice. Missing configuration appears in `missingPurposes`. A build with several entries returns `entries` without a top-level `input`, `entryId` or `entryKind` until callers choose one. Pass `entryId` to `resolveLoom` or `acquireLoom` and again with `loom` in `startRun`. A sole entry is selected automatically. A missing or unknown selection on submission returns the available IDs before creating a Run.
+For a runnable binding, the preview includes settings, model availability and work directory choice. Missing configuration appears in `missingPurposes`. For several entries, `resolveLoom` and `acquireLoom` return all `entries` and the declared `defaultEntry`, if any. The package overview has no top-level `input`, `entryId` or `entryKind`. Pass `entryId` to preview one entry. A preview with `reasoningEffort` needs one entry and uses the default when the caller omits the ID.
+
+`startRun` uses the requested `entryId`, the declared default or the sole entry. Pass the same explicit ID to preview and start an override. An unknown ID or a missing selection on a multi-entry build without a default returns the available IDs before creating a Run. Each Run keeps its resolved ID and pinned build through recovery. Builds and previews with `defaultEntry` require Kernel and client 0.9.1 or later.
 
 `effortPlan` applies to the selected entry. To check readiness across a package, resolve each entry that requires a model and inspect `missingPurposes` and `effortPlan[].issue`. Pending path reviews and Store issues apply to every entry.
 

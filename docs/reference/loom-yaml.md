@@ -19,6 +19,7 @@ permissions:
 | `loomProtocol` | Required string `"0.8"`; keep the quotes |
 | `name` | Nonblank display name, trimmed |
 | `entry` or `entries` | Exactly one. A module reference for one entry, or a nonempty map of named operations in `"0.8"` |
+| `defaultEntry?` | A key in `entries` to use when the caller omits `--entry`. Omit with `entry` |
 | `description?` | User-facing description |
 | `mapInput?` | Input adapter for a bare Code or Agent. For a wrapped Code or Agent, declare it on `entry()`. Workflows reject entry adapters |
 | `agent?` | Optional main Agent reference. Conversational execution remains unavailable |
@@ -37,6 +38,7 @@ Omit YAML `input`, `inputSchema`, and legacy `execution.scope`. Declare public i
 loomProtocol: "0.8"
 name: Notes
 usage: project
+defaultEntry: query
 entries:
   ingest: ./ingest.ts
   query: ./main.ts#query
@@ -45,6 +47,10 @@ entries:
     description: List broken references.
     entry: ./checks.ts#lint
 ```
+
+With `defaultEntry: query`, `run` uses `query` even though `ingest` comes first. Pass `--entry lint` to run the check instead. Inspection and build fail if `defaultEntry` refers to an unknown ID or appears alongside `entry`.
+
+A sole entry is selected automatically. A single item in `entries` keeps its ID. For several entries without a default, the caller must choose one. See [version requirements](versions.md#update) before distributing a Loom with a default.
 
 Each key is a stable ID and the package's named export. Use an ASCII letter, `_` or `$` first, then letters, digits, `_` or `$`. Avoid the reserved IDs `default` and `__proto__`. If `name` is absent, the interface displays the ID. A single `entry` has ID `main`.
 

@@ -34,7 +34,7 @@ intloom project status --project ../playground
 intloom run --package @example/notes --project ../playground --prompt Ada --json
 ```
 
-第一条命令可以在启用之前预览构建。初始包只有一个入口。验证[多入口 Loom](/zh/docs/develop/entry#operations) 时，在提交命令加上 `--entry ID` 并改用该入口的输入。涉及已有路径时先核对再确认。
+第一条命令可以在启用之前预览构建。初始包只有一个入口。验证[多入口 Loom](/zh/docs/develop/entry#operations) 时，传入 `--entry ID` 测试指定操作，或省略它测试已声明的默认操作。请提供对应操作需要的输入。涉及已有路径时先核对再确认。
 
 在原位置重新构建成功后，启动新任务，对照构建回执检查 `result.outcome.buildId`。构建失败可能保留原有的 `dist/`，即使目录还在也要先处理错误。更多验证方法见[测试 Loom](/zh/docs/develop/testing)。
 

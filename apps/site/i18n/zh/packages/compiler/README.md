@@ -27,6 +27,8 @@
 
 Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，使用[产物格式 5](/zh/docs/reference/artifact)。单入口 `entry` 编译为 `entries.main`。SDK 生成递归的 `definition.steps` 节点树。Workflow 结果见 `definition.result.schema`，声明的文件检查见 `output`。可执行回调保留在模块中。
 
+使用 `entries` 时，SDK 会检查可选的 `defaultEntry` 是否指向已声明的 ID。`inspect` 和 `build` 都会将这个 ID 保留在 `manifest.defaultEntry` 中，并计入构建标识。省略时，无论入口如何排列，清单都不含此字段。与 `entry` 同时使用会导致校验失败。
+
 使用 `entries` 时分别检查每项操作的输入和适配器。两次检查都覆盖所有声明的操作。Workflow 自己提供两个 Schema，禁止入口适配器。通过 SDK 的 `walkWorkflow` 查找循环和子流程中的 Agent。模型和工具引用使用静态路径。整个包共用资源、Skill 和一份文件清单。`src/output/manifest.ts` 选择生成的 `./intloom-entries.js` 及配套声明作为根入口，仅导出声明的 ID。单独声明 `entry` 时保留原模块的导出。
 
 `src/typescript/file-operations.ts` 检查生成模块中直接调用的 `fs.write`、`fs.mkdir` 和 `fs.remove`，将已知相对路径及固定目录前缀写入 `loom.json` 的可选 `fileOperations`。`test/artifact.test.ts` 检查排序和动态输入。Kernel 负责路径确认和实际写入。

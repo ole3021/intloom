@@ -458,7 +458,7 @@ test("installed command CLI lifecycle", async (t) => {
       const before = readFileSync(join(starter, "package.json"), "utf8");
       assert.equal(
         JSON.parse(before).dependencies["@intloom/loom-sdk"],
-        "^0.9.0",
+        "^0.9.1",
       );
       json(["loom", "init", "--json", "--name", starterName, starter], 1);
       assert.equal(readFileSync(join(starter, "package.json"), "utf8"), before);
@@ -477,7 +477,7 @@ test("installed command CLI lifecycle", async (t) => {
       assert.match(created.stdout, /已创建 +plain/);
       assert.ok(created.stdout.includes(join(author, "plain")));
       assert.match(created.stdout, /依赖未安装.*@intloom\/loom-sdk@/);
-      assert.ok(created.stdout.includes("@intloom/loom-sdk@^0.9.0"));
+      assert.ok(created.stdout.includes("@intloom/loom-sdk@^0.9.1"));
       npm(starter, env, ["install", "--no-save", installation.sdkArchive]);
       assert.ok(existsSync(join(starter, "node_modules/@intloom/loom-sdk")));
       assert.equal(readFileSync(join(starter, "package.json"), "utf8"), before);

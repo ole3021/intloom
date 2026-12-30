@@ -21,6 +21,8 @@
 
 `package.name` 和 `package.version` 标识包。每个 `entries[ID].entry` 指定模块、导出和类型（`code`、`agent` 或 `workflow`）。
 
+显式声明的 `defaultEntry` 会写入 `loom.json` 顶层。这个 ID 参与 `artifact.buildId` 的计算，决定新 Run 的默认操作，不改变包的 JavaScript 导出。
+
 `skills` 记录路径和元数据。可选的 `tools.entry` 和 `tools.steps` 提供参数结构。清单中没有实际模型连接、凭据、任务记录或运行时动态保存的文件路径。
 
 ## artifact 字段 {#inventory}

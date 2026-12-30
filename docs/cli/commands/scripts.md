@@ -10,7 +10,7 @@ Read `result.outcome.value` for the greeting. Keep the top-level `runId` and `re
 
 ## Start in the Background {#read}
 
-This shell script assumes Hello Loom and `jq` are installed. It submits once, prints both IDs and [waits](result.md#wait) for up to a minute. For a package with multiple entries, include `--entry ID` in the submission.
+This shell script assumes Hello Loom and `jq` are installed. It submits once, prints both IDs and [waits](result.md#wait) for up to a minute. For a package with several entries, pass `--entry ID` to keep the same operation even if a future version changes the default. You can omit the flag to follow the declared default. Without a default, the script must specify an ID.
 
 ```sh
 request_id=$(node -p 'crypto.randomUUID()') || exit $?

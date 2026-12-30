@@ -41,7 +41,9 @@ intloom run ./dist --prompt Ada
 
 将 `intloom run` 打印的 Run ID 代入 `intloom wait RUN_ID`，即可查看问候语 `Hello, Ada!`。
 
-要提供多项操作，将 `entry` 替换为 `entries` 下的[具名入口](/zh/skills/loom-develop/references/package#named-entries)，用 `--entry ID` 选择一项。Code、Agent 工具和动态指令可以读取 `context.entryId`。传统 `entry` 使用 `main`。每项操作有自己的输入和结果，共享 Loom Store 和迁移。
+要提供多项操作，将 `entry` 替换为 `entries` 下的[具名入口](/zh/skills/loom-develop/references/package#named-entries)。从 Intloom 0.9.1 起，可在顶层设置 `defaultEntry`，值为 `entries` 中的 ID。调用方省略 `--entry ID` 时执行对应操作，显式选择则优先使用指定的操作。只有一个入口时会自动选中。
+
+Code、Agent 工具和动态指令可以从 `context.entryId` 读取所选 ID。单独声明 `entry` 时使用 `main`。每项操作有自己的输入和结果，共享 Loom Store 和迁移。
 
 ## 公开网页调研 {#public-web-research}
 

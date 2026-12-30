@@ -61,17 +61,19 @@ export const check = entry({
 In `loom.yaml`, keep `loomProtocol: "0.8"` and replace `entry: ./main.ts` with:
 
 ```yaml
+defaultEntry: greet
 entries:
-  greet: ./main.ts
   check:
     name: Check nickname
     entry: ./main.ts#check
+  greet: ./main.ts
 ```
 
 ```sh
 intloom loom build
 intloom loom info ./dist
+intloom run ./dist --field nickname=Ada --json
 intloom run ./dist --entry check --field nickname=Ada --json
 ```
 
-Expect `{"operation":"check","nickname":"Ada"}` in `result.outcome.value`. Test `--entry greet` separately. Here both entries reuse the same schema; each can define its own. See [named entries](../reference/loom-yaml.md#entries) and [testing a project-only Loom](../cli/dev/run.md#project).
+With `defaultEntry: greet`, the original command still returns `Hello, Ada!`. Check that `result.outcome.entryId` is `greet`. With `--entry check`, expect `{"operation":"check","nickname":"Ada"}` in `result.outcome.value`. The two operations share an input schema here, but each can define its own. See [named entries](../reference/loom-yaml.md#entries) and [testing a project-only Loom](../cli/dev/run.md#project).

@@ -38,14 +38,15 @@ Choose one target: a positional argument, `--package` or `--source`. If the diag
 
 ## Choose an Operation {#entry}
 
-If the Loom has one entry, the CLI selects it automatically. For multiple entries, choose one in an interactive terminal or pass `--entry ID`. For example, to check a nickname in the [two-entry example](../../develop/entry.md#operations):
+Pass `--entry ID` to choose an operation. If you omit it, `run` uses the only entry or the Loom's declared default. In the [two-entry example](../../develop/entry.md#operations), the first Run greets Ada and the second checks the nickname.
 
 ```sh
-intloom loom info ./dist --entry check --inputs
+intloom loom info ./dist --inputs
+intloom run ./dist --field nickname=Ada --json
 intloom run ./dist --entry check --field nickname=Ada --json
 ```
 
-Scripts, pipes and `--json` require an explicit selection for a multi-entry package. A missing or unknown selection lists the available IDs and exits with code `2` before creating a Run. Only the selected entry executes.
+If there are several operations and no default, an interactive terminal prompts you to choose. Scripts, pipes and `--json` then require `--entry ID`. A missing required choice or an unknown ID lists the available IDs and exits with code `2` before creating a Run. An invalid choice never falls back to the default. If the selected operation lacks input or a model, the CLI won't switch to another operation.
 
 ## Supply Input {#input}
 

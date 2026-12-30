@@ -215,7 +215,9 @@ export function runCommand(
         const prompt = canPrompt(flags)
           ? () => (session ??= loadPrompts("run", signal))
           : undefined;
-        if (!hasEntry(selected) && selected.entries) {
+        if (!hasEntry(selected) && selected.defaultEntry)
+          selected = await load(selected.defaultEntry);
+        else if (!hasEntry(selected) && selected.entries) {
           const entries = selected.entries.map((item) => item.entryId);
           if (!prompt || process.env.TERM === "dumb")
             throw new UsageError(

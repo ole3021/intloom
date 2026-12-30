@@ -177,10 +177,11 @@ export function createAdmissions({
     };
     const pinned = await builds.pin(loom, bound);
     const { name, description, requireWorkDir, permissions } = bound.manifest;
-    const { fileOperations } = bound.manifest;
+    const { fileOperations, defaultEntry } = bound.manifest;
     const preview = {
       loom: pinned.loom,
       ...metadata,
+      ...(defaultEntry && { defaultEntry }),
       ...(fileOperations && { fileOperations }),
       name,
       ...(description === undefined ? {} : { description }),

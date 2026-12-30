@@ -42,7 +42,7 @@ Import JSON data from a dedicated file, such as `import settings from "./setting
 - `name` is the complete npm package identity; `version` is that package's own semantic version.
 - `type` is `"module"`.
 - `description` is a short explanation of the capability for users, not its framework implementation.
-- `dependencies` contains packages required by emitted JavaScript **or public declarations**, including the SDK and any business libraries they reference. To reuse an existing package with `loom init`, declare a version or range for `@intloom/loom-sdk` that includes the CLI's SDK, such as `^0.9.0`. The `latest` tag fails this check.
+- `dependencies` contains packages required by emitted JavaScript **or public declarations**, including the SDK and any business libraries they reference. To reuse an existing package with `loom init`, declare a version or range for `@intloom/loom-sdk` that includes the CLI's SDK, such as `^0.9.1`. The `latest` tag fails this check.
 - `devDependencies` contains author tools. To pin a local CLI version, declare `@intloom/cli` here. The CLI brings its own Compiler dependency.
 - A centrally or globally supplied CLI can replace that local tool dependency. It cannot replace an SDK dependency needed to resolve imports in the author's source or published declarations.
 - Use installable package versions or URLs for distributable dependencies, not workspace-only paths.
@@ -66,6 +66,7 @@ Do not add Kernel, a model framework or a Compiler to a Loom's runtime dependenc
 | `loomProtocol` | Yes | The exact string `"0.8"` |
 | `name` | Yes | User-facing display name, not the npm identity |
 | `entry` or `entries` | Exactly one | Select one module export or, in `"0.8"`, a nonempty map of public Code, Agent or Workflow entries |
+| `defaultEntry` | No | A key in `entries` to use when the caller omits `--entry` |
 | `description` | No | User-facing capability summary |
 | `mapInput` | No | Adapter reference for a bare Code or Agent export only |
 | `agent` | No | Optional conversational Agent definition; runtime availability is covered by the status reference |
@@ -101,6 +102,7 @@ Use stable IDs for operations a user can start separately. For example:
 loomProtocol: "0.8"
 name: Notes
 usage: project
+defaultEntry: query
 entries:
   ingest: ./ingest.ts
   query: ./main.ts#query
@@ -112,7 +114,9 @@ entries:
 
 Each key is the CLI ID and a TypeScript named export. Match `^[A-Za-z_$][\w$]*$`, excluding `default` and `__proto__`. Renaming an ID affects scripts, imports and history-based drafts. A display `name` defaults to the ID. A single `entry` uses the ID `main`.
 
-A string selects a module export. An object requires `entry` and can add `name`, `description`, `mapInput` and `output`. With `entries`, declare input adapters and output checks on the corresponding operation. Put an adapter on `entry()` when using a wrapper. Each entry owns its schema, input hints, result, Workflow graph and Agent tools. Step names may repeat across Workflows. A single operation is selected automatically. There is no `defaultEntry`.
+A string selects a module export. An object requires `entry` and can add `name`, `description`, `mapInput` and `output`. With `entries`, declare input adapters and output checks on the corresponding operation. Put an adapter on `entry()` when using a wrapper. Each entry owns its schema, input hints, result, Workflow graph and Agent tools. Step names may repeat across Workflows.
+
+Here `run` uses `query` unless the caller chooses another operation, such as `--entry lint`. The order of the entries has no effect. Use the top-level `defaultEntry` only with `entries`. An unknown ID fails inspection and build. A single operation needs no default. If several operations have no default, the caller must choose one. An invalid explicit ID never falls back to a default.
 
 Entries share the package, project, resources, permissions, settings, Loom Store and migrations. Use `context.entryId` in Code, tools and dynamic Agent instructions. Before accepting a Run or resuming it, Kernel checks every model purpose on the selected entry, including conditional branches and loop Steps. A Code-only entry needs no model. Missing purposes are reported together.
 
@@ -255,7 +259,7 @@ The optional `fileOperations` list in `loom.json` describes recognizable relativ
 
 The compiled Loom manifest preserves the declaration version and the package's actual name/version. Its public entry has an explicit package-relative `module`, `export` and `kind` (`code`, `agent` or `workflow`). A custom public `inputSchema` and optional `mapInput` use module/export references. For a wrapped entry, both references point at the entry export. An unwrapped Workflow schema reference additionally selects the entry's `inputSchema` property. Kernel consumes these compiled references directly.
 
-Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact format `5`. A single `entry` becomes `entries.main`. For each operation, `entries[ID]` contains the entry reference, `definition`, `output`, optional adapters and tools. A Workflow records both `definition.input.schema` and `definition.result.schema`. `output` describes file checks. Nested calls and loops have their own `steps` arrays. Executable callbacks stay in the modules.
+Compiler copies `loomProtocol: "0.8"` into `loom.json` and writes artifact format `5`. A single `entry` becomes `entries.main`. An explicit `defaultEntry` is preserved in the manifest and contributes to `buildId`. It leaves the named exports unchanged. For each operation, `entries[ID]` contains the entry reference, `definition`, `output`, optional adapters and tools. A Workflow records both `definition.input.schema` and `definition.result.schema`. `output` describes file checks. Nested calls and loops have their own `steps` arrays. Executable callbacks stay in the modules.
 
 `requiredPurposes` covers all branches and child Workflows. A client can read the compiled definition without loading modules. Source inspection imports modules during preparation. The JSON Schema for Code and Agent input omits defaults and fallback values and may be absent for lazy schemas. Tool parameters must project to an object. Workflow contracts require a static projection.
 

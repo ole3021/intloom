@@ -42,7 +42,7 @@ Compiler 使用固定的严格 TypeScript 规则，忽略 `tsconfig.json`，无�
 - `name` 是完整的 npm 包名，`version` 是这个包自身的语义化版本。
 - `type` 设为 `"module"`。
 - `description` 向用户简要说明这项能力的用途，省去框架实现细节。
-- `dependencies` 列出生成的 JavaScript **或公开类型声明**所需的包，包括其中引用的 SDK 和业务库。要用 `loom init` 复用现有包，请为 `@intloom/loom-sdk` 声明与 CLI 所用 SDK 匹配的版本或范围，例如 `^0.9.0`。`latest` 标签无法通过这项检查。
+- `dependencies` 列出生成的 JavaScript **或公开类型声明**所需的包，包括其中引用的 SDK 和业务库。要用 `loom init` 复用现有包，请为 `@intloom/loom-sdk` 声明与 CLI 所用 SDK 匹配的版本或范围，例如 `^0.9.1`。`latest` 标签无法通过这项检查。
 - `devDependencies` 列出作者使用的开发工具。要固定本地 CLI 版本，就在此处声明 `@intloom/cli`。CLI 自带 Compiler 依赖。
 - 集中提供或全局安装的 CLI 可以替代本地的工具依赖。若作者源码或已发布的声明文件需要 SDK 才能解析导入，CLI 无法替代这项 SDK 依赖。
 - 需要分发的依赖应使用可安装的包版本或 URL，避免使用仅在当前工作区有效的路径。
@@ -66,6 +66,7 @@ Compiler 使用固定的严格 TypeScript 规则，忽略 `tsconfig.json`，无�
 | `loomProtocol` | 是 | 必须是字符串 `"0.8"` |
 | `name` | 是 | 面向用户的显示名称，与 npm 包名分开 |
 | `entry` 或 `entries` | 必须二选一 | 选择一个模块导出，或在 `"0.8"` 中提供非空映射，选择多个公开的 Code、Agent 或 Workflow 入口 |
+| `defaultEntry` | 否 | 调用方省略 `--entry` 时使用的入口 ID，必须是 `entries` 中的键 |
 | `description` | 否 | 面向用户的能力简介 |
 | `mapInput` | 否 | 仅用于直接导出的 Code 或 Agent 的适配器引用 |
 | `agent` | 否 | 可选的对话式 Agent 定义。运行时支持情况见实现状态说明 |
@@ -101,6 +102,7 @@ entry: ./main.ts
 loomProtocol: "0.8"
 name: Notes
 usage: project
+defaultEntry: query
 entries:
   ingest: ./ingest.ts
   query: ./main.ts#query
@@ -112,7 +114,9 @@ entries:
 
 每个键既是 CLI 使用的 ID，也是 TypeScript 的具名导出。须匹配 `^[A-Za-z_$][\w$]*$`，且不能用 `default` 和 `__proto__`。更改 ID 会影响脚本、导入及从历史生成的草稿。省略显示名称 `name` 时使用 ID。单独声明 `entry` 时 ID 为 `main`。
 
-字符串直接选择模块导出。对象必填 `entry`，可增加 `name`、`description`、`mapInput` 和 `output`。用 `entries` 时，输入适配器和输出检查分别写在对应操作下。用 `entry()` 包装时，适配器写在包装内。每个入口独立拥有 schema、输入提示、结果、Workflow 执行图和 Agent 工具。不同 Workflow 的步骤可以同名。只有一项操作时自动选择。不支持 `defaultEntry`。
+字符串直接选择模块导出。对象必填 `entry`，可增加 `name`、`description`、`mapInput` 和 `output`。用 `entries` 时，输入适配器和输出检查分别写在对应操作下。用 `entry()` 包装时，适配器写在包装内。每个入口独立拥有 schema、输入提示、结果、Workflow 执行图和 Agent 工具。不同 Workflow 的步骤可以同名。
+
+本例中，`run` 默认执行 `query`。调用方可用 `--entry lint` 等方式选择其他操作。调整排列顺序不影响默认操作。顶层的 `defaultEntry` 只能与 `entries` 搭配。填写未知 ID 会导致检查和构建失败。单项操作不需要声明默认值。多项操作都未设为默认时，调用方必须选择一项。显式指定错误 ID 时不会回退到默认操作。
 
 各入口共享包、项目、资源、权限、设置、Loom Store 和迁移。Code、工具和动态 Agent 指令可读取 `context.entryId`。 Kernel 在受理和续跑前检查选中入口的全部模型用途，包括条件分支和循环内的步骤。纯 Code 入口无需配置模型。缺少的用途会一次列出。
 
@@ -255,7 +259,7 @@ Compiler 单独生成 JavaScript 源码映射，并将对应的 TypeScript 源�
 
 Loom 构建清单保留声明版本以及包的实际名称和版本。公开入口显式指定相对于包目录的 `module`、导出名 `export` 和类型 `kind`（`code`、`agent` 或 `workflow`）。自定义公开输入 Schema `inputSchema` 和可选的 `mapInput` 都通过模块及导出名引用。对于包装后的入口，两项引用都指向该入口的导出。对于未包装的 Workflow，Schema 引用还会选择入口的 `inputSchema` 属性。Kernel 直接使用这些编译后的引用。
 
-Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `5`。单入口 `entry` 编译为 `entries.main`。每个 `entries[ID]` 保存入口引用、`definition`、`output` 以及可选的适配器和工具。Workflow 记录 `definition.input.schema` 和 `definition.result.schema`。`output` 描述文件检查。嵌套调用和循环各自包含 `steps` 数组。可执行回调保留在模块中。
+Compiler 将 `loomProtocol: "0.8"` 写入 `loom.json`，产物格式为 `5`。单入口 `entry` 编译为 `entries.main`。显式声明的 `defaultEntry` 会保留在清单中并参与 `buildId` 计算，不改变具名导出。每个 `entries[ID]` 保存入口引用、`definition`、`output` 以及可选的适配器和工具。Workflow 记录 `definition.input.schema` 和 `definition.result.schema`。`output` 描述文件检查。嵌套调用和循环各自包含 `steps` 数组。可执行回调保留在模块中。
 
 `requiredPurposes` 覆盖所有分支和子工作流。客户端可以直接读取编译后的定义，无需加载模块。源码预览在准备阶段会导入模块。Code 和 Agent 输入的 JSON Schema 省略默认值和回退值，使用惰性 Schema 时可能无法生成。工具参数必须能投影为对象。Workflow 契约必须能静态投影。
 

@@ -77,7 +77,7 @@ Run 中的 Code 上下文提供只读的 ISO 时间戳 `startedAt`。它表示�
 
 执行模式为 `"run"`。Code 会获得 `context.runId` 和 `context.executionId`。在 Workflow 中，`context.stepName` 是本地节点名，`context.stepPath` 包含父级调用和循环索引。可用 Run ID、完整路径和业务操作构成幂等键。重试时路径不变，重新执行会获得新的组件执行 ID。Agent 工具与所属 Agent 共用一次组件执行。Agent 指令在准备阶段收到路径，此时尚未创建组件执行。
 
-`context.entryId` 标识调用方选中的操作。单入口声明使用 `main`。Workflow 步骤、Agent 指令、工具调用和续跑期间，入口 ID 保持不变。
+`context.entryId` 标识实际执行的操作，包括默认选中的操作。单独声明 `entry` 时使用 `main`，`entries` 中只有一项时保留其原始 ID。Workflow 步骤、Agent 指令、工具调用和续跑期间，入口 ID 保持不变。
 
 暂停、等待回答、可恢复失败及等待处理的中断都会保留 `tempDir`。正常完成、取消、无法恢复的失败或显式 `abandon` 后会清理临时目录。需长期保留的文件应写入工作目录。
 

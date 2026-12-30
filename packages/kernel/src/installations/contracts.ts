@@ -181,6 +181,7 @@ interface LoomPreview {
   readonly store?: StoreStatus;
   readonly name: string;
   readonly entries?: readonly LoomEntryPreview[];
+  readonly defaultEntry?: string;
   readonly entryId?: string;
   readonly entryKind?: DefinitionKind;
   readonly description?: string;

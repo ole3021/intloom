@@ -19,6 +19,7 @@ permissions:
 | `loomProtocol` | 必填字符串 `"0.8"`，保留引号 |
 | `name` | 非空显示名称，去掉首尾空白 |
 | `entry` 或 `entries` | 必须二选一。单个入口用模块引用，`"0.8"` 还支持非空的具名操作映射 |
+| `defaultEntry?` | 调用方省略 `--entry` 时使用的入口 ID，必须是 `entries` 中的键。不能与 `entry` 同用 |
 | `description?` | 给使用者看的用途说明 |
 | `mapInput?` | 直接导出 Code 或 Agent 时可用的输入适配函数引用。包装这两类组件时在 `entry()` 中声明。Workflow 禁止入口适配器 |
 | `agent?` | 可选的主 Agent 定义引用。当前不能据此开启对话式运行 |
@@ -37,6 +38,7 @@ permissions:
 loomProtocol: "0.8"
 name: Notes
 usage: project
+defaultEntry: query
 entries:
   ingest: ./ingest.ts
   query: ./main.ts#query
@@ -45,6 +47,10 @@ entries:
     description: List broken references.
     entry: ./checks.ts#lint
 ```
+
+设置 `defaultEntry: query` 后，即使 `ingest` 排在首位，`run` 也会默认执行 `query`。传入 `--entry lint` 可以改为执行检查。若 `defaultEntry` 指向不存在的 ID，或与 `entry` 同时出现，检查和构建都会失败。
+
+只有一个入口时会自动选中它。`entries` 中只有一项时保留该项的 ID。多个入口都没设为默认时，调用方需要选择一项。分发带默认入口的 Loom 前，请核对[版本要求](/zh/docs/reference/versions#update)。
 
 每个键既是稳定的 ID，也是包的具名导出。用 ASCII 字母、`_` 或 `$` 开头，后续可包含字母、数字、`_` 或 `$`。不能使用保留的 `default` 和 `__proto__`。省略 `name` 时，界面显示 ID。单独声明 `entry` 时，ID 为 `main`。
 

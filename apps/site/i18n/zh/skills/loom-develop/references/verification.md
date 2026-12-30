@@ -47,6 +47,7 @@ intloom run ./dist --prompt Ada --json
 loomProtocol: "0.8"
 name: Notes
 usage: project
+defaultEntry: read
 entries:
   save: ./main.ts#save
   read: ./main.ts#read
@@ -88,13 +89,15 @@ intloom project init ../playground
 intloom project add ./dist --project ../playground
 intloom project status --project ../playground --json
 intloom run --package @example/notes --project ../playground --entry save --field note=Coffee --json
-intloom run --package @example/notes --project ../playground --entry read --json
+intloom run --package @example/notes --project ../playground --json
 intloom runs --loom @example/notes --entry read --json
 ```
 
 `project status --json` 应为这个 Loom 返回 `readiness: "ready"`。若为 `partial` 或 `unavailable`，请在 `info.entries` 查看每项操作的 `ready`、`missingPurposes` 和 `effortPlan`。用 `loom info NAME --project DIR --entry ID` 对已启用的包预览推理强度。项目专用构建产物的静态预览不接受强度选项。
 
-两次 `result.outcome.value` 应依次为 `save` 和 `{"note":"Coffee"}`。两个 Run 编号不同，使用该项目中同一份 Loom 共享存储。重复写入相同内容，再核对一次。实际业务如何处理重复、冲突、无效输入和写入中断，需要由作者明确决定。脚本漏选入口或指定未知入口时会在创建 Run 前失败。
+确认 `info.defaultEntry` 为 `read`。第一次运行显式选择 `save`，第二次省略 `--entry` 后默认执行 `read`。在 `result.outcome.entryId` 中核对这两个 ID。两次 `result.outcome.value` 应依次为 `save` 和 `{"note":"Coffee"}`。两个 Run 编号不同，使用该项目中同一份 Loom 共享存储。
+
+试用 `--entry missing`，核对退出码为 `2` 且未启动 Run。多入口 Loom 未声明默认入口时，脚本省略 ID 也会失败。重复写入相同内容，再核对一次。实际业务如何处理重复、冲突、无效输入和写入中断，需要由作者明确决定。
 
 `wait` 的退出码：完成为 `0`，失败、取消或找不到任务为 `1`，参数错误为 `2`，遇到问题、暂停、中断或超时为 `3`。查看 `result.reason`。用 `intloom state RUN_ID --questions --json` 了解情况，按需执行 `intloom answer QUESTION_ID` 或 `intloom resume RUN_ID`。超时或按 `Ctrl+C`（退出码 `130`）均保留任务。失败时检查 `intloom history RUN_ID --failures --json`、`result.outcome.error` 和可能存在的 `failedStep`。对照 `result.outcome.files` 核查实际文件。
 

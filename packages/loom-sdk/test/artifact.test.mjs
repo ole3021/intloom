@@ -171,6 +171,32 @@ test("the document requires a versioned artifact and a canonical package invento
   };
   assert.equal(compiledLoomSchema.safeParse(manifest).success, false);
   const parsed = compiledLoomSchema.parse({ ...manifest, artifact });
+  assert.ok(!("defaultEntry" in parsed));
+  const entries = { save: parsed.entries.main, query: parsed.entries.main };
+  const withDefault = compiledLoomSchema.parse({
+    ...parsed,
+    entries,
+    defaultEntry: "query",
+  });
+  assert.equal(
+    artifactIdentity(withDefault),
+    artifactIdentity({
+      ...withDefault,
+      entries: { query: entries.query, save: entries.save },
+    }),
+  );
+  assert.notEqual(
+    artifactIdentity(withDefault),
+    artifactIdentity({ ...withDefault, defaultEntry: "save" }),
+  );
+  for (const defaultEntry of ["missing", "toString"]) {
+    const invalid = compiledLoomSchema.safeParse({
+      ...withDefault,
+      defaultEntry,
+    });
+    assert.ok(!invalid.success);
+    assert.deepEqual(invalid.error.issues[0].path, ["defaultEntry"]);
+  }
   assert.equal(
     artifactIdentity(parsed),
     artifactIdentity({

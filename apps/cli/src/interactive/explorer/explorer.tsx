@@ -66,7 +66,7 @@ function Description({ loaded }: { loaded: Loaded }) {
           ? loaded.entries
               ?.map((item) =>
                 plain(
-                  `${entryLabel(item)}  ·  ${item.entryKind}  ${item.description ?? ""}`,
+                  `${entryLabel(item, loaded.defaultEntry)}  ·  ${item.entryKind}  ${item.description ?? ""}`,
                 ),
               )
               .join("\n")

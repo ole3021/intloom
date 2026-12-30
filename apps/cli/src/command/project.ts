@@ -160,10 +160,10 @@ function inspect(action: "list" | "status") {
                 `${installed}  ${label}`,
                 ...(await requirements(info)).map((line) => `  ${line}`),
               );
-              if (info.entries.length > 1) {
+              if (info.entries.length > 1 || info.defaultEntry) {
                 for (const item of info.entries) {
                   lines.push(
-                    `  ${entryLabel(item)}  ${item.ready ? m.available : m.unavailable}`,
+                    `  ${entryLabel(item, info.defaultEntry)}  ${item.ready ? m.available : m.unavailable}`,
                   );
                   for (const row of item.effortPlan) {
                     if (row.issue || row.warning)

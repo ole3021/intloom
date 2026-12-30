@@ -10,7 +10,7 @@ intloom run @intloom/hello-loom --field nickname=Ada --json
 
 ## 在后台运行 {#read}
 
-以下 shell 脚本需要已经安装 Hello Loom 和 `jq`。它提交一次任务，显示两个编号，再[等待](/zh/docs/cli/commands/result#wait)最多一分钟。包里有多个入口时，提交命令要加上 `--entry ID`。
+以下 shell 脚本需要已经安装 Hello Loom 和 `jq`。它提交一次任务，显示两个编号，再[等待](/zh/docs/cli/commands/result#wait)最多一分钟。包里有多个入口时，传入 `--entry ID` 可以固定操作，即使以后默认操作改变也不受影响。希望跟随默认操作时可以省略这个选项。没有默认操作时，脚本必须指定 ID。
 
 ```sh
 request_id=$(node -p 'crypto.randomUUID()') || exit $?
