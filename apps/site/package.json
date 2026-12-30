@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --bun rspress dev",
+    "dev": "rspress dev",
     "diagrams": "node diagrams/generate.ts",
     "build": "rspress build",
     "preview": "bun --bun rspress preview",

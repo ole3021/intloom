@@ -1,5 +1,7 @@
 import type { PageIndexInfo } from "@rspress/core";
 import { catalogCopy, catalogText } from "../content/catalog.ts";
+import { caseCopy } from "../content/cases.ts";
+import type { CaseStudy } from "./cases.ts";
 import {
   cliRelease,
   cliExample,
@@ -14,7 +16,11 @@ import type { LoomListing } from "./catalog.ts";
 
 type Section = [id: string, title: string, content: string];
 
-export function indexSitePages(pages: PageIndexInfo[], catalog: LoomListing[]) {
+export function indexSitePages(
+  pages: PageIndexInfo[],
+  catalog: LoomListing[],
+  studies: CaseStudy[],
+) {
   for (const page of pages) {
     const lang = page.lang === "zh" ? "zh" : "en";
     const home = lang === "zh" ? "/zh/" : "/";
@@ -117,6 +123,54 @@ export function indexSitePages(pages: PageIndexInfo[], catalog: LoomListing[]) {
         item.title,
         catalogText(item, lang),
       ]);
+    } else if (page.routePath === `${home}cases`) {
+      page.title = caseCopy[lang].indexTitle;
+      sections = studies.map((study) => [
+        study.id,
+        study.title[lang],
+        `${study.loomTitle} ${study.version} ${study.summary[lang]}`,
+      ]);
+    } else if (page.routePath.startsWith(`${home}cases/`)) {
+      const study = studies.find(
+        (s) => page.routePath === `${home}cases/${s.id}`,
+      );
+      if (!study) throw new Error(`Unknown case route: ${page.routePath}`);
+      page.title = study.title[lang];
+      sections = [
+        ["start", study.loomTitle, `${study.intro[lang]} ${study.scope[lang]}`],
+        ...study.scenarios.map<Section>((scenario) => [
+          `start--${scenario.id}`,
+          `${scenario.name[lang]} · ${caseCopy[lang].startingPoint}`,
+          [
+            scenario.context[lang],
+            ...(scenario.questions ?? []).map((q) => q[lang]),
+          ].join(" "),
+        ]),
+        [
+          "method",
+          caseCopy[lang].testConditions,
+          study.conditions.summary[lang],
+        ],
+        ...study.scenarios.flatMap((scenario) =>
+          scenario.stages.map<Section>((step) => [
+            step.id,
+            `${scenario.name[lang]} · ${step.title[lang]}`,
+            [step.input[lang], step.plain[lang], step.loom[lang]].join(" "),
+          ]),
+        ),
+        [
+          "findings",
+          caseCopy[lang].results,
+          study.results.map((row) => row.label[lang]).join(" "),
+        ],
+        ...study.scenarios.flatMap((scenario) =>
+          scenario.conclusion.map<Section>((option, i) => [
+            `criteria--${scenario.id}--${i}`,
+            `${scenario.name[lang]} · ${option.label[lang]}`,
+            `${study.closingTitle[lang]} ${option.text[lang]}`,
+          ]),
+        ),
+      ];
     } else {
       // Rspress strips inline code delimiters from the body but keeps them in headings.
       for (const section of page.toc)
