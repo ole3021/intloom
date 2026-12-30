@@ -1,6 +1,7 @@
 import { eventName, fact } from "../detail/run.ts";
 import { useRead } from "../read.ts";
 import { useRef, useState } from "react";
+import type { ScrollBoxRenderable } from "@opentui/core";
 import { useTerminalDimensions } from "@opentui/react";
 import type { AskSubmission } from "@intloom/loom-sdk/framework";
 import { describeError } from "../../i18n/common.ts";
@@ -8,7 +9,7 @@ import { choiceAnswer } from "../../operations/questions.ts";
 import type { Row } from "../../operations/workspace.ts";
 import { color, Footer, Line, useSingleKey } from "../ui/chrome.tsx";
 import { t } from "../ui/messages.ts";
-import { matchingQuestions, slot, title } from "./model.ts";
+import { matchingQuestions, plain, slot, title } from "./model.ts";
 import type { Navigation } from "../navigation.ts";
 import { submitAnswer } from "../detail/question.tsx";
 
@@ -41,6 +42,7 @@ export function Inbox({
   const [help, setHelp] = useState(false);
   const [history, setHistory] = useState(false);
   const lock = useRef(false);
+  const answers = useRef<ScrollBoxRenderable>(null);
   const index = Math.max(
     0,
     questions.findIndex((item) => item.id === id),
@@ -121,6 +123,11 @@ export function Inbox({
       return;
     }
     if (history && name !== "v") return;
+    if (name === "pageup" || name === "pagedown") {
+      key.preventDefault();
+      answers.current?.scrollBy(name === "pageup" ? -1 : 1);
+      return;
+    }
     if (name === "up" || name === "down") {
       const row = questions[index + (name === "down" ? 1 : -1)];
       if (row) select(row.id);
@@ -162,7 +169,9 @@ export function Inbox({
   });
   const hints = [
     t.select,
-    ...(options.length && !error ? [t.pick, t.submit] : [t.details]),
+    ...(options.length && !error
+      ? [t.pick, t.submit, t.scrollAnswers]
+      : [t.details]),
     ...(question?.allowDefer ? [t.defer] : []),
     t.view,
     t.historyKey,
@@ -259,17 +268,26 @@ export function Inbox({
           <text fg={color.ink} wrapMode="char" maxHeight={3}>
             {[question.question, question.context].filter(Boolean).join("\n")}
           </text>
-          <Line fg={color.muted}>
-            {options.map((option, i) => (
-              <span
-                key={option.value}
-                fg={picked === i ? color.focus : color.muted}
-              >
-                {`${picked === i ? `[ ${option.label} ]` : option.label}   `}
-              </span>
-            ))}
-          </Line>
           {issue && <Line fg={color.failed}>{issue}</Line>}
+          {options.length > 0 && (
+            <scrollbox
+              key={`${current?.id}:${picked}`}
+              ref={answers}
+              flexGrow={1}
+              minHeight={1}
+              scrollX={false}
+              focused={false}
+            >
+              <text
+                fg={picked === undefined ? color.muted : color.focus}
+                wrapMode="char"
+              >
+                {picked === undefined
+                  ? options.map((option) => plain(option.label)).join("   ")
+                  : `${picked + 1}/${options.length}  ${plain(options[picked]?.label ?? "")}`}
+              </text>
+            </scrollbox>
+          )}
         </box>
       )}
       <Footer

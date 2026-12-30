@@ -241,6 +241,48 @@ test("search results obey URL, domain, text and result limits", async () => {
   assert.deepEqual(hit.results, [{ ...source, snippet: "😀".repeat(2000) }]);
 });
 
+test("internationalized top-level domains survive discovery and page reading", async () => {
+  const address = "https://参观.例子.中国/须知";
+  const link = new URL(address);
+  const domain = new URL("https://例子.中国").hostname;
+  const calls = [];
+  const web = fixture({
+    maxRequests: 2,
+    provider: {
+      async search() {
+        return {
+          status: "ok",
+          results: [
+            { ...source, url: "https://其他.中国/" },
+            { ...source, url: address },
+          ],
+        };
+      },
+      async read({ url }) {
+        calls.push(url);
+        return { ...page, url };
+      },
+    },
+  });
+  const hits = await web.search({ query: "参观须知", domains: [domain] });
+  assert.deepEqual(hits.results, [{ ...source, url: address }]);
+  for (const invalid of [
+    "ftp://例子.中国",
+    "https://user@例子.中国",
+    "https://例子.中国:8080/",
+    "https://例子.local",
+    "https://例子.中国.",
+    "https://example.a",
+  ])
+    assert.deepEqual(await web.read({ url: invalid }), {
+      status: "unsupported_url",
+    });
+  const read = await web.read({ url: `${hits.results[0].url}#时间` });
+  assert.equal(read.status, "ok");
+  assert.equal(read.url, link.href);
+  assert.deepEqual(calls, [link.href]);
+});
+
 test("failed reads and malformed or oversize responses never leak provider diagnostics", async () => {
   for (const [reply, status] of [
     [new Response("secret", { status: 401 }), "access_denied"],

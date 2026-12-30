@@ -24,7 +24,11 @@ export const webInputs = {
 };
 
 export const publicWebUrl = z
-  .httpUrl()
+  .url({
+    protocol: z.regexes.httpProtocol,
+    // URL gives us ASCII labels. Internationalized suffixes use xn--.
+    hostname: /\.(?:[a-z]{2,}|xn--[a-z0-9-]+)$/i,
+  })
   .max(4096)
   .refine((value) => {
     const url = URL.parse(value);
