@@ -1,5 +1,7 @@
 import type { Localized } from "../config/cases.ts";
 
+export const showCaseLinks = false;
+
 export const caseCopy = {
   en: {
     indexTitle: "Cases",

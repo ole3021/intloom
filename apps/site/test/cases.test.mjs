@@ -63,8 +63,8 @@ test("two documents can cover separate versions of one Loom without exposing dra
   );
   assert.ok(!("scenarios" in summaries[0]));
   const index = [
-    { routePath: "/cases", lang: "en" },
-    { routePath: "/zh/cases", lang: "zh" },
+    { routePath: "/cases", lang: "en", frontmatter: {} },
+    { routePath: "/zh/cases", lang: "zh", frontmatter: {} },
   ];
   indexSitePages(index, catalog, cases);
   for (const page of index) {

@@ -5,6 +5,7 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { serve } from "@rspress/core";
 import { chromium } from "playwright-core";
+import { showCaseLinks } from "../../content/cases.ts";
 import {
   cliExample,
   helloCommand,
@@ -1615,13 +1616,21 @@ for (const width of [390, 1024, 1440]) {
 
 const wikiPath = "/cases/wiki-saved-answers";
 
-test("a related case preserves the selected step across languages and returns to the filtered Loom", async (t) => {
+test("the catalog exposes related cases only when listed or opened by URL", async (t) => {
   const page = await visit(t, "/zh/looms", 390);
   await page.getByRole("searchbox").fill("更正");
   await page.locator("#llm-wiki:only-child .record").click();
-  await page.locator('[data-tab="cases"]').click();
+  await page.locator(".dossier[open]").waitFor();
+  const tab = page.locator('[data-tab="cases"]');
+  if (showCaseLinks) {
+    await tab.click();
+  } else {
+    assert.equal(await tab.count(), 0);
+    await openSite(page, "/zh/looms?q=更正&tab=cases#llm-wiki");
+  }
   const entry = page.locator(`.related-entry:has(a[href="/zh${wikiPath}"])`);
   await entry.waitFor();
+  assert.equal(await tab.getAttribute("aria-pressed"), "true");
   assert.deepEqual(await entry.locator("dd").allTextContents(), ["1/3", "3/3"]);
   await entry.locator('a[href$="#b-update"]').click();
   const change = page.locator("#panel-b-update");
@@ -1645,7 +1654,11 @@ test("a related case preserves the selected step across languages and returns to
   await page.goBack();
   await entry.waitFor();
   await page.keyboard.press("Escape");
-  await page.locator("#llm-wiki .record:focus").waitFor();
+  await page
+    .locator(
+      showCaseLinks ? "#llm-wiki .record:focus" : "#catalog-search:focus",
+    )
+    .waitFor();
   assert.equal(await page.getByRole("searchbox").inputValue(), "更正");
 });
 
@@ -1709,6 +1722,10 @@ for (const [prefix, width] of [
       await guide.getAttribute("href"),
       /^https:\/\/github.com\/ole3021\/llm-wiki\/blob\/[a-f0-9]{40}\/README.md$/,
     );
+    assert.equal(
+      await page.locator('[data-tab="cases"]').count(),
+      showCaseLinks ? 1 : 0,
+    );
     await page.keyboard.press("Escape");
     await page.locator("#trip-guide .record").click();
     await page.locator(".loom-operations").waitFor();
@@ -1717,18 +1734,24 @@ for (const [prefix, width] of [
   });
 }
 
-test("site search opens the matching case step, including a non-default scenario", async (t) => {
+test("case steps and conclusions support direct links regardless of site search visibility", async (t) => {
   const page = await visit(t, "/zh/cases", 375);
-  await page.locator(".rp-search-button").click();
-  await page.getByRole("combobox").fill("稽核更正");
-  await page.locator(`[role=option][href="/zh${wikiPath}#c-update"]`).click();
+  async function openSection(query, id) {
+    const href = `/zh${wikiPath}#${id}`;
+    await page.locator(".rp-search-button").click();
+    await page.getByRole("combobox").fill(query);
+    if (showCaseLinks) {
+      await page.locator(`[role=option][href="${href}"]`).click();
+    } else {
+      await page.getByText("没有匹配结果").waitFor();
+      await page.keyboard.press("Escape");
+      await openSite(page, href);
+    }
+  }
+  await openSection("稽核更正", "c-update");
   await page.locator("#panel-c-update").waitFor();
   assert.match(await page.locator(".case-sides").innerText(), /94\.67%/);
-  await page.locator(".rp-search-button").click();
-  await page.getByRole("combobox").fill("新地点和余位");
-  await page
-    .locator(`[role=option][href="/zh${wikiPath}#criteria--a--0"]`)
-    .click();
+  await openSection("新地点和余位", "criteria--a--0");
   await page
     .locator(".case-conclusion p")
     .filter({ hasText: "新地点和余位" })

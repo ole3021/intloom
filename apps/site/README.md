@@ -24,6 +24,8 @@ The search dialog initializes Rspress `PageSearcher` directly to report download
 
 ## Add a case study
 
+Set `showCaseLinks` in [content/cases.ts](content/cases.ts) to `true` and rebuild to show cases in the header, Loom catalog and site search. With it set to `false`, the index, articles, step links and `/looms?tab=cases#<loomId>` still work by URL in both languages. These pages remain public.
+
 1. Copy [wiki-saved-answers.yaml](data/cases/wiki-saved-answers.yaml) to `data/cases/<slug>.yaml`. Use lowercase letters, digits and single hyphens. The filename determines both `/cases/<slug>` and `/zh/cases/<slug>`. The index follows filename order. Files ending in `.draft.yaml` are excluded from the pages and search. Keep private data, raw transcripts and logs out of the repository.
 2. Set `loomId` to the entry’s `id` in [looms.yaml](data/looms.yaml). Any number of articles can share an ID. The catalog builds its list from the articles and hides the Cases tab when none match. Keep `version` at the tested version when the catalog advances.
 3. Write the reader’s question in `title`, the situation in `intro`, a short index entry in `summary` and the limits of the comparison in `scope`. Supply `en` and `zh` for the copy. Describe the comparison in `conditions.summary` and use optional `conditions.details` for the expandable method.
