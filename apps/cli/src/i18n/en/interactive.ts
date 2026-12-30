@@ -427,7 +427,7 @@ export const interactive = {
   resumed: "Resume accepted",
   available: "Available",
   opened: "Opened",
-  locate: "Enter Check location",
+  locate: "Enter Locate",
   openKey: "o Open",
   executionKey: "e Component execution",
   envKey: "e Variable names",

@@ -1293,8 +1293,13 @@ test("a completed Run keeps false and opens only the selected recorded file", as
   );
   assert.match(frame(), /false/);
   assert.ok(frame().includes(`${t.filesKey} (1)  report.md`), frame());
-  assert.match(await press("f", "RETURN"), /report.md/);
-  assert.ok(frame().includes(t.openKey), frame());
+  await press("f", "RETURN");
+  assert.ok(
+    frame().includes(`${t.available}  ${result.files[0].path}`),
+    frame(),
+  );
+  for (const hint of [t.locate, t.openKey, t.more])
+    assert.ok(frame().includes(hint), frame());
   assert.ok(!frame().includes(t.resultKey), frame());
   await press("o");
   assert.deepEqual(calls, [
