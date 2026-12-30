@@ -8,6 +8,7 @@ import {
 } from "@tabler/icons-react";
 import { useLayoutEffect, useState } from "react";
 import { useHead, useLocation, useNavigate } from "@rspress/core/runtime";
+import { showCaseLinks } from "../../content/cases.ts";
 import { catalogCopy, catalogText, modelLabel } from "../../content/catalog.ts";
 import entries from "../../data/looms.yaml";
 import { useSiteLanguage } from "../site.ts";
@@ -112,7 +113,7 @@ export default function Catalog() {
                   <code className="record-package">{item.packageName}</code>
                   <span className="record-conditions">
                     {modelLabel(item, lang)}
-                    {item.cases.length > 0 && (
+                    {showCaseLinks && item.cases.length > 0 && (
                       <>
                         {" "}
                         · <em>{t.count(item.cases.length)}</em>
@@ -155,7 +156,7 @@ export default function Catalog() {
         <LoomDetails
           item={selected}
           items={matches.includes(selected) ? matches : [selected]}
-          cases={selected.cases}
+          cases={showCaseLinks || tab === "cases" ? selected.cases : []}
           openerId={state?.openerId}
           tab={
             tab === "use" || (tab === "cases" && selected.cases.length > 0)

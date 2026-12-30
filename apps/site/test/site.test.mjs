@@ -7,6 +7,7 @@ import { parse } from "parse5";
 import { parseCatalog } from "../config/catalog.ts";
 import { readCases } from "../config/cases.ts";
 import { summarizeCase } from "../content/case-summary.ts";
+import { showCaseLinks } from "../content/cases.ts";
 import { documentation } from "../config/docs.ts";
 import { catalogCopy, modelLabel } from "../content/catalog.ts";
 import {
@@ -539,32 +540,48 @@ test("the search index targets individual features, FAQs and Loom inputs and out
   }
 });
 
-test("both case indexes, articles, per-step search results and Loom links come from case documents", () => {
-  assert.ok(studies.length);
+test("the header, catalog and site search respect case visibility", () => {
+  for (const [path, { headerControls, links }] of pages) {
+    if (path === "/404") continue;
+    const cases = path.startsWith("/zh/") ? "/zh/cases" : "/cases";
+    assert.equal(
+      headerControls.some(({ href }) => href === cases),
+      showCaseLinks,
+      path,
+    );
+    if (!showCaseLinks && !path.startsWith(cases))
+      for (const href of links)
+        assert.doesNotMatch(href, /^\/(zh\/)?cases\b/, path);
+  }
   for (const [lang, prefix] of locales) {
     const listPath = `${prefix}cases`;
-    const list = pages.get(listPath);
+    const catalog = pages.get(`${prefix}looms`);
+    for (const { id } of entries) {
+      const count = studies.filter((study) => study.loomId === id).length;
+      if (count)
+        assert.equal(
+          catalog.anchors.get(id).includes(catalogCopy[lang].count(count)),
+          showCaseLinks,
+          id,
+        );
+    }
     const [file] = globSync(`static/search_index.${lang}.*.json`, {
       cwd: fileURLToPath(dist),
     });
     const index = JSON.parse(read(file));
-    assert.deepEqual(list.currentLinks, [listPath]);
+    if (!showCaseLinks) {
+      for (const { routePath } of index)
+        assert.doesNotMatch(routePath, /^\/(zh\/)?cases\b/);
+      continue;
+    }
     indexedSections(
       index,
       listPath,
       studies.map((s) => s.id),
     );
     for (const study of studies) {
-      const path = `${listPath}/${study.id}`;
-      const page = pages.get(path);
-      assert.deepEqual(page.currentLinks, [listPath]);
-      assert.ok(list.anchors.get(study.id).includes(study.title[lang]));
-      assert.ok(list.links.includes(path));
-      assert.ok(page.mainText.includes(study.title[lang]));
-      assert.ok(page.mainText.includes(study.closingTitle[lang]));
-      assert.ok(page.links.includes(`${prefix}looms?tab=use#${study.loomId}`));
       const steps = study.scenarios.flatMap((s) => s.stages);
-      const sections = indexedSections(index, path, [
+      const sections = indexedSections(index, `${listPath}/${study.id}`, [
         "start",
         ...study.scenarios.map((s) => `start--${s.id}`),
         "method",
@@ -576,6 +593,26 @@ test("both case indexes, articles, per-step search results and Loom links come f
       ]);
       for (const step of steps)
         assert.ok(sections.get(step.id).includes(step.input[lang]), step.id);
+    }
+  }
+});
+
+test("both case indexes, articles and Loom links remain available by URL", () => {
+  assert.ok(studies.length);
+  for (const [lang, prefix] of locales) {
+    const listPath = `${prefix}cases`;
+    const list = pages.get(listPath);
+    const currentLinks = showCaseLinks ? [listPath] : [];
+    assert.deepEqual(list.currentLinks, currentLinks);
+    for (const study of studies) {
+      const path = `${listPath}/${study.id}`;
+      const page = pages.get(path);
+      assert.deepEqual(page.currentLinks, currentLinks);
+      assert.ok(list.anchors.get(study.id).includes(study.title[lang]));
+      assert.ok(list.links.includes(path));
+      assert.ok(page.mainText.includes(study.title[lang]));
+      assert.ok(page.mainText.includes(study.closingTitle[lang]));
+      assert.ok(page.links.includes(`${prefix}looms?tab=use#${study.loomId}`));
       const { featured, featuredStage } = summarizeCase(study);
       if (featured) {
         for (const text of [list.mainText, page.mainText])

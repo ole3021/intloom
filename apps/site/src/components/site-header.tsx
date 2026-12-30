@@ -1,5 +1,6 @@
 import { useLocation, usePage } from "@rspress/core/runtime";
 import logo from "../../assets/logo.svg";
+import { showCaseLinks } from "../../content/cases.ts";
 import { LanguageSwitch } from "./language-switch.tsx";
 import { SiteSearch } from "./site-search.tsx";
 import { TerminalLink } from "./terminal-link.tsx";
@@ -26,14 +27,20 @@ export function SiteHeader() {
         <TerminalLink href="/looms" aria-current={catalog ? "page" : undefined}>
           looms
         </TerminalLink>
-        <TerminalLink
-          href="/cases"
-          aria-current={
-            cases ? (path === `${home}cases` ? "page" : "location") : undefined
-          }
-        >
-          {zh ? "案例" : "cases"}
-        </TerminalLink>
+        {showCaseLinks && (
+          <TerminalLink
+            href="/cases"
+            aria-current={
+              cases
+                ? path === `${home}cases`
+                  ? "page"
+                  : "location"
+                : undefined
+            }
+          >
+            {zh ? "案例" : "cases"}
+          </TerminalLink>
+        )}
         <TerminalLink
           href="/docs/"
           aria-current={
