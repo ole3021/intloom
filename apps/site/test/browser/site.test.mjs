@@ -383,11 +383,11 @@ test("local and global search agree on nickname, and detail excludes search", as
   await page.keyboard.press("Control+k");
   assert.equal(await page.locator("dialog[open]").count(), 1);
   await page.keyboard.press("Escape");
-  await page.locator("#hello-loom button:focus").waitFor();
+  await page.locator("#catalog-search:focus").waitFor();
   await page.waitForURL("/zh/looms");
 });
 
-test("the catalog shows package names and component icons and keeps model requirements in details", async (t) => {
+test("the catalog shows package names, component icons and model requirements", async (t) => {
   const page = await visit(t, "/zh/looms", 855);
   assert.equal(await page.locator("fieldset, .motion-toggle").count(), 0);
   const meeting = page.locator("#meeting-notes");
@@ -403,13 +403,16 @@ test("the catalog shows package names and component icons and keeps model requir
   await search.fill("@intloom/hello-loom");
   await page.locator("#hello-loom:only-child").waitFor();
   const row = page.locator("#hello-loom .record");
-  assert.doesNotMatch(await row.innerText(), /无需模型/);
+  assert.match(await row.innerText(), /无需模型/);
   await row.click();
+  await page.getByRole("button", { name: "开始使用", exact: true }).click();
   await page.getByRole("dialog").getByText("无需模型").waitFor();
   await page.keyboard.press("Escape");
   await search.fill("@intloom/meeting-notes");
   await page.locator("#meeting-notes:only-child").waitFor();
   await page.locator("#meeting-notes .record").click();
+  await page.getByRole("button", { name: "开始使用", exact: true }).click();
+  await page.locator(".dossier summary").click();
   await page.getByRole("dialog").getByText("包名").waitFor();
 });
 
@@ -426,7 +429,7 @@ test("catalog highlighting follows the hovered or keyboard-focused row", async (
   await rows.first().hover();
   assert.deepEqual(await highlighted(), ["hello-loom"]);
   await rows.last().hover();
-  assert.deepEqual(await highlighted(), ["meeting-notes"]);
+  assert.deepEqual(await highlighted(), ["trip-guide"]);
   const search = page.getByRole("searchbox");
   await search.hover();
   await search.press("Tab");
@@ -520,9 +523,9 @@ test("both FAQs allow only one open answer with pointer and keyboard controls", 
 
 test("catalog search, detail language and current record survive reload and history navigation", async (t) => {
   const page = await visit(t, "/looms");
-  await page.getByRole("searchbox").fill("intloom");
+  await page.getByRole("searchbox").fill("@intloom");
   await page.locator(".site-header .language-switch").click();
-  const filtered = "/zh/looms?q=intloom";
+  const filtered = "/zh/looms?q=%40intloom";
   await page.waitForURL(filtered);
   await page.locator("html[lang=zh] .record").first().click();
   await page.locator(".dossier[open]").waitFor();
@@ -532,7 +535,7 @@ test("catalog search, detail language and current record survive reload and hist
   await page.locator("#hello-loom button:focus").waitFor();
   await page.goForward();
   await page.locator(".dossier .language-switch").click();
-  await page.waitForURL("/looms?q=intloom#meeting-notes");
+  await page.waitForURL("/looms?q=%40intloom#meeting-notes");
   await page.reload();
   await page.locator("html[lang=en] .dossier[open]").waitFor();
   assert.equal(
@@ -541,11 +544,11 @@ test("catalog search, detail language and current record survive reload and hist
   );
   assert.equal(
     await page.getByRole("searchbox", { includeHidden: true }).inputValue(),
-    "intloom",
+    "@intloom",
   );
   assert.equal(await page.locator(".record").count(), 2);
   await page.keyboard.press("Escape");
-  await page.waitForURL("/looms?q=intloom");
+  await page.waitForURL("/looms?q=%40intloom");
 });
 
 test("the shared site frame stays centered and caps its width on ultrawide screens", async (t) => {
@@ -1176,6 +1179,7 @@ test("the developer guide and reference link to the online Skill and download it
 
 test("Chinese guide links and language switches keep the same section", async (t) => {
   const page = await visit(t, "/zh/looms#hello-loom", 1440);
+  await page.getByRole("button", { name: "开始使用", exact: true }).click();
   await page
     .locator('.dossier a[href="/zh/examples/hello-loom/README"]')
     .click();
@@ -1608,3 +1612,130 @@ for (const width of [390, 1024, 1440]) {
     }
   });
 }
+
+const wikiPath = "/cases/wiki-saved-answers";
+
+test("a related case preserves the selected step across languages and returns to the filtered Loom", async (t) => {
+  const page = await visit(t, "/zh/looms", 390);
+  await page.getByRole("searchbox").fill("更正");
+  await page.locator("#llm-wiki:only-child .record").click();
+  await page.locator('[data-tab="cases"]').click();
+  const entry = page.locator(`.related-entry:has(a[href="/zh${wikiPath}"])`);
+  await entry.waitFor();
+  assert.deepEqual(await entry.locator("dd").allTextContents(), ["1/3", "3/3"]);
+  await entry.locator('a[href$="#b-update"]').click();
+  const change = page.locator("#panel-b-update");
+  await change.waitFor();
+  assert.match(
+    await change.locator(".case-change").innerText(),
+    /95%[\s\S]*93\.91%/,
+  );
+  const sides = await change.locator(".case-sides p").allTextContents();
+  assert.match(sides[0], /历史区/);
+  assert.match(sides[1], /原问答改为 93\.91%/);
+  await page.locator(".case-stepper a").first().click();
+  await page.locator("#panel-b-history").waitFor();
+  await page.locator(".case-stepper a").last().click();
+  await page.locator(".site-header .language-switch").click();
+  await page.waitForURL(`${wikiPath}#b-update`);
+  await page.locator("html[lang=en] #panel-b-update").waitFor();
+  await mockClipboard(page);
+  await change.locator("button").click();
+  assert.equal(await page.evaluate(() => window.copied), page.url());
+  await page.goBack();
+  await entry.waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator("#llm-wiki .record:focus").waitFor();
+  assert.equal(await page.getByRole("searchbox").inputValue(), "更正");
+});
+
+for (const [prefix, width] of [
+  ["", 320],
+  ["/zh", 1280],
+]) {
+  test(`case index, conditions, scenarios, results and usage work at ${width}px`, async (t) => {
+    const page = await visit(t, `${prefix}/cases`, width);
+    const indexEntry = page.locator("#wiki-saved-answers");
+    await indexEntry.locator(".case-primary").click();
+    await page.locator("#panel-b-build").waitFor();
+    const conditions = page.locator("#method details");
+    assert.equal(await conditions.count(), 1);
+    assert.equal(await page.locator(".case-page details[open]").count(), 0);
+    await conditions.locator("summary").press("Enter");
+    await conditions.locator("li").first().waitFor();
+    await conditions.locator("summary").press("Space");
+    assert.equal(await conditions.getAttribute("open"), null);
+    await page.locator(".case-highlight a").click();
+    await page.locator("#panel-b-update").waitFor();
+    assert.ok(
+      await page
+        .locator("#compare")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+    for (const [id, steps] of [
+      ["a", 4],
+      ["c", 5],
+    ]) {
+      await page.locator(`.case-groups a[href$="#${id}"]`).click();
+      await page.locator(`#panel-${id}-build`).waitFor();
+      assert.equal(await page.locator(".case-steps a").count(), steps);
+      await page.locator(`.case-steps a[href$="#${id}-update"]`).click();
+      await page.locator(`#panel-${id}-update`).waitFor();
+    }
+    await page.locator('.case-contents a[href$="#findings"]').click();
+    await page.reload();
+    await page.locator("#panel-c-update").waitFor();
+    assert.deepEqual(
+      await page
+        .locator('.case-results tr[data-featured="true"] td')
+        .allTextContents(),
+      await page.locator(".case-highlight dd").allTextContents(),
+    );
+    const conclusion = page.locator(".case-conclusion");
+    const answer = await conclusion.locator("p").innerText();
+    await conclusion.locator("button").first().click();
+    await conclusion
+      .locator('button[aria-pressed="true"]:first-child')
+      .waitFor();
+    assert.notEqual(await conclusion.locator("p").innerText(), answer);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+    await page.locator(".case-return a").click();
+    await page.waitForURL(`${prefix}/looms?tab=use#llm-wiki`);
+    const guide = page.locator(".dossier[open] .loom-guide");
+    assert.match(
+      await guide.getAttribute("href"),
+      /^https:\/\/github.com\/ole3021\/llm-wiki\/blob\/[a-f0-9]{40}\/README.md$/,
+    );
+    await page.keyboard.press("Escape");
+    await page.locator("#trip-guide .record").click();
+    await page.locator(".loom-operations").waitFor();
+    assert.equal(await page.locator(".loom-operations dd small").count(), 4);
+    assert.equal(await page.locator('[data-tab="cases"]').count(), 0);
+  });
+}
+
+test("site search opens the matching case step, including a non-default scenario", async (t) => {
+  const page = await visit(t, "/zh/cases", 375);
+  await page.locator(".rp-search-button").click();
+  await page.getByRole("combobox").fill("稽核更正");
+  await page.locator(`[role=option][href="/zh${wikiPath}#c-update"]`).click();
+  await page.locator("#panel-c-update").waitFor();
+  assert.match(await page.locator(".case-sides").innerText(), /94\.67%/);
+  await page.locator(".rp-search-button").click();
+  await page.getByRole("combobox").fill("新地点和余位");
+  await page
+    .locator(`[role=option][href="/zh${wikiPath}#criteria--a--0"]`)
+    .click();
+  await page
+    .locator(".case-conclusion p")
+    .filter({ hasText: "新地点和余位" })
+    .waitFor();
+  await page.locator(".site-header .language-switch").click();
+  await page
+    .locator("html[lang=en] .case-conclusion p")
+    .filter({ hasText: "new location" })
+    .waitFor();
+});

@@ -25,6 +25,7 @@
   line-height: 1.03;
 }
 .catalog h1:lang(zh) {
+  text-transform: none;
   font-weight: var(--site-weight-heading);
   letter-spacing: -0.032em;
   line-height: 1.16;
@@ -116,12 +117,18 @@
   letter-spacing: -0.034em;
 }
 .record-copy > span {
+  max-width: 41em;
+  text-wrap: pretty;
   font-size: clamp(0.9375rem, 1.15vw, 1.0625rem);
   color: var(--muted);
   line-height: 1.45;
 }
 .record-meta {
   gap: 6px;
+}
+.record-conditions {
+  color: var(--muted);
+  font: var(--site-type-note);
 }
 .record-package {
   font: var(--site-type-control);
@@ -130,6 +137,10 @@
 }
 .record-components {
   display: flex;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-items: center;
+  justify-self: end;
   gap: var(--site-spacing-03);
   line-height: 1;
   color: var(--muted);
@@ -169,149 +180,278 @@ html:has(.dossier[open]) {
   overflow: hidden;
 }
 .dossier {
-  --paper: var(--site-color-surface-raised);
-  --print: var(--site-color-text);
-  --secondary-print: var(--site-color-muted);
-  --rule: color-mix(in srgb, var(--site-color-muted) 38%, var(--paper));
-  --inset: 36px;
-  width: min(800px, calc(100vw - 32px));
-  height: min(640px, calc(100dvh - 32px));
+  --rule: #424242;
+  --paper: #181818;
+  --inset: clamp(24px, 3vw, 42px);
+  width: min(680px, 88vw);
+  height: 100dvh;
   max-width: none;
   max-height: none;
+  margin: 0 0 0 auto;
   padding: 0;
-  margin: auto;
   border: 0;
-  background: transparent;
+  border-left: 1px solid #505050;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: var(--site-leading-body);
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.dossier[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
 }
 .dossier::backdrop {
-  background: #080c09d9;
-  backdrop-filter: blur(5px);
+  background: #0505058f;
 }
-.dossier-paper {
-  height: 100%;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  color-scheme: dark;
-  color: var(--print);
-  background: var(--paper);
-  border-radius: 5px;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% 37%,
-    calc(100% - 16px) calc(37% + 14px),
-    calc(100% - 16px) 57%,
-    100% calc(57% + 14px),
-    100% 100%,
-    0 100%
-  );
+@media (prefers-reduced-motion: no-preference) {
+  .dossier[open] {
+    animation: open-dossier 220ms ease-out;
+  }
+}
+@keyframes open-dossier {
+  from {
+    transform: translateX(22px);
+    opacity: 0.5;
+  }
 }
 .dossier-bar,
 .pager {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-inline: var(--inset);
   gap: 12px;
-  padding-block: 6px;
-  color: var(--print);
+  padding: 5px calc(var(--inset) - 6px);
+  color: var(--ink);
   border-bottom: 1px solid var(--rule);
+  font: var(--site-type-control);
+  letter-spacing: normal;
+  text-transform: none;
 }
 .dossier-bar button,
-.pager button {
+.pager button,
+.drawer-tabs button {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  gap: 8px;
   min-height: var(--site-control-size);
-  padding: 6px 10px;
+  padding: 0 8px;
   background: transparent;
   border: 0;
-  font: inherit;
-  text-transform: uppercase;
-  color: inherit;
 }
 .dossier-bar button:hover,
 .pager button:enabled:hover {
-  color: var(--site-color-background);
-  background: var(--green);
-}
-.paper-body {
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: var(--rule) transparent;
-  margin-right: 20px;
-  padding: 24px calc(var(--inset) - 20px) 12px var(--inset);
-  overflow-wrap: anywhere;
-}
-.paper-title small,
-.execution-grid dt {
-  font: var(--site-type-label);
-  letter-spacing: 0.065em;
-  text-transform: uppercase;
-}
-.paper-title small {
-  color: var(--secondary-print);
-}
-.paper-title h2 {
-  font-size: var(--site-text-section);
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: var(--site-leading-heading);
-  margin: 6px 0 8px;
-}
-.paper-title p {
-  font-size: var(--site-text-body);
-  line-height: 1.5;
-  margin-bottom: var(--site-spacing-05);
-}
-.execution-grid > div {
-  display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
-  gap: 10px;
-  padding: 10px 0;
-  border-top: 1px solid var(--rule);
-}
-.execution-grid dt {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-.execution-grid dd {
-  font-size: var(--site-text-body);
-  line-height: var(--site-leading-body);
-}
-.execution-grid code {
-  font: var(--site-type-code);
+  background: var(--site-color-surface);
+  color: var(--green);
 }
 .dossier-bar .language-switch {
   margin-left: auto;
   gap: 0;
-  text-transform: none;
-}
-.dossier-bar .language-switch:hover [aria-hidden] {
-  color: inherit;
-}
-.paper-body .terminal-link {
-  margin-top: var(--site-spacing-03);
 }
 .pager {
   border-top: 1px solid var(--rule);
   border-bottom: 0;
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
 }
 .pager > span {
-  text-align: center;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.paper-title {
+  padding: 30px var(--inset) 0;
+}
+.dossier small {
+  display: block;
+  color: var(--muted);
+  font: var(--site-type-note);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.paper-title small span {
+  border-left: 1px solid var(--site-link-border);
+  margin-left: 6px;
+  padding-left: 10px;
+}
+.paper-title h2 {
+  font-size: clamp(38px, 4vw, 58px);
+  font-weight: var(--site-weight-heading);
+  letter-spacing: -0.05em;
+  line-height: var(--site-leading-heading);
+  margin: 6px 0 10px;
+}
+.paper-title p {
+  text-wrap: pretty;
+}
+.paper-title h2 + p {
+  font-size: clamp(18px, 1.45vw, 21px);
+  line-height: 1.58;
+}
+.paper-title p + p {
+  margin-top: 10px;
+  color: #c0c0c0;
+}
+.drawer-tabs {
+  display: flex;
+  gap: 24px;
+  margin-top: 18px;
+  border-bottom: 1px solid var(--rule);
+}
+.drawer-tabs button {
+  color: var(--muted);
+  padding: 0 0 6px;
+}
+.drawer-tabs [aria-pressed="true"] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px var(--green);
+}
+.drawer-tabs button:hover {
+  color: var(--green);
+}
+.paper-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #626262 transparent;
+  padding: clamp(20px, 3vw, 44px) var(--inset);
+  color: #d8d8d8;
+}
+.paper-body:focus-visible {
+  outline-offset: -3px;
+}
+.paper-body code {
+  font: var(--site-type-code);
+  color: var(--ink);
+}
+.paper-body > section:not(:first-child) {
+  margin-top: 26px;
+}
+.paper-body h3,
+.related-entry h4 {
+  font-size: 1.375rem;
+  margin: 0 0 14px;
+  letter-spacing: -0.02em;
+  font-weight: var(--site-weight-heading);
+  line-height: 1.3;
+  color: var(--ink);
+}
+.execution-grid > div {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.execution-grid > :where(div + div) {
+  padding-top: 20px;
+}
+.execution-grid dt,
+.paper-body summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+.execution-grid dt {
+  font: var(--site-type-note);
+  margin-bottom: 8px;
+}
+.execution-grid dt svg,
+.paper-body summary svg {
+  color: var(--green);
+}
+.common-conditions {
+  margin: -6px 0 14px;
+}
+.loom-operations > div,
+.loom-requirements > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 24%) 1fr;
+  gap: 16px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+.loom-operations {
+  border-bottom: 1px solid var(--line);
+}
+.loom-operations dt {
+  font-weight: var(--site-weight-heading);
+  color: var(--ink);
+}
+.loom-requirements dt {
+  color: var(--muted);
+}
+.loom-operations small,
+.paper-body p + small,
+.paper-body p + p,
+.loom-command {
+  margin-top: 7px;
+}
+.loom-privacy {
+  border-left: 2px solid var(--green);
+  padding-left: 14px;
+  margin-bottom: 14px;
+}
+.loom-command {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--ground);
+  padding: 6px 8px 6px 14px;
+  gap: 12px;
+}
+.dossier a.loom-guide {
+  color: var(--ground);
+  background: var(--green);
+  padding: 10px 16px;
+  margin-top: 16px;
+}
+.dossier a.loom-guide:hover {
+  color: var(--ground);
+  background: #62e979;
+}
+.dossier a.loom-guide > [aria-hidden] {
+  color: inherit;
+}
+.paper-body details {
+  border-block: 1px solid var(--rule);
+}
+.paper-body summary {
+  cursor: pointer;
+  list-style: none;
+  min-height: 48px;
+  padding-block: 8px;
+}
+.paper-body summary::-webkit-details-marker {
+  display: none;
+}
+.paper-body summary:focus-visible {
+  outline: 2px solid var(--green);
+}
+.paper-body summary svg {
+  margin-left: auto;
+}
+.paper-body details[open] {
+  padding-bottom: 16px;
+}
+.paper-body details[open] summary svg {
+  transform: rotate(45deg);
+}
+.related-entry {
+  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+}
+.related-entry h4 {
+  margin: 10px 0;
+  text-wrap: balance;
+}
+.related-links {
+  display: flex;
+  gap: 4px 24px;
+  flex-wrap: wrap;
+  margin: 14px 0;
 }
 @media (min-width: 1120px) {
   .catalog-intro,
   .record {
     grid-template-columns: 3rem minmax(0, 1fr) minmax(27.5rem, 42%) 3rem;
-  }
-  .record-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
   }
 }
 @media (max-width: 760px) {
@@ -338,7 +478,8 @@ html:has(.dossier[open]) {
     display: contents;
   }
   .record-copy > span,
-  .record-package {
+  .record-package,
+  .record-conditions {
     grid-column: 1 / -1;
   }
   .record-components {
@@ -354,7 +495,39 @@ html:has(.dossier[open]) {
     grid-row: 1;
   }
   .record-package {
-    font-size: var(--site-text-label);
+    font-size: var(--site-text-note);
+  }
+  .dossier {
+    --inset: 20px;
+    width: 100%;
+    border: 0;
+  }
+  .dossier-bar,
+  .pager {
+    gap: 6px;
+  }
+  .dossier-bar button,
+  .pager button {
+    min-width: var(--site-control-size);
+    padding-inline: 4px;
+  }
+  .dossier-bar button[aria-label]:last-child span {
+    display: none;
+  }
+  .paper-title {
+    padding-top: 20px;
+  }
+  .drawer-tabs {
+    gap: 16px;
+    font-size: 0.9375rem;
+  }
+  .loom-operations > div,
+  .loom-requirements > div {
+    display: block;
+  }
+  .loom-operations dd,
+  .loom-requirements dd {
+    margin-top: 6px;
   }
 }
 @media (max-width: 430px) {
@@ -364,26 +537,32 @@ html:has(.dossier[open]) {
   .record-components {
     grid-column: 1 / -1;
     grid-row: 4;
+    justify-self: start;
     gap: var(--site-spacing-02);
   }
   .record-package {
     letter-spacing: -0.025em;
   }
+  .paper-title h2 {
+    font-size: 2.1875rem;
+  }
+  .drawer-tabs {
+    gap: 12px;
+    font-size: var(--site-text-nav);
+  }
 }
-@media (max-width: 560px) {
-  .dossier {
-    --inset: 20px;
-    width: min(800px, calc(100vw - 16px));
-    height: min(720px, calc(100dvh - 16px));
+@media (max-height: 640px), (max-width: 480px) {
+  .dossier[open] {
+    display: block;
+    overflow: auto;
+  }
+  .dossier-bar {
+    position: sticky;
+    top: 0;
+    background: var(--paper);
+    z-index: 1;
   }
   .paper-body {
-    padding-top: 18px;
-  }
-  .execution-grid > div {
-    grid-template-columns: 1fr;
-    gap: 5px;
-  }
-  .pager button {
-    padding-inline: 4px;
+    overflow: visible;
   }
 }

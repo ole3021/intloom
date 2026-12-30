@@ -1,6 +1,6 @@
 # Intloom website
 
-Rspress serves the homepage, Loom catalog and documentation in English and Chinese. Chinese routes start with `/zh/`.
+Rspress serves the homepage, Loom catalog, case studies and documentation in English and Chinese. Chinese routes start with `/zh/`.
 
 Run these commands from the repository root.
 
@@ -16,10 +16,21 @@ bun run --cwd apps/site preview
 - **Homepage** — `content/home.ts` holds bilingual copy and CLI commands. The hero shows the `npx` command for Hello Loom. The CLI section pairs installation instructions with two ways to run Meeting Notes. Hover over or select a mode description to switch the terminal view. The controls above the terminal select the same modes. The command demo passes a transcript from the current directory with `--file`. It assumes both `default` and `reasoning` models are configured. The CLI and Kernel labels come from their respective package manifests.
 - **Components** — `src/home/` owns the capability panels, diagrams, CLI demo, Studio splash screen and coding agent example. The hero animation lives in `packet-loom.ts`. Shared layout, header, typography and link styles live in `src/styles/`.
 - **Copy controls** — `src/components/copy-button.tsx` handles homepage commands, the editable prompt and documentation code blocks. Only the prompt button displays its label. A check mark confirms success. If copying fails, an X appears and the text stays selected. `src/components/code-button-group.tsx` keeps the Rspress wrap control and excludes line numbers and `.rp-copy-ignore` content from copied code.
-- **Loom catalog** — `data/looms.yaml` defines the components used by each listing, its model requirement, input, output and guide. List each component type once, including Skills and Code tools. At build time `config/catalog.ts` reads `examples/<id>/package.json` and requires an `@intloom/` name and `private: false`. The URL stores the query in `q` and the open entry in the fragment.
+- **Loom catalog** — `data/looms.yaml` describes each Loom’s inputs, outputs, operations, setup, privacy and requirements. Give model and network requirements once for the whole Loom or separately for every operation. For workspace examples, list each component type once and link to the local guide. The build reads `examples/<id>/package.json` and checks for a public `@intloom/` package. For external Looms, check the package and guide at a specific commit, then record the repository, full commit, package name, version and availability under `source`. The site links to the README at that commit.
+- **Case studies** — Each file in [data/cases/](data/cases/) supplies a bilingual article, its index entry and its links from the catalog. Edit shared interface labels in `content/cases.ts` and `content/catalog.ts`.
 - **Search** — `config/search.ts` maps the custom pages to Rspress index entries in each language. Keep section IDs stable across languages. The catalog search and site index use the same descriptions from `content/catalog.ts`. Add new data files to `indexInputs` in `rspress.config.ts` so cached builds update the search index URL.
 
 The search dialog initializes Rspress `PageSearcher` directly to report download errors and let readers retry. The Bun patch in `patches/` assigns a match at a section boundary to the new heading. When upgrading Rspress, check the deep imports and run the search and browser tests without the patch first. Remove it when the upstream implementation passes the exact-heading checks.
+
+## Add a case study
+
+1. Copy [wiki-saved-answers.yaml](data/cases/wiki-saved-answers.yaml) to `data/cases/<slug>.yaml`. Use lowercase letters, digits and single hyphens. The filename determines both `/cases/<slug>` and `/zh/cases/<slug>`. The index follows filename order. Files ending in `.draft.yaml` are excluded from the pages and search. Keep private data, raw transcripts and logs out of the repository.
+2. Set `loomId` to the entry’s `id` in [looms.yaml](data/looms.yaml). Any number of articles can share an ID. The catalog builds its list from the articles and hides the Cases tab when none match. Keep `version` at the tested version when the catalog advances.
+3. Write the reader’s question in `title`, the situation in `intro`, a short index entry in `summary` and the limits of the comparison in `scope`. Supply `en` and `zh` for the copy. Describe the comparison in `conditions.summary` and use optional `conditions.details` for the expandable method.
+4. Put the main scenario first in `scenarios`. Give each a name, context, optional questions and ordered `stages`. Each stage has a title, common `input`, and the observed outcomes in `plain` and `loom`. An optional `change` explains a before-and-after result. Keep scenario and stage IDs unique and stable within the article so links like `#b-update` keep working.
+5. Set `resultsTitle` and add one row per measure to `results`. Use localized values or a quoted string for a shared number. Mark at most one row `featured: true` to repeat that comparison in the catalog, index and article header. Set `featuredStage` to a stage ID for a direct link. End with `closingTitle` and a list of `conclusion` choices for each scenario. The last choice opens by default.
+
+[config/cases.ts](config/cases.ts) validates the documents during the build. Run `bun run verify:site` from the repository root. Check both languages in the preview, including the catalog link at `/looms?tab=cases#<loomId>`, the step link and the return to `/looms?tab=use#<loomId>`. The catalog keeps its search in `q`.
 
 ## Documentation
 
@@ -76,7 +87,7 @@ Configure `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as **repository sec
 
 Release deployment requires successful publication of every planned package and checks that each GitHub Release points to the verified commit. The deployment job checks the current PR or `main` head again after environment approval and has a separate 15-minute limit.
 
-After deployment, `.github/scripts/verify-site.sh` compares the served homepages, documentation, quick starts, Loom catalogs, top-level JavaScript and CSS bundles, search indexes, Skill Markdown, discovery index and archive byte for byte with the original CI artifact. Production checks both the deployment URL and `https://intloom.ai`. PRs check only the preview URL.
+After deployment, `.github/scripts/verify-site.sh` compares the served homepages, documentation, quick starts, Loom catalogs, case indexes and articles, top-level JavaScript and CSS bundles, search indexes, Skill Markdown, discovery index and archive byte for byte with the original CI artifact. Production checks both the deployment URL and `https://intloom.ai`. PRs check only the preview URL.
 
 Cloudflare can [serve different versions during propagation](https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/). The job allows five minutes for two consecutive complete passes, five seconds apart. A failed request or mismatch resets the count. Check the URL, HTTP status, `cf-ray` and cache status in the log if verification fails. These checks sample the routes reachable from the runner. Run `bash .github/scripts/verify-site.sh http://127.0.0.1:8787` from the repository root for a single local check, or set `SITE_VERIFY_TIMEOUT=300` to use the deployment policy.
 

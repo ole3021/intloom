@@ -11,3 +11,4 @@ declare module "*.yaml" {
   const entries: import("../config/catalog.ts").LoomListing[];
   export default entries;
 }
+declare const __CASE_SUMMARIES__: import("../config/cases.ts").CaseSummary[];

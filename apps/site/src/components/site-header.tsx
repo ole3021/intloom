@@ -11,6 +11,7 @@ export function SiteHeader() {
   const home = zh ? "/zh/" : "/";
   const path = pathname.replace(/\.html$/, "").replace(/\/$/, "");
   const catalog = path === "/looms" || path === "/zh/looms";
+  const cases = path === `${home}cases` || path.startsWith(`${home}cases/`);
   const docs = page.pageType === "doc";
   return (
     <header className="site-header">
@@ -24,6 +25,14 @@ export function SiteHeader() {
       <nav aria-label={zh ? "主导航" : "Main navigation"}>
         <TerminalLink href="/looms" aria-current={catalog ? "page" : undefined}>
           looms
+        </TerminalLink>
+        <TerminalLink
+          href="/cases"
+          aria-current={
+            cases ? (path === `${home}cases` ? "page" : "location") : undefined
+          }
+        >
+          {zh ? "案例" : "cases"}
         </TerminalLink>
         <TerminalLink
           href="/docs/"

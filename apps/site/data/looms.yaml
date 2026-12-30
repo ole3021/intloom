@@ -1,28 +1,229 @@
 - id: hello-loom
   title: Hello Loom
-  components: [Code]
-  requiresModel: false
-  summary:
-    en: Get a greeting and the local time.
-    zh: 输入昵称，获得问候语和本地时间。
-  input:
-    en: 'A one-line nickname, for example {"nickname":"Ada"}. Use 1–50 Unicode code points after trimming surrounding whitespace.'
-    zh: '输入一行昵称，例如 {"nickname":"Ada"}。去除首尾空白后，长度须为 1 至 50 个 Unicode 码点。'
-  output:
-    en: A greeting, local time, nearby weather when available, and a short introduction to Intloom.
-    zh: 一段包含问候、本地时间和 Intloom 简介的文字。能获取天气时，也会带上附近天气。
+  components:
+    - Code
   guide: /examples/hello-loom/README
+  summary:
+    zh: 输入昵称，获得问候语和本地时间。
+    en: Enter a nickname to get a greeting and the local time.
+  input:
+    zh: 输入一行昵称，例如 Ada。去掉首尾空白后，长度为 1 至 50 个 Unicode 码点。
+    en: Enter a nickname like Ada on one line. Use 1 to 50 Unicode code points after trimming surrounding spaces.
+  output:
+    zh: 文字回复里有问候、电脑的本地时间和 Intloom 简介。查到附近天气时也会一并显示。不会写入文件。
+    en: The text reply includes a greeting, your computer’s local time, an introduction to Intloom and nearby weather when available. No files are written.
+  requiresModel: false
+  network:
+    zh: 天气查询需联网
+    en: Online weather lookup
+  privacy:
+    zh: 天气服务 wttr.in 能看到你的公网 IP，收不到昵称。查询失败或超过 5 秒，其他内容照常返回。
+    en: The weather service wttr.in sees your public IP address. Your nickname stays local. If the request fails or takes over five seconds, you still get the rest of the reply.
+  start:
+    zh: 安装后，在 Intloom 工作台按 `n`，搜索 Hello Loom。输入 Ada，看看回复中的称呼和时间。
+    en: Once installed, press `n` in the Intloom workspace and search for Hello Loom. Enter Ada and check the name and time in the reply.
+  requirements:
+    zh: 可独立运行，无需指定工作目录。
+    en: Runs independently. You can leave the working directory unset.
+  technical:
+    zh: Loom 协议 0.8。未声明额外权限。
+    en: Loom protocol 0.8. No additional permissions declared.
+
 - id: meeting-notes
   title: Meeting Notes
-  components: [Workflow, Agent, Code, Skill]
-  requiresModel: true
-  summary:
-    en: Draft and review meeting minutes.
-    zh: 根据会议原文起草并复核纪要。
-  input:
-    en: Paste the meeting text or supply one UTF-8 text file.
-    zh: 粘贴会议原文，或提供一个 UTF-8 文本文件。
-  output:
-    en: Highlights and a Markdown file if the minutes pass review. Otherwise, you get an explanation.
-    zh: 复核通过后交付会议要点和 Markdown 纪要文件。未通过时返回原因。
+  components:
+    - Workflow
+    - Agent
+    - Code
+    - Skill
   guide: /examples/meeting-notes/README
+  summary:
+    zh: 根据会议原文起草纪要，复核通过后交付 Markdown 文件。
+    en: Turn a transcript into Markdown minutes once the draft passes review.
+  input:
+    zh: 粘贴会议原文，或选择一个 UTF-8 文本文件。一次只用一种方式。
+    en: Paste the transcript or select one UTF-8 text file. Use one input method per meeting.
+  output:
+    zh: 通过复核后，获得会议要点和 Markdown 纪要。可指定保存位置，默认每场会议单独建文件夹。未通过时只返回原因。
+    en: You get highlights and a Markdown file after review. Choose a folder or use a separate one per meeting. If review fails, you get an explanation.
+  requiresModel: true
+  model:
+    zh: 默认与推理模型
+    en: Default and reasoning
+  network:
+    zh: 取决于模型服务
+    en: Depends on provider
+  how:
+    zh: 首次复核发现问题时，会修订一次再复检。材料与会议无关，或修订后仍有问题时，不生成纪要。
+    en: A failed first review triggers one revision and another check. Unrelated material or unresolved issues leave you with an explanation and no file.
+  privacy:
+    zh: 两种用途都要处理原文。请确认会议内容可以交给所选的模型服务提供方。
+    en: Both models process the transcript. Check that you can share it with each provider.
+  start:
+    zh: 选择 Meeting Notes，粘贴一段含决定和后续安排的会议记录。完成后查看摘要和文件列表，核实纪要是否已保存。
+    en: Open Meeting Notes and paste a transcript with a decision and a follow-up action. Check the summary and file list to confirm delivery.
+  requirements:
+    zh: 可独立运行。起草和修订用默认模型，分析和复核用推理模型。两种用途可以选同一个模型。
+    en: Runs independently. Drafting uses the default model and review uses the reasoning model. You can assign the same model to both.
+  technical:
+    zh: Loom 协议 0.8。权限声明为 `input.read` 和 `storage.create`。
+    en: Loom protocol 0.8. Declared permissions are `input.read` and `storage.create`.
+
+- id: llm-wiki
+  title: LLM Wiki
+  source:
+    kind: external
+    commit: 69822d953036beef04e914e49567bc6cb04ad56b
+    repo: https://github.com/ole3021/llm-wiki
+    packageName: "@ole3021/llm-wiki"
+    version: 0.2.0
+    availability:
+      zh: 本地构建
+      en: Local build
+  summary:
+    zh: 把陆续收到的资料整理成带原文链接的 Markdown Wiki，收到更正后可从原问答查看新结论。
+    en: Build a Markdown wiki with links to the originals. Reopen a saved question to see how a correction changes the answer.
+  fit:
+    zh: 同事反复引用同一份答案时，既能查最新数字，也能回看当时的判断依据。
+    en: Use it when teammates cite the same answer and need to know what evidence informed an earlier decision.
+  input:
+    zh: 粘贴文本，或导入 UTF-8 的 Markdown、TXT、CSV、TSV 文件及文件夹。例如先给两份调查报告，再补一份去重更正。
+    en: Paste text or import UTF-8 Markdown, TXT, CSV or TSV files and folders. Try two survey reports followed by a correction for duplicates.
+  output:
+    zh: 从项目的 `wiki/index.md` 打开主题、来源摘要和已保存的问答。原件副本在 `raw/`，变更记录在 `wiki/log.md`。
+    en: Open `wiki/index.md` in your project to read topics, source notes and saved answers. Find copies in `raw/` and changes in `wiki/log.md`.
+  requiresModel: true
+  model:
+    zh: 默认模型，支持工具调用
+    en: Default model with tools
+  network:
+    zh: 取决于模型服务
+    en: Depends on provider
+  operations:
+    - entryId: ingest
+      name:
+        zh: 整合资料
+        en: Integrate sources
+      description:
+        zh: 加入新材料，修订受影响的主题和答案。
+        en: Add sources and revise affected topics and answers.
+    - entryId: query
+      name:
+        zh: 向 Wiki 提问
+        en: Ask the wiki
+      description:
+        zh: 预览带出处的回答，核对时间范围后再决定是否保存。
+        en: Preview a cited answer and check its time frame before saving.
+    - entryId: lint
+      name:
+        zh: 检查 Wiki
+        en: Check the wiki
+      description:
+        zh: 查找断链和证据缺口，返回检查结果，保留文件原样。
+        en: Find broken links and gaps in the evidence. Files stay unchanged.
+  how:
+    zh: 导入更正时，模型重新检查已保存的问题，区分当前证据和指定截止日。模型可能漏判，请对照原文核查改动。
+    en: Each correction prompts a review of saved questions against current evidence or a historical cutoff. The model can miss changes. Check revisions against the originals.
+  privacy:
+    zh: 三个操作都可能把原文、问答和日志发给模型服务提供方。只导入允许分享的材料。
+    en: All three operations can send sources, answers and logs to the model provider. Import only material you can share.
+  trial: true
+  start:
+    zh: 按指南的本地构建步骤启用所列源码版本。导入春季 83 份、秋季 101 份的两份调查报告，分别保存最新数据和首发数据的问答。再导入秋季去重 10 份的更正。核对最新差值是否变为 8，首发数据是否仍相差 18 份。
+    en: Follow the guide’s local build instructions for the linked revision. Import surveys with 83 spring and 101 autumn responses. Save answers for current and first-release figures. After removing 10 autumn duplicates, check for a gap of 8 now and 18 at first release.
+  requirements:
+    zh: 需在 Intloom 项目中运行，文件保存在项目根目录下。三个操作均需支持工具调用的默认模型。
+    en: Requires an Intloom project. Files live under the project root. All three operations need a default model with tool support.
+  technical:
+    zh: 指南使用 Intloom 0.9.0、Loom 协议 0.8、macOS 或 Linux 及 Node.js 26.4+。权限声明为 `input.read` 和 `storage.create`。同版本号的 npm 包来自更早的提交。
+    en: The guide uses Intloom 0.9.0 with Loom protocol 0.8 on macOS or Linux and Node.js 26.4+. Declared permissions are `input.read` and `storage.create`. The npm package with this version number was built from an earlier commit.
+
+- id: trip-guide
+  title: Trip Guide
+  source:
+    kind: external
+    commit: fea06ad1d47541d69a85b68dfc98840436200b3e
+    repo: https://github.com/ole3021/trip-guide
+    packageName: "@ole3021/trip-guide"
+    version: 0.1.0
+    availability:
+      zh: 本地构建
+      en: Local build
+  summary:
+    zh: 把旅行想法或已有安排整理成一份本地旅行指南，列出活动、备选方案和出发前要确认的事项。
+    en: Turn ideas or an itinerary into a local travel guide with activities, alternatives and details to check before you go.
+  input:
+    zh: 例如「苏州三天，想拍街景、听评弹，下午走慢一点。」还可附上 UTF-8 的 TXT 或 Markdown 计划。请略去证件、订单号和凭据。
+    en: Try “Three days in Suzhou, with street photography, Pingtan and slow afternoons.” You can add UTF-8 TXT or Markdown notes. Omit IDs, booking numbers and credentials.
+  output:
+    zh: 在工作目录的 `trip-guide-<run-id>/` 中阅读 `guide.md`，用兼容的阅读器打开 `guide.json`。单独比较或解释限制时可能只有 Markdown。复核未通过时暂不生成指南。
+    en: Open `guide.md` under `trip-guide-<run-id>/` in the working directory. A compatible reader can load `guide.json`. Comparisons may return only Markdown. Unresolved review issues can prevent delivery.
+  operations:
+    - entryId: main
+      name:
+        zh: 规划旅行
+        en: Plan a trip
+      description:
+        zh: 结合已有安排和偏好推荐活动，注明替换选项和待核实条件。
+        en: Plan around your preferences and commitments. See alternatives and details to verify.
+      requiresModel: true
+      model:
+        zh: 默认模型
+        en: Default model
+      network:
+        zh: 公开检索可选
+        en: Optional web search
+    - entryId: sample
+      name:
+        zh: 离线探索苏州
+        en: Explore Suzhou offline
+      description:
+        zh: 生成苏州三天的历史示例。示例中的博物馆预约为模拟数据。
+        en: Generate a historical three-day Suzhou guide with a simulated museum reservation.
+      requiresModel: false
+      network:
+        zh: 无需联网
+        en: Works offline
+    - entryId: preferences
+      name:
+        zh: 管理本地偏好
+        en: Manage local preferences
+      description:
+        zh: 选择是否跨行程保留偏好。默认关闭。
+        en: Choose whether to remember preferences across trips. Off by default.
+      requiresModel: false
+      network:
+        zh: 无需联网
+        en: Works offline
+    - entryId: online
+      name:
+        zh: 管理在线指南
+        en: Manage online guides
+      description:
+        zh: 发布、更新或删除指南。分享默认关闭，开启后持链接者可查看完整指南。
+        en: Publish, update or delete guides. Sharing is off by default. Anyone with the link can read a published guide in full.
+      requiresModel: false
+      network:
+        zh: 发布、更新和删除需联网
+        en: Online to publish, update or delete
+  how:
+    zh: 规划时可能追问关键条件，再复核并保存指南。地图点可能缺失。请自行核实班次、余票和临时开放安排，Trip Guide 不代订。
+    en: The planner may ask about key details before reviewing and saving the guide. Some map points may be missing. Check schedules, availability and opening hours yourself. Trip Guide makes no bookings.
+  privacy:
+    zh: 实际规划会把材料发给模型。使用公开检索时，搜索服务还会收到检索词和网页链接。
+    en: Planning sends your material to the model. Web search also shares search terms and page URLs with the search provider.
+  trial: true
+  start:
+    zh: 先运行「离线探索苏州」，打开生成的 `guide.md`，查看三天的活动和替换方案。
+    en: Start with Explore Suzhou offline. Open the resulting `guide.md` to read the three-day plan and its alternatives.
+  command:
+    text: intloom run ./dist --entry sample --work-dir .
+    directory:
+      zh: 使用 Intloom 0.9.0，在已有 `dist/` 构建产物的 Trip Guide 源码工程根目录运行。
+      en: With Intloom 0.9.0, run from the Trip Guide source root after building `dist/`.
+  requirements:
+    zh: 可独立运行，需指定已有工作目录。实际规划需要默认模型，离线示例无需模型或网络。
+    en: Runs independently in an existing working directory. Planning requires a default model. The offline example needs no model or network.
+  technical:
+    zh: "Loom 协议 0.8，Node.js 26.4+。权限声明为 `input.read`。本地构建包标记为 `private: true`。完整指南使用格式 3。"
+    en: "Loom protocol 0.8 and Node.js 26.4+. Declared permission is `input.read`. The local build sets `private: true`. Full guides use format 3."

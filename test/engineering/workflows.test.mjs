@@ -639,6 +639,8 @@ test("site verification requires consecutive byte matches across both hosts afte
       "index.html",
       "docs/index.html",
       "looms.html",
+      "cases.html",
+      "cases/first-case.html",
       "docs/guide/quick-start.html",
     ]) {
       routes.set(
@@ -706,7 +708,7 @@ test("site verification requires consecutive byte matches across both hosts afte
   assert.equal(passes, 6);
   assert.match(
     stdout,
-    /16 files on each of 2 targets \(consecutive passes: 2\)/,
+    /20 files on each of 2 targets \(consecutive passes: 2\)/,
   );
   assert.match(stderr, /public\/zh\/ .*cf-ray=example-LHR/);
   assert.match(stderr, /HTTP 503/);

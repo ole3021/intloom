@@ -11,6 +11,7 @@ cd apps/site/dist
 files=(
   index.html zh/index.html docs/index.html zh/docs/index.html
   looms.html zh/looms.html docs/guide/quick-start.html zh/docs/guide/quick-start.html
+  cases.html zh/cases.html cases/*.html zh/cases/*.html
   static/css/*.css static/js/*.js static/search_index.{en,zh}.*.json
   SKILL.md skills/loom-develop/references/*.md
   skills/loom-develop.tar.gz .well-known/agent-skills/index.json
@@ -29,7 +30,8 @@ verify() {
   local origin file path url limit response
   for origin in "$@"; do
     for file in "${files[@]}"; do
-      path="/${file%index.html}"
+      path="/${file}"
+      if [[ "$path" == */index.html ]]; then path="${path%index.html}"; fi
       url="${origin%/}${path%.html}"
       limit=30
       if (( budget && deadline - SECONDS < limit )); then

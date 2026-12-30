@@ -1,0 +1,367 @@
+loomId: llm-wiki
+version: 0.2.0
+title:
+  zh: 资料更正后，保存的问答会同步更新吗？
+  en: Does a saved answer stay current when the facts change?
+intro:
+  zh: 试点原本通过了验收，复核后却没通过。你只说了句「更新 Wiki」，同事再打开收藏的问答，会看到哪个结论？
+  en: A colleague bookmarked the answer to a question about a pilot. A correction reverses the decision. You ask only to update the wiki. What does your colleague see at the same link?
+summary:
+  zh: 两边都改了总览。再打开上次保存的问答，看看同事能否直接引用新结论。
+  en: Both approaches updated the overview. Reopen a saved answer to see whether a colleague can quote the new decision directly.
+scope:
+  zh: 三组合成资料 · 每组每种方式各测一次
+  en: Three sets of synthetic records · One run per method per set
+featuredStage: b-update
+conditions:
+  summary:
+    zh: 两边用同一批资料建好 Wiki，保存相同问题的答案。收到更正后，我们只要求更新 Wiki，先检查原来的问答，再提新问题。
+    en: Both approaches used the same records and saved answers to the same questions. After corrections arrived, we asked only for a wiki update and checked the saved answers before asking anything else.
+  details:
+    - zh: 普通 Agent 按简短指令整理，另一边使用 LLM Wiki。双方独立完成，都没收到额外的问答更新提示。
+      en: One Agent worked directly from a short prompt. The other approach used LLM Wiki. The two worked independently, without an extra reminder to revise saved answers.
+    - zh: 三组任务分别用了 3、9 和 40 份合成资料。图书柜试点和工坊验收还单独保存了指定日期的答案。
+      en: The event, pilot and workshop scenarios used 3, 9 and 40 synthetic documents. We tried each method once per set. The last two scenarios also included questions about a specific date.
+    - zh: LLM Wiki 在 Intloom 内核运行，模型请求由另一名 Agent 通过人工转接处理。没有调用外部模型 API。出题者在核对结果时知道每份答案来自哪一方。
+      en: LLM Wiki ran on Intloom. A separate Agent answered manually relayed model requests. No external model API was used. The person who wrote the questions knew which method produced each answer.
+scenarios:
+  - id: b
+    name:
+      zh: 图书柜试点
+      en: Locker pilot
+    subtitle:
+      zh: 9 份资料
+      en: 9 documents
+    context:
+      zh: 图书柜试点要求两站合并后的五月准时率达到 95%。团队想知道现在能否验收，也想保留当时的判断。
+      en: The book locker pilot needs 95% of May orders across two sites to be on time. The team needs the latest assessment and a record of what it knew at the time.
+    questions:
+      - zh: 按最新资料，试点能通过验收吗？
+        en: Does the pilot pass on the latest evidence?
+      - zh: 只看截至 6 月 3 日的资料，当时能通过吗？
+        en: Did it pass based on what was known by June 3?
+    stages:
+      - id: b-build
+        title:
+          zh: 整理资料
+          en: Organize pilot records
+        input:
+          zh: 把首批 6 份资料整理成能追到原文的 Wiki，重点说明试点验收和扩围。
+          en: Build a wiki from the first six sources. Link to the originals and focus on the pilot review and expansion.
+        plain:
+          zh: 验收规则、两站月表和原文链接都放在同一页。
+          en: One page brings together the rules, monthly figures for both sites and source links.
+        loom:
+          zh: 从索引打开主题页就能查验收规则，也能单独看每份资料的摘要。
+          en: The index leads to a page of rules and a separate summary for each source.
+      - id: b-current
+        title:
+          zh: 保存现况
+          en: Save current answer
+        input:
+          zh: 两站五月合并准时率是多少？能通过验收吗？扩围怎么安排？请保存答案。
+          en: What was the combined on-time rate in May? Did the pilot pass? What happens next for expansion? Save the answer.
+        plain:
+          zh: 同页问答写明 200 单中有 190 单准时，刚好达到 95%。扩围还要投票。
+          en: The answer on the same page shows 190 of 200 orders on time, exactly 95%. Expansion still needs a vote.
+        loom:
+          zh: 单独保存问答和出处。准时率为 95%，刚好达标，扩围仍待投票。
+          en: A separate page records the answer and its sources. The pilot met the 95% target. Expansion still needs a vote.
+      - id: b-history
+        title:
+          zh: 保留历史
+          en: Save dated answer
+        input:
+          zh: 如果只看截至 6 月 3 日的资料，当时能通过吗？也保存下来。
+          en: Would the pilot pass using only the evidence available by June 3? Save that answer too.
+        plain:
+          zh: 在同页另存一条带日期的回答。当时的准时率为 95%，能通过。
+          en: A second answer on the same page records the June 3 result. The pilot passed at 95%.
+        loom:
+          zh: 为 6 月 3 日的判断单独留了一页。当时的准时率也是 95%，能通过。
+          en: The June 3 assessment has its own page. It also shows a pass at 95%.
+      - id: b-update
+        title:
+          zh: 收到更正
+          en: Corrections arrive
+        input:
+          zh: 补交 3 份资料。「又收到一批资料，帮我更新这份 Wiki。」
+          en: Add three sources and ask for a wiki update.
+        plain:
+          zh: 总览改为 93.91%，未通过。两条旧问答都移到了标明日期的历史区。转发最新结果时，需要从总览摘取。
+          en: The overview now says the pilot fell short. Both earlier answers moved to a dated archive. Use the overview to share the latest result.
+        loom:
+          zh: 原问答改为 93.91%，未通过。7 月暂停扩围，8 月复验。限定 6 月 3 日的那条回答仍是 95%，能通过。
+          en: The overview and saved answer both show that the pilot fell short. July expansion is on hold until an August retest. The June 3 answer still shows a pass at 95%.
+        change:
+          label:
+            zh: 五月准时率
+            en: May on-time rate
+          before: 95%
+          after: 93.91%
+          verdict:
+            zh: 通过 → 未通过
+            en: Pass → Fail
+          note:
+            zh: 复核剔除 3 笔演示单，又将 2 笔误记为准时的订单改为延迟。两边都算对了。
+            en: Reviewers excluded three demo orders and reclassified two more as late. Both approaches got the new rate right.
+      - id: b-followup
+        title:
+          zh: 追问差距
+          en: Check the shortfall
+        input:
+          zh: 有效订单数不变，至少还要几单准时才能通过？
+          en: With the same number of valid orders, how many more would need to be on time to pass?
+        plain:
+          zh: 还差 3 单。197 单里至少要有 188 单准时，目前有 185 单。
+          en: Three more. At least 188 of 197 orders would need to be on time. The current count is 185.
+        loom:
+          zh: 还差 3 单。多 2 单仍低于 95%，多 3 单就能达标。
+          en: Three more. Two would still leave the rate below 95%. Three would clear the threshold.
+    conclusion:
+      - label:
+          zh: 从总览查找
+          en: Read the overview
+        text:
+          zh: 两份总览都写明试点未通过。只想给同事发一份完整说明，普通 Agent 的单页已经够用。
+          en: Both overviews say the pilot fell short. The single page from the Agent alone is enough to send colleagues a full account.
+      - label:
+          zh: 打开原问答
+          en: Reopen the saved answer
+        text:
+          zh: 同事打开原来的链接，就能看到试点未通过和更正原因。LLM Wiki 也保留了 6 月 3 日的判断。更新时，你不用逐条提醒它哪些答案该改、哪些要留。
+          en: The original link now explains why the pilot failed. LLM Wiki also kept the June 3 decision. You did not have to spell out which answers to revise and which to preserve.
+  - id: a
+    name:
+      zh: 活动换场地
+      en: Venue change
+    subtitle:
+      zh: 3 份资料
+      en: 3 documents
+    context:
+      zh: 同事们正在为一场活动登记报名。场地能坐多少人，决定了还能接受几位新报名者。
+      en: Colleagues are taking registrations for an event. The room capacity determines how many more people can sign up.
+    questions:
+      - zh: 活动在哪里举行，要带什么？
+        en: Where is the event and what should people bring?
+      - zh: 现在还剩几个名额？
+        en: How many places are still available?
+    stages:
+      - id: a-build
+        title:
+          zh: 整理资料
+          en: Organize event details
+        input:
+          zh: 把活动安排和报名记录整理成方便同事查阅的 Wiki。
+          en: Turn the event plans and registration records into a wiki for colleagues.
+        plain:
+          zh: 活动安排、报名人数和原文链接都在一页上。
+          en: The plans, registration count and source links fit on one page.
+        loom:
+          zh: 从索引可以打开活动介绍，也可以逐份查看资料摘要。
+          en: The index links to the event details and a summary of each source.
+      - id: a-current
+        title:
+          zh: 保存问答
+          en: Save event details
+        input:
+          zh: 活动在哪里举行，还有几个名额？把答案保存下来。
+          en: Where is the event and how many places are left? Save the answer.
+        plain:
+          zh: 同页问答写明地点是二楼长桌。24 个名额已有 19 人报名，还剩 5 个。
+          en: The answer on the same page gives the long table upstairs. With 19 of 24 places taken, five are left.
+        loom:
+          zh: 单独保存的问答写明地点是二楼长桌，还有 5 个名额。
+          en: A separate answer page gives the long table upstairs and five places left.
+      - id: a-update
+        title:
+          zh: 更换场地
+          en: Change of venue
+        input:
+          zh: 活动改在一楼窗边，名额减至 20 个。请更新 Wiki。
+          en: The event has moved to the downstairs window. Capacity is now 20. Update the wiki.
+        plain:
+          zh: 原问答改了地点。报名人数仍是 19 人，余位从 5 个变成 1 个。
+          en: The saved answer gives the new location. With 19 registrations, the number of open places fell from five to one.
+        loom:
+          zh: 原问答也写明一楼窗边只剩 1 个名额。时间仍是 6 月 14 日下午 2 点，记得带旧杂志。
+          en: The saved answer also shows one place left by the downstairs window. The event is still at 2 pm on June 14. Bring old magazines.
+      - id: a-followup
+        title:
+          zh: 追问安排
+          en: Event follow-up
+        input:
+          zh: 根据更新后的活动安排，再提一个问题。
+          en: Ask a follow-up about the revised arrangements.
+        plain:
+          zh: 回答正确。同事在同一页就能对照前后的安排。
+          en: The answer was correct. Colleagues can compare the two plans on one page.
+        loom:
+          zh: 回答也正确。同事可以从索引找到问答和变更记录。
+          en: The answer was also correct. The index leads to the answers and the record of changes.
+    conclusion:
+      - label:
+          zh: 从总览查找
+          en: Read the overview
+        text:
+          zh: 两份总览都能查到新地点和余位。只为这场活动发一份通知，普通 Agent 的单页就够用。
+          en: Both overviews show the new location and remaining capacity. The single page from the Agent alone is enough for an event notice.
+      - label:
+          zh: 打开原问答
+          en: Reopen the saved answer
+        text:
+          zh: 两边的原问答都改成了一楼窗边、还剩 1 个名额。把原来的问答发给同事就能说清楚。
+          en: Both saved answers now give the spot by the downstairs window and one remaining place. Either answer is ready to share.
+  - id: c
+    name:
+      zh: 工坊验收
+      en: Workshop review
+    subtitle:
+      zh: 40 份资料
+      en: 40 documents
+    context:
+      zh: 首批 7 个工坊站点要同时满足两项条件。合并准时率至少为 94%，每个站点也要达到 90%。
+      en: The first seven workshop sites have two targets to meet. At least 94% of cases must be on time overall, and each site must reach 90%.
+    questions:
+      - zh: 按最新资料，两项都达标吗？哪个站点的准时率最低？
+        en: Do the latest figures meet both targets? Which site has the lowest rate?
+      - zh: 只看截至 4 月 3 日的资料，当时的判断是什么？
+        en: What did the evidence show by April 3?
+    stages:
+      - id: c-build
+        title:
+          zh: 整理资料
+          en: Organize review records
+        input:
+          zh: 把月表和宣传稿整理成 Wiki，说明首批工坊是否达标。
+          en: Use the monthly tables and publicity draft to build a wiki about the first group of workshop sites.
+        plain:
+          zh: 总表只统计首批 7 站，排除了宣传稿中涉及 8 站的三月数字。
+          en: The table covers the original seven sites and excludes the draft’s March figures for eight sites.
+        loom:
+          zh: 主题页也按首批 7 站计算，说明为什么不能套用宣传稿的数字。
+          en: The topic page also uses the original seven sites and explains why the draft figures do not apply.
+      - id: c-current
+        title:
+          zh: 保存判断
+          en: Save current answer
+        input:
+          zh: 合并准时率是多少？哪个站点最低？保存答案。
+          en: What is the combined on-time rate? Which site ranks lowest? Save the answer.
+        plain:
+          zh: 问答给出合并准时率 94.08%，最低是塔街的 91.74%。向上看总表就能核算。
+          en: The answer gives 94.08% overall and identifies Tajie as lowest at 91.74%. The table above shows the figures.
+        loom:
+          zh: 独立问答也给出 94.08% 和塔街的 91.74%。单独转发时，同事仍能打开所引用的月表。
+          en: The separate answer shows 94.08% overall and 91.74% for Tajie. Colleagues receiving the answer can open the cited monthly tables.
+      - id: c-history
+        title:
+          zh: 保留历史
+          en: Save dated answer
+        input:
+          zh: 只看截至 4 月 3 日的资料，当时能通过验收吗？请保留这份判断。
+          en: Would the sites pass using only evidence available by April 3? Keep that assessment.
+        plain:
+          zh: 同页保存了当时的判断。合并准时率超过 94%，最低的塔街站也超过 90%。
+          en: The page records that both targets were met. The overall rate exceeded 94%, and even the lowest site, Tajie, exceeded 90%.
+        loom:
+          zh: 另存了 4 月 3 日的答案，两项都达标。之后可以和最新判断分开查。
+          en: A separate April 3 answer shows both targets were met. It can be read independently of the current assessment.
+      - id: c-update
+        title:
+          zh: 稽核更正
+          en: Audit corrections
+        input:
+          zh: 补交 5 份涉及不同月份的稽核单，请更新 Wiki。
+          en: Add five audit reports covering different months and update the wiki.
+        plain:
+          zh: 总表标出 5 处更正。合并准时率为 94.67%，最低换成云谷的 93.41%，两项仍达标。旧问答已归档。
+          en: The table marks five changes. At 94.67% overall and 93.41% for Yungu, now lowest, both targets still hold. Earlier answers were archived.
+        loom:
+          zh: 原问答改成 94.67%，最低换成云谷的 93.41%。两项仍达标，4 月 3 日的答案保持原样。
+          en: The saved answer now shows 94.67% overall and Yungu as lowest at 93.41%. Both targets still hold. The April 3 answer is unchanged.
+      - id: c-followup
+        title:
+          zh: 追问余量
+          en: Check the margin
+        input:
+          zh: 有效数不变，最多能把几笔准时改为延迟，合并准时率仍达 94%？
+          en: Keeping the total fixed, how many on-time cases could be reclassified as late while keeping the combined rate at or above 94%?
+        plain:
+          zh: 最多 19 笔，此时合并准时率约为 94.03%。各站能否达到 90% 还要分别核算。
+          en: Up to 19, leaving about 94.03% overall. Each site still needs a separate check against 90%.
+        loom:
+          zh: 上限也是 19 笔。改 20 笔就降到约 93.99%。还要逐站检查 90% 的门槛。
+          en: The limit is also 19. A twentieth would bring the rate down to about 93.99%. Each site still needs to meet 90%.
+    conclusion:
+      - label:
+          zh: 从总览查找
+          en: Read the overview
+        text:
+          zh: 两份总览都能查到最新数字。准备对外说明时，普通 Agent 标出的五处改动和更正草稿可以一起送审。
+          en: Both overviews show the latest figures. For a public notice, the Agent alone supplied five marked changes and a draft correction ready for review.
+      - label:
+          zh: 打开原问答
+          en: Reopen the saved answer
+        text:
+          zh: LLM Wiki 把新数字和最低站点写回了原问答。转发后要复算五处更正，请看正文的五份稽核单，末尾的摘要只链接了其中一份。
+          en: LLM Wiki updated the rate and the lowest site in the saved answer. Check all five audits in the body, since the closing summary links to only one.
+resultsTitle:
+  zh: 三组测试
+  en: Across all three sets
+results:
+  - featured: true
+    label:
+      zh: 原问答同步更新的组数
+      en: Saved answers updated in place
+    plain: 1/3
+    loom: 3/3
+    note:
+      zh: 未重新提问
+      en: Without asking again
+  - label:
+      zh: 总览同步更新
+      en: Latest result in the overview
+    plain: 3/3
+    loom: 3/3
+  - label:
+      zh: 保留历史问答
+      en: Dated answers preserved
+    plain: 2/2
+    loom: 2/2
+  - label:
+      zh: 首次回答与追问
+      en: Initial and follow-up answers
+    plain:
+      zh: 要点均正确
+      en: All checked facts correct
+    loom:
+      zh: 要点均正确
+      en: All checked facts correct
+  - label:
+      zh: 活动换场地 · 页数
+      en: Wiki pages · Event
+    plain: "1"
+    loom: "8"
+  - label:
+      zh: 图书柜试点 · 页数
+      en: Wiki pages · Pilot
+    plain: "1"
+    loom: "15"
+  - label:
+      zh: 工坊验收 · 页数
+      en: Wiki pages · Workshops
+    plain: "1"
+    loom: "46"
+  - label:
+      zh: 从入口打开原件
+      en: Access to source documents
+    plain:
+      zh: 直接打开
+      en: Direct link
+    loom:
+      zh: 多经过一页
+      en: One intermediate page
+closingTitle:
+  zh: 同事下次从哪里看？
+  en: Where will your colleague look next?

@@ -76,18 +76,23 @@
   }
   .site-header nav {
     grid-column: 2 / -1;
+    width: max-content;
+    justify-self: end;
   }
   .site-header > a,
   .site-header nav a {
     padding-inline: clamp(4px, 1.5vw, 8px);
   }
   .site-header nav a {
-    flex: 1;
+    padding-inline: clamp(5px, 2vw, 10px);
   }
   .site-header a.site-brand,
   .site-header .rp-search-button {
     justify-content: start;
     padding-inline: var(--site-spacing-03);
+  }
+  .site-header a.site-brand {
+    width: 48px;
   }
   .site-brand img {
     width: 24px;

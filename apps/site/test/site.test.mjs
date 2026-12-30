@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { existsSync, globSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { parse } from "parse5";
 import { parseCatalog } from "../config/catalog.ts";
+import { readCases } from "../config/cases.ts";
+import { summarizeCase } from "../content/case-summary.ts";
 import { documentation } from "../config/docs.ts";
 import { catalogCopy, modelLabel } from "../content/catalog.ts";
 import {
@@ -22,6 +25,13 @@ const origin = "https://site.test";
 const read = (path) => readFileSync(new URL(path, dist), "utf8");
 const entries = parseCatalog(
   readFileSync(new URL("../data/looms.yaml", import.meta.url), "utf8"),
+);
+const casesDir = fileURLToPath(new URL("../data/cases/", import.meta.url));
+const studies = readCases(
+  globSync("*.yaml", { cwd: casesDir })
+    .sort()
+    .map((file) => join(casesDir, file)),
+  entries,
 );
 const locales = [
   ["en", "/"],
@@ -316,7 +326,7 @@ test("homepages separate Hello Loom, CLI installation and the coding agent Skill
   const hello = entries.find((entry) => entry.id === "hello-loom");
   assert.equal(hello.packageName, "@intloom/hello-loom");
   assert.deepEqual(
-    entries.map((item) => item.packageName),
+    entries.filter((item) => !item.source).map((item) => item.packageName),
     ["@intloom/hello-loom", "@intloom/meeting-notes"],
   );
   assert.equal(hello.requiresModel, false);
@@ -507,7 +517,7 @@ test("the search index targets individual features, FAQs and Loom inputs and out
       const model = modelLabel(entry, lang);
       const row = list.anchors.get(entry.id);
       assert.ok(row.includes(entry.packageName), entry.id);
-      assert.ok(!row.includes(model), entry.id);
+      assert.ok(row.includes(model), entry.id);
       for (const term of [
         entry.input[lang],
         entry.output[lang],
@@ -526,6 +536,54 @@ test("the search index targets individual features, FAQs and Loom inputs and out
     }
     for (const route of docs.sidebar[`${path}docs/`].flatMap(articles))
       indexedSections(index, route, pages.get(route).headings.slice(1));
+  }
+});
+
+test("both case indexes, articles, per-step search results and Loom links come from case documents", () => {
+  assert.ok(studies.length);
+  for (const [lang, prefix] of locales) {
+    const listPath = `${prefix}cases`;
+    const list = pages.get(listPath);
+    const [file] = globSync(`static/search_index.${lang}.*.json`, {
+      cwd: fileURLToPath(dist),
+    });
+    const index = JSON.parse(read(file));
+    assert.deepEqual(list.currentLinks, [listPath]);
+    indexedSections(
+      index,
+      listPath,
+      studies.map((s) => s.id),
+    );
+    for (const study of studies) {
+      const path = `${listPath}/${study.id}`;
+      const page = pages.get(path);
+      assert.deepEqual(page.currentLinks, [listPath]);
+      assert.ok(list.anchors.get(study.id).includes(study.title[lang]));
+      assert.ok(list.links.includes(path));
+      assert.ok(page.mainText.includes(study.title[lang]));
+      assert.ok(page.mainText.includes(study.closingTitle[lang]));
+      assert.ok(page.links.includes(`${prefix}looms?tab=use#${study.loomId}`));
+      const steps = study.scenarios.flatMap((s) => s.stages);
+      const sections = indexedSections(index, path, [
+        "start",
+        ...study.scenarios.map((s) => `start--${s.id}`),
+        "method",
+        ...steps.map((r) => r.id),
+        "findings",
+        ...study.scenarios.flatMap((s) =>
+          s.conclusion.map((_, i) => `criteria--${s.id}--${i}`),
+        ),
+      ]);
+      for (const step of steps)
+        assert.ok(sections.get(step.id).includes(step.input[lang]), step.id);
+      const { featured, featuredStage } = summarizeCase(study);
+      if (featured) {
+        for (const text of [list.mainText, page.mainText])
+          assert.ok(text.includes(featured.label[lang]));
+        if (featuredStage)
+          assert.ok(list.links.includes(`${path}#${featuredStage}`));
+      }
+    }
   }
 });
 
@@ -561,6 +619,13 @@ test("translated articles and supplements preserve structure, code and links", (
     }
   }
   for (const item of entries) {
+    if (item.source) {
+      assert.equal(
+        item.guide,
+        `${item.source.repo}/blob/${item.source.commit}/README.md`,
+      );
+      continue;
+    }
     assert.ok(pages.has(item.guide), item.guide);
     assert.ok(pages.has(`/zh${item.guide}`), item.guide);
   }
