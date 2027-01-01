@@ -45,7 +45,7 @@ Read the release notes for your target version and check compatibility with the 
 intloom runs --active
 ```
 
-When upgrading from CLI 0.8.4 or 0.9.0 to 0.9.1, keep your data directory and model settings. If you use scripts written for 0.8, review the [script changes](../cli/commands/scripts.md) first.
+When upgrading from CLI 0.8.4, 0.9.0 or 0.9.1 to 0.9.2, keep your data directory and model settings. If you use scripts written for 0.8, review the [script changes](../cli/commands/scripts.md) first.
 
 **Moving from a pre-0.8 Kernel.** Finish active tasks with the original CLI, close the workspace and run `intloom kernel stop`. Back up the entire [local data directory](security.md#where) and any files saved elsewhere. Keep the original directory for use with the matching version. Install the new CLI and specify a new `--data-dir DIR` on each command. Configure the required models again and use Looms built for protocol `0.8`. Kernel rejects incompatible services and databases. There is no automatic import of prior Runs, settings or Stores.
 

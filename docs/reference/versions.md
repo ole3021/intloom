@@ -1,6 +1,6 @@
 # Version Compatibility and Limits {#versions}
 
-Intloom CLI 0.9.1 uses Kernel 0.9.1. Before loading code, migrating a Store or running a Loom, Kernel checks `loomProtocol` against `supportedLoomProtocols: ["0.8"]`. Package versions, the artifact format, service protocol, database schema and project configuration have independent versions.
+Intloom CLI 0.9.2 uses Kernel 0.9.2. Before loading code, migrating a Store or running a Loom, Kernel checks `loomProtocol` against `supportedLoomProtocols: ["0.8"]`. Package versions, the artifact format, service protocol, database schema and project configuration have independent versions.
 
 ## Environment and Format Requirements {#matrix}
 
@@ -17,7 +17,7 @@ Intloom CLI 0.9.1 uses Kernel 0.9.1. Before loading code, migrating a Store or r
 
 ## Data and builds when updating {#update}
 
-When upgrading from CLI 0.9.0 to 0.9.1, keep your data directory, model settings and existing format `5` builds. If upgrading from 0.8.4, also update [scripts](../cli/commands/scripts.md) that expect an immediate receipt.
+When upgrading from CLI 0.9.0 or 0.9.1 to 0.9.2, keep your data directory, model settings and existing format `5` builds. If upgrading from 0.8.4, also update [scripts](../cli/commands/scripts.md) that expect an immediate receipt.
 
 To declare a [default entry](loom-yaml.md#entries), use Intloom 0.9.1 or later to build, preview and run the Loom. Intloom 0.9.0 rejects `defaultEntry` in `loom.yaml` and `loom.json`. Older clients also reject previews containing the new field. Update the CLI and Kernel together.
 
