@@ -113,6 +113,37 @@ async function render(
   return { frame, press, terminal, completed };
 }
 
+test("the first preset asks only for authorization and follows every model by default", async (context) => {
+  const writes = [];
+  const target = {
+    ...account,
+    type: "key",
+    authMethod: "api_key",
+    catalogSource: "shared",
+    models: [model, { id: "second" }],
+  };
+  const { press, completed, frame } = await render(context, {
+    async saveProvider(input) {
+      writes.push(input);
+      return target;
+    },
+    async authorizeProvider(...args) {
+      assert.deepEqual(args, ["key", target.instance, "login"]);
+    },
+    async listProviders() {
+      return [{ ...target, status: "authorized" }];
+    },
+  });
+  await press("ARROW_DOWN", "RETURN");
+  assert.ok(frame().includes(baseUrl), frame());
+  assert.ok(!frame().includes(t.fields.instance), frame());
+  assert.ok(!frame().includes(t.fields.name), frame());
+  assert.ok(!frame().includes(t.fieldChoices.responses), frame());
+  await press("y");
+  assert.deepEqual(writes, [{ type: "key", create: true, config: {} }]);
+  assert.deepEqual(completed[0].models, target.models);
+});
+
 test("cancelled sign-in resumes the saved instance and account sync retries never repeat login", async (context) => {
   const writes = [];
   const logins = [];
@@ -174,7 +205,7 @@ test("validation permits editing but a lost save response requires reloading bef
     (refresh) => exits.push(refresh),
   );
   assert.match(await press("RETURN", "y"), /Invalid name/);
-  await press("RETURN", ..."My y key", "RETURN", "y");
+  await press("RETURN", "ARROW_DOWN", "RETURN", ..."My y key", "RETURN", "y");
   assert.ok(frame().includes(t.connect.retryCheck), frame());
   await press("y", "ESCAPE");
   assert.deepEqual(

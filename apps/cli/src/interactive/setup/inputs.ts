@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import type { JsonValue } from "@intloom/loom-sdk/framework";
 import { InputError, parseJsonInput } from "../../input.ts";
 import { describeError } from "../../i18n/common.ts";
@@ -39,15 +40,46 @@ export function createDraft(loaded: SelectedLoom, previous?: Creation): Draft {
         values.set("folders", previous.inputResources.folders.join("\n"));
     }
   }
-  return {
+  const groups = visibleFields(loaded);
+  const draft: Draft = {
     id,
     loaded,
     source,
-    branch: previous ? visibleFields(loaded).length : 0,
+    branch: previous ? groups.length : 0,
     values,
     error: "",
     unknown: false,
   };
+  const input = previous?.input;
+  if (input && typeof input === "object" && !Array.isArray(input)) {
+    // Only prefer a form if it can reproduce the exact original business value.
+    const matches = groups.flatMap((fields, branch) => {
+      const candidate = new Map(values);
+      for (const [key, value] of Object.entries(input)) {
+        const field = fields.find((item) => item.key === key);
+        if (!field) return [];
+        const raw =
+          field.paths &&
+          Array.isArray(value) &&
+          value.every((item) => typeof item === "string")
+            ? value.join("\n")
+            : field.kind !== "json" && typeof value === "string"
+              ? value
+              : JSON.stringify(value, null, 2);
+        candidate.set(`${branch}.${field.key}`, raw);
+      }
+      try {
+        const request = requestFor({ ...draft, branch, values: candidate });
+        if (isDeepStrictEqual(input, request.input, { skipPrototype: true }))
+          return [{ branch, values: candidate }];
+      } catch (error) {
+        if (!(error instanceof DraftInputError)) throw error;
+      }
+      return [];
+    });
+    if (matches.length === 1 && matches[0]) return { ...draft, ...matches[0] };
+  }
+  return draft;
 }
 export function paths(value: string) {
   return value

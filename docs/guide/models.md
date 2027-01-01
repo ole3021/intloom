@@ -12,15 +12,17 @@ Check that you're allowed to send the meeting content to the service and that yo
 
 ## Connect Your Account {#connect}
 
-If you already have a working connection, you can go straight to choosing a model. For your first connection, select the service that matches your account. You can keep the default name. Check the destination and account, then press `y` to save and continue.
+If you already have a working connection, you can go straight to choosing a model. For your first connection, select the service that matches your account. For the first connection to a preset service, Intloom supplies the address and creates an ID. Expand **Advanced** only to customize the name, ID or service options. Check the destination and account, then press `y` to save and continue.
 
 - **ChatGPT sign-in**: Sign in through your browser, return to the workspace, and let Intloom sync the models available to your account.
-- **API key**: The workspace pauses during authorization. Wait for `API key (hidden):` in the terminal, enter your key, and press `Enter`. Nothing appears as you type. Keep the key out of the meeting notes.
+- **API key**. Choose **MiniMax China**, **OpenCode Zen** or **OpenAI · API Key** for the corresponding account. The workspace pauses during authorization. Wait for `API key (hidden):` in the terminal, enter your key, and press `Enter`. Nothing appears as you type. Keep the key out of the meeting notes.
 - **Other compatible service**: Ask the provider for the service address and exact model ID. Choose **No authentication** only if the service explicitly allows it.
 
 If Intloom can't save your login or API key, [check the system credential store](faq.md#credentials).
 
 ## Choose Models for Two Purposes {#choose}
+
+Press `.` on a model for its JSON, tool calling, combined tool and JSON, and reasoning capabilities. Unknown means the catalog has no answer. Check tool and JSON support together if the operation needs both.
 
 1. In the model list, press `/`, enter a name, and press `Enter` to finish searching. Highlight the model, check the account, and press `Enter` again to select it. If you're already on the **Apply** step, go straight to checking the purposes.
 2. If both Default and Reasoning are unset, both start checked. Default handles drafting and revision; Reasoning handles analysis and review. You can start with one compatible model for both.

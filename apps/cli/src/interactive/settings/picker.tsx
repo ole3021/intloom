@@ -174,7 +174,7 @@ export function Picker({
       );
     }
   }
-  const options: (Option & { score: number })[] = [];
+  const options: (Option & { score: number; model: Model })[] = [];
   for (const provider of available) {
     const connection = connectionLabel(provider, providers);
     const type = template(provider);
@@ -217,6 +217,7 @@ export function Picker({
       options.push({
         id,
         score,
+        model,
         label,
         detail,
         pick() {
@@ -245,7 +246,7 @@ export function Picker({
         back={() => setDraft(undefined)}
       />
     );
-  const rows: Option[] = options;
+  const rows: (Option & { model?: Model })[] = options;
   if (!query) {
     if (
       ref &&
@@ -328,12 +329,22 @@ export function Picker({
         shortcut={(key, index) => {
           if (key === ".") {
             const row = rows[index];
+            const info = row?.model;
+            const labels = t.picker;
             setHelp(
               [
                 source && providerName(source),
                 source && template(source),
                 row?.label,
                 row?.detail,
+                ...(info
+                  ? (
+                      ["json", "tools", "toolsWithJson", "reasoning"] as const
+                    ).map((key) => {
+                      const supported = info.capabilities?.[key];
+                      return `${labels.capabilities[key]}  ${supported === undefined ? labels.unknown : supported ? labels.supported : labels.unsupported}`;
+                    })
+                  : []),
                 ...hints,
                 t.back,
               ]

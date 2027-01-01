@@ -12,6 +12,7 @@ import {
 import { checkTarget } from "./target.ts";
 import { credentials, storageFailure } from "./credentials.ts";
 import { generate } from "./inference.ts";
+import { listZenModels } from "./zen.ts";
 import type { ProviderJob, ProviderReply } from "./transport.ts";
 
 let secret: string | undefined;
@@ -43,7 +44,9 @@ async function dispatch(connection: ProviderConnection, job: ProviderJob) {
       return {
         status: secret ? ("authorized" as const) : ("required" as const),
       };
-    if (!secret || job.action !== "generate")
+    if (job.action === "models" && connection.authMethod === "api_key")
+      loadModels = listZenModels;
+    if (!secret || (job.action !== "generate" && !loadModels))
       throw new LoomError(
         "authorization",
         `Missing or unreadable ${variable} in project .env`,

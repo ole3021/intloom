@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "revision": 3,
+  "revision": 4,
   "providers": {
     "openai_subscription": {
       "name": "OpenAI · ChatGPT Subscription",
@@ -124,6 +124,132 @@
               }
             }
           }
+        }
+      }
+    },
+    "minimax_china_api_key": {
+      "name": "MiniMax China · API Key",
+      "fields": {
+        "authMethod": {
+          "type": "string",
+          "fixed": "api_key"
+        },
+        "baseUrl": {
+          "type": "url",
+          "fixed": "https://api.minimax.cn/v1"
+        },
+        "protocol": {
+          "type": "string",
+          "fixed": "responses"
+        }
+      },
+      "catalog": {
+        "source": "shared",
+        "allowManualIds": true,
+        "modelsByProtocol": {
+          "responses": {
+            "MiniMax-M4": {
+              "capabilities": {
+                "tools": true,
+                "json": true,
+                "reasoning": true
+              },
+              "parameters": {
+                "reasoningEffort": {
+                  "choices": ["low", "medium", "high", "xhigh", "max"],
+                  "default": "max"
+                }
+              }
+            },
+            "MiniMax-M4-Highspeed": {
+              "capabilities": {
+                "tools": true,
+                "json": false,
+                "reasoning": true
+              },
+              "parameters": {
+                "reasoningEffort": {
+                  "choices": ["low", "medium", "high", "xhigh", "max"],
+                  "default": "max"
+                }
+              }
+            },
+            "MiniMax-M3.1-Flash": {
+              "capabilities": {
+                "tools": true,
+                "json": false,
+                "reasoning": true
+              },
+              "parameters": {
+                "reasoningEffort": {
+                  "choices": ["low", "medium", "high", "xhigh", "max"],
+                  "default": "max"
+                }
+              }
+            },
+            "MiniMax-M3": {
+              "capabilities": {
+                "tools": true,
+                "json": false,
+                "reasoning": true
+              },
+              "parameters": {
+                "reasoningEffort": {
+                  "choices": []
+                }
+              }
+            },
+            "MiniMax-Internal-Model": {
+              "capabilities": {
+                "tools": true,
+                "json": false,
+                "reasoning": true
+              },
+              "parameters": {
+                "reasoningEffort": {
+                  "choices": ["low", "medium", "high", "xhigh", "max"],
+                  "default": "max"
+                }
+              }
+            },
+            "DeepSeek-Flash": {
+              "capabilities": {
+                "tools": true,
+                "json": false,
+                "reasoning": true
+              },
+              "parameters": {
+                "reasoningEffort": {
+                  "choices": ["none", "low", "medium", "high", "xhigh", "max"],
+                  "default": "high"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "opencode_zen_api_key": {
+      "name": "OpenCode Zen · API Key",
+      "fields": {
+        "authMethod": {
+          "type": "string",
+          "fixed": "api_key"
+        },
+        "baseUrl": {
+          "type": "url",
+          "fixed": "https://opencode.ai/inference/openai/v1"
+        },
+        "protocol": {
+          "type": "string",
+          "fixed": "chat_completions"
+        }
+      },
+      "catalog": {
+        "source": "account",
+        "allowManualIds": false,
+        "modelsByProtocol": {
+          "chat_completions": {}
         }
       }
     },

@@ -273,6 +273,11 @@ export function createProviderStore(
               "authorization",
               `Missing or unreadable ${connection.projectKey.variable} in project .env`,
             );
+          if (account && mode === "execute")
+            snapshot = {
+              accountKey: id,
+              models: await runtime.accountModels(connection),
+            };
         } else if (!local && (mode !== "list" || accounts.has(id))) {
           snapshot = (await directory(connection, mode)).account;
         }

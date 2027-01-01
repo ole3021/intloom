@@ -28,7 +28,16 @@ intloom provider models openai_subscription personal --refresh --json
 
 ## Check Available Models {#catalog}
 
-A built-in catalog lists known models. Your account determines access. A successful subscription login requests the account catalog once. If sync fails, keep the login and retry the catalog separately with `--refresh` on `show` or `models`.
+The connection template sets the destination and access method. Use the same `add`, `login` and `models` commands above with the type for your account.
+
+| Type | Authorization | Default model list |
+| --- | --- | --- |
+| `minimax_china_api_key` | MiniMax China API key | Built-in Responses models, subject to account access |
+| `opencode_zen_api_key` | OpenCode Zen API key | Chat models available to the key, excluding the free tier reserved for OpenCode |
+| `openai_api_key` | OpenAI API key | Built-in models for the selected protocol, subject to account access |
+| `openai_subscription` | ChatGPT browser sign-in | Models visible to the signed-in account |
+
+Zen and ChatGPT sign-in request the account catalog once after authorization. If sync fails, keep the login and retry the catalog separately with `--refresh` on `show` or `models`.
 
 | `result.catalogStatus` | Account catalog state |
 | --- | --- |

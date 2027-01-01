@@ -1138,6 +1138,13 @@ test("run explains missing model configuration without invoking a provider", asy
   assert.equal(rejected.out, "");
   assert.match(rejected.err, /Missing model configuration\s+default/);
   assert.match(rejected.err, /intloom config show --effective --loom /);
+  assert.ok(
+    rejected.err.includes(
+      `intloom open ${f.directory} --data-dir ${f.dataDir}`,
+    ),
+    rejected.err,
+  );
+  assert.doesNotMatch(rejected.err, /hello/);
   assert.equal(
     (await probeKernel({ dataDir: f.dataDir }))?.info.protocolVersion,
     "0.18",

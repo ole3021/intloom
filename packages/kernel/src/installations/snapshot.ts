@@ -1,5 +1,11 @@
 import { createHash } from "node:crypto";
-import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import {
   lstat,
   mkdir,
@@ -140,8 +146,10 @@ async function packageTree(
     }
     async function walk(dir: string) {
       const base = join(source, dir);
-      stamps.set(base, stamp(base));
-      const entries = await readdir(base, { withFileTypes: true });
+      if (bound) stamps.set(base, stamp(base));
+      const entries = bound
+        ? await readdir(base, { withFileTypes: true })
+        : readdirSync(base, { withFileTypes: true });
       if (!bound && destination)
         mkdirSync(join(destination, dir), { recursive: true });
       for (const entry of entries) {

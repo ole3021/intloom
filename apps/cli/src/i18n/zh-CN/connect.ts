@@ -1,4 +1,5 @@
 export const connect = {
+  syncKey: "输入 API Key，自动同步可用模型",
   templates: {
     account: "浏览器登录，自动同步账号模型",
     shared: "使用内置模型目录",

@@ -129,11 +129,13 @@ const { runId } = await kernel.call("startRun", {
 
 `ProviderConfig` 描述模型连接的已保存设置。`ModelRef` 用提供方 `type` 和 `instance` 选择连接，再用 `model` 选择模型。内部类型 `ProviderConnection` 描述运行时解析出的连接。
 
-**Provider** 的模板和模型资料随 `src/providers/provider-catalog.json` 分发。`providerCatalog` 返回表单规则。`listProviders` 返回连接、授权状态、候选和实际启用的模型，可用 `refresh: true` 查询订阅目录。`saveProvider` 新建或替换一个连接。`removeProvider` 仅删除连接配置。更新和删除可携带 `previous` 检测冲突。连接配置省略 `models` 时跟随来源，设置后只启用列出的 ID。`modelHints` 只补充已有模型，与 `models` 互斥。私有网关使用 `models` 提供 ID。
+**Provider** 的模板和模型资料随 `src/providers/provider-catalog.json` 分发。`providerCatalog` 返回表单规则。`listProviders` 返回连接、授权状态、候选和实际启用的模型，可用 `refresh: true` 查询 ChatGPT 订阅或 OpenCode Zen 的账号目录。`saveProvider` 新建或替换一个连接。`removeProvider` 仅删除连接配置。更新和删除可携带 `previous` 检测冲突。连接配置省略 `models` 时跟随来源，设置后只启用列出的 ID。`modelHints` 只补充已有模型，与 `models` 互斥。私有网关使用 `models` 提供 ID。
 
 `catalogSource` 可为 `shared`、`manual` 或 `account`。只有使用账号目录的连接报告 `catalogStatus`。新会话初始为 `not_loaded`，成功后以完整结果替换可见列表，空列表也算成功（`synced`）。刷新失败时保留上次结果并标记 `stale`，没有上次结果则标记 `error`。Kernel 按连接和登录会话在内存中缓存列表，不写入用户文件或共享目录。受理 Run 前，Kernel 会为每个需要的账号连接刷新一次目录。刷新失败会阻止运行。
 
 账号决定哪些模型可见，也决定它明确返回的能力、限制和参数选项。连接配置可缩小启用范围、自定义显示名、补充缺失字段，剩余缺省值来自共享目录。`src/providers/openai/` 负责 OpenAI 授权、账号目录与专有协议处理。通用存储使用 `src/providers/contracts.ts` 的 `Model` 和 `ModelRef`。
+
+MiniMax China 使用 Responses 共享目录。更新其 JSON 模式、工具和强度信息时，请核对[支持的模型](https://platform.minimax.cn/docs/guides/text-models-matrix)。OpenCode Zen 使用[密钥可见的模型列表](https://opencode.ai/docs/console/api/models/)。`src/providers/zen.ts` 保留外部客户端可用的对话模型，读取能力和强度信息。列表无法覆盖模板的推理地址。更换 API Key 后旧账号列表失效。项目密钥在每次受理时单独查询。
 
 OpenAI 订阅同步保留可见模型的顺序。Kernel 将 `context_window` 映射到 `limits.contextWindowTokens`，忽略描述可选最大窗口的 `max_context_window`。可选档位 `parameters.reasoningEffort.choices` 按 `supported_reasoning_levels` 顺序生成。空数组表示不允许指定档位，字段缺失时由连接配置或目录补充，仍缺失则标记为未知。只有列在可选档位中的 `default_reasoning_level` 才会作为目录信息显示。省略强度时由服务决定实际采用的档位。订阅模板独立补充已核实的工具调用和 JSON 能力，与 API Key 模板分开维护。
 

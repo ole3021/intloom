@@ -43,7 +43,8 @@ test("provider connections, conflicts, template rules and hand edits use one fil
     "providerCatalog",
     await call("providerCatalog", {}),
   );
-  assert.equal(Object.keys(catalog.providers).length, 5);
+  assert.ok(catalog.providers.minimax_china_api_key);
+  assert.ok(catalog.providers.opencode_zen_api_key);
   const created = await call("saveProvider", {
     type: id.type,
     create: true,
@@ -430,6 +431,122 @@ test("account models take precedence per field and visibility without changing t
     candidates: [],
   });
   assert.deepEqual(providerCatalog, initial);
+});
+
+test("MiniMax China has fixed connection details and a complete built-in Responses directory", () => {
+  const type = "minimax_china_api_key";
+  const connection = connectionFor("/fixture", type, "cn", {});
+  assert.equal(connection.protocol, "responses");
+  assert.equal(connection.authMethod, "api_key");
+  assert.equal(connection.baseUrl, "https://api.minimax.cn/v1");
+  assert.throws(
+    () =>
+      connectionFor("/fixture", type, "cn", {
+        baseUrl: "https://example.test",
+      }),
+    /Invalid connection field/,
+  );
+  const { models, candidates } = modelDirectory(connection, {});
+  assert.deepEqual(models, candidates);
+  assert.deepEqual(models.map(({ id }) => id).sort(), [
+    "DeepSeek-Flash",
+    "MiniMax-Internal-Model",
+    "MiniMax-M3",
+    "MiniMax-M3.1-Flash",
+    "MiniMax-M4",
+    "MiniMax-M4-Highspeed",
+  ]);
+  const m4 = models.find((m) => m.id === "MiniMax-M4");
+  assert.equal(m4.capabilities.json, true);
+  assert.equal(m4.capabilities.tools, true);
+  assert.equal(m4.capabilities.toolsWithJson, undefined);
+  const m3 = models.find((m) => m.id === "MiniMax-M3");
+  assert.equal(m3.capabilities.json, false);
+  assert.deepEqual(m3.parameters.reasoningEffort.choices, []);
+  assert.deepEqual(modelDirectory(connection, { models: {} }).models, []);
+});
+
+test("Zen sync follows the key, preserves explicit model choices and never persists the account catalog", async (t) => {
+  const { dataDir } = await runtimeFixture(t);
+  const id = { type: "opencode_zen_api_key", instance: "work" };
+  let login = "one";
+  let reads = 0;
+  const providers = createProviderStore(dataDir, {
+    providerSession: async () => ({ status: "authorized", accountKey: login }),
+    async accountModels() {
+      reads++;
+      return [{ id: login }, { id: "another" }];
+    },
+  });
+  const first = await providers.saveProvider({
+    ...id,
+    create: true,
+    config: {},
+  });
+  assert.equal(first.catalogStatus, "not_loaded");
+  const [synced] = await providers.listProviders({ ...id, refresh: true });
+  assert.equal(synced.catalogStatus, "synced");
+  assert.deepEqual(
+    synced.models.map((m) => m.id),
+    ["one", "another"],
+  );
+  assert.deepEqual(
+    (await read(join(dataDir, "providers.json"))).providers[id.type].work,
+    {},
+  );
+  login = "two";
+  const [changed] = await providers.listProviders(id);
+  assert.equal(changed.catalogStatus, "not_loaded");
+  assert.deepEqual(changed.models, []);
+  const resolve = providers.createModelResolver("execute");
+  await resolve({ ...id, model: "two" });
+  await resolve({ ...id, model: "another" });
+  await assert.rejects(resolve({ ...id, model: "one" }), /not available/);
+  assert.equal(reads, 2);
+  const updated = await providers.saveProvider({
+    ...id,
+    create: false,
+    config: { models: { two: {} } },
+  });
+  assert.deepEqual(
+    updated.models.map((m) => m.id),
+    ["two"],
+  );
+});
+
+test("a Zen project key uses its own directory for one admission without replacing the global one", async (t) => {
+  const { dataDir, root } = await runtimeFixture(t);
+  const id = { type: "opencode_zen_api_key", instance: "team" };
+  const project = await writeProject(join(root, "workspace"));
+  const file = join(project, "intloom.json");
+  await writeJson(file, {
+    ...(await read(file)),
+    providers: { [id.type]: { team: { apiKeyEnv: "ZEN_KEY" } } },
+  });
+  const lookups = [];
+  const providers = createProviderStore(dataDir, {
+    providerSession: async () => ({
+      status: "authorized",
+      accountKey: "global",
+    }),
+    async accountModels({ projectKey }) {
+      lookups.push(projectKey);
+      return [{ id: projectKey ? "local" : "global" }];
+    },
+  });
+  await providers.saveProvider({ ...id, create: true, config: {} });
+  await providers.listProviders({ ...id, refresh: true });
+  const ref = { ...id, model: "local" };
+  await providers.createModelResolver("list", project)(ref);
+  const resolve = providers.createModelResolver("execute", project);
+  await resolve(ref);
+  await assert.rejects(resolve({ ...id, model: "global" }), /not available/);
+  assert.deepEqual(lookups, [
+    undefined,
+    { directory: project, variable: "ZEN_KEY" },
+  ]);
+  const [global] = await providers.listProviders(id);
+  assert.deepEqual(global.models, [{ id: "global" }]);
 });
 
 test("account directories follow the connection and login, retain stale data only for display and respect empty success", async (t) => {

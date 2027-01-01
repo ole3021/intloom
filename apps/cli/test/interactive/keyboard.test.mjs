@@ -950,6 +950,80 @@ const settings = {
   effectiveSettings: async () => ({}),
 };
 const model = { type: "gateway", instance: "team", model: "company/review" };
+test("empty Runs guide installation only outside a project and never start or install on navigation", async (context) => {
+  const calls = [];
+  const api = {
+    listLooms: async () => [],
+    listInstallations: async () => [],
+    installLoom: async () => calls.push("install"),
+    startRun: async () => calls.push("run"),
+  };
+  const { press, frame } = await render(context, api, {}, 60, 16);
+  assert.ok(frame().includes(t.chooseLoom), frame());
+  assert.ok((await press("RETURN")).includes(t.installLoom), frame());
+  assert.ok((await press("RETURN")).includes(t.packages.installKey), frame());
+  await press("i", { paste: loom.name }, "RETURN", "ESCAPE");
+  assert.deepEqual(calls, []);
+});
+
+test("empty projects explain where to enable a Loom", async (context) => {
+  const project = await render(
+    context,
+    { listLooms: async () => [] },
+    { initialProjectDir: "/work" },
+  );
+  assert.ok(project.frame().includes(t.enableInProject), project.frame());
+  assert.ok((await project.press("RETURN")).includes(t.enableInProject));
+});
+
+test("Space commands filter actions locally and preserve text entry, search and drafts", async (context) => {
+  const queries = [];
+  const { press, frame, waitFor } = await render(
+    context,
+    {
+      ...settings,
+      listRuns: async (text) => {
+        if (text) queries.push(text);
+        return { entries: [], issues: [] };
+      },
+    },
+    {},
+    60,
+    16,
+  );
+  await press(" ", "/");
+  for (const command of ["/models", "/questions", "/runs", "/new"])
+    assert.ok(frame().includes(command), frame());
+  assert.ok(!frame().includes("Take notes"), frame());
+  assert.ok(
+    (await press(..."unknown", "RETURN")).includes(t.noResults),
+    frame(),
+  );
+  await press("ESCAPE", " ", ..."/mo", "RETURN");
+  assert.ok(frame().includes(t.purposes.default), frame());
+  await press("ESCAPE", " ", ..."/questions", "RETURN");
+  assert.ok(frame().includes(t.noQuestions), frame());
+  await press("ESCAPE", " ", ..."/new", "RETURN");
+  assert.match(frame(), /Take notes/);
+  const input = "/models /tmp/会议 记录.txt";
+  await press(
+    "RETURN",
+    "RETURN",
+    { paste: input },
+    "ESCAPE",
+    " ",
+    ..."/models",
+    "RETURN",
+  );
+  assert.ok(frame().includes(t.purposes.default), frame());
+  assert.ok((await press("ESCAPE")).includes(input), frame());
+  await press(" ", ..."/runs", "RETURN");
+  assert.ok(frame().includes(t.empty), frame());
+  assert.deepEqual(queries, []);
+  await press("/", { paste: "/models" });
+  await waitFor(() => assert.deepEqual(queries, ["/models"]));
+});
+
 test("Settings selects an exact model and effort and separately confirms clearing it", async (context) => {
   const writes = [];
   const global = { scope: "global" };
@@ -1224,6 +1298,149 @@ const result = {
   outputs: { status: "none", issues: [], current: {}, result: {} },
   value: false,
 };
+test("summary leaves business items, data and separate file receipts to one scrollable view", async (context) => {
+  const value = outcome({
+    summary: "Review required",
+    items: [{ label: "Draft", text: "Needs edits", path: "unconfirmed.md" }],
+    data: { approved: false, total: 0 },
+  });
+  const { press, frame } = await render(
+    context,
+    {
+      async *watch() {
+        yield {
+          state: ended,
+          history,
+          outcome: {
+            ...result,
+            value,
+            files: [
+              ...result.files,
+              { path: "/tmp/translated.md", change: "overwritten" },
+            ],
+          },
+        };
+      },
+    },
+    { initialRunId: runId },
+    130,
+    32,
+  );
+  assert.match(frame(), /Review required/);
+  assert.match(frame(), /\(2\) {2}report.md/);
+  assert.doesNotMatch(
+    frame(),
+    /unconfirmed|translated|approved|Working directory/,
+  );
+  assert.ok(!frame().includes(t.context), frame());
+  await press("RETURN");
+  for (const text of [
+    t.business,
+    t.businessPath,
+    "unconfirmed.md",
+    '"approved": false',
+    '"total": 0',
+    t.delivery,
+    t.written,
+    t.overwritten,
+    "translated.md",
+    t.check,
+    t.workDir,
+  ])
+    assert.ok(frame().includes(text), frame());
+  assert.doesNotMatch(await press("ESCAPE"), /unconfirmed/);
+  assert.match(await press("o"), /unconfirmed/);
+  assert.doesNotMatch(await press("f"), /unconfirmed/);
+  assert.match(await press("ESCAPE"), /unconfirmed/);
+  assert.ok((await press("ESCAPE", "c")).includes(t.context), frame());
+  assert.ok((await press("TAB")).includes(`› ${t.context}`), frame());
+});
+
+test("a long failure still shows the failed step, actual receipt and incomplete output on a small screen", async (context) => {
+  const status = { kind: "ended", reason: "failed" };
+  const { press, frame } = await render(
+    context,
+    {
+      async *watch() {
+        yield {
+          state: { ...ended, status },
+          history,
+          outcome: {
+            ...result,
+            status,
+            value: undefined,
+            failedStep: "publish",
+            error: { message: "Write failed. ".repeat(50) },
+            outputs: {
+              ...result.outputs,
+              status: "incomplete",
+              issues: [
+                {
+                  name: "invoice",
+                  reason: "missing",
+                  path: "/work/invoice.txt",
+                },
+                {
+                  name: "receipt",
+                  reason: "missing",
+                  path: "/work/receipt.txt",
+                },
+              ],
+            },
+          },
+        };
+      },
+    },
+    { initialRunId: runId },
+    44,
+    14,
+  );
+  for (const text of [
+    "publish",
+    "Write failed",
+    "report.md",
+    t.incompleteCheck,
+    "invoice",
+  ])
+    assert.ok(frame().includes(text), frame());
+  await press({ width: 112, height: 40 }, "RETURN");
+  assert.match(frame(), /receipt\.txt/);
+  assert.ok(frame().includes(t.noValue), frame());
+  await press("ESCAPE", "f");
+  assert.match(frame(), /report\.md/);
+  assert.doesNotMatch(frame(), /invoice\.txt/);
+});
+
+test("the result distinguishes missing values from JSON scalars, arbitrary objects and unrecognized formats", async (context) => {
+  let value;
+  const { press, frame } = await render(
+    context,
+    {
+      async *watch() {
+        yield {
+          state: ended,
+          history,
+          outcome: { ...result, value, files: [] },
+        };
+      },
+    },
+    { initialRunId: runId },
+  );
+  assert.ok(frame().includes(t.noValue), frame());
+  for (value of [
+    null,
+    false,
+    0,
+    "",
+    [1, 2],
+    { summary: "sample", format: "other", success: false },
+  ]) {
+    await press("u");
+    assert.ok(frame().includes(JSON.stringify(value)), frame());
+    assert.ok(!frame().includes(t.noValue), frame());
+  }
+});
+
 test("a completed business result can explain why no file was delivered", async (context) => {
   const value = outcome({
     summary: "Agenda only",
@@ -1486,6 +1703,39 @@ test("multi-choice answers submit stable IDs and only on explicit confirmation",
     frame(),
   );
 });
+test("a new Run from history can edit one field without copying JSON or resubmitting", async (context) => {
+  const calls = [];
+  const { press, frame } = await render(
+    context,
+    {
+      async *watch() {
+        yield { state: ended, history, outcome: result };
+      },
+      historyDetail: async () => ({
+        status: "found",
+        entry: {
+          type: "created",
+          data: { ...state, input: { topic: "agenda" }, workDirSource: "run" },
+        },
+      }),
+      startRun: async (_target, request) => {
+        calls.push(request);
+        return { runId: "new" };
+      },
+    },
+    { initialRunId: runId },
+  );
+  await press("n");
+  assert.match(frame(), /topic.*agenda/);
+  await press("RETURN", "END", ..." v2", "RETURN", "TAB");
+  assert.deepEqual(calls, []);
+  await press("RETURN");
+  assert.deepEqual(
+    calls.map((call) => ({ ...call.input })),
+    [{ topic: "agenda v2" }],
+  );
+});
+
 test("opening new Run from history keeps false and does not resubmit automatically", async (context) => {
   const calls = [];
   const { press, frame } = await render(

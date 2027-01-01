@@ -22,14 +22,20 @@ export function Palette({
   const [index, setIndex] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const { height } = useTerminalDimensions();
+  const { height, width } = useTerminalDimensions();
   const { api, projectDir } = nav;
   const text = query.trim().toLowerCase();
   const exact = isUuid(text);
-  const looms = useRead("looms", () => api.listLooms(projectDir));
+  const commands = text.startsWith("/");
+  const looms = useRead(
+    "looms",
+    commands || exact ? undefined : () => api.listLooms(projectDir),
+  );
   const runs = useRead(
     text,
-    text && !exact ? (signal) => api.listRuns(text, signal) : undefined,
+    text && !commands && !exact
+      ? (signal) => api.listRuns(text, signal)
+      : undefined,
     0,
     180,
   );
@@ -67,39 +73,36 @@ export function Palette({
     if ([item.id, item.label, item.hint].join(" ").toLowerCase().includes(text))
       rows.push(item);
   }
-  for (const page of [
-    "runs",
-    "looms",
-    "inbox",
-    "settings",
-    "service",
-    "versions",
+  for (const [page, command, hint] of [
+    ["looms", "/new", t.loomPrompt],
+    ["settings", "/models", t.settingsHint],
+    ["inbox", "/questions", t.commandQuestions],
+    ["runs", "/runs", t.review],
+    ["service", "", "Kernel"],
+    ["versions", "", t.packages.hint],
   ] as const) {
-    add({
-      id: page === "looms" ? `looms new ${t.newAlias}` : page,
-      label: t[page],
-      hint:
-        page === "settings"
-          ? t.settingsHint
-          : page === "looms"
-            ? t.loomPrompt
-            : page === "versions"
-              ? t.packages.hint
-              : page === "service"
-                ? "Kernel"
-                : page === "inbox"
-                  ? t.pending
-                  : "Run",
+    const action = {
+      id: page === "looms" ? `looms ${t.newAlias}` : page,
+      label: command ? `${t[page]}  ${command}` : t[page],
+      hint,
       run: () => nav.go(page),
-    });
+    };
+    if (commands) {
+      if (
+        command.startsWith(text) ||
+        (page === "inbox" && "/inbox".startsWith(text))
+      )
+        rows.push(action);
+    } else add(action);
   }
-  for (const draft of nav.drafts.values())
-    add({
-      id: `draft ${draft.id}`,
-      label: `${t.draft}  ${loomTitle(draft.loaded)}`,
-      hint: draft.source ?? draft.loaded.loom.name,
-      run: () => nav.resumeDraft(draft),
-    });
+  if (!commands)
+    for (const draft of nav.drafts.values())
+      add({
+        id: `draft ${draft.id}`,
+        label: `${t.draft}  ${loomTitle(draft.loaded)}`,
+        hint: draft.source ?? draft.loaded.loom.name,
+        run: () => nav.resumeDraft(draft),
+      });
   for (const item of looms.data ?? []) {
     if (item.status === "unavailable") continue;
     add({
@@ -134,7 +137,8 @@ export function Palette({
     rows.push(action);
   }
   const selected = Math.max(0, Math.min(index, rows.length - 1));
-  const page = Math.max(1, Math.floor((height - 9) / 2));
+  const message = error || runs.error || looms.error;
+  const page = Math.max(1, Math.floor((height - (message ? 8 : 7)) / 2));
   const first = slot(selected, rows.length, page);
   useSingleKey((key) => {
     if (busy) return;
@@ -157,12 +161,11 @@ export function Palette({
       setIndex(Math.max(0, Math.min(rows.length - 1, selected + delta)));
     }
   });
-  const message = error || runs.error || looms.error;
   return (
     <>
       <Field
         label={
-          t.palette +
+          (width < 54 ? t.workspace : t.palette) +
           "  " +
           (rows.length ? selected + 1 : 0) +
           " / " +
@@ -170,7 +173,7 @@ export function Palette({
         }
         value={query}
         focused={!busy}
-        placeholder={t.searchHint}
+        placeholder={t.paletteHint}
         onInput={(value) => {
           setQuery(value);
           setError("");
@@ -196,7 +199,9 @@ export function Palette({
           );
         })}
         {!rows.length && !message && (
-          <Line>{!runs.data && text ? t.loading : t.noResults}</Line>
+          <Line>
+            {!commands && !runs.data && text ? t.loading : t.noResults}
+          </Line>
         )}
       </box>
       {message && <Line fg={color.failed}>{message}</Line>}

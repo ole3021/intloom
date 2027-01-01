@@ -215,7 +215,7 @@ export function outcomeText(
               : `${item}  ${location}`;
           }),
         ].join("\n")
-      : typeof value === "string" && (!foreground || value.trim())
+      : typeof value === "string" && value.trim()
         ? value
         : JSON.stringify(value);
     if (foreground && (business || typeof value === "string")) lines.push(body);

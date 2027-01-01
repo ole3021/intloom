@@ -24,6 +24,7 @@ import {
   slot,
   status,
   title,
+  valueText,
   type Scope,
 } from "./model.ts";
 import type { Navigation } from "../navigation.ts";
@@ -54,19 +55,17 @@ function Preview({
     130,
   );
   const result = data?.status === "ready" ? data.outcome : undefined;
-  const loop = state && loopText(state);
+  const loop = result || !state ? undefined : loopText(state);
   const summary =
     result?.error?.message ??
     readLoomOutcome(result?.value)?.summary ??
-    (typeof result?.value === "string"
-      ? result.value
-      : JSON.stringify(result?.value));
+    (result && valueText(result.value));
   const body =
     selected.hits?.[0]?.excerpt ??
     matchingQuestions(selected)[0]?.question.question ??
     state?.interruption?.reason ??
-    stepText(state?.workflow, !!selected.pause) ??
     summary ??
+    stepText(state?.workflow, !!selected.pause) ??
     error ??
     status(selected);
   if (!wide)
@@ -256,6 +255,13 @@ export function Session({ nav, inbox }: { nav: Navigation; inbox: boolean }) {
   const question = selected && matchingQuestions(selected)[0];
   const help = panel === "help";
   const showFilters = !!loom || dir !== undefined || text;
+  const empty =
+    complete &&
+    !rows.length &&
+    !showFilters &&
+    scope === "all" &&
+    !error &&
+    !searching;
   const clearSearch = () => {
     setQuery("");
     setPanel("list");
@@ -439,6 +445,23 @@ export function Session({ nav, inbox }: { nav: Navigation; inbox: boolean }) {
       </>
     );
   }
+  if (empty)
+    return (
+      <>
+        <Line fg={color.muted}>{t.runs}</Line>
+        <box flexGrow={1} justifyContent="center" paddingLeft={2}>
+          <Line fg={color.muted}>{t.empty}</Line>
+          <Line fg={color.focus}>
+            <strong>{`› ${t.chooseLoom}`}</strong>
+          </Line>
+          <Line fg={color.muted}>{t.workspaceHint}</Line>
+          {!!issues.length && (
+            <Line fg={color.pending}>{`${t.issuesKey}  ${issues.length}`}</Line>
+          )}
+        </box>
+        <Footer hints={[t.new, t.search, t.more]} />
+      </>
+    );
   return (
     <>
       {searching ? (
@@ -507,18 +530,8 @@ export function Session({ nav, inbox }: { nav: Navigation; inbox: boolean }) {
         ) : (
           !error && (
             <box flexGrow={1} paddingTop={1}>
-              <Line>
-                {!complete
-                  ? t.loading
-                  : showFilters || scope !== "all"
-                    ? t.noResults
-                    : t.empty}
-              </Line>
-              {complete && (
-                <Line fg={color.muted}>
-                  {showFilters || scope !== "all" ? t.reset : t.new}
-                </Line>
-              )}
+              <Line>{!complete ? t.loading : t.noResults}</Line>
+              {complete && <Line fg={color.muted}>{t.reset}</Line>}
             </box>
           )
         )}
@@ -532,16 +545,10 @@ export function Session({ nav, inbox }: { nav: Navigation; inbox: boolean }) {
           searching
             ? [t.apply, t.goList, t.back]
             : [
+                ...(question ? [t.quick] : []),
                 ...(selected ? [t.details] : error ? [t.retry] : []),
-                ...(question
-                  ? [t.quick, ...(scope === "pending" ? [t.batch] : [])]
-                  : []),
                 t.search,
-                ...(selected ? [t.modelsKey] : []),
-                t.filters,
-                t.groups,
                 t.new,
-                t.services,
                 t.more,
               ]
         }

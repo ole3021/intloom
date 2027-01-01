@@ -58,7 +58,7 @@ intloom result RUN_ID --outputs
 
 Use one option at a time. With `--json`, the selected field remains under `result.outcome`.
 
-- `value` contains the Loom's public return value. It can be absent or explicitly `null`, `false`, or `0`.
+- `value` contains the Loom's public return value. It can be absent or explicitly `null`, `false`, or `0`. The default text preview shows an empty string as `""`. Use `--json` to check the exact type.
 - `files` records confirmed writes. The records survive a subsequent failure or cancellation.
 - `outputs` reports checks on declared output locations. A Loom can deliver dynamically named files even without declarations.
 

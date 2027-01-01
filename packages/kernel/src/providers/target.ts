@@ -1,6 +1,7 @@
 import { LoomError } from "../errors.ts";
 import type { ProviderCatalog, ProviderConnection } from "./contracts.ts";
 import { checkSubscriptionTarget } from "./openai/target.ts";
+import { zenConnection } from "./zen.ts";
 
 export function checkTarget(
   connection: ProviderConnection,
@@ -17,7 +18,10 @@ export function checkTarget(
       "Authenticated connections require HTTPS or a loopback address",
     );
   const subscription = connection.authMethod === "chatgpt_oauth";
-  if (source !== undefined && subscription !== (source === "account"))
+  if (
+    source !== undefined &&
+    (subscription || zenConnection(connection)) !== (source === "account")
+  )
     throw new LoomError(
       "authorization",
       "The connection's authentication method does not match the model catalog source",

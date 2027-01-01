@@ -159,7 +159,11 @@ export function Connect({
           rows={Object.entries(templates).map(([key, item]) => ({
             id: key,
             label: item.name,
-            detail: t.connect.templates[item.catalog.source],
+            detail:
+              item.catalog.source === "account" &&
+              item.fields.authMethod?.fixed === "api_key"
+                ? t.connect.syncKey
+                : t.connect.templates[item.catalog.source],
             pick: () => setType(key),
           }))}
           onBack={back}

@@ -6,7 +6,7 @@ Enter `intloom` in a terminal to open the workspace. It starts in **Runs**, wher
 
 The list shows task names and statuses. As you move up or down, a preview shows a question, current step, or result summary. It appears on the right in a wide terminal and below the list in a narrow one. The bottom line shows shortcuts available in the current view.
 
-You can start with an empty list. Press `n` to [browse Looms](looms.md). When you have runs, use `↑` and `↓` to select one and `Enter` to open its details.
+On an empty list, press `Enter` to [choose a Loom](looms.md). Use `n` to browse Looms at any time in the list. When you have runs, use `↑` and `↓` to select one and `Enter` to open its details.
 
 ## Open a Specific Item {#target}
 

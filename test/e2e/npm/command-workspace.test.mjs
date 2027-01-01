@@ -81,6 +81,99 @@ require("node:fs").appendFileSync(${JSON.stringify(log)},JSON.stringify(process.
       assert.equal(p.status, 0, p.stderr);
     }
     await t.test(
+      "an empty workspace offers a safe next action and searchable commands",
+      (t) => {
+        const fresh = instance(t, "new user");
+        terminal(
+          fresh.dataDir,
+          "zh-CN",
+          [],
+          [60, 16],
+          "选择 Loom",
+          enter,
+          "安装或导入 Loom",
+          enter,
+          "i 安装",
+          esc,
+          "安装或导入 Loom",
+          esc,
+          "选择 Loom",
+          { keys: " " },
+          "/models",
+          { keys: "模型" },
+          enter,
+          "模型用途",
+          esc,
+          "选择 Loom",
+          { keys: " " },
+          "/questions",
+          { keys: "/qu" },
+          enter,
+          "没有待回答问题",
+          exit,
+        );
+        assert.deepEqual(fresh.call(["runs"]).result.entries, []);
+        assert.deepEqual(fresh.call(["provider", "list"]).result, []);
+      },
+    );
+    await t.test(
+      "business refusal, missing output and failure after a write remain distinct in the installed workspace",
+      (t) => {
+        const fresh = instance(t, "result views");
+        const target = built(
+          author,
+          "workspace-outcomes",
+          "code",
+          `
+        import {outcome} from "@intloom/loom-sdk";
+        export default {kind:"code",async fn(input,ctx){
+          if(input.prompt==="fail"){
+            await ctx.fs.write({path:"partial.txt",content:"kept",deliver:true});
+            throw new Error("Stopped after save");
+          }
+          return outcome({summary:"Review declined",items:[{label:"Reason",text:"Unverified input",path:"expected.txt"}],data:{approved:false}});
+        }};`,
+          { output: { report: { type: "file", path: "expected.txt" } } },
+        );
+        const declined = fresh.submit(target, "--prompt", "review");
+        const value = fresh.outcome(declined);
+        assert.equal(value.outputs.status, "incomplete");
+        assert.deepEqual(value.files, []);
+        terminal(
+          fresh.dataDir,
+          "en",
+          [declined],
+          [64, 17],
+          "Output incomplete",
+          enter,
+          "Unverified input",
+          { resize: [120, 32] },
+          "Output check",
+          esc,
+          "Review declined",
+          exit,
+        );
+        assert.deepEqual(fresh.outcome(declined), value);
+        const failed = fresh.submit(target, "--prompt", "fail");
+        const partial = fresh.outcome(failed, 1);
+        assert.equal(partial.status.reason, "failed");
+        assert.equal(readFileSync(partial.files[0].path, "utf8"), "kept");
+        terminal(
+          fresh.dataDir,
+          "en",
+          [failed],
+          [68, 18],
+          "partial.txt",
+          { keys: "f" },
+          "Enter Locate",
+          enter,
+          "Available",
+          exit,
+        );
+        assert.equal(fresh.call(["runs"]).result.entries.length, 2);
+      },
+    );
+    await t.test(
       "a narrow Chinese workspace corrects a field before its only submission",
       (t) => {
         const fresh = instance(t, "setup");
@@ -355,7 +448,7 @@ require("node:fs").appendFileSync(${JSON.stringify(log)},JSON.stringify(process.
           { keys: " " },
           "Settings",
           { resize: [144, 40] },
-          { keys: "settings" },
+          { keys: "/models" },
           enter,
           "Reasoning",
           { keys: "\t" },

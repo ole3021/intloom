@@ -4,12 +4,14 @@ If you're looking for an action, leave the text editor and press Space to open t
 
 ## Find Common Actions in One Place {#palette}
 
+After pressing Space, type `/` to list commands. Type a prefix such as `/mo` and press `Enter` to open Settings. In a list, `/` alone still searches that list. Inside a field, spaces and slashes stay in your text.
+
 | Search for | What you can do |
 | --- | --- |
-| [Runs](runs.md) | Filter active and finished runs |
-| [Looms](looms.md) | Choose a Loom and read its instructions |
-| [Inbox](questions.md#inbox) | Answer questions from different runs |
-| Settings | [Select models](models.md) and [manage account connections](providers.md) |
+| `/runs` · [Runs](runs.md) | Filter active and finished runs |
+| `/new` · [Looms](looms.md) | Choose a Loom and read its instructions |
+| `/questions` · [Inbox](questions.md#inbox) | Answer questions from different runs |
+| `/models` · Settings | [Select models](models.md) and [manage account connections](providers.md) |
 | [Kernel service](service.md) | Inspect the local service and the runs it manages |
 
 You can also enter a Loom name, keywords, a full Run ID, or a question ID. Selecting an installed Loom opens Run Setup. Earlier runs and drafts can have similar names, so check the description under each match.

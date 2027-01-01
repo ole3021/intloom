@@ -25,7 +25,7 @@ Cancelled and normally completed runs can't resume. A review that returned sugge
 
 ## Start Over {#again}
 
-To add more notes or start over, press `n` to open a new draft. The original input appears under **Full JSON input**. To use the same form as on your first run, switch to `prompt` or `files` with `←` and `→`, then paste the notes or choose a file again.
+To add more notes or start over, press `n` to open a new draft. Edit the previous notes or replace the file in the prefilled form. If Intloom cannot match the input to a single form without changing it, the draft opens in **Full JSON input**.
 
 Check the material, models, and working directory before starting. A file at the original location may have changed.
 

@@ -1,4 +1,5 @@
 export const connect = {
+  syncKey: "Enter an API key to sync available models",
   templates: {
     account: "Sign in with your browser and sync account models",
     shared: "Use the built-in model list",

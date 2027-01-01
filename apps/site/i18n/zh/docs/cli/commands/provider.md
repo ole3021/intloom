@@ -28,7 +28,16 @@ intloom provider models openai_subscription personal --refresh --json
 
 ## 核对可用模型 {#catalog}
 
-内置清单列出已知模型，实际权限取决于账号。订阅账号登录成功后会自动同步一次。同步失败时，保留登录，使用 `show` 或 `models` 的 `--refresh` 单独重试。
+选择连接模板后即可使用预设地址和授权方式。把上面 `add`、`login` 和 `models` 命令中的类型换成与账号对应的类型。
+
+| 类型 | 授权方式 | 默认模型列表 |
+| --- | --- | --- |
+| `minimax_china_api_key` | MiniMax China API Key | 内置 Responses 模型，实际访问权限取决于账号 |
+| `opencode_zen_api_key` | OpenCode Zen API Key | 密钥可用的对话模型，排除仅供 OpenCode 使用的免费模型 |
+| `openai_api_key` | OpenAI API Key | 所选协议的内置模型，实际访问权限取决于账号 |
+| `openai_subscription` | 在浏览器登录 ChatGPT | 登录账号可见的模型 |
+
+Zen 和 ChatGPT 在授权成功后会自动同步一次账号模型。同步失败时，保留登录，使用 `show` 或 `models` 的 `--refresh` 单独重试。
 
 | `result.catalogStatus` | 账号清单状态 |
 | --- | --- |

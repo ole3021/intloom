@@ -248,15 +248,16 @@ export function Connection({
   }
   for (const key of editable)
     if (key !== "baseUrl" && !rules[key]?.advanced) field(key);
-  if (guide) add("name", t.defaultInstance);
+  const simple = guide && !guide.additional && !manual;
+  if (guide && !simple) add("name", t.defaultInstance);
   const customId = guide && !guide.instance;
-  if (advanced.length || customId) {
+  if (advanced.length || customId || simple) {
     const index = rows.length;
     const summary = customId
       ? `${t.fields.instance} ${id || t.connect.assigned}`
       : advanced.filter((key) => config[key] !== undefined).length;
     rows.push({
-      label: `${expanded ? "−" : "+"} ${t.advanced} · ${summary}`,
+      label: `${expanded ? "−" : "+"} ${t.advanced}${simple && !id && !config.name ? "" : ` · ${summary}`}`,
       detail: advanced.map((key) => t.fields[key]).join(" · "),
       pick() {
         setFocus(index);
@@ -264,6 +265,7 @@ export function Connection({
       },
     });
     if (expanded) {
+      if (simple) add("name", t.defaultInstance);
       if (customId) add("instance", t.autoId);
       for (const key of advanced) field(key);
     }
@@ -273,6 +275,7 @@ export function Connection({
     config.authMethod ?? rules.authMethod?.fixed ?? rules.authMethod?.default;
   const action = auth === "none" ? t.connect.save : t.connect.authorize;
   const fixed = keys.flatMap((key) => {
+    if (simple && key !== "baseUrl") return [];
     const value = rules[key]?.fixed;
     return value ? [display(value)] : [];
   });

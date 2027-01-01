@@ -2,6 +2,8 @@
 
 `intloom run` waits for the outcome. In an interactive terminal you can follow progress and answer questions in place. When the Run ends, read the summary and check which files were written. A Loom can finish with an explanation and no file.
 
+If the command reports a missing model, use the suggested `intloom open` command in an interactive terminal. Select the operation, press `m` to [configure models](../../guide/models.md), then retry your original command.
+
 Use `--detach` to get a receipt as soon as the service accepts the Run. Keep the `runId` for [wait](result.md#wait) and the `requestId` for [receipt](receipt.md). The following commands start two separate Runs.
 
 ```sh

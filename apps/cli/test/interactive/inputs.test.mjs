@@ -209,6 +209,49 @@ test("new Runs prefill only explicit working directories, input and attachments"
     undefined,
   );
 });
+test("a history draft opens the matching form only for a lossless, unambiguous input", () => {
+  const target = withSchema({
+    anyOf: [
+      object({ prompt: { type: "string" } }, ["prompt"]),
+      object(
+        {
+          files: { type: "array", items: { type: "string" } },
+          limit: { type: "integer" },
+          enabled: { type: "boolean" },
+        },
+        ["files"],
+      ),
+    ],
+  });
+  const draft = (input, form = target) =>
+    createDraft(form, { runId: "old", input, workDirSource: "run" });
+  const input = { enabled: false, limit: 0, files: ["/tmp/notes 1.txt"] };
+  const editable = draft(input);
+  assert.equal(editable.branch, 1);
+  assert.equal(editable.values.get("1.files"), input.files[0]);
+  editable.values.set("1.limit", "5");
+  assert.deepEqual({ ...requestFor(editable).input }, { ...input, limit: 5 });
+  editable.branch = 2;
+  assert.deepEqual(requestFor(editable).input, input);
+  assert.equal(draft({ prompt: "会议记录" }).branch, 0);
+  for (const value of [
+    { prompt: "", extra: 1 },
+    { prompt: "" },
+    { prompt: null },
+    { files: ["relative"] },
+    { files: [] },
+    { files: ["/a\n/b"] },
+    { files: ["/a"], enabled: "false" },
+    { prompt: "a", files: ["/b"] },
+  ]) {
+    const fallback = draft(value);
+    assert.equal(fallback.branch, 2);
+    assert.deepEqual(requestFor(fallback).input, value);
+  }
+  const a = object({ name: { type: "string" } });
+  assert.equal(draft({ name: "Lin" }, withSchema({ anyOf: [a, a] })).branch, 2);
+});
+
 test("macOS picker handles cancellation, malformed paths and manual fallback", async () => {
   const request = { kind: "file", multiple: false, title: "Files" };
   const fixture = (stdout) => ({
