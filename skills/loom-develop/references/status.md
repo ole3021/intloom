@@ -1,6 +1,6 @@
 # Implementation status
 
-This reference covers Intloom `0.9.1`. Check the actual installation before choosing an API. Framework packages and Looms have independent versions.
+This reference covers Intloom CLI and Kernel `0.9.2` with SDK and Compiler `0.9.1`. Check the actual installation before choosing an API. Framework packages and Looms have independent versions.
 
 ## Compatibility
 
