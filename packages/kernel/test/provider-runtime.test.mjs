@@ -13,6 +13,7 @@ import {
   providerStatus,
 } from "../dist/providers/auth.js";
 import { checkTarget } from "../dist/providers/target.js";
+import { connectionFor } from "../dist/providers/catalog.js";
 import { sessionStore } from "../dist/providers/credentials.js";
 import { generate } from "../dist/providers/inference.js";
 import { listAccountModels } from "../dist/providers/openai/models.js";
@@ -467,6 +468,69 @@ test("API keys are bound to one data directory, connection, endpoint and billing
   await assert.rejects(accountModels(connection), /catalog source/);
 });
 
+test("Zen keys only sync eligible chat models from the fixed account endpoint", async (t) => {
+  const zen = connectionFor("/fixture", "opencode_zen_api_key", "team", {});
+  assert.equal(zen.baseUrl, "https://opencode.ai/inference/openai/v1");
+  assert.equal(zen.protocol, "chat_completions");
+  assert.throws(
+    () => checkTarget({ ...zen, baseUrl: "https://example.test" }, "account"),
+    /catalog source/,
+  );
+  let saved;
+  const store = sessionStore(zen, () => ({
+    getPassword: () => saved,
+    setPassword: (value) => {
+      saved = value;
+    },
+    deleteCredential: () => {
+      saved = undefined;
+    },
+  }));
+  await store.login(true, Readable.from(["fixture-one"]));
+  const first = store.session();
+  assert.match(first.accountKey, /^[a-f0-9]{64}$/);
+  await store.login(true, Readable.from(["fixture-two"]));
+  assert.notEqual(store.session().accountKey, first.accountKey);
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(url, "https://opencode.ai/inference/v1/models");
+    assert.equal(init.headers.get("Authorization"), "Bearer fixture-two");
+    assert.equal(init.redirect, "error");
+    return Response.json({
+      data: [
+        { type: "image", id: "image" },
+        {
+          type: "chat",
+          id: "free",
+          cost: { text: { input: { price: 0 }, output: { price: 0 } } },
+        },
+        {
+          type: "chat",
+          id: "text",
+          name: "Text",
+          capabilities: {
+            structured_output: true,
+            tools: { supported: false },
+            reasoning: { supported: true, effort: ["low", "high", "high"] },
+          },
+          api: { responses: { base_url: "https://example.test" } },
+        },
+        { type: "chat", id: "unknown" },
+      ],
+    });
+  });
+  assert.deepEqual(await store.models(await store.token()), [
+    {
+      id: "text",
+      name: "Text",
+      capabilities: { json: true, tools: false, reasoning: true },
+      parameters: { reasoningEffort: { choices: ["low", "high"] } },
+    },
+    { id: "unknown" },
+  ]);
+  await store.logout();
+  assert.deepEqual(store.session(), { status: "required" });
+});
+
 test("Subscription rules bind the official target to Responses and an account catalog", () => {
   const subscription = {
     ...connection,
@@ -646,6 +710,44 @@ test("ChatGPT sign-in checks state, PKCE, issuer, signature, identity, scopes an
     signIn(host, undefined, callback),
     /permission was not granted/,
   );
+});
+
+test("MiniMax China and Zen route model requests through their preset protocols", async (t) => {
+  const endpoints = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    const body = JSON.parse(options.body);
+    const chat = !!body.messages;
+    endpoints.push([url, body.model]);
+    assert.equal(options.headers.get("authorization"), "Bearer fixture_key");
+    assert.equal(chat ? body.reasoning_effort : body.reasoning.effort, "low");
+    assert.equal(
+      (chat ? body.tools[0].function : body.tools[0]).name,
+      tool.name,
+    );
+    return Response.json(
+      chat
+        ? { choices: [{ message: { content: "4" }, finish_reason: "stop" }] }
+        : { output: [message("4")] },
+    );
+  });
+  for (const [type, model] of [
+    ["minimax_china_api_key", "MiniMax-M3.1-Flash"],
+    ["opencode_zen_api_key", "gpt-5.4"],
+  ]) {
+    const result = await generate(
+      connectionFor("/fixture", type, "test", {}),
+      { type, model, instance: "test", options: { reasoningEffort: "low" } },
+      { ...request, tools: [tool] },
+      "fixture_key",
+      assert.fail,
+      () => {},
+    );
+    assert.equal(result.text, "4");
+  }
+  assert.deepEqual(endpoints, [
+    ["https://api.minimax.cn/v1/responses", "MiniMax-M3.1-Flash"],
+    ["https://opencode.ai/inference/openai/v1/chat/completions", "gpt-5.4"],
+  ]);
 });
 
 test("OpenAI API keys use the selected billing scope without subscription streaming or tool namespaces", async (t) => {

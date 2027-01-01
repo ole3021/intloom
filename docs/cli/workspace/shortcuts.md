@@ -6,6 +6,7 @@ Keys depend on the current view and focus. While searching or editing, letters g
 
 | Key | Action |
 | --- | --- |
+| Space then `/` | [Filter commands](navigation.md#palette) by name |
 | Space | Find actions, runs, questions, Looms, and drafts while browsing |
 | `↑`, `↓` or `k`, `j` | Move through lists such as Runs |
 | `PgUp`, `PgDn`, `Home`, `End` | Page through Runs or jump to its first or last row |
@@ -29,6 +30,7 @@ Keys depend on the current view and focus. While searching or editing, letters g
 
 | View | Common keys |
 | --- | --- |
+| Result summary | `Enter` or `o` for full details, `f` for recorded files |
 | Run details | `h` history; `l` events; `c` context; `o` result; `f` files; `a` answer |
 | Run actions | `p` pause; `x` request cancellation; `r` attempt to resume; `b` give up continuation; `n` prepare a new run |
 | History | `t` cycle event types; `g` follow latest; `Enter` record details; `e` execution details |

@@ -274,7 +274,7 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
         full.files,
       );
       assert.deepEqual(call(["history", id, "--failures"]).result.entries, []);
-      for (const value of [0, false, null]) {
+      for (const value of [0, false, null, ""]) {
         const run = submit(loom, "--prompt", JSON.stringify(value));
         outcome(run);
         assert.equal(

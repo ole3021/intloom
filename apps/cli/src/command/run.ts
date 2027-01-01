@@ -264,6 +264,10 @@ export function runCommand(
             () => [
               `run  ${m.missingModelConfig}  ${missingPurposes.join(m.listSep)}`,
               action(
+                m.setupModels,
+                cli(flags, "open", flags.project ?? target),
+              ),
+              action(
                 m.configure,
                 cli(
                   flags,

@@ -4,12 +4,14 @@
 
 ## 从一个地方找到常用功能 {#palette}
 
+按空格键后输入 `/` 可以只看命令。例如，输入 `/mo` 或直接搜索「模型」，按 `Enter` 打开设置。在列表里直接按 `/` 仍然搜索当前列表。编辑文字时，空格和斜杠都保留在输入内容中。
+
 | 在面板中查找 | 打开后可以做什么 |
 | --- | --- |
-| [运行列表](/zh/docs/cli/workspace/runs) | 筛选正在执行或已经结束的任务 |
-| [浏览 Loom](/zh/docs/cli/workspace/looms) | 选择要运行的 Loom，阅读说明 |
-| [集中回答](/zh/docs/cli/workspace/questions#inbox) | 处理不同任务中等待回答的问题 |
-| 设置 | [选择模型](/zh/docs/cli/workspace/models)，[管理账号连接](/zh/docs/cli/workspace/providers) |
+| `/runs` · [运行列表](/zh/docs/cli/workspace/runs) | 筛选正在执行或已经结束的任务 |
+| `/new` · [浏览 Loom](/zh/docs/cli/workspace/looms) | 选择要运行的 Loom，阅读说明 |
+| `/questions` · [集中回答](/zh/docs/cli/workspace/questions#inbox) | 处理不同任务中等待回答的问题 |
+| `/models` · 设置 | [选择模型](/zh/docs/cli/workspace/models)，[管理账号连接](/zh/docs/cli/workspace/providers) |
 | [服务管理](/zh/docs/cli/workspace/service) | 查看本地服务及其正在处理的任务 |
 
 还可以输入 Loom 名称、关键词、完整的 Run ID 或题号。选中一个已安装的 Loom 会打开运行设置。查找结果中也可能有同名的旧任务和草稿，请留意每一项下面的说明。

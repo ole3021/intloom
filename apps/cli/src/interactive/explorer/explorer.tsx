@@ -169,7 +169,8 @@ export function Explorer({
       .includes(query.trim().toLowerCase()),
   );
   const item = matches[index];
-  const searching = mode === "search";
+  const empty = installed.data?.length === 0 && !installed.error && !query;
+  const searching = mode === "search" && !empty;
   const details = mode === "details";
   const help = mode === "help";
   const page = Math.max(1, Math.floor((height - 8) / 3));
@@ -293,6 +294,10 @@ export function Explorer({
       }
       return;
     }
+    if (empty) {
+      if (!projectDir && name === "return") nav.go("versions");
+      return;
+    }
     if (name === "u" && upgradeName) {
       setMessage("");
       setChange({ action: "upgrade", name: upgradeName });
@@ -347,7 +352,7 @@ export function Explorer({
   const error = installed.error || preview.error || updated.error || message;
   return (
     <>
-      {!initial && (
+      {!initial && !empty && (
         <box height={1} flexShrink={0} flexDirection="row">
           <text fg={searching ? color.focus : color.muted}>
             {`${t.find}  `}
@@ -437,13 +442,20 @@ export function Explorer({
             })
           ) : (
             !error && (
-              <Line>
-                {installed.data
-                  ? entries.length
-                    ? t.noMatches
-                    : t.noLooms
-                  : t.loading}
-              </Line>
+              <>
+                <Line>
+                  {!installed.data
+                    ? t.loading
+                    : empty
+                      ? t.noLooms
+                      : t.noMatches}
+                </Line>
+                {empty && (
+                  <Line fg={projectDir ? color.muted : color.focus}>
+                    {projectDir ? t.enableInProject : t.installLoom}
+                  </Line>
+                )}
+              </>
             )
           )}
         </box>
@@ -463,31 +475,33 @@ export function Explorer({
               ? [t.busy]
               : installed.error
                 ? [t.retry, t.back]
-                : searching
-                  ? [t.goList, t.startKey, t.tabDetails, t.back]
-                  : details
-                    ? [
-                        loaded?.store?.status === "migration-required"
-                          ? t.packages.migrateKey
-                          : loaded && !hasEntry(loaded)
-                            ? t.chooseEntry
-                            : t.startKey,
-                        ...packageKeys,
-                        ...(modelKey ? [t.modelsKey] : []),
-                        t.back,
-                        t.scroll,
-                        t.more,
-                      ]
-                    : [
-                        t.startKey,
-                        ...packageKeys,
-                        ...(modelKey ? [t.modelsKey] : []),
-                        t.search,
-                        t.tabDetails,
-                        t.select,
-                        t.back,
-                        t.more,
-                      ]
+                : empty
+                  ? [t.back]
+                  : searching
+                    ? [t.goList, t.startKey, t.tabDetails, t.back]
+                    : details
+                      ? [
+                          loaded?.store?.status === "migration-required"
+                            ? t.packages.migrateKey
+                            : loaded && !hasEntry(loaded)
+                              ? t.chooseEntry
+                              : t.startKey,
+                          ...packageKeys,
+                          ...(modelKey ? [t.modelsKey] : []),
+                          t.back,
+                          t.scroll,
+                          t.more,
+                        ]
+                      : [
+                          t.startKey,
+                          ...packageKeys,
+                          ...(modelKey ? [t.modelsKey] : []),
+                          t.search,
+                          t.tabDetails,
+                          t.select,
+                          t.back,
+                          t.more,
+                        ]
         }
       />
     </>

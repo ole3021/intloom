@@ -1,11 +1,16 @@
 import { basename } from "node:path";
 import { stripVTControlCharacters } from "node:util";
-import type { RunState } from "@intloom/kernel";
+import type { RunOutcome, RunState } from "@intloom/kernel";
 import type { Row } from "../../operations/workspace.ts";
 import { t } from "../ui/messages.ts";
 
 export function plain(value: string) {
   return stripVTControlCharacters(value).replaceAll(/\p{Cc}/gu, " ");
+}
+export function valueText(value: RunOutcome["value"], full = false) {
+  if (value === undefined) return t.noValue;
+  if (typeof value === "string" && value.trim()) return value;
+  return JSON.stringify(value, null, full ? 2 : undefined);
 }
 export function project({ loom }: Row | RunState) {
   return "projectDir" in loom ? loom.projectDir : undefined;

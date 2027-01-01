@@ -2,6 +2,10 @@
 
 Select a row in Runs and press `Enter`. A running task usually opens on its history. A finished task usually opens on its result. Opening a search match takes you to the relevant information first.
 
+**Start with the summary.** Check the Run status in the header, then read the Loom's summary or the preview of its return value. A completed Run can still decline a request. A failed Run can already have written files. An incomplete output check flags a problem with a declared output.
+
+Press `Enter` on the summary or `o` outside the file list for full details. Scroll through the business result, file receipts and output check. The result preserves JSON values such as `false`, `0` and `null`. When a Loom supplies a summary, its items and data appear here too. Press `Esc` to go back.
+
 ## Switch Views {#panels}
 
 | Key | What you see |

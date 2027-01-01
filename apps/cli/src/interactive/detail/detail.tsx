@@ -58,7 +58,7 @@ export function Detail({ nav, runId, hit }: DetailProps) {
     />
   );
 }
-type Panel = "history" | "logs" | "result" | "files" | "context";
+type Panel = "summary" | "history" | "logs" | "result" | "files" | "context";
 type Region = "content" | "context" | "interaction";
 type Modal = "help" | "stop" | "resume" | "pause" | "abandon";
 function RunDetail({
@@ -74,7 +74,7 @@ function RunDetail({
   const disconnected = !!(view.disconnected || error);
   const { width, height } = useTerminalDimensions();
   const [panels, setPanels] = useState<Panel[]>([]);
-  const [showContext, setShowContext] = useState(true);
+  const [showContext, setShowContext] = useState<boolean>();
   const [focus, setFocus] = useState<Region>(() =>
     questions.length &&
     (!hit || hit.source === "question" || hit.source === "run")
@@ -139,20 +139,31 @@ function RunDetail({
       : hit?.source === "receipt"
         ? "history"
         : outcome
-          ? "result"
+          ? "summary"
           : "history");
   const files = outcome?.files ?? state.files;
   const inFiles = activePanel === "files";
   const file = files[fileIndex];
+  const summary = activePanel === "summary";
+  const showingOutcome =
+    !!outcome && !record && (summary || activePanel === "result");
   const side =
-    width >= 112 && height >= 22 && showContext && activePanel !== "context";
-  const region = focus === "context" && !side ? "content" : focus;
+    width >= 112 &&
+    height >= 22 &&
+    (showContext ?? !showingOutcome) &&
+    activePanel !== "context";
+  const region =
+    (focus === "context" && !side) ||
+    (focus === "interaction" && showingOutcome)
+      ? "content"
+      : focus;
   const interaction =
     region === "interaction" && questions.length > 0 && !disconnected;
   const question = questions.find((q) => q.questionId === questionId);
   const stream = activePanel === "history" || activePanel === "logs";
-  const items =
-    activePanel === "history"
+  const items = !stream
+    ? []
+    : activePanel === "history"
       ? history
       : history.filter((item) =>
           [
@@ -216,7 +227,7 @@ function RunDetail({
     ...(canAbandon ? [t.abandonKey] : []),
     ...(canCancel ? [t.cancelKey] : []),
     ...(files.length && !inFiles ? [t.filesKey] : []),
-    ...(outcome && !inFiles ? [t.resultKey] : []),
+    ...(outcome && !inFiles && activePanel !== "result" ? [t.resultKey] : []),
     t.historyKey,
     t.logsKey,
     t.contextKey,
@@ -368,7 +379,7 @@ function RunDetail({
       key.preventDefault();
       const sections: Region[] = ["content"];
       if (side) sections.push("context");
-      sections.push("interaction");
+      if (!showingOutcome) sections.push("interaction");
       const index =
         (sections.indexOf(region) + (name === "[" ? -1 : 1) + sections.length) %
         sections.length;
@@ -383,7 +394,7 @@ function RunDetail({
     }
     if (name === "c") {
       if (width >= 112 && height >= 22) {
-        setShowContext(!showContext);
+        setShowContext(!side);
         setFocus("content");
       } else panel("context");
       return;
@@ -400,7 +411,10 @@ function RunDetail({
       panel("files");
       return;
     }
-    if (name === "o" && !inFiles) {
+    if (
+      (name === "o" && !inFiles) ||
+      (summary && region === "content" && name === "return")
+    ) {
       panel("result");
       return;
     }
@@ -472,16 +486,24 @@ function RunDetail({
       ? controls
       : region === "context"
         ? [t.scroll]
-        : inFiles
-          ? [t.locate, t.openKey, t.select]
-          : stream
-            ? [
-                t.select,
-                t.details,
-                ...(selected?.executionId ? [t.executionKey] : []),
-                t.search,
-              ]
-            : [t.scroll];
+        : showingOutcome
+          ? [
+              ...(summary ? [t.details] : [t.back, t.scroll]),
+              ...(tryResume ? [t.resumeKey] : []),
+              ...(!summary && files.length ? [t.filesKey] : []),
+              t.historyKey,
+              ...(created && !disconnected ? [t.rerunKey] : []),
+            ]
+          : inFiles
+            ? [t.locate, t.openKey, t.select]
+            : stream
+              ? [
+                  t.select,
+                  t.details,
+                  ...(selected?.executionId ? [t.executionKey] : []),
+                  t.search,
+                ]
+              : [t.scroll];
   const hints = busy
     ? [t.busy]
     : modal
@@ -498,12 +520,21 @@ function RunDetail({
             ]
       : searching
         ? [t.apply, t.back, t.goList]
-        : [...pageHints, t.tab, t.back, t.more];
+        : showingOutcome
+          ? [...pageHints, ...(side ? [t.tab] : []), t.more]
+          : [...pageHints, t.tab, t.back, t.more];
   function contents() {
     if (record) return <RecordDetail nav={nav} input={record} />;
     if (activePanel === "context")
       return <Context state={state} focused={region === "content"} />;
-    if (activePanel === "result") return <Outcome result={outcome} />;
+    if (summary || activePanel === "result")
+      return (
+        <Outcome
+          result={outcome}
+          summary={summary}
+          focused={region === "content"}
+        />
+      );
     if (inFiles)
       return (
         <>
@@ -633,9 +664,10 @@ function RunDetail({
                 t.tab,
                 t.detailHelp,
                 ...controls,
-                ...pageHints,
-                t.filterHistory,
-                t.followKey,
+                ...pageHints.filter(
+                  (key) => !controls.includes(key) && key !== t.back,
+                ),
+                ...(stream ? [t.filterHistory, t.followKey] : []),
                 t.refresh,
                 t.back,
               ].join("\n")}
@@ -742,83 +774,87 @@ function RunDetail({
               {notice}
             </text>
           )}
-          <box
-            height={
-              interaction
-                ? height < 23
-                  ? Math.max(6, height - 5)
-                  : Math.min(15, Math.floor(height * 0.53))
-                : 4
-            }
-            flexShrink={0}
-            border={["top"]}
-            borderColor={interaction ? color.pending : color.rule}
-          >
-            {interaction ? (
-              question ? (
-                <QuestionForm
-                  key={question.questionId}
-                  item={question}
-                  api={nav.api}
-                  drafts={nav.answers}
-                  onBack={() => setFocus("content")}
-                  onHistory={() => panel("history")}
-                  onQuestions={
-                    questions.length > 1
-                      ? () => setQuestionId(undefined)
-                      : undefined
-                  }
-                  onDone={(message) => {
-                    setNotice(message);
-                    setFocus("content");
-                    refresh();
-                  }}
-                />
+          {!showingOutcome && (
+            <box
+              height={
+                interaction
+                  ? height < 23
+                    ? Math.max(6, height - 5)
+                    : Math.min(15, Math.floor(height * 0.53))
+                  : 4
+              }
+              flexShrink={0}
+              border={["top"]}
+              borderColor={interaction ? color.pending : color.rule}
+            >
+              {interaction ? (
+                question ? (
+                  <QuestionForm
+                    key={question.questionId}
+                    item={question}
+                    api={nav.api}
+                    drafts={nav.answers}
+                    onBack={() => setFocus("content")}
+                    onHistory={() => panel("history")}
+                    onQuestions={
+                      questions.length > 1
+                        ? () => setQuestionId(undefined)
+                        : undefined
+                    }
+                    onDone={(message) => {
+                      setNotice(message);
+                      setFocus("content");
+                      refresh();
+                    }}
+                  />
+                ) : (
+                  <>
+                    <Line fg={color.pending}>
+                      {`${t.pending}  ${questions.length}`}
+                    </Line>
+                    <Menu
+                      items={questions.map((q) => ({
+                        value: q.questionId,
+                        name: q.question.question,
+                        description: `${q.questionId}  ${t[q.status]}`,
+                      }))}
+                      onPick={setQuestionId}
+                    />
+                    <Footer hints={[t.choose, t.select, t.back]} />
+                  </>
+                )
               ) : (
                 <>
-                  <Line fg={color.pending}>
-                    {`${t.pending}  ${questions.length}`}
+                  <Line
+                    fg={region === "interaction" ? color.focus : color.muted}
+                  >
+                    {(region === "interaction" ? "› " : "") + t.interaction}
                   </Line>
-                  <Menu
-                    items={questions.map((q) => ({
-                      value: q.questionId,
-                      name: q.question.question,
-                      description: `${q.questionId}  ${t[q.status]}`,
-                    }))}
-                    onPick={setQuestionId}
-                  />
-                  <Footer hints={[t.choose, t.select, t.back]} />
-                </>
-              )
-            ) : (
-              <>
-                <Line fg={region === "interaction" ? color.focus : color.muted}>
-                  {(region === "interaction" ? "› " : "") + t.interaction}
-                </Line>
-                <Line>
-                  {plain(
-                    disconnected
-                      ? t.stale
-                      : (questions[0]?.question.question ??
-                          (state.pause?.type === "upgrade"
-                            ? t.upgradePause
-                            : state.pause
-                              ? t.userPause
+                  <Line>
+                    {plain(
+                      disconnected
+                        ? t.stale
+                        : (questions[0]?.question.question ??
+                            (state.pause?.type === "upgrade"
+                              ? t.upgradePause
+                              : state.pause
+                                ? t.userPause
+                                : undefined) ??
+                            (answered ? t.resumeRequired : undefined) ??
+                            (state.resumeAbandonedAt
+                              ? t.resumeAbandoned
                               : undefined) ??
-                          (answered ? t.resumeRequired : undefined) ??
-                          (state.resumeAbandonedAt
-                            ? t.resumeAbandoned
-                            : undefined) ??
-                          (state.interruption ? t.waitRecovery : undefined) ??
-                          outcome?.error?.message ??
-                          stepText(state.workflow) ??
-                          status(state)),
-                  )}
-                </Line>
-                <KeyHints hints={controls} />
-              </>
-            )}
-          </box>
+                            (state.interruption ? t.waitRecovery : undefined) ??
+                            outcome?.error?.message ??
+                            stepText(state.workflow) ??
+                            status(state)),
+                    )}
+                  </Line>
+                  <KeyHints hints={controls} />
+                </>
+              )}
+            </box>
+          )}
         </>
       )}
       {(!interaction || modal) && (

@@ -614,6 +614,7 @@ help <command>  Show usage, e.g. ${name} help run`,
   needsWorkDir:
     "This Loom requires a working directory. Specify --work-dir DIR.",
   configure: "Check configuration",
+  setupModels: "Select the operation and press m to configure models",
   missingModelConfig: "Missing model configuration",
   accepted: "Run accepted",
   invalid: "Invalid arguments",

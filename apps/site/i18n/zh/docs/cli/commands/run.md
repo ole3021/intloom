@@ -2,6 +2,8 @@
 
 `intloom run` 默认等待结果。在交互终端里，你可以查看进度、直接回答问题，完成后查看业务结论和实际写入的文件。有些 Loom 会说明无法交付的原因，不生成文件。
 
+如果缺少模型配置，在交互终端中执行提示的 `intloom open` 命令，选择操作，按 `m` [配置模型](/zh/docs/guide/models)，然后重新执行原命令。
+
 如果想在服务受理后立即拿到回执，请加 `--detach`。用 `runId` [等待结果](/zh/docs/cli/commands/result#wait)，用 `requestId` [查询提交回执](/zh/docs/cli/commands/receipt)。下面两条命令分别启动一次运行。
 
 ```sh

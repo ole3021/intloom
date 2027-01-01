@@ -2,6 +2,8 @@
 
 Press `n` in Runs, or press Space and select **Looms**. This lists the Looms installed in the current scope. Visit the [Loom Index](/looms) to find new ones.
 
+If no Looms are installed, press `Enter` to open [version management](#versions) and choose whether to install or import a package. In a project, check which Looms are enabled in its `intloom.json`.
+
 ## Search and Inspect Details {#find}
 
 1. Type a keyword such as `meeting` when the list opens. Search matches the name, description, and package name.

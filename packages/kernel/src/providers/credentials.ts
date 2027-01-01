@@ -5,6 +5,7 @@ import type { ProviderConnection } from "./contracts.ts";
 import { registrationSchema } from "./openai/oauth.ts";
 import { subscriptionSession } from "./openai/session.ts";
 import type { ProviderSession } from "./transport.ts";
+import { listZenModels, zenConnection } from "./zen.ts";
 
 const stored = z.object({
   binding: z.string(),
@@ -125,10 +126,16 @@ export function sessionStore(
     });
   }
 
+  const zen = zenConnection(c);
   return {
-    models: undefined,
+    models: zen ? listZenModels : undefined,
     session(): ProviderSession {
-      return { status: read() ? "authorized" : "required" };
+      const current = read();
+      if (current?.kind !== "api_key") return { status: "required" };
+      return {
+        status: "authorized",
+        ...(zen && { accountKey: identifier(binding, current.key) }),
+      };
     },
     async login(pipe: boolean, input = process.stdin) {
       const key = await readKey(pipe, input);

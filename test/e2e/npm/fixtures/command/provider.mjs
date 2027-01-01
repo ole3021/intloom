@@ -5,6 +5,31 @@ import { built } from "./consumer.mjs";
 
 export async function verifyProvider(t, { author, instance }) {
   const { call, submit, outcome } = instance(t, "provider");
+  const { providers } = call(["provider", "catalog"]).result;
+  assert.equal(
+    providers.openai_subscription.fields.authMethod.fixed,
+    "chatgpt_oauth",
+  );
+  assert.equal(providers.openai_api_key.fields.authMethod.fixed, "api_key");
+  for (const [type, source] of [
+    ["minimax_china_api_key", "shared"],
+    ["opencode_zen_api_key", "account"],
+  ]) {
+    const created = call(["provider", "add", type]).result;
+    assert.equal(created.catalogSource, source);
+    assert.equal(created.authMethod, "api_key");
+    assert.deepEqual(created.config, {});
+    const info = call(["provider", "models", type, created.instance]).result;
+    if (source === "shared") {
+      const m4 = info.models.find((m) => m.id === "MiniMax-M4");
+      assert.equal(m4.capabilities.json, true);
+      assert.equal(m4.capabilities.tools, true);
+    } else {
+      assert.equal(info.catalogStatus, "not_loaded");
+      assert.deepEqual(info.models, []);
+    }
+    call(["provider", "remove", type, created.instance]);
+  }
   const loom = built(
     author,
     "provider-review",

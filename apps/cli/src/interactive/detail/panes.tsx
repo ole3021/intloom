@@ -5,7 +5,7 @@ import type { HistoryDetailInput } from "@intloom/kernel/protocol";
 import { readLoomOutcome } from "@intloom/loom-sdk";
 import { color, Line } from "../ui/chrome.tsx";
 import { date, t } from "../ui/messages.ts";
-import { plain, project, status } from "../session/model.ts";
+import { plain, project, status, valueText } from "../session/model.ts";
 import type { Navigation } from "../navigation.ts";
 import { busyMessage, common } from "../../i18n/common.ts";
 import { useRead } from "../read.ts";
@@ -82,15 +82,61 @@ export function Context({
 function json(value: unknown) {
   return JSON.stringify(value, null, 2);
 }
-export function Outcome({ result }: { result: RunOutcome | undefined }) {
+export function Outcome({
+  result,
+  summary,
+  focused,
+}: {
+  result: RunOutcome | undefined;
+  summary: boolean;
+  focused: boolean;
+}) {
   if (!result)
     return (
       <box flexGrow={1}>
         <Line fg={color.muted}>{t.notReady}</Line>
       </box>
     );
-  const business = readLoomOutcome(result.value);
-  const [firstFile] = result.files;
+  const { error, failedStep, files, outputs, value, workDir } = result;
+  const business = readLoomOutcome(value);
+  const message = error && (busyMessage(error.details) ?? error.message);
+  if (summary) {
+    const [file] = files;
+    const [issue] = outputs.issues;
+    return (
+      <box flexGrow={1} minHeight={0} overflow="hidden">
+        <Line fg={error ? color.failed : color.focus}>
+          {error
+            ? [t[result.status.reason], failedStep && plain(failedStep)]
+                .filter(Boolean)
+                .join("  ·  ")
+            : t.business}
+        </Line>
+        <text
+          fg={error ? color.failed : color.ink}
+          wrapMode="word"
+          maxHeight={4}
+          minHeight={1}
+        >
+          {stripVTControlCharacters(
+            message ?? business?.summary ?? valueText(value),
+          )}
+        </text>
+        <box flexShrink={0} marginTop={1}>
+          {file ? (
+            <Line>{`${t.filesKey} (${files.length})  ${plain(basename(file.path))}`}</Line>
+          ) : (
+            <Line fg={color.muted}>{common.noDelivery}</Line>
+          )}
+          {issue && (
+            <Line fg={color.pending}>
+              {`! ${t.incompleteCheck} · ${plain(issue.name)}  ${plain(issue.reason)}`}
+            </Line>
+          )}
+        </box>
+      </box>
+    );
+  }
   const lines = business
     ? [
         business.summary,
@@ -98,67 +144,71 @@ export function Outcome({ result }: { result: RunOutcome | undefined }) {
           [
             item.label,
             item.text,
-            item.path &&
-              `${t.businessPath}  ${resolve(result.workDir, item.path)}`,
+            item.path && `${t.businessPath}  ${resolve(workDir, item.path)}`,
           ]
             .filter(Boolean)
             .join("\n"),
         ),
-        business.data !== undefined ? json(business.data) : "",
+        ...(business.data === undefined ? [] : [json(business.data)]),
       ]
-    : [typeof result.value === "string" ? result.value : json(result.value)];
+    : [valueText(value, true)];
   return (
-    <scrollbox focused flexGrow={1} minHeight={0} scrollX={false}>
-      <Line fg={result.error ? color.failed : color.focus}>
-        {`${t.conclusion}   ${t[result.status.reason]}`}
-      </Line>
-      {firstFile ? (
-        <Line fg={color.ink}>
-          {`${t.filesKey} (${result.files.length})  ${plain(basename(firstFile.path))}`}
-        </Line>
-      ) : (
-        <Line fg={color.muted}>{common.noDelivery}</Line>
-      )}
-      {result.failedStep && (
-        <Line fg={color.failed}>{`${t.failedStep}  ${result.failedStep}`}</Line>
-      )}
-      {result.error && (
-        <text fg={color.failed} wrapMode="char">
-          {busyMessage(result.error.details) ?? result.error.message}
-        </text>
-      )}
-      {result.value !== undefined && (
-        <box flexShrink={0}>
-          <Line fg={color.focus}>{t.business}</Line>
-          <text fg={color.ink} wrapMode="char">
-            {stripVTControlCharacters(lines.join("\n"))}
+    <scrollbox focused={focused} flexGrow={1} minHeight={0} scrollX={false}>
+      {error && (
+        <box flexShrink={0} marginBottom={1}>
+          {failedStep && (
+            <Line
+              fg={color.failed}
+            >{`${t.failedStep}  ${plain(failedStep)}`}</Line>
+          )}
+          <text fg={color.failed} wrapMode="char">
+            {stripVTControlCharacters(message ?? "")}
           </text>
         </box>
       )}
-      {result.error && (
+      <Line fg={color.focus}>{t.business}</Line>
+      <text fg={color.ink} wrapMode="char">
+        {stripVTControlCharacters(lines.join("\n"))}
+      </text>
+      <box flexShrink={0} marginY={1}>
+        <Line fg={color.focus}>{`${t.delivery}  ${files.length}`}</Line>
+        <text fg={color.ink} wrapMode="char">
+          {files.length
+            ? files
+                .map(
+                  (file) =>
+                    `${file.change === "created" ? t.written : t.overwritten}  ${plain(file.path)}`,
+                )
+                .join("\n")
+            : common.noDelivery}
+        </text>
+      </box>
+      <Line fg={outputs.status === "incomplete" ? color.pending : color.focus}>
+        {`${t.check}  ${t[outputs.status]}`}
+      </Line>
+      {outputs.issues.length > 0 && (
+        <text fg={color.pending} wrapMode="char">
+          {outputs.issues
+            .map(({ name, reason, path }) =>
+              plain(`${name}  ${reason}  ${path}`),
+            )
+            .join("\n")}
+        </text>
+      )}
+      {(Object.keys(outputs.result).length > 0 ||
+        Object.keys(outputs.current).length > 0) && (
         <text fg={color.muted} wrapMode="char">
-          {json(result.error)}
+          {json({ result: outputs.result, current: outputs.current })}
         </text>
       )}
       <text marginTop={1} fg={color.muted} wrapMode="char">
-        {`${t.workDir}  ${result.workDir}`}
+        {`${t.workDir}  ${plain(workDir)}`}
       </text>
-      {result.files.length > 0 && (
-        <text fg={color.ink} wrapMode="char">
-          {result.files.map((file) => file.path).join("\n")}
+      {error && (
+        <text fg={color.muted} wrapMode="char">
+          {json(error)}
         </text>
       )}
-      <text
-        fg={
-          result.outputs.status === "incomplete" ? color.pending : color.muted
-        }
-        wrapMode="char"
-      >
-        {t.outputs +
-          "  " +
-          t[result.outputs.status] +
-          (result.outputs.status !== "none" ? `\n${json(result.outputs)}` : "")}
-      </text>
     </scrollbox>
   );
 }

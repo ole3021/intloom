@@ -87,6 +87,32 @@ async function render(context, providers, view = {}, width = 92, height = 24) {
   return { actions, press };
 }
 
+test("model details keep missing capabilities distinct from unsupported combinations", async (context) => {
+  const { press } = await render(context, [
+    {
+      ...subscription,
+      models: [
+        {
+          ...sol,
+          capabilities: { tools: true, json: true, toolsWithJson: false },
+        },
+      ],
+    },
+  ]);
+  assert.ok(!(await press()).includes(t.picker.capabilities.toolsWithJson));
+  const details = await press(".");
+  for (const [key, status] of [
+    ["tools", "supported"],
+    ["json", "supported"],
+    ["toolsWithJson", "unsupported"],
+    ["reasoning", "unknown"],
+  ])
+    assert.ok(
+      details.includes(`${t.picker.capabilities[key]}  ${t.picker[status]}`),
+      details,
+    );
+});
+
 test("the current binding, same IDs, same connection and remaining connections have stable precedence", async (context) => {
   const { actions, press } = await render(context, [
     gateway,

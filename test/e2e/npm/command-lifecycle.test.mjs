@@ -81,7 +81,11 @@ test("installed command CLI lifecycle", async (t) => {
         env: { npm_command: "exec", npm_lifecycle_event: "npx" },
       });
       assert.equal(missing.status, 1);
-      assert.match(missing.stderr, /bun add -g intloom\n.*intloom config show/);
+      assert.match(
+        missing.stderr,
+        /bun add -g intloom\n.*intloom open .*\n.*intloom config show/,
+      );
+      assert.equal(missing.stderr.split(`--data-dir '${dataDir}'`).length, 3);
       const invoke = (args, lang) =>
         execFileSync(
           "npx",
