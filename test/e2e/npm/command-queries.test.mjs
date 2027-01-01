@@ -154,6 +154,15 @@ test("installed Run commands: text handoffs and selective JSON reads", async (t)
       assert.equal(waiting.reason, "question");
       assert.deepEqual(waiting.questions, current.questions);
       assert.match(text("wait", a).stderr, /Railway.*rail/);
+      const followed = text(a);
+      assert.equal(followed.status, 0);
+      assert.equal(followed.stdout, "");
+      assert.ok(followed.stderr.includes(q));
+      assert.ok(
+        followed.stderr.includes(
+          `state ${a} --questions --data-dir '${dataDir}'`,
+        ),
+      );
       assert.equal(current.questions[0].draft, undefined);
       assert.equal(current.executions, undefined);
       assert.equal(current.recordedQuestions, undefined);

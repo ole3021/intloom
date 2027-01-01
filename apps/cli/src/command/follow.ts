@@ -1,10 +1,11 @@
 import { resolve } from "node:path";
 import { acquireKernel, observeRun, probeKernel } from "@intloom/kernel/client";
 import { readLoomOutcome } from "@intloom/loom-sdk";
-import { busyMessage, common, ServiceError } from "../i18n/common.ts";
+import { common, ServiceError } from "../i18n/common.ts";
 import { runAttention } from "../operations/attention.ts";
 import { location } from "../operations/location.ts";
 import { commandLine } from "../operations/quote.ts";
+import { errorText } from "./errors.ts";
 import { messages } from "./messages.ts";
 
 export async function follow(runId: string, dataDir?: string) {
@@ -52,6 +53,7 @@ export async function follow(runId: string, dataDir?: string) {
           console.error(
             `${common.pending} · ${q.questionId} · ${q.question.question}`,
           );
+        console.error(commandLine(dataDir, "state", runId, "--questions"));
       } else if (state.interruption) {
         console.error(`${common.interrupted} · ${state.interruption.reason}`);
       } else {
@@ -84,24 +86,7 @@ export async function follow(runId: string, dataDir?: string) {
           : JSON.stringify(result.value, null, 2),
       );
     }
-    if (result.error) {
-      const { message, info, cause, details } = result.error;
-      console.error(busyMessage(details) ?? message);
-      if (info) console.error(info);
-      if (cause?.message && cause.message !== message)
-        console.error(`${common.cause} ${cause.message}`);
-      if (Array.isArray(details?.issues))
-        for (const issue of details.issues) {
-          if (
-            issue &&
-            typeof issue === "object" &&
-            "message" in issue &&
-            "path" in issue &&
-            Array.isArray(issue.path)
-          )
-            console.error(`${issue.path.join(".")}: ${issue.message}`);
-        }
-    }
+    if (result.error) console.error(errorText(result.error));
     for (const file of result.files)
       console.error(`${common.delivered} · ${file.path}`);
     for (const [name, artifact] of Object.entries(result.outputs.result)) {

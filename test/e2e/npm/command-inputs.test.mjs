@@ -417,6 +417,17 @@ test("installed run and answer inputs", async (t) => {
         summary.stderr,
         /部分可用[\s\S]+read +可用[\s\S]+query +不可用/,
       );
+      const preview = raw([
+        "loom",
+        "info",
+        toolbox,
+        ...scoped,
+        "--data-dir",
+        dataDir,
+      ]);
+      assert.ok(
+        preview.stdout.includes(`loom info ${toolbox} --entry ID --project`),
+      );
       const run = ["run", "--package", toolbox, "--detach", ...scoped];
       for (const [args, reason] of [
         [run, "entry-required"],
@@ -626,6 +637,17 @@ export default migration({up(){throw Error("Preview must not migrate the Store")
       assert.equal(partial.info.defaultEntry, "save");
       assert.equal(partial.readiness, "partial");
       assert.deepEqual(partial.info.missingPurposes, ["reasoning"]);
+      const preview = raw([
+        "loom",
+        "info",
+        toolbox,
+        ...scoped,
+        "--data-dir",
+        dataDir,
+      ]);
+      assert.ok(
+        preview.stdout.includes(`loom info ${toolbox} --entry save --project`),
+      );
       const run = ["run", "--package", toolbox, ...scoped];
       const invalid = call([...run, "--entry", "missing"], 2);
       assert.equal(invalid.error.details.reason, "unknown-entry");

@@ -530,20 +530,42 @@ export const loom = buildRouteMap({
                   );
                 return lines;
               }
-              const next =
-                missingPurposes.length || workDir.source === "required"
-                  ? ["config", "show", "--effective", "--loom", selected]
-                  : loom.source === "local-build"
-                    ? ["run", selected]
-                    : [
-                        "run",
-                        "--package",
-                        "version" in selection && selection.version
-                          ? `${loom.name}@${loom.version}`
-                          : loom.name,
-                      ];
+              if (
+                !hasEntry(info) &&
+                info.entries &&
+                (!defaultEntry || missingPurposes.length)
+              ) {
+                lines.push(
+                  action(
+                    m.next,
+                    cli(
+                      flags,
+                      "loom",
+                      "info",
+                      selected,
+                      "--entry",
+                      defaultEntry ?? "ID",
+                      ...projectArgs(flags),
+                    ),
+                  ),
+                );
+                return lines;
+              }
+              const next = missingPurposes.length
+                ? ["config", "show", "--effective", "--loom", selected]
+                : loom.source === "local-build"
+                  ? ["run", selected]
+                  : [
+                      "run",
+                      "--package",
+                      "version" in selection && selection.version
+                        ? `${loom.name}@${loom.version}`
+                        : loom.name,
+                    ];
               if (next[0] === "run") {
                 if (flags.entry) next.push("--entry", flags.entry);
+                if (workDir.source === "required")
+                  next.push("--work-dir", "DIR");
                 if (flags.effort) next.push("--effort", flags.effort);
                 for (const step of flags.stepEffort ?? [])
                   next.push("--step-effort", step);

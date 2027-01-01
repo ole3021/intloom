@@ -187,7 +187,14 @@ function compile(mode: "inspect" | "build") {
           const next =
             result.manifest.usage === "project"
               ? cli(flags, "project", "add", output, "--project", "PROJECT_DIR")
-              : cli(flags, "run", output);
+              : cli(
+                  flags,
+                  "run",
+                  output,
+                  ...(result.manifest.requireWorkDir
+                    ? ["--work-dir", "DIR"]
+                    : []),
+                );
           return [
             `${m.built}  ${output}  ${result.manifest.artifact.buildId}`,
             ...warnings,

@@ -1161,6 +1161,7 @@ test("human validation errors show field issues without raw input", async (t) =>
     f.stderr.some((line) => /prompt:.*string/i.test(line)),
     f.stderr.join("\n"),
   );
+  assert.doesNotMatch(f.stderr.join("\n"), /Cause: \[|"invalid_type"/);
   assert.doesNotMatch(
     [...f.stdout, ...f.stderr].join("\n"),
     /do-not-echo-this/,

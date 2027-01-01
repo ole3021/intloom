@@ -32,6 +32,12 @@ test("one executable routes by syntax before inspecting any target", () => {
   });
   assert.deepEqual(route(["open", id], false), { mode: "follow", runId: id });
   for (const args of [
+    ["open", "--help"],
+    ["open", "-h"],
+    ["help", "open"],
+  ])
+    assert.deepEqual(route(args, true), { mode: "command", args: ["--help"] });
+  for (const args of [
     ["./runs", "--json"],
     ["run", "--help"],
     ["-V"],
@@ -78,6 +84,7 @@ test("help and version never load Kernel, Compiler, prompts or the renderer", ()
   for (const args of [
     [],
     ["--help"],
+    ["help", "open"],
     ["help", "run"],
     ["help", "provider", "add"],
     ["config", "model", "--help"],

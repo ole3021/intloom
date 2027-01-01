@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   renameSync,
@@ -75,6 +76,12 @@ test("developer, discovery, settings and Kernel text from the installed CLI", as
         JSON.stringify(outcome(receipt.runId, 1)),
         /not implemented/,
       );
+      appendFileSync(
+        join(runtime, dir, "loom.yaml"),
+        "\nrequireWorkDir: true\n",
+      );
+      const required = shell(init.split("安装后  ")[1].trim());
+      assert.match(required, /intloom run .* --work-dir DIR/);
       const main = join(runtime, dir, "main.ts");
       writeFileSync(main, "export default 1 + ;\n");
       const failed = raw(["loom", "build", dir]);
@@ -266,7 +273,15 @@ test("developer, discovery, settings and Kernel text from the installed CLI", as
         loom: full.loom,
         input: full.input,
       });
-      assert.match(show(["loom", "info", local]), /缺少工作目录/);
+      const required = show(["loom", "info", local, "--entry", "main"]);
+      assert.match(required, /缺少工作目录/);
+      assert.ok(
+        required.includes(
+          `intloom run ${local} --entry main --work-dir DIR --data-dir '${dataDir}'`,
+        ),
+        required,
+      );
+      assert.doesNotMatch(required, /config show/);
 
       const set = ["config", "set", "--input-file", "-"];
       assert.match(
@@ -291,6 +306,7 @@ test("developer, discovery, settings and Kernel text from the installed CLI", as
       assert.match(show([...set, "--project", project], "{}"), /已清空.*项目/);
       assert.match(show(effective), /installation\/global.*全局/);
       show([...set, "--loom", local], '{"workDir":"."}');
+      assert.doesNotMatch(show(["loom", "info", local]), /--work-dir/);
       const view = show(["config", "show", "--loom", local]);
       assert.ok(view.includes(runtime));
       assert.deepEqual(call(["runs"]).result.entries, []);
