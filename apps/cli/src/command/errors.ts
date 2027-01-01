@@ -1,5 +1,10 @@
 import type { LoomError, LoomErrorData } from "@intloom/kernel/protocol";
-import { busyMessage, describeError, projectIssue } from "../i18n/common.ts";
+import {
+  busyMessage,
+  common,
+  describeError,
+  projectIssue,
+} from "../i18n/common.ts";
 import {
   type CommandMessages,
   command as english,
@@ -55,7 +60,8 @@ export function errorText(error: LoomErrorData | LoomError) {
     typeof cause.message === "string"
   ) {
     const reason = cause.message.split(/\r?\n/, 1)[0];
-    if (reason && reason !== "[" && reason !== message) lines.push(reason);
+    if (reason && reason !== "[" && reason !== message)
+      lines.push(`${common.cause} ${reason}`);
   }
   if (
     Array.isArray(details?.steps) &&

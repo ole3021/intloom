@@ -44,7 +44,13 @@ export function isUuid(value: string): boolean {
 }
 
 export function route(args: string[], terminal: boolean): Route {
-  const first = args[0];
+  const [first, second] = args;
+  if (
+    args.length === 2 &&
+    ((first === "open" && (second === "--help" || second === "-h")) ||
+      (first === "help" && second === "open"))
+  )
+    return { mode: "command", args: ["--help"] };
   if (commandNames.some((name) => name === first))
     return { mode: "command", args };
   const optionsEnd = args.indexOf("--");
@@ -53,17 +59,8 @@ export function route(args: string[], terminal: boolean): Route {
     switches.some((x) =>
       ["--help", "-h", "--version", "-V", "--json", "--json=true"].includes(x),
     )
-  ) {
-    return {
-      mode: "command",
-      args:
-        first === "open" &&
-        args.length === 2 &&
-        ["--help", "-h"].includes(args[1] ?? "")
-          ? ["--help"]
-          : args,
-    };
-  }
+  )
+    return { mode: "command", args };
   const options: Target = {};
   let positional = false;
   for (let i = first === "open" ? 1 : 0; i < args.length; i++) {
